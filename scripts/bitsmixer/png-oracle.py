@@ -567,7 +567,7 @@ def refused_cases():
     out.append(error("a WebP", webp, "otherKind", kind="WebP"))
     out.append(error("a JPEG", bytes.fromhex("FFD8FFE000104A46494600010100000100010000FFD9"), "otherKind",
                      kind="JPEG"))
-    out.append(error("a GIF", b"GIF89a\1\0\1\0\0\0\0,\0\0\0\0\1\0\1\0\0\2\2D\1\0;", "otherKind", kind="GIF"))
+    out.append(error("a TIFF", b"II*\0\x08\0\0\0\0\0\0\0\0\0", "otherKind", kind="TIFF"))
     out.append(error("only a signature", SIGNATURE, "fileEnds", offset="0x8"))
     out.append(error("the data first", made(idat, IEND), "misplaced", chunk="IDAT", offset="0x8"))
     out.append(error("two headers", made(head, head, idat, IEND), "misplaced", chunk="IHDR", offset="0x21"))
@@ -920,16 +920,6 @@ def suite_cases(files):
 
 # ---- the examples ----------------------------------------------------------------------------------
 
-# A square that goes over a checkered ground: 3 frames of 12 × 8, 80 ms each
-def square():
-    ground = [[((x // 2 + y // 2) % 2,) for x in range(12)] for y in range(8)]
-    a = Animation(12, 8, 3, 2, palette=[(235, 238, 242, 255), (208, 214, 222, 255), (214, 72, 60, 255)])
-    a.add(ground, num=80, den=1000)
-    for x in (1, 5, 8):
-        a.add(flat(3, 4, (2,)), x, 2, dispose=PREVIOUS, num=80, den=1000)
-    return a.png()
-
-
 def small_icon():
     rows = [[(1,) if x in (0, 7) or y in (0, 7) or (x in (3, 4) and y in (3, 4)) else (0,)
              for x in range(8)] for y in range(8)]
@@ -937,19 +927,32 @@ def small_icon():
 
 
 def examples():
-    icon, moving = small_icon(), square()
+    icon = small_icon()
 
     def one(name, blob, port, value, **params):
         return values.example(name, {"file": values.input_node(blob.hex()),
                                      "decode": values.op_node(OP, **params)},
                               [("file.out", "decode.in")], "decode", port, value)
-    p, m = Png(icon), Png(moving)
+    p = Png(icon)
     out = [one("icon", icon, "image", p.stored().value),
-           one("animation-frame", moving, "image", m.drawn(3).value, frame=3),
            one("palette", icon, "palette", values.Image(
                values.RGBA8, 2, 1, b"".join(bytes(c) for c in p.palette)).value)]
+    # 24 bits: blue, green, red, the bottom row first, each row up to 4 bytes
+    red, green, blue = (214, 72, 60), (46, 160, 90), (31, 78, 140)
+    rows = [[red, red, green], [red, blue, green]]
+    data = b"".join(b"".join(bytes(px[::-1]) for px in row).ljust(12, b"\0") for row in reversed(rows))
+    bitmap = b"BM" + struct.pack("<IIIIiiHHIIiiII", 54 + len(data), 0, 54, 40, 3, 2, 1, 24, 0, len(data), 0, 0, 0,
+                                 0) + data
+    out.append(one("bitmap", bitmap, "image", values.Image(
+        values.RGBA8, 3, 2, b"".join(bytes((*px, 255)) for row in rows for px in row)).value))
     for e in out:
         e["source"] = SOURCE
+    spec = importlib.util.spec_from_file_location("gif_oracle", HERE / "gif-oracle.py")
+    gifs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gifs)
+    moving = gifs.square()
+    out.insert(1, {**one("gif-frame", moving, "image", gifs.Gif(moving).drawn(2).value, frame=2),
+                   "source": gifs.SOURCE})
     return out
 
 
@@ -1031,6 +1034,18 @@ def files(suite):
     }
 
 
+def check_or_write(docs, write):
+    for name, want in docs.items():
+        path = OPS / name
+        if write:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(want, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
+                            newline="\n")
+        else:
+            assert json.loads(path.read_text(encoding="utf-8")) == want, name
+    print("vectors:", ", ".join(f"{Path(n).stem} {len(d['cases'])}" for n, d in docs.items() if "cases" in d))
+
+
 def check_pillow(suite):
     """Every still picture, and every frame as it's drawn, read by Pillow too"""
     from io import BytesIO
@@ -1097,16 +1112,7 @@ def main():
         (folder / "frames.json").write_text(json.dumps(said), encoding="utf-8")
     if not (args.check or args.write):
         return
-    docs = files(suite)
-    for name, want in docs.items():
-        path = OPS / name
-        if args.write:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(want, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
-                            newline="\n")
-        else:
-            assert json.loads(path.read_text(encoding="utf-8")) == want, name
-    print("vectors:", ", ".join(f"{Path(n).stem} {len(d['cases'])}" for n, d in docs.items() if "cases" in d))
+    check_or_write(files(suite), args.write)
 
 
 if __name__ == "__main__":

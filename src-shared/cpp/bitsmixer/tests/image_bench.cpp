@@ -3,14 +3,16 @@
 // RGBA: one like a photo (slopes with noise) and one like a screen (flat areas and lines of
 // text-like marks). Each op runs whole by runOp, `kRuns` times; the median and the slowest are
 // kept. The view's tiles are all of the picture's here; the page reads only those it shows. The
-// PNGs Decode image reads are the ones Encode image just made, and an animation of 500 frames,
-// each a half as wide and high as the canvas and blended over what's there.
+// PNGs Decode image reads are the ones Encode image just made, the BMPs have the same pixels, and
+// the animations, a PNG and a GIF, have 500 frames, each a half as wide and high as the canvas and
+// over what's there.
 #include "check.h"
 #include "core/crc32.h"
 #include "engine/op_spec.h"
 #include "engine/run.h"
 #include "core/store.h"
 #include "media/png_chunks.h"
+#include "picture_files.h"
 
 #include <nlohmann/json.hpp>
 
@@ -122,6 +124,62 @@ std::vector<uint8_t> animation(uint32_t w, uint32_t h, const std::vector<uint8_t
     return out;
 }
 
+// Brightness in 32 steps: a picture that compresses as a GIF's usually does
+std::vector<uint8_t> gifPixels(uint32_t w, uint32_t h) {
+    const auto px = photo(w, h);
+    std::vector<uint8_t> grey(size_t{w} * h);
+    for (size_t i = 0; i < grey.size(); ++i) grey[i] = px[4 * i + 2] & 0xF8;
+    return gifData(grey);
+}
+
+std::vector<uint8_t> gifAnimation(uint32_t w, uint32_t h) {
+    const auto whole = gifPixels(w, h), part = gifPixels(w / 2, h / 2);
+    std::vector<GifFrame> frames;
+    for (uint32_t i = 0; i < kFrames; ++i)
+        frames.push_back(
+            i ? GifFrame{i * 7 % (w / 2), i * 3 % (h / 2), w / 2, h / 2, 4, 1, false, part}
+              : GifFrame{0, 0, w, h, 4, 1, false, whole});
+    return gifOf(w, h, frames);
+}
+
+// The same pixels by the format's usual ways: 32 and 24 bits, 565 by masks, and 256 colours, as
+// they are and as runs
+std::vector<uint8_t> bmpOf(const std::vector<uint8_t>& px, uint32_t w, uint32_t h, uint32_t bits,
+                           bool runs = false) {
+    BmpHead head;
+    head.width = w;
+    head.height = h;
+    head.bits = bits;
+    if (bits == 16) head.compression = 3;
+    if (runs) head.compression = 1;
+    head.masks[0] = 0xF800;
+    head.masks[1] = 0x7E0;
+    head.masks[2] = 0x1F;
+    auto out = bmpHead(head);
+    out.reserve(out.size() + size_t{h} * (size_t{w} * bits / 8 + 4) + 2);
+    for (uint32_t y = 0; y < h; ++y) {
+        const uint8_t* p = &px[size_t{y} * w * 4];
+        const size_t from = out.size();
+        for (uint32_t x = 0; x < w; ++x, p += 4) {
+            if (bits >= 24)
+                out.insert(out.end(), p, p + bits / 8);
+            else if (bits == 16)
+                putLe(out, (p[2] >> 3) << 11 | (p[1] >> 2) << 5 | p[0] >> 3, 2);
+            else if (!runs)
+                out.push_back(p[2]);
+            else if (out.size() > from && out.back() == p[2] && out[out.size() - 2] < 255)
+                ++out[out.size() - 2];
+            else
+                putLe(out, uint32_t{p[2]} << 8 | 1, 2);
+        }
+        if (runs)
+            putLe(out, y + 1 < h ? 0 : 0x100, 2);
+        else
+            while ((out.size() - from) % 4) out.push_back(0);
+    }
+    return out;
+}
+
 } // namespace
 
 void runImageBench(const std::string& path) {
@@ -130,6 +188,9 @@ void runImageBench(const std::string& path) {
     c.spillLimit = 0;
     Store store(c);
     json results = json::array();
+    const auto rope = [&](const std::vector<uint8_t>& b) {
+        return ropeFromBytes(store, b.data(), b.size());
+    };
     auto time = [&](const std::string& label, const char* op, const Rope& in,
                     const RawParams& params) {
         std::vector<double> ms;
@@ -156,10 +217,14 @@ void runImageBench(const std::string& path) {
     for (const auto& [w, h] : {std::pair<uint32_t, uint32_t>{4032, 3024}, {8192, 6144}}) {
         for (bool isPhoto : {true, false}) {
             auto px = isPhoto ? photo(w, h) : screen(w, h);
-            Rope raw = ropeFromBytes(store, px.data(), px.size());
-            std::vector<uint8_t>().swap(px);
             const std::string label = std::to_string(uint64_t{w} * h / 1'000'000) + " MP " +
                                       (isPhoto ? "photo" : "screen");
+            for (uint32_t bits : {32, 24, 16, 8})
+                time(label + " BMP, " + std::to_string(bits) + " bits", "image.file.decode",
+                     rope(bmpOf(px, w, h, bits)), {});
+            time(label + " BMP, RLE8", "image.file.decode", rope(bmpOf(px, w, h, 8, true)), {});
+            Rope raw = rope(px);
+            std::vector<uint8_t>().swap(px);
             Rope made = time(label, "image.raw.make", raw,
                              {{"width", RawParam::ofInt(w)}, {"alpha", RawParam::ofBool(false)}});
             time(label, "image.raw.to-bytes", made, {});
@@ -180,12 +245,15 @@ void runImageBench(const std::string& path) {
             in["in"] = runOp(store, *findOp("image.raw.make"), rgba, in).outputs.at(0);
             return imageData(runOp(store, *findOp("image.file.encode"), {}, in).outputs.at(0));
         };
-        const auto file = animation(w, h, png(w, h), png(w / 2, h / 2));
-        const Rope in = ropeFromBytes(store, file.data(), file.size());
         const std::string size = std::to_string(w) + " x " + std::to_string(h) + ", ";
-        for (int64_t frame : {1, 100, 400, 500})
-            time(size + "frame " + std::to_string(frame) + " of 500", "image.file.decode", in,
-                 {{"frame", RawParam::ofInt(frame)}});
+        for (bool gif : {false, true}) {
+            const Rope in =
+                rope(gif ? gifAnimation(w, h) : animation(w, h, png(w, h), png(w / 2, h / 2)));
+            for (int64_t frame : {1, 100, 400, 500})
+                time(size + (gif ? "GIF, frame " : "PNG, frame ") + std::to_string(frame) +
+                         " of 500",
+                     "image.file.decode", in, {{"frame", RawParam::ofInt(frame)}});
+        }
     }
     std::ofstream(path, std::ios::binary) << results.dump(1) << "\n";
 }

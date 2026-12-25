@@ -1,4 +1,7 @@
+#include "image/picture.h"
 #include "image/png_reader.h"
+
+#include "image/picture_state.h"
 
 #include <algorithm>
 #include <cctype>
@@ -18,18 +21,10 @@ constexpr size_t kRoom = 256 * 1024;
 // What's read of a chunk that isn't a picture's data; its CRC is of all of it
 constexpr size_t kBody = 64 * 1024;
 
-std::string number(uint64_t v) {
-    return std::to_string(v);
-}
-std::string offsetText(uint64_t v) {
-    char b[24];
-    std::snprintf(b, sizeof b, "0x%llX", static_cast<unsigned long long>(v));
-    return b;
-}
-PngFault chunkFault(const char* id, const PngChunk& c) {
+Fault chunkFault(const char* id, const PngChunk& c) {
     return {id, {{"chunk", c.type()}, {"offset", offsetText(c.at)}}};
 }
-[[noreturn]] void refuse(PngFault f) {
+[[noreturn]] void refuse(Fault f) {
     throw f;
 }
 
@@ -89,7 +84,7 @@ void undo(uint8_t type, uint8_t* x, const uint8_t* up, size_t n) {
 
 // The walk ends here: what's before stays readable when it's asked for, or when it's the data of
 // the picture itself that ends (its rows say better where)
-void PngFile::stop(PngFault f) {
+void PngFile::stop(Fault f) {
     if (!keep_ && !cut_) refuse(std::move(f));
     if (!damage_) damage_ = std::move(f);
     finish();
@@ -144,7 +139,7 @@ void PngFile::chunk(const PngChunk& c) {
         crc = crc32Update(crc, part.data(), part.size());
     }
     if (crc != media::pngSaidCrc(in_, c)) {
-        PngFault f = chunkFault("checksum", c);
+        Fault f = chunkFault("checksum", c);
         // Its pixels can't be known without these
         if (c.is("IHDR") || c.is("PLTE") || c.is("tRNS")) refuse(std::move(f));
         const bool last = c.is("acTL") || c.is("fcTL") || c.is("IEND") || c.head[4] < 'a';
@@ -159,8 +154,8 @@ void PngFile::chunk(const PngChunk& c) {
     const auto* p = reinterpret_cast<const uint8_t*>(body.data());
     const size_t n = c.length();
     auto badLength = [&] {
-        PngFault f = chunkFault("badLength", c);
-        f.values.push_back({"length", number(n)});
+        Fault f = chunkFault("badLength", c);
+        f.values.push_back({"length", numberText(n)});
         return f;
     };
     if (c.is("IHDR")) {
@@ -217,10 +212,10 @@ void PngFile::chunk(const PngChunk& c) {
     } else if (c.is("IEND")) {
         said_.afterEnd = in_.size() - c.end();
         if (animated_ && !frames_.empty() && frames_.back().from == frames_.back().to)
-            stop({"noFrameData", {{"frame", number(frames_.size())}}});
+            stop({"noFrameData", {{"frame", numberText(frames_.size())}}});
         else if (animated_ && frames_.size() != saidFrames_)
-            stop(
-                {"frameCount", {{"said", number(saidFrames_)}, {"count", number(frames_.size())}}});
+            stop({"frameCount",
+                  {{"said", numberText(saidFrames_)}, {"count", numberText(frames_.size())}}});
         finish();
     } else if (c.is("iCCP")) {
         const size_t end = body.find('\0');
@@ -230,7 +225,8 @@ void PngFile::chunk(const PngChunk& c) {
     } else if (c.is("cICP") && n == 4) {
         if (p[1] == 16 || p[1] == 18) said_.hdr = p[1] == 16 ? "PQ" : "HLG";
         if (said_.profile.empty())
-            said_.profile = "cICP " + number(p[0]) + "/" + number(p[1]) + "/" + number(p[2]);
+            said_.profile =
+                "cICP " + numberText(p[0]) + "/" + numberText(p[1]) + "/" + numberText(p[2]);
         said_.gamma.clear();
     } else if (c.is("sRGB")) {
         // What unmarked pixels are taken as
@@ -248,8 +244,8 @@ void PngFile::chunk(const PngChunk& c) {
 void PngFile::ihdr(const PngChunk& c, const std::string& body) {
     if (sawHeader_) refuse(chunkFault("misplaced", c));
     if (body.size() != 13) {
-        PngFault f = chunkFault("badLength", c);
-        f.values.push_back({"length", number(body.size())});
+        Fault f = chunkFault("badLength", c);
+        f.values.push_back({"length", numberText(body.size())});
         refuse(std::move(f));
     }
     sawHeader_ = true;
@@ -259,8 +255,8 @@ void PngFile::ihdr(const PngChunk& c, const std::string& body) {
     header_.depth = p[8];
     header_.colour = p[9];
     header_.interlaced = p[12] == 1;
-    const PngFault size{"badSize",
-                        {{"width", number(header_.width)}, {"height", number(header_.height)}}};
+    const Fault size{
+        "badSize", {{"width", numberText(header_.width)}, {"height", numberText(header_.height)}}};
     if (!header_.width || !header_.height || header_.width > media::kPngMaxChunk ||
         header_.height > media::kPngMaxChunk)
         refuse(size);
@@ -269,28 +265,24 @@ void PngFile::ihdr(const PngChunk& c, const std::string& body) {
     if (!(t == 0   ? small || whole
           : t == 3 ? small || d == 8
                    : (t == 2 || t == 4 || t == 6) && whole))
-        refuse({"badColour", {{"colour", number(t)}, {"depth", number(d)}}});
+        refuse({"badColour", {{"colour", numberText(t)}, {"depth", numberText(d)}}});
     if (p[10] || p[11] || p[12] > 1)
         refuse({"badMethod",
-                {{"compression", number(p[10])},
-                 {"filter", number(p[11])},
-                 {"interlace", number(p[12])}}});
-    if (header_.height > kMaxPixels / header_.width) {
-        PngFault f{"tooLarge", size.values};
-        f.values.push_back({"max", number(kMaxPixels / 1'000'000)});
-        refuse(std::move(f));
-    }
+                {{"compression", numberText(p[10])},
+                 {"filter", numberText(p[11])},
+                 {"interlace", numberText(p[12])}}});
+    checkSize(header_.width, header_.height);
 }
 
 void PngFile::frame(const PngChunk& c, const std::string& body) {
     const auto* p = reinterpret_cast<const uint8_t*>(body.data());
-    const std::string number1 = number(frames_.size() + 1);
+    const std::string number1 = numberText(frames_.size() + 1);
     if (!frames_.empty() && frames_.back().from == frames_.back().to)
-        return stop({"noFrameData", {{"frame", number(frames_.size())}}});
+        return stop({"noFrameData", {{"frame", numberText(frames_.size())}}});
     if (be32(p) != sequence_)
         return stop({"frameOrder", {{"frame", number1}, {"offset", offsetText(c.at)}}});
     ++sequence_;
-    PngPicture f;
+    Picture f;
     f.width = be32(p + 4);
     f.height = be32(p + 8);
     f.x = be32(p + 12);
@@ -305,10 +297,10 @@ void PngFile::frame(const PngChunk& c, const std::string& body) {
         f.y > header_.height || f.height > header_.height - f.y || (!sawData_ && !whole))
         return stop({"frameOutside",
                      {{"frame", number1},
-                      {"width", number(f.width)},
-                      {"height", number(f.height)},
-                      {"x", number(f.x)},
-                      {"y", number(f.y)}}});
+                      {"width", numberText(f.width)},
+                      {"height", numberText(f.height)},
+                      {"x", numberText(f.x)},
+                      {"y", numberText(f.y)}}});
     if (f.dispose > 2 || f.blend > 1)
         return stop({"frameRules", {{"frame", number1}, {"offset", offsetText(c.at)}}});
     frames_.push_back(f);
@@ -336,17 +328,17 @@ void PngFile::data(const PngChunk& c, bool still) {
     if (!sawData_ || frames_.empty() || (frames_.size() == 1 && stillIsFrame_))
         return stop(chunkFault("misplaced", c));
     if (c.length() < 4) {
-        PngFault f = chunkFault("badLength", c);
-        f.values.push_back({"length", number(c.length())});
+        Fault f = chunkFault("badLength", c);
+        f.values.push_back({"length", numberText(c.length())});
         return stop(std::move(f));
     }
     uint8_t b[4];
     if (!in_.read(c.data(), 4, b)) return; // cut before its data starts
     if (be32(b) != sequence_)
         return stop(
-            {"frameOrder", {{"frame", number(frames_.size())}, {"offset", offsetText(c.at)}}});
+            {"frameOrder", {{"frame", numberText(frames_.size())}, {"offset", offsetText(c.at)}}});
     ++sequence_;
-    PngPicture& f = frames_.back();
+    Picture& f = frames_.back();
     if (f.from == f.to) f.from = c.at;
     f.to = to;
 }
@@ -354,60 +346,9 @@ void PngFile::data(const PngChunk& c, bool still) {
 // ---- what a walk found
 // ------------------------------------------------------------------------------
 
-namespace {
-
-// What can end a walk that keeps what came before it
-constexpr const char* kWalkFaults[] = {"fileEnds",   "notChunk",     "checksum",   "badLength",
-                                       "misplaced",  "noFrameData",  "frameCount", "unknownChunk",
-                                       "frameOrder", "frameOutside", "frameRules"};
-
-size_t walkFault(const PngFault& f) {
-    size_t id = 0;
-    while (id < std::size(kWalkFaults) && std::strcmp(kWalkFaults[id], f.id) != 0) ++id;
-    return id;
-}
-
-struct Saver {
-    static constexpr bool kLoads = false;
-    std::vector<uint8_t>& out;
-    void raw(const void* p, size_t n) {
-        const auto* b = static_cast<const uint8_t*>(p);
-        out.insert(out.end(), b, b + n);
-    }
-};
-struct Loader {
-    static constexpr bool kLoads = true;
-    const uint8_t* p;
-    void raw(void* to, size_t n) {
-        if (n) std::memcpy(to, p, n);
-        p += n;
-    }
-};
-
-template <class A, class T>
-void one(A& a, T& v) {
-    a.raw(&v, sizeof v);
-}
-template <class A, class V>
-void list(A& a, V& v) {
-    uint64_t n = v.size();
-    one(a, n);
-    v.resize(static_cast<size_t>(n));
-    a.raw(v.data(), v.size() * sizeof v[0]);
-}
-template <class A, class T, class F>
-void maybe(A& a, std::optional<T>& v, F&& f) {
-    bool has = v.has_value();
-    one(a, has);
-    if (!has) return;
-    if (!v) v.emplace();
-    f(*v);
-}
-
-} // namespace
-
 template <class A>
 void PngFile::fields(A&& a) {
+    using namespace state;
     for (bool* b : {&done_, &cut_, &sawHeader_, &sawPalette_, &sawData_, &dataOver_, &sawClear_,
                     &srgb_, &animated_, &stillIsFrame_, &header_.interlaced})
         one(a, *b);
@@ -420,16 +361,7 @@ void PngFile::fields(A&& a) {
     maybe(a, clear_, [&](auto& v) { list(a, v); });
     list(a, frames_);
     maybe(a, still_, [&](auto& v) { one(a, v); });
-    maybe(a, damage_, [&](PngFault& f) {
-        size_t id = 0;
-        if constexpr (!A::kLoads) id = walkFault(f);
-        one(a, id);
-        f.id = kWalkFaults[id];
-        uint64_t n = f.values.size();
-        one(a, n);
-        f.values.resize(static_cast<size_t>(n));
-        for (auto& [name, value] : f.values) list(a, name), list(a, value);
-    });
+    fault(a, damage_);
     for (std::string* s : {&said_.profile, &said_.gamma, &said_.hdr, &said_.unused}) list(a, *s);
     one(a, said_.orientation);
     one(a, said_.afterEnd);
@@ -437,20 +369,26 @@ void PngFile::fields(A&& a) {
 
 std::vector<uint8_t> PngFile::found() const {
     std::vector<uint8_t> out;
-    if (damage_ && walkFault(*damage_) == std::size(kWalkFaults)) return out;
-    const_cast<PngFile*>(this)->fields(Saver{out});
+    if (!state::known(damage_)) return out;
+    const_cast<PngFile*>(this)->fields(state::Saver{out});
     return out;
 }
 
 void PngFile::restore(const std::vector<uint8_t>& found) {
-    fields(Loader{found.data()});
+    fields(state::Loader{found.data()});
 }
 
 // ---- a picture's rows
 // ------------------------------------------------------------------------------
 
-PngRows::PngRows(const Rope& file, const PngHeader& header, const PngPicture& picture)
-    : in_(file), file_(file), header_(header), picture_(picture), next_(picture.from) {
+PngRows::PngRows(const Rope& file, const PngFile& png, const Picture& picture, bool drawn)
+    : in_(file),
+      file_(file),
+      header_(png.header()),
+      pixels_(png, drawn),
+      picture_(picture),
+      next_(picture.from) {
+    out_.resize(picture_.width * pixels_.bytes());
     line_ = header_.rowBytes(picture_.width);
     room_.resize(line_ + 1 + kRoom);
     above_.resize(line_);
@@ -488,10 +426,30 @@ uint32_t PngRows::pictureRow() const {
     return header_.interlaced ? kY0[pass_] + row_ * kDy[pass_] : row_;
 }
 
-PngRun PngRows::run(const uint8_t* line) const {
-    PngRun r{line, pictureRow(), 0, 1, passWidth(pass_)};
+PngLine PngRows::row(const uint8_t* line) const {
+    PngLine r{line, pictureRow(), 0, 1, passWidth(pass_)};
     if (header_.interlaced) r.x = kX0[pass_], r.step = kDx[pass_];
     return r;
+}
+
+bool PngRows::step(uint64_t bytes, RunTaker& taker) {
+    for (uint64_t done = 0; !over_ && done < bytes;) {
+        done += inflate();
+        if (over_) break;
+        while (const uint8_t* line = nextLine()) {
+            if (fault_) break;
+            const PngLine r = row(line);
+            if (const int64_t wrong = pixels_.convert(r, out_.data()); wrong >= 0) {
+                badIndex(static_cast<uint32_t>(wrong));
+                break;
+            }
+            taker.take({out_.data(), r.y, r.x, r.step, r.count});
+            ++row_;
+            skipEmpty();
+        }
+        if (fault_) settle();
+    }
+    return over_;
 }
 
 uint32_t PngRows::wholeRows() const {
@@ -507,15 +465,15 @@ uint32_t PngRows::wholeRows() const {
 
 void PngRows::rowFault(const char* id) {
     fault_ = {id,
-              {{"row", number(uint64_t{pictureRow()} + 1)},
-               {"rows", number(picture_.height)},
+              {{"row", numberText(uint64_t{pictureRow()} + 1)},
+               {"rows", numberText(picture_.height)},
                {"offset", offsetText(at_)}}};
     whole_ = {pass_, row_};
 }
 
 void PngRows::badIndex(uint32_t index) {
     rowFault("badIndex");
-    fault_->values.back() = {"index", number(index)};
+    fault_->values.back() = {"index", numberText(index)};
 }
 
 // A fault inside a chunk: when the chunk's checksum is wrong, that is the damage, and none of its
@@ -693,19 +651,38 @@ void PngRows::unfilter(uint8_t type, uint8_t* line) {
 // ---- pixels
 // ----------------------------------------------------------------------------------------
 
-PngPixels::PngPixels(const PngFile& file, bool drawn) : file_(file), drawn_(drawn) {
-    const PngHeader& h = file.header();
-    const bool deep = h.depth == 16;
-    if (h.colour == 3 && !drawn)
-        format_ = PixelFormat::Index8;
-    else if (h.colour == 0 && !drawn && !file.clear())
-        format_ = deep ? PixelFormat::Grey16 : PixelFormat::Grey8;
-    else
-        format_ = deep ? PixelFormat::Rgba16 : PixelFormat::Rgba8;
-    bytes_ = kindBytes(rowKind(format_));
+PixelFormat PngFile::format(const Picture&, bool drawn) const {
+    const bool deep = header_.depth == 16;
+    if (header_.colour == 3 && !drawn) return PixelFormat::Index8;
+    if (header_.colour == 0 && !drawn && !clear_)
+        return deep ? PixelFormat::Grey16 : PixelFormat::Grey8;
+    return deep ? PixelFormat::Rgba16 : PixelFormat::Rgba8;
 }
 
-int64_t PngPixels::convert(const PngRun& run, uint8_t* out) const {
+bool PngFile::opaque(const Picture&) const {
+    if (header_.colour == 4 || header_.colour == 6 || clear_) return false;
+    for (size_t i = 3; i < palette_.size(); i += 4)
+        if (palette_[i] != 255) return false;
+    return true;
+}
+
+// A row and the one above it
+uint64_t PngFile::rowMemory(const Picture&) const {
+    return uint64_t{header_.width} * (2 * header_.bits() / 8);
+}
+
+std::unique_ptr<PictureRows> PngFile::rows(const Picture& p, bool drawn) const {
+    return std::make_unique<PngRows>(file_, *this, p, drawn);
+}
+
+std::unique_ptr<PictureFile> openPng(const Rope& file, bool keep) {
+    return std::make_unique<PngFile>(file, keep);
+}
+
+PngPixels::PngPixels(const PngFile& file, bool drawn)
+    : file_(file), bytes_(kindBytes(rowKind(file.format({}, drawn)))), drawn_(drawn) {}
+
+int64_t PngPixels::convert(const PngLine& run, uint8_t* out) const {
     const PngHeader& h = file_.header();
     const uint8_t* p = run.bytes;
     const uint32_t n = run.count;
@@ -717,7 +694,7 @@ int64_t PngPixels::convert(const PngRun& run, uint8_t* out) const {
     };
 
     if (h.colour == 3) {
-        const auto& colours = file_.palette();
+        const auto& colours = file_.colours();
         const size_t count = colours.size() / 4;
         const uint32_t mask = (1u << h.depth) - 1;
         for (uint32_t i = 0; i < n; ++i) {

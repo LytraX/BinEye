@@ -1,0 +1,3325 @@
+{
+  "source": "BMPs made from the text of Microsoft's and OS/2's documentation of bitmaps, each from pixels that are known, by scripts/bitsmixer/bmp-oracle.py; where each is damaged is worked out from the format",
+  "made": "python -I -B scripts/bitsmixer/bmp-oracle.py --write",
+  "cases": [
+    {
+      "name": "the bottom row first, cut at 54",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000006000000010018000000000000000000130b0000130b00000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "6",
+          "rows": "6",
+          "offset": "0x36"
+        }
+      }
+    },
+    {
+      "name": "the bottom row first, cut at 54, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000006000000010018000000000000000000130b0000130b00000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "6",
+          "rows": "6",
+          "offset": "0x36"
+        }
+      }
+    },
+    {
+      "name": "the bottom row first, cut at 63",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000006000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "6",
+          "rows": "6",
+          "offset": "0x3F"
+        }
+      }
+    },
+    {
+      "name": "the bottom row first, cut at 63, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000006000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "6",
+          "rows": "6",
+          "offset": "0x3F"
+        }
+      }
+    },
+    {
+      "name": "the bottom row first, cut at 70",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000006000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb878ba75ecab3a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "offset": "0x46"
+        }
+      }
+    },
+    {
+      "name": "the bottom row first, cut at 70, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000006000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb878ba75ecab3a5"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "9612e4ff353966ffebb3b5ffa78b87ffb3ca5eff424d4931010004000500000001000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "the bottom row first, cut at 100",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000006000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb878ba75ecab3a5bc956d9470b2847b565a6fa4a94497a5e53a24d2d28ee237de8871a6b4cc"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "4",
+          "rows": "6",
+          "offset": "0x64"
+        }
+      }
+    },
+    {
+      "name": "the bottom row first, cut at 100, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000006000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb878ba75ecab3a5bc956d9470b2847b565a6fa4a94497a5e53a24d2d28ee237de8871a6b4cc"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "6d95bcffb27094ff567b84ffa46f5aff9744a9ff9612e4ff353966ffebb3b5ffa78b87ffb3ca5eff424d4931010004000500000002000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "the bottom row first, cut at 134",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000006000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb878ba75ecab3a5bc956d9470b2847b565a6fa4a94497a5e53a24d2d28ee237de8871a6b4ccdca55e6a08daf1f7e18e297b6066551553a5e826cdf9165f5edd7514d27b127893a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "1",
+          "rows": "6",
+          "offset": "0x86"
+        }
+      }
+    },
+    {
+      "name": "the bottom row first, cut at 134, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000006000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb878ba75ecab3a5bc956d9470b2847b565a6fa4a94497a5e53a24d2d28ee237de8871a6b4ccdca55e6a08daf1f7e18e297b6066551553a5e826cdf9165f5edd7514d27b127893a5"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "cd26e8ff5f16f9ff75dd5eff7bd214ff937812ff086a5efff7f1daff298ee1ff66607bff531555ff243ae5ff8ed2d2ffde37e2ffa67188ffdcccb4ff6d95bcffb27094ff567b84ffa46f5aff9744a9ff9612e4ff353966ffebb3b5ffa78b87ffb3ca5eff424d4931010004000500000005000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "the bottom row first, cut at 148",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000006000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb878ba75ecab3a5bc956d9470b2847b565a6fa4a94497a5e53a24d2d28ee237de8871a6b4ccdca55e6a08daf1f7e18e297b6066551553a5e826cdf9165f5edd7514d27b127893a533852bdfc2255867cb24bd1c5c6f"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "1",
+          "rows": "6",
+          "offset": "0x94"
+        }
+      }
+    },
+    {
+      "name": "the bottom row first, cut at 148, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000006000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb878ba75ecab3a5bc956d9470b2847b565a6fa4a94497a5e53a24d2d28ee237de8871a6b4ccdca55e6a08daf1f7e18e297b6066551553a5e826cdf9165f5edd7514d27b127893a533852bdfc2255867cb24bd1c5c6f"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "cd26e8ff5f16f9ff75dd5eff7bd214ff937812ff086a5efff7f1daff298ee1ff66607bff531555ff243ae5ff8ed2d2ffde37e2ffa67188ffdcccb4ff6d95bcffb27094ff567b84ffa46f5aff9744a9ff9612e4ff353966ffebb3b5ffa78b87ffb3ca5eff424d4931010004000500000005000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "the top row first, cut at 54",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b0000130b00000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "1",
+          "rows": "6",
+          "offset": "0x36"
+        }
+      }
+    },
+    {
+      "name": "the top row first, cut at 54, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b0000130b00000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "1",
+          "rows": "6",
+          "offset": "0x36"
+        }
+      }
+    },
+    {
+      "name": "the top row first, cut at 63",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b0000130b0000000000000000000033852bdfc2255867cb"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "1",
+          "rows": "6",
+          "offset": "0x3F"
+        }
+      }
+    },
+    {
+      "name": "the top row first, cut at 63, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b0000130b0000000000000000000033852bdfc2255867cb"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "1",
+          "rows": "6",
+          "offset": "0x3F"
+        }
+      }
+    },
+    {
+      "name": "the top row first, cut at 70",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b0000130b0000000000000000000033852bdfc2255867cb24bd1c5c6fc5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "6",
+          "offset": "0x46"
+        }
+      }
+    },
+    {
+      "name": "the top row first, cut at 70, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b0000130b0000000000000000000033852bdfc2255867cb24bd1c5c6fc5a5"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "2b8533ff25c2dfffcb6758ff1cbd24ffc56f5cff424d4931010004000500000001000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "the top row first, cut at 100",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b0000130b0000000000000000000033852bdfc2255867cb24bd1c5c6fc5a5e826cdf9165f5edd7514d27b127893a55e6a08daf1f7e18e297b60665515"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "3",
+          "rows": "6",
+          "offset": "0x64"
+        }
+      }
+    },
+    {
+      "name": "the top row first, cut at 100, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b0000130b0000000000000000000033852bdfc2255867cb24bd1c5c6fc5a5e826cdf9165f5edd7514d27b127893a55e6a08daf1f7e18e297b60665515"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "2b8533ff25c2dfffcb6758ff1cbd24ffc56f5cffcd26e8ff5f16f9ff75dd5eff7bd214ff937812ff424d4931010004000500000002000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "the top row first, cut at 134",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b0000130b0000000000000000000033852bdfc2255867cb24bd1c5c6fc5a5e826cdf9165f5edd7514d27b127893a55e6a08daf1f7e18e297b6066551553a5e53a24d2d28ee237de8871a6b4ccdca5bc956d9470b2847b565a6fa4a94497a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "6",
+          "rows": "6",
+          "offset": "0x86"
+        }
+      }
+    },
+    {
+      "name": "the top row first, cut at 134, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b0000130b0000000000000000000033852bdfc2255867cb24bd1c5c6fc5a5e826cdf9165f5edd7514d27b127893a55e6a08daf1f7e18e297b6066551553a5e53a24d2d28ee237de8871a6b4ccdca5bc956d9470b2847b565a6fa4a94497a5"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "2b8533ff25c2dfffcb6758ff1cbd24ffc56f5cffcd26e8ff5f16f9ff75dd5eff7bd214ff937812ff086a5efff7f1daff298ee1ff66607bff531555ff243ae5ff8ed2d2ffde37e2ffa67188ffdcccb4ff6d95bcffb27094ff567b84ffa46f5aff9744a9ff424d4931010004000500000005000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "the top row first, cut at 148",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b0000130b0000000000000000000033852bdfc2255867cb24bd1c5c6fc5a5e826cdf9165f5edd7514d27b127893a55e6a08daf1f7e18e297b6066551553a5e53a24d2d28ee237de8871a6b4ccdca5bc956d9470b2847b565a6fa4a94497a5e41296663935b5b3eb878ba75eca"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "6",
+          "rows": "6",
+          "offset": "0x94"
+        }
+      }
+    },
+    {
+      "name": "the top row first, cut at 148, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b0000130b0000000000000000000033852bdfc2255867cb24bd1c5c6fc5a5e826cdf9165f5edd7514d27b127893a55e6a08daf1f7e18e297b6066551553a5e53a24d2d28ee237de8871a6b4ccdca5bc956d9470b2847b565a6fa4a94497a5e41296663935b5b3eb878ba75eca"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "2b8533ff25c2dfffcb6758ff1cbd24ffc56f5cffcd26e8ff5f16f9ff75dd5eff7bd214ff937812ff086a5efff7f1daff298ee1ff66607bff531555ff243ae5ff8ed2d2ffde37e2ffa67188ffdcccb4ff6d95bcffb27094ff567b84ffa46f5aff9744a9ff424d4931010004000500000005000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "cut in the header",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d9600000000000000360000002800000005000000faffffff010018000000000000000000130b"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.fileEnds",
+        "values": {
+          "offset": "0x28"
+        }
+      }
+    },
+    {
+      "name": "cut after the header's size",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d96000000000000003600000028000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.fileEnds",
+        "values": {
+          "offset": "0x12"
+        }
+      }
+    },
+    {
+      "name": "cut before the header's size",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.notPicture",
+        "values": {}
+      }
+    },
+    {
+      "name": "cut in the masks",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424dba0000000000000042000000280000000500000006000000010020000300000000000000130b0000130b000000000000000000000000ff0000ff"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.fileEnds",
+        "values": {
+          "offset": "0x3C"
+        }
+      }
+    },
+    {
+      "name": "cut in the palette",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d760000000000000046000000280000000500000006000000010008000000000000000000130b0000130b00000400000000000000c369f15ad0a8"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.fileEnds",
+        "values": {
+          "offset": "0x3C"
+        }
+      }
+    },
+    {
+      "name": "cut after the palette",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d760000000000000046000000280000000500000006000000010008000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "6",
+          "rows": "6",
+          "offset": "0x46"
+        }
+      }
+    },
+    {
+      "name": "cut after the palette, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d760000000000000046000000280000000500000006000000010008000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "6",
+          "rows": "6",
+          "offset": "0x46"
+        }
+      }
+    },
+    {
+      "name": "a width that's too large",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000700000006000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb878ba75ecab3a5bc956d9470b2847b565a6fa4a94497a5e53a24d2d28ee237de8871a6b4ccdca55e6a08daf1f7e18e297b6066551553a5e826cdf9165f5edd7514d27b127893a533852bdfc2255867cb24bd1c5c6fc5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "6",
+          "offset": "0x96"
+        }
+      }
+    },
+    {
+      "name": "a width that's too large, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000700000006000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb878ba75ecab3a5bc956d9470b2847b565a6fa4a94497a5e53a24d2d28ee237de8871a6b4ccdca55e6a08daf1f7e18e297b6066551553a5e826cdf9165f5edd7514d27b127893a533852bdfc2255867cb24bd1c5c6fc5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "6",
+          "offset": "0x96"
+        }
+      }
+    },
+    {
+      "name": "a height that's too large",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000008000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb878ba75ecab3a5bc956d9470b2847b565a6fa4a94497a5e53a24d2d28ee237de8871a6b4ccdca55e6a08daf1f7e18e297b6066551553a5e826cdf9165f5edd7514d27b127893a533852bdfc2255867cb24bd1c5c6fc5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "8",
+          "offset": "0x96"
+        }
+      }
+    },
+    {
+      "name": "a height that's too large, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d960000000000000036000000280000000500000008000000010018000000000000000000130b0000130b00000000000000000000e41296663935b5b3eb878ba75ecab3a5bc956d9470b2847b565a6fa4a94497a5e53a24d2d28ee237de8871a6b4ccdca55e6a08daf1f7e18e297b6066551553a5e826cdf9165f5edd7514d27b127893a533852bdfc2255867cb24bd1c5c6fc5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "8",
+          "offset": "0x96"
+        }
+      }
+    },
+    {
+      "name": "8 bits, colour 4 of 4",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d760000000000000046000000280000000500000006000000010008000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a0002010302a5a5a50000000401a5a5a50102020000a5a5a50202010301a5a5a50001020002a5a5a50303000000a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "4"
+        }
+      }
+    },
+    {
+      "name": "8 bits, colour 4 of 4, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d760000000000000046000000280000000500000006000000010008000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a0002010302a5a5a50000000401a5a5a50102020000a5a5a50202010301a5a5a50001020002a5a5a50303000000a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "4"
+        }
+      }
+    },
+    {
+      "name": "8 bits, colour 4 of 4, the top row first",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d7600000000000000460000002800000005000000faffffff010008000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a0303000000a5a5a50001020002a5a5a50202010301a5a5a50102020000a5a5a50000000401a5a5a50002010302a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "4"
+        }
+      }
+    },
+    {
+      "name": "8 bits, colour 4 of 4, the top row first, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d7600000000000000460000002800000005000000faffffff010008000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a0303000000a5a5a50001020002a5a5a50202010301a5a5a50102020000a5a5a50000000401a5a5a50002010302a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "4"
+        }
+      }
+    },
+    {
+      "name": "8 bits, colour 255 of 4",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d760000000000000046000000280000000500000006000000010008000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a0002010302a5a5a5000000ff01a5a5a50102020000a5a5a50202010301a5a5a50001020002a5a5a50303000000a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "255"
+        }
+      }
+    },
+    {
+      "name": "8 bits, colour 255 of 4, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d760000000000000046000000280000000500000006000000010008000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a0002010302a5a5a5000000ff01a5a5a50102020000a5a5a50202010301a5a5a50001020002a5a5a50303000000a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "255"
+        }
+      }
+    },
+    {
+      "name": "8 bits, colour 255 of 4, the top row first",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d7600000000000000460000002800000005000000faffffff010008000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a0303000000a5a5a50001020002a5a5a50202010301a5a5a50102020000a5a5a5000000ff01a5a5a50002010302a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "255"
+        }
+      }
+    },
+    {
+      "name": "8 bits, colour 255 of 4, the top row first, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d7600000000000000460000002800000005000000faffffff010008000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a0303000000a5a5a50001020002a5a5a50202010301a5a5a50102020000a5a5a5000000ff01a5a5a50002010302a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "255"
+        }
+      }
+    },
+    {
+      "name": "4 bits, colour 9 of 4",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d5e0000000000000046000000280000000500000006000000010004000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a02132fa500091fa512200fa522131fa501202fa533000fa5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "9"
+        }
+      }
+    },
+    {
+      "name": "4 bits, colour 9 of 4, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d5e0000000000000046000000280000000500000006000000010004000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a02132fa500091fa512200fa522131fa501202fa533000fa5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "9"
+        }
+      }
+    },
+    {
+      "name": "4 bits, colour 9 of 4, the top row first",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d5e00000000000000460000002800000005000000faffffff010004000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a33000fa501202fa522131fa512200fa500091fa502132fa5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "9"
+        }
+      }
+    },
+    {
+      "name": "4 bits, colour 9 of 4, the top row first, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d5e00000000000000460000002800000005000000faffffff010004000000000000000000130b0000130b00000400000000000000c369f15ad0a8f25afabf525a7ee3085a33000fa501202fa522131fa512200fa500091fa502132fa5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "9"
+        }
+      }
+    },
+    {
+      "name": "2 bits, colour 3 of 3",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d5a0000000000000042000000280000000500000006000000010002000000000000000000130b0000130b00000300000000000000c369f15ad0a8f25afabf525a89bfa5a50bbfa5a5603fa5a5a8bfa5a5a87fa5a5527fa5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "3"
+        }
+      }
+    },
+    {
+      "name": "2 bits, colour 3 of 3, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d5a0000000000000042000000280000000500000006000000010002000000000000000000130b0000130b00000300000000000000c369f15ad0a8f25afabf525a89bfa5a50bbfa5a5603fa5a5a8bfa5a5a87fa5a5527fa5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "3"
+        }
+      }
+    },
+    {
+      "name": "2 bits, colour 3 of 3, the top row first",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d5a00000000000000420000002800000005000000faffffff010002000000000000000000130b0000130b00000300000000000000c369f15ad0a8f25afabf525a527fa5a5a87fa5a5a8bfa5a5603fa5a50bbfa5a589bfa5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "3"
+        }
+      }
+    },
+    {
+      "name": "2 bits, colour 3 of 3, the top row first, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d5a00000000000000420000002800000005000000faffffff010002000000000000000000130b0000130b00000300000000000000c369f15ad0a8f25afabf525a527fa5a5a87fa5a5a8bfa5a5603fa5a50bbfa5a589bfa5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "3"
+        }
+      }
+    },
+    {
+      "name": "1 bits, colour 1 of 1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d52000000000000003a000000280000000500000006000000010001000000000000000000130b0000130b00000100000000000000c369f15a07a5a5a517a5a5a507a5a5a507a5a5a507a5a5a507a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "1"
+        }
+      }
+    },
+    {
+      "name": "1 bits, colour 1 of 1, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d52000000000000003a000000280000000500000006000000010001000000000000000000130b0000130b00000100000000000000c369f15a07a5a5a517a5a5a507a5a5a507a5a5a507a5a5a507a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "1"
+        }
+      }
+    },
+    {
+      "name": "1 bits, colour 1 of 1, the top row first",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d52000000000000003a0000002800000005000000faffffff010001000000000000000000130b0000130b00000100000000000000c369f15a07a5a5a507a5a5a507a5a5a507a5a5a517a5a5a507a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "1"
+        }
+      }
+    },
+    {
+      "name": "1 bits, colour 1 of 1, the top row first, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d52000000000000003a0000002800000005000000faffffff010001000000000000000000130b0000130b00000100000000000000c369f15a07a5a5a507a5a5a507a5a5a507a5a5a517a5a5a507a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "5",
+          "rows": "6",
+          "index": "1"
+        }
+      }
+    },
+    {
+      "name": "RLE8: a run past its row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d780000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee060100000a010001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE8: a run past its row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d780000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee060100000a010001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE8: pixels past their row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d800000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000050100050102030405ee0001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x76"
+        }
+      }
+    },
+    {
+      "name": "RLE8: pixels past their row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d800000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000050100050102030405ee0001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x76"
+        }
+      }
+    },
+    {
+      "name": "RLE8: a jump past its row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d7c0000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee060100000501000205000001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x76"
+        }
+      }
+    },
+    {
+      "name": "RLE8: a jump past its row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d7c0000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee060100000501000205000001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x76"
+        }
+      }
+    },
+    {
+      "name": "RLE8: a jump past the picture",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d7a0000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000000201030001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE8: a jump past the picture, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d7a0000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000000201030001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE8: a run after the last row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d860000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000090200000003010203ee0601000001010001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastPicture",
+        "values": {
+          "offset": "0x82"
+        }
+      }
+    },
+    {
+      "name": "RLE8: a run after the last row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d860000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000090200000003010203ee0601000001010001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastPicture",
+        "values": {
+          "offset": "0x82"
+        }
+      }
+    },
+    {
+      "name": "RLE8: a run past the first row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d6a0000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a0a010001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "4",
+          "rows": "4",
+          "offset": "0x66"
+        }
+      }
+    },
+    {
+      "name": "RLE8: a run past the first row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d6a0000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a0a010001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "4",
+          "rows": "4",
+          "offset": "0x66"
+        }
+      }
+    },
+    {
+      "name": "RLE8: a colour the palette doesn't have",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d780000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000050d0001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "index": "13"
+        }
+      }
+    },
+    {
+      "name": "RLE8: a colour the palette doesn't have, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d780000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000050d0001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "index": "13"
+        }
+      }
+    },
+    {
+      "name": "RLE8: cut in a row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d8a0000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee060100000301"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x76"
+        }
+      }
+    },
+    {
+      "name": "RLE8: cut in a row, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d8a0000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee060100000301"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "010203010101010101020202020202020202f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d49310100060009000000020000000900000000000000000000000000000012000000000000000c0000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d4931010004000c00000001000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "RLE8: ends in a row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d760000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee060100000301"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x76"
+        }
+      }
+    },
+    {
+      "name": "RLE8: ends in a row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d760000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee060100000301"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x76"
+        }
+      }
+    },
+    {
+      "name": "RLE8: cut in a run",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d890000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee0601000003"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x75"
+        }
+      }
+    },
+    {
+      "name": "RLE8: cut in a run, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d890000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee0601000003"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "010203010101010101020202020202020202f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d49310100060009000000020000000900000000000000000000000000000012000000000000000c0000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d4931010004000c00000001000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "RLE8: ends in a run",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d750000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee0601000003"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x75"
+        }
+      }
+    },
+    {
+      "name": "RLE8: ends in a run, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d750000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee0601000003"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x75"
+        }
+      }
+    },
+    {
+      "name": "RLE8: cut in pixels",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d8b0000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000000401"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x77"
+        }
+      }
+    },
+    {
+      "name": "RLE8: cut in pixels, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d8b0000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000000401"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "010203010101010101020202020202020202f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d49310100060009000000020000000900000000000000000000000000000012000000000000000c0000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d4931010004000c00000001000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "RLE8: ends in pixels",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d770000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000000401"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x77"
+        }
+      }
+    },
+    {
+      "name": "RLE8: ends in pixels, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d770000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000000401"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x77"
+        }
+      }
+    },
+    {
+      "name": "RLE8: cut in a jump",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d8b0000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000000201"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x77"
+        }
+      }
+    },
+    {
+      "name": "RLE8: cut in a jump, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d8b0000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000000201"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "010203010101010101020202020202020202f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d49310100060009000000020000000900000000000000000000000000000012000000000000000c0000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d4931010004000c00000001000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "RLE8: ends in a jump",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d770000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000000201"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x77"
+        }
+      }
+    },
+    {
+      "name": "RLE8: ends in a jump, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d770000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000000201"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x77"
+        }
+      }
+    },
+    {
+      "name": "RLE8: cut after a row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d880000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE8: cut after a row, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d880000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "010203010101010101020202020202020202f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d49310100060009000000020000000900000000000000000000000000000012000000000000000c0000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d4931010004000c00000001000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "RLE8: ends after a row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d740000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE8: ends after a row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d740000000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a090200000003010203ee06010000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE8: pixels left out, and cut",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424de70300000000000066000000280000000900000004000000010008000100000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a0201000009010000000203000201"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "010101010101010101010100000000000000f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d49310100060009000000020000000900000000000000000000000000000012000000000000000c0000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d4931010004000c00000001000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":7,\"rows\":2,\"of\":4,\"damage\":{\"key\":\"image.file.decode.errors.endsInRow\",\"values\":{\"row\":\"2\",\"rows\":\"4\",\"offset\":\"0x74\"}}}"
+        }
+      }
+    },
+    {
+      "name": "RLE4: a run past its row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d760000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e060100000a010001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x72"
+        }
+      }
+    },
+    {
+      "name": "RLE4: a run past its row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d760000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e060100000a010001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x72"
+        }
+      }
+    },
+    {
+      "name": "RLE4: pixels past their row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d7c0000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e060100000501000512345eee0001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE4: pixels past their row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d7c0000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e060100000501000512345eee0001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE4: a jump past its row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d7a0000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e060100000501000205000001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE4: a jump past its row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d7a0000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e060100000501000205000001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE4: a jump past the picture",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d780000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000000201030001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x72"
+        }
+      }
+    },
+    {
+      "name": "RLE4: a jump past the picture, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d780000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000000201030001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x72"
+        }
+      }
+    },
+    {
+      "name": "RLE4: a run after the last row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d820000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000092100000003123e0601000001010001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastPicture",
+        "values": {
+          "offset": "0x7E"
+        }
+      }
+    },
+    {
+      "name": "RLE4: a run after the last row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d820000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000092100000003123e0601000001010001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastPicture",
+        "values": {
+          "offset": "0x7E"
+        }
+      }
+    },
+    {
+      "name": "RLE4: a run past the first row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d6a0000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a0a010001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "4",
+          "rows": "4",
+          "offset": "0x66"
+        }
+      }
+    },
+    {
+      "name": "RLE4: a run past the first row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d6a0000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a0a010001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pastRow",
+        "values": {
+          "row": "4",
+          "rows": "4",
+          "offset": "0x66"
+        }
+      }
+    },
+    {
+      "name": "RLE4: a colour the palette doesn't have",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d760000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000051d0001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "index": "13"
+        }
+      }
+    },
+    {
+      "name": "RLE4: a colour the palette doesn't have, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d760000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000051d0001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "index": "13"
+        }
+      }
+    },
+    {
+      "name": "RLE4: cut in a row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d880000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e060100000301"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE4: cut in a row, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d880000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e060100000301"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "010203000100010001020102010201020102f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d49310100060009000000020000000900000000000000000000000000000012000000000000000c0000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d4931010004000c00000001000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "RLE4: ends in a row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d740000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e060100000301"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE4: ends in a row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d740000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e060100000301"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x74"
+        }
+      }
+    },
+    {
+      "name": "RLE4: cut in a run",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d870000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e0601000003"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x73"
+        }
+      }
+    },
+    {
+      "name": "RLE4: cut in a run, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d870000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e0601000003"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "010203000100010001020102010201020102f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d49310100060009000000020000000900000000000000000000000000000012000000000000000c0000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d4931010004000c00000001000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "RLE4: ends in a run",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d730000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e0601000003"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x73"
+        }
+      }
+    },
+    {
+      "name": "RLE4: ends in a run, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d730000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e0601000003"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x73"
+        }
+      }
+    },
+    {
+      "name": "RLE4: cut in pixels",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d890000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000000401"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x75"
+        }
+      }
+    },
+    {
+      "name": "RLE4: cut in pixels, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d890000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000000401"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "010203000100010001020102010201020102f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d49310100060009000000020000000900000000000000000000000000000012000000000000000c0000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d4931010004000c00000001000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "RLE4: ends in pixels",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d750000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000000401"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x75"
+        }
+      }
+    },
+    {
+      "name": "RLE4: ends in pixels, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d750000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000000401"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x75"
+        }
+      }
+    },
+    {
+      "name": "RLE4: cut in a jump",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d890000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000000201"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x75"
+        }
+      }
+    },
+    {
+      "name": "RLE4: cut in a jump, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d890000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000000201"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "010203000100010001020102010201020102f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d49310100060009000000020000000900000000000000000000000000000012000000000000000c0000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d4931010004000c00000001000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "RLE4: ends in a jump",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d750000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000000201"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x75"
+        }
+      }
+    },
+    {
+      "name": "RLE4: ends in a jump, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d750000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000000201"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x75"
+        }
+      }
+    },
+    {
+      "name": "RLE4: cut after a row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d860000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x72"
+        }
+      }
+    },
+    {
+      "name": "RLE4: cut after a row, kept",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d860000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "010203000100010001020102010201020102f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d49310100060009000000020000000900000000000000000000000000000012000000000000000c0000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d4931010004000c00000001000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "RLE4: ends after a row",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d720000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x72"
+        }
+      }
+    },
+    {
+      "name": "RLE4: ends after a row, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424d720000000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a092100000003123e06010000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "4",
+          "offset": "0x72"
+        }
+      }
+    },
+    {
+      "name": "RLE4: pixels left out, and cut",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "424de70300000000000066000000280000000900000004000000010004000200000000000000130b0000130b00000c00000000000000c369f15ad0a8f25afabf525a7ee3085ab279ae5a50a2e75a945b815abd66bd5a1a56ad5ab88c2d5a450be25a9a9ce85a0201000009010000000203000201"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000100010001000100000100000000000000f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d49310100060009000000020000000900000000000000000000000000000012000000000000000c0000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdffad561aff2d8cb8ffe20b45ffe89c9aff424d4931010004000c00000001000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":7,\"rows\":2,\"of\":4,\"damage\":{\"key\":\"image.file.decode.errors.endsInRow\",\"values\":{\"row\":\"2\",\"rows\":\"4\",\"offset\":\"0x74\"}}}"
+        }
+      }
+    },
+    {
+      "name": "JPEG inside, 4, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000280000000300000002000000010018000400000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.inside",
+        "values": {
+          "kind": "JPEG"
+        }
+      }
+    },
+    {
+      "name": "PNG inside, 5, V5",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424da2000000000000008a0000007c0000000300000002000000010018000500000000000000130b0000130b0000000000000000000000000000000000000000000000000000424752730000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.inside",
+        "values": {
+          "kind": "PNG"
+        }
+      }
+    },
+    {
+      "name": "CMYK inside, 11, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000280000000300000002000000010018000b00000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.inside",
+        "values": {
+          "kind": "CMYK"
+        }
+      }
+    },
+    {
+      "name": "CMYK inside, 12, V4",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d92000000000000007a0000006c0000000300000002000000010018000c00000000000000130b0000130b00000000000000000000000000000000000000000000000000004247527300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.inside",
+        "values": {
+          "kind": "CMYK"
+        }
+      }
+    },
+    {
+      "name": "CMYK inside, 13, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000280000000300000002000000010018000d00000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.inside",
+        "values": {
+          "kind": "CMYK"
+        }
+      }
+    },
+    {
+      "name": "Huffman 1D inside, 3, OS/2 2.x",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d66000000000000004e000000400000000300000002000000010018000300000000000000130b0000130b0000000000000000000000000000000000000000000000000000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.inside",
+        "values": {
+          "kind": "Huffman 1D"
+        }
+      }
+    },
+    {
+      "name": "RLE24 inside, 4, OS/2 2.x",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d66000000000000004e000000400000000300000002000000010018000400000000000000130b0000130b0000000000000000000000000000000000000000000000000000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.inside",
+        "values": {
+          "kind": "RLE24"
+        }
+      }
+    },
+    {
+      "name": "0 bits, compression 0, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d760000000000000036000000280000000300000002000000010000000000000000000000130b0000130b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "0",
+          "compression": "0"
+        }
+      }
+    },
+    {
+      "name": "3 bits, compression 0, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d760000000000000036000000280000000300000002000000010003000000000000000000130b0000130b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "3",
+          "compression": "0"
+        }
+      }
+    },
+    {
+      "name": "64 bits, compression 0, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d760000000000000036000000280000000300000002000000010040000000000000000000130b0000130b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "64",
+          "compression": "0"
+        }
+      }
+    },
+    {
+      "name": "16 bits, compression 0, core",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d5a000000000000001a0000000c000000030002000100100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "16",
+          "compression": "0"
+        }
+      }
+    },
+    {
+      "name": "32 bits, compression 0, core",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d5a000000000000001a0000000c000000030002000100200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "32",
+          "compression": "0"
+        }
+      }
+    },
+    {
+      "name": "4 bits, compression 1, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d760000000000000036000000280000000300000002000000010004000100000000000000130b0000130b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "4",
+          "compression": "1"
+        }
+      }
+    },
+    {
+      "name": "8 bits, compression 2, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d760000000000000036000000280000000300000002000000010008000200000000000000130b0000130b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "8",
+          "compression": "2"
+        }
+      }
+    },
+    {
+      "name": "24 bits, compression 3, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d7a000000000000003a000000280000000300000002000000010018000300000000000000130b0000130b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "24",
+          "compression": "3"
+        }
+      }
+    },
+    {
+      "name": "8 bits, compression 3, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d7a000000000000003a000000280000000300000002000000010008000300000000000000130b0000130b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "8",
+          "compression": "3"
+        }
+      }
+    },
+    {
+      "name": "1 bits, compression 3, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d7a000000000000003a000000280000000300000002000000010001000300000000000000130b0000130b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "1",
+          "compression": "3"
+        }
+      }
+    },
+    {
+      "name": "24 bits, compression 7, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d760000000000000036000000280000000300000002000000010018000700000000000000130b0000130b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "24",
+          "compression": "7"
+        }
+      }
+    },
+    {
+      "name": "16 bits, compression 6, OS/2 2.x",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d8e000000000000004e000000400000000300000002000000010010000600000000000000130b0000130b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "16",
+          "compression": "6"
+        }
+      }
+    },
+    {
+      "name": "24 bits, compression 4294967295, V5",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424dca000000000000008a0000007c000000030000000200000001001800ffffffff00000000130b0000130b0000000000000000000000000000000000000000000000000000424752730000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.packing",
+        "values": {
+          "bits": "24",
+          "compression": "4294967295"
+        }
+      }
+    },
+    {
+      "name": "a header of 0 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000000000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.headerSize",
+        "values": {
+          "size": "0"
+        }
+      }
+    },
+    {
+      "name": "a header of 11 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e00000000000000360000000b0000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.headerSize",
+        "values": {
+          "size": "11"
+        }
+      }
+    },
+    {
+      "name": "a header of 13 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e00000000000000360000000d0000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.headerSize",
+        "values": {
+          "size": "13"
+        }
+      }
+    },
+    {
+      "name": "a header of 15 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e00000000000000360000000f0000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.headerSize",
+        "values": {
+          "size": "15"
+        }
+      }
+    },
+    {
+      "name": "a header of 65 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000410000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.headerSize",
+        "values": {
+          "size": "65"
+        }
+      }
+    },
+    {
+      "name": "a header of 100 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000640000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.headerSize",
+        "values": {
+          "size": "100"
+        }
+      }
+    },
+    {
+      "name": "a header of 123 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e00000000000000360000007b0000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.headerSize",
+        "values": {
+          "size": "123"
+        }
+      }
+    },
+    {
+      "name": "a header of 125 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e00000000000000360000007d0000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.headerSize",
+        "values": {
+          "size": "125"
+        }
+      }
+    },
+    {
+      "name": "a header of 255 bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000ff0000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.headerSize",
+        "values": {
+          "size": "255"
+        }
+      }
+    },
+    {
+      "name": "BM and something else",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000000100000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.notPicture",
+        "values": {}
+      }
+    },
+    {
+      "name": "a text that begins with BM",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d572069736e2774206120706963747572652c2069742773206120636172"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.notPicture",
+        "values": {}
+      }
+    },
+    {
+      "name": "runs with the top row first, 8 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d40000000000000003e0000002800000003000000feffffff010008000100000000000000130b0000130b00000200000000000000c369f15ad0a8f25a0001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.topDownRuns",
+        "values": {}
+      }
+    },
+    {
+      "name": "runs with the top row first, 4 bits",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d40000000000000003e0000002800000003000000feffffff010004000200000000000000130b0000130b00000200000000000000c369f15ad0a8f25a0001"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.topDownRuns",
+        "values": {}
+      }
+    },
+    {
+      "name": "0 × 2",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000280000000000000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badSize",
+        "values": {
+          "width": "0",
+          "height": "2"
+        }
+      }
+    },
+    {
+      "name": "3 × 0",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000280000000300000000000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badSize",
+        "values": {
+          "width": "3",
+          "height": "0"
+        }
+      }
+    },
+    {
+      "name": "-3 × 2",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e000000000000003600000028000000fdffffff02000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badSize",
+        "values": {
+          "width": "-3",
+          "height": "2"
+        }
+      }
+    },
+    {
+      "name": "-2147483648 × -5",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e00000000000000360000002800000000000080fbffffff010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badSize",
+        "values": {
+          "width": "-2147483648",
+          "height": "-5"
+        }
+      }
+    },
+    {
+      "name": "0 × 2, core",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d32000000000000001a0000000c000000000002000100180087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badSize",
+        "values": {
+          "width": "0",
+          "height": "2"
+        }
+      }
+    },
+    {
+      "name": "10001 × 10000, over 100 megapixels",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000280000001127000010270000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.tooLarge",
+        "values": {
+          "width": "10001",
+          "height": "10000",
+          "max": "100"
+        }
+      }
+    },
+    {
+      "name": "2147483647 × 1, over 100 megapixels",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e000000000000003600000028000000ffffff7f01000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.tooLarge",
+        "values": {
+          "width": "2147483647",
+          "height": "1",
+          "max": "100"
+        }
+      }
+    },
+    {
+      "name": "1 × -2147483648, over 100 megapixels",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000280000000100000000000080010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.tooLarge",
+        "values": {
+          "width": "1",
+          "height": "2147483648",
+          "max": "100"
+        }
+      }
+    },
+    {
+      "name": "2147483647 × -2147483648, over 100 megapixels",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e000000000000003600000028000000ffffff7f00000080010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.tooLarge",
+        "values": {
+          "width": "2147483647",
+          "height": "2147483648",
+          "max": "100"
+        }
+      }
+    },
+    {
+      "name": "pixels at 0",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000000000000280000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pixelsAt",
+        "values": {
+          "offset": "0x0"
+        }
+      }
+    },
+    {
+      "name": "pixels at 14",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e000000000000000e000000280000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pixelsAt",
+        "values": {
+          "offset": "0xE"
+        }
+      }
+    },
+    {
+      "name": "pixels at 53",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000035000000280000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pixelsAt",
+        "values": {
+          "offset": "0x35"
+        }
+      }
+    },
+    {
+      "name": "pixels in the masks",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d5a0000000000000036000000280000000300000002000000010020000300000000000000130b0000130b000000000000000000000000ff0000ff0000ff00000087140f00ec7a4f004d14ff005d6bb4002232610010fe3900"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.pixelsAt",
+        "values": {
+          "offset": "0x36"
+        }
+      }
+    },
+    {
+      "name": "pixels far behind the file",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d4e00000000000000ffffffff280000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "2",
+          "rows": "2",
+          "offset": "0x4E"
+        }
+      }
+    },
+    {
+      "name": "no room for a colour",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d410000000000000039000000280000000300000002000000010008000000000000000000130b0000130b00000000000000000000010203010001a5010000a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.noColours",
+        "values": {}
+      }
+    },
+    {
+      "name": "no palette",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d22000000000000001a0000000c0000000300020001000100bfa5a5a59fa5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.noColours",
+        "values": {}
+      }
+    },
+    {
+      "name": "a mask with a gap, 16 bits, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d520000000000000042000000280000000300000002000000010010000300000000000000130b0000130b0000000000000000000000f80000a00700001f0000008714ec7a4d14a5a55d6b223210fea5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.mask",
+        "values": {
+          "mask": "0x000007A0",
+          "bits": "16"
+        }
+      }
+    },
+    {
+      "name": "a mask with a gap, 16 bits, V5",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d9a000000000000008a0000007c0000000300000002000000010010000300000000000000130b0000130b0000000000000000000000f80000a00700001f0000000000000042475273000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000008714ec7a4d14a5a55d6b223210fea5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.mask",
+        "values": {
+          "mask": "0x000007A0",
+          "bits": "16"
+        }
+      }
+    },
+    {
+      "name": "a mask with a gap, 32 bits, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d5a0000000000000042000000280000000300000002000000010020000300000000000000130b0000130b0000000000000000000000ff00ff010000000200000087140f06ec7a4f8a4d14ffbf5d6bb49c2232618010fe39c4"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.mask",
+        "values": {
+          "mask": "0xFF00FF00",
+          "bits": "32"
+        }
+      }
+    },
+    {
+      "name": "a mask with a gap, 32 bits, V5",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424da2000000000000008a0000007c0000000300000002000000010020000300000000000000130b0000130b0000000000000000000000ff00ff010000000200000000000000424752730000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000087140f06ec7a4f8a4d14ffbf5d6bb49c2232618010fe39c4"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.mask",
+        "values": {
+          "mask": "0xFF00FF00",
+          "bits": "32"
+        }
+      }
+    },
+    {
+      "name": "a mask with bits the pixel doesn't have, 16 bits, info",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d520000000000000042000000280000000300000002000000010010000300000000000000130b0000130b0000000000000000000000001f00e00700001f0000008714ec7a4d14a5a55d6b223210fea5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.mask",
+        "values": {
+          "mask": "0x001F0000",
+          "bits": "16"
+        }
+      }
+    },
+    {
+      "name": "a mask with bits the pixel doesn't have, 16 bits, V5",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d9a000000000000008a0000007c0000000300000002000000010010000300000000000000130b0000130b0000000000000000000000001f00e00700001f0000000000000042475273000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000008714ec7a4d14a5a55d6b223210fea5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.mask",
+        "values": {
+          "mask": "0x001F0000",
+          "bits": "16"
+        }
+      }
+    },
+    {
+      "name": "an alpha mask with a gap",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "424d5e0000000000000046000000380000000300000002000000010020000000000000000000130b0000130b000000000000000000000000000000000000000000000000000587140f00ec7a4f004d14ff005d6bb4002232610010fe3900"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.mask",
+        "values": {
+          "mask": "0x05000000",
+          "bits": "32"
+        }
+      }
+    },
+    {
+      "name": "frame 0 of a BMP",
+      "params": {
+        "frame": 0
+      },
+      "in": {
+        "in": {
+          "hex": "424d4e0000000000000036000000280000000300000002000000010018000000000000000000130b0000130b0000000000000000000087140fec7a4f4d14ffa5a5a55d6bb422326110fe39a5a5a5"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.onePicture",
+        "values": {}
+      }
+    }
+  ]
+}

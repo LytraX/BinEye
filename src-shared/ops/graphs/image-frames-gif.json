@@ -1,0 +1,3028 @@
+{
+  "source": "made: frames of GIFs in the order a person goes through them. The pictures are scripts/bitsmixer/gif-oracle.py's",
+  "graph": {
+    "nodes": {
+      "file0": {
+        "type": "input",
+        "value": {
+          "hex": "47494638396108000600f10000f169c3f2a8d052bffa08e37e21ff0b4e45545343415045322e30030100000021f90404080000002c000000000800060000020ddc84a911c2ead84353b64865010021f90400000000002c0000000003000300c1dfda6a60155d573a3eb0ca5f02048412725a0021f9040d010002002c05000000030003000002044c6419050021f9040d020002002c0000030003000300000203847f050021f9040c030000002c05000300030003004002049c14a7050021f9040d040002002c0200010003000300810cf5a64f8a99c8f952f0f3230204842319510021f90409050002002c04000200030003000002048c7ea1050021f9040d060002002c01000100030003004002039463570021f90408070000002c0000000003000300000204441ea2520021f9040d080002002c050000000300030081dcbea66d9d7fdf7027d0bf0102048c8518050021f90405090002002c0000030003000300400204941f21050021f9040d0a0002002c0500030003000300000204dc8429050021f904040b0000002c02000100030003000002050424a121050021f9040d0c0002002c0400020003000300c16c3e1150955606dfb5b4cd700204442289520021f904010d0002002c010001000300030000020504222911050021f9040d0e0002002c0000000003000300000204442282590021f904000f0000002c05000000030003004002048c8516050021f9040c100000002c000003000300030081120f3a69162e362788ab98320203946f510021f9040c110000002c0500030003000300000204948261510021f90409120002002c0200010003000300400204946229050021f9040c130000002c04000200030003000002038483590021f90408140000002c010001000300030081a1d868ab539f0772d30f73d50204dc8429050021f9040c150000002c0000000003000300400204048429050021f90405160002002c05000000030003000002038c6f520021f9040c170000002c00000300030003000002039c83590021f90404180000002c0500030003000300c1cd8aad907a8889c552b658ab0205dc221228050021f9040c190000002c02000100030003000002048c2399050021f904011a0002002c0400020003000300000204547ea2050021f9040c1b0000002c0100010003000300400204dc82a2510021f904001c0000002c00000000030003008152a427cac2680f27de2a4c9a0203848e570021f904091d0002002c0500000003000300000203947f050021f904091e0002002c0000030003000300400203947f050021f904081f0000002c0500030003000300000204048419050021f90409200002002c0200010003000300813f8f49199caf676d5f37be1702038c7f050021f90405210002002c04000200030003004002049c8383050021f90409220002002c01000100030003000002045c8429050021f90404230000002c00000000030003000002045c7482510021f90409240002002c0500000003000300c10f159477bd0d09a714ca8f9e02045422a9050021f90401250002002c0000030003000300000204dc1282590021f90409260002002c05000300030003000002048425a1520021f90400270000002c02000100030003004002048c1489510021f90408280000002c040002000300030081ab5fd33128c7bac5f2dc286d02038c7f050021f90408290000002c01000100030003000002038c85590021f904052a0002002c0000000003000300400204948361050021f904082b0000002c05000000030003000002050422a122050021f904042c0000002c0000030003000300812f14691a6ad770ba307f93b90204942f11050021f904082d0000002c05000300030003004002049c2531580021f904012e0002002c0200010003000300000204848e11050021f904082f0000002c04000200030003000002045422a9050021f90400300000002c0100010003000300c1f30a9ec320ac70389c8d63620204448472520021f90405310002002c00000000030003000002038c2d570021f90405320002002c05000000030003000002045c8e22050021f90404330000002c00000300030003004002049c8513510021f90405340002002c0500030003000300817bb5ba121209c6684a150a6b02040412a2590021f90401350002002c02000100030003000002048c1469510021f90405360002002c04000200030003004002048c8581050021f90400370000002c0100010003000300000204dc84125b0021f90404380000002c000000000300030081076cffacf93dd7f5ee33b3340204dc8229050021f90404390000002c0500000003000300400204542289520021f904013a0002002c00000300030003000002045c7e72050021f904043b0000002c0500030003000300000204442299510021f904003c0000002c0200010003000300c125d4647b8afd36328992bcd70204546228520021f904013d0002002c0400020003000300000204941599050021f904013e0002002c0100010003000300000204842e91520021f904003f0000002c00000000030003004002044c6427520021f90400400000002c0500000003000300811c40fa14fd04427432aa3cc50203947f05003b",
+          "valueType": "bytes"
+        }
+      },
+      "decode0": {
+        "type": "op",
+        "op": "image.file.decode",
+        "opVersion": 1
+      },
+      "file1": {
+        "type": "input",
+        "value": {
+          "hex": "47494638396105000400f10000f169c3f2a8d052bffa08e37e21f9040c030000002c0000000005000400000207dc84a911c259000021f90404030000002c01000100020002000002038412050021f90400030000002c00000000050004000002074c646928dc58000021f9040c030000002c0000000005000400000207848f22c1ba52000021f90404030000002c00000100020002000002029c5e0021f9040c030000002c010002000200020000020284530021f9040c030000002c00000000050004000002078c7ea12b6b57000021f9040c030000002c0000000005000400000207941d81799259000021f90408030000002c0000020002000200000202445e0021f90404030000002c01000000020002000002028c550021f90408030000002c0000000005000400000206941376a92d050021f90404030000002c0300020002000200000203dc24050021f9040c030000002c00000000050004000002070424a1819dda0a003b",
+          "valueType": "bytes"
+        }
+      },
+      "decode1": {
+        "type": "op",
+        "op": "image.file.decode",
+        "opVersion": 1
+      },
+      "file2": {
+        "type": "input",
+        "value": {
+          "hex": "47494638396105000400f10000f169c3f2a8d052bffa08e37e21f9040d030001002c0000000005000400000207dc84a911c259000021f90405030001002c01000100020002000002038412050021f90401030001002c00000000050004000002074c646928dc58000021f9040d030001002c0000000005000400000207848f22c1ba52000021f90405030001002c00000100020002000002029c5e0021f9040d030001002c010002000200020000020284530021f9040d030001002c00000000050004000002078c7ea12b6b57000021f9040d030001002c0000000005000400000207941d81799259000021f90409030001002c0000020002000200000202445e0021f90405030001002c01000000020002000002028c550021f90409030001002c0000000005000400000206941376a92d050021f90405030001002c0300020002000200000203dc24050021f9040d030001002c00000000050004000002070424a1819dda0a003b",
+          "valueType": "bytes"
+        }
+      },
+      "decode2": {
+        "type": "op",
+        "op": "image.file.decode",
+        "opVersion": 1
+      },
+      "file3": {
+        "type": "input",
+        "value": {
+          "hex": "47494638396106000500f10000f169c3f2a8d052bffa08e37e2c0000000006000500000209dc84a911c2ead843050021f90404ffff00002c04000300050004000002074c646928dc58000021f90405010000002c0600000003000300400203847f050021f90408020000002c00000500090002000002069c7e811b1d050021f90405030000002c00000000090008000002118423198be98e9662b4d5f63215f8f250000021f90408040000002c02000000020009004002078c1c26b7e951000021f90405050000002ce8fde8fd03000200000203941d050021f90408060000002c0000000007000500000208441ea2cbe82fdc2a0021f90405070000002c05000400010001004002024c010021f9040c080000002c000000000800090000020f941376a9ed2f909c68297ad9d2b2000021f90405090000002c0100010002000200000203dc2405003b",
+          "valueType": "bytes"
+        }
+      },
+      "decode3": {
+        "type": "op",
+        "op": "image.file.decode",
+        "opVersion": 1
+      },
+      "file4": {
+        "type": "input",
+        "value": {
+          "hex": "4749463839610400030070000021f90405050003002c00000000040003008133852bf5dfc225455867cbe90204dc84a9050021f90405050003002c00000000040003008122dc5e07adb83a24d6ef8c2f0205841272aa510021f90405050003002c000000000400030081c5331cb6df529fa29ec0d97802044c6469580021f90405050003002c00000000040003008126e0fcef4c833de5a33aa5b00204848f2205003b",
+          "valueType": "bytes"
+        }
+      },
+      "decode4": {
+        "type": "op",
+        "op": "image.file.decode",
+        "opVersion": 1
+      },
+      "file5": {
+        "type": "input",
+        "value": {
+          "hex": "47494638396104000300f10000f169c3f2a8d052bffa08e37e2c0000000004000300000204dc84a9050021f904090900010021010c0000000008000800080801000141002c0000000004000300000205841272aa51003b",
+          "valueType": "bytes"
+        }
+      },
+      "decode5": {
+        "type": "op",
+        "op": "image.file.decode",
+        "opVersion": 1
+      }
+    },
+    "wires": [
+      {
+        "from": "file0.out",
+        "to": "decode0.in"
+      },
+      {
+        "from": "file1.out",
+        "to": "decode1.in"
+      },
+      {
+        "from": "file2.out",
+        "to": "decode2.in"
+      },
+      {
+        "from": "file3.out",
+        "to": "decode3.in"
+      },
+      {
+        "from": "file4.out",
+        "to": "decode4.in"
+      },
+      {
+        "from": "file5.out",
+        "to": "decode5.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "every disposal, to frame 1",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 1",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37eff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 2",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "dfda6aff573a3eff60155dff52bffaff52bffaff52bffaff52bffaff52bffaff60155dff573a3eff573a3eff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff60155dff573a3eff573a3eff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 3",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 3",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "dfda6aff573a3eff60155dff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff60155dff573a3eff573a3eff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff60155dff573a3eff573a3eff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 4",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 4
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 4",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "dfda6aff573a3eff60155dff52bffaff52bffaff52bffaff52bffaff52bffaff60155dff573a3eff573a3eff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff60155dff573a3eff573a3eff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff169c3fff169c3fff169c3ff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff169c3fff169c3fff169c3fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff169c3fff169c3fff169c3ff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 5",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 5
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 5",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "dfda6aff573a3eff60155dff52bffaff52bffaff52bffaff52bffaff52bffaff60155dff573a3eff573a3eff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff60155dff573a3eff573a3eff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff08e37eff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 6",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 6
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 6",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "dfda6aff573a3eff60155dff52bffaff52bffaff52bffaff52bffaff52bffaff60155dff573a3eff0cf5a6ff0cf5a6ff0cf5a6fff2a8d0ff52bffafff2a8d0ff60155dff573a3eff4f8a99ff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff4f8a99ff4f8a99ff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 7",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 7
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 7",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "dfda6aff573a3eff60155dff52bffaff52bffaff52bffaff52bffaff52bffaff60155dff573a3eff573a3eff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff60155dff573a3eff573a3eff52bffafff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 8",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 8
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 8",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "dfda6aff573a3eff60155dff52bffaff52bffaff52bffaff52bffaff52bffaff60155dff573a3eff573a3eff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff60155dff573a3eff573a3efff2a8d0ff000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff000000000000000000000000f2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 9",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 9
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 9",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f169c3fff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff52bffaff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff000000000000000000000000f2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 10",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 10
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 10",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffaff6d9d7fff6d9d7fff6d9d7fff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff00000000000000000000000052bffaff0000000000000000000000006d9d7ffff2a8d0fff2a8d0fff2a8d0ff52bffaff000000000000000000000000f2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 11",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 11
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 11",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffaff52bffaff52bffaff52bffaff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff00000000000000000000000052bffaff000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 12",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 12
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 12",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffaff52bffaff52bffaff52bffaff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff00000000000000000000000052bffaff000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff0000000008e37eff08e37efff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 13",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 13
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 13",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffaff52bffaff52bffaff52bffaff0000000000000000f169c3fff169c3ff52bffafff2a8d0ff52bffafff2a8d0ff000000000000000052bffafff2a8d0fff2a8d0ff0000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff0000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 14",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 14
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 14",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffaff52bffaff52bffaff52bffaff0000000000000000f169c3fff169c3ff52bffafff2a8d0ff52bffafff2a8d0ff000000000000000052bffafff2a8d0ff6c3e11ff509556ff509556fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff509556ff0000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 15",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 15
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 15",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffaff52bffaff52bffaff52bffaff00000000f169c3fff169c3fff2a8d0ff52bffafff2a8d0ff52bffafff2a8d0ff000000000000000052bffafff2a8d0fff2a8d0ff0000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff0000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 16",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 16
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 16",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f169c3fff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffaff00000000f169c3fff2a8d0fff2a8d0ff52bffafff2a8d0ff52bffafff2a8d0ff000000000000000052bffafff2a8d0fff2a8d0ff0000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff0000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 17",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 17
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 17",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff00000000f169c3fff169c3fff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0ff000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff0000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 18",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 18
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 18",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff00000000f169c3fff169c3fff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0ff000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff362788ff362788ff362788fff2a8d0ff52bffaff0000000000000000f2a8d0ff362788ff362788ff362788fff2a8d0ff00000000000000000000000052bffaff362788ff362788ff69162eff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 19",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 19
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 19",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff00000000f169c3fff169c3fff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0ff000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0ff52bffaff52bffafff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 20",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 20
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 20",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff00000000f169c3fff169c3fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff0000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 21",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 21
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 21",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff00000000f169c3ff000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff00000000000000000000000000000000f169c3fff169c3fff169c3ff52bffafff2a8d0fff2a8d0ff0000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 22",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 22
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 22",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff000000000f73d5ff0f73d5ff0772d3ff00000000f2a8d0fff2a8d0fff2a8d0ff000000000772d3ff0772d3ff0772d3ff0000000052bffaff52bffaff52bffafff2a8d0ff0772d3ff0772d3ff0772d3ff000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 23",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 23
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 23",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f169c3fff169c3ff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff0000000000000000f2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff000000000000000052bffaff52bffaff52bffafff2a8d0ff000000000000000000000000000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 24",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 24
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 24",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000000000000f2a8d0fff2a8d0ff52bffafff2a8d0ff000000000000000000000000000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 25",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 25
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 25",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000000000000f2a8d0fff2a8d0ff52bffaff08e37eff08e37eff08e37eff00000000000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000000000000000000052bffafff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 26",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 26
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 26",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000000000000f2a8d0fff2a8d0ff52bffafff2a8d0ff00000000000000000000000000000000b658abffb658abff907a88fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000907a88ff89c552ff89c552fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0ff89c552ff89c552ff907a88ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 27",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 27
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 27",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff0000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff0000000000000000f2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff0000000052bffaff52bffaff52bffaffb658abffb658abff907a88fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000907a88ff89c552ff89c552fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0ff89c552ff89c552ff907a88ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 28",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 28
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 28",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000000000000f2a8d0fff2a8d0ff52bffafff2a8d0ff000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff907a88fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000907a88ff89c552ff89c552fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0ff89c552ff89c552ff907a88ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 29",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 29
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 29",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff0000000008e37eff08e37efff2a8d0ff00000000f2a8d0fff2a8d0fff2a8d0ff0000000052bffaff52bffafff2a8d0ff00000000f2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0ff907a88fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000907a88ff89c552ff89c552fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0ff89c552ff89c552ff907a88ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 30",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 30
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 30",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52a427ff0f27deff0f27deff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff0f27deff0f27deff0f27deff0000000000000000f2a8d0fff2a8d0fff2a8d0ff0f27deff0f27deff0f27deff0000000000000000f2a8d0fff2a8d0ff52bffafff2a8d0ff000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff907a88fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000907a88ff89c552ff89c552fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0ff89c552ff89c552ff907a88ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 31",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 31
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 31",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52a427ff0f27deff0f27deff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff0f27deff0f27deff0f27deff0000000000000000f2a8d0fff2a8d0fff2a8d0ff0f27deff0f27deff0f27deff0000000000000000f2a8d0fff2a8d0ff52bffafff2a8d0ff000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff907a88fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000907a88ff89c552ff89c552fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0ff89c552ff89c552ff907a88ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 32",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 32
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 32",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52a427ff0f27deff0f27deff52bffaff52bffaff0000000000000000000000000f27deff0f27deff0f27deff00000000000000000000000000000000000000000f27deff0f27deff0f27deff0000000000000000000000000000000000000000f2a8d0ff000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff907a88fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000907a88ff89c552ff89c552fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0ff89c552ff89c552ff907a88ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 33",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 33
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 33",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52a427ff0f27deff0f27deff52bffaff52bffaff0000000000000000000000000f27deff0f27deff0f27deff00000000000000000000000000000000000000000f27deff0f27deff0f27deff000000000000000000000000000000000000000000000000000000000000000000000000f2a8d0fff169c3fff169c3ff52bffaff000000000000000000000000f2a8d0ff0000000052bffaff52bffaff52bffaff00000000000000000000000052bffafff2a8d0ff52bffaff52bffafff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 34",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 34
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 34",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52a427ff0f27deff0f27deff52bffaff52bffaff0000000000000000000000000f27deff0f27deff199cafff199cafff199cafff0000000000000000000000000f27deff0f27deff199cafff199cafff199cafff0000000000000000000000000000000000000000199cafff199cafff199cafff000000000000000000000000000000000000000000000000f2a8d0ff0000000000000000000000000000000000000000000000000000000052bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 35",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 35
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 35",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52a427ff0f27deff0f27deff52bffaff52bffaff0000000000000000000000000f27deff0f27deff0000000000000000000000000000000000000000000000000f27deff0f27deff000000000000000008e37eff08e37eff08e37eff000000000000000000000000000000000000000008e37efff2a8d0fff2a8d0ff00000000000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000052bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 36",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 36
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 36",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52a427ff0f27deff0f27deff52bffaff52bffaff0000000000000000000000000f27deff08e37efff2a8d0ff00000000000000000000000000000000000000000f27deff0f27deff000000000000000008e37eff08e37eff08e37eff000000000000000000000000000000000000000008e37efff2a8d0fff2a8d0ff00000000000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000052bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 37",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 37
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 37",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0ff52bffaff52bffaff000000000000000000000000000000000000000052bffafff2a8d0fff2a8d0ff0000000008e37eff08e37eff08e37eff000000000000000000000000000000000000000008e37efff2a8d0fff2a8d0ff00000000000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000052bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 38",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 38
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 38",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff0000000077bd0dff77bd0dfff2a8d0ff52bffaff52bffaff000000000000000000000000000000000000000052bffafff2a8d0fff2a8d0ff0000000008e37eff08e37eff08e37eff000000000000000000000000000000000000000008e37efff2a8d0fff2a8d0ff00000000000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000052bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 39",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 39
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 39",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0ff52bffaff52bffaff000000000000000000000000000000000000000052bffafff2a8d0fff2a8d0ff0000000008e37eff00000000000000000000000008e37eff08e37efff2a8d0ff0000000008e37efff2a8d0fff2a8d0ff00000000f2a8d0ff00000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000f2a8d0fff2a8d0ff0000000052bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 40",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 40
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 40",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0ff52bffaff52bffaff000000000000000000000000000000000000000052bffafff2a8d0fff2a8d0ff0000000008e37eff00000000000000000000000008e37eff08e37efff2a8d0ff0000000008e37efff169c3fff169c3fff169c3fff2a8d0ff00000000f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff0000000052bffafff2a8d0fff2a8d0fff2a8d0ff00000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 41",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 41
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 41",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0ff52bffafff2a8d0ff52bffaff52bffaff00000000000000000000000052bffafff2a8d0ff52bffafff2a8d0fff2a8d0ff00000000000000000000000008e37eff08e37efff2a8d0fff2a8d0fff2a8d0ff000000000000000000000000f2a8d0ff00000000f2a8d0fff2a8d0fff2a8d0ff000000000000000000000000f2a8d0fff2a8d0ff0000000052bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 42",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 42
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 42",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0ff52bffafff2a8d0ff52bffaff52bffaff00000000000000000000000052bffafff2a8d0ff52bffafff2a8d0ff3128c7ff3128c7ff3128c7ff0000000008e37eff08e37efff2a8d0fff2a8d0ff3128c7ff3128c7ff3128c7ff00000000f2a8d0ff00000000f2a8d0fff2a8d0ff3128c7ff3128c7ff3128c7ff00000000f2a8d0fff2a8d0ff0000000052bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 43",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 43
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 43",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff00000000000000000000000052bffaff52bffaff52bffaff52bffaff0000000000000000000000000000000008e37eff52bffaff52bffaff52bffaff00000000000000000000000000000000f2a8d0ff00000000f2a8d0fff2a8d0ff00000000000000000000000000000000f2a8d0fff2a8d0ff0000000052bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 44",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 44
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 44",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0ff00000000000000000000000052bffaff000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff000000000000000000000000000000000000000008e37eff00000000000000000000000000000000000000000000000000000000f2a8d0ff00000000f2a8d0fff2a8d0ff00000000000000000000000000000000f2a8d0fff2a8d0ff0000000052bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 45",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 45
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 45",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffafff169c3fff169c3fff2a8d0fff2a8d0ff00000000000000000000000052bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff0000000000000000f2a8d0ff52bffaff52bffaff08e37eff00000000000000000000000000000000000000000000000000000000f2a8d0ff00000000f2a8d0fff2a8d0ff00000000000000000000000000000000f2a8d0fff2a8d0ff0000000052bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 46",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 46
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 46",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0ff00000000000000000000000052bffaff000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff000000000000000000000000000000000000000070ba30ff70ba30ff70ba30ff000000000000000000000000000000000000000070ba30ff70ba30ff70ba30fff2a8d0ff0000000000000000000000000000000070ba30ff1a6ad7ff1a6ad7ff52bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 47",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 47
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 47",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0ff00000000000000000000000052bffaff000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff000000000000000000000000000000000000000070ba30ff70ba30ff70ba30ff000000000000000008e37eff08e37eff08e37eff70ba30ff70ba30ff70ba30fff2a8d0ff0000000008e37eff52bffaff52bffaff70ba30ff1a6ad7ff1a6ad7ff52bffafff2a8d0ff52bffaff52bffafff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 48",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 48
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 48",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0ff00000000f169c3ff0000000052bffaff000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff000000000000000000000000000000000000000070ba30ff70ba30ff70ba30fff2a8d0fff2a8d0ff00000000000000000000000070ba30ff70ba30ff70ba30fff2a8d0ff0000000000000000000000000000000070ba30ff1a6ad7ff1a6ad7ff52bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 49",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 49
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 49",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0ff00000000f169c3ff0000000052bffaff000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff0000000052bffafff2a8d0fff2a8d0ff0000000070ba30ff70ba30ff70ba30fff2a8d0ff52bffaff52bffaff52bffaff0000000070ba30ff70ba30ff70ba30fff2a8d0ff52bffaff52bffaff52bffaff0000000070ba30ff1a6ad7ff1a6ad7ff52bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 50",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 50
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 50",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37efff2a8d0ff52bffaff52bffaff52bffaff000000000000000000000000f2a8d0fff30a9effc320acff70389cff52bffaff000000000000000000000000f2a8d0ffc320acff70389cff70389cff0000000000000000000000000000000070ba30ff70389cff70389cff70389cff0000000000000000000000000000000070ba30ff70ba30ff70ba30fff2a8d0ff0000000000000000000000000000000070ba30ff1a6ad7ff1a6ad7ff52bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 51",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 51
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 51",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff000000000000000000000000f2a8d0fff2a8d0ffc320acff70389cff52bffaff000000000000000000000000f2a8d0fff2a8d0fff2a8d0ff70389cff0000000000000000000000000000000070ba30ff70389cff70389cff70389cff0000000000000000000000000000000070ba30ff70ba30ff70ba30fff2a8d0ff0000000000000000000000000000000070ba30ff1a6ad7ff1a6ad7ff52bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 52",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 52
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 52",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff08e37efff2a8d0fff2a8d0fff2a8d0fff2a8d0ffc320acff70389cff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff70389cff00000000f2a8d0ff000000000000000070ba30ff70389cff70389cff70389cff0000000000000000000000000000000070ba30ff70ba30ff70ba30fff2a8d0ff0000000000000000000000000000000070ba30ff1a6ad7ff1a6ad7ff52bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 53",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 53
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 53",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff08e37efff2a8d0fff2a8d0fff2a8d0fff2a8d0ffc320acff70389cff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff70389cff00000000f2a8d0ff000000000000000008e37eff08e37eff08e37eff70389cff0000000000000000000000000000000008e37efff2a8d0fff2a8d0fff2a8d0ff0000000000000000000000000000000052bffaff52bffaff52bffaff52bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 54",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 54
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 54",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff08e37efff2a8d0fff2a8d0fff2a8d0fff2a8d0ffc320acff70389cff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff70389cff00000000f2a8d0ff000000000000000008e37eff08e37eff08e37eff70389cff000000007bb5baff7bb5baff121209ff08e37efff2a8d0fff2a8d0fff2a8d0ff00000000121209ff000000000000000052bffaff52bffaff52bffaff52bffafff2a8d0ff00000000121209ff00000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 55",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 55
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 55",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff08e37efff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff70389cff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff000000000000000008e37eff08e37efff2a8d0ff70389cfff2a8d0ff7bb5baff7bb5baff121209ff08e37efff2a8d0fff2a8d0fff2a8d0ff00000000121209ff000000000000000052bffaff52bffaff52bffaff52bffafff2a8d0ff00000000121209ff00000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 56",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 56
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 56",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff08e37efff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff70389cff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff0000000008e37eff08e37efff2a8d0ff70389cfff2a8d0ff7bb5baff7bb5baff121209ff08e37efff2a8d0fff2a8d0fff2a8d0ff00000000121209ff000000000000000052bffaff52bffaff52bffaff52bffafff2a8d0ff00000000121209ff00000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 57",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 57
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 57",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff08e37efff2a8d0fff2a8d0fff2a8d0ff08e37eff08e37eff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff0000000008e37efff2a8d0fff2a8d0fff2a8d0fff2a8d0ff7bb5baff7bb5baff121209ff08e37efff2a8d0fff2a8d0fff2a8d0ff00000000121209ff000000000000000052bffaff52bffaff52bffaff52bffafff2a8d0ff00000000121209ff00000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 58",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 58
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 58",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "33b334ff33b334ffacf93dff52bffaff52bffaff08e37efff2a8d0fff2a8d0ffacf93dffacf93dffacf93dff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0ffacf93dffacf93dffd7f5eeff52bffafff2a8d0fff2a8d0fff2a8d0ff0000000008e37efff2a8d0fff2a8d0fff2a8d0fff2a8d0ff7bb5baff7bb5baff121209ff08e37efff2a8d0fff2a8d0fff2a8d0ff00000000121209ff000000000000000052bffaff52bffaff52bffaff52bffafff2a8d0ff00000000121209ff00000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 59",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 59
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 59",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "33b334ff33b334ffacf93dff52bffaff52bffaff52bffafff2a8d0fff2a8d0ffacf93dffacf93dffacf93dff52bffaff52bffafff2a8d0ff52bffaff52bffaffacf93dffacf93dffd7f5eeff52bffafff2a8d0ff52bffaff52bffaff52bffaff08e37efff2a8d0fff2a8d0fff2a8d0fff2a8d0ff7bb5baff7bb5baff121209ff08e37efff2a8d0fff2a8d0fff2a8d0ff00000000121209ff000000000000000052bffaff52bffaff52bffaff52bffafff2a8d0ff00000000121209ff00000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 60",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 60
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 60",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "33b334ff33b334ffacf93dff52bffaff52bffaff52bffafff2a8d0fff2a8d0ffacf93dffacf93dffacf93dff52bffaff52bffafff2a8d0ff52bffaff52bffaffacf93dffacf93dffd7f5eeff52bffafff2a8d0ff52bffaff52bffaff52bffaff08e37efff2a8d0fff2a8d0fff2a8d0fff2a8d0ff7bb5baff7bb5baff121209fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff00000000121209ff000000000000000052bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff00000000121209ff00000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 61",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 61
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 61",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "33b334ff33b334ffacf93dff52bffaff52bffaff52bffafff2a8d0fff2a8d0ffacf93dffacf93dffacf93dff52bffaff52bffafff2a8d0ff52bffaff52bffaffacf93dffacf93dffd7f5eeff52bffafff2a8d0ff52bffaff52bffaff52bffaff08e37efff2a8d0fff2a8d0fff2a8d0fff2a8d0fff169c3fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff0000000052bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff52bffaff52bffafff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 62",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 62
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 62",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "33b334ff33b334ffacf93dff52bffaff52bffaff52bffafff2a8d0fff2a8d0ffacf93dffacf93dff363289ff7b8afdff7b8afdfff2a8d0ff52bffaff52bffaffacf93dffacf93dff363289ff363289ff363289ff52bffaff52bffaff52bffaff08e37efff2a8d0ff363289ff7b8afdff7b8afdfff169c3fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff0000000052bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff52bffaff52bffafff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 63",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 63
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 63",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "33b334ff33b334ffacf93dff52bffaff52bffaff52bffafff2a8d0fff2a8d0ffacf93dffacf93dff363289ff7b8afdff7b8afdfff2a8d0ff52bffaff52bffaffacf93dffacf93dff363289ff363289ff363289ff52bffaff52bffaff52bffaff08e37efff2a8d0ff363289ff7b8afdff7b8afdfff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff52bffaff52bffafff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 64",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 64
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 64",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "33b334ff33b334ffacf93dff52bffaff52bffaff52bffafff2a8d0fff2a8d0ffacf93dfff169c3ff363289ff7b8afdff7b8afdfff2a8d0ff52bffaff52bffaffacf93dffacf93dff363289fff2a8d0ff363289ff52bffaff52bffaff52bffaff08e37efff2a8d0fff2a8d0ff7b8afdff7b8afdfff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff52bffaff52bffafff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 65",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 65
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 65",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff7b8afdff7b8afdfff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff363289ff52bffaff52bffaff52bffaff08e37efff2a8d0fff2a8d0ff7b8afdff7b8afdfff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff52bffaff52bffafff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 66",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 66
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 66",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0ff52bffaff52bffaff52bffaff427432ff427432ff427432ff52bffaff52bffaff52bffaff7b8afdff7b8afdff427432ff427432ff427432fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff363289ff427432ff427432ff427432ff08e37efff2a8d0fff2a8d0ff7b8afdff7b8afdfff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff52bffaff52bffafff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 65",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 65
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 65",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff7b8afdff7b8afdfff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff363289ff52bffaff52bffaff52bffaff08e37efff2a8d0fff2a8d0ff7b8afdff7b8afdfff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff52bffaff52bffafff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 34",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 34
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 34",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52a427ff0f27deff0f27deff52bffaff52bffaff0000000000000000000000000f27deff0f27deff199cafff199cafff199cafff0000000000000000000000000f27deff0f27deff199cafff199cafff199cafff0000000000000000000000000000000000000000199cafff199cafff199cafff000000000000000000000000000000000000000000000000f2a8d0ff0000000000000000000000000000000000000000000000000000000052bffafff2a8d0ff000000000000000000000000424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "every disposal, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode0",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "every disposal, frame 2",
+      "request": {
+        "node": "decode0",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "dfda6aff573a3eff60155dff52bffaff52bffaff52bffaff52bffaff52bffaff60155dff573a3eff573a3eff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0ff60155dff573a3eff573a3eff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 1",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 1",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37eff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 2",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000000000000000000000000000000000000000000000000f169c3ff52bffaff000000000000000000000000f2a8d0fff2a8d0ff00000000000000000000000000000000000000000000000000000000424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 3",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 3",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0ff52bffaff52bffafff2a8d0ff52bffaff52bffaff52bffaff52bffafff2a8d0ff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 4",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 4
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 4",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f169c3fff169c3fff169c3fff169c3fff169c3fff169c3fff169c3fff169c3fff169c3fff169c3ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffafff2a8d0ff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 5",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 5
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 5",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff08e37eff52bffafff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffafff2a8d0ff52bffaff52bffaff52bffaff52bffafff2a8d0ff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 6",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 6
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 6",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff08e37eff52bffafff2a8d0fff2a8d0fff2a8d0ff52bffafff169c3fff169c3ff52bffafff2a8d0ff52bffafff169c3fff2a8d0ff52bffafff2a8d0ff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 7",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 7
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 7",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 8",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 8
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 8",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 9",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 9
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 9",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff08e37eff52bffafff2a8d0fff2a8d0fff2a8d0fff169c3fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0ff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 10",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 10
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 10",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff08e37efff2a8d0ff52bffafff2a8d0fff2a8d0ff000000000000000052bffaff52bffafff2a8d0ff000000000000000052bffaff52bffafff2a8d0ff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 11",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 11
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 11",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 12",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 12
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 12",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008e37eff08e37eff00000000000000000000000052bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 13",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 13
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 13",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f169c3fff169c3ff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 12",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 12
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 12",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008e37eff08e37eff00000000000000000000000052bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 7",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 7
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 7",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode1",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, instead of what's there, frame 2",
+      "request": {
+        "node": "decode1",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000000000000000000000000000000000000000000000000f169c3ff52bffaff000000000000000000000000f2a8d0fff2a8d0ff00000000000000000000000000000000000000000000000000000000424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 1",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 1",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37eff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff000000000000000052bffaff000000000000000052bffaff52bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 2",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000000000000000000000000000000000000000000000000f169c3ff52bffaff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 3",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 3",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000000000000000052bffaff000000000000000000000000f169c3ff52bffaff000000000000000052bffaff0000000052bffaff52bffaff0000000052bffaff52bffaff52bffaff52bffaff00000000424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 4",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 4
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 4",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f169c3fff169c3fff169c3fff169c3fff169c3fff169c3fff169c3fff169c3fff169c3fff169c3ff52bffaff52bffaff52bffaff52bffaff0000000052bffaff52bffaff52bffaff52bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 5",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 5
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 5",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000000000000000052bffaff000000000000000008e37eff52bffaff52bffaff000000000000000052bffaff52bffaff52bffaff52bffaff0000000052bffaff52bffaff52bffaff52bffaff00000000424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 6",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 6
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 6",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000000000000000052bffaff000000000000000008e37eff52bffaff52bffaff000000000000000052bffafff169c3fff169c3ff52bffaff0000000052bffafff169c3ff52bffaff52bffaff00000000424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 7",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 7
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 7",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000000052bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff000000000000000052bffaff52bffaff52bffaff52bffaff0000000052bffaff52bffaff52bffaff52bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 8",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 8
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 8",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52bffaff52bffaff52bffaff52bffaff52bffaff08e37eff52bffaff52bffaff52bffaff0000000052bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff00000000424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 9",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 9
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 9",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000000000000000052bffaff000000000000000008e37eff52bffaff52bffaff0000000000000000f169c3ff52bffaff52bffaff52bffaff0000000052bffaff52bffaff52bffaff52bffaff00000000424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 10",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 10
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 10",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000000000000000052bffaff000000000000000008e37eff52bffaff52bffaff0000000000000000000000000000000052bffaff52bffaff00000000000000000000000052bffaff52bffaff00000000424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 11",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 11
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 11",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52bffaff52bffaff52bffaff000000000000000052bffaff52bffaff52bffaff52bffaff000000000000000052bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 12",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 12
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 12",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008e37eff08e37eff00000000000000000000000052bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 13",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 13
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 13",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f169c3fff169c3ff52bffaff52bffaff0000000000000000000000000000000052bffaff52bffaff52bffaff52bffaff52bffaff52bffaff08e37eff000000000000000052bffaff52bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 12",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 12
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 12",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008e37eff08e37eff00000000000000000000000052bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 7",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 7
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 7",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000000052bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff000000000000000052bffaff52bffaff52bffaff52bffaff0000000052bffaff52bffaff52bffaff52bffaff52bffaff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode2",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "whole frames that go back, over what's there, frame 2",
+      "request": {
+        "node": "decode2",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000000000000000000000000000000000000000000000000f169c3ff52bffaff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 1",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 1",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37eff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 2",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37eff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 3",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 3",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37eff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 4",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 4
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 4",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37eff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 5",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 5
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 5",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37eff52bffafff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 6",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 6
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 6",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37efff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 7",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 7
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 7",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37eff000000000000000052bffaff52bffafff2a8d0fff2a8d0ff000000000000000052bffaff52bffaff52bffaff52bffaff0000000000000000f2a8d0fff2a8d0fff2a8d0fff2a8d0ff0000000000000000f2a8d0fff2a8d0ff52bffafff2a8d0ff0000000000000000f2a8d0fff2a8d0ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 8",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 8
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 8",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f169c3fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffaff52bffaff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 9",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 9
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 9",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f2a8d0ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 10",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 10
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 10",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 11",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 11
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 11",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000000000000000000000000000000000000000000000000000000008e37eff08e37eff0000000000000000000000000000000052bffaff52bffaff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f2a8d0ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 10",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 10
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 10",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 6",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 6
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 6",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37efff2a8d0ff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode3",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "frames outside the canvas, frame 2",
+      "request": {
+        "node": "decode3",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37eff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff52bffaff52bffaff52bffaff52bffaff52bffafff2a8d0fff2a8d0fff2a8d0fff2a8d0fff2a8d0ff52bffafff2a8d0fff2a8d0ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, to frame 1",
+      "edit": {
+        "setParam": {
+          "node": "decode4",
+          "param": "frame",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, frame 1",
+      "request": {
+        "node": "decode4",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000000000000000254558ff254558ff254558ff254558ff254558ff254558ff254558ff254558ff254558ff254558ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode4",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, frame 2",
+      "request": {
+        "node": "decode4",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "22dc5eff3a24d6ff07adb8ff07adb8ff3a24d6ff3a24d6ff07adb8ff3a24d6ff3a24d6ff3a24d6ff3a24d6ff07adb8ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, to frame 3",
+      "edit": {
+        "setParam": {
+          "node": "decode4",
+          "param": "frame",
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, frame 3",
+      "request": {
+        "node": "decode4",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "b6df52ffb6df52ff9fa29effb6df52ffb6df52ffb6df52ffb6df52ffb6df52ffb6df52ffb6df52ff9fa29effb6df52ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, to frame 4",
+      "edit": {
+        "setParam": {
+          "node": "decode4",
+          "param": "frame",
+          "value": 4
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, frame 4",
+      "request": {
+        "node": "decode4",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "26e0fcff26e0fcff26e0fcff26e0fcff26e0fcff26e0fcff26e0fcff26e0fcff26e0fcff26e0fcff3de5a3ff3de5a3ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, to frame 3",
+      "edit": {
+        "setParam": {
+          "node": "decode4",
+          "param": "frame",
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, frame 3",
+      "request": {
+        "node": "decode4",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "b6df52ffb6df52ff9fa29effb6df52ffb6df52ffb6df52ffb6df52ffb6df52ffb6df52ffb6df52ff9fa29effb6df52ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, to frame 3",
+      "edit": {
+        "setParam": {
+          "node": "decode4",
+          "param": "frame",
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, frame 3",
+      "request": {
+        "node": "decode4",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "b6df52ffb6df52ff9fa29effb6df52ffb6df52ffb6df52ffb6df52ffb6df52ffb6df52ffb6df52ff9fa29effb6df52ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode4",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "a palette for each frame, and none for all, frame 2",
+      "request": {
+        "node": "decode4",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "22dc5eff3a24d6ff07adb8ff07adb8ff3a24d6ff3a24d6ff07adb8ff3a24d6ff3a24d6ff3a24d6ff3a24d6ff07adb8ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a control that belongs to a text, to frame 1",
+      "edit": {
+        "setParam": {
+          "node": "decode5",
+          "param": "frame",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "a control that belongs to a text, frame 1",
+      "request": {
+        "node": "decode5",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37eff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a control that belongs to a text, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode5",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "a control that belongs to a text, frame 2",
+      "request": {
+        "node": "decode5",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f169c3ff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0ff52bffaff52bffaff52bffaff52bffafff2a8d0ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a control that belongs to a text, to frame 1",
+      "edit": {
+        "setParam": {
+          "node": "decode5",
+          "param": "frame",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "a control that belongs to a text, frame 1",
+      "request": {
+        "node": "decode5",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "08e37eff08e37eff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a control that belongs to a text, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode5",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "a control that belongs to a text, frame 2",
+      "request": {
+        "node": "decode5",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f169c3ff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0ff52bffaff52bffaff52bffaff52bffafff2a8d0ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a control that belongs to a text, to frame 2",
+      "edit": {
+        "setParam": {
+          "node": "decode5",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "a control that belongs to a text, frame 2",
+      "request": {
+        "node": "decode5",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f169c3ff52bffafff2a8d0fff2a8d0ff52bffaff52bffafff2a8d0ff52bffaff52bffaff52bffaff52bffafff2a8d0ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    }
+  ]
+}

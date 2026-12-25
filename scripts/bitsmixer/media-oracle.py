@@ -1147,7 +1147,8 @@ def sub_blocks(data):
     return bytes(out) + b"\0"
 
 
-def animated_gif():
+def animated_gif(text=False):
+    """With `text`, a control and the plain text it speaks of before the last frame"""
     rec = Rec("gif", "image/gif")
     b = bytearray(b"GIF89a" + struct.pack("<HH", 32, 24) + bytes([0xF2, 0, 0]))
     nodes = [node("header", 0, 6), node("logical screen descriptor", 6, 7)]
@@ -1172,6 +1173,13 @@ def animated_gif():
     specs = [(0, 0, 32, 24, False, 0, (10, 1, 3)), (4, 4, 8, 8, True, 4, (20, 2, None)),
              (0, 0, 16, 16, False, 0, None)]
     for k, (l, t, w, h, interlace, lct, gce) in enumerate(specs):
+        if text and k == 2:
+            g = b"\x21\xF9\x04\x09" + struct.pack("<H", 30) + b"\x05\0"
+            nodes.append(node("graphic control extension", len(b), len(g)))
+            b += g
+            g = b"\x21\x01\x0C" + struct.pack("<HHHHBBBB", 0, 0, 8, 8, 8, 8, 1, 0) + sub_blocks(b"A")
+            nodes.append(node("plain text extension", len(b), len(g)))
+            b += g
         if gce:
             delay, disposal, tr = gce
             packed = (disposal << 2) | (1 if tr is not None else 0)
@@ -5301,6 +5309,8 @@ def cases():
     cs.append(ok_case("PNG: an APNG of 2 frames", d, r))
     d, r = animated_gif()
     cs.append(ok_case("GIF: 3 frames, a comment, NETSCAPE2.0", d, r))
+    d, r = animated_gif(text=True)
+    cs.append(ok_case("GIF: a control that belongs to a plain text", d, r))
     d, r = webp_simple(False)
     cs.append(ok_case("WebP: VP8 (lossy)", d, r))
     d, r = webp_simple(True)

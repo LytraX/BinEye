@@ -4584,20 +4584,21 @@ value wired into it as a picture.
 - **Make image's _Fixed_** (_Height_, _Bytes a row_) takes over the number that _Auto_ or _Fours_ worked out, in one
   step of undo, so the picture stays (`useWorkedOut`, `op-choice.ts`). Another choice puts that number back to
   its default in the same step, so a document never holds a hidden number that nobody typed. A typed one is kept.
-- **Decode image** (`decode-facts.ts`, `decode-view.tsx`) shows what its internal output `facts` says. With a file
-  that has frames, its node has _Frame_ ("‹ 7 / 48 ›", typeable, and a port), _Take_, a small picture of the
-  frame on the Image view's canvas, and two lines, which keep the node's height the same for every frame: the
-  delay in milliseconds and as the file writes it, or "Not in the animation" for frame 0, with the palette's
-  colours; then the frame's size and place. They stay, empty, for a frame that's refused. Its outputs
-  _Frames_ and _Delay_ show too. A file with one picture has none of these rows (`param-rows.ts`), unless one is
-  set or wired; a chain's definition shows them while it has no file. Under them, quietly, "Not applied:
-  Display P3, Exif orientation 6", and in amber the rows kept of a damaged file and why, or with _Keep damaged_
-  on and nothing to keep, "No whole rows before the damage". An error says where the damage is, so it takes
-  two lines in its output's row when it needs them; the row keeps its height. So does a chain's error, which
-  starts with where in the chain it is. While the next frame is made, or when it's
-  refused, the last picture's rows and the count stay. What a value gave is remembered by its key and its
-  file's, never by the node, so a sheet shown again draws its nodes at their height from the start (the keys
-  come from the graph on its way to the engine, `runtime.keysToCome`).
+- **Decode image** (`decode-facts.ts`, `decode-view.tsx`) shows what its internal output `facts` says. With a
+  file that has frames, or one frame that is only a part of its canvas, its node has _Frame_ ("‹ 7 / 48 ›",
+  typeable, and a port), _Take_, a small picture of the frame on the Image view's canvas, and two lines, which
+  keep the node's height the same for every frame: the delay in milliseconds and as the file writes it, or "Not
+  in the animation" for frame 0, with the palette's colours, and "own palette" where a GIF's frame has its own;
+  then the frame's size and place. They stay, empty, for a frame that's refused. Its outputs _Frames_ and
+  _Delay_ show too. A file with one picture has none of these rows (`param-rows.ts`), unless one is set or
+  wired; a chain's definition shows them while it has no file. Under them, quietly, "Not applied: Display P3,
+  Exif orientation 6", which byte of a BMP's pixels isn't used, how many pixels a run-length encoded one leaves
+  out, and in amber the rows kept of a damaged file and why, or with _Keep damaged_ on and nothing to keep, "No
+  whole rows before the damage". An error says where the damage is, so it takes two lines in its output's row
+  when it needs them; the row keeps its height. So does a chain's error, which starts with where in the chain it
+  is. While the next frame is made, or when it's refused, the last picture's rows and the count stay. What a
+  value gave is remembered by its key and its file's, never by the node, so a sheet shown again draws its nodes
+  at their height from the start (the keys come from the graph on its way to the engine, `runtime.keysToCome`).
 - **An image's size and format** on a strip, an input's row and a Hex view (`use-image-facts.ts`) stay up to 300 ms
   while the next value is made: a value that comes sooner shows no "working…".
 - **The canvas** (`image-canvas.tsx`) draws the picture over a checkerboard of 8 px squares where
