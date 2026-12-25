@@ -1,0 +1,773 @@
+{
+  "source": "made: one value that a node needs twice, as its data and for its key, from one node or from nodes that do the same: each asked alone (worked out by hand; hashes, HMAC and ChaCha20-Poly1305 from Node's crypto)",
+  "graph": {
+    "chains": {
+      "sha256:not": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "op",
+            "op": "bits.logic.not",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "c.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      }
+    },
+    "nodes": {
+      "at": {
+        "type": "input",
+        "value": {
+          "text": "one"
+        }
+      },
+      "aa": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "ab": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "ax": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {}
+      },
+      "bt": {
+        "type": "input",
+        "value": {
+          "text": "two"
+        }
+      },
+      "ba": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "bb": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "bx": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {}
+      },
+      "ct": {
+        "type": "input",
+        "value": {
+          "text": "three"
+        }
+      },
+      "cu": {
+        "type": "input",
+        "value": {
+          "text": "three"
+        }
+      },
+      "ca": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "cb": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "cx": {
+        "type": "op",
+        "op": "bits.logic.and",
+        "opVersion": 1,
+        "params": {}
+      },
+      "dt": {
+        "type": "input",
+        "value": {
+          "text": "666f7572"
+        }
+      },
+      "da": {
+        "type": "op",
+        "op": "encode.hex.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "db": {
+        "type": "op",
+        "op": "encode.hex.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "ds": {
+        "type": "op",
+        "op": "hash.sha2.digest",
+        "opVersion": 1,
+        "params": {}
+      },
+      "dx": {
+        "type": "op",
+        "op": "hash.hmac.digest",
+        "opVersion": 1,
+        "params": {}
+      },
+      "et": {
+        "type": "input",
+        "value": {
+          "text": "five"
+        }
+      },
+      "ea": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "eb": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "er": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "ey": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "55"
+          }
+        }
+      },
+      "ex": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {}
+      },
+      "ft": {
+        "type": "input",
+        "value": {
+          "text": "six"
+        }
+      },
+      "fa": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "fk": {
+        "type": "chain",
+        "chain": "sha256:not",
+        "params": {},
+        "bypass": true
+      },
+      "fs": {
+        "type": "op",
+        "op": "hash.sha2.digest",
+        "opVersion": 1,
+        "params": {}
+      },
+      "fx": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {}
+      },
+      "gt": {
+        "type": "input",
+        "value": {
+          "text": "seven"
+        }
+      },
+      "ga": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "01"
+          }
+        }
+      },
+      "gr": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "01"
+          }
+        },
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "gx": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {}
+      },
+      "ht": {
+        "type": "input",
+        "value": {
+          "text": "eight"
+        }
+      },
+      "ha": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "hb": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "0102"
+          }
+        }
+      },
+      "hc": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "0102"
+          }
+        }
+      },
+      "hd": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "hr": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "0102"
+          }
+        },
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "hx": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {}
+      },
+      "it": {
+        "type": "input",
+        "value": {
+          "text": "nine"
+        }
+      },
+      "ik": {
+        "type": "chain",
+        "chain": "sha256:not",
+        "params": {}
+      },
+      "im": {
+        "type": "chain",
+        "chain": "sha256:not",
+        "params": {}
+      },
+      "ix": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {}
+      },
+      "jt": {
+        "type": "input",
+        "value": {
+          "text": "ten"
+        }
+      },
+      "ja": {
+        "type": "op",
+        "op": "cipher.chacha20.poly1305-encrypt",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+          },
+          "nonce": {
+            "hex": "000000000000000000000000"
+          }
+        }
+      },
+      "jb": {
+        "type": "op",
+        "op": "cipher.chacha20.poly1305-encrypt",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+          },
+          "nonce": {
+            "hex": "000000000000000000000000"
+          }
+        }
+      },
+      "jx": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {}
+      },
+      "kt": {
+        "type": "input",
+        "value": {
+          "text": "eleven"
+        }
+      },
+      "ka": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "ff"
+          }
+        }
+      },
+      "kb": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "0f"
+          }
+        }
+      },
+      "kx": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "at.out",
+        "to": "aa.in"
+      },
+      {
+        "from": "at.out",
+        "to": "ab.in"
+      },
+      {
+        "from": "ab.out",
+        "to": "ax.in"
+      },
+      {
+        "from": "aa.out",
+        "to": "ax.key"
+      },
+      {
+        "from": "bt.out",
+        "to": "ba.in"
+      },
+      {
+        "from": "bt.out",
+        "to": "bb.in"
+      },
+      {
+        "from": "ba.out",
+        "to": "bx.in"
+      },
+      {
+        "from": "bb.out",
+        "to": "bx.key"
+      },
+      {
+        "from": "ct.out",
+        "to": "ca.in"
+      },
+      {
+        "from": "cu.out",
+        "to": "cb.in"
+      },
+      {
+        "from": "cb.out",
+        "to": "cx.in"
+      },
+      {
+        "from": "ca.out",
+        "to": "cx.key"
+      },
+      {
+        "from": "dt.out",
+        "to": "da.in"
+      },
+      {
+        "from": "dt.out",
+        "to": "db.in"
+      },
+      {
+        "from": "db.out",
+        "to": "dx.in"
+      },
+      {
+        "from": "da.out",
+        "to": "ds.in"
+      },
+      {
+        "from": "ds.out",
+        "to": "dx.key"
+      },
+      {
+        "from": "et.out",
+        "to": "ea.in"
+      },
+      {
+        "from": "et.out",
+        "to": "eb.in"
+      },
+      {
+        "from": "eb.out",
+        "to": "ey.in"
+      },
+      {
+        "from": "ey.out",
+        "to": "ex.in"
+      },
+      {
+        "from": "ea.out",
+        "to": "er.in"
+      },
+      {
+        "from": "er.out",
+        "to": "ex.key"
+      },
+      {
+        "from": "ft.out",
+        "to": "fa.in"
+      },
+      {
+        "from": "fa.out",
+        "to": "fk.i1"
+      },
+      {
+        "from": "fk.o1",
+        "to": "fx.in"
+      },
+      {
+        "from": "fk.o1",
+        "to": "fs.in"
+      },
+      {
+        "from": "fs.out",
+        "to": "fx.key"
+      },
+      {
+        "from": "gt.out",
+        "to": "ga.in"
+      },
+      {
+        "from": "gt.out",
+        "to": "gr.in"
+      },
+      {
+        "from": "ga.out",
+        "to": "gx.in"
+      },
+      {
+        "from": "gr.out",
+        "to": "gx.key"
+      },
+      {
+        "from": "ht.out",
+        "to": "hb.in"
+      },
+      {
+        "from": "hb.out",
+        "to": "hc.in"
+      },
+      {
+        "from": "hc.out",
+        "to": "hd.in"
+      },
+      {
+        "from": "ht.out",
+        "to": "hr.in"
+      },
+      {
+        "from": "hd.out",
+        "to": "hx.in"
+      },
+      {
+        "from": "hr.out",
+        "to": "hx.key"
+      },
+      {
+        "from": "ht.out",
+        "to": "ha.in"
+      },
+      {
+        "from": "it.out",
+        "to": "ik.i1"
+      },
+      {
+        "from": "it.out",
+        "to": "im.i1"
+      },
+      {
+        "from": "ik.o1",
+        "to": "ix.key"
+      },
+      {
+        "from": "im.o1",
+        "to": "ix.in"
+      },
+      {
+        "from": "jt.out",
+        "to": "ja.in"
+      },
+      {
+        "from": "jt.out",
+        "to": "jb.in"
+      },
+      {
+        "from": "ja.out",
+        "to": "jx.in"
+      },
+      {
+        "from": "jb.tag",
+        "to": "jx.key"
+      },
+      {
+        "from": "kt.out",
+        "to": "ka.in"
+      },
+      {
+        "from": "kt.out",
+        "to": "kb.in"
+      },
+      {
+        "from": "kb.out",
+        "to": "kx.in"
+      },
+      {
+        "from": "ka.out",
+        "to": "kx.key"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "data and key from two nodes that do the same",
+      "request": {
+        "node": "ax"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000000"
+        }
+      }
+    },
+    {
+      "name": "the same, the other way round",
+      "request": {
+        "node": "bx"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000000"
+        }
+      }
+    },
+    {
+      "name": "from two inputs with the same value",
+      "request": {
+        "node": "cx"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "8b978d9a9a"
+        }
+      }
+    },
+    {
+      "name": "a hash of the one is the key for the other",
+      "request": {
+        "node": "dx"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0114c0ce7e808e779fe76e032f03962488a2c5c73891cef2145858816b0d623c"
+        }
+      }
+    },
+    {
+      "name": "with a node between on each side",
+      "request": {
+        "node": "ex"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "564a4a56"
+        }
+      }
+    },
+    {
+      "name": "one node read twice through a bypassed chain",
+      "request": {
+        "node": "fx"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "075f34"
+        }
+      }
+    },
+    {
+      "name": "a node that is the first pass of a repeating one",
+      "request": {
+        "node": "gx"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0101010101"
+        }
+      }
+    },
+    {
+      "name": "a node that is a later pass of a repeating one",
+      "request": {
+        "node": "hx"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "fefdfefdfe"
+        }
+      }
+    },
+    {
+      "name": "one chain twice",
+      "request": {
+        "node": "ix"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00000000"
+        }
+      }
+    },
+    {
+      "name": "the ciphertext of one with the tag of the other",
+      "request": {
+        "node": "jx"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "cce6b8"
+        }
+      }
+    },
+    {
+      "name": "two that differ",
+      "request": {
+        "node": "kx"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "f0f0f0f0f0f0"
+        }
+      }
+    },
+    {
+      "name": "made the same",
+      "edit": {
+        "setParam": {
+          "node": "kb",
+          "param": "key",
+          "value": {
+            "hex": "ff"
+          }
+        }
+      }
+    },
+    {
+      "name": "and asked",
+      "request": {
+        "node": "kx"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000000000000"
+        }
+      }
+    }
+  ]
+}

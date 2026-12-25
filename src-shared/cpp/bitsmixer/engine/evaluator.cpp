@@ -377,7 +377,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     std::vector<JobPtr> jobs;
     std::map<uint64_t, TicketStatePtr> tickets; // until their hosts let go of them
     std::map<uint64_t, RunPtr> ticketRuns;
-    std::map<uint64_t, std::pair<NodeId, size_t>> requested; // node outputs live tickets name
+    // The node outputs live tickets name, with the value's key, and how many tickets name each key
+    struct Asked {
+        NodeId node;
+        size_t port;
+        std::optional<ValueKey> key;
+    };
+    std::map<uint64_t, Asked> requested;
+    std::unordered_map<ValueKey, size_t, ValueKeyHash> requestedKeys;
     uint64_t nextTicket = 1, nextOrder = 1, nextRun = 1;
     size_t running = 0;
     bool closing = false;
@@ -498,6 +505,27 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             auto& of = makers[k];
             if (of.empty() || of.back() != np.first) of.push_back(np.first);
         }
+        requestedKeys.clear();
+        for (auto& [id, a] : requested) {
+            a.key = graph.node(a.node) ? valueKey(a.node, a.port) : std::nullopt;
+            if (a.key) ++requestedKeys[*a.key];
+        }
+    }
+
+    void ask(uint64_t ticket, const NodeId& node, size_t port) {
+        unask(ticket);
+        auto key = graph.node(node) ? valueKey(node, port) : std::nullopt;
+        if (key) ++requestedKeys[*key];
+        requested[ticket] = {node, port, key};
+    }
+
+    void unask(uint64_t ticket) {
+        auto it = requested.find(ticket);
+        if (it == requested.end()) return;
+        if (it->second.key)
+            if (auto n = requestedKeys.find(*it->second.key); n != requestedKeys.end())
+                if (--n->second == 0) requestedKeys.erase(n);
+        requested.erase(it);
     }
 
     // The sources a node's values are worked out from: those of the inputs upstream of it
@@ -966,7 +994,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return known[{node, p}] = bound;
     }
 
-    // The number of readers of a node's output, through bypassed nodes
+    // The number of readers of a node's output, through bypassed nodes and chains
     size_t effectiveReaders(const NodeId& id, const std::string& port, int depth = 0) const {
         if (depth > 64) return 2;
         size_t count = 0;
@@ -978,6 +1006,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 to->spec->inputs[static_cast<size_t>(from)].id == w->to.port) {
                 count += effectiveReaders(to->id, to->spec->outputs[static_cast<size_t>(out)].id,
                                           depth + 1);
+            } else if (to && keptChain(*to) && to->bypass && to->def->pairFrom == w->to.port) {
+                count += effectiveReaders(to->id, to->def->pairTo, depth + 1);
             } else {
                 ++count;
             }
@@ -985,8 +1015,42 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return count;
     }
 
-    // The run of a node's output: in progress, from the cache, a new job's, or failed
-    RunPtr plan(const NodeId& id, size_t port, bool* cacheHit = nullptr) {
+    // The readers of a value: those of every node that makes it, as they share its run
+    size_t valueReaders(const ValueKey& key) {
+        auto same = makers.find(key);
+        if (same == makers.end()) return 0;
+        size_t count = 0;
+        for (const NodeId& maker : same->second) {
+            const Node* n = graph.node(maker);
+            if (!n->spec) continue;
+            for (size_t p = 0; p < n->spec->outputs.size(); ++p) {
+                if (valueKey(maker, p) == key)
+                    count += effectiveReaders(maker, n->spec->outputs[p].id);
+            }
+        }
+        return count;
+    }
+
+    // Whether a job may wait for a run in the table. Not for a value within a fused run: that run
+    // ends only with its last stage, whose key or another side input may need the very same value,
+    // also through a job that plans as it goes (a Repeat's passes), and both would wait for ever.
+    // The job makes the value itself then. So a job waits only for runs its own values are made
+    // from, and those can't wait for it in turn.
+    static bool mayWaitFor(const Run& r) {
+        if (!r.job) return true;
+        if (r.job->cancel.cancelled()) return false;
+        if (r.job->kind != Job::Kind::Fused) return true;
+        const size_t end = std::min(r.job->stages.size(), r.job->keep);
+        if (!end) return false; // being planned: this is one of its own inputs
+        for (auto& out : r.job->stages[end - 1]->outs) {
+            if (out.get() == &r) return true;
+        }
+        return false;
+    }
+
+    // The run of a node's output: in progress, from the cache, a new job's, or failed. A ticket
+    // takes any run of the value, a job one it may wait for
+    RunPtr plan(const NodeId& id, size_t port, bool forTicket = false) {
         NodeId node = id;
         size_t p = port;
         Failure why;
@@ -1027,13 +1091,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             // A run whose job is cancelled, but still in its slice, ends without a value: a new
             // job makes it instead (the cancelled one leaves the new run in the table)
             const RunPtr& r = it->second;
-            if (!r->job || !r->job->cancel.cancelled()) return r;
+            if (forTicket ? !r->job || !r->job->cancel.cancelled() : mayWaitFor(*r)) return r;
         }
         // From the cache (a value cut at a limit is cached under its key, which has the limits)
         Rope value;
         if (cache.get(*vk, value)) {
             countHit(*runKey(node));
-            if (cacheHit) *cacheHit = true;
             auto r = completeRun(*vk, node, p, std::move(value));
             if (auto c = cutInfo.find(*vk); c != cutInfo.end()) {
                 r->cut = true;
@@ -1062,19 +1125,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         // Its output is held until it ends: no stage may read it before
         if (n->spec->holdsFor(n->params)) return false;
         // Several readers: the output is shared, so it ends its own run (the fusion policy)
-        if (effectiveReaders(up, n->spec->outputs[0].id) != 1) return false;
+        auto vk = valueKey(up, 0);
+        if (!vk || valueReaders(*vk) != 1) return false;
         for (size_t p = 1; p < n->spec->outputs.size(); ++p) {
             if (graph.readerCount(up, n->spec->outputs[p].id)) return false;
         }
         // A request names it: its value must exist on its own
-        for (auto& [tid, rq] : requested) {
-            NodeId rnode = rq.first;
-            size_t rport = rq.second;
-            if (resolve(rnode, rport, nullptr) && rnode == up) return false;
-        }
-        auto vk = valueKey(up, 0);
-        if (!vk || runs.count(*vk) || cache.contains(*vk)) return false;
-        return true;
+        if (requestedKeys.count(*vk)) return false;
+        return !runs.count(*vk) && !cache.contains(*vk);
     }
 
     // The main input's port of an op: the bypass pair's input, else its first input
@@ -1368,8 +1426,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 found[p] = none;
                 continue;
             }
-            if (auto it = runs.find(vk);
-                it != runs.end() && (!it->second->job || !it->second->job->cancel.cancelled())) {
+            if (auto it = runs.find(vk); it != runs.end() && mayWaitFor(*it->second)) {
                 found[p] = it->second;
                 hits = hits && it->second->complete;
                 continue;
@@ -2597,7 +2654,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             job->stages.push_back(std::move(st));
             jobs.push_back(job);
         }
-        requested[t->id] = {rq.node, port};
+        ask(t->id, rq.node, port);
         attachRun(t, run);
     }
 
@@ -2972,7 +3029,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             v.erase(std::remove(v.begin(), v.end(), id), v.end());
             ticketRuns.erase(it);
         }
-        requested.erase(id);
+        unask(id);
     }
 
     size_t portOf(const Request& rq) const {
@@ -4501,7 +4558,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             // and the value's later windows don't seek
             size_t port = portOf(t->req);
             if (auto vk = valueKey(st.node, 0)) declinedSeeks[*vk] = true;
-            requested[t->id] = {t->req.node, port};
+            ask(t->id, t->req.node, port);
             attach(t, port);
             notifyAll();
             return StepResult::Finished;
@@ -4663,7 +4720,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             return;
         }
-        requested[t->id] = {rq.node, port};
+        ask(t->id, rq.node, port);
         // A window a seekable op computes alone, without a run of the value
         {
             NodeId producer = rq.node;
@@ -4675,7 +4732,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     if (auto it = runs.find(*vk); it != runs.end()) existing = it->second;
                 }
                 if (vk && !cache.contains(*vk) && trySeek(t, producer, pport, existing)) {
-                    requested.erase(t->id);
+                    unask(t->id);
                     exec.wake();
                     return;
                 }
@@ -4686,7 +4743,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // A ticket on a run of its value: planned (in progress, cached, or a new job), and its window
     // wanted from it
-    void attach(const TicketStatePtr& t, size_t port) { attachRun(t, plan(t->req.node, port)); }
+    void attach(const TicketStatePtr& t, size_t port) {
+        attachRun(t, plan(t->req.node, port, true));
+    }
 
     void attachRun(const TicketStatePtr& t, RunPtr run) {
         const Request& rq = t->req;

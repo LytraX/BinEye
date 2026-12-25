@@ -231,6 +231,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   failed". Where there really isn't enough memory, the node now says that.
 - BitsMixer: *each · 3* keeps its number when nodes before it become a chain, or change without changing the values. It
   said *each* until the page was loaded again.
+- BitsMixer: an operation that gets the same value in two inputs, such as an XOR or an HMAC with its own data as the
+  key, always gives its result. When nothing else on the sheet read that value, it could stay "running"
+  for ever, also with two inputs that only happened to be equal.
 
 ## 4.3.0 – 2026-12-22
 

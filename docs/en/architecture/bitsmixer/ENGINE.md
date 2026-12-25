@@ -8759,8 +8759,16 @@ not run or cached already, and not a value a request names. The run is cut:
 - **before and after a whole-buffer op:** it needs its whole input, and its output starts only when
   it ends;
 - **at a node with several readers:** its output is shared, so it's made once, in a run of its own,
-  and each reader reads it as it grows;
+  and each reader reads it as it grows. The readers are the value's: those of every node with the same
+  key, and those behind a bypassed node or chain;
 - **where a request names a value:** that value must exist on its own, to be windowed and pinned.
+
+**A job never waits for a value within a fused run** (`mayWaitFor`), only for one that a run ends with. A
+fused run needs its side inputs before it starts, and its inner values come only while it runs: with the
+same value as its data and as its key (an XOR of a text with itself), or needed again by a Repeat that
+plans its next pass, each would wait for the other for ever. The job makes such a value itself. What a
+job waits for is then always something its own values are made from, so no circle can form. A request may
+read any run: nothing waits for it (`graphs/value-needed-twice.json`).
 
 **Early cutoff, and where it's lost.** Every node is keyed by its recipe (the cache's key, below),
 which is known before anything runs. A node whose inputs are all *finished* when its run starts is
