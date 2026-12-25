@@ -301,6 +301,9 @@ enum class StepResult : uint8_t { Ready, Waiting, Suspended, Finished };
 } // namespace
 
 struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
+    using TicketState = Ticket::State;
+    using TicketStatePtr = std::shared_ptr<TicketState>;
+
     EvalCore(Store& s, Executor& e) : store(s), exec(e), cache(s) {}
 
     Store& store;
@@ -331,7 +334,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // Values cut at a limit, by key: the limit's name and value (the cache holds the bytes)
     std::unordered_map<ValueKey, std::pair<std::string, std::string>, ValueKeyHash> cutInfo;
     std::vector<JobPtr> jobs;
-    std::map<uint64_t, std::weak_ptr<Ticket>> tickets;
+    std::map<uint64_t, TicketStatePtr> tickets; // until their hosts let go of them
     std::map<uint64_t, RunPtr> ticketRuns;
     std::map<uint64_t, std::pair<NodeId, size_t>> requested; // node outputs live tickets name
     uint64_t nextTicket = 1, nextOrder = 1, nextRun = 1;
@@ -2363,16 +2366,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // Under mu. A request on a node inside group node `g`: the run of its item (or pass) gives its
     // value. The pass's key is worked out through the passes before it (their recipes, no values).
-    void probeRequest(const TicketPtr& t, const NodeId& g) {
-        const Request& rq = t->req_;
+    void probeRequest(const TicketStatePtr& t, const NodeId& g) {
+        const Request& rq = t->req;
         const Node& gn = *graph.node(g);
         auto prog = programOf(g);
         auto fail = [&](Failure f) {
-            t->outcome_ = Ticket::Outcome::Error;
-            t->status_.state = NodeState::Error;
-            t->status_.errorKey = f.key;
-            t->status_.errorValues = f.values;
-            t->status_.errorNode = f.node;
+            t->outcome = Ticket::Outcome::Error;
+            t->status.state = NodeState::Error;
+            t->status.errorKey = f.key;
+            t->status.errorValues = f.values;
+            t->status.errorNode = f.node;
         };
         auto resolvedPort = prog->probePort(rq.node, rq.port);
         if (!resolvedPort) {
@@ -2455,7 +2458,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             job->stages.push_back(std::move(st));
             jobs.push_back(job);
         }
-        requested[t->id_] = {rq.node, port};
+        requested[t->id] = {rq.node, port};
         attachRun(t, run);
     }
 
@@ -2783,32 +2786,37 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // ---- tickets ------------------------------------------------------------------------------
 
+    TicketStatePtr ticketOf(uint64_t id) const {
+        auto it = tickets.find(id);
+        return it == tickets.end() ? nullptr : it->second;
+    }
+
     void deliverAll(Run& r) {
         auto ids = r.tickets;
         for (auto id : ids) deliver(id);
     }
 
-    void failTicket(Ticket& t, Run& r, const Failure& f) {
-        t.outcome_ = Ticket::Outcome::Error;
-        t.status_.state = NodeState::Error;
-        t.status_.errorKey = f.key;
-        t.status_.errorValues = f.values;
-        t.status_.errorNode = relocated(f, r.node, t.req_.node).node;
-        if (auto facts = factsFor(r)) t.status_.repeat = *facts;
-        if (auto facts = liftFactsFor(r)) t.status_.lift = *facts;
+    void failTicket(TicketState& t, Run& r, const Failure& f) {
+        t.outcome = Ticket::Outcome::Error;
+        t.status.state = NodeState::Error;
+        t.status.errorKey = f.key;
+        t.status.errorValues = f.values;
+        t.status.errorNode = relocated(f, r.node, t.req.node).node;
+        if (auto facts = factsFor(r)) t.status.repeat = *facts;
+        if (auto facts = liftFactsFor(r)) t.status.lift = *facts;
     }
 
     void failTickets(Run& r, const Failure* f, bool cancelled) {
         auto ids = r.tickets;
         r.tickets.clear();
         for (auto id : ids) {
-            auto t = tickets[id].lock();
-            if (!t || t->outcome_ != Ticket::Outcome::Pending) continue;
+            auto t = ticketOf(id);
+            if (!t || t->outcome != Ticket::Outcome::Pending) continue;
             if (f) {
                 failTicket(*t, r, *f);
             } else {
-                t->outcome_ = cancelled ? Ticket::Outcome::Cancelled : Ticket::Outcome::Stale;
-                t->status_.state = cancelled ? NodeState::Cancelled : NodeState::Stale;
+                t->outcome = cancelled ? Ticket::Outcome::Cancelled : Ticket::Outcome::Stale;
+                t->status.state = cancelled ? NodeState::Cancelled : NodeState::Stale;
             }
             closeTicket(id);
         }
@@ -2832,45 +2840,45 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     void deliver(uint64_t id) {
-        auto t = tickets[id].lock();
+        auto t = ticketOf(id);
         auto rit = ticketRuns.find(id);
-        if (!t || rit == ticketRuns.end() || t->outcome_ != Ticket::Outcome::Pending) return;
+        if (!t || rit == ticketRuns.end() || t->outcome != Ticket::Outcome::Pending) return;
         Run& r = *rit->second;
         if (r.failed) {
             failTickets(r, &r.failure, false);
             return;
         }
         uint64_t have = r.produced.size();
-        uint64_t end = t->req_.length == kAll ? kAll : t->req_.offset + t->req_.length;
+        uint64_t end = t->req.length == kAll ? kAll : t->req.offset + t->req.length;
         if (!r.complete && have < end) return;
-        t->window_ = r.produced.slice(t->req_.offset, std::min(end, have));
-        t->size_ = r.complete ? static_cast<int64_t>(have) : -1;
-        if (t->req_.format) {
+        t->window = r.produced.slice(t->req.offset, std::min(end, have));
+        t->size = r.complete ? static_cast<int64_t>(have) : -1;
+        if (t->req.format) {
             if (!r.formats || r.formats->complete() != r.complete) {
                 r.formats =
                     r.complete ? cache.pool().formats(r.key) : std::make_shared<FormatMemo>(false);
             }
-            t->format_ = r.formats;
-            t->formatValue_ = r.produced;
+            t->format = r.formats;
+            t->formatValue = r.produced;
         }
-        t->outcome_ = Ticket::Outcome::Value;
-        t->status_.state =
+        t->outcome = Ticket::Outcome::Value;
+        t->status.state =
             r.cut ? NodeState::Cut : (r.complete ? NodeState::Done : NodeState::Partial);
-        t->status_.cutLimit = r.cutLimit;
-        t->status_.cutValue = r.cutValue;
+        t->status.cutLimit = r.cutLimit;
+        t->status.cutValue = r.cutValue;
         if (r.complete) {
-            if (auto f = factsFor(r)) t->status_.repeat = *f;
-            if (auto f = liftFactsFor(r)) t->status_.lift = *f;
+            if (auto f = factsFor(r)) t->status.repeat = *f;
+            if (auto f = liftFactsFor(r)) t->status.lift = *f;
         }
-        if (t->req_.pin) {
+        if (t->req.pin) {
             try {
-                for (size_t k = 0; k < t->window_.pieceCount(); ++k) {
-                    t->pins_.emplace_back(t->window_.piece(k).chunk);
+                for (size_t k = 0; k < t->window.pieceCount(); ++k) {
+                    t->pins.emplace_back(t->window.piece(k).chunk);
                 }
             } catch (const SourceReadError& e) {
                 // A value that reads its source: the window can't be given, whatever the run made
-                t->pins_.clear();
-                t->window_ = Rope();
+                t->pins.clear();
+                t->window = Rope();
                 failTicket(*t, r, {e, "", r.node});
                 closeTicket(id);
                 notifyAll();
@@ -2878,8 +2886,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             if (r.complete && !r.cut) {
                 cache.hold(r.key);
-                t->held_ = true;
-                t->heldKey_ = r.key;
+                t->held = true;
+                t->heldKey = r.key;
             }
         }
         closeTicket(id);
@@ -4327,29 +4335,29 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (auto vk = valueKey(st.node, 0); vk && !runs.count(*vk))
                 runs.emplace(*vk, failedRun(*vk, st.node, *failure));
         }
-        auto t = tickets[j.ticket].lock();
-        if (t && t->outcome_ == Ticket::Outcome::Pending && declined && !cancelled && !failure) {
+        auto t = ticketOf(j.ticket);
+        if (t && t->outcome == Ticket::Outcome::Pending && declined && !cancelled && !failure) {
             // Declined: the ticket joins a run of the value, as a request that can't seek does,
             // and the value's later windows don't seek
-            size_t port = portOf(t->req_);
+            size_t port = portOf(t->req);
             if (auto vk = valueKey(st.node, 0)) declinedSeeks[*vk] = true;
-            requested[t->id_] = {t->req_.node, port};
+            requested[t->id] = {t->req.node, port};
             attach(t, port);
             notifyAll();
             return StepResult::Finished;
         }
-        if (t && t->outcome_ == Ticket::Outcome::Pending) {
+        if (t && t->outcome == Ticket::Outcome::Pending) {
             if (cancelled) {
-                t->outcome_ = Ticket::Outcome::Cancelled;
-                t->status_.state = NodeState::Cancelled;
+                t->outcome = Ticket::Outcome::Cancelled;
+                t->status.state = NodeState::Cancelled;
             } else if (failure) {
-                t->outcome_ = Ticket::Outcome::Error;
-                t->status_.state = NodeState::Error;
-                t->status_.errorKey = failure->key;
-                t->status_.errorValues = failure->values;
-                t->status_.errorNode = failure->node;
+                t->outcome = Ticket::Outcome::Error;
+                t->status.state = NodeState::Error;
+                t->status.errorKey = failure->key;
+                t->status.errorValues = failure->values;
+                t->status.errorNode = failure->node;
             } else {
-                t->window_ = window;
+                t->window = window;
                 if (exactSize < 0) {
                     if (auto size = staticSize(st.node, 0)) exactSize = static_cast<int64_t>(*size);
                 }
@@ -4358,19 +4366,19 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 // a run, so the size stays a lower bound
                 if (st.spec->failsOnInput || static_cast<uint64_t>(exactSize) > budget)
                     exactSize = -1;
-                t->size_ = exactSize;
+                t->size = exactSize;
                 if (exactSize >= 0) {
                     if (auto key = valueKey(st.node, 0)) exactSeeks[*key] = true;
                 }
-                if (t->req_.format && t->req_.offset == 0) {
-                    t->format_ = std::make_shared<FormatMemo>(false);
-                    t->formatValue_ = window;
+                if (t->req.format && t->req.offset == 0) {
+                    t->format = std::make_shared<FormatMemo>(false);
+                    t->formatValue = window;
                 }
-                t->outcome_ = Ticket::Outcome::Value;
-                t->status_.state = NodeState::Done;
-                if (t->req_.pin) {
+                t->outcome = Ticket::Outcome::Value;
+                t->status.state = NodeState::Done;
+                if (t->req.pin) {
                     for (size_t k = 0; k < window.pieceCount(); ++k) {
-                        t->pins_.emplace_back(window.piece(k).chunk);
+                        t->pins.emplace_back(window.piece(k).chunk);
                     }
                 }
             }
@@ -4383,10 +4391,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // ---- requests -----------------------------------------------------------------------------
 
     // A window computed alone: a seekable op whose inputs are all finished now (14.5.2)
-    bool trySeek(const TicketPtr& t, const NodeId& node, size_t port, const RunPtr& run) {
+    bool trySeek(const TicketStatePtr& t, const NodeId& node, size_t port, const RunPtr& run) {
         const Node& n = *graph.node(node);
         const OpSpec& s = *n.spec;
-        if (!s.seekableFor(n.params) || port != 0 || t->req_.length == kAll) return false;
+        if (!s.seekableFor(n.params) || port != 0 || t->req.length == kAll) return false;
         if (repeating(n)) return false; // a window of one pass isn't the value
         if (lifted(n)) return false;    // nor is one item's
         // A streaming op seeks along its main input; a whole op with none (a generator) reads
@@ -4395,10 +4403,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (run && (run->complete || run->failed)) return false;
         if (auto vk = valueKey(node, port); vk && declinedSeeks.count(*vk)) return false;
         uint64_t have = run ? run->produced.size() : 0;
-        if (have >= t->req_.offset + t->req_.length) return false;
+        if (have >= t->req.offset + t->req.length) return false;
         // A streaming op seeks only past what a prefix run would reach soon
         if (s.shape == Shape::Streaming &&
-            t->req_.offset < have + 4 * static_cast<uint64_t>(store.config().chunkSize)) {
+            t->req.offset < have + 4 * static_cast<uint64_t>(store.config().chunkSize)) {
             return false;
         }
         auto st = makeStage(node);
@@ -4410,10 +4418,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto job = std::make_shared<Job>();
         job->kind = Job::Kind::Seek;
         job->order = nextOrder++;
-        job->priority = t->req_.priority;
-        job->ticket = t->id_;
-        job->offset = t->req_.offset;
-        job->length = t->req_.length;
+        job->priority = t->req.priority;
+        job->ticket = t->id;
+        job->offset = t->req.offset;
+        job->length = t->req.length;
         st->outs.clear(); // a window isn't a value: nothing is registered or cached
         job->stages.push_back(std::move(st));
         jobs.push_back(job);
@@ -4422,7 +4430,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // A request on an instance's output is one on its inner source (the expanded graph's); false
     // with the ticket's error when the port is unknown or gives nothing
-    bool instanceRequest(Request& rq, Ticket& t) {
+    bool instanceRequest(Request& rq, TicketState& t) {
         auto it = instances.find(rq.node);
         if (it == instances.end()) return true;
         const ChainInstance& ci = it->second;
@@ -4436,39 +4444,42 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             rq.port = o->second.port;
             return true;
         }
-        t.outcome_ = Ticket::Outcome::Error;
-        t.status_.state = NodeState::Error;
-        t.status_.errorNode = it->first;
+        t.outcome = Ticket::Outcome::Error;
+        t.status.state = NodeState::Error;
+        t.status.errorNode = it->first;
         if (def && def->output(port)) {
             // An unwired output or a pass through an input without a value
             const ChainOutput* out = def->output(port);
-            t.status_.errorKey = "engine.errors.inputMissing";
-            t.status_.errorValues = {{"name", out->from.node.empty() ? port : out->from.node}};
+            t.status.errorKey = "engine.errors.inputMissing";
+            t.status.errorValues = {{"name", out->from.node.empty() ? port : out->from.node}};
         } else {
-            t.status_.errorKey = "engine.errors.graphUnknownPort";
-            t.status_.errorValues = {{"node", it->first}, {"port", port}};
+            t.status.errorKey = "engine.errors.graphUnknownPort";
+            t.status.errorValues = {{"node", it->first}, {"port", port}};
         }
         return false;
     }
 
     TicketPtr request(const Request& asked) {
-        TicketPtr t(new Ticket());
+        TicketPtr ticket(new Ticket(weak_from_this()));
         std::lock_guard<std::mutex> l(mu);
-        t->core_ = weak_from_this();
-        t->id_ = nextTicket++;
-        t->cv_ = &cv;
-        tickets[t->id_] = t;
+        answer(ticket->state_, asked);
+        return ticket;
+    }
+
+    void answer(const TicketStatePtr& t, const Request& asked) {
+        t->id = nextTicket++;
+        tickets[t->id] = t;
         Request rq = asked;
         bool known = instanceRequest(rq, *t);
-        t->req_ = rq;
-        if (!known) return t;
+        t->req = rq;
+        if (!known) return;
         const Node* n = graph.node(rq.node);
         if (!n) {
             // Inside a group node: one item's (or pass's) run gives it
             NodeId g = groupOf(instances, rq.node);
             if (!g.empty() && graph.node(g)) {
                 probeRequest(t, g);
-                return t;
+                return;
             }
         }
         size_t port = 0;
@@ -4480,19 +4491,19 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (!badPort) port = portIndex(*n, rq.port);
         }
         if (!n || badPort) {
-            t->outcome_ = Ticket::Outcome::Error;
-            t->status_.state = NodeState::Error;
-            t->status_.errorNode = rq.node;
+            t->outcome = Ticket::Outcome::Error;
+            t->status.state = NodeState::Error;
+            t->status.errorNode = rq.node;
             if (!n) {
-                t->status_.errorKey = "engine.errors.graphUnknownNode";
-                t->status_.errorValues = {{"node", rq.node}};
+                t->status.errorKey = "engine.errors.graphUnknownNode";
+                t->status.errorValues = {{"node", rq.node}};
             } else {
-                t->status_.errorKey = "engine.errors.graphUnknownPort";
-                t->status_.errorValues = {{"node", rq.node}, {"port", rq.port}};
+                t->status.errorKey = "engine.errors.graphUnknownPort";
+                t->status.errorValues = {{"node", rq.node}, {"port", rq.port}};
             }
-            return t;
+            return;
         }
-        requested[t->id_] = {rq.node, port};
+        requested[t->id] = {rq.node, port};
         // A window a seekable op computes alone, without a run of the value
         {
             NodeId producer = rq.node;
@@ -4504,34 +4515,33 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     if (auto it = runs.find(*vk); it != runs.end()) existing = it->second;
                 }
                 if (vk && !cache.contains(*vk) && trySeek(t, producer, pport, existing)) {
-                    requested.erase(t->id_);
+                    requested.erase(t->id);
                     exec.wake();
-                    return t;
+                    return;
                 }
             }
         }
         attach(t, port);
-        return t;
     }
 
     // A ticket on a run of its value: planned (in progress, cached, or a new job), and its window
     // wanted from it
-    void attach(const TicketPtr& t, size_t port) { attachRun(t, plan(t->req_.node, port)); }
+    void attach(const TicketStatePtr& t, size_t port) { attachRun(t, plan(t->req.node, port)); }
 
-    void attachRun(const TicketPtr& t, RunPtr run) {
-        const Request& rq = t->req_;
-        ticketRuns[t->id_] = run;
-        run->tickets.push_back(t->id_);
+    void attachRun(const TicketStatePtr& t, RunPtr run) {
+        const Request& rq = t->req;
+        ticketRuns[t->id] = run;
+        run->tickets.push_back(t->id);
         if (run->input && !run->complete) {
-            t->status_.state = NodeState::Waiting;
-            t->status_.waitingOn = run->node;
+            t->status.state = NodeState::Waiting;
+            t->status.waitingOn = run->node;
         }
         if (run->failed) {
             failTickets(*run, &run->failure, false);
             return;
         }
-        deliver(t->id_);
-        if (t->outcome_ != Ticket::Outcome::Pending) return;
+        deliver(t->id);
+        if (t->outcome != Ticket::Outcome::Pending) return;
         uint64_t end = rq.length == kAll ? kAll : rq.offset + rq.length;
         raiseWant(run, end, rq.priority);
         if (run->job && run->job->phase == Job::Phase::Suspended)
@@ -4541,10 +4551,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     void dropTicket(uint64_t id, bool cancel) {
         std::lock_guard<std::mutex> l(mu);
-        auto t = tickets[id].lock();
-        if (t && cancel && t->outcome_ == Ticket::Outcome::Pending) {
-            t->outcome_ = Ticket::Outcome::Cancelled;
-            t->status_.state = NodeState::Cancelled;
+        auto t = ticketOf(id);
+        if (t && cancel && t->outcome == Ticket::Outcome::Pending) {
+            t->outcome = Ticket::Outcome::Cancelled;
+            t->status.state = NodeState::Cancelled;
         }
         closeTicket(id);
         tickets.erase(id);
@@ -4611,16 +4621,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         for (auto& j : jobs) {
             if (j->kind != Job::Kind::Seek || j->phase == Job::Phase::Finished) continue;
-            auto t = tickets[j->ticket].lock();
-            if (!t || t->outcome_ != Ticket::Outcome::Pending) continue;
-            auto k = valueKey(t->req_.node, portOf(t->req_));
+            auto t = ticketOf(j->ticket);
+            if (!t || t->outcome != Ticket::Outcome::Pending) continue;
+            auto k = valueKey(t->req.node, portOf(t->req));
             if (!k || !live.count(*k)) stale.push_back(j->ticket);
         }
         for (auto id : stale) {
-            if (auto t = tickets[id].lock()) {
-                if (t->outcome_ == Ticket::Outcome::Pending) {
-                    t->outcome_ = Ticket::Outcome::Stale;
-                    t->status_.state = NodeState::Stale;
+            if (auto t = ticketOf(id)) {
+                if (t->outcome == Ticket::Outcome::Pending) {
+                    t->outcome = Ticket::Outcome::Stale;
+                    t->status.state = NodeState::Stale;
                 }
             }
             closeTicket(id);
@@ -4630,8 +4640,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (auto& j : jobs) {
             if (j->phase == Job::Phase::Finished) continue;
             if (j->kind == Job::Kind::Seek) {
-                auto t = tickets[j->ticket].lock();
-                if (!t || t->outcome_ != Ticket::Outcome::Pending) cancelJob(j);
+                auto t = ticketOf(j->ticket);
+                if (!t || t->outcome != Ticket::Outcome::Pending) cancelJob(j);
                 continue;
             }
             size_t keep = 0;
@@ -4970,9 +4980,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         std::string s;
         auto line = [&](const std::string& l) { s += l + "\n"; };
         size_t pending = 0;
-        for (auto& [id, w] : tickets) {
-            auto t = w.lock();
-            if (t && t->outcome_ == Ticket::Outcome::Pending) ++pending;
+        for (auto& [id, t] : tickets) {
+            if (t->outcome == Ticket::Outcome::Pending) ++pending;
         }
         line("evaluator: generation " + std::to_string(gen) + "; " + std::to_string(jobs.size()) +
              " jobs, " + std::to_string(running) + " slices running; " +
@@ -5068,14 +5077,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             line(l);
         }
-        for (auto& [id, w] : tickets) {
-            auto t = w.lock();
-            if (!t || t->outcome_ != Ticket::Outcome::Pending) continue;
+        for (auto& [id, t] : tickets) {
+            if (t->outcome != Ticket::Outcome::Pending) continue;
             auto r = ticketRuns.find(id);
-            line("  ticket " + std::to_string(id) + ": " + t->req_.node + " [" +
-                 std::to_string(t->req_.offset) + ", +" +
-                 (t->req_.length == kAll ? std::string("all") : std::to_string(t->req_.length)) +
-                 "), priority " + std::to_string(t->req_.priority) + ", on " +
+            line("  ticket " + std::to_string(id) + ": " + t->req.node + " [" +
+                 std::to_string(t->req.offset) + ", +" +
+                 (t->req.length == kAll ? std::string("all") : std::to_string(t->req.length)) +
+                 "), priority " + std::to_string(t->req.priority) + ", on " +
                  (r == ticketRuns.end() ? std::string("a seek") : runName(r->second.get())));
         }
         return s;
@@ -5085,59 +5093,53 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 // ---- Ticket -------------------------------------------------------------------------------------
 
 Ticket::~Ticket() {
-    pins_.clear();
-    if (auto core = core_.lock()) {
-        if (held_) core->cache.release(heldKey_);
-        core->dropTicket(id_, false);
-    }
+    auto core = core_.lock();
+    if (!core) return;
+    core->dropTicket(state_->id, false);
+    // Nothing else has the state now
+    if (state_->held) core->cache.release(state_->heldKey);
+}
+
+template <class Get>
+auto Ticket::read(Get get) const {
+    auto core = core_.lock();
+    std::unique_lock<std::mutex> l;
+    if (core) l = std::unique_lock<std::mutex>(core->mu);
+    return get(static_cast<const State&>(*state_));
 }
 
 Ticket::Outcome Ticket::outcome() const {
-    if (auto core = core_.lock()) {
-        std::lock_guard<std::mutex> l(core->mu);
-        return outcome_;
-    }
-    return outcome_;
+    return read([](const State& s) { return s.outcome; });
 }
 
 Rope Ticket::window() const {
-    if (auto core = core_.lock()) {
-        std::lock_guard<std::mutex> l(core->mu);
-        return window_;
-    }
-    return window_;
+    return read([](const State& s) { return s.window; });
 }
 
 std::shared_ptr<const detect::Result> Ticket::formats() const {
     auto core = core_.lock();
     if (!core) return {};
     std::shared_ptr<FormatMemo> memo;
+    Rope value;
     {
         std::lock_guard<std::mutex> l(core->mu);
-        if (outcome_ != Outcome::Value) return {};
-        memo = format_;
+        if (state_->outcome != Outcome::Value) return {};
+        memo = state_->format;
+        value = state_->formatValue;
     }
-    return memo ? memo->get(formatValue_) : nullptr;
+    return memo ? memo->get(value) : nullptr;
 }
 
 int64_t Ticket::valueSize() const {
-    if (auto core = core_.lock()) {
-        std::lock_guard<std::mutex> l(core->mu);
-        return size_;
-    }
-    return size_;
+    return read([](const State& s) { return s.size; });
 }
 
 NodeStatus Ticket::status() const {
-    if (auto core = core_.lock()) {
-        std::lock_guard<std::mutex> l(core->mu);
-        return status_;
-    }
-    return status_;
+    return read([](const State& s) { return s.status; });
 }
 
 void Ticket::cancel() {
-    if (auto core = core_.lock()) core->dropTicket(id_, true);
+    if (auto core = core_.lock()) core->dropTicket(state_->id, true);
 }
 
 bool Ticket::wait(uint64_t ms) {
@@ -5152,7 +5154,7 @@ bool Ticket::wait(uint64_t ms) {
         return done();
     }
     std::unique_lock<std::mutex> l(core->mu);
-    return core->cv.wait_until(l, deadline, [this] { return outcome_ != Outcome::Pending; });
+    return core->cv.wait_until(l, deadline, [this] { return state_->outcome != Outcome::Pending; });
 }
 
 // ---- Evaluator ----------------------------------------------------------------------------------

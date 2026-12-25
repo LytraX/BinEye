@@ -367,11 +367,88 @@ void evaluatorStress(Tally& t, const std::string& spillRoot, int threads, int ro
     t.check(store.stats().chunksLive == 0, "evaluator under threads: every chunk freed");
 }
 
+// Tickets let go of at any moment, most of them unanswered, while the workers answer them and an
+// editor changes the graph. A ticket's end takes the evaluator's lock: ended by a thread that has
+// it, the process ends (or hangs, which the watchdog turns into an end)
+void ticketStress(Tally& t, const std::string& spillRoot, int threads, int rounds) {
+    StoreConfig c;
+    c.memoryBudget = 64u << 20;
+    c.chunkSize = 64u << 10;
+    c.spillRoot = spillRoot;
+    Store store(c);
+    Watchdog watchdog;
+    watchdog.arm(std::chrono::seconds(120), "tickets let go of under threads");
+    std::atomic<int> answered{0}, dropped{0};
+    {
+        ThreadPoolExecutor exec(4, 1);
+        Evaluator ev(store, exec);
+        auto bytes = generate("base64", 200u << 10, 3, 0);
+        Graph g;
+        Node in;
+        in.id = "in";
+        in.kind = Node::Kind::Input;
+        in.value = InputValue::bytes(store, bytes.data(), bytes.size());
+        g.addNode(in);
+        auto op = [&](const char* id, const char* opId, const char* from, const char* port) {
+            Node x;
+            x.id = id;
+            x.op = opId;
+            g.addNode(x);
+            g.connect({{from, "out"}, {id, port}});
+        };
+        op("xor", "bits.logic.xor", "in", "in");
+        op("rev", "bytes.order.reverse", "xor", "in");
+        op("sha", "hash.sha2.digest", "rev", "in");
+        ev.load(g);
+        auto reader = [&](int w) {
+            std::mt19937_64 rng(static_cast<uint64_t>(w) * 53 + 11);
+            const char* nodes[] = {"xor", "rev", "sha"};
+            std::vector<TicketPtr> held;
+            for (int i = 0; i < rounds; ++i) {
+                Request rq;
+                rq.node = nodes[rng() % 3];
+                rq.offset = rng() % (200u << 10);
+                rq.length = 1 + rng() % (8u << 10);
+                rq.pin = rng() % 2;
+                held.push_back(ev.request(rq));
+                for (uint64_t spin = rng() % 2000; spin; --spin)
+                    std::atomic_signal_fence(std::memory_order_seq_cst);
+                if (held.size() < 4) continue;
+                (held.front()->done() ? answered : dropped)++;
+                held.erase(held.begin());
+            }
+        };
+        std::atomic<bool> stop{false};
+        std::thread editor([&] {
+            uint8_t key = 0;
+            while (!stop) {
+                Edit e;
+                e.kind = Edit::Kind::SetParam;
+                e.nodeId = "xor";
+                e.param = "key";
+                e.value = RawParam::ofBytes({++key});
+                ev.edit(e);
+                (void)ev.describe();
+            }
+        });
+        std::vector<std::thread> ts;
+        for (int w = 0; w < threads; ++w) ts.emplace_back(reader, w);
+        for (auto& th : ts) th.join();
+        stop = true;
+        editor.join();
+        t.check(ev.waitIdle(60000), "tickets let go of under threads: idle at the end");
+    }
+    std::printf("    tickets: %d answered, %d let go of before\n", answered.load(), dropped.load());
+    t.check(answered > 0 && dropped > 0, "tickets let go of under threads: before and after");
+    t.check(store.stats().chunksLive == 0, "tickets let go of under threads: every chunk freed");
+}
+
 } // namespace
 
 void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale) {
     storeStress(t, spillRoot, 8, 60 * scale);
     evaluatorStress(t, spillRoot, 6, 40 * scale);
+    ticketStress(t, spillRoot, 6, 12000 * scale);
 }
 
 } // namespace bineye::bitsmixer::test

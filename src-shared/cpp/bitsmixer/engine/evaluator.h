@@ -127,6 +127,8 @@ class Ticket {
 public:
     enum class Outcome : uint8_t { Pending, Value, Error, Cancelled, Stale };
     ~Ticket();
+    Ticket(const Ticket&) = delete;
+    Ticket& operator=(const Ticket&) = delete;
 
     Outcome outcome() const;
     bool done() const { return outcome() != Outcome::Pending; }
@@ -144,21 +146,28 @@ public:
 private:
     friend class Evaluator;
     friend struct EvalCore;
-    Ticket() = default;
+    // What the evaluator fills in, under EvalCore::mu. It holds this and never the ticket: a
+    // ticket's end takes `mu`, so a thread that has `mu` must not be the last to hold one
+    struct State {
+        uint64_t id = 0;
+        Request req;
+        Outcome outcome = Outcome::Pending;
+        Rope window;
+        Rope formatValue;
+        std::shared_ptr<FormatMemo> format;
+        int64_t size = -1;
+        NodeStatus status;
+        std::vector<ChunkPin> pins;
+        bool held = false; // the value is held in the cache (pin)
+        ValueKey heldKey;
+    };
+    explicit Ticket(std::weak_ptr<EvalCore> core)
+        : core_(std::move(core)), state_(std::make_shared<State>()) {}
+    template <class Get>
+    auto read(Get get) const;
+
     std::weak_ptr<EvalCore> core_;
-    uint64_t id_ = 0;
-    Request req_;
-    // Under EvalCore::mutex
-    Outcome outcome_ = Outcome::Pending;
-    Rope window_;
-    Rope formatValue_;
-    std::shared_ptr<FormatMemo> format_;
-    int64_t size_ = -1;
-    NodeStatus status_;
-    std::vector<ChunkPin> pins_;
-    bool held_ = false; // the value is held in the cache (pin)
-    ValueKey heldKey_;
-    std::condition_variable* cv_ = nullptr;
+    std::shared_ptr<State> state_;
 };
 using TicketPtr = std::shared_ptr<Ticket>;
 
