@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from 'react';
-import { isShortcut } from '@shared/shortcuts/shortcuts';
-import { shownOnMac } from '@ui/menu/utils';
 import { ownerWindowOf } from '@ui/owner-window';
+import { onOwnWheel } from '@ui/own-wheel';
 import cc from 'classcat';
 import styles from './flexy-scrollbar.module.scss';
 
@@ -246,10 +245,8 @@ export function FlexyScrollbar({
       }
     };
 
-    // Mouse wheel support for horizontal scrolling on track. The zoom's wheel (a trackpad's
-    // pinch comes as one) isn't a scroll: it goes on to whatever zooms (a canvas around the content)
+    // Mouse wheel support for horizontal scrolling on track
     const handleTrackWheel = (e: WheelEvent) => {
-      if (!content || isShortcut(e, 'canvas.zoom', shownOnMac)) return;
       e.preventDefault();
       e.stopPropagation();
       if (isHorizontal) {
@@ -265,9 +262,7 @@ export function FlexyScrollbar({
     content.addEventListener('wheel', handleContentWheel, { passive: false });
     win.addEventListener('resize', handleResize);
 
-    if (track) {
-      track.addEventListener('wheel', handleTrackWheel, { passive: false });
-    }
+    const endTrackWheel = track && onOwnWheel(track, handleTrackWheel);
 
     // The overflow changes with the box's size, and with its children's sizes and count (an item
     // added, a longer title) while the box keeps its own: each child is observed, and the list
@@ -294,9 +289,7 @@ export function FlexyScrollbar({
       content.removeEventListener('scroll', handleScroll);
       content.removeEventListener('wheel', handleContentWheel);
       win.removeEventListener('resize', handleResize);
-      if (track) {
-        track.removeEventListener('wheel', handleTrackWheel);
-      }
+      endTrackWheel?.();
       resizeObserver?.disconnect();
       mutationObserver.disconnect();
       // The timer that would end the scrolling state goes: the state goes with it

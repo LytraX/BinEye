@@ -69,6 +69,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   BinEye in VS Code has *Edit in sidebar*.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
+- Ctrl and the wheel zoom the sheet over every node: Hex, Text, Tree, Diff, a large Image and an Input's bytes
+  too, where they scrolled the node's content. Without Ctrl those scroll as before.
 - BitsMixer: **Checksum** gives the small checksums of protocols and firmware: the sum of all bytes, with
   its one's or two's complement, their XOR, the Internet checksum (RFC 1071) and Fletcher's three.
 - BitsMixer: **Luhn** says whether the check digit at the end of a card number or an IMEI is right, and

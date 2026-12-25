@@ -2525,9 +2525,10 @@ offset, 16 bytes in two groups of 8 and their text (printable ASCII, else a dot)
 16 don't fit (below). Zero bytes are
 dimmer; a byte whose window hasn't come yet is a dim `··`; the byte under the pointer is lit in both
 columns and its offset shows in the bar. The scrollbar is the minimaps' thumb: a drag or a click on
-the track moves the view. The wheel scrolls rows, here and not the canvas's zoom (a native listener
-stops it); the arrow keys, Page Up and Down, Home and End move it when it has the focus. The canvas
-keeps the rows it drew last (`bmRows`), for checks to read.
+the track moves the view. The wheel scrolls rows; with Ctrl it zooms the sheet, as over every node
+([the wheel rule](../node-canvas/README.md#interactions)). The arrow keys, Page Up and Down, Home and
+End move it when it has the focus. The canvas keeps the rows it drew last (`bmRows`), for checks to
+read.
 
 **16 bytes a row, or 8**: the Input node's rule, one function for both
 (`fitRowBytes` in `hex-layout.ts`). A row is 16 bytes when the
@@ -4607,8 +4608,8 @@ value wired into it as a picture.
   and enlarges a smaller one by the largest whole scale that fits (at least 1), so each of its
   pixels (a QR code's modules) is the same number of screen pixels. Upscaled, its pixels stay
   square (no smoothing); downscaled, it's smoothed. A
-  picture larger than the view pans by a drag or the wheel (the wheel then doesn't zoom the
-  sheet).
+  picture larger than the view pans by a drag or the wheel (the wheel then zooms the sheet only
+  with Ctrl).
 - **The bar:** what the picture is, "PNG · 296 × 296 · 1.2 KiB", then the zoom: its scale ("Fit",
   "3×"), Fit, 1:1, Zoom out and Zoom in. Zoom in steps from Fit to the next whole number above
   Fit's scale, then by one to 16×; Zoom out steps back by one, and from 1:1 to Fit.
@@ -5370,8 +5371,7 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
     at rest or while typing: Up/Down step by one, Shift+Up/Down and PageUp/PageDown by ten, Home/End
     go to 1 and 1,000,000; Enter confirms a typed number, Escape puts the value back (and leaves the
     popover open; the next Escape closes it). **The wheel** steps only while the field has the
-    focus, so scrolling over the popover never changes it; then the wheel is the field's and the
-    canvas doesn't zoom. A typed number out of range is red with "A whole number from 1 to 1000000"
+    focus, so scrolling over the popover never changes it. A typed number out of range is red with "A whole number from 1 to 1000000"
     on hover and isn't taken; a step is clamped to the range. Every change is the draft's, like the
     other rows;
   - _Size limit_: the mode's `maxSize`, in the same `NumberField` with the row's own

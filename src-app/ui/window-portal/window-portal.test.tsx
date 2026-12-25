@@ -1,4 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import type React from 'react';
 import { createPortal } from 'react-dom';
 import createCache from '@emotion/cache';
@@ -164,6 +164,19 @@ describe('WindowPortal', () => {
     expect(win.document.head.querySelector(COPY)).toBeNull();
     expect(win.document.querySelector('[data-window-portal-root]')).toBeNull();
     expect(close).not.toHaveBeenCalled();
+  });
+
+  it('Ctrl and the wheel do nothing anywhere in the window, which has no sheet', () => {
+    const { unmount } = render(
+      <WindowPortal win={win} title="The sidebar" onClose={() => undefined}>
+        <p>x</p>
+      </WindowPortal>
+    );
+    const { body } = win.document;
+    expect(fireEvent.wheel(body, { deltaY: 40, ctrlKey: true })).toBe(false);
+    expect(fireEvent.wheel(body, { deltaY: 40 })).toBe(true);
+    unmount();
+    expect(fireEvent.wheel(body, { deltaY: 40, ctrlKey: true })).toBe(true);
   });
 
   it("keeps React's events in the window out of the page's tree", () => {
@@ -407,7 +420,8 @@ describe("the window's events and the page's tree", () => {
       inner.mockClear();
       const type = DOM_NAMES[name] ?? name.slice(2).toLowerCase();
       act(() => {
-        target.dispatchEvent(new win.Event(type, { bubbles: true }));
+        const event = new win.Event(type, { bubbles: true });
+        target.dispatchEvent(Object.assign(event, { ctrlKey: false }));
       });
       expect([name, inner.mock.calls.length > 0]).toEqual([name, true]);
     }

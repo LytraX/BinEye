@@ -77,8 +77,8 @@ describe('CompactNumberInput spin', () => {
   it('the wheel steps only while it has the focus', () => {
     const onChange = jest.fn();
     render(<Owner start={5} spin={{ min: 0, max: 20 }} onChange={onChange} />);
-    const wheel = (target: HTMLElement, deltaY: number) => {
-      const e = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true });
+    const wheel = (target: HTMLElement, deltaY: number, ctrlKey = false) => {
+      const e = new WheelEvent('wheel', { deltaY, ctrlKey, bubbles: true, cancelable: true });
       act(() => {
         target.dispatchEvent(e);
       });
@@ -89,6 +89,10 @@ describe('CompactNumberInput spin', () => {
     edit();
     expect(wheel(editor(), -100)).toBe(true);
     expect(onChange).toHaveBeenLastCalledWith(6);
+    // The zoom's wheel is never the field's
+    onChange.mockClear();
+    expect(wheel(editor(), -100, true)).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('nothing drawn, on or off: the input’s elements are the same', () => {

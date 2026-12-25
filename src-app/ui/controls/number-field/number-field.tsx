@@ -27,6 +27,7 @@ import { useTranslation } from 'react-i18next';
 import { EdgeField, type EdgeFieldHandle } from '../edge-field/edge-field';
 import styles from './number-field.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';
+import { onOwnWheel } from '@ui/own-wheel';
 
 /** A step: up or down, and a big one (Shift, PageUp/PageDown) */
 export type StepTo = (from: number, dir: 1 | -1, big: boolean) => number;
@@ -193,14 +194,12 @@ export function NumberField({
   useEffect(() => {
     const el = root.current;
     if (!el || disabled) return;
-    const onWheel = (e: WheelEvent) => {
+    return onOwnWheel(el, e => {
       if (!el.contains(el.ownerDocument.activeElement) || e.deltaY === 0) return;
       e.preventDefault();
       e.stopPropagation();
       stepRef.current(e.deltaY < 0 ? 1 : -1, e.shiftKey);
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    });
   }, [disabled]);
 
   // A held button: one step at once, then again after a pause, faster and faster

@@ -1,6 +1,7 @@
 import { Popper, type PopperProps } from '@mui/base/Popper';
-import { createContext, useContext, useLayoutEffect, useMemo, useRef } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import { HintLayer, layers } from '@ui/layers';
+import { dropZoomWheel } from '@ui/own-wheel';
 import { useOwnerDocument } from '@ui/owner-window';
 
 /** An open popover: its dismissal and the popover it is rendered inside, if any */
@@ -26,7 +27,7 @@ interface PopoverProps extends PopperProps {
  * that toggles its own popover closes it on a second click. It mounts in the body of the window
  * it's drawn in.
  */
-export function Popover({ open, onDismiss, children, container, ...props }: PopoverProps) {
+export function Popover({ open, onDismiss, children, container, ref, ...props }: PopoverProps) {
   const parent = useContext(ParentContext);
   const ownerBody = useOwnerDocument().body;
   const dismissRef = useRef(onDismiss);
@@ -50,6 +51,15 @@ export function Popover({ open, onDismiss, children, container, ...props }: Popo
     };
   }, [open, entry]);
 
+  const attach = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (typeof ref === 'function') ref(el);
+      else if (ref) ref.current = el;
+      if (el) dropZoomWheel(el);
+    },
+    [ref]
+  );
+
   const content =
     typeof children === 'function' ? (
       (childProps: Parameters<typeof children>[0]) => (
@@ -63,7 +73,7 @@ export function Popover({ open, onDismiss, children, container, ...props }: Popo
       </ParentContext.Provider>
     );
   return (
-    <Popper {...props} container={container ?? ownerBody} open={open}>
+    <Popper {...props} ref={attach} container={container ?? ownerBody} open={open}>
       {content}
     </Popper>
   );
