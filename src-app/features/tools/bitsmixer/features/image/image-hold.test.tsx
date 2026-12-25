@@ -299,6 +299,24 @@ it('draws the channels switched on from what it has read, a double click in one 
   expect(shownChannels()).toBe('g');
 });
 
+it('says on Copy and Save that all channels are in them, while one is off', async () => {
+  give(make, 640, 480);
+  render(<View />);
+  await waitFor(() => expect(header()).toBe('640 × 480 · BGRA 8'));
+  const names = () =>
+    ['copy', 'save'].map(what =>
+      document
+        .querySelector(what === 'copy' ? '[data-bm-image-copy]' : '[data-bm-monitor-save]')
+        ?.getAttribute('aria-label')
+    );
+  const usual = ['Copy image', 'Save the data as a file…'];
+  expect(names()).toEqual(usual);
+  press('Alpha', 0);
+  expect(names()).toEqual(['Copy image, all channels', 'Save the data as a file, all channels…']);
+  press('Alpha', 0);
+  expect(names()).toEqual(usual);
+});
+
 it('makes one step of a slow double click, whose first click went out alone', async () => {
   give(make, 640, 480);
   render(<View />);

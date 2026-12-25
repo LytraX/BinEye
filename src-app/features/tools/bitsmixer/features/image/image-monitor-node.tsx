@@ -246,7 +246,6 @@ function ImageMonitorViewImpl({
           ? IMAGE_LABEL[data.type]
           : '';
   const ready = data.state === 'ready';
-  const copyLabel = t('tools.bitsmixer.nodes.image.copy');
   const hostRefusal = t('ui.clipboard.refused');
   const copyReason = imageCopyBlock(data, empty, !clipboardRefused && canWriteImage(), {
     unavailable: hostRefusal,
@@ -278,6 +277,9 @@ function ImageMonitorViewImpl({
 
   // Only what is drawn: a Report's view has none
   const channels = (!settings && pixels && node.channels) || ALL_CHANNELS;
+  // Copy and Save give the picture itself, whatever is drawn of it
+  const partly = channels !== ALL_CHANNELS;
+  const copyLabel = t(`tools.bitsmixer.nodes.image.${partly ? 'copyAllChannels' : 'copy'}`);
   const loads = useSheetStore(s => s.loads);
   const setChannels = (set: ChannelSet, again: boolean) => {
     const sheet = useSheetStore.getState();
@@ -442,7 +444,12 @@ function ImageMonitorViewImpl({
             </CopyIndicator>
             <HoverHint hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)} />
           </button>
-          <MonitorSaveButton node={node.id} input={input} item={saveItem} />
+          <MonitorSaveButton
+            node={node.id}
+            input={input}
+            item={saveItem}
+            label={partly ? t('tools.bitsmixer.nodes.image.saveAllChannels') : undefined}
+          />
         </span>
       </div>
       {zoomMenu && folded > 0 && (

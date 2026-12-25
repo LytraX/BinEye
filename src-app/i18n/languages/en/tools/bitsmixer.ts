@@ -755,6 +755,9 @@ export default {
       zoomMenu: 'Zoom: {{zoom}}',
       zoomOut: 'Zoom out (from 1:1, back to Fit)',
       copy: 'Copy image',
+      // While the view shows the picture with a channel off
+      copyAllChannels: 'Copy image, all channels',
+      saveAllChannels: 'Save the data as a file, all channels…',
       copyText: 'Copy SVG text',
       clipboardUnavailable: 'This host does not allow images to be copied to the clipboard.',
       textRefused: 'This host refused to copy SVG text to the clipboard.',
