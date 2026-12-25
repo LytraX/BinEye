@@ -1,10 +1,13 @@
 /**
  * Space held pans the canvas. Who gets a Space:
- * - a button of the selected nodes' bar keeps it, wherever the pointer is;
+ * - what removes a node (its ×, the selected nodes' Delete) never gets it: Space pans, or somebody who
+ *   goes on with Tab and then moves the sheet would lose the node. Enter presses it;
+ * - another button of the selected nodes' bar keeps it, wherever the pointer is;
  * - typing targets (inputs, text areas, selects, editable text) keep it, and so do open menus and
  *   popups (a menu item, a popover's controls: Space is theirs, wherever the pointer is);
- * - a node's control that Tab gave the focus gets it: the keys press it. After a press of the pointer
- *   Space pans, though the control pressed has the focus;
+ * - a node's control gets it when a key moved the focus since the last press of the pointer: Tab, or
+ *   an arrow between a control's parts. After a press Space pans, though the control pressed has the
+ *   focus. `:focus-visible` isn't asked: WebKit says no for a focus that a script moves on an arrow;
  * - a control outside the canvas that has the focus (a toolbar button, a panel's tab) gets it
  *   while the pointer is elsewhere: the keys press it, as a browser does;
  * - with the pointer over the canvas, Space pans whatever outside control has the focus, and that
@@ -15,7 +18,7 @@
 import { RefObject, useEffect, useRef } from 'react';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { isOpenMenuTrigger } from '@ui/menu/use-menu-trigger';
-import { SELECTION_BAR } from './node-surface';
+import { REMOVES, SELECTION_BAR } from './node-surface';
 import { isField } from '@utils/typing-target';
 
 /** What a Space on it would press; a row of the operations sidebar adds its node */
@@ -26,6 +29,12 @@ const CONTROL =
 
 /** An open menu or popup over the page */
 const POPUP = '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]';
+
+/** The keys that move the focus: from control to control, and between a control's parts */
+const MOVES = new Set(['Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
+
+const removes = (target: EventTarget | null) =>
+  target instanceof Element && target.closest(REMOVES) !== null;
 
 /** A press gives it no focus, so a button of it that has it was reached with the keys */
 const onSelectionBar = (target: EventTarget | null) =>
@@ -43,7 +52,9 @@ export function useSpacePan(
     if (!container) return;
     /** The pointer is over the canvas (its own elements, not a menu or popup drawn over it) */
     let over = false;
-    /** Tab moved the focus since the last press of the pointer */
+    /** A key that can move the focus is down */
+    let moving = false;
+    /** A key moved the focus since the last press of the pointer */
     let byKeys = false;
     /** A pan this Space started: its keyup ends it */
     let panning = false;
@@ -56,7 +67,10 @@ export function useSpacePan(
     };
 
     const press = () => {
-      byKeys = false;
+      moving = byKeys = false;
+    };
+    const focused = () => {
+      if (moving) byKeys = true;
     };
 
     const inPopup = (target: EventTarget | null) =>
@@ -68,19 +82,18 @@ export function useSpacePan(
       target instanceof Element && container.contains(target) && !!target.closest(CONTROL);
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Tab') byKeys = true;
+      moving = MOVES.has(e.key);
       if (!isShortcut(e, 'canvas.pan')) return;
       if (
         !panning &&
         (isField(e.target) ||
           inPopup(e.target) ||
           isOpenMenuTrigger(e.target) ||
-          onSelectionBar(e.target) ||
-          (byKeys && controlInside(e.target)))
+          (!removes(e.target) && (onSelectionBar(e.target) || (byKeys && controlInside(e.target)))))
       )
         return;
       const control = controlOutside(e.target);
-      if (control && !panning && !over) return;
+      if (control && !panning && !over && !removes(e.target)) return;
       e.preventDefault();
       // The focused control outside never hears it: no handler of the page presses it
       if (control) e.stopPropagation();
@@ -91,6 +104,7 @@ export function useSpacePan(
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
+      moving = false;
       if (!isShortcut(e, 'canvas.pan') || !panning) return;
       panning = false;
       e.preventDefault();
@@ -100,6 +114,7 @@ export function useSpacePan(
 
     // A pan left on when the window loses the keys (its keyup never comes)
     const handleBlur = () => {
+      moving = false;
       if (!panning) return;
       panning = false;
       changeRef.current(false);
@@ -111,6 +126,7 @@ export function useSpacePan(
     window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('keyup', handleKeyUp, true);
     window.addEventListener('pointerdown', press, true);
+    window.addEventListener('focusin', focused, true);
     window.addEventListener('blur', handleBlur);
     return () => {
       container.removeEventListener('pointerover', enter);
@@ -118,6 +134,7 @@ export function useSpacePan(
       window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('keyup', handleKeyUp, true);
       window.removeEventListener('pointerdown', press, true);
+      window.removeEventListener('focusin', focused, true);
       window.removeEventListener('blur', handleBlur);
     };
   }, [containerRef]);

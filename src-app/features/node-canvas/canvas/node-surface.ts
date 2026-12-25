@@ -34,6 +34,9 @@ export const CONTROL = [
 /** The selected nodes' bar: a press on it is about the selection, wherever the user was */
 export const SELECTION_BAR = '[data-selection-bar]';
 
+/** What a press on it removes the node by, or the selected nodes: Space never presses it */
+export const REMOVES = '[data-header-action="close"], [data-selection-action="delete"]';
+
 /** A node's header: its buttons are the node's own, unlike those in its body */
 export const HEADER = '[data-node-header]';
 
