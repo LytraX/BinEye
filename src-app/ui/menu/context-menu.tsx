@@ -9,6 +9,8 @@ import {
   useState,
 } from 'react';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
+import { DOCUMENT_UNDO } from '@ui/controls/document-undo';
 import { Popover } from '@ui/popover/popover';
 import { isElement, isHTMLElement, isNode, useOwnerWindow } from '@ui/owner-window';
 import { MenuSurface } from './menu-surface';
@@ -131,7 +133,13 @@ export function ContextMenu({
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     // The menu owns the keys pressed in it: none reaches what opened it (through the portal) or
-    // the page's own keys
+    // the page's own keys, but undo's from a field that leaves them to the document
+    if (
+      isElement(e.target) &&
+      e.target.hasAttribute(DOCUMENT_UNDO) &&
+      (isShortcut(e, 'history.undo') || isShortcut(e, 'history.redo'))
+    )
+      return;
     e.stopPropagation();
     if (e.defaultPrevented) return;
     const item = itemOf(e.target);
