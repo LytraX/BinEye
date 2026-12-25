@@ -1257,7 +1257,9 @@ flush this record synchronously through `pagehide`.
     another instance writes it or it's damaged, stays as it is, and the file is shown alone;
   - Save As: the working copy this session wrote goes, under the old file's name (or the id's),
     and the note follows the new file. The old file's note stays; a document with no file had
-    only this session's, and it goes. The id doesn't change;
+    only this session's, and it goes. The id doesn't change. A working copy that the chosen file
+    had goes as soon as the file is replaced, or its next open would show those changes in the
+    place of what was saved. When another window has it open, it stays that window's;
   - *Locate…* moves the working copy and its note to the file picked (`workMove`), and back when
     that file holds another document; *Open the unsaved edits* moves them to the id's name.
   - **Old names** (`<doc id>.*`, from before a working copy had its file's name) are moved at the
@@ -1283,6 +1285,8 @@ flush this record synchronously through `pagehide`.
     - The session's record names the slot (`slot`); a record from before names none, read as the
       id's. An old `<doc id>` working copy with a handle kept under the id is that handle's file's
       slot already, so nothing moves; one without a handle stays the id's.
+    - A Save As over a file that has a slot of its own drops that slot, unless another tab has it
+      open.
     - Nothing else sweeps the working copies: one goes only when its own document is left after the
       toolbar's question (its handle stays, so its file's next Open reuses the slot).
       Leftovers of files opened without a handle stay until the user opens that file again.

@@ -1598,8 +1598,9 @@ export class Documents {
               hasFile: this.host === 'desktop' ? !!this.base?.writable : !!this.fileHandle,
               savedFileBytes: null,
               // The desktop keeps a working copy only while there are changes; the web always
-              // has one, and the session says whether the file has them all
-              dirty: session.dirty !== false,
+              // has one, and the session says whether the file has them all. One that wasn't there
+              // when the session was written has changes of another window's
+              dirty: session.dirty !== false || (this.host === 'desktop' && session.work === false),
               message: r.truncated
                 ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
                 : null,
@@ -2509,6 +2510,9 @@ export class Documents {
       await client.docClose(out);
     });
     const res = saved as unknown as BmDocSaved;
+    await this.dropReplaced(path).catch((error: unknown) =>
+      console.warn('bitsmixer: the unsaved changes of the file that was replaced', error)
+    );
     const opened = await docFile(globalThis, { op: 'open', path }).catch((error: unknown) => {
       throw markDocumentFile(error);
     });
@@ -2544,6 +2548,26 @@ export class Documents {
       await this.closeContainer(oldBase).catch((error: unknown) =>
         console.warn('bitsmixer: closing the file before a Save As', error)
       );
+  }
+
+  /**
+   * The desktop: the unsaved changes kept of the file that a Save As has just replaced go. At its
+   * next open they would be shown in the place of what was saved. A working copy that another window
+   * has open is refused here, and stays that window's
+   */
+  private async dropReplaced(path: string): Promise<void> {
+    const of = { doc: this.docId, docPath: path };
+    let file: string;
+    try {
+      file = String((await docFile(globalThis, { op: 'work', ...of, create: false })).file);
+    } catch (error) {
+      if (error instanceof BmError && error.reason === 'not-found') return;
+      throw error;
+    }
+    // The open document's own (its edits opened without their file, saved there again) goes later
+    if (file === this.work?.file) return;
+    await (await this.client()).closeFile(file);
+    await docFile(globalThis, { op: 'workRemove', ...of, keepMeta: true });
   }
 
   /** The web: the working copy compacted into a scratch file in OPFS, as a File */
@@ -2644,6 +2668,11 @@ export class Documents {
         if (copy) {
           this.fileHandle = handle;
           await web.putHandle(this.webSlot(), web.DOC_HANDLE, handle);
+          await web
+            .forgetReplaced(this.docId, this.webSlot(), handle)
+            .catch((error: unknown) =>
+              console.warn('bitsmixer: the unsaved changes of the file that was replaced', error)
+            );
         }
         const saved = await handle.getFile();
         this.webSourceStamp = webFileStamp(saved);

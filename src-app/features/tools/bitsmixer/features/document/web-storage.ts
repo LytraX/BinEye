@@ -627,6 +627,21 @@ export async function forgetSlot(slot: string): Promise<void> {
   await tx('readwrite', s => s.delete(`${slot}\n${DIRTY}`)).catch(() => undefined);
 }
 
+/**
+ * A file that a Save As has replaced from `slot` leads to no other slot of the document any more,
+ * nor to the unsaved changes kept there. A slot that another tab has open stays that tab's
+ */
+export async function forgetReplaced(
+  docId: string,
+  slot: string,
+  handle: FileSystemFileHandle
+): Promise<void> {
+  for (const other of await slotsOf(docId)) {
+    if (other.slot === slot || !(await isSameFile(other.handle, handle))) continue;
+    if (await removeEntry(workName(other.slot))) await forgetSlot(other.slot);
+  }
+}
+
 /** Whether two handles are one file; without one, or when the browser can't tell, they aren't */
 export async function isSameFile(
   a: FileSystemFileHandle | null,
