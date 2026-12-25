@@ -7,7 +7,8 @@
  * failed the document can still be saved. The files opened hold a source that no node uses, and
  * changes left without a question are there again at the file's next open, until a Save As replaces it.
  * On the desktop, an untitled document that a file handed over takes the place of comes back at a start,
- * and a save whose file another program removed or replaced writes the whole document there.
+ * and a save whose file another program removed or replaced writes the whole document there. A Save As
+ * that is cancelled leaves no half file, and the document as it was.
  */
 import '@i18n';
 import { ReadableStream, TransformStream, WritableStream } from 'node:stream/web';
@@ -29,7 +30,15 @@ import type * as DesktopClient from '@shared/tools/bitsmixer/client/desktop';
 import type * as Containers from './container-test-utils';
 import type * as WebHost from './web-host-test-utils';
 import type * as DesktopHost from './desktop-host-test-utils';
-import { calls, containerOf, contentWith, hexOfText, host, mayFail } from './container-test-utils';
+import {
+  calls,
+  compaction,
+  containerOf,
+  contentWith,
+  hexOfText,
+  host,
+  mayFail,
+} from './container-test-utils';
 import {
   closeTab,
   fileOf,
@@ -44,6 +53,7 @@ import {
   resetDesktopHost,
 } from './desktop-host-test-utils';
 import * as documentModule from './document';
+import { SHOW_PROGRESS_MS } from './document-limits';
 import { focusCheck, locate, reload } from './links';
 import { BM_SESSION_KEY, bmPlace } from './session-record';
 import { dropHeldHandles } from './web-storage';
@@ -435,6 +445,34 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
         },
       ];
     },
+    cancelSave() {
+      // A save into its own file isn't a copy on the desktop, so it can't be cancelled
+      picksToSave = rng.pick(DOCS.filter(path => path !== model.file));
+      const file = picksToSave;
+      const was = textAt(file);
+      return [
+        `save as ${file}, cancelled`,
+        async () => {
+          let time = 0;
+          const clocks = jest.spyOn(performance, 'now');
+          clocks.mockImplementation(() => (time += SHOW_PROGRESS_MS));
+          let cancel: (() => void) | undefined;
+          compaction.during = () => {
+            cancel = useDocStore.getState().progress?.cancel;
+            cancel?.();
+          };
+          try {
+            await doc.saveAs();
+          } finally {
+            compaction.during = null;
+            clocks.mockRestore();
+          }
+          expect(cancel).toBeDefined();
+          expect(textAt(file)).toBe(was);
+        },
+        () => model,
+      ];
+    },
     undo: () => [
       'undo',
       () => Promise.resolve(applyHistory('undo')),
@@ -506,7 +544,9 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
     ...(['openAgain', 'save', 'redo', 'reload', 'focus', 'touch'] as const).map(
       kind => [kind, 3] as const
     ),
-    ...(['open', 'saveAs', 'page', 'change', 'remove'] as const).map(kind => [kind, 1] as const),
+    ...(['open', 'saveAs', 'cancelSave', 'page', 'change', 'remove'] as const).map(
+      kind => [kind, 1] as const
+    ),
     ...(['openNoQuestion', 'openAfterNew'] as const).map(kind => [kind, 1] as const),
     ...(host.desktop ? [['untitled', 1] as const, ['changeOutside', 1] as const] : []),
   ];
@@ -562,7 +602,7 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
     for (let step = 0; step < steps; step++) {
       const kind = rng.weighted(weights);
       const [words, act, after] = kinds[kind]();
-      const mayBreak = kind !== 'page' || !waiting.size;
+      const mayBreak = kind !== 'cancelSave' && (kind !== 'page' || !waiting.size);
       const fails = rng.next() < 0.15 && mayBreak ? 1 + rng.int(14) : 0;
       told.push(fails ? `${words}, call ${fails} fails` : words);
       const { link: linkBefore } = model.held;

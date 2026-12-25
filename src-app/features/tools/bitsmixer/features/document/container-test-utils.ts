@@ -3,6 +3,7 @@
  * entries after it. What an entry is copied from has to be there, as in the engine.
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import type { BmDocCompactWatch } from '@shared/tools/bitsmixer/client/types';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { bytesToHex, hexToBytes } from '@shared/utils/hex';
 
@@ -31,6 +32,9 @@ export function containerOf(content: string): { manifest: string; entries: Map<s
 export function contentWith(manifest: string, entries: Map<string, string>): string {
   return entries.size ? manifest + ENTRIES + JSON.stringify([...entries]) : manifest;
 }
+
+/** What happens while a compaction is half way */
+export const compaction: { during: (() => unknown) | null } = { during: null };
 
 interface SaveSpec {
   manifest: string;
@@ -106,14 +110,26 @@ export function documentsOver(files: {
         files.write(containers.get(doc) ?? '', content);
         return Promise.resolve({ written: 1, fileSize: 1, entries, dead: 0 });
       },
-      docCompact: (from: string, into: string, file: string, spec?: SaveSpec) => {
+      docCompact: async (
+        from: string,
+        into: string,
+        file: string,
+        spec?: SaveSpec,
+        watch?: BmDocCompactWatch
+      ) => {
+        if (compaction.during) {
+          files.write(file, 'half of it');
+          watch?.progress?.(1, 2);
+          await compaction.during();
+          watch?.signal?.throwIfAborted();
+        }
         const source = contentOf(from);
         const { content, entries } = spec
           ? saved(containerOf(source).entries, spec)
           : { content: source, entries: [] };
         files.write(file, content);
         containers.set(into, file);
-        return Promise.resolve({ written: 1, fileSize: 1, entries });
+        return { written: 1, fileSize: 1, entries };
       },
       docInfo: (doc: string) =>
         Promise.resolve({ entries: infoOf(containerOf(contentOf(doc)).entries) }),

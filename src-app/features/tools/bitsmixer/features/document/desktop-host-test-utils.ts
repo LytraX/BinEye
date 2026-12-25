@@ -264,9 +264,9 @@ export const client = {
     if (isFull(documents.containers.get(doc) ?? '')) return Promise.reject(noRoom());
     return documents.client.docSave(doc, spec);
   },
-  docCompact: (from: string, into: string, file: string, spec: never) => {
+  docCompact: (from: string, into: string, file: string, spec: never, watch: never) => {
     if (isFull(file)) return Promise.reject(noRoom());
-    return documents.client.docCompact(from, into, file, spec);
+    return documents.client.docCompact(from, into, file, spec, watch);
   },
   closeFile: (file: string) => Promise.resolve(void handles.delete(file)),
 };

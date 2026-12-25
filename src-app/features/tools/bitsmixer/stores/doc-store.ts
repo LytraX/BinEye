@@ -28,8 +28,8 @@ export interface DocState {
   isNew: boolean;
   /** Something is being written now */
   busy: 'saving' | 'opening' | null;
-  /** Progress of a long save to the user's file (the web's, above 256 MiB): bytes done, total */
-  progress: { done: number; total: number } | null;
+  /** Progress of what takes long: bytes done, total; `cancel` stops it */
+  progress: { done: number; total: number; cancel?: () => void } | null;
   /** The last write to the working copy or the file: bytes and milliseconds (the task's checks) */
   lastWrite: { to: 'work' | 'file'; bytes: number; ms: number } | null;
   /** A failure to show (an Open refused, a save that failed) */

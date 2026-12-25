@@ -56,7 +56,11 @@ Measured: a save killed 2.5 s into embedding 2 GiB (the working copy at 556,800,
 bytes) came back at its last commit, 6,887 bytes, at the next start.
 
 **Compaction** writes the live entries, less the embedded ones no source refers to, into another,
-empty file: on every Save As, and when the web saves into the user's file. The dead space's rule
+empty file: on every Save As, and when the web saves into the user's file. It goes in steps of 16 MiB
+(`docCompactMore`), so the engine answers in between, and a save that runs for over a second says in
+the toolbar how far it is, with *Cancel* (`save-watch.ts`). Cancelled, it ends as one that fails, below.
+On the web that is both halves: the copy, then its way into the chosen file. A Save on the desktop
+appends only what's new, in one step without a *Cancel*, as VS Code's saves are. The dead space's rule
 (compact when it passes 25 % of the file or 256 MiB) needs the user's file written into a temp file
 renamed over it, which isn't built: the desktop's Save appends, and Save As compacts.
 
@@ -1213,7 +1217,7 @@ flush this record synchronously through `pagehide`.
 | | The working copy | The user's file |
 | --- | --- | --- |
 | the desktop | `<app data>/BinEye/bitsmixer/work/<doc id>-<file>.bitsmixer.bineye`, `<file>` 16 hex digits of the file's real path (the id alone for a document with no file yet), with a note beside it (`<same name>.json`: the id, the name and the file). A copy of the file has the same id and a working copy of its own | **opened in place** (read and written): its embedded entries are read from it; the working copy holds only the manifest and what was embedded since. **Save** appends to the file (the new entries copied in by the engine, the manifest); **Save As** compacts everything into the new file. The working copy goes once the file has it all |
-| the web | the origin's private file system, `bitsmixer/docs/<slot>.bitsmixer.bineye`, one slot per (document id, file) (below), **always complete** (a picked `File` can't be read again after a reload) | **Open** reads the picked `File` and compacts it into the working copy. **Save** compacts the working copy into a scratch file and writes it into the user's file (Chromium: the File System Access handle, with progress above 256 MiB) or **downloads** it (Firefox, Safari) |
+| the web | the origin's private file system, `bitsmixer/docs/<slot>.bitsmixer.bineye`, one slot per (document id, file) (below), **always complete** (a picked `File` can't be read again after a reload) | **Open** reads the picked `File` and compacts it into the working copy. **Save** compacts the working copy into a scratch file and writes it into the user's file (Chromium: the File System Access handle) or **downloads** it (Firefox, Safari) |
 | VS Code | the webview's private file system, in the editor's own folder (`bitsmixer/vscode/<key>/work-<generation>`): the manifest and what was embedded since the save, as the desktop's; it is also VS Code's backup (its record and side file, VSCODE.md) | **the extension reads** the file with Node `fs`, and the page **copies** it into its folder as the **base**, read in place. **Save** and **Save As**: the page **compacts** the base and the working copy into a file the extension **writes** to a temp file in the target's folder, flushes and renames over the target (no appended save: the container's code runs in the webview's worker). **Revert** copies the file in again. VS Code owns dirty state, the dialogs and hot exit |
 
 - The toolbar is Words' row: *New*, *Open*, *Save* with *Save As* in its menu, the name with a dot

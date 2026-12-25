@@ -19,6 +19,7 @@ import {
   FileToolbarMessage,
   FileToolbarProgress,
 } from '@ui/file-toolbar/file-toolbar';
+import { FlatButton } from '@ui/controls/flat-button/flat-button';
 import { closeDocument } from './close-document';
 import { docErrorText } from './document-errors';
 import { documents } from './document';
@@ -182,6 +183,11 @@ function DocRow() {
               })
             : t(`tools.bitsmixer.document.${busy}`)}
         </Typography>
+      )}
+      {progress?.cancel && (
+        <FlatButton onClick={progress.cancel} data-bm-doc="cancel">
+          {t('ui.cancel')}
+        </FlatButton>
       )}
       {web && dirty && !busy && (
         <Tooltip variant="plain" title={t('tools.bitsmixer.document.savedInBrowserHint')}>

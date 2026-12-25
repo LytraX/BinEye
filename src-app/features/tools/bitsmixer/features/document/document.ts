@@ -171,9 +171,12 @@ import {
   ChangedOutside,
   ChosenFileRemoved,
   docErrorText,
+  OwnFileEmptied,
   readError,
   SavedNotOpened,
+  SaveStopped,
 } from './document-errors';
+import { stepOf, watchSave, type DocSaveWatch } from './save-watch';
 import { claimPage } from './claim-page';
 import { readExampleDocument } from '@features/examples';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
@@ -1576,10 +1579,10 @@ export class Documents {
     // with BitsMixer's first release (no released build ever wrote them)
     if (this.host === 'web') await web.sweepEdits().catch(() => undefined);
     if (this.host === 'web') await web.sweepExports().catch(() => undefined);
+    if (this.host === 'web') await web.sweepPicked().catch(() => undefined);
     if (!session) {
       await this.reset(createManifest());
       return;
-    if (this.host === 'web') await web.sweepPicked().catch(() => undefined);
     }
     useDocStore.getState().set({ isNew: session.isNew === true });
     // The start's loader: "Opening <document>"
@@ -2407,8 +2410,15 @@ export class Documents {
     return saved;
   }
 
+  /** The user's own save: one they cancel isn't a failure */
+  private runUserSave(fn: () => Promise<void>): Promise<void> {
+    return this.runSave(fn).catch((error: unknown) => {
+      if (!(error instanceof SaveStopped)) throw error;
+    });
+  }
+
   save(): Promise<void> {
-    return this.runSave(async () => {
+    return this.runUserSave(async () => {
       // VS Code saves through its own commands (answerVscode)
       if (this.reopenSession || this.retired || this.host === 'vscode') return;
       this.guard('save');
@@ -2424,7 +2434,7 @@ export class Documents {
   }
 
   saveAs(): Promise<void> {
-    return this.runSave(async () => {
+    return this.runUserSave(async () => {
       if (this.reopenSession || this.retired || this.host === 'vscode') return;
       this.guard('save');
       await this.persistNow();
@@ -2569,7 +2579,7 @@ export class Documents {
       this.writeSession();
       noteRecent('bitsmixer', path);
     } finally {
-      useDocStore.getState().set({ busy: null });
+      useDocStore.getState().set({ busy: null, progress: null });
     }
   }
 
@@ -2646,14 +2656,16 @@ export class Documents {
     }
     const t0 = performance.now();
     let saved: BmDocSaved | undefined;
-    await fillChosen(path, async (_, file) => {
-      saved = await client.docCompact(from.doc, out, file, {
-        manifest: serializeManifest(manifest),
-        add,
-        drop: unreferencedEntries([...inFrom], manifest),
-      });
+    const watch = watchSave();
+    const fill = async (_: unknown, file: string) => {
+      const drop = unreferencedEntries([...inFrom], manifest);
+      const spec = { manifest: serializeManifest(manifest), add, drop };
+      saved = await client.docCompact(from.doc, out, file, spec, watch);
       await client.docClose(out);
-    });
+    };
+    await fillChosen(path, fill, watch.signal);
+    // The file is in its place: nothing is left to cancel
+    useDocStore.getState().set({ progress: null });
     const res = saved as unknown as BmDocSaved;
     await this.dropReplaced(path).catch((error: unknown) =>
       console.warn('bitsmixer: the unsaved changes of the file that was replaced', error)
@@ -2716,7 +2728,7 @@ export class Documents {
   }
 
   /** The web: the working copy compacted into a scratch file in OPFS, as a File */
-  private async compactedFile(): Promise<CompactedFile> {
+  private async compactedFile(watch: DocSaveWatch): Promise<CompactedFile> {
     const client = await this.client();
     if (!this.work) await this.persist();
     const work = this.work as Container;
@@ -2733,14 +2745,10 @@ export class Documents {
       const { manifest, add } = this.current('all', 'save');
       this.pending = waiting;
       const info = await client.docInfo(work.doc);
-      await client.docCompact(work.doc, out, file, {
-        manifest: serializeManifest(manifest),
-        add,
-        drop: unreferencedEntries(
-          info.entries.map(e => e.name),
-          manifest
-        ),
-      });
+      const inWork = info.entries.map(e => e.name);
+      const drop = unreferencedEntries(inWork, manifest);
+      const spec = { manifest: serializeManifest(manifest), add, drop };
+      await client.docCompact(work.doc, out, file, spec, watch);
       await client.docClose(out);
       await client.closeFile(file);
       return { file: await h.getFile(), scratch, checkpoint };
@@ -2763,7 +2771,8 @@ export class Documents {
    */
   private async saveWeb(
     handle: FileSystemFileHandle,
-    copy: Promise<CompactedFile> | null = null
+    copy: Promise<CompactedFile> | null = null,
+    watch = watchSave()
   ): Promise<void> {
     useDocStore.getState().set({ busy: 'saving', message: null });
     const t0 = performance.now();
@@ -2781,21 +2790,22 @@ export class Documents {
           return;
         }
       }
-      const { file, scratch, checkpoint } = await (copy ?? this.compactedFile());
+      const { file, scratch, checkpoint } = await (copy ?? this.compactedFile(stepOf(watch, 0, 2)));
       try {
         const total = file.size;
-        const long = total > LONG_SAVE_BYTES;
-        if (long) useDocStore.getState().set({ progress: { done: 0, total } });
+        const { signal, progress } = stepOf(watch, 1, 2);
         let done = 0;
         const count = new TransformStream<Uint8Array, Uint8Array>({
           transform(chunk, ctl) {
             done += chunk.byteLength;
-            if (long) useDocStore.getState().set({ progress: { done, total } });
+            progress(done, total);
             ctl.enqueue(chunk);
           },
         });
+        signal.throwIfAborted();
         const writable = await handle.createWritable();
-        await file.stream().pipeThrough(count).pipeTo(writable);
+        await file.stream().pipeThrough(count).pipeTo(writable, { signal });
+        useDocStore.getState().set({ progress: null });
         await this.cacheSavedWebView();
         try {
           if (copy && (await web.hasWebSaveDestinations(this.docId))) {
@@ -2842,6 +2852,7 @@ export class Documents {
           markHistorySaved(undefined);
           useDocStore.getState().set({ dirty: true });
           this.writeSession();
+          if (error instanceof SaveStopped) throw new OwnFileEmptied(handle.name);
         }
         throw error;
       }
@@ -2856,7 +2867,8 @@ export class Documents {
     const d = useDocStore.getState();
     const name = d.name.endsWith(BITSMIXER_EXTENSION) ? d.name : `${d.name}${BITSMIXER_EXTENSION}`;
     if (web.hasFilePickers()) {
-      const copy = this.compactedFile();
+      const watch = watchSave();
+      const copy = this.compactedFile(stepOf(watch, 0, 2));
       const dropCopy = () =>
         copy.then(({ scratch }) => web.removeEntry(scratch)).catch(() => undefined);
       useDocStore.getState().set({ busy: 'saving', message: null });
@@ -2873,18 +2885,19 @@ export class Documents {
           ],
         });
       } catch (error) {
+        watch.cancel();
         await dropCopy();
-        useDocStore.getState().set({ busy: null });
+        useDocStore.getState().set({ busy: null, progress: null });
         if (error instanceof DOMException && error.name === 'AbortError') return; // cancelled
         throw error;
       }
-      return this.saveWeb(handle, copy).finally(dropCopy);
+      return this.saveWeb(handle, copy, watch).finally(dropCopy);
     }
     // Firefox and Safari: a download of the compacted copy, streamed from OPFS
     useDocStore.getState().set({ busy: 'saving', message: null });
     try {
       const t0 = performance.now();
-      const { file, scratch, checkpoint } = await this.compactedFile();
+      const { file, scratch, checkpoint } = await this.compactedFile(watchSave());
       const url = URL.createObjectURL(file);
       const a = document.createElement('a');
       a.href = url;
@@ -2904,7 +2917,7 @@ export class Documents {
       this.dropSessionView();
       this.writeSession();
     } finally {
-      useDocStore.getState().set({ busy: null });
+      useDocStore.getState().set({ busy: null, progress: null });
     }
   }
 

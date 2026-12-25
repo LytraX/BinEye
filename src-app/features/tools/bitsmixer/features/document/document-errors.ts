@@ -32,6 +32,22 @@ export class ChosenFileRemoved extends Error {
   }
 }
 
+/** A save that the user cancelled while it was written */
+export class SaveStopped extends Error {
+  constructor() {
+    super('the save was cancelled');
+    this.name = 'SaveStopped';
+  }
+}
+
+/** A Save As into the document's own file, which the browser had emptied, cancelled before the end */
+export class OwnFileEmptied extends Error {
+  constructor(readonly fileName: string) {
+    super('the document’s own file was left empty');
+    this.name = 'OwnFileEmptied';
+  }
+}
+
 /** A save with nobody to ask, over a file that another program has replaced: it's left alone */
 export class ChangedOutside extends Error {
   constructor(readonly fileName: string) {
@@ -63,6 +79,9 @@ export function docErrorText(error: unknown): string {
     const name = error.fileName;
     return `${docErrorText(error.reason)} ${i18n.t('tools.bitsmixer.document.chosenRemoved', { name })}`;
   }
+  if (error instanceof SaveStopped) return i18n.t('tools.bitsmixer.document.stopped');
+  if (error instanceof OwnFileEmptied)
+    return i18n.t('tools.bitsmixer.document.ownEmptied', { name: error.fileName });
   if (error instanceof ChangedOutside)
     return i18n.t('tools.bitsmixer.document.changedOutside.text', { name: error.fileName });
   if (error instanceof SavedNotOpened) {

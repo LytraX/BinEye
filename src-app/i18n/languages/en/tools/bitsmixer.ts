@@ -2107,6 +2107,7 @@ export default {
     saving: 'Saving…',
     opening: 'Opening…',
     progress: 'Saving: {{done}} of {{total}}',
+    stopped: 'The save was cancelled.',
     saved: 'Saved',
     unsaved: 'Changes not saved to the file yet; they are kept by the app',
     savedInBrowser: 'Saved in the browser, not in the file',
@@ -2219,6 +2220,7 @@ export default {
       other: 'That didn’t work. The details are in the log.',
     },
     // After why a Save As failed
+    ownEmptied: '{{name}} is empty until you save it again.',
     chosenRemoved: '{{name}} was left empty, so BinEye removed it.',
     // Before why
     savedNotOpened: '{{name}} was saved, but BinEye couldn’t open it.',
