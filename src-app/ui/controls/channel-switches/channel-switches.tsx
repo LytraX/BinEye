@@ -71,7 +71,9 @@ export function ChannelSwitches({
   const now = useRef(value);
   const change = useRef(onChange);
   const waiting = useRef<Waiting | null>(null);
+  /** The last click here; null once something else was pressed */
   const last = useRef<Click | null>(null);
+  const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     now.current = value;
     change.current = onChange;
@@ -98,6 +100,17 @@ export function ChannelSwitches({
 
   useEffect(() => () => waiting.current?.commit(), []);
 
+  useEffect(() => {
+    if (!root.current) return;
+    const window = ownerWindowOf(root.current);
+    const pressed = (e: Event) => {
+      const own = Object.values(buttons.current).some(button => button?.contains(e.target as Node));
+      if (!own) last.current = null;
+    };
+    window.addEventListener('pointerdown', pressed, true);
+    return () => window.removeEventListener('pointerdown', pressed, true);
+  }, []);
+
   const onClick = (channel: Channel, e: React.MouseEvent<HTMLButtonElement>) => {
     setAt(channel);
     // A key's click: there is no second one to wait for
@@ -108,6 +121,8 @@ export function ChannelSwitches({
       return;
     }
     const first = last.current;
+    // A double click on a button that brought these switches under the pointer
+    if (e.detail > 1 && !first) return;
     if (e.detail > 1 && first?.channel === channel) {
       if (first.double) return;
       last.current = { ...first, double: true };
@@ -160,6 +175,7 @@ export function ChannelSwitches({
   const set = shown ?? value;
   return (
     <div
+      ref={root}
       role="group"
       aria-label={label}
       className={cc([

@@ -101,6 +101,26 @@ describe('ChannelSwitches', () => {
     ]);
   });
 
+  it('takes no click of a series that began on something else', () => {
+    render(<Held />);
+    // Its first click was on a button that these switches took the place of
+    click('a', 2);
+    click('a', 3);
+    wait(1000);
+    // The same with an earlier click here
+    click('r', 1);
+    wait(1000);
+    sent.length = 0;
+    fireEvent.pointerDown(document.body);
+    click('r', 2);
+    wait(1000);
+    expect(sent).toEqual([]);
+    expect(on()).toEqual(['g', 'b', 'a']);
+    click('r', 1);
+    wait(1000);
+    expect(sent).toEqual([['rgba', false]]);
+  });
+
   it('sends a waiting click before a press or a key elsewhere, and when it goes away', () => {
     const { unmount } = render(<Held />);
     click('r');
