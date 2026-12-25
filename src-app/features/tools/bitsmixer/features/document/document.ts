@@ -164,6 +164,7 @@ import { flushInputs, onInputFlush } from './input-flush';
 import type { EntryPlace } from '@shared/mcp/app/messages';
 import { randomSeed } from './random-seed';
 import { baseName } from '@shared/utils/path';
+import { removePicked } from '@utils/remove-picked';
 import { webFileStamp } from './file-stamp';
 import { askAboutChanged, type ChangedAnswer } from './changed-outside';
 import {
@@ -2843,7 +2844,7 @@ export class Documents {
         }
         throw error;
       }
-      if ((await web.removePicked(handle)) !== 'removed') throw error;
+      if ((await removePicked(handle)) !== 'removed') throw error;
       throw new ChosenFileRemoved(error, handle.name);
     } finally {
       useDocStore.getState().set({ busy: null, progress: null });

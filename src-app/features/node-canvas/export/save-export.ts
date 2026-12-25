@@ -33,7 +33,6 @@ export async function saveExportFile(
   filter: FileFilter,
   files: ExportFiles = fileSystem
 ): Promise<SaveExportStatus> {
-  const pickedAt = Date.now();
   const target = await files.pickSaveFile(fileName, filter);
   if (target === 'cancelled') return 'cancelled';
 
@@ -41,7 +40,7 @@ export async function saveExportFile(
   try {
     data = await build();
   } catch (error) {
-    await files.discardPickedFile(target, pickedAt);
+    await files.discardPickedFile(target);
     throw error;
   }
 

@@ -141,7 +141,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: when a document can't be opened, the one that is open stays, and can still be saved.
 - Words: a *Save* that can't be finished, as on a full disk, leaves the file as it was in the desktop app. It
   was emptied before the new contents were written. The same goes for a sheet exported as a picture, in
-  both tools, and a failed export says why in plain words.
+  both tools, and a failed export says why in plain words. In the web app such a save or export no longer
+  leaves an empty file under a new name, and in VS Code a failed export leaves the old picture.
 - BitsMixer: in the desktop app, *Save* writes the document again when its file was deleted or moved, and
   asks first when another program has put its own file there. Such a save went into the old file, where
   nobody would find it.

@@ -2,15 +2,18 @@ import { base64FromDataUrl, blobToBase64, FileSystemAdapter } from './filesystem
 
 describe('saving to a file opened in Chrome or Edge', () => {
   const pickers = { showOpenFilePicker: jest.fn(), showSaveFilePicker: jest.fn() };
-  const save = (permission: PermissionState) => {
+  const save = (permission: PermissionState, { holds = '{}', close = jest.fn() } = {}) => {
     const write = jest.fn();
+    const remove = jest.fn(() => Promise.resolve());
     const handle = {
       requestPermission: () => Promise.resolve(permission),
-      createWritable: () => Promise.resolve({ write, close: jest.fn() }),
-      getFile: () => Promise.resolve(new File([], 'a.words.bineye')),
+      createWritable: () => Promise.resolve({ write, close }),
+      getFile: () => Promise.resolve(new File([holds], 'a.words.bineye')),
+      remove,
     } as unknown as FileSystemFileHandle;
     return {
       write,
+      remove,
       result: new FileSystemAdapter().saveFile('{}', { name: 'a.words.bineye', handle }),
     };
   };
@@ -31,6 +34,16 @@ describe('saving to a file opened in Chrome or Edge', () => {
     const { write, result } = save('denied');
     await expect(result).resolves.toEqual({ success: false, error: 'user-cancelled' });
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['removes the file the browser had emptied', '', 1],
+    ['leaves a file that holds bytes', '{}', 0],
+  ])('a write that fails: %s', async (_, holds, times) => {
+    const close = jest.fn().mockRejectedValue(new Error('no room'));
+    const { remove, result } = save('granted', { holds, close });
+    await expect(result).rejects.toThrow('no room');
+    expect(remove).toHaveBeenCalledTimes(times);
   });
 });
 

@@ -174,15 +174,9 @@ describe('saveExportFile: web', () => {
     expect(handle.remove).toHaveBeenCalledTimes(1);
   });
 
-  it('a failed build keeps an existing file the user chose to overwrite', async () => {
-    const old = Date.now() - 60_000;
-    const empty = picker({ size: 0, lastModified: old });
-    const { saveExportFile } = await load();
-
-    await expect(saveExportFile(failingBuild(), 'sheet.png', PNG_FILTER)).rejects.toThrow();
-    expect(empty.handle.remove).not.toHaveBeenCalled();
-
+  it('a failed build keeps a chosen file that still holds what it had', async () => {
     const full = picker({ size: 1234, lastModified: Date.now() });
+    const { saveExportFile } = await load();
     await expect(saveExportFile(failingBuild(), 'sheet.png', PNG_FILTER)).rejects.toThrow();
     expect(full.handle.remove).not.toHaveBeenCalled();
   });

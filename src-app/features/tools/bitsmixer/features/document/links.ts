@@ -37,6 +37,7 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { rewriteHistorySource, sameValue } from '@/bitsmixer/stores/history';
 import { baseName } from '@shared/utils/path';
 import type { Documents } from './document';
+import { removePicked } from '@utils/remove-picked';
 import * as web from './web-storage';
 import * as vs from './vscode-host';
 import i18n from 'i18next';
@@ -1298,7 +1299,7 @@ export async function saveWeb(
   const drop = async (): Promise<SavePartial> => {
     const gone = await removal(() => web.removeEntry(scratch));
     if (bound) return 'untouched';
-    const chosen = out ? await web.removePicked(out) : 'removed';
+    const chosen = out ? await removePicked(out) : 'removed';
     return chosen === 'removed' && gone === 'kept' ? 'kept' : chosen;
   };
   let client: BmClient;

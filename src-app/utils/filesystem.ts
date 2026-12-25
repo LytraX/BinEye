@@ -1,6 +1,7 @@
 import type { DialogResult, ReadFileResult, WriteResult } from '@shared/host/bindings';
 import { requestPickSaveFile, requestWriteSaveFile } from '@features/tools/words/vscode/requests';
 import { baseName } from '@shared/utils/path';
+import { removePicked } from './remove-picked';
 import { isCppBackend, isVSCode } from './system';
 
 /**
@@ -61,16 +62,10 @@ export interface FileFilter {
   defaultExt?: FileExtension; // Default extension: ".words.bineye" (with dot) - use specific for VS Code routing
 }
 
-/** Chromium's `FileSystemHandle.remove()`, not in the TypeScript DOM types */
-type RemovableFileHandle = FileSystemFileHandle & { remove?: () => Promise<void> };
-
 /** Chromium's permissions of a handle, not in the TypeScript DOM types */
 type PermittedFileHandle = FileSystemFileHandle & {
   requestPermission?: (o: { mode: 'readwrite' }) => Promise<PermissionState>;
 };
-
-/** Slack for file times when telling a file the picker created from an older one (FAT: 2 s) */
-const PICKED_FILE_TIME_MARGIN = 2000;
 
 /** A filter as the File System Access picker's `types` (it uses the extensions array directly) */
 function fileTypes(filter?: FileFilter): FilePickerAcceptType[] | undefined {
@@ -87,9 +82,14 @@ function fileTypes(filter?: FileFilter): FilePickerAcceptType[] | undefined {
 }
 
 async function writeToHandle(handle: FileSystemFileHandle, content: string | Blob): Promise<void> {
-  const writable = await handle.createWritable();
-  await writable.write(content);
-  await writable.close();
+  try {
+    const writable = await handle.createWritable();
+    await writable.write(content);
+    await writable.close();
+  } catch (error) {
+    await removePicked(handle);
+    throw error;
+  }
 }
 
 /** A Blob's or a text's bytes (a text as UTF-8) */
@@ -301,23 +301,12 @@ export class FileSystemAdapter {
   }
 
   /**
-   * Nothing will be written to a picked file (making the content failed): remove the empty file
-   * Chromium's picker creates for a new name. Only a file that is still empty and was modified
-   * since `pickedAt` (`Date.now()` before the picker) is removed, so an existing file the user
-   * chose to overwrite is kept. The desktop's and VS Code's dialogs create no file (in VS Code the
-   * unused token is dropped with the editor); a download has none yet.
+   * Nothing will be written to a picked file (making the content failed). The desktop's and VS
+   * Code's dialogs create no file (in VS Code the unused token is dropped with the editor); a
+   * download has none yet.
    */
-  async discardPickedFile(fileHandle: BinEyeFileHandle, pickedAt: number): Promise<void> {
-    const handle = fileHandle.handle as RemovableFileHandle | undefined;
-    if (!handle?.remove) return;
-    try {
-      const file = await handle.getFile();
-      if (file.size === 0 && file.lastModified >= pickedAt - PICKED_FILE_TIME_MARGIN) {
-        await handle.remove();
-      }
-    } catch (error) {
-      console.warn('Could not remove the empty file after a failed save:', error);
-    }
+  async discardPickedFile({ handle }: BinEyeFileHandle): Promise<void> {
+    if (handle) await removePicked(handle);
   }
 
   // ==================== VS Code Methods ====================
