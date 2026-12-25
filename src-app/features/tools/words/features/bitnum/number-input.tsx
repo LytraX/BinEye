@@ -12,7 +12,7 @@ import { decodeFloat } from '@shared/utils/float/decode';
 import { exactText, floatTextOf } from '@shared/utils/float/text';
 import { ColorRGBAByteIndexBE } from '@shared/domain/colors';
 import { isHistoryKey } from '@features/history/history-controls';
-import { documentUndo } from '@/words/features/history-controls';
+import { documentUndo } from '@ui/controls/document-undo';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { exactHoverText, floatClassTag } from '@ui/controls/compact-number/shared/float-text';

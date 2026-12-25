@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import ButtonGroup from '@mui/joy/ButtonGroup';
@@ -7,6 +7,7 @@ import Tooltip from '@mui/joy/Tooltip';
 import { CgMathMinus, CgMathPlus } from 'react-icons/cg';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import styles from './amount-stepper.module.scss';
+import { documentUndo } from '../document-undo';
 import { useUncommitted } from '../uncommitted';
 
 /** What the stepper shows (Words: an amount operation's `AmountControlState`) */
@@ -38,6 +39,9 @@ const SX_STEPPER = {
   borderRadius: 'sm',
 } as const;
 
+/** What a typed amount can be on its way */
+const AMOUNT_TYPED = /^-?\d*$/;
+
 /** The next amount a button or an arrow key gives, or null when it gives none */
 export function stepAmount(
   shown: number | null,
@@ -61,11 +65,11 @@ export function stepAmount(
  * the value in use. It never writes the amount it shows.
  *
  * `typeable`: the number is a field too (BitsMixer's parameter rows): a click or the focus
- * selects it, digits replace it (and `-` where the range goes below 0), Enter or leaving writes
- * it, Escape gives it up, and the arrow keys step as the buttons do. A typed amount outside the
- * range isn't written: it stays red, with the number field's words, until the amount changes or
- * another is typed. A stored amount outside the range (a pick past the last of what an op found)
- * is red with the same words.
+ * selects it, digits and `-` replace it, Enter or leaving writes it, Escape gives it up, and the
+ * arrow keys step as the buttons do. A typed amount outside the range isn't written: it stays red,
+ * with the number field's words, until the amount or the range changes or another is typed. With
+ * nothing typed, the field shows the amount as it changes, and Ctrl+Z is the document's. A stored
+ * amount outside the range (a pick past the last of what an op found) is red with the same words.
  */
 export const AmountStepper: React.FC<{
   control: AmountStepperState;
@@ -80,41 +84,38 @@ export const AmountStepper: React.FC<{
 }> = ({ control, onAmount, min = 0, typeable = false, label, of }) => {
   const { t } = useTranslation();
   const { shown, max } = control;
-  // The text being typed (null: not editing), and a typed amount refused for its range
-  const [draft, setDraft] = useState<string | null>(null);
-  const [refused, setRefused] = useState<string | null>(null);
-  /** What the field was given, or a step made of it: not typed, so nothing to write */
-  const [settled, setSettled] = useState('');
-  useUncommitted(draft !== null && draft !== settled);
+  const [focused, setFocused] = useState(false);
+  /** The text typed in place of the one the field shows */
+  const [typed, setTyped] = useState<string | null>(null);
+  /** A typed amount outside the range, while the range and the amount are the ones it was typed at */
+  const [outOf, setOutOf] = useState<{ text: string; at: string }>();
+  const at = JSON.stringify([shown, min, max]);
+  if (outOf && outOf.at !== at) setOutOf(undefined);
+  const refused = outOf?.at === at ? outOf.text : null;
+  const atRest = refused ?? (shown === null ? '' : String(shown));
+  const waits = typed !== null && typed !== atRest;
+  useUncommitted(waits);
   const cancelled = useRef(false);
-  useEffect(() => setRefused(null), [shown]);
 
   const step = (delta: 1 | -1) => {
     // From the number being typed, not from the one before it
-    const typed = draft !== null && draft !== settled && /^-?\d+$/.test(draft);
-    const next = stepAmount(typed ? Number(draft) : shown, delta, min, max);
+    const from = waits && /^-?\d+$/.test(typed) ? Number(typed) : shown;
+    const next = stepAmount(from, delta, min, max);
     if (next === null) return;
-    setRefused(null);
-    onAmount(next);
-    if (draft !== null) {
-      setDraft(String(next));
-      setSettled(String(next));
-    }
+    setOutOf(undefined);
+    setTyped(null);
+    if (next !== shown) onAmount(next);
   };
 
   const commit = (text: string) => {
     if (!/^-?\d+$/.test(text)) return;
     const n = Number(text);
-    if (n === shown) {
-      setRefused(null);
+    if (n !== shown && (!Number.isSafeInteger(n) || n < min || n > max)) {
+      setOutOf({ text, at });
       return;
     }
-    if (!Number.isSafeInteger(n) || n < min || n > max) {
-      setRefused(text);
-      return;
-    }
-    setRefused(null);
-    onAmount(n);
+    setOutOf(undefined);
+    if (n !== shown) onAmount(n);
   };
 
   // A stored amount outside the range, or a typed one refused: red, with the number field's words
@@ -134,11 +135,11 @@ export const AmountStepper: React.FC<{
 
   const numberClass = cc([
     styles.amountNumber,
-    shown === null && draft === null && styles.amountUnset,
-    redValue !== null && draft === null && styles.amountOutside,
+    shown === null && !focused && styles.amountUnset,
+    redValue !== null && !focused && styles.amountOutside,
   ]);
   // Sized to its text, as the plain number is, so a wide range's label keeps its line
-  const fieldText = draft ?? refused ?? (shown === null ? '–' : String(shown));
+  const fieldText = typed ?? (focused ? atRest : atRest || '–');
   // The number is the amount in use: announced when the port takes over. Its tooltip hangs on
   // it, not on the group, so it stays readable while the buttons are disabled
   const number = typeable ? (
@@ -149,6 +150,7 @@ export const AmountStepper: React.FC<{
         typeof of === 'number' && styles.amountPicked,
       ])}
       data-amount-field
+      {...documentUndo(waits)}
       data-amount-outside={redValue !== null || undefined}
       aria-label={label}
       aria-invalid={redValue !== null || undefined}
@@ -158,16 +160,22 @@ export const AmountStepper: React.FC<{
       value={fieldText}
       onFocus={e => {
         cancelled.current = false;
-        // A refused amount stays to be corrected
-        const start = refused ?? (shown === null ? '' : String(shown));
-        setDraft(start);
-        setSettled(start);
+        setFocused(true);
         const input = e.currentTarget;
         requestAnimationFrame(() => input.select());
       }}
       onChange={e => {
         const text = e.target.value;
-        if ((min < 0 ? /^-?\d*$/ : /^\d*$/).test(text)) setDraft(text);
+        if (AMOUNT_TYPED.test(text)) setTyped(text);
+      }}
+      // What can't be typed here leaves the text and its selection as they are
+      onBeforeInput={e => {
+        // React's own event has the text whichever browser event it is made of
+        const { data } = e as React.InputEvent<HTMLInputElement> & { data?: string };
+        const { value, selectionStart, selectionEnd } = e.currentTarget;
+        const text =
+          value.slice(0, selectionStart ?? 0) + (data ?? '') + value.slice(selectionEnd ?? 0);
+        if (data && !AMOUNT_TYPED.test(text)) e.preventDefault();
       }}
       onKeyDown={e => {
         if (e.key === 'Enter') {
@@ -183,9 +191,9 @@ export const AmountStepper: React.FC<{
         }
       }}
       onBlur={() => {
-        const text = draft;
-        setDraft(null);
-        if (!cancelled.current && text !== null && text !== settled) commit(text);
+        setFocused(false);
+        setTyped(null);
+        if (!cancelled.current && waits) commit(typed);
         cancelled.current = false;
       }}
     />

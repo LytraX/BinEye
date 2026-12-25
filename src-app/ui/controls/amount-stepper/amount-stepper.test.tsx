@@ -6,6 +6,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
+import { DOCUMENT_UNDO } from '../document-undo';
 import { AmountStepper, stepAmount } from './amount-stepper';
 
 const control = (shown: number | null, max: number, disabled = false) => ({
@@ -129,12 +130,60 @@ describe('AmountStepper', () => {
       expect(field).toHaveValue('1');
     });
 
-    it('takes digits only, and a minus where the range goes below 0', () => {
-      const { field } = typed(1, 100);
+    it('takes digits and a minus, and refuses an amount below the range in words', () => {
+      const { field, onAmount } = typed(1, 100);
       fireEvent.change(field, { target: { value: '1a' } });
       expect(field).toHaveValue('1');
       fireEvent.change(field, { target: { value: '-3' } });
-      expect(field).toHaveValue('1');
+      act(() => field.blur());
+      expect(field).toHaveValue('-3');
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(onAmount).not.toHaveBeenCalled();
+    });
+
+    it('a key that can’t be typed leaves the selection', () => {
+      const { field } = typed(48, 100);
+      (field as HTMLInputElement).select();
+      // Fired as the browser does before the text changes: false when it was stopped
+      const key = (char: string) =>
+        fireEvent.keyPress(field, {
+          key: char,
+          charCode: char.charCodeAt(0),
+          which: char.charCodeAt(0),
+        });
+      expect(key('a')).toBe(false);
+      expect(key('-')).toBe(true);
+      expect(key('3')).toBe(true);
+    });
+
+    it('a refused amount goes with the range it was refused for', () => {
+      const props = { typeable: true, label: 'Frame', onAmount: jest.fn() };
+      const { rerender } = render(<AmountStepper {...props} control={control(48, 48)} min={1} />);
+      const field = screen.getByRole('textbox', { name: 'Frame' });
+      act(() => field.focus());
+      fireEvent.change(field, { target: { value: '60' } });
+      act(() => field.blur());
+      expect(field).toHaveValue('60');
+      rerender(<AmountStepper {...props} control={control(48, 120)} min={1} />);
+      expect(field).toHaveValue('48');
+      expect(field).not.toHaveAttribute('aria-invalid');
+      // The same range again: it was another file's
+      rerender(<AmountStepper {...props} control={control(48, 48)} min={1} />);
+      expect(field).toHaveValue('48');
+    });
+
+    it('leaves undo to the document while nothing is typed, and shows what it brings back', () => {
+      const props = { typeable: true, label: 'Frame', onAmount: jest.fn() };
+      const { rerender } = render(<AmountStepper {...props} control={control(7, 48)} min={1} />);
+      const field = screen.getByRole('textbox', { name: 'Frame' });
+      act(() => field.focus());
+      expect(field).toHaveAttribute(DOCUMENT_UNDO);
+      fireEvent.change(field, { target: { value: '9' } });
+      expect(field).not.toHaveAttribute(DOCUMENT_UNDO);
+      fireEvent.keyDown(field, { key: 'ArrowUp' });
+      expect(field).toHaveAttribute(DOCUMENT_UNDO);
+      rerender(<AmountStepper {...props} control={control(6, 48)} min={1} />);
+      expect(field).toHaveValue('6');
     });
 
     it('the arrows step as the buttons do', () => {
@@ -150,7 +199,6 @@ describe('AmountStepper', () => {
       fireEvent.change(field, { target: { value: '25' } });
       fireEvent.keyDown(field, { key: 'ArrowUp' });
       expect(onAmount.mock.calls).toEqual([[26]]);
-      expect(field).toHaveValue('26');
       fireEvent.change(field, { target: { value: '99' } });
       fireEvent.keyDown(field, { key: 'ArrowDown' });
       expect(onAmount).toHaveBeenLastCalledWith(48);

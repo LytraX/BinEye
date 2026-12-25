@@ -146,6 +146,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   until you change it or pick another encoding. The character was dropped without a word.
 - BitsMixer: Ctrl+Z in an Input's text or a List undoes the sheet's last step when nothing was typed there. In
   the Input it did nothing, and in the List it could undo what was typed in another field.
+- BitsMixer: Ctrl+Z in a number with − and + beside it, such as Caesar's *Shift*, undoes the sheet's last
+  step when nothing was typed there. It did nothing.
 - BitsMixer: after Ctrl+Z over *Clear* or a loaded file, the caret is in the Input's field again.
 - BitsMixer: an Input or a List that an agent changes while the caret is in it shows its new value.
 - BitsMixer: a List whose lines couldn't be read says so and has *Try again*.
