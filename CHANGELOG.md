@@ -276,6 +276,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   wired into a field that takes bytes, such as a *Key*, shows there as a list too.
 - BitsMixer: a bypassed node has no *each* beside its title, as it doesn't run. A node whose list is gone no longer says
   how many items the list had, and a node that repeats and failed in its first pass no longer says *Γ—0*.
+- BitsMixer: a Query after a parser that fails no longer shows the parser's error in red as its own.
+- BitsMixer: a Hex or Text view some nodes after the one that failed says which one that is, as the
+  other views do.
 
 ## 4.3.0 – 2026-12-22
 

@@ -32,7 +32,6 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText } from '@shared/tools/bitsmixer/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -52,7 +51,7 @@ import {
 import { useLineIndex } from '@/bitsmixer/features/text/use-line-index';
 import { useSteadyText } from '@/bitsmixer/utils/use-steady-text';
 import { useOutputState } from './use-wired-source';
-import { useFailedTitle } from './error-node-title';
+import { useFailedTitle, useInputErrorText } from './error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { firstOutputPort, portOf } from '@shared/tools/bitsmixer/edit/wires';
@@ -441,6 +440,9 @@ function TextMonitorViewImpl({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range]);
 
+  const listError = isListValue && listFacts.state === 'error' ? listFacts.error : null;
+  const inputError = useInputErrorText(windows.error ?? listError, engineSource);
+
   // The bar's size and lines
   let sizeText = '';
   const failed = !!(wired?.error || windows.error || listFacts.state === 'error');
@@ -471,8 +473,7 @@ function TextMonitorViewImpl({
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
   else if (isImage) empty = t('tools.bitsmixer.image.notShown');
-  else if (windows.error) empty = errorText(windows.error);
-  else if (isListValue && listFacts.state === 'error') empty = errorText(listFacts.error);
+  else if (inputError) empty = inputError;
   else if (isListValue && listInfo?.count === 0) empty = t('tools.bitsmixer.list.noItems');
   else if (!wired && (recordMode ? !facts : extent === 0 && size === null))
     empty = t('tools.bitsmixer.nodes.text.loading');

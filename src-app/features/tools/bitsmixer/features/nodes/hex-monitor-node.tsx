@@ -22,7 +22,6 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText } from '@shared/tools/bitsmixer/ops';
 import { HexView, rowsFor, SCROLLBAR_WIDTH } from '@/bitsmixer/features/hex/hex-view';
 import { fitHexLayout } from '@/bitsmixer/features/hex/hex-render';
 import {
@@ -35,7 +34,7 @@ import {
 } from '@/bitsmixer/features/hex/hex-windows';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { useOutputState } from './use-wired-source';
-import { useFailedTitle } from './error-node-title';
+import { useFailedTitle, useInputErrorText } from './error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { firstOutputPort, outputTypeOf, portOf } from '@shared/tools/bitsmixer/edit/wires';
@@ -279,6 +278,10 @@ function HexMonitorViewImpl({
     if (size !== null) setFirstRow(clampFirstRow(Infinity, rows, rowCount(size, rowBytes)));
   };
 
+  const listError =
+    isListValue && listView.list.state === 'error' ? listView.list.error : null;
+  const inputError = useInputErrorText(windows.error ?? listError, engineSource);
+
   let sizeText = '';
   if (isRecord || scalar) sizeText = '';
   else if (source && !sourceCancelled && windows.shownSize !== null)
@@ -293,8 +296,7 @@ function HexMonitorViewImpl({
   if (!source) empty = t('tools.bitsmixer.nodes.hex.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
-  else if (windows.error) empty = errorText(windows.error);
-  else if (isListValue && listView.list.state === 'error') empty = errorText(listView.list.error);
+  else if (inputError) empty = inputError;
   else if (isListValue && listView.info?.count === 0) empty = t('tools.bitsmixer.list.noItems');
   else if (!wired && (isRecord ? !facts : bytes === 0 && windows.shownSize === null))
     empty = t('tools.bitsmixer.nodes.hex.loading');
