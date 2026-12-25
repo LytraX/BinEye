@@ -160,6 +160,20 @@ describe('the strip of one output of several', () => {
     );
   });
 
+  it('gives a chain’s error two lines, as it starts with where in the chain it is', () => {
+    cleanup();
+    const id = 'n1';
+    const raw = { id, type: 'chain', x: 0, y: 0, chain: 'ch-1', hash: 'h', params: {} };
+    const definition = { id: 'ch-1', hash: 'h', card: { name: 'Pictures' }, params: [], sheet: {} };
+    const node = { kind: 'chain', id, x: 0, y: 0, raw, definition, params: {} };
+    useSheetStore.setState({ nodes: [node as never], edges: [] });
+    useEngineStore.getState().setResult(id, failed('image.file.decode.errors.endsInRow'));
+    const { container } = render(<ResultStrip nodeId={id} errorOnTwoLines />);
+    expect(container.querySelector('[data-bm-two-lines]')).toHaveTextContent(
+      'The data ends in row'
+    );
+  });
+
   it('waits for its input', () => {
     mockMissing.mockReturnValue('in');
     expect(strips(LEB, null, {}).text('rest')).toBe('no input');
