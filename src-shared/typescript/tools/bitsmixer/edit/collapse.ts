@@ -35,6 +35,8 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import {
   convertedType,
   converterOpFor,
+  converterOutput,
+  DECODE_IMAGE,
   DECODE_TEXT,
   ENCODE_TEXT,
   FORMAT_JSON,
@@ -153,6 +155,7 @@ const CONVERTER_TAKES: Readonly<Record<string, string | undefined>> = {
   [ENCODE_TEXT]: 'text',
   [FORMAT_JSON]: 'record',
   [PIXELS_TO_BYTES]: 'image',
+  [DECODE_IMAGE]: 'bytes',
 } satisfies Record<ConverterOp, string>;
 
 const keyOf = (p: PortRef) => `${p.node}\u0000${p.port}`;
@@ -913,7 +916,7 @@ export function expandInstance(
         to: { node: id, port: 'in' },
         ...(point.fromTwin ? { fromTwin: true as const } : {}),
       });
-      point.from = { node: id, port: 'out' };
+      point.from = { node: id, port: converterOutput(c.op) };
       point.type = convertedType(point.type, c.op);
       point.fromTwin = undefined;
       point.at = { x: point.at.x + CONVERSION_STEP, y: point.at.y };
@@ -965,10 +968,7 @@ export function expandInstance(
   const fits = (type: string, takes: string | undefined, c: Conversion | undefined) => {
     if (!c || !unknownEnd(type, takes)) return converterOpFor(type, takes) === (c?.op ?? null);
     if (takes === undefined) return true;
-    return (
-      takes === (c.op === ENCODE_TEXT ? 'bytes' : 'text') ||
-      (c.op === FORMAT_JSON && takes === 'bytes')
-    );
+    return takes === convertedType('', c.op) || (c.op === FORMAT_JSON && takes === 'bytes');
   };
   /** Whether the new wire's own chip runs exactly what the path ran */
   const oneChip = (r: Receiver) => {
@@ -1030,7 +1030,7 @@ export function expandInstance(
         to: { node: id, port: 'in' },
         ...(fromTwin ? { fromTwin: true as const } : {}),
       });
-      from = { node: id, port: 'out' };
+      from = { node: id, port: converterOutput(c.op) };
       type = convertedType(type, c.op);
       fromTwin = undefined;
       at = { x: at.x + CONVERSION_STEP, y: at.y };

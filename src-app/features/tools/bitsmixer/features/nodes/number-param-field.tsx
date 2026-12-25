@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { outOfRangeText } from '@ui/controls/range-words';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -113,11 +114,7 @@ export function NumberParamField({
     }
     return pending === null
       ? t('controls.numberField.range', limits)
-      : t('controls.numberField.outOfRange', {
-          ...limits,
-          value: pending.toString(),
-          kept: stored.toString(),
-        });
+      : outOfRangeText(t, { ...limits, value: pending.toString(), kept: stored.toString() });
   }, [pending, range, stored, textProblem, t]);
 
   return (

@@ -81,6 +81,16 @@ struct Limits {
     int64_t timeMs = -1;
 };
 
+// Values an op keeps for its later runs on the same main input, by a name of its own (Decode
+// image's canvas after a frame, where the next frame starts). They're in the engine's cache: any of
+// them can be gone, so a run gives the same without them. A run outside a graph has none.
+class KeptValues {
+public:
+    virtual ~KeptValues() = default;
+    virtual bool get(const std::string& name, Rope& out) = 0;
+    virtual void put(const std::string& name, const Rope& value) = 0;
+};
+
 class OpContext {
 public:
     // `store` and `outputTypes`: an op that writes a list keeps its index in a sink of
@@ -108,6 +118,7 @@ public:
     Progress& progress;
     const CancelToken& cancel;
     const Limits limits;
+    KeptValues* kept = nullptr;
 
     // The inputs and outputs, by their index in op.json (the generated header names them)
     const Value& input(size_t index = 0) const { return inputs_.at(index); }

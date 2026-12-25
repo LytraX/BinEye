@@ -20,14 +20,6 @@ export function runHistory(direction: HistoryDirection): void {
 }
 
 /**
- * A number sheet's fields stay on the sheet and keep the focus after a value is entered, also while
- * bits are pressed: only a text being typed there has an undo of its own
- */
-export const documentUndo = (isEditing: boolean) => ({
-  'data-document-undo': isEditing ? undefined : true,
-});
-
-/**
  * Undo's keys, the gestures and the typing that make steps, and the Edit menu: in the page while Words
  * shows, and in another window that Words draws into
  */
@@ -41,6 +33,5 @@ export const { useControls: useHistoryControls, installWindow: installWindowHist
       flush: flushHistory,
     },
     run: runHistory,
-    documentKeys: 'data-document-undo',
     gestures: { hold: holdHistory, changes: historyChanges },
   });

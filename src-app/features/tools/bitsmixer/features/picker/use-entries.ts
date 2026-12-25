@@ -25,12 +25,33 @@ function treeNote(t: ReturnType<typeof useTranslation>['t']): Pick<Entry, 'note'
   };
 }
 
+/**
+ * The ops' entries, listed and found by a search only. An op whose operation is a choice (the Math
+ * ops, Reduce) has an entry per operation too, shown while searching; picking one adds the op set to it
+ */
+function allOps(): [Entry[], Entry[]] {
+  const of = (searchOnly: boolean) =>
+    opEntries()
+      .filter(entry => !!entry.searchOnly === searchOnly)
+      .map(
+        ({ spec, params, ...entry }): Entry => ({
+          ...entry,
+          node: { kind: 'op', op: spec.id, ...(params ? { params } : {}) },
+          color: categoryColor(spec.category),
+          ...opSignature(spec),
+        })
+      );
+  return [of(false), of(true)];
+}
+
 export function useEntries(): Entry[] {
   const { t } = useTranslation();
   // Inside a chain's definition: its ports are offered, and File isn't (a definition holds none)
   const inDefinition = useOpenChain(s => s.levels.length > 0);
   const openIds = useOpenChain(s => s.levels.map(l => l.chain.id).join(' '));
   const { entries: chains } = useChainEntries();
+  // Apart from the chains, which each edit inside one changes
+  const [opsListed, picks] = useMemo(allOps, [t]);
   return useMemo(() => {
     const own = (kind: EntryKind): Entry => {
       const entry = NODE_ENTRIES[kind];
@@ -53,21 +74,7 @@ export function useEntries(): Entry[] {
     );
     // Save to file comes last of all, and the Tree among the ops, with the other records
     const isApart = (kind: EntryKind) => kind === 'monitor.save' || kind === 'tree';
-    // An op whose operation is a choice (the Math ops, Reduce) has an entry per operation too,
-    // shown while searching; picking one adds the op set to it
-    const [ops, picks] = [false, true].map(searchOnly =>
-      opEntries()
-        .filter(entry => !!entry.searchOnly === searchOnly)
-        .map(
-          ({ spec, params, ...entry }): Entry => ({
-            ...entry,
-            node: { kind: 'op', op: spec.id, ...(params ? { params } : {}) },
-            color: categoryColor(spec.category),
-            ...opSignature(spec),
-          })
-        )
-    );
-    ops.push(own('tree'));
+    const ops = [...opsListed, own('tree')];
     // A chain open here, or one holding it, can't go inside it: not offered while it's open
     const open = new Set(openIds.split(' ').filter(Boolean));
     const listed = chains.filter(
@@ -82,5 +89,5 @@ export function useEntries(): Entry[] {
       ...picks,
       ...offered.filter(kind => kind === 'monitor.save').map(own),
     ];
-  }, [t, inDefinition, chains, openIds]);
+  }, [t, inDefinition, chains, openIds, opsListed, picks]);
 }

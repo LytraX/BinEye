@@ -29,6 +29,9 @@ import { useItemErrorHighlight } from '@/bitsmixer/features/lists/list-sources';
 import { COMMENTS_PORT, CommentsStrip } from '../comments-strip';
 import { DetectedNote } from '../detected-note';
 import { ArchiveNote } from '../archive-note';
+import { hasFrames, useDecodeFacts } from '@/bitsmixer/features/image/decode-facts';
+import { DecodeView } from '@/bitsmixer/features/image/decode-view';
+import { DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
 import { TemplateField } from '../template-editor';
 import {
   nodeSpec,
@@ -78,16 +81,22 @@ function OpBody({
     () => withChainValues({ ...defaultParams(spec), ...node.params }, node.forms, chainValues),
     [spec, node.params, node.forms, chainValues]
   );
+  // Inside a chain's definition: its rows can be shown on the chain (promote-menu.tsx)
+  const definition = useShownDefinition();
+  // Decode image's frames: their rows show with a file that has some, and in a definition with no
+  // file yet, where they are wired and shown on the chain
+  const isDecode = spec.id === DECODE_IMAGE;
+  const decoded = useDecodeFacts(isDecode ? node.id : null);
+  const many = isDecode && (hasFrames(decoded.pick) || (definition !== null && !decoded.facts));
   const outputsShown = useMemo(
-    () => outputsShownOf(spec, shownParams, wiredOuts),
-    [spec, shownParams, wiredOuts]
+    () => outputsShownOf(spec, shownParams, wiredOuts, many),
+    [spec, shownParams, wiredOuts, many]
   );
 
   const { locks, rows, drawnIds } = useVisiblePortRows(spec, shownParams, wired, wiredOuts, {
     open: !!node.advanced,
+    many,
   });
-  // Inside a chain's definition: its rows can be shown on the chain (promote-menu.tsx)
-  const definition = useShownDefinition();
 
   // Template's inputs are its slots, by name (projection/template.ts)
   const isTemplate = spec.id === TEMPLATE_OP;
@@ -157,6 +166,16 @@ function OpBody({
     ];
   }, [spec, inputs, isTemplate, syntax, types, drawnIds, outputsShown]);
 
+  // What the picture just doesn't have is said quietly, not as an error
+  const noValue = (port: string): string | undefined => {
+    if (!decoded.facts) return undefined;
+    if (port === 'palette' && decoded.facts.colours === undefined)
+      return opText(spec.id, 'errors.noPalette');
+    if (port === 'delay' && decoded.facts.delay === undefined)
+      return opText(spec.id, 'errors.noDelay');
+    return undefined;
+  };
+
   const isQuery = spec.id === QUERY_OP;
   // A node drawing two or more outputs names each; one alone says only its value
   const nameOf = (port: string) =>
@@ -199,6 +218,7 @@ function OpBody({
         onChain={
           chainValues.has(p.id) ? (chainValues.get(p.id)?.wired ? 'wired' : 'value') : undefined
         }
+        pick={isDecode && p.id === 'frame' ? (decoded.pick ?? undefined) : undefined}
       />
     );
 
@@ -279,6 +299,7 @@ function OpBody({
           />
         )}
         {rows.options.map(row)}
+        {isDecode && <DecodeView nodeId={node.id} opId={spec.id} state={decoded} />}
       </div>
       {isQuery ? (
         <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} bypassed={pair !== null} />
@@ -323,9 +344,11 @@ function OpBody({
               // its own window (Find all's Values and Count, Find bytes' Matches)
               {...(p.id !== spec.outputs[0].id ? { port: p.id } : {})}
               {...(p.previewSummary ? { previewSummary: p.previewSummary } : {})}
+              {...(isDecode ? { errorOnTwoLines: true } : {})}
               {...(pair && p.id !== pair.to
                 ? { idleText: t('tools.bitsmixer.bypass.noValue') }
                 : {})}
+              {...(noValue(p.id) !== undefined ? { idleText: noValue(p.id) } : {})}
               // Decode text on Detect: the encoding it picked
               {...(spec.id === 'text.encoding.decode' && node.params.encoding === 'detect'
                 ? { note: <DetectedNote nodeId={node.id} /> }

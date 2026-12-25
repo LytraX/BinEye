@@ -4,8 +4,7 @@
 // would read the file); IDAT's total size, never inflated. A chunk out of the order the
 // specification gives is a warning, as is anything after IEND.
 #include "media/internal.h"
-
-#include "core/crc32.h"
+#include "media/png_chunks.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -77,16 +76,17 @@ void parsePng(Ctx& c) {
         idatRun = 0;
     };
     while (at < size) {
-        uint8_t h[8];
-        if (!in.read(at, 8, h)) {
+        PngChunk chunk;
+        const PngStep step = pngChunk(in, at, chunk);
+        if (step == PngStep::CutHead) {
             flushIdat();
             c.say("truncated", at, "The PNG ends inside a chunk's header, at {}", {at});
             break;
         }
         c.count();
-        uint64_t len = be32(h);
-        std::string type = fourcc(h + 4);
-        if (len > 0x7FFFFFFFu) {
+        uint64_t len = chunk.length();
+        std::string type = chunk.type();
+        if (step == PngStep::TooLong) {
             flushIdat();
             idatUnproven = true;
             c.say("chunkLength", at,
@@ -95,8 +95,8 @@ void parsePng(Ctx& c) {
                   {type, at, len});
             break;
         }
-        uint64_t data = at + 8, end = data + len + 4;
-        if (end > size) {
+        uint64_t data = chunk.data(), end = chunk.end();
+        if (step == PngStep::Cut) {
             flushIdat();
             idatUnproven = type == "IDAT";
             c.say("truncated", at,
@@ -116,14 +116,13 @@ void parsePng(Ctx& c) {
         if (!image) {
             if (len <= kMaxInflate) {
                 body = in.str(data, static_cast<size_t>(len));
-                uint8_t cb[4];
-                in.read(data + len, 4, cb);
-                uint32_t crc = crc32Update(0, h + 4, 4);
-                crc = crc32Update(crc, reinterpret_cast<const uint8_t*>(body.data()), body.size());
-                if (crc != be32(cb)) {
+                const uint32_t crc = crc32Update(
+                    pngTypeCrc(chunk), reinterpret_cast<const uint8_t*>(body.data()), body.size());
+                const uint32_t saidCrc = pngSaidCrc(in, chunk);
+                if (crc != saidCrc) {
                     char got[16], said[16];
                     std::snprintf(got, sizeof got, "%08X", crc);
-                    std::snprintf(said, sizeof said, "%08X", be32(cb));
+                    std::snprintf(said, sizeof said, "%08X", saidCrc);
                     c.say("crc", at,
                           "The chunk {} at {} fails its CRC (its bytes give {}, it says {}): it's "
                           "damaged",

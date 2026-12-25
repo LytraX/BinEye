@@ -2,6 +2,7 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { checkLinksAfterRun, embed, focusCheck } from './links';
 import { EMBED_CONFIRM_BYTES, EMBED_HARD_MAX_BYTES } from './embed-limits';
 import * as vs from './vscode-host';
+import * as web from './web-storage';
 
 const mockEmbedFile = jest.fn((id: string, file: string, name: string, size: number) => ({
   ref: { id, kind: 'file', kindVersion: 1, mode: 'embedded', name, size, entry: id },
@@ -13,6 +14,10 @@ jest.mock('./document', () => ({
   documents: { host: 'vscode', docId: 'test-doc', embedFile: mockEmbedFile },
 }));
 jest.mock('./vscode-host', () => ({ ...jest.requireActual('./vscode-host'), request: jest.fn() }));
+jest.mock('./web-storage', () => ({
+  ...jest.requireActual('./web-storage'),
+  getHandle: jest.fn(),
+}));
 jest.mock('@/bitsmixer/engine/runtime', () => ({ runtime: {} }));
 
 const request = jest.mocked(vs.request);
@@ -56,6 +61,22 @@ test('a resolve timeout leaves the link missing and records the reason', async (
     detail: 'resolveTimeout',
     value: null,
   });
+});
+
+test.each([
+  ['NotFoundError', 'missing', null],
+  ['NotAllowedError', 'ready', { file: 'ready' }],
+])('on the web a file whose reading fails with %s is %s', async (name, state, value) => {
+  const { documents } = await import('./document');
+  const host = jest.replaceProperty(documents, 'host', 'web');
+  const getFile = () => Promise.reject(new DOMException('', name));
+  jest.mocked(web.getHandle).mockResolvedValue({ getFile } as unknown as FileSystemFileHandle);
+  try {
+    await checkLinksAfterRun();
+  } finally {
+    host.restore();
+  }
+  expect(useSourceStore.getState().sources.ready).toMatchObject({ state, value });
 });
 
 test.each([

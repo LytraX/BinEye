@@ -45,15 +45,18 @@ export function useVisiblePortRows(
   {
     label,
     open = true,
+    many = false,
   }: {
     label?: (field: string) => string;
     /** More options is open; a node without it draws every row it shows */
     open?: boolean;
+    /** Its file has more than one picture (Decode image) */
+    many?: boolean;
   } = {}
 ) {
   // The rows drawn: a wired parameter's row always, whatever hides it or folds it away; and the
   // settings that would hide one, or a wired output, locked with their labels
-  const rows = paramRows(spec, values, wired, open);
+  const rows = paramRows(spec, values, wired, open, many);
   const drawnKey = [...rows.basic, ...rows.options].map(p => p.id).join('|');
   const drawnIds = useMemo(() => new Set(drawnKey.split('|')), [drawnKey]);
   const locks = useMemo(

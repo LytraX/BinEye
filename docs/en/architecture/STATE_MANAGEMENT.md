@@ -261,8 +261,10 @@ and starting a document clear them, and they aren't stored.
 
 **Keys.** Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y; Cmd+Z and Cmd+Shift+Z on macOS; only in the tool the page
 shows. A field with a text being typed keeps its own undo. The number sheet's fields stay on the sheet
-and keep the focus after a value is entered, also while bits are pressed, so with nothing typed in
-them the keys are the document's (`documentUndo`).
+and keep the focus after a value is entered, also while bits are pressed, and BitsMixer's steppers keep
+it while the arrows step, so with nothing typed in them the keys are the document's (`documentUndo`,
+`ui/controls/document-undo.ts`), also in a menu or a popover. A text equal to the value isn't typed: after an
+undo the field shows the value again, and leaving it writes nothing.
 
 **VS Code** has the text document's undo, so Words keeps no list there (the limit is 0) and shows no
 buttons. The steps still open and close, as that is when the document is sent: one gesture is one entry

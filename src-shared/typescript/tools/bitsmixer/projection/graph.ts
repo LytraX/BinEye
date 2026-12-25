@@ -52,7 +52,7 @@ import {
   diffValueKind,
   type PatchNames,
 } from './diff';
-import { converterId, passesThrough, typeGiven } from './converters';
+import { converterId, converterOutput, passesThrough, typeGiven } from './converters';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { TEMPLATE_OP, templateEnginePort, templateRules, templateSlotOf } from './template';
 import { TREE_ROWS_OP } from './tree-rows';
@@ -283,7 +283,7 @@ export function graphProjection(specOf: OpLookup) {
         };
         wires.push({ from, to: `${id}.in` });
       }
-      return `${id}.out`;
+      return `${id}.${converterOutput(conv.op)}`;
     };
     // A Tree monitor's pins: a hidden op each, reading the record wired into the
     // monitor; a record pin can feed another monitor, so the monitors are taken until none adds more
@@ -924,7 +924,8 @@ export function graphProjection(specOf: OpLookup) {
   function wireSource(sheet: BmSheet, edge: BmEdge): { node: string; port: string } | null {
     if (edge.converter?.raw) return null;
     const conv = converterOf(sheet, edge);
-    if (conv && !passesThrough(conv)) return { node: converterId(edge.to), port: 'out' };
+    if (conv && !passesThrough(conv))
+      return { node: converterId(edge.to), port: converterOutput(conv.op) };
     return engineEndOf(sheet, edge.from);
   }
 

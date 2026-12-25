@@ -10,6 +10,7 @@
  *   Another encoding, or a BOM, runs Encode text.
  * - **`record` into a bytes or text port:** *Format JSON*, minified by default.
  * - **`image` into a `bytes` port:** *Pixels to bytes*, the rows as they lie, nothing copied.
+ * - **`bytes` into an `image` port:** *Decode image*, the bytes as a picture file.
  *
  * It belongs to the wire: its parameters are on the edge (`BmEdge.converter`, left out while they
  * are the defaults), it can't be deleted, moved or bypassed alone, and removing the wire removes it.
@@ -31,6 +32,11 @@ export const DECODE_TEXT = 'text.encoding.decode';
 export const ENCODE_TEXT = 'text.encoding.encode';
 export const FORMAT_JSON = 'format.json.format';
 export const PIXELS_TO_BYTES = 'image.raw.to-bytes';
+export const DECODE_IMAGE = 'image.file.decode';
+/** What an output of it says when a sound file just doesn't have that: no fault of the node */
+export const DECODE_LACKS: ReadonlySet<string> = new Set(
+  ['noPalette', 'noDelay'].map(id => `${DECODE_IMAGE}.errors.${id}`)
+);
 
 /** The converter's own defaults over its op's: Decode text's invalid bytes are an error (1.2) */
 const OWN_DEFAULTS: Record<ConverterOp, Record<string, BmParam>> = {
@@ -38,6 +44,7 @@ const OWN_DEFAULTS: Record<ConverterOp, Record<string, BmParam>> = {
   [ENCODE_TEXT]: { encoding: 'utf-8' },
   [FORMAT_JSON]: { style: 'minified' },
   [PIXELS_TO_BYTES]: {},
+  [DECODE_IMAGE]: {},
 };
 
 /** A converter's fields this build reads and writes */
@@ -65,6 +72,8 @@ export function converterOpFor(
     return FORMAT_JSON;
   if (carried === 'image')
     return portType === 'bytes' && !accepts?.includes('image') ? PIXELS_TO_BYTES : null;
+  // A list of files would give a list of pictures, which doesn't exist
+  if (portType === 'image') return carried === 'bytes' ? DECODE_IMAGE : null;
   const item = itemOf(carried) ?? carried;
   if (item === 'bytes' && portType === 'text') return DECODE_TEXT;
   if (item === 'text' && portType === 'bytes') return ENCODE_TEXT;
@@ -73,8 +82,14 @@ export function converterOpFor(
 
 /** The type a converted wire gives its port: the carried type, its item converted */
 export function convertedType(carried: string, op: ConverterOp): string {
-  const to = op === ENCODE_TEXT || op === PIXELS_TO_BYTES ? 'bytes' : 'text';
+  const to =
+    op === DECODE_IMAGE ? 'image' : op === ENCODE_TEXT || op === PIXELS_TO_BYTES ? 'bytes' : 'text';
   return itemOf(carried) !== null ? `list<${to}>` : to;
+}
+
+/** The output of a converter's op that goes on */
+export function converterOutput(op: string): string {
+  return op === DECODE_IMAGE ? 'image' : 'out';
 }
 
 /** A wire's converter in full: its op, and its parameters (the stored ones over the defaults) */

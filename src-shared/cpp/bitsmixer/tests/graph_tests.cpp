@@ -24,6 +24,7 @@
 //   "outcome": "value" | "error" | "cancelled" | "stale"; "out": a value (text, hex, sha256);
 //   "size": the value's size (null: not known yet); "error": key; "errorNode";
 //   "cut": { "limit", "value" }
+// Any other name is refused; "oracle" may say where a step's values come from.
 // Of any step (counted since the step before):
 //   "status": { node: state }; "runs": { node: n }; "hits": { node: n }; "seeks": { node: n };
 //   "fused": { node: n } (runs in a fused run with other nodes); "totalRuns": n;
@@ -394,10 +395,42 @@ private:
         return r;
     }
 
+    // A name nothing reads would be an expectation that's never compared
+    void checkNames(const std::string& label, const json& st, const json& expect) {
+        using Names = std::set<std::string>;
+        const Names ofTicket{"outcome", "out",   "list",        "lift",      "sameAs",    "size",
+                             "length",  "error", "errorValues", "errorNode", "sizeRange", "cut"};
+        const bool edits = st.contains("edit") || st.contains("edits");
+        Names step{"name", "edit", "edits", "request", "requests", "cancel", "expect", "oracle"};
+        Names ofStep{"status", "runs", "hits", "seeks", "fused", "repeat", "totalRuns"};
+        if (st.contains("requests"))
+            step.insert("expectEach");
+        else if (!edits)
+            ofStep.insert(ofTicket.begin(), ofTicket.end());
+        if (edits) ofStep.insert("refused");
+        if (st.contains("cancel")) ofStep.insert("cancelMs");
+        auto only = [&](const json& of, const Names& names) {
+            for (const auto& [name, value] : of.items())
+                t_.check(names.count(name) != 0,
+                         label + ": \"" + name + "\" isn't something a step like this compares");
+        };
+        only(st, step);
+        only(expect, ofStep);
+        const json each = st.value("expectEach", json::array());
+        for (const json& one : each) only(one, ofTicket);
+        t_.check(each.size() <= st.value("requests", json::array()).size(),
+                 label + ": expectations of more requests than there are");
+    }
+
     json step(const std::string& label, const std::string& name, const json& st) {
         json expect = st.value("expect", json::object());
         Counts before = snapshot(*ev_);
         json result = json::object();
+        int actions = 0;
+        for (const char* k : {"edit", "edits", "request", "requests", "cancel"})
+            actions += st.contains(k);
+        t_.check(actions <= 1, label + ": a step does one thing, the others wouldn't run");
+        checkNames(label, st, expect);
         if (st.contains("edit") || st.contains("edits")) {
             const uint64_t generation = ev_->generation();
             try {
@@ -912,6 +945,19 @@ OpSpec readLinkedSideSpec() {
     return spec;
 }
 
+// Says whether a run before it on the same first input left something
+class KeepsValue : public WholeOp {
+public:
+    void run(OpContext& ctx) override {
+        Rope left;
+        uint8_t byte = 0;
+        ctx.input(0).read(0, 1, &byte);
+        const uint8_t found = ctx.kept && ctx.kept->get("left", left);
+        ctx.out(0).write(&found, 1);
+        if (ctx.kept) ctx.kept->put("left", ctx.input(0).rope());
+    }
+};
+
 class FailLinkedOutput : public WholeOp {
 public:
     void run(OpContext& ctx) override {
@@ -1218,6 +1264,74 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                     source->reads, source->checks);
         t.check(source->reads <= 6, "three hot chunks need at most six source reads");
         t.check(source->checks == 1, "the lift checks its side source once at the end");
+    });
+
+    item("evaluator/kept-values", [&] {
+        auto spec = *findOp("bytes.join.concat");
+        spec.make = []() -> std::unique_ptr<Op> { return std::make_unique<KeepsValue>(); };
+        Store store(unitStore(16u << 20, kSideChunk, spillRoot));
+        {
+            SlicedExecutor exec(1);
+            Evaluator ev(store, exec);
+            // Whether a run with these inputs found what one before it left
+            auto found = [&](uint8_t a, uint8_t b) {
+                Graph graph;
+                addInput(graph, "a", InputValue::bytes(store, &a, 1, ValueType::Bytes));
+                addInput(graph, "b", InputValue::bytes(store, &b, 1, ValueType::Bytes));
+                addOp(graph, "keeps", spec.id.c_str());
+                const_cast<Node*>(graph.node("keeps"))->spec = &spec;
+                graph.connect({{"a", "out"}, {"keeps", "a"}});
+                graph.connect({{"b", "out"}, {"keeps", "b"}});
+                ev.load(graph);
+                Request rq;
+                rq.node = "keeps";
+                rq.length = 1;
+                const auto ticket = ev.request(rq);
+                while (!ticket->done() && exec.pump(1)) {
+                }
+                uint8_t got = 0;
+                if (ticket->outcome() != Ticket::Outcome::Value ||
+                    ticket->window().read(0, 1, &got) != 1)
+                    return -1;
+                return int{got};
+            };
+            t.check(found(1, 1) == 0, "a whole op's first run finds nothing kept");
+            t.check(found(1, 2) == 1, "one with another second input finds what it left");
+            t.check(found(2, 2) == 0, "one on another main input doesn't");
+        }
+        {
+            // A run whose file was another for a while: what it left is that one's
+            SlicedExecutor exec(1);
+            Evaluator ev(store, exec);
+            auto source = std::make_shared<TestLinkedSide>();
+            auto run = [&](uint8_t b) {
+                Graph graph;
+                addInput(graph, "a", InputValue::source(store, source, "linked-side"));
+                addInput(graph, "b", InputValue::bytes(store, &b, 1, ValueType::Bytes));
+                addOp(graph, "keeps", spec.id.c_str());
+                const_cast<Node*>(graph.node("keeps"))->spec = &spec;
+                graph.connect({{"a", "out"}, {"keeps", "a"}});
+                graph.connect({{"b", "out"}, {"keeps", "b"}});
+                ev.load(graph);
+                Request rq;
+                rq.node = "keeps";
+                rq.length = 1;
+                const auto ticket = ev.request(rq);
+                while (!ticket->done() && exec.pump(1)) {
+                }
+                uint8_t got = 0;
+                if (ticket->outcome() != Ticket::Outcome::Value ||
+                    ticket->window().read(0, 1, &got) != 1)
+                    return -1;
+                return int{got};
+            };
+            source->changed = true;
+            t.check(run(1) == -1, "a run whose file changed fails");
+            source->changed = false;
+            t.check(run(2) == 0, "and leaves nothing for the next one on the file as it was");
+            t.check(run(3) == 1, "one that ended well does");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     });
 
     item("evaluator/linked-source-error-precedence", [&] {

@@ -14,7 +14,7 @@
  * chain mark before its title, its hover (chain-entry-hint.tsx, the checks run as it opens) and its
  * menu (a right-click, or its `⋯`: chain-entry-menu.tsx).
  */
-import { useEffect, useRef, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsis, LuPlus } from 'react-icons/lu';
@@ -48,13 +48,26 @@ import { useEntries } from './use-entries';
 import { arrangeChains, usePickerGroups } from './use-picker-groups';
 import styles from './picker.module.scss';
 
+/**
+ * Each edit inside a chain gives the document another version of it, and with it other entries: all
+ * the rows drawn again wait for what the edit itself draws, so a key held down there isn't slowed
+ */
 export function Picker() {
+  const entries = useDeferredValue(useEntries());
+  const anyChains = useChainEntries().rows.some(r => r.place !== 'category');
+  return <PickerPanel entries={entries} anyChains={anyChains} />;
+}
+
+const PickerPanel = memo(function PickerPanel({
+  entries,
+  anyChains,
+}: {
+  entries: Entry[];
+  anyChains: boolean;
+}) {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
-  const entries = useEntries();
   const groups = usePickerGroups();
-  const { rows: chainRows } = useChainEntries();
-  const anyChains = chainRows.some(r => r.place !== 'category');
   const settings = useBmSettings(s => s.picker);
   const setPicker = useBmSettings(s => s.setPickerSetting);
   const searchAsk = usePanelAsks(s => s.search);
@@ -205,4 +218,4 @@ export function Picker() {
       )}
     </>
   );
-}
+});

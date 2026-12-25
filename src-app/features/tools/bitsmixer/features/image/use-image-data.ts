@@ -17,7 +17,11 @@ import { useEffect, useRef, useState } from 'react';
 import { errorInfoOf, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { blobToBase64 } from '@utils/filesystem';
+import { pictureReading, pictureView } from '@/bitsmixer/engine/frame-pace';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { windowValueKey } from '@/bitsmixer/engine/value-keys';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { engineScope } from '@/bitsmixer/stores/open-chain';
 import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { readImageInfo, readParts } from '@shared/tools/bitsmixer/image-read';
 import {
@@ -186,8 +190,13 @@ function readImage(
   port: string | undefined,
   range: ImageRange | null,
   decode: Decoder,
-  set: (data: ImageData) => void
+  tell: (data: ImageData) => void
 ): () => void {
+  const over = pictureReading(engineScope().prefix + node);
+  const set = (data: ImageData) => {
+    if (data.state !== 'reading') over();
+    tell(data);
+  };
   let alive = true;
   let pending: BmRequest | null = null;
   let decoded: Decoded | null = null;
@@ -298,6 +307,7 @@ function readImage(
 
   return () => {
     alive = false;
+    over();
     if (timer) clearTimeout(timer);
     pending?.cancel();
     decoded?.release();
@@ -310,9 +320,14 @@ function readPixels(
   port: string,
   /** The parts of the last picture in sight */
   inSight: readonly TileRange[],
-  set: (data: ImageData) => void
+  tell: (data: ImageData) => void
 ): () => void {
+  const set = (data: ImageData) => {
+    if (data.state !== 'reading') over();
+    tell(data);
+  };
   const stop = new AbortController();
+  const over = pictureReading(engineScope().prefix + node);
   let bitmap: ImageBitmap | null = null;
   let tiles: ImageTiles | undefined;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -372,6 +387,7 @@ function readPixels(
   start();
 
   return () => {
+    over();
     if (timer) clearTimeout(timer);
     stop.abort();
     tiles?.stop();
@@ -426,6 +442,9 @@ export function useImageData(
     }
     let reads = shared.get(decode);
     if (!reads) shared.set(decode, (reads = new Map()));
+    const keyNow = () => windowValueKey(useEngineStore.getState().keys, node);
+    const asked = keyNow();
+    const gone = pictureView(engineScope().prefix + node, () => keyNow() !== asked);
     const key = JSON.stringify([node, port ?? '', valueKey, offset, length, pixels]);
     let read = reads.get(key);
     if (!read) {
@@ -451,6 +470,7 @@ export function useImageData(
     tilesOf(mine)?.pause(false);
     show(mine.data);
     return () => {
+      gone();
       mine.views.delete(show);
       const letGo = () => {
         if (--mine.users > 0) return;

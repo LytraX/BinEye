@@ -7,6 +7,8 @@ import { act, render, waitFor } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { IMAGE_TRAILER } from '@shared/tools/bitsmixer/image-value';
 import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import type { BmEdit, BmGraph } from '@shared/tools/bitsmixer/client/types';
+import { FramePace } from '@/bitsmixer/engine/frame-pace';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { ImageCanvasProps } from './image-canvas';
@@ -203,6 +205,30 @@ it('starts in the middle of another node’s picture, with nothing of the last o
   await open();
   await waitFor(() => expect(header()).toBe('100 × 100 · BGRA 8'));
   expect(drawn().pan).toEqual({ x: 50, y: 50 });
+});
+
+it('is waited for from its new value until that is drawn, before another frame is made', async () => {
+  give(make, 640, 480);
+  render(<View />);
+  await waitFor(() => expect(header()).toBe('640 × 480 · BGRA 8'));
+  const graph = {
+    nodes: { [make]: { type: 'op', op: 'image.file.decode', params: {} } },
+    wires: [],
+  } as unknown as BmGraph;
+  const next = [{ setParam: { node: make, param: 'frame', value: 2 } }] as unknown as BmEdit[];
+  const pace = new FramePace(() => false);
+  expect(pace.hold(next, graph)).toBeNull();
+  held = [];
+  act(() => {
+    const store = useEngineStore.getState();
+    store.setKeys({ ...store.keys, [make]: 'the next frame' });
+    pace.told();
+    // Told of it, not drawn yet
+    expect(pace.hold(next, graph)).not.toBeNull();
+  });
+  expect(pace.hold(next, graph)).not.toBeNull();
+  await open();
+  await waitFor(() => expect(pace.hold(next, graph)).toBeNull());
 });
 
 it('says it when no pixel shows, with what to do about it after Make image alone', async () => {

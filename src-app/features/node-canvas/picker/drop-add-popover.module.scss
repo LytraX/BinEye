@@ -109,13 +109,11 @@
 }
 
 // The entry's mark (its port signature, or the Reroute's two dots and their wire) at the row's
-// right edge — a column of its own, wide enough for the widest multi-port signature, its marks
-// packed to its end, so every row's marks end at the same x, flush with the row's end, and line
-// up down the list; the title and its detail keep the row's left
+// right edge, as wide as its marks, so that a long title keeps the rest of the row
 .glyphs {
   margin-left: auto;
   flex: none;
-  width: 96px;
+  max-width: 96px;
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;

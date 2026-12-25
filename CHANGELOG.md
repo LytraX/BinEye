@@ -88,6 +88,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   one.
 - BitsMixer: **Pixels to bytes** gives a picture's pixels back as bytes, to hash or compare them. A wire
   from a picture to a node that takes bytes does it by itself.
+- BitsMixer: **Decode image** gives the pixels of a PNG as the file has them: greys, 16 bits, a palette and
+  the colours under transparent pixels. A PNG wired into a node that takes a picture is decoded by itself.
+- BitsMixer: Decode image picks any frame of an animated PNG, as it's drawn or as it's stored, and gives
+  how many there are, how long each is shown and the palette.
+- BitsMixer: Decode image says where a damaged PNG is damaged, and can keep the whole rows before it. A chunk
+  with a wrong checksum gives no rows. It also says how many bytes come after the picture.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a
   PNG. Agents can look at it too.
 
@@ -164,6 +170,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   until you change it or pick another encoding. The character was dropped without a word.
 - BitsMixer: Ctrl+Z in an Input's text or a List undoes the sheet's last step when nothing was typed there. In
   the Input it did nothing, and in the List it could undo what was typed in another field.
+- BitsMixer: Ctrl+Z in a number with − and + beside it, such as Caesar's *Shift*, undoes the sheet's last
+  step when nothing was typed there. It did nothing.
+- Words: Enter in a colour after Ctrl+Z no longer enters again what was undone.
 - BitsMixer: after Ctrl+Z over *Clear* or a loaded file, the caret is in the Input's field again.
 - BitsMixer: an Input or a List that an agent changes while the caret is in it shows its new value.
 - BitsMixer: a List whose lines couldn't be read says so and has *Try again*.
@@ -190,6 +199,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a Query whose expression comes from a node that failed no longer shows that node's error as if
   the expression were wrong.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
+- The list that opens where a wire is let go no longer cuts a long name while there's room beside it.
+- BitsMixer on the web: a linked file stays readable for as long as the page is open. In Chrome and Edge
+  its input could say that the file isn't where the sheet says, although it was there.
 
 ## 4.3.0 – 2026-12-22
 

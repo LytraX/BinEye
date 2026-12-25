@@ -56,6 +56,8 @@ export default {
   numberField: {
     range: 'From {{min}} to {{max}}',
     outOfRange: '{{value}} is outside {{min}} to {{max}}: the node keeps {{kept}}',
+    tooSmall: '{{value}} is too small, {{min}} or more: the node keeps {{kept}}',
+    tooLarge: '{{value}} is too large, {{max}} or less: the node keeps {{kept}}',
     wholeRange: 'A whole number from {{min}} to {{max}}',
     /** A field that reads sizes: the pill's word while the typed text isn't one */
     sizeNotWholeShort: 'not whole bytes',

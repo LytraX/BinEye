@@ -404,14 +404,24 @@ export async function hasWebSaveDestinations(doc: string): Promise<boolean> {
   return (await readDestinations(doc)).size > 0;
 }
 
+/**
+ * The handles this page has used, by key. Chromium ends the page's access to a file once its last
+ * handle in memory is collected, and the one read from IndexedDB later then asks for it again
+ */
+const held = new Map<string, FileSystemFileHandle>();
+
 /** A handle kept for (document, source); null when there's none, or IndexedDB can't hold it */
 export async function getHandle(
   docId: string,
   sourceId: string
 ): Promise<FileSystemFileHandle | null> {
   try {
-    const h = await tx('readonly', s => s.get(key(docId, sourceId)) as IDBRequest<unknown>);
-    return (h as FileSystemFileHandle | undefined) ?? null;
+    const k = key(docId, sourceId);
+    const h = (await tx('readonly', s => s.get(k) as IDBRequest<unknown>)) as
+      | FileSystemFileHandle
+      | undefined;
+    if (h) held.set(k, h);
+    return h ?? null;
   } catch {
     return null;
   }
@@ -422,6 +432,7 @@ export async function putHandle(
   sourceId: string,
   h: FileSystemFileHandle
 ): Promise<boolean> {
+  held.set(key(docId, sourceId), h);
   try {
     await tx('readwrite', s => s.put(h, key(docId, sourceId)));
     return true;
@@ -432,6 +443,7 @@ export async function putHandle(
 }
 
 export async function deleteHandle(docId: string, sourceId: string): Promise<void> {
+  held.delete(key(docId, sourceId));
   try {
     await tx('readwrite', s => s.delete(key(docId, sourceId)));
   } catch {

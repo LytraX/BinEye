@@ -41,6 +41,7 @@ import { missingInput, setInstanceFacts, wireIsEmpty } from '@/bitsmixer/stores/
 import { firstOutputPort, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { engineClient, isEngineOffline } from './engine-client';
 import { isVSCode } from '@utils/system';
+import { FramePace } from './frame-pace';
 import { editNode, GraphSync } from './graph-sync';
 import {
   treeDetectId,
@@ -288,8 +289,17 @@ class Runtime {
       () => this.rawClient(),
       () => this.reportsChanged?.()
     ));
+    const pace = new FramePace(path => {
+      const { prefix } = this.scope;
+      if (!path.startsWith(prefix)) return false;
+      const id = path.slice(prefix.length);
+      const state = useEngineStore.getState().status[id]?.state;
+      return this.strips.has(id) || state === 'running' || state === 'waiting';
+    });
     this.sync = new GraphSync(() => this.rawClient(), {
+      hold: (edits, sent) => pace.hold(edits, sent),
       synced: () => {
+        pace.told();
         const store = useEngineStore.getState();
         if (store.problem?.kind === 'load') store.setProblem(null);
         for (const check of [...this.sentWaiters]) check();
@@ -329,6 +339,7 @@ class Runtime {
         const refused = Object.fromEntries([...this.probeRefusals, ...this.batchRefusals]);
         this.batchRefusals.clear();
         useEngineStore.getState().settle(refused);
+        if (this.refreshWanted) this.refreshAll();
         this.syncChanged();
       },
       loadRefused: error => {
@@ -420,8 +431,10 @@ class Runtime {
         const shown = shownNodes(graph, this.scope);
         if (shown) clearGoneDiffs(shown);
       } else if (this.scope.prefix && !reuseProjection) {
-        // The engine's graph is the same, the shown sheet's nodes aren't (a node added inside)
-        this.refreshAll();
+        // The graph is the same, the shown sheet's nodes aren't (a node added inside). One change of
+        // a definition comes here more than once, and would ask again for what is about to go
+        if (this.sync?.syncing) this.refreshWanted = true;
+        else this.refreshAll();
       }
       if (this.sync?.engineGraph && !this.sync.syncing) reports.synced();
     };
@@ -846,10 +859,24 @@ class Runtime {
     return n && 'params' in n ? n.params?.[param] : undefined;
   }
 
+  private toCome: { graph: BmGraph; keys: Record<string, string> } | null = null;
+
+  /** The shown nodes' value keys as they'll be once the engine has the sheet just shown */
+  keysToCome(): Record<string, string> {
+    const graph = this.graph;
+    if (!graph) return {};
+    if (this.toCome?.graph !== graph) this.toCome = { graph, keys: this.scopedKeys(graph) };
+    return this.toCome.keys;
+  }
+
+  /** The shown nodes changed while the graph's own change was on its way to the engine */
+  private refreshWanted = false;
+
   refreshAll(): void {
     const graph = this.sync?.engineGraph;
     const nodes = this.engineNodes();
     if (!graph || !nodes) return;
+    this.refreshWanted = false;
     // The keys first: what reads a node's value asks again only when its key changed
     const store = useEngineStore.getState();
     const keys = this.scopedKeys(graph);

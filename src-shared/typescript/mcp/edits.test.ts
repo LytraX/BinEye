@@ -10,7 +10,7 @@ import { main } from '../headless/main';
 import { CONTAINER, installHost, type StandIn, type StandInLog } from '../headless/test-host';
 import { inputNode, opNode, viewNode, wire } from '../headless/test-documents';
 import { inlineBytes } from '../tools/bitsmixer/projection/inline-data';
-import { bytesToHex } from '../utils/hex';
+import { bytesToHex, hexToBytes } from '../utils/hex';
 import { REPLY_BUDGET } from './replies';
 import { editDocumentTool } from './tools/edits';
 
@@ -501,6 +501,31 @@ describe('edit_document', () => {
     expect(structuredContent.errors).toEqual([
       { node: 'sheet-1/hex', text: expect.stringMatching(/^Main\/hex: /) as string },
     ]);
+  });
+
+  it('is quiet about the palette and the delay a sound picture doesn’t have', async () => {
+    // One white pixel, Grey 8 (image-value.ts)
+    const pixel = `ff${'424d493101000100' + '01000000'.repeat(2)}01${'00'.repeat(47)}`;
+    const lacks = (id: string) => ({ key: `image.file.decode.errors.${id}`, node: 'n1' });
+    const said = async (palette: ReturnType<typeof lacks>) =>
+      (
+        await edit(
+          twoSheets(),
+          [
+            { do: 'add_node', sheet: 'Main', type: 'image.file.decode', as: 'pic' },
+            { do: 'connect', from: 'hex', to: 'pic' },
+          ],
+          {
+            values: {
+              'n1:image': hexToBytes(pixel),
+              'n1:palette': palette,
+              'n1:delay': lacks('noDelay'),
+            },
+          }
+        )
+      ).structuredContent;
+    expect((await said(lacks('noPalette'))).errors).toBeUndefined();
+    expect((await said(lacks('checksum'))).errors).toHaveLength(1);
   });
 
   it('gives the new revision though the edited sheets can’t be run to the end', async () => {

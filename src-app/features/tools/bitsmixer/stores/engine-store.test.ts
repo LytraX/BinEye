@@ -112,3 +112,16 @@ describe('a run ends whatever order the messages come in', () => {
     expect(useEngineStore.getState().cancelled.a).toBeUndefined();
   });
 });
+
+it('says nothing when there is nothing to forget, and forgets the nodes that are gone', () => {
+  const store = useEngineStore.getState();
+  store.mergeStatus({ a: done, b: done }, 1);
+  const told = jest.fn();
+  const off = useEngineStore.subscribe(told);
+  store.prune(new Set(['a', 'b', 'c']));
+  expect(told).not.toHaveBeenCalled();
+  store.prune(new Set(['a']));
+  off();
+  expect(told).toHaveBeenCalledTimes(1);
+  expect(Object.keys(useEngineStore.getState().status)).toEqual(['a']);
+});
