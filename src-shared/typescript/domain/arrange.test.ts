@@ -59,7 +59,11 @@ function arranged(sheet: Sheet, nodes?: readonly string[]) {
   const places = nodes ? arrangedAmong(sheet, nodes, drawing) : arrangedPlaces(sheet, drawing);
   const next = sheet.nodes.map(n => ({ ...n, ...places.get(n.id) }));
   const [before, after] = [rectsOf(sheet.nodes), rectsOf(next)];
-  const frames = refittedFrames(sheet.frames, before, after);
+  const stays = [...places].every(([id, { x, y }]) => {
+    const was = before.get(id);
+    return was?.x === x && was.y === y;
+  });
+  const frames = stays ? sheet.frames : refittedFrames(sheet.frames, before, after, places);
   const over = arrangedOver(sheet.frames, frames, before, after, new Set(places.keys()));
   return { sheet: { ...sheet, nodes: next, frames }, over };
 }
@@ -98,7 +102,14 @@ function randomSheet(seed: number): Sheet {
       nodes.slice(first, first + 1 + pick(4)).map(({ id }) => id)
     );
   }
-  return sheet;
+  // Every other sheet's frames with room to spare, as one drawn by hand has
+  if (seed % 2) return sheet;
+  const roomy = sheet.frames.map(f => ({
+    ...f,
+    width: f.width + pick(4) * 200,
+    height: f.height + pick(4) * 150,
+  }));
+  return { ...sheet, frames: roomy };
 }
 
 it('keeps each frame’s own nodes in it and the others out, unless two frames cross', () => {
@@ -160,6 +171,38 @@ it('lays some nodes out beside the frames of the others', () => {
   const { sheet: next, over } = arranged(sheet, ['c', 'd']);
   expect(over).toEqual([]);
   expect(next.frames).toEqual(sheet.frames);
+});
+
+it('takes no other node into a frame with room to spare whose own nodes keep their place', () => {
+  const nodes = [node('a', 0, 0), node('b', 900, 500), node('c', 2500, 2500)];
+  const roomy: SheetFrame = { id: 'f1', colour: 'c1', x: -40, y: -60, width: 1100, height: 500 };
+  const edges = [wire('a', 'b'), wire('b', 'c')];
+  const all = arranged({ nodes, edges, frames: [roomy] });
+  expect(all.sheet.nodes[0]).toEqual(nodes[0]);
+  expect(all.over).toEqual([]);
+  expect([...(ownsOf(all.sheet).get('f1') ?? [])]).toEqual(['a']);
+  // Only one of its two nodes is arranged, and stays
+  const two = { nodes: [...nodes, node('d', 0, 300)], edges, frames: [roomy] };
+  const some = arranged(two, ['a', 'b', 'c']);
+  expect(some.sheet.nodes[0]).toEqual(nodes[0]);
+  expect(some.over).toEqual([]);
+  expect([...(ownsOf(some.sheet).get('f1') ?? [])]).toEqual(['a', 'd']);
+});
+
+it('leaves the frames of the others as they are, and names each that lies over a node it laid out', () => {
+  for (let seed = 0; seed < 1500; seed++) {
+    const sheet = randomSheet(seed);
+    const pick = random(seed + 7);
+    const ids = sheet.nodes.flatMap(({ id }) => (pick(2) ? id : []));
+    const { sheet: next, over } = arranged(sheet, ids);
+    const now = ownsOf(next);
+    for (const [k, [id, own]] of [...ownsOf(sheet)].entries()) {
+      if (!ids.some(one => own.has(one))) expect(next.frames[k]).toEqual(sheet.frames[k]);
+      const named = new Set([...own, ...(over.find(({ frame }) => frame === id)?.nodes ?? [])]);
+      const came = [...(now.get(id) ?? [])].filter(one => !named.has(one));
+      expect({ seed, id, came }).toEqual({ seed, id, came: [] });
+    }
+  }
 });
 
 it('puts a node without a place into no frame', () => {

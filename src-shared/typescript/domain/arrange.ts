@@ -2,7 +2,8 @@
  * Where a sheet's nodes go when an agent arranges it, and where a node it adds goes: in columns
  * from left to right along the wires (the docs' drawings' layout, drawing-layout.ts), the inputs
  * first and the views last; the parts not wired to each other stacked, in the order their nodes
- * were made, and each frame's nodes together. A node added goes beside what it is wired to, on a free spot; nothing else moves.
+ * were made, and each frame's nodes together. A node added goes beside what it is wired to, on a
+ * free spot; nothing else moves.
  */
 import { layoutGraph, type NodeSize } from '../docs/drawing-layout';
 import type { SheetFrame } from '../format/common/frames';
@@ -169,7 +170,7 @@ export function arrangedPlaces<N extends PlacedNode>(
     );
     const rects = rectsAt(laid);
     const own = frames.flatMap(({ frame, own }) => (own.size && isSubset(own, block) ? frame : []));
-    const [first, ...more] = [...refittedFrames(own, before, rects, true), ...rects.values()];
+    const [first, ...more] = [...refittedFrames(own, before, rects), ...rects.values()];
     const { x, y, width, height } = hull(first, ...more);
     const places = new Map(
       [...laid].map(([id, at]) => [id, { x: at.x - Math.floor(x), y: at.y - Math.floor(y) }])
@@ -217,7 +218,7 @@ export function arrangedAmong<N extends PlacedNode>(
   );
   const places = arrangedPlaces({ nodes, edges: sheet.edges, frames: whole }, drawing);
   const laid = new Map(nodes.map(n => [n.id, rectOf({ ...n, ...places.get(n.id) }, drawing)]));
-  const [first, ...more] = [...laid.values(), ...refittedFrames(whole, before, laid, true)];
+  const [first, ...more] = [...laid.values(), ...refittedFrames(whole, before, laid)];
   if (!first) return places;
   const { x, y, width, height } = hull(first, ...more);
   const others = [

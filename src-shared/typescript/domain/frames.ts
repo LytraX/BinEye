@@ -367,26 +367,22 @@ export function fittedFrame(
 }
 
 /**
- * The frames after nodes were placed anew: each around what was in it `before`, where any of that
- * went elsewhere (`all`: every one). One without nodes stays where it is, and the list is the same
- * one when all do
+ * The frames after nodes were placed anew: each with a node that was `laid` out goes around what was
+ * in it `before`, one whose own nodes kept their place too, or with room to spare it would lie over
+ * those put beside them. One without nodes stays where it is, and the list is the same one when all do
  */
 export function refittedFrames(
   frames: readonly SheetFrame[],
   before: NodeRects,
   after: NodeRects,
-  all = false
+  laid: { has(id: string): boolean } = after
 ): readonly SheetFrame[] {
   const placed = new Map(frames.map(f => [f.id, f]));
-  const stayed = (id: string) => {
-    const [was, now] = [before.get(id), after.get(id)];
-    return was?.x === now?.x && was?.y === now?.y;
-  };
   const inner: { id: string; own: ReadonlySet<string> }[] = [];
   for (const { frame, own } of outwards(frames, before)) {
     const nodes = [...own].flatMap(id => after.get(id) ?? []);
     if (!nodes.length) continue;
-    if (all || ![...own].every(stayed)) {
+    if ([...own].some(id => laid.has(id))) {
       const within = inner.filter(f => isSubset(f.own, own)).flatMap(f => placed.get(f.id) ?? []);
       const near = inner.flatMap(f => ({ frame: placed.get(f.id) ?? frame, own: f.own }));
       const place = placeOf(nodes, within, sharing(own, near), othersThan(own, after));

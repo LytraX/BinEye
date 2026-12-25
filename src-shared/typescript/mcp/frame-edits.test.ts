@@ -276,6 +276,25 @@ describe.each([
     expect(again.reply).toMatchObject({ moved: 0 });
   });
 
+  it('with room to spare take in no node that is laid out beside their own', async () => {
+    const start = await edit(make(), [
+      { do: 'move_node', node: 'n1', x: 0, y: 0 },
+      { do: 'move_node', node: 'n2', x: 900, y: 500 },
+      { do: 'move_node', node: 'n3', x: 2500, y: 2500 },
+      { do: 'connect', from: 'n2', to: 'n3' },
+      { do: 'add_frame', x: -40, y: -60, width: 1100, height: 500, title: 'Roomy' },
+    ]);
+    expect((await sheetIn(start.written)).frames?.[0].nodes).toHaveLength(1);
+    const { reply, written } = await change(start.written, 'arrange_sheet', { sheet: 'Main' });
+    expect(reply.error).toBeUndefined();
+    expect(reply.framesOver).toBeUndefined();
+    const { nodes, frames = [] } = await sheetIn(written);
+    expect(nodes[0]).toMatchObject({ x: 0, y: 0 });
+    expect(frames[0]).toMatchObject(around([nodes[0]]));
+    const again = await change(written, 'arrange_sheet', { sheet: 'Main' });
+    expect(again.reply).toMatchObject({ moved: 0 });
+  });
+
   it('keep a place that isn’t whole when only their look is set', async () => {
     const frame = { id: 'f1', colour: 'c1', x: 0.4, y: -10.6, width: 300.2, height: 200.7 };
     const { written } = await edit(make({ frames: [frame] }), [
@@ -315,7 +334,7 @@ describe.each([
     expect(reply.error?.text).toContain('at most 500 frames');
   });
 
-  it('go around their nodes again when the sheet is arranged, and only where those moved', async () => {
+  it('go around their nodes again when the sheet is arranged, and stay when nothing moves', async () => {
     const { written } = await edit(make(), [
       { do: 'add_frame', nodes: ['n1', 'n2'], title: 'Wired' },
       { do: 'add_frame', x: -900, y: -900, width: 200, height: 200, title: 'Empty' },
@@ -325,7 +344,7 @@ describe.each([
     const { nodes, frames = [] } = await sheetIn(arranged);
     expect(frames[0]).toMatchObject({ title: 'Wired', ...around(nodes.slice(0, 2)) });
     expect(frames[1]).toMatchObject({ x: -900, y: -900, width: 200, height: 200 });
-    // Made larger by hand, it stays so while its nodes do
+    // Made larger by hand, it stays so while no node goes elsewhere
     const wide = await edit(arranged, [{ do: 'set_frame', frame: 'Wired', width: 5000 }]);
     const again = await change(wide.written, 'arrange_sheet', { sheet: 'Main' });
     expect(again.reply).toMatchObject({ moved: 0 });
