@@ -67,6 +67,7 @@ import { wiredInto, type Wired } from '@shared/tools/bitsmixer/param-rows';
 import { editedTemplate } from './template-edits';
 import { sidedEdges } from '@shared/domain/wire-paths';
 import { wirePaths, type GivenEnds } from './wire-paths';
+import { dropTarget } from './wire-words';
 import { hasTwinSockets, neededConverter, wireRefusal, type DropRefusal } from './wires';
 
 /** Why an edit was refused: a reason the caller words, with its values */
@@ -441,7 +442,8 @@ export function connect(
   const wired = connected(on, from, to, doc.insertConverters, sockets);
   if (!wired) {
     const refusal = wireRefusal(on as BmSheet, from, to, doc.insertConverters);
-    throw new EditRefusal(refusal ? 'wireRefused' : 'noPorts', { from, to }, refusal ?? undefined);
+    if (!refusal) throw new EditRefusal('noPorts', { from, to });
+    throw new EditRefusal('wireRefused', { target: dropTarget(receiver, to.port) }, refusal);
   }
   change(doc, sheet, wired);
   const edge = sheetOf(doc, sheet).edges.find(

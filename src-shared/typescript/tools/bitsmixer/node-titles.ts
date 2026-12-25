@@ -1,6 +1,6 @@
 /** What a node is called when nobody named it */
 import i18n from 'i18next';
-import { opTitle, specOf } from '@shared/tools/bitsmixer/ops';
+import { opTitle } from '@shared/tools/bitsmixer/ops';
 import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import type { SourceDoc } from '@shared/format/bitsmixer/schema';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -47,8 +47,7 @@ export function opaqueKind(raw: Record<string, unknown>): string {
  * has at an older version, or null for a kind it doesn't know
  */
 export function opaqueKindTitle(raw: Record<string, unknown>): string | null {
-  if (raw.type === 'op' && typeof raw.op === 'string')
-    return specOf(raw.op) ? opTitle(raw.op) : raw.op;
+  if (raw.type === 'op' && typeof raw.op === 'string') return opTitle(raw.op);
   const kind = opaqueKind(raw);
   const known = DOCUMENT_KINDS[kind] ?? (kind in KIND_TITLES ? kind : null);
   return known ? kindTitle(known as TitledKind) : null;
@@ -67,7 +66,7 @@ export function unnamedNodeTitle(node: BmUiNode, ref: SourceDoc | undefined): st
     case 'opaque':
       return opaqueKindTitle(node.raw) ?? opaqueKind(node.raw);
     case 'op':
-      return specOf(node.op) ? opTitle(node.op) : node.op;
+      return opTitle(node.op);
     default:
       return kindTitle(node.kind);
   }

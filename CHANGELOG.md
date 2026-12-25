@@ -240,6 +240,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - The command line and the agent tools say the right size of a value longer than 64 KiB, and that what they show
   of it is cut. For some operations, such as Hex encode and Base64 encode, they said 65536 bytes, and
   `--out` as text stopped there without a word.
+- BitsMixer: a wire whose types don't fit, as in a document made elsewhere, is explained with the names on the sheet: "Data
+  gives bytes, and Join · Items takes a list". It named the nodes and ports by their internal ids. A list
+  that goes where it would make a list of lists says so, where it said that nothing came in.
+- BitsMixer: an operation this version doesn't know, inside a chain, is named by its id in the error.
+- BitsMixer: the hint on a wire that carries one value to *Join* and the like names the input, also when an agent
+  makes the wire. The name was left out.
 
 ## 4.3.0 – 2026-12-22
 

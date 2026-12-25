@@ -63,9 +63,11 @@ import {
   type EngineScope,
 } from '@/bitsmixer/stores/open-chain';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
-import { setChainTitleOfDiagnostic } from '@shared/tools/bitsmixer/ops';
+import { setChainTitleOfDiagnostic, setWireEndOfDiagnostic } from '@shared/tools/bitsmixer/ops';
+import { wireEndText } from '@shared/tools/bitsmixer/wire-end-text';
 import { chainDiagnosticTitle } from '@shared/tools/bitsmixer/chain-path';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import type {
   BmChain,
   BmErrorInfo,
@@ -86,12 +88,17 @@ import { HEAD_BYTES, STRIP_PRIORITY, STRIP_WINDOW } from './strip-sizes';
 import { cancellationKeys, downstreamOf, levelKey, scopeGraph } from './scope-graph';
 import { keptResults } from './kept-results';
 import { prefixProbe, withProbes, type ReportProbe } from './probes';
-import { engineEnd, scopedClient, shownErrorNode, shownStatus } from './scoped-client';
+import { engineEnd, enginePath, scopedClient, shownErrorNode, shownStatus } from './scoped-client';
 
 setWireSource(wireSource);
 setChainTitleOfDiagnostic((id, definition) =>
   chainDiagnosticTitle(engineScope().sheet, id, definition)
 );
+setWireEndOfDiagnostic((end, node) => {
+  const { sheet, prefix } = engineScope();
+  const at = node === undefined ? undefined : enginePath(prefix, node);
+  return wireEndText(sheet, end, at, nodeTitle);
+});
 // What a Chain input feeds inside an instance says "no input" when its port has neither a wire
 // nor a default
 setInstanceFacts({ boundary: chainInputHasValue, promoted: chainPromotedEmpty });

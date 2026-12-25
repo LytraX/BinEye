@@ -19,6 +19,12 @@ export function shownErrorNode(prefix: string, node: string | undefined): string
   return node.startsWith(prefix) ? node.slice(prefix.length) : '/' + node;
 }
 
+/** The engine's own name of a node that an error of the shown sheet names (`shownErrorNode`) */
+export function enginePath(prefix: string, node: string): string {
+  if (!prefix) return node;
+  return node.startsWith('/') ? node.slice(1) : prefix + node;
+}
+
 export function shownStatus(prefix: string, st: BmNodeStatus): BmNodeStatus {
   if (!prefix || !st.error?.node) return st;
   return { ...st, error: { ...st.error, node: shownErrorNode(prefix, st.error.node) } };

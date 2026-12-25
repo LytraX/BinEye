@@ -4,6 +4,7 @@
  * "Wired to Hex view and Text view."). What it carries is the tool's own words ("a number").
  */
 import i18n from 'i18next';
+import { sentence } from '@shared/utils/sentence';
 
 type Words =
   | 'in'
@@ -19,11 +20,6 @@ type Words =
 
 function tr(key: Words, values: Record<string, unknown> = {}): string {
   return i18n.t(`ui.ports.${key}`, values);
-}
-
-/** The first letter in capitals (a sentence that starts with a type's words) */
-export function sentence(s: string): string {
-  return s.charAt(0).toLocaleUpperCase(i18n.language) + s.slice(1);
 }
 
 /** Words in a list: "a", "a or b", "a, b or c" (`or`), or with "and" */

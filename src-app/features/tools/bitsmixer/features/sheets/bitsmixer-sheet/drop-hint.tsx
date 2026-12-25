@@ -12,7 +12,7 @@ import { twinPortId } from '@shared/domain/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { dropRefusal } from '@/bitsmixer/stores/ports';
 import { portByKey } from '@shared/tools/bitsmixer/edit/wires';
-import { dropHintText, type Say } from '@shared/tools/bitsmixer/edit/wire-words';
+import { dropHintText, dropTarget, type Say } from '@shared/tools/bitsmixer/edit/wire-words';
 import { opText } from '@shared/tools/bitsmixer/ops';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -71,7 +71,7 @@ export function DropHint() {
   // Near the canvas's top, below the port instead
   const below = top < 72;
   const target = nodes.find(n => n.id === to.node);
-  const name = target?.kind === 'monitor.tree' ? t('tools.bitsmixer.nodes.tree.title') : '';
+  const name = target ? dropTarget(target, to.port) : '';
   // A record refused on a parameter that says what to wire instead (Extract file's
   // Entry, "pin the entry's name")
   const instead =

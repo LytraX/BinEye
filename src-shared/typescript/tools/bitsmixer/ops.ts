@@ -72,8 +72,9 @@ export function opText(opId: string, path: string, values?: Record<string, unkno
   return i18n.t(`tools.bitsmixer.ops.${opId}.${path}` as TranslationKey, values ?? {}) || '';
 }
 
+/** An op's name; its id for one this build doesn't have, a newer BinEye's */
 export function opTitle(opId: string): string {
-  return opText(opId, 'title');
+  return specOf(opId) ? opText(opId, 'title') : opId;
 }
 
 /** An enum value's text; a segment shows the part before its parenthesis, the rest is its hover */
@@ -140,6 +141,13 @@ export function setChainTitleOfDiagnostic(resolve: typeof chainTitleOfDiagnostic
   chainTitleOfDiagnostic = resolve;
 }
 
+let wireEndOfDiagnostic: (end: string, node?: string) => string | undefined = () => undefined;
+
+/** How an error's words name an end of a wire, by the engine's `node.port` and the error's node */
+export function setWireEndOfDiagnostic(resolve: typeof wireEndOfDiagnostic): void {
+  wireEndOfDiagnostic = resolve;
+}
+
 /** The engine's limits whose values count bytes */
 const BYTE_LIMITS =
   /^engine\.errors\.(limitMemory|limitSpill|limitSpillOff|limitOutput|limitInput|outOfMemory)$/;
@@ -166,6 +174,14 @@ export function errorText(
   ) {
     values.node = chainTitleOfDiagnostic(values.node, diagnosticDefinition) ?? values.node;
   }
+  if (error.key === 'engine.errors.graphTypeMismatch') {
+    for (const end of ['from', 'to'] as const)
+      values[end] = wireEndOfDiagnostic(values[end], error.node) ?? values[end];
+    for (const type of ['fromType', 'toType'] as const)
+      values[type] = i18n.t(`tools.bitsmixer.sheet.carries.${values[type]}`, {
+        defaultValue: values[type],
+      });
+  }
   const spec = opId ? specOf(opId) : undefined;
   // A document bypasses an op that can't be: why, from the op's types, not its node id
   if (error.key === 'engine.errors.bypassNoPair' && spec) {
@@ -187,7 +203,7 @@ export function errorText(
     }
   }
   // Lists: an op named by its id reads as its title; two lists' ports as their labels
-  if (typeof values.op === 'string' && specOf(values.op)) values.op = opTitle(values.op);
+  if (typeof values.op === 'string') values.op = opTitle(values.op);
   if (spec) {
     for (const k of ['a', 'b'] as const) {
       const port = values[k];

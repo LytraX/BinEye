@@ -2311,6 +2311,8 @@ export default {
       perItem: '{{target}} takes a list, one value per item, and this wire carries one value',
       or: '{{a}} or {{b}}',
     },
+    // An end of a wire, in a sentence
+    wireEnd: '{{node}} · {{port}}',
     // A type as a wire carries it, in a sentence
     carries: {
       bytes: 'bytes',

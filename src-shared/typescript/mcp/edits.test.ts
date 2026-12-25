@@ -310,6 +310,14 @@ describe('edit_document', () => {
       expect(structuredContent.error?.text).toContain('loop');
     });
 
+    it('with the name of the port that takes no such value', async () => {
+      const { structuredContent } = await edit(twoSheets(), [
+        { do: 'add_node', sheet: 'Main', type: 'list.join.join', as: 'j' },
+        { do: 'connect', sheet: 'Main', from: 'hex', to: 'j' },
+      ]);
+      expect(structuredContent.error?.text).toContain('can’t be made: Items takes a list,');
+    });
+
     it.each([0, 1, 2, 3])(
       'when the edit at %i of four fails, the file is the one read',
       async k => {
