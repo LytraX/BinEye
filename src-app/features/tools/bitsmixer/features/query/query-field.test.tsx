@@ -309,3 +309,16 @@ it('keeps the error of the node that gives the expression out of its own line', 
   rerender(field(true));
   expect(error()).toBeNull();
 });
+
+it('shows no error of a node before it, and its own', () => {
+  const q = sheet('json');
+  const parser = useSheetStore.getState().nodes[0].id;
+  const shown = (node: string) => {
+    mockCount = { state: 'error', error: { key: 'engine.errors.base64Char', values: {}, node } };
+    const { container, unmount } = render(<Harness q={q} />);
+    const at = container.querySelector('[data-bm-query-count="error"]') !== null;
+    unmount();
+    return at;
+  };
+  expect([shown(parser), shown(q)]).toEqual([false, true]);
+});

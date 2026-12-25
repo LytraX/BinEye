@@ -530,17 +530,25 @@ export function portRules(specOf: OpLookup) {
     return missing;
   }
 
-  /** The first port a node waits on, whichever of its outputs needs it */
-  function waitsOn(sheet: BmSheet, nodeId: string, facts: ValueFacts = {}): string | null {
+  /** The port that each output of a node waits on, or null for one that has a value (a chain's) */
+  function waits(sheet: BmSheet, nodeId: string, facts: ValueFacts): (string | null)[] {
     const node = nodeIn(sheet.nodes, nodeId);
     const outputs = node?.kind === 'chain' ? chainPorts(node.definition).outputs : [];
-    if (!outputs.length) return missingInput(sheet, nodeId, facts);
+    if (!outputs.length) return [missingInput(sheet, nodeId, facts)];
     const known = facts.known ?? new Map<string, string | null>();
-    for (const { port } of outputs) {
-      const missing = missingInput(sheet, nodeId, { ...facts, known }, { output: port });
-      if (missing !== null) return missing;
-    }
-    return null;
+    return outputs.map(({ port }) =>
+      missingInput(sheet, nodeId, { ...facts, known }, { output: port })
+    );
+  }
+
+  /** The first port a node waits on, whichever of its outputs needs it */
+  function waitsOn(sheet: BmSheet, nodeId: string, facts: ValueFacts = {}): string | null {
+    return waits(sheet, nodeId, facts).find(port => port !== null) ?? null;
+  }
+
+  /** Nothing of a node runs: each of its outputs waits on a port */
+  function allWait(sheet: BmSheet, nodeId: string, facts: ValueFacts = {}): boolean {
+    return waits(sheet, nodeId, facts).every(port => port !== null);
   }
 
   function missingOf(
@@ -720,6 +728,7 @@ export function portRules(specOf: OpLookup) {
     converterOf,
     missingInput,
     waitsOn,
+    allWait,
     wireEmpty,
     emptyPorts,
     passingPair,

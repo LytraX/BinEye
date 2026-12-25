@@ -25,6 +25,7 @@ import { create } from 'zustand';
 import { EdgeFrame } from '@ui/controls/edge-frame/edge-frame';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { FORMAT } from '@shared/tools/bitsmixer/record/record';
+import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useRecord, type RecordEnd } from '@/bitsmixer/features/tree/use-record';
@@ -114,6 +115,9 @@ export function queryRoot(format: number | null): string {
   if (format === null) return '';
   return format === FORMAT.xml || format === FORMAT.html ? '/' : '$';
 }
+
+/** Whether an error is the Query's own, not one of a node before it */
+const isOwnError = ({ node }: BmErrorInfo, nodeId: string): boolean => !node || node === nodeId;
 
 export interface QueryFieldProps {
   nodeId: string;
@@ -355,8 +359,8 @@ export function QueryField({
   let countLine: React.ReactNode = null;
   if (storedJsonRoot) {
     // Said under the field, with the button (below)
-  } else if (wiredEmpty && count.state === 'error') {
-    // The expression's own node failed, and its error isn't the Query's to show
+  } else if (count.state === 'error' && (wiredEmpty || !isOwnError(count.error, nodeId))) {
+    // A node before the Query failed, and its error isn't the Query's to show
   } else if (active && count.state === 'error' && !invalid) {
     countLine = (
       <span className={styles.countError} data-bm-query-count="error">

@@ -8,7 +8,7 @@ import {
 } from '@shared/tools/bitsmixer/record/record-facts';
 import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useHeld } from '@/bitsmixer/stores/use-held';
 import { useOutputRead } from './use-wired-source';
 
@@ -33,6 +33,13 @@ export function useRecordFacts(
     useEngineStore(s => (node ? s.results[node] : undefined)),
     paused
   );
+  // A value that comes back after another keeps its result, and what was read meanwhile was the
+  // other one's: it's read again as its key comes back
+  const valueKey = useHeld(useValueKey(node), paused);
+  const isLatest = useEngineStore(s => {
+    const key = node ? s.keys[node] : undefined;
+    return key === undefined || result?.key === undefined || key === result.key;
+  });
   const firstSize = enabled && result && !result.error ? result.size : null;
   const read = useOutputRead(node, port);
   const ready = enabled && !!result && (port === undefined ? !result.error : read === 'own');
@@ -44,7 +51,7 @@ export function useRecordFacts(
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    if (!node || !ready) return;
+    if (!node || !ready || !isLatest) return;
     if (port === undefined && (firstSize === null || firstSize < TRAILER_SIZE)) return;
     let gone = false;
     void runtime.ensureClient().then(async client => {
@@ -70,7 +77,7 @@ export function useRecordFacts(
       gone = true;
     };
     // result: a new value (a new generation of the same size too)
-  }, [node, port, ready, firstSize, query, result, retry]);
+  }, [node, port, ready, isLatest, valueKey, firstSize, query, result, retry]);
 
   return facts.key === result && ready ? facts.facts : null;
 }

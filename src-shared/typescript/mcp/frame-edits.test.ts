@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { TextDecoder, TextEncoder } from 'node:util';
 import { createManifest, parseManifest, serializeManifest } from '../format/bitsmixer';
 import { serializeDocument, createNumberSheet } from '../format/words';
+import { rectsOverlap } from '../domain/placement';
 import { FRAME_BAR_HEIGHT, FRAME_PADDING } from '../domain/frames';
 import { CONTAINER, type StandIn } from '../headless/test-host';
 import { inputNode, opNode, wire } from '../headless/test-documents';
@@ -35,6 +36,7 @@ interface Sheet {
 interface Reply {
   frames?: Record<string, Place & { id: string }>;
   places?: Record<string, Place>;
+  framesOver?: { frame: string; nodes: string[] }[];
   sheets: Sheet[];
   chains?: { id: string }[];
   revision: string;
@@ -237,6 +239,62 @@ describe.each([
     expect(all).toMatchObject(around([...nodes, made, out]));
   });
 
+  it('take in no node added without a place, and are named where they lie over others', async () => {
+    const framed = await edit(make(), [{ do: 'add_frame', nodes: ['n1', 'n2'], title: 'Wired' }]);
+    const { reply, written } = await edit(framed.written, [
+      { do: 'add_node', type: op, sheet: 'Main', as: 'new' },
+      { do: 'connect', from: 'n1', to: 'new' },
+    ]);
+    expect(reply.error).toBeUndefined();
+    expect(reply.framesOver).toBeUndefined();
+    const { frames = [], nodes } = await sheetIn(written);
+    const added = nodes.find(({ id }) => !['n1', 'n2', 'n3'].includes(id)) as Node;
+    expect(rectsOverlap(frames[0], added)).toBe(false);
+    // One put around it may go anywhere: what else it lies over is said
+    const around = await edit(framed.written, [
+      { do: 'add_node', type: op, sheet: 'Main', as: 'new' },
+      { do: 'move_node', node: 'n2', x: 600, y: 0 },
+      { do: 'add_frame', nodes: ['n1', 'n3'], as: 'wide' },
+    ]);
+    expect(around.reply.framesOver).toEqual([{ frame: 'main/f2', nodes: ['main/n2'] }]);
+  });
+
+  it('keep their nodes and no others when the sheet is arranged, or are named', async () => {
+    const start = await edit(make(), [
+      { do: 'add_node', type: op, sheet: 'Main', as: 'n4', at: { x: 900, y: 1200 } },
+      { do: 'connect', from: 'n1', to: 'n3' },
+      { do: 'connect', from: 'n1', to: 'n4' },
+      { do: 'add_frame', nodes: ['n2', 'n4'], title: 'Apart' },
+    ]);
+    const { reply, written } = await change(start.written, 'arrange_sheet', { sheet: 'Main' });
+    expect(reply.framesOver).toBeUndefined();
+    const { nodes, frames = [] } = await sheetIn(written);
+    const [n1, n2, n3, n4] = nodes;
+    expect(frames[0]).toMatchObject(around([n2, n4]));
+    for (const other of [n1, n3]) expect(rectsOverlap(frames[0], other)).toBe(false);
+    const again = await change(written, 'arrange_sheet', { sheet: 'Main' });
+    expect(again.reply).toMatchObject({ moved: 0 });
+  });
+
+  it('with room to spare take in no node that is laid out beside their own', async () => {
+    const start = await edit(make(), [
+      { do: 'move_node', node: 'n1', x: 0, y: 0 },
+      { do: 'move_node', node: 'n2', x: 900, y: 500 },
+      { do: 'move_node', node: 'n3', x: 2500, y: 2500 },
+      { do: 'connect', from: 'n2', to: 'n3' },
+      { do: 'add_frame', x: -40, y: -60, width: 1100, height: 500, title: 'Roomy' },
+    ]);
+    expect((await sheetIn(start.written)).frames?.[0].nodes).toHaveLength(1);
+    const { reply, written } = await change(start.written, 'arrange_sheet', { sheet: 'Main' });
+    expect(reply.error).toBeUndefined();
+    expect(reply.framesOver).toBeUndefined();
+    const { nodes, frames = [] } = await sheetIn(written);
+    expect(nodes[0]).toMatchObject({ x: 0, y: 0 });
+    expect(frames[0]).toMatchObject(around([nodes[0]]));
+    const again = await change(written, 'arrange_sheet', { sheet: 'Main' });
+    expect(again.reply).toMatchObject({ moved: 0 });
+  });
+
   it('keep a place that isn’t whole when only their look is set', async () => {
     const frame = { id: 'f1', colour: 'c1', x: 0.4, y: -10.6, width: 300.2, height: 200.7 };
     const { written } = await edit(make({ frames: [frame] }), [
@@ -276,7 +334,7 @@ describe.each([
     expect(reply.error?.text).toContain('at most 500 frames');
   });
 
-  it('go around their nodes again when the sheet is arranged, and only where those moved', async () => {
+  it('go around their nodes again when the sheet is arranged, and stay when nothing moves', async () => {
     const { written } = await edit(make(), [
       { do: 'add_frame', nodes: ['n1', 'n2'], title: 'Wired' },
       { do: 'add_frame', x: -900, y: -900, width: 200, height: 200, title: 'Empty' },
@@ -286,7 +344,7 @@ describe.each([
     const { nodes, frames = [] } = await sheetIn(arranged);
     expect(frames[0]).toMatchObject({ title: 'Wired', ...around(nodes.slice(0, 2)) });
     expect(frames[1]).toMatchObject({ x: -900, y: -900, width: 200, height: 200 });
-    // Made larger by hand, it stays so while its nodes do
+    // Made larger by hand, it stays so while no node goes elsewhere
     const wide = await edit(arranged, [{ do: 'set_frame', frame: 'Wired', width: 5000 }]);
     const again = await change(wide.written, 'arrange_sheet', { sheet: 'Main' });
     expect(again.reply).toMatchObject({ moved: 0 });

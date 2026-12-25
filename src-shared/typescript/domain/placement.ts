@@ -180,13 +180,14 @@ export const BESIDE_GAP = 80;
 
 /**
  * Where a node would go for its wires: right of the node that feeds it, or left of the one it
- * feeds; with neither, right of everything
+ * feeds; with neither, right of everything, `apart` too
  */
 export function besideWired(
   id: string,
   size: { width: number; height: number },
   others: ReadonlyMap<string, Rect>,
-  edges: readonly { from: { node: string }; to: { node: string } }[]
+  edges: readonly { from: { node: string }; to: { node: string } }[],
+  apart: readonly Rect[] = []
 ): { x: number; y: number } {
   const feeder = edges.find(e => e.to.node === id && others.has(e.from.node));
   if (feeder) {
@@ -198,7 +199,7 @@ export function besideWired(
     const to = others.get(fed.to.node) as Rect;
     return { x: to.x - size.width - BESIDE_GAP, y: to.y };
   }
-  const rects = [...others.values()];
+  const rects = [...others.values(), ...apart];
   if (!rects.length) return { x: 0, y: 0 };
   return {
     x: Math.max(0, ...rects.map(r => r.x + r.width)) + BESIDE_GAP,
