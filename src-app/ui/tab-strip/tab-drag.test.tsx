@@ -249,6 +249,21 @@ it('follows the tabs that come and go on the way', () => {
   expect(order()).toBe('cda');
 });
 
+it('keeps the strip where it is, whichever tab is active', () => {
+  room = 250;
+  const scrolls = jest.spyOn(Element.prototype, 'scrollTo');
+  render(<Strip names="abcdef" activeId="f" />);
+  press('b', 120);
+  to(150, 200);
+  scrolls.mockClear();
+  setTabs('abcdefg');
+  expect(scrolls).not.toHaveBeenCalled();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  setTabs('abcdef');
+  expect(scrolls).toHaveBeenCalled();
+  scrolls.mockRestore();
+});
+
 it('leaves Escape to the page while it is only a press', () => {
   render(<Strip names="abcd" />);
   press('a', 20);
