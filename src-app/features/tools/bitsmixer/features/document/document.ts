@@ -172,6 +172,7 @@ import {
   ChosenFileRemoved,
   docErrorText,
   OwnFileEmptied,
+  PartWritten,
   readError,
   SavedNotOpened,
   SaveStopped,
@@ -2616,7 +2617,10 @@ export class Documents {
           }
         });
       }
-      throw error instanceof SaveFailed ? error.reason : error;
+      if (!(error instanceof SaveFailed)) throw error;
+      if (error.partial === 'kept' && !error.left)
+        throw new PartWritten(error.reason, baseName(path));
+      throw error.reason;
     }
   }
 

@@ -40,6 +40,8 @@ export const refused = new Map<string, string>();
 export const readOnly = new Set<string>();
 /** Paths on a full disk: they open, and nothing fits in them */
 export const full = new Set<string>();
+/** Files in a folder that allows no other file beside them */
+export const alone = new Set<string>();
 /** Paths on a drive that is gone */
 export const away = new Set<string>();
 export const writes = jest.fn();
@@ -159,6 +161,10 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
         if (busy.has(path)) return refuse('save-file-open');
         if (refused.has(path)) return refuse(refused.get(path) as string);
         const replaces = disk.files.has(path);
+        if (alone.has(path)) {
+          disk.files.set(path, '');
+          return { ok: true, file: handle({ path }), size: 0, writable: true, path };
+        }
         const beside = `${path}.part`;
         disk.files.set(beside, '');
         const file = handle({ path: beside });
@@ -276,7 +282,7 @@ export const runtime = { ensureClient: () => Promise.resolve(engine) };
 /** Another computer: nothing is kept and nothing is open */
 export function resetDesktopHost(): void {
   for (const kept of [...Object.values(disk), handles, staged, documents.containers]) kept.clear();
-  for (const said of [busy, refused, full, readOnly, away]) said.clear();
+  for (const said of [busy, refused, full, readOnly, alone, away]) said.clear();
   ops.length = 0;
   writes.mockClear();
   adopted = false;

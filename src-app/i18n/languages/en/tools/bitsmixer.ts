@@ -2222,6 +2222,7 @@ export default {
     // After why a Save As failed
     ownEmptied: '{{name}} is empty until you save it again.',
     chosenRemoved: '{{name}} was left empty, so BinEye removed it.',
+    partWritten: '{{name}} holds only part of the document.',
     // Before why
     savedNotOpened: '{{name}} was saved, but BinEye couldn’t open it.',
     discardTitle: 'Unsaved changes',

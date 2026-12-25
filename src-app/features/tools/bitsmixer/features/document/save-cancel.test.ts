@@ -9,7 +9,7 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { compaction, containerOf, contentWith } from './container-test-utils';
 import type * as DesktopHost from './desktop-host-test-utils';
-import { client, disk, handles, resetDesktopHost } from './desktop-host-test-utils';
+import { alone, client, disk, handles, resetDesktopHost } from './desktop-host-test-utils';
 import { Documents } from './document';
 import { docErrorText } from './document-errors';
 import { SHOW_PROGRESS_MS } from './document-limits';
@@ -54,6 +54,16 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'showSaveDialog');
 });
 
+/** The first answer comes after a second, so what it says is shown */
+function takesLong(): void {
+  time = 0;
+  const { docCompact } = client;
+  jest.spyOn(client, 'docCompact').mockImplementation((...args) => {
+    time += SHOW_PROGRESS_MS;
+    return docCompact(...args);
+  });
+}
+
 it('says how far it is only once it takes long, and nothing when it ends', async () => {
   const seen: unknown[] = [];
   compaction.during = () => seen.push(progress());
@@ -66,13 +76,7 @@ it('says how far it is only once it takes long, and nothing when it ends', async
 it.each(['the user’s', 'an agent’s'])('%s, cancelled: both files are as they were', async who => {
   const before = disk.files.get(FILE);
   const files = [...disk.files.keys()];
-  time = 0;
-  // The first answer comes after a second, so what it says is shown
-  const { docCompact } = client;
-  jest.spyOn(client, 'docCompact').mockImplementation((...args) => {
-    time += SHOW_PROGRESS_MS;
-    return docCompact(...args);
-  });
+  takesLong();
   compaction.during = () => {
     expect(progress()).toMatchObject({ done: 1, total: 2 });
     progress()?.cancel?.();
@@ -96,4 +100,15 @@ it.each(['the user’s', 'an agent’s'])('%s, cancelled: both files are as they
   };
   expect(sheets[0].nodes).toHaveLength(1);
   expect([...handles.values()]).toEqual([{ path: OTHER }]);
+});
+
+it('cancelled in a folder that allows no other file: it says that the file has a part', async () => {
+  alone.add(OTHER);
+  takesLong();
+  compaction.during = () => progress()?.cancel?.();
+  const error: unknown = await doc.saveAs().catch((e: unknown) => e);
+  expect(docErrorText(error)).toBe(
+    'The save was cancelled. B.bitsmixer.bineye holds only part of the document.'
+  );
+  expect(useDocStore.getState()).toMatchObject({ path: FILE, dirty: true, progress: null });
 });

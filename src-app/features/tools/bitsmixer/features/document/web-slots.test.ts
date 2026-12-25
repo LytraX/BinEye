@@ -1112,6 +1112,17 @@ describe('Save As', () => {
       expect(useDocStore.getState()).toMatchObject(cancelled);
     });
 
+    it('its Cancel while the copy goes into the file chosen', async () => {
+      const { t } = await opened();
+      const disk: Disk = { text: 'what it held' };
+      const cancel = { write: () => useDocStore.getState().progress?.cancel?.() };
+      picks(disk, { ...chosen(disk), createWritable: () => new WritableStream(cancel) } as never);
+      const error: unknown = await t.saveAs().catch((e: unknown) => e);
+      expect(docErrorText(error)).toMatch(/^The save was cancelled/);
+      expect(disk.text).toBeNull();
+      expect(useDocStore.getState()).toMatchObject(cancelled);
+    });
+
     it('a Save’s Cancel leaves the file as it was, and one over its own file says it is empty', async () => {
       const { t } = await opened();
       const disk: Disk = { text: '' };

@@ -32,6 +32,17 @@ export class ChosenFileRemoved extends Error {
   }
 }
 
+/** A Save As into a file that couldn't be replaced as a whole: part of the document is in it */
+export class PartWritten extends Error {
+  constructor(
+    readonly reason: unknown,
+    readonly fileName: string
+  ) {
+    super('the document was written in part');
+    this.name = 'PartWritten';
+  }
+}
+
 /** A save that the user cancelled while it was written */
 export class SaveStopped extends Error {
   constructor() {
@@ -78,6 +89,10 @@ export function docErrorText(error: unknown): string {
   if (error instanceof ChosenFileRemoved) {
     const name = error.fileName;
     return `${docErrorText(error.reason)} ${i18n.t('tools.bitsmixer.document.chosenRemoved', { name })}`;
+  }
+  if (error instanceof PartWritten) {
+    const name = error.fileName;
+    return `${docErrorText(error.reason)} ${i18n.t('tools.bitsmixer.document.partWritten', { name })}`;
   }
   if (error instanceof SaveStopped) return i18n.t('tools.bitsmixer.document.stopped');
   if (error instanceof OwnFileEmptied)
