@@ -1220,16 +1220,16 @@ flush this record synchronously through `pagehide`.
 - **A window started for an agent** keeps its record under a key of its own, with the working copy it names
   ([State management](../STATE_MANAGEMENT.md), "A window started for an agent's document"), so neither it
   nor a reload touches what the user's own session holds.
-- **A file that doesn't reopen forgets nothing** (the desktop). When the
+- **A document that doesn't reopen forgets nothing.** When the
   session's file can't be opened at start (gone, held by another program, denied, damaged, or
-  another document), the sheet says why in words and waits
+  another document), or a working copy can't be read (also on the web, and of a document with no file
+  yet), the sheet says why in words and waits
   (`features/sheets/bitsmixer-sheet/reopen-notice.tsx`). The session's record and the working copy
   stay, and nothing is written meanwhile. The choices:
   - *Retry*, once the cause is undone;
   - *Locate…*, the file where it went (a file holding another document leaves the record as it
-    was);
-  - *Open the unsaved edits* (when the working copy has any), without the file: Save then asks
-    where;
+    was), and *Open the unsaved edits* (when the working copy has any), without the file: Save then
+    asks where. Both only for a file of the desktop;
   - *New sheet*, or the toolbar's New and ×, which alone drop the record and the working copy,
     asking first when unsaved edits would go. A working copy whose edits couldn't be read isn't in
     that question, so it stays, for its file's next open.
@@ -1253,8 +1253,9 @@ flush this record synchronously through `pagehide`.
     can't be found (gone, or a junction moved) is matched by the note that names it;
   - the restore opens the session's file's working copy, a remove touches only its file's, and an
     Open shows the opened file's own working copy (its changes kept from before: another
-    instance's, a document left with no question, a crash). One the engine can't open, because
-    another instance writes it or it's damaged, stays as it is, and the file is shown alone;
+    instance's, a document left with no question, a crash). With one that another instance
+    writes, or a damaged one, the file is shown alone. One that can't be read for another reason
+    fails the open, as the first change made over the file alone would replace it;
   - Save As: the working copy this session wrote goes, under the old file's name (or the id's),
     and the note follows the new file. The old file's note stays; a document with no file had
     only this session's, and it goes. The id doesn't change. A working copy that the chosen file
@@ -1275,7 +1276,8 @@ flush this record synchronously through `pagehide`.
       first), else a free one; a file without a handle (a drop, Firefox's input) always gets a
       free one, so it never takes another slot's working copy. Nothing of another slot is touched.
     - A slot that keeps changes shows them, as the restore does; any other gets the file
-      compacted into it. When another slot of the document keeps changes, the toolbar says
+      compacted into it. Kept changes that can't be read just now, though they aren't damaged, fail
+      the open. When another slot of the document keeps changes, the toolbar says
       "Unsaved changes of another file of this document are kept", with no dialog.
     - The slot's working copy is taken before the open document is left: another tab that has
       the file open refuses it ("This document is open in another BinEye tab"), and nothing is

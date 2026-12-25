@@ -215,6 +215,14 @@ interface PendingEmbed {
   before?: SourceDoc;
 }
 
+/** The engine isn't there to ask: it didn't start, or it ended */
+const engineIsGone = (error: unknown): error is BmError =>
+  error instanceof BmError && (error.code === 'unavailable' || error.code === 'engine-gone');
+
+/** A container is no document: reading it again gives the same. A failed read of it isn't that */
+const isDamaged = (error: unknown): boolean =>
+  error instanceof BmError && error.code === 'document' && error.reason !== 'ioError';
+
 export class Documents {
   private started = false;
   /**
@@ -509,11 +517,7 @@ export class Documents {
           await this.startVscode();
         } catch (error) {
           // The engine didn't start: the start's loader says so, with Retry, before the start ends
-          if (
-            error instanceof BmError &&
-            (error.code === 'unavailable' || error.code === 'engine-gone')
-          )
-            reportStartFailure(error.message, isEngineOffline(error));
+          if (engineIsGone(error)) reportStartFailure(error.message, isEngineOffline(error));
           throw error;
         } finally {
           // The start ends whatever the restore did: its failure says itself (the toolbar, the sheet)
@@ -543,22 +547,13 @@ export class Documents {
       try {
         await this.restore(replaced);
       } catch (error) {
-        // The sheet shown is a document of its own, so that what is typed there never goes over
-        // the session's, which the next start looks for again
-        await this.reset(createManifest(), false).catch(() => undefined);
-        this.sessionIsOthers = true;
         this.unread = true;
         // The engine didn't start: the start's loader says so, with Retry, before the start ends
-        if (
-          error instanceof BmError &&
-          (error.code === 'unavailable' || error.code === 'engine-gone')
-        ) {
+        if (engineIsGone(error)) {
           reportStartFailure(error.message, isEngineOffline(error));
           throw error;
         }
         this.fail(error);
-        const text = i18n.t('tools.bitsmixer.document.lastUnread');
-        useDocStore.getState().set({ message: { kind: 'error', text } });
       } finally {
         // The start ends whatever the restore did: its failure says itself (the toolbar, the sheet)
         markLoad('doc-restored');
@@ -1529,6 +1524,19 @@ export class Documents {
 
   /** `replaced`: a new document or an example takes the place of what this opens at once */
   private async restore(replaced = false): Promise<void> {
+    const session = this.readSession();
+    try {
+      await this.restoreSession(session, replaced);
+    } catch (error) {
+      if (!session) throw error;
+      // It stays the session's, and nothing is written, until the user decides
+      await this.reopenFailed(session, error, session.dirty !== false);
+      if (engineIsGone(error)) throw error;
+      console.error('bitsmixer: the document', error);
+    }
+  }
+
+  private async restoreSession(session: Session | null, replaced: boolean): Promise<void> {
     this.reopenSession = null;
     useDocStore.getState().set({ reopen: null });
     // A large Input's edits are a patch over its entry. Development builds wrote them into files
@@ -1536,7 +1544,6 @@ export class Documents {
     // with BitsMixer's first release (no released build ever wrote them)
     if (this.host === 'web') await web.sweepEdits().catch(() => undefined);
     if (this.host === 'web') await web.sweepExports().catch(() => undefined);
-    const session = this.readSession();
     if (!session) {
       await this.reset(createManifest());
       return;
@@ -1622,7 +1629,7 @@ export class Documents {
           await client.closeFile(workFile).catch(() => undefined);
           // An empty working copy (a crash before its first save) or a damaged one: the file. One
           // that couldn't be read now may hold changes that nothing else has
-          if (!(error instanceof BmError && error.code === 'document')) {
+          if (!isDamaged(error)) {
             if (this.host !== 'desktop' || !session.path) throw error;
             await this.reopenFailed(session, error, true);
             return;
@@ -1722,7 +1729,8 @@ export class Documents {
   }
 
   /**
-   * The session's file didn't reopen: the sheet says why and waits for the user
+   * The session's file didn't reopen, or on the web and for a document with no file its working
+   * copy: the sheet says why and waits for the user
    * (Retry, Locate…, the unsaved edits, or a new sheet). The session's record and the working copy
    * stay; nothing is written meanwhile.
    */
@@ -1864,7 +1872,9 @@ export class Documents {
   private async dropReopen(session: Session | null, reopen: DocState['reopen'], asked: boolean) {
     // The question is about edits the sheet knows of. A working copy that couldn't be read wasn't
     // in it, so it stays: its file's next open looks for it again
-    if (!session || !asked || !reopen?.hasWork || this.host !== 'desktop') return;
+    if (!session || !asked || !reopen?.hasWork) return;
+    if (this.host === 'web')
+      return web.forgetSlot(session.slot ?? session.docId).catch(() => undefined);
     await docFile(globalThis, {
       op: 'workRemove',
       doc: session.docId,
@@ -1968,9 +1978,10 @@ export class Documents {
   /**
    * The desktop: the opened file's own working copy, kept from before (another instance's, a
    * document left without a question, a crash): the changes shown over the file, as the session's
-   * restore does. Never a copy's: the host names working copies by the file. One the
-   * engine can't open (another instance writes it, or it's damaged) stays as it is: the file alone
-   * is shown. Its manifest when it was opened.
+   * restore does. Never a copy's: the host names working copies by the file. With one that another
+   * instance writes, or a damaged one, the file alone is shown. One that couldn't be read for
+   * another reason fails the open: the first change made over the file alone would replace it.
+   * Its manifest when it was opened.
    */
   private async openOwnWork(path: string): Promise<ManifestDoc | null | 'inUse'> {
     const client = await this.client();
@@ -1978,27 +1989,50 @@ export class Documents {
     try {
       wf = await this.workFile(false, path);
     } catch (error) {
+      if (!isInUse(error)) throw error;
       console.warn('bitsmixer: the working copy of the file', error);
       // Another BinEye window holds it: the file alone, and the words for why
-      return isInUse(error) ? 'inUse' : null;
+      return 'inUse';
     }
     if (!wf) return null;
     const doc = this.nextId('work');
+    let kept: Awaited<ReturnType<Documents['openKept']>> = null;
     try {
-      const r = await client.docOpen(doc, wf, true);
-      const parsed = parseManifest(r.manifest);
-      if (!parsed.success) throw new Error(readError(parsed.error));
-      if (parsed.manifest.id !== this.docId) throw new OtherDocument(path);
-      this.work = { doc, file: wf, writable: true };
-      // Its entries are newer than the file's
-      this.homed(r.entries, doc);
-      return parsed.manifest;
-    } catch (error) {
-      console.warn('bitsmixer: the working copy of the file stays as it is', error);
-      await client.docClose(doc).catch(() => undefined);
-      await client.closeFile(wf).catch(() => undefined);
-      return null;
+      kept = await this.openKept(doc, wf, this.docId);
+    } finally {
+      if (!kept) await client.closeFile(wf).catch(() => undefined);
     }
+    if (!kept) return null;
+    this.work = { doc, file: wf, writable: true };
+    // Its entries are newer than the file's
+    this.homed(kept.entries, doc);
+    return kept.manifest;
+  }
+
+  /**
+   * The unsaved changes a working copy keeps; null when it's damaged, or another document's. Any
+   * other failure is thrown: it may hold changes that nothing else has
+   */
+  private async openKept(
+    doc: string,
+    file: string,
+    id: string
+  ): Promise<{ manifest: ManifestDoc; entries: BmDocEntry[] } | null> {
+    const client = await this.client();
+    let why: unknown;
+    try {
+      const { manifest, entries } = await client.docOpen(doc, file, true);
+      const parsed = parseManifest(manifest);
+      if (parsed.success && parsed.manifest.id === id)
+        return { manifest: parsed.manifest, entries };
+      why = parsed.success ? 'another document' : readError(parsed.error);
+    } catch (error) {
+      if (!isDamaged(error)) throw error;
+      why = error;
+    }
+    console.warn('bitsmixer: the working copy; the file instead', why);
+    await client.docClose(doc).catch(() => undefined);
+    return null;
   }
 
   /**
@@ -2119,6 +2153,7 @@ export class Documents {
         if (!parsed.success) throw new Error(readError(parsed.error));
         const { id } = parsed.manifest;
         if (!asked) await this.persistNow();
+        await this.dropReopen(this.reopenSession, useDocStore.getState().reopen, asked);
         const own = this.work && this.docId === id ? this.webSlot() : null;
         const sameFile = own !== null && (await web.isSameFile(this.fileHandle, handle));
         // Handed over again with changes nobody asked about: it is what's shown
@@ -2136,16 +2171,10 @@ export class Documents {
         let kept: ManifestDoc | null = null;
         // Its changes are kept: another tab's, or a document left with no question
         if (web.keepsChanges(slot)) {
-          try {
-            const r = await client.docOpen(doc, wf, true);
-            const w = parseManifest(r.manifest);
-            if (!w.success) throw new Error(readError(w.error));
-            if (w.manifest.id !== id) throw new Error('another document');
-            homes.push(...r.entries);
-            kept = w.manifest;
-          } catch (error) {
-            console.warn('bitsmixer: the slot’s working copy; the file instead', error);
-            await client.docClose(doc).catch(() => undefined);
+          const found = await this.openKept(doc, wf, id);
+          if (found) {
+            homes.push(...found.entries);
+            kept = found.manifest;
           }
         }
         if (!kept) {
@@ -2157,6 +2186,7 @@ export class Documents {
         if (asked) this.dropWaiting();
         const work: Container = { doc, file: wf, writable: true };
         const left = await this.inPlace(async () => {
+          this.reopenSession = null;
           this.work = work;
           this.homed(homes, doc);
           this.manifest = parsed.manifest;
@@ -2172,6 +2202,7 @@ export class Documents {
             hasFile: !!handle,
             savedFileBytes: opened.fileSize,
             dirty: kept !== null,
+            reopen: null,
             // Another file of this document keeps its unsaved changes (its own slot): said, never
             // asked; its file's next Open shows them
             message: others

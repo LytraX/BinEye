@@ -148,8 +148,16 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a linked file whose time changed and whose contents didn't, as after a copy or a sync,
   keeps its value. It was marked as changed when the window got the focus. A file over 192 KiB still
   is when its time changes while the document is open.
-- BitsMixer: when the last document can't be read at the start, BinEye says so and keeps it. What was
-  typed in the empty sheet then could take its place.
+- BitsMixer: when the last document can't be read at the start, BinEye says so, keeps it, and *Retry*
+  opens it again. What was typed in the empty sheet then could take its place.
+- BitsMixer: after a *Save As* over a file that had unsaved changes of its own, those old changes are
+  gone. They were shown again at the next start as if they were the saved sheet, and the next *Save*
+  wrote them over it.
+- BitsMixer: when the unsaved changes kept for a file can't be read, the file isn't opened, and says
+  why. It opened without them, and in the web app they were lost.
+- BitsMixer: exporting a chain over an existing file leaves that file as it was when the export can't be
+  finished, as on a full disk. In the browser, which empties it as it is chosen, it is removed and
+  BinEye says so.
 - BitsMixer: tabs pinned in the sidebar don't come back after they were closed and the document was
   saved with *Save As* over an older copy that had them.
 - BitsMixer: Parse media gave the delay that a GIF has for a plain text to the frame after the text.
