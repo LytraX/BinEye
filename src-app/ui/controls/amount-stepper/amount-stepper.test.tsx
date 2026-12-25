@@ -4,6 +4,7 @@
  * amount in range is written once on Enter or leaving, Escape gives it up, the arrows step, and
  * one outside the range isn't written but shown red with the number field's words.
  */
+import { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { DOCUMENT_UNDO } from '../document-undo';
@@ -273,6 +274,84 @@ describe('AmountStepper', () => {
       // Focused again, the refused amount stays to be corrected
       act(() => field.focus());
       expect(field).toHaveValue('3');
+    });
+
+    describe('an arrow held down', () => {
+      let now = 0;
+      let slow = 0;
+      const down = (field: HTMLElement, repeat = true) =>
+        fireEvent.keyDown(field, { key: 'ArrowUp', repeat });
+      const Held = ({ onAmount }: { onAmount: (n: number) => void }) => {
+        const [shown, setShown] = useState(1);
+        const write = (n: number) => {
+          now += slow;
+          onAmount(n);
+          setShown(n);
+        };
+        return <AmountStepper control={control(shown, 48)} min={1} typeable onAmount={write} />;
+      };
+      const start = () => {
+        const onAmount = jest.fn<undefined, [number]>();
+        render(<Held onAmount={onAmount} />);
+        const field = screen.getByRole<HTMLInputElement>('textbox');
+        act(() => field.focus());
+        return { field, wrote: () => onAmount.mock.calls.map(([n]) => n) };
+      };
+      const pass = (ms: number) => act(() => void jest.advanceTimersByTime(ms));
+
+      beforeEach(() => {
+        jest.useFakeTimers({ doNotFake: ['performance'] });
+        now = slow = 0;
+        jest.spyOn(performance, 'now').mockImplementation(() => now);
+        jest
+          .spyOn(window, 'requestAnimationFrame')
+          .mockImplementation(frame => setTimeout(() => frame(0), 0) as unknown as number);
+      });
+      afterEach(() => {
+        jest.restoreAllMocks();
+        jest.useRealTimers();
+      });
+
+      it('steps at each repeat while a step is fast', () => {
+        const { field, wrote } = start();
+        down(field, false);
+        expect(wrote()).toEqual([2]);
+        for (let i = 0; i < 3; i++) {
+          down(field);
+          pass(5);
+        }
+        expect(wrote()).toEqual([2, 3, 4, 5]);
+      });
+
+      it('takes the repeats that came during a slow step together, after as long a rest', () => {
+        slow = 100;
+        const { field, wrote } = start();
+        down(field);
+        pass(5);
+        expect(wrote()).toEqual([2]);
+        for (let i = 0; i < 3; i++) down(field);
+        pass(90);
+        expect(wrote()).toEqual([2]);
+        pass(20);
+        expect(wrote()).toEqual([2, 5]);
+      });
+
+      it('takes what waits as the key is let go, and before another key or leaving', () => {
+        slow = 100;
+        const { field, wrote } = start();
+        down(field);
+        down(field);
+        fireEvent.keyUp(field, { key: 'ArrowUp' });
+        expect(wrote()).toEqual([3]);
+        down(field);
+        fireEvent.keyDown(field, { key: 'z', ctrlKey: true });
+        expect(wrote()).toEqual([3, 4]);
+        down(field);
+        act(() => field.blur());
+        expect(wrote()).toEqual([3, 4, 5]);
+        pass(500);
+        expect(wrote()).toEqual([3, 4, 5]);
+      });
     });
   });
 });

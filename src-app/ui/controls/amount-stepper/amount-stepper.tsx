@@ -10,6 +10,7 @@ import styles from './amount-stepper.module.scss';
 import { documentUndo } from '../document-undo';
 import { outOfRangeText } from '../range-words';
 import { useUncommitted } from '../uncommitted';
+import { useHeldSteps } from './use-held-steps';
 
 /** What the stepper shows (Words: an amount operation's `AmountControlState`) */
 export interface AmountStepperState {
@@ -100,15 +101,22 @@ export const AmountStepper: React.FC<{
   useUncommitted(waits);
   const cancelled = useRef(false);
 
-  const step = (delta: 1 | -1) => {
+  const step = (steps: number) => {
     // From the number being typed, not from the one before it
     const from = waits && /^-?\d+$/.test(typed) ? Number(typed) : shown;
-    const next = stepAmount(from, delta, min, max);
+    let next: number | null = null;
+    for (let left = Math.abs(steps); left > 0; left--) {
+      const more = stepAmount(next ?? from, steps > 0 ? 1 : -1, min, max);
+      if (more === null) break;
+      next = more;
+    }
     if (next === null) return;
     setOutOf(undefined);
     setTyped(null);
     if (next !== shown) onAmount(next);
   };
+
+  const held = useHeldSteps(step);
 
   const commit = (text: string) => {
     if (!/^-?\d+$/.test(text)) return;
@@ -176,6 +184,14 @@ export const AmountStepper: React.FC<{
         if (data && !AMOUNT_TYPED.test(text)) e.preventDefault();
       }}
       onKeyDown={e => {
+        const arrow = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : null;
+        if (arrow && e.repeat) {
+          e.preventDefault();
+          held.add(arrow);
+          return;
+        }
+        // Before any other key: Ctrl+Z undoes the last step taken
+        held.take();
         if (e.key === 'Enter') {
           e.preventDefault();
           e.currentTarget.blur();
@@ -183,12 +199,14 @@ export const AmountStepper: React.FC<{
           e.preventDefault();
           cancelled.current = true;
           e.currentTarget.blur();
-        } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        } else if (arrow) {
           e.preventDefault();
-          step(e.key === 'ArrowUp' ? 1 : -1);
+          step(arrow);
         }
       }}
+      onKeyUp={held.take}
       onBlur={() => {
+        held.take();
         setFocused(false);
         setTyped(null);
         if (!cancelled.current && waits) commit(typed);
