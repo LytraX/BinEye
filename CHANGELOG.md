@@ -28,6 +28,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a single value wired into an input that takes only a list, as in a document made elsewhere, or behind a
   bypassed node, no longer stops the whole sheet. Only the node it goes into, and what reads it, show the
   error.
+- BitsMixer: a chain that repeats or runs for each item of a list, and gets nothing in one of its lists, gives the
+  outputs that don't need that list. All of them failed.
 
 ## Unreleased
 

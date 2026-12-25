@@ -160,6 +160,7 @@ struct Compiler {
     const Graph* body = nullptr;   // the definition expanded
     std::map<PortRef, int> slotOf; // a node's output in `body`, and the slot that holds it
     std::set<NodeId> portNodes;    // the placeholder nodes of the instance's ports
+    bool stops = false;            // a wire or a port in it brings nothing
 
     int add(Slot s) {
         p.slots.push_back(std::move(s));
@@ -240,6 +241,18 @@ struct Compiler {
         return -1;
     }
 
+    // The port that has a single value where the definition has a list: the types held as it
+    // joined the graph, so a list that never comes made what is before the port run once
+    const Wire* lostList(const NodeId& id, const Typing& ty) const {
+        if (!stops || ty.error != &engine_errors::graphTypeMismatch) return nullptr;
+        for (const Wire* w : body->wiresInto(id)) {
+            for (auto& v : ty.values) {
+                if (v.name == "to" && v.value == id + "." + w->to.port) return w;
+            }
+        }
+        return nullptr;
+    }
+
     void opNode(const NodeId& id, const Node& n) {
         std::string path = pathOf(id);
         auto allGive = [&](int slot) {
@@ -300,12 +313,16 @@ struct Compiler {
             }
         }
         const Typing& ty = body->typing(n);
-        if (!ty.ok) {
-            failAll(failureOf(std::string("engine.errors.") + ty.error->name, ty.values, path));
-            return;
-        }
         if (int slot = emptyInput(id, n, ty); slot >= 0) {
             allGive(slot);
+            return;
+        }
+        if (!ty.ok) {
+            if (const Wire* w = lostList(id, ty)) {
+                allGive(missing(w->to.port, path));
+                return;
+            }
+            failAll(failureOf(std::string("engine.errors.") + ty.error->name, ty.values, path));
             return;
         }
         Step st;
@@ -571,6 +588,7 @@ std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const Node
 
     Expansion ex = expand(sheet, true);
     Compiler cc{chains, p, &ex.graph, {}, ports};
+    for (auto& [nid, n] : ex.graph.nodes()) cc.stops = cc.stops || !n.noValue.empty();
     for (auto& nid : cc.order()) {
         const Node& n = *ex.graph.node(nid);
         switch (n.kind) {
