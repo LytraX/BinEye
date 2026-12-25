@@ -12,7 +12,7 @@ import { ControlSurface } from '@ui/control-surface';
 import { FlatButton } from '@ui/controls/flat-button/flat-button';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { formatShortcut } from '@ui/menu/utils';
-import { preventSelectionStart } from '../canvas/pointer-session';
+import { preventSelectionStart } from '@ui/pointer-session';
 import { useNodeCanvasEngine } from '../engine/engine-context';
 import type { BarAction, SelectionAction } from '../nodes/selection-actions';
 import styles from './selection-bar.module.scss';

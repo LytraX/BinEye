@@ -401,7 +401,7 @@ class World {
         const file = this.file;
         useSourceStore.getState().replaceAll(file.sources);
         useSheetsStore.getState().loadAll(
-          useSheetsStore.getState().tabs.map(tab => ({
+          file.tabs.map(tab => ({
             id: tab.id,
             displayName: tab.displayName,
             nodes: file.sheets[tab.id].nodes,
@@ -427,21 +427,18 @@ class World {
 
   reload(): void {
     const backup = historySnapshot();
-    const tab = useSheetsStore.getState().tabs[0];
     const load = (content: HistorySnapshot) => {
       useSourceStore.getState().replaceAll(content.sources);
       useSheetsStore.getState().loadAll(
-        [
-          {
-            id: tab.id,
-            displayName: tab.displayName,
-            nodes: content.sheets[tab.id].nodes,
-            edges: content.sheets[tab.id].edges,
-            viewport,
-            hideSpeedNotes: false,
-            frames: [],
-          },
-        ],
+        content.tabs.map(tab => ({
+          id: tab.id,
+          displayName: tab.displayName,
+          nodes: content.sheets[tab.id].nodes,
+          edges: content.sheets[tab.id].edges,
+          viewport,
+          hideSpeedNotes: false,
+          frames: [],
+        })),
         'a'
       );
     };
@@ -479,6 +476,10 @@ function makeWorld(seed: number): World {
         hideSpeedNotes: false,
         frames: [],
       },
+      ...['b', 'c'].map(id => ({
+        ...{ id, displayName: id, nodes: [], edges: [], viewport },
+        ...{ hideSpeedNotes: false, frames: [] },
+      })),
     ],
     'a'
   );
@@ -507,6 +508,7 @@ async function settle(): Promise<void> {
 type Name =
   | 'move'
   | 'moveSame'
+  | 'reorder'
   | 'typeOpen'
   | 'typeChange'
   | 'typeSame'
@@ -537,6 +539,7 @@ type Name =
 const EVENTS_WEIGHTED: readonly (readonly [Name, number])[] = [
   ['move', 20],
   ['moveSame', 3],
+  ['reorder', 4],
   ['typeOpen', 5],
   ['typeChange', 8],
   ['typeSame', 3],
@@ -583,6 +586,14 @@ async function apply(world: World, name: Name): Promise<{ noChange?: boolean }> 
       sheet.moveNode('n1', node.x, node.y);
       flushHistory();
       return { noChange: true };
+    }
+    case 'reorder': {
+      if (!editable) return {};
+      const order = () => useSheetsStore.getState().tabs.map(tab => tab.id);
+      const before = order().join();
+      useSheetsStore.getState().move(rng.pick(['a', 'b', 'c']), rng.int(3));
+      flushHistory();
+      return { noChange: order().join() === before };
     }
     case 'typeOpen':
       if (!editable) return {};

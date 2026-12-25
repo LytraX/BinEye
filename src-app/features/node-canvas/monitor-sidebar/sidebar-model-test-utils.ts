@@ -1,8 +1,8 @@
 /**
  * The panel and the sidebar's window with its panes, together, against a small model of their rules
  * (node-canvas/README.md, "The monitor sidebar"), for each tool that has the sidebar: random
- * selections, tab clicks, pins, unpins, closes, locks, splits, moves between panes, panes closed,
- * used and resized, *Show in sidebar*, *Show in the window*, sheet switches, deletes with undo, the
+ * selections, tab clicks, pins, unpins, closes, locks, splits, moves between panes, tabs put at a place
+ * of a strip or dropped at a pane's edge, panes closed, used and resized, *Show in sidebar*, *Show in the window*, sheet switches, deletes with undo, the
  * window opened and closed, another document opened whose nodes have the same ids, and the app started
  * again over the same device, which can have pins then
  * whose monitors aren't on the sheet. After each event every pane's tabs and lock are the model's, and so
@@ -14,7 +14,7 @@
  * and one is never in both places.
  */
 import { isPinsValue } from '@shared/domain/pin-entry';
-import { allTabs, paneAt, paneSizes, resizedLayout } from './panes';
+import { allTabs, PANE_EDGES, paneAt, paneSizes, resizedLayout, type PaneEdge } from './panes';
 import type { PinsBackend, SidebarTabs } from './sidebar-store';
 import type { SidebarWindow } from './sidebar-window';
 import { editedNode, editorTab, NO_TABS, tabOrder } from './tab-model';
@@ -179,8 +179,8 @@ class Model {
       return ids.some(id => this.told(sheet).includes(id));
     });
   }
-  /** Taken from its pane to the end of another one's pinned tabs, and shown there, its lock with it */
-  carry(from: ModelPane, pane: ModelPane, id: string) {
+  /** Taken from its pane to a place among another one's pinned tabs, and shown there, its lock with it */
+  carry(from: ModelPane, pane: ModelPane, id: string, at = Infinity) {
     const old = this.view(from);
     const v = this.view(pane);
     if (old.locked && (old.own ?? old.shown) === id) {
@@ -188,9 +188,65 @@ class Model {
       v.locked = true;
     }
     this.take(from, id);
-    const pinned = v.tabs.filter(t => t.pinned);
-    v.tabs = [...pinned, { id, pinned: true }, ...v.tabs.filter(t => !t.pinned)];
+    this.insert(v, id, at);
     this.showIn(v, id);
+  }
+  /** Pinned, before the pinned tab that has this place */
+  private insert(v: View, id: string, at: number) {
+    const pinned = v.tabs.filter(t => t.pinned);
+    pinned.splice(at, 0, { id, pinned: true });
+    v.tabs = [...pinned, ...v.tabs.filter(t => !t.pinned)];
+  }
+  /** Put at a place among a strip's other tabs, as its line shows it */
+  put(place: Place, from: ModelPane, to: ModelPane, id: string, at: number) {
+    if (from === to) {
+      const v = this.view(from);
+      const tab = v.tabs.find(t => t.id === id);
+      const rest = v.tabs.filter(t => t !== tab);
+      if (!tab || (!tab.pinned && at >= rest.length)) return;
+      v.tabs = rest;
+      this.insert(v, id, at);
+      return;
+    }
+    this.carry(from, to, id, at);
+    if (this.hasTabs(from)) return;
+    this.closePane(place, from);
+    this.used = to;
+  }
+  /** Whether a drop at the edge was one that makes or moves a pane */
+  dropAtEdge(from: ModelPane, to: ModelPane, id: string, edge: PaneEdge): boolean {
+    const { window: panes } = this.panes;
+    const stacked = edge === 'top' || edge === 'bottom';
+    const after = edge === 'bottom' || edge === 'right' ? 1 : 0;
+    const last = from !== to && this.hasOnly(from, id);
+    const count = panes.length + (last ? 0 : 1);
+    const turned = panes.length > 1 && stacked !== this.stacked;
+    if (count > 4 || (turned && count > 2)) return false;
+    // Already the pane at that edge
+    if (last && !turned && panes[panes.indexOf(to) + (after || -1)] === from) return false;
+    this.pin(from, id);
+    to.share /= 2;
+    const made: ModelPane = { share: to.share, views: new Map() };
+    panes.splice(panes.indexOf(to) + after, 0, made);
+    this.carry(from, made, id);
+    this.used = from;
+    if (last) {
+      this.closePane('window', from);
+      this.used = made;
+      if (turned) for (const pane of panes) pane.share = 0.5;
+    }
+    this.stacked = stacked;
+    return true;
+  }
+  /** The tab is the only one it has on any sheet */
+  private hasOnly(pane: ModelPane, id: string): boolean {
+    const v = this.view(pane);
+    const { tabs } = v;
+    if (tabs.length !== 1 || tabs[0].id !== id) return false;
+    v.tabs = [];
+    const none = !this.hasTabs(pane);
+    v.tabs = tabs;
+    return none;
   }
   split(pane: ModelPane, id: string, stacked: boolean) {
     const { window } = this.panes;
@@ -394,6 +450,14 @@ async function run(
     } else if (roll >= 100) {
       byPin = false;
       event = paneEvent(tool, model, random);
+    } else if (roll < 4) {
+      const index = random(tabs.length + 1);
+      byPin = false;
+      event = `order ${where} ${tab} at ${index}`;
+      if (tabs.length) {
+        store.place(tab, paneId, index);
+        model.put(place, pane, pane, tab, index);
+      }
     } else if (roll < 30) {
       const id = pick(tool.nodes());
       event = `select ${id}`;
@@ -601,7 +665,7 @@ function paneEvent(tool: LockedTool, model: Model, random: (n: number) => number
   const at = random(panes.length);
   const pane = panes[at];
   const { tabs } = model.view(pane);
-  const roll = random(10);
+  const roll = random(16);
   if (roll < 3) {
     store.use(layout.panes[at].id);
     model.used = pane;
@@ -629,7 +693,28 @@ function paneEvent(tool: LockedTool, model: Model, random: (n: number) => number
   }
   if (!tabs.length) return 'nothing to move';
   const { id } = tabs[random(tabs.length)];
+  const other = random(panes.length);
   if (roll < 8) {
+    const target = other === at ? 'its own pane' : `pane ${other + 1}`;
+    const edge = PANE_EDGES[random(4)];
+    // Given up, or let go where it can't be: the same state, to the object
+    const before = store.state;
+    const next = store.atEdge(id, layout.panes[other].id, edge);
+    expect(store.state).toBe(before);
+    if (random(4) === 0) return `giveup ${id} at the ${edge} of ${target}`;
+    store.dropAtEdge(id, layout.panes[other].id, edge);
+    const done = model.dropAtEdge(pane, panes[other], id, edge);
+    if (!done) expect(store.state).toBe(before);
+    else expect(store.state.layout).toEqual(next?.layout);
+    return `${done ? 'drop' : 'nodrop'} ${id} of pane ${at + 1} at the ${edge} of ${target}`;
+  }
+  if (roll < 11) {
+    const place = random(tabs.length + 2);
+    store.place(id, layout.panes[other].id, place);
+    model.put('window', pane, panes[other], id, place);
+    return `put ${id} of pane ${at + 1} in ${other + 1} at ${place}`;
+  }
+  if (roll < 14) {
     const stacked = random(2) === 1;
     store.split(id, stacked);
     model.split(pane, id, stacked);
@@ -641,21 +726,26 @@ function paneEvent(tool: LockedTool, model: Model, random: (n: number) => number
   return `move ${id} of pane ${at + 1} by ${step}`;
 }
 
-/** 60 seeded sequences of 120 events; takes some seconds */
+/** 90 seeded sequences of 120 events; takes some seconds */
 export async function holdsOverRandomEvents(tool: LockedTool): Promise<void> {
   jest.useFakeTimers();
   const open = jest.spyOn(window, 'open').mockImplementation(fakeWindow);
   try {
     const seen = new Set<string>();
-    for (let seed = 1; seed <= 60; seed++) await run(tool, seed, 120, seen);
+    for (let seed = 1; seed <= 90; seed++) await run(tool, seed, 120, seen);
     // A selection was tried with the window open and closed, and each way of locking the panel and
     // the window's panes: none, some or all of them
     expect([...seen].filter(s => s.startsWith('select, '))).toHaveLength(12);
     // And each thing done to the panes with one to four of them
-    for (const event of ['select', 'split', 'move', 'closepane', 'use', 'close', 'another', 'the'])
+    const done = ['select', 'split', 'move', 'closepane', 'use', 'close', 'another', 'the'];
+    for (const event of [...done, 'order', 'put', 'drop', 'giveup'])
       expect([...seen].filter(s => s.startsWith(`${event} with `)).sort()).toEqual(
         [1, 2, 3, 4].map(n => `${event} with ${n}`)
       );
+    // One pane takes a drop at any edge
+    expect([...seen].filter(s => s.startsWith('nodrop with ')).sort()).toEqual(
+      [2, 3, 4].map(n => `nodrop with ${n}`)
+    );
   } finally {
     tool.sidebarWindow.close();
     stop();

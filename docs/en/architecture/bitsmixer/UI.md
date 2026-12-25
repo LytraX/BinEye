@@ -375,7 +375,12 @@ canvas toolbar. Each sheet tab starts with a short vertical mark in BitsMixer's 
   frames ("Its 2 frames go with it."). Words uses the same
   dialog for sheets with content. An empty sheet closes at once. Closing the sheet shown shows
   the one before it (after it, when it was the first).
-- The last sheet can't be closed: it has no `×`. The tabs aren't reordered by drag (Words' aren't).
+- The last sheet can't be closed: it has no `×`.
+- A tab [dragged](../node-canvas/README.md#dragging-a-tab) to another place, or moved there by Ctrl+Shift+Left and
+  Right, puts the sheets in that order (`sheets-store.ts` `move`), here and in Words. It's a change of the document
+  and one undo step, *Reorder sheets*. The sheet shown stays shown. With a chain open, the sheet it's on isn't
+  among the tabs: the one moved is put beside the last tab it passed (`drawn-order.ts`), so the hidden sheet
+  is passed only when it was on the way.
 - Left and Right, Home and End move focus. Enter or Space activates the focused sheet, Delete
   closes it when allowed, and Shift+F10 or the menu key opens its context menu. A truncated title
   shows in full on hover or keyboard focus. The wheel and overlay scrollbar scroll the strip
@@ -1678,7 +1683,7 @@ Their node and sidebar views use the monitor's input and sheet actions by defaul
 | Settings that change what's shown, copied, saved or output (encoding, view options, the stepper's item, pins, a Report's text, syntax and slot options) | The node: both places edit it through the same graph edits, undoable                                                                                                                                                                                                 |
 | A Report's mode (Edit, Split, Preview): how this place looks at it, as scroll is, changing nothing the Report outputs                                   | The place: the canvas keeps the node's saved `mode`; a sidebar tab its own (`sidebar-store.ts`), starting from the node's when the tab is first drawn and kept while the tab stays open; a pinned tab's is stored with its pin on this device, never in the document |
 | A Tree's folds, white space and comments shown                                                                                                          | Shared live by the monitor's views (`tree/tree-folds.ts`), the session's only. A selection a fold in the other view hides moves to the row that hides it                                                                                                             |
-| Scroll, Hex jump offset, selection, hover, menus, focus                                                                                                 | Each view. A tab's reading position comes back while the tab stays open and the value is the same                                                                                                                                                                    |
+| Scroll, Hex jump offset, selection, hover, menus, focus                                                                                                 | Each view. A tab's reading position comes back while the tab stays open and the value is the same; a Report's whatever its values are                                                                                                                                |
 | A menu's hidden requests (a pin's query, a path check)                                                                                                  | Owned per view (`pin-drafts.ts`, `queryOwners`): one view closing its menu doesn't drop the other's                                                                                                                                                                  |
 | The Text view's Auto encoding                                                                                                                           | One detection per monitor, kept while either view shows it                                                                                                                                                                                                           |
 

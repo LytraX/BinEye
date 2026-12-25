@@ -102,6 +102,9 @@ const SPECS = {
 
   'entry.pin': { place: 'sidebar', keys: ['P'], with: ['Shift'] },
 
+  'tab.left': { place: 'tabs', keys: ['Ctrl+Shift+ArrowLeft'] },
+  'tab.right': { place: 'tabs', keys: ['Ctrl+Shift+ArrowRight'] },
+
   'report.bold': { place: 'report', keys: ['Ctrl+B'] },
   'report.italic': { place: 'report', keys: ['Ctrl+I'] },
   'report.link': { place: 'report', keys: ['Ctrl+K'] },

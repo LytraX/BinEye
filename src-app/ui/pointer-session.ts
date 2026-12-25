@@ -1,6 +1,6 @@
 /**
- * A press on the canvas followed until its release, for every gesture: a drag of nodes, a pan, a
- * wire, the selection box
+ * A press followed until its release: the canvas's gestures (a drag of nodes, a pan, a wire, the
+ * selection box) and a drag of a tab
  */
 import type React from 'react';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
@@ -23,11 +23,15 @@ export interface PointerSession {
 }
 
 /**
- * Track the pointer on window until the primary button is released; returns a function that
+ * Track the pointer on `win` until the primary button is released; returns a function that
  * cancels tracking. Also ends when the release can't be seen directly (a native drag took over, or
  * the window lost focus), so a session can never stay stuck. `onOver` is called at every end.
  */
-export function trackPointer(session: PointerSession, onOver: () => void) {
+export function trackPointer(
+  session: PointerSession,
+  onOver: () => void,
+  win: Window = window
+): () => void {
   const end = (event: Event) => {
     cancel();
     session.onEnd(event);
@@ -47,18 +51,18 @@ export function trackPointer(session: PointerSession, onOver: () => void) {
     cancel();
   };
   const cancel = () => {
-    window.removeEventListener('mousemove', handleMove);
-    window.removeEventListener('mouseup', end);
-    window.removeEventListener('dragstart', end);
-    window.removeEventListener('blur', end);
-    window.removeEventListener('keydown', handleKey, true);
+    win.removeEventListener('mousemove', handleMove);
+    win.removeEventListener('mouseup', end);
+    win.removeEventListener('dragstart', end);
+    win.removeEventListener('blur', end);
+    win.removeEventListener('keydown', handleKey, true);
     onOver();
   };
-  window.addEventListener('mousemove', handleMove);
-  window.addEventListener('mouseup', end);
-  window.addEventListener('dragstart', end);
-  window.addEventListener('blur', end);
-  window.addEventListener('keydown', handleKey, true);
+  win.addEventListener('mousemove', handleMove);
+  win.addEventListener('mouseup', end);
+  win.addEventListener('dragstart', end);
+  win.addEventListener('blur', end);
+  win.addEventListener('keydown', handleKey, true);
   return cancel;
 }
 
