@@ -1051,24 +1051,6 @@ async function removal(remove: () => Promise<boolean>): Promise<'removed' | 'kep
   }
 }
 
-/**
- * The file the web's picker chose, when the save fails. Chromium empties a chosen file as the
- * picker closes, and the copy writes a side file that replaces it only when the copy commits, so
- * after a failure the chosen file is empty: it's removed. A file that still holds bytes (a
- * browser that leaves it as it was) isn't touched.
- */
-async function removePicked(out: FileSystemFileHandle): Promise<SavePartial> {
-  try {
-    if ((await out.getFile()).size > 0) return 'untouched';
-    const h = out as FileSystemFileHandle & { remove?: () => Promise<void> };
-    if (!h.remove) return 'kept';
-    await h.remove();
-    return 'removed';
-  } catch {
-    return 'kept';
-  }
-}
-
 /** A browser's error by its name. One from another window isn't of this window's `DOMException` */
 function isNamed(error: unknown, name: string): boolean {
   return typeof error === 'object' && (error as { name?: unknown } | null)?.name === name;
@@ -1248,7 +1230,7 @@ export async function saveWeb(
   const drop = async (): Promise<SavePartial> => {
     const gone = await removal(() => web.removeEntry(scratch));
     if (bound) return 'untouched';
-    const chosen = out ? await removePicked(out) : 'removed';
+    const chosen = out ? await web.removePicked(out) : 'removed';
     return chosen === 'removed' && gone === 'kept' ? 'kept' : chosen;
   };
   let client: BmClient;

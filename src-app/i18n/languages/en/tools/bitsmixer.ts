@@ -2205,6 +2205,8 @@ export default {
       quota: 'The browser has no room left for this sheet.',
       other: 'That didn’t work. The details are in the log.',
     },
+    // After why a Save As failed
+    chosenRemoved: '{{name}} was left empty, so BinEye removed it.',
     discardTitle: 'Unsaved changes',
     discard: 'Discard the changes to {{name}}?',
     // The session's file didn't reopen at start

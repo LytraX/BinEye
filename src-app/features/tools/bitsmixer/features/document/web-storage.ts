@@ -460,8 +460,8 @@ export async function deleteHandle(docId: string, sourceId: string): Promise<voi
 // file (`isSameEntry`): an Open with a handle takes the slot whose handle is the same file, else a
 // free one. A file without a handle (a drop, Firefox's input) is never matched: it gets a free slot.
 // The id's own slot from before (an old working copy, and the handle kept under the id) is simply
-// the first slot: nothing moves. A slot goes
-// only when its file is opened again over it (`forgetSlot`).
+// the first slot: nothing moves. A slot goes only when its file is opened again over it
+// (`forgetSlot`).
 
 const DIRTY = '$dirty';
 
@@ -596,6 +596,26 @@ export async function slotFor(
       s => s.slot !== chosen && !(discarded && s.slot === leaving) && keepsChanges(s)
     ),
   };
+}
+
+/**
+ * The file the browser's picker chose, when the save fails. Chromium empties a chosen file as the
+ * picker closes, and a write goes to a side file that replaces it only when the write commits, so
+ * after a failure the chosen file is empty: it's removed. A file that still holds bytes (a
+ * browser that leaves it as it was) isn't touched.
+ */
+export async function removePicked(
+  out: FileSystemFileHandle
+): Promise<'removed' | 'kept' | 'untouched'> {
+  try {
+    if ((await out.getFile()).size > 0) return 'untouched';
+    const h = out as FileSystemFileHandle & { remove?: () => Promise<void> };
+    if (!h.remove) return 'kept';
+    await h.remove();
+    return 'removed';
+  } catch {
+    return 'kept';
+  }
 }
 
 /** The File System Access API's pickers are here (Chromium) */

@@ -140,6 +140,7 @@ import {
   DEAD_RATIO,
   LONG_SAVE_BYTES,
   PERSIST_DELAY_MS,
+  SAVE_COPY_WAIT_MS,
   SWEEP_DELAY_MS,
   VIEW_PERSIST_DELAY_MS,
 } from './document-limits';
@@ -150,7 +151,7 @@ import type { EntryPlace } from '@shared/mcp/app/messages';
 import { randomSeed } from './random-seed';
 import { baseName } from '@shared/utils/path';
 import { webFileStamp } from './file-stamp';
-import { docErrorText, readError } from './document-errors';
+import { ChosenFileRemoved, docErrorText, readError } from './document-errors';
 import { claimPage } from './claim-page';
 import { readExampleDocument } from '@features/examples';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
@@ -185,6 +186,13 @@ interface HeldDocument {
   };
   homes: [entry: string, doc: string][];
   shown: Partial<DocState>;
+}
+
+/** What a save of the web's writes into the user's file: a scratch file, removed after it */
+interface CompactedFile {
+  file: File;
+  scratch: string;
+  checkpoint: HistorySnapshot;
 }
 
 /** A source's bytes waiting to go into the working copy, and where */
@@ -2503,37 +2511,40 @@ export class Documents {
   }
 
   /** The web: the working copy compacted into a scratch file in OPFS, as a File */
-  private async compactedFile(): Promise<{
-    file: File;
-    scratch: string;
-    checkpoint: HistorySnapshot;
-    manifest: ManifestDoc;
-  }> {
+  private async compactedFile(): Promise<CompactedFile> {
     const client = await this.client();
     if (!this.work) await this.persist();
     const work = this.work as Container;
     const scratch = `${this.docId}.save.${Date.now()}.bitsmixer.bineye`;
-    const h = await web.scratchHandle(scratch);
-    const f = await client.openFile(h, { writable: true });
     const out = this.nextId('out');
-    // A patch made since the folds before the save is folded into the saved copy only: the
-    // working copy keeps it (its pending writes are this copy's, not the working copy's)
-    const checkpoint = historySnapshot();
-    const waiting = new Map(this.pending);
-    const { manifest, add } = this.current('all', 'save');
-    this.pending = waiting;
-    const info = await client.docInfo(work.doc);
-    await client.docCompact(work.doc, out, f.file, {
-      manifest: serializeManifest(manifest),
-      add,
-      drop: unreferencedEntries(
-        info.entries.map(e => e.name),
-        manifest
-      ),
-    });
-    await client.docClose(out);
-    await client.closeFile(f.file);
-    return { file: await h.getFile(), scratch, checkpoint, manifest };
+    let file: string | null = null;
+    try {
+      const h = await web.scratchHandle(scratch);
+      ({ file } = await client.openFile(h, { writable: true }));
+      // A patch made since the folds before the save is folded into the saved copy only: the
+      // working copy keeps it (its pending writes are this copy's, not the working copy's)
+      const checkpoint = historySnapshot();
+      const waiting = new Map(this.pending);
+      const { manifest, add } = this.current('all', 'save');
+      this.pending = waiting;
+      const info = await client.docInfo(work.doc);
+      await client.docCompact(work.doc, out, file, {
+        manifest: serializeManifest(manifest),
+        add,
+        drop: unreferencedEntries(
+          info.entries.map(e => e.name),
+          manifest
+        ),
+      });
+      await client.docClose(out);
+      await client.closeFile(file);
+      return { file: await h.getFile(), scratch, checkpoint };
+    } catch (error) {
+      await client.docClose(out).catch(() => undefined);
+      if (file) await client.closeFile(file).catch(() => undefined);
+      await web.removeEntry(scratch).catch(() => undefined);
+      throw error;
+    }
   }
 
   private async cacheSavedWebView(): Promise<void> {
@@ -2541,8 +2552,14 @@ export class Documents {
     if (this.sessionViewFile() && useDocStore.getState().viewChanged) await this.persist();
   }
 
-  /** Chromium: written into the user's file through its handle, with progress */
-  private async saveWeb(handle: FileSystemFileHandle, saveAs = false): Promise<void> {
+  /**
+   * Chromium: written into the user's file through its handle, with progress. `copy`: a Save As,
+   * whose file was just chosen, and what goes into it
+   */
+  private async saveWeb(
+    handle: FileSystemFileHandle,
+    copy: Promise<CompactedFile> | null = null
+  ): Promise<void> {
     useDocStore.getState().set({ busy: 'saving', message: null });
     const t0 = performance.now();
     try {
@@ -2554,9 +2571,12 @@ export class Documents {
         perm.queryPermission &&
         (await perm.queryPermission({ mode: 'readwrite' })) !== 'granted'
       ) {
-        if ((await perm.requestPermission?.({ mode: 'readwrite' })) !== 'granted') return;
+        if ((await perm.requestPermission?.({ mode: 'readwrite' })) !== 'granted') {
+          if (copy) throw new DOMException('no permission to write the file', 'NotAllowedError');
+          return;
+        }
       }
-      const { file, scratch, checkpoint } = await this.compactedFile();
+      const { file, scratch, checkpoint } = await (copy ?? this.compactedFile());
       try {
         const total = file.size;
         const long = total > LONG_SAVE_BYTES;
@@ -2573,7 +2593,7 @@ export class Documents {
         await file.stream().pipeThrough(count).pipeTo(writable);
         await this.cacheSavedWebView();
         try {
-          if (saveAs && (await web.hasWebSaveDestinations(this.docId))) {
+          if (copy && (await web.hasWebSaveDestinations(this.docId))) {
             const from = await web.saveDestinationOwner(
               this.docId,
               this.webSlot(),
@@ -2585,7 +2605,7 @@ export class Documents {
         } catch (error) {
           console.warn('bitsmixer: the save destinations could not be updated', error);
         }
-        if (saveAs) {
+        if (copy) {
           this.fileHandle = handle;
           await web.putHandle(this.webSlot(), web.DOC_HANDLE, handle);
         }
@@ -2604,6 +2624,19 @@ export class Documents {
       } finally {
         await web.removeEntry(scratch);
       }
+    } catch (error) {
+      if (!copy) throw error;
+      // The document's own file, chosen again, stays though it's empty: Save writes it again
+      if (await web.isSameFile(this.fileHandle, handle)) {
+        if ((await handle.getFile().catch(() => null))?.size === 0) {
+          markHistorySaved(undefined);
+          useDocStore.getState().set({ dirty: true });
+          this.writeSession();
+        }
+        throw error;
+      }
+      if ((await web.removePicked(handle)) !== 'removed') throw error;
+      throw new ChosenFileRemoved(error, handle.name);
     } finally {
       useDocStore.getState().set({ busy: null, progress: null });
     }
@@ -2613,8 +2646,13 @@ export class Documents {
     const d = useDocStore.getState();
     const name = d.name.endsWith(BITSMIXER_EXTENSION) ? d.name : `${d.name}${BITSMIXER_EXTENSION}`;
     if (web.hasFilePickers()) {
+      const copy = this.compactedFile();
+      const dropCopy = () =>
+        copy.then(({ scratch }) => web.removeEntry(scratch)).catch(() => undefined);
+      useDocStore.getState().set({ busy: 'saving', message: null });
       let handle: FileSystemFileHandle;
       try {
+        await Promise.race([copy, new Promise(r => setTimeout(r, SAVE_COPY_WAIT_MS))]);
         handle = await window.showSaveFilePicker({
           suggestedName: name,
           types: [
@@ -2624,10 +2662,13 @@ export class Documents {
             },
           ],
         });
-      } catch {
-        return; // cancelled
+      } catch (error) {
+        await dropCopy();
+        useDocStore.getState().set({ busy: null });
+        if (error instanceof DOMException && error.name === 'AbortError') return; // cancelled
+        throw error;
       }
-      return this.saveWeb(handle, true);
+      return this.saveWeb(handle, copy).finally(dropCopy);
     }
     // Firefox and Safari: a download of the compacted copy, streamed from OPFS
     useDocStore.getState().set({ busy: 'saving', message: null });

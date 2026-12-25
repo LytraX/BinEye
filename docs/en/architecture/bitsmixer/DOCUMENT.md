@@ -60,6 +60,11 @@ empty file: on every Save As, and when the web saves into the user's file. The d
 (compact when it passes 25 % of the file or 256 MiB) needs the user's file written into a temp file
 renamed over it, which isn't built: the desktop's Save appends, and Save As compacts.
 
+**A Save As that fails** leaves no empty file. The web: a browser empties the file that is chosen,
+so the copy is made first (for 1.5 s at most, as a picker opens only a few seconds after the press),
+and a file that is empty after a failure is removed, which the message says. The document's own file,
+chosen again, stays instead, and the document counts as changed, so that Save writes it again.
+
 **Bounded against a hostile file** (7.3). Each refusal is a code (the engine's `ContainerError`; the
 hosts answer `{ ok: false, error: { code: "document", reason: <code> } }`):
 
