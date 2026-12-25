@@ -281,6 +281,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a Query after a parser that fails no longer shows the parser's error in red as its own.
 - BitsMixer: a Hex or Text view some nodes after the one that failed says which one that is, as the
   other views do.
+- Text selected in the help or in Settings, as Ctrl+A selects all of it, is no longer selected in the
+  tool you go back to.
 
 ## 4.3.0 – 2026-12-22
 
