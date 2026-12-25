@@ -107,3 +107,24 @@ it.each([
   await act(() => Promise.resolve());
   expect(mockRequest.mock.calls.map(c => c[1])).toEqual([id, id]);
 });
+
+it('an op’s note, asked only while the strip shows the value the node has now', async () => {
+  mockRequest.mockReset();
+  // The number 1, of 8 bits
+  mockRequest.mockImplementation(() => answers(Uint8Array.of(0, 0, 8, 0, 1)));
+  const outputs = [{ id: 'weakKey', type: 'number', internal: true }];
+  const spec = { id: 'x', params: [], inputs: [], outputs, engines: {} } as unknown as OpSpec;
+  // The node has another value now, and its strip still shows the one before
+  useEngineStore.getState().setKeys({ n1: 'b' });
+  const { result } = renderHook(() => useNodeStates('n1', spec));
+  const weak = () => result.current.states.some(s => s.kind === 'weakKey');
+  await act(() => Promise.resolve());
+  expect(mockRequest).not.toHaveBeenCalled();
+  act(() => useEngineStore.getState().setKeys({ n1: 'a' }));
+  await waitFor(() => expect(weak()).toBe(true));
+  // Kept with its strip's value while the next one is on its way
+  act(() => useEngineStore.getState().setKeys({ n1: 'b' }));
+  expect(weak()).toBe(true);
+  act(() => useEngineStore.getState().setResult('n1', { ...strip, key: 'b', size: null }));
+  expect(weak()).toBe(false);
+});
