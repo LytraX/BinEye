@@ -287,6 +287,10 @@ class Runtime {
         for (const probe of this.probes.values()) probe.runtime?.synced();
         this.refreshAll();
       },
+      passed: () => {
+        const graph = this.sync?.engineGraph;
+        if (graph) useEngineStore.getState().setKeys(this.scopedKeys(graph));
+      },
       refused: (edit, error) => {
         const target = editNode(edit);
         const why = { key: error.key ?? 'engine.errors.ioError', values: error.values ?? {} };

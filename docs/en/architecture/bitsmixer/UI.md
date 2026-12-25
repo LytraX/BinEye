@@ -1222,7 +1222,8 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   **value key** (`engine/value-keys.ts`): a hash of the node as the engine has it and of
   everything upstream of it (the wires into it, their chips, and their sources' keys), as the
   engine's own run key is made. The keys go into the engine store (`keys`, an unchanged entry
-  kept), and:
+  kept), also after a batch that another one follows at once (`passed`): a value changed and changed
+  back is a new key and the old one again, so a read that went stale in between is asked again. And:
   - what reads a node's value asks again when **its node's key** changes, never on the sheet's
     sync (`synced`): the Tree view's reader (`use-record.ts`), the Hex and Text views' windows
     (`use-hex-windows.ts`), a Query's count (`use-query-count.ts`) and a path's check

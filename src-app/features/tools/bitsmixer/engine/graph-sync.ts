@@ -70,6 +70,11 @@ function refusal(error: unknown): BmError {
 export interface GraphSyncListener {
   /** The engine has the graph of this generation (after a load or a batch) */
   synced(generation: number): void;
+  /**
+   * The engine took a batch, but the sheet has changed since: the next batch follows at once. What
+   * the engine was asked before this one can be stale, so its values' keys have to be known
+   */
+  passed?(): void;
   /** An edit was refused (a bug in the sheet's checks): logged, the sheet goes on */
   refused?(edit: BmEdit, error: BmError): void;
   /**
@@ -319,6 +324,7 @@ export class GraphSync {
           this.listener.settled?.();
           return;
         }
+        if (!this.reloadWanted) this.listener.passed?.();
       }
     } catch (error) {
       if (error instanceof BmError && error.code === 'unavailable') {
