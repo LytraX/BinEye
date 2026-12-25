@@ -1,0 +1,775 @@
+{
+  "source": "made: Repeat on a single value with a list on another port: each item's passes go on from its own value, as if the node repeated once per item (worked out by hand: 30313233 with 01, or 02, XORed in three times is as once; '-' with 'a' joined after it twice is '-aa')",
+  "graph": {
+    "chains": {
+      "sha256:xk": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "x": {
+            "type": "op",
+            "op": "bits.logic.xor",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "x.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "x.out",
+            "valueType": "bytes"
+          }
+        ],
+        "params": [
+          {
+            "id": "p1",
+            "targets": ["x.key"]
+          }
+        ]
+      },
+      "sha256:cc": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "j": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "op",
+            "op": "bytes.join.concat",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "c.a"
+          },
+          {
+            "from": "j.out",
+            "to": "c.b"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      },
+      "sha256:inop": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "dash": {
+            "type": "input",
+            "value": {
+              "text": "-"
+            }
+          },
+          "sp": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 1,
+            "params": {
+              "by": "separator",
+              "separator": {
+                "hex": "2c"
+              }
+            }
+          },
+          "c": {
+            "type": "op",
+            "op": "bytes.join.concat",
+            "opVersion": 1,
+            "params": {},
+            "repeat": {
+              "until": "count",
+              "max": 2,
+              "text": false,
+              "pass": "last"
+            }
+          },
+          "j": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {
+              "separator": {
+                "hex": "2b"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "sp.in"
+          },
+          {
+            "from": "sp.out",
+            "to": "c.b"
+          },
+          {
+            "from": "dash.out",
+            "to": "c.a"
+          },
+          {
+            "from": "c.out",
+            "to": "j.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "j.out",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:inchain": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "dash": {
+            "type": "input",
+            "value": {
+              "text": "-"
+            }
+          },
+          "sp": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 1,
+            "params": {
+              "by": "separator",
+              "separator": {
+                "hex": "2c"
+              }
+            }
+          },
+          "c": {
+            "type": "chain",
+            "chain": "sha256:cc",
+            "params": {},
+            "repeat": {
+              "until": "count",
+              "max": 2,
+              "text": false,
+              "pass": "last"
+            }
+          },
+          "j": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {
+              "separator": {
+                "hex": "2b"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "sp.in"
+          },
+          {
+            "from": "sp.out",
+            "to": "c.i2"
+          },
+          {
+            "from": "dash.out",
+            "to": "c.i1"
+          },
+          {
+            "from": "c.o1",
+            "to": "j.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "j.out",
+            "valueType": "bytes"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "data": {
+        "type": "input",
+        "value": {
+          "text": "0123"
+        }
+      },
+      "keys": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "02"
+              }
+            ]
+          }
+        }
+      },
+      "zeros": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "0000"
+              }
+            ]
+          }
+        }
+      },
+      "dash": {
+        "type": "input",
+        "value": {
+          "text": "-"
+        }
+      },
+      "ab": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              }
+            ]
+          }
+        }
+      },
+      "texts": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "a,b"
+              },
+              {
+                "text": "c"
+              }
+            ]
+          }
+        }
+      },
+      "xor": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "second": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": 2
+        }
+      },
+      "same": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {},
+        "repeat": {
+          "until": "same",
+          "max": 9,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "cat": {
+        "type": "op",
+        "op": "bytes.join.concat",
+        "opVersion": 1,
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "hash": {
+        "type": "op",
+        "op": "hash.sha2.digest",
+        "opVersion": 1,
+        "params": {}
+      },
+      "chainKey": {
+        "type": "chain",
+        "chain": "sha256:xk",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "chainSame": {
+        "type": "chain",
+        "chain": "sha256:xk",
+        "params": {},
+        "repeat": {
+          "until": "same",
+          "max": 9,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "chainSide": {
+        "type": "chain",
+        "chain": "sha256:cc",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "inOp": {
+        "type": "chain",
+        "chain": "sha256:inop",
+        "params": {}
+      },
+      "inChain": {
+        "type": "chain",
+        "chain": "sha256:inchain",
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "data.out",
+        "to": "xor.in"
+      },
+      {
+        "from": "keys.out",
+        "to": "xor.key"
+      },
+      {
+        "from": "data.out",
+        "to": "second.in"
+      },
+      {
+        "from": "keys.out",
+        "to": "second.key"
+      },
+      {
+        "from": "data.out",
+        "to": "same.in"
+      },
+      {
+        "from": "zeros.out",
+        "to": "same.key"
+      },
+      {
+        "from": "dash.out",
+        "to": "cat.a"
+      },
+      {
+        "from": "ab.out",
+        "to": "cat.b"
+      },
+      {
+        "from": "data.out",
+        "to": "chainKey.i1"
+      },
+      {
+        "from": "keys.out",
+        "to": "chainKey.p1"
+      },
+      {
+        "from": "data.out",
+        "to": "chainSame.i1"
+      },
+      {
+        "from": "zeros.out",
+        "to": "chainSame.p1"
+      },
+      {
+        "from": "dash.out",
+        "to": "chainSide.i1"
+      },
+      {
+        "from": "ab.out",
+        "to": "chainSide.i2"
+      },
+      {
+        "from": "texts.out",
+        "to": "inOp.i1"
+      },
+      {
+        "from": "texts.out",
+        "to": "inChain.i1"
+      },
+      {
+        "from": "chainSide.o1",
+        "to": "hash.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "a wired key",
+      "request": {
+        "node": "xor"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "31303332"
+            },
+            {
+              "hex": "32333031"
+            }
+          ]
+        },
+        "repeat": {
+          "xor": {
+            "passes": 3,
+            "last": 3,
+            "output": 3,
+            "stop": "count"
+          }
+        }
+      }
+    },
+    {
+      "name": "an earlier pass",
+      "request": {
+        "node": "second"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "30313233"
+            },
+            {
+              "hex": "30313233"
+            }
+          ]
+        },
+        "repeat": {
+          "second": {
+            "passes": 3,
+            "last": 3,
+            "output": 2,
+            "stop": "count"
+          }
+        }
+      }
+    },
+    {
+      "name": "until the same: every item is the single input",
+      "request": {
+        "node": "same"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "0123"
+            },
+            {
+              "text": "0123"
+            }
+          ]
+        },
+        "repeat": {
+          "same": {
+            "passes": 1,
+            "last": 1,
+            "output": 1,
+            "stop": "same"
+          }
+        }
+      }
+    },
+    {
+      "name": "a second input",
+      "request": {
+        "node": "cat"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "-aa"
+            },
+            {
+              "text": "-bb"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a chain's promoted key",
+      "request": {
+        "node": "chainKey"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "31303332"
+            },
+            {
+              "hex": "32333031"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a chain's, until the same",
+      "request": {
+        "node": "chainSame"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "0123"
+            },
+            {
+              "text": "0123"
+            }
+          ]
+        },
+        "repeat": {
+          "chainSame": {
+            "passes": 1,
+            "last": 1,
+            "output": 1,
+            "stop": "same"
+          }
+        }
+      }
+    },
+    {
+      "name": "a chain's second input",
+      "request": {
+        "node": "chainSide"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "-aa"
+            },
+            {
+              "text": "-bb"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "inside a chain run per item: an op",
+      "request": {
+        "node": "inOp"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "-aa+-bb"
+            },
+            {
+              "text": "-cc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "inside a chain run per item: a chain",
+      "request": {
+        "node": "inChain"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "-aa+-bb"
+            },
+            {
+              "text": "-cc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an item of a pass, inside the chain",
+      "request": {
+        "node": "chainSide/c",
+        "item": 2,
+        "pass": 2
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "-bb"
+        }
+      }
+    },
+    {
+      "name": "and of the first",
+      "request": {
+        "node": "chainSide/c",
+        "item": 2,
+        "pass": 1
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "-b"
+        }
+      }
+    },
+    {
+      "name": "one item of the list changed",
+      "edit": {
+        "setInput": {
+          "node": "ab",
+          "value": {
+            "list": {
+              "type": "bytes",
+              "items": [
+                {
+                  "text": "a"
+                },
+                {
+                  "text": "bcd"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "after it: an op",
+      "request": {
+        "node": "cat"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "-aa"
+            },
+            {
+              "text": "-bcdbcd"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "after it: a chain",
+      "request": {
+        "node": "chainSide"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "-aa"
+            },
+            {
+              "text": "-bcdbcd"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

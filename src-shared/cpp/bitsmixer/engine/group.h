@@ -155,6 +155,12 @@ bool readableText(const Rope& v);
 bool sameBytes(const Rope& a, const Rope& b);
 bool readableItems(const Rope& v);
 bool sameItems(const Rope& a, const Rope& b);
+// Repeat's `same`: a pass's value is its input's. `oneInput`: pass 1 ran per item for a list on
+// another port, on a single main input, so every item it gave is compared with that.
+bool samePass(const Rope& before, const Rope& after, bool list, bool oneInput);
+// The ports that a repeat's pass after the first reads per item: those of the first, with the pair
+// input, which then has the list that the pass before gave
+void pairList(std::vector<std::string>& lists, const std::string& pairPort);
 
 // One run of a program on its ports' values (an item's, or a pass's), in steps of about a slice's
 // bytes. Throws Cancelled on a cancel, LimitError at the time limit; an inner node's failure is

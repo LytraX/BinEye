@@ -155,6 +155,7 @@ struct RepeatJob {
     RepeatStatus facts;      // so far
     uint64_t knownLimit = 0; // the size limit a run before used (the passes' memo), else 0
     bool list = false;       // the pair is a list: its passes run per item
+    bool oneInput = false;   // of a list on another port: pass 1's main input is a single value
 };
 
 // A run per item's keys: each item's key from the last run of a recipe, and where its
@@ -1193,6 +1194,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             rr.to = prog->pairTo;
             VType t = n.def->outputs[static_cast<size_t>(rr.to)].valueType;
             rr.list = lifted(n) || t.list;
+            rr.oneInput = lifted(n) && !liftedPortOf(*prog, prog->pairFrom);
             rr.textRule = rr.mode.text && (t.base == ValueType::Bytes || t.base == ValueType::Text);
             st = std::make_unique<Stage>();
             st->node = id;
@@ -1211,6 +1213,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             ValueType t = n.spec->outputs[static_cast<size_t>(rr.to)].type;
             rr.textRule = rr.mode.text && (t == ValueType::Bytes || t == ValueType::Text);
             rr.list = lifted(n); // a list's passes: the text rule and `same` look at its items
+            rr.oneInput = rr.list && !liftedPort(n, pairInPort(n, rr));
             st = makeStage(id);
         }
         rr.facts.on = true;
@@ -1288,8 +1291,6 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return newPassJob(j, rk, mainRun);
     }
 
-    // Under mu. A pass's own job: the node's op on the pass before's output (or the node's input),
-    // the other inputs as the graph wires them. Never fused: the pass needs its whole input.
     // A repeat's pair input port: the op's, or the chain's main input
     std::string pairInPort(const Node& n, const RepeatJob& rr) {
         if (keptChain(n)) return programOf(n.id)->pairFrom;
@@ -1301,12 +1302,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return n.spec ? n.spec->outputs.size() : 0;
     }
 
+    // Under mu. A pass's own job: the node's op on the pass before's output (or the node's input),
+    // the other inputs as the graph wires them. Never fused: the pass needs its whole input.
     std::vector<RunPtr> newPassJob(Job& coord, const ValueKey& rk, const RunPtr& mainRun) {
         Stage& head = *coord.stages[0];
         const RepeatJob& rr = *coord.repeat;
         const Node& n = *graph.node(head.node);
         // A chain's pass: a group job's run of its definition on the pass before's output
-        if (keptChain(n)) return newGroupJob(head.node, rk, mainRun, head.runKey, coord.priority);
+        if (keptChain(n)) {
+            return newGroupJob(head.node, rk, mainRun, head.runKey, coord.priority, rr.pass > 1);
+        }
         auto job = std::make_shared<Job>();
         job->order = nextOrder++;
         job->priority = coord.priority;
@@ -1316,6 +1321,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             job->kind = Job::Kind::Lift;
             job->lift = std::make_unique<LiftJob>();
             prepareLift(*job->lift, n);
+            if (rr.pass > 1) pairList(job->lift->ports, pairInPort(n, rr));
         }
         auto st = std::make_unique<Stage>();
         st->node = head.node;
@@ -1432,7 +1438,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (rr.textRule && !text) text = rr.list ? readableItems(v) : readableText(v);
             Rope before = input && input->complete ? input->produced : Rope();
             bool same = rr.mode.until == RepeatMode::Until::Same &&
-                        (rr.list ? sameItems(before, v) : sameBytes(before, v));
+                        samePass(before, v, rr.list, rr.pass == 1 && rr.oneInput);
             std::lock_guard<std::mutex> l(mu);
             if (j.cancel.cancelled()) {
                 abandon(j, 0, true);
@@ -1655,7 +1661,21 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     static bool liftedPortOf(const GroupProgram& p, const std::string& port) {
-        return std::find(p.liftedPorts.begin(), p.liftedPorts.end(), port) != p.liftedPorts.end();
+        return among(p.liftedPorts, port);
+    }
+
+    // The ports a run of a group node reads a list's items from. A repeat's pass after the first
+    // reads the pass before's list, when the pass ran per item for a list on another port.
+    static std::vector<std::string> groupLists(const GroupProgram& p, bool laterPass) {
+        auto ports = p.liftedPorts;
+        if (laterPass && !ports.empty() &&
+            std::find(p.ports.begin(), p.ports.end(), p.pairFrom) != p.ports.end())
+            pairList(ports, p.pairFrom);
+        return ports;
+    }
+
+    static bool among(const std::vector<std::string>& ports, const std::string& port) {
+        return std::find(ports.begin(), ports.end(), port) != ports.end();
     }
 
     // The recipe an item's key starts from: the definition's engine form with the single inputs'
@@ -1672,6 +1692,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // its pair input's value instead (a pass after the first)
     ValueKey groupKey(const NodeId& id, const ValueKey* main) {
         auto p = programOf(id);
+        const auto lists = groupLists(*p, main != nullptr);
         std::map<std::string, ValueKey> singles;
         KeyHasher h;
         h.add(std::string("bm.group.run"));
@@ -1679,7 +1700,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             std::optional<ValueKey> k = main && port == p->pairFrom ? std::optional<ValueKey>(*main)
                                                                     : portKey(id, port, *p);
             if (!k) continue;
-            if (liftedPortOf(*p, port))
+            if (among(lists, port))
                 h.add(port).add(*k);
             else
                 singles[port] = *k;
@@ -1692,7 +1713,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // (`rk` the pass's key, `mainRun` the pass before's output in its main input). Every input is
     // read whole before it starts; the items run in stepGroup.
     std::vector<RunPtr> newGroupJob(const NodeId& id, const ValueKey& rk, RunPtr mainRun,
-                                    std::optional<ValueKey> alsoCount, int priority) {
+                                    std::optional<ValueKey> alsoCount, int priority,
+                                    bool laterPass = false) {
         const Node& n = *graph.node(id);
         auto prog = programOf(id);
         auto job = std::make_shared<Job>();
@@ -1727,7 +1749,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         planGroupSides(*st, *prog, mainRun, false);
         if (!prog->liftedPorts.empty()) {
             job->lift = std::make_unique<LiftJob>();
-            job->lift->ports = prog->liftedPorts;
+            job->lift->ports = groupLists(*prog, laterPass);
             for (auto& t : prog->outTypes) job->lift->outItems.push_back(t.base);
         }
         job->stages.push_back(std::move(st));
@@ -1766,16 +1788,18 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Stage& st = *j.stages[0];
         GroupJob& gj = *j.group;
         const GroupProgram& prog = *gj.program;
+        auto fromList = [&](const std::string& port) {
+            return j.lift && among(j.lift->ports, port);
+        };
         std::map<std::string, ValueKey> singleKeys;
         for (auto& [port, r] : st.sides) {
-            if (liftedPortOf(prog, port)) continue;
+            if (fromList(port)) continue;
             gj.singles[port] = r->produced;
             singleKeys[port] = r->key;
         }
         // A probe of a pass after the first: its main input is the pass before's output
         bool passIn = gj.probe && gj.passInput;
-        if (passIn && !liftedPortOf(prog, prog.pairFrom))
-            gj.singles[prog.pairFrom] = gj.passInput->produced;
+        if (passIn && !fromList(prog.pairFrom)) gj.singles[prog.pairFrom] = gj.passInput->produced;
         gj.begun = true;
         {
             std::lock_guard<std::mutex> l(mu);
@@ -2345,9 +2369,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     ProbeRecipes groupProbeRecipes(const NodeId& id, const GroupProgram& prog,
                                    const std::optional<ValueKey>& passInput) {
+        const auto lists = groupLists(prog, passInput.has_value());
         std::map<std::string, ValueKey> singles;
         for (const auto& port : prog.ports) {
-            if (liftedPortOf(prog, port)) continue;
+            if (among(lists, port)) continue;
             auto key = passInput && port == prog.pairFrom ? passInput : portKey(id, port, prog);
             if (key) singles.emplace(port, *key);
         }
@@ -2453,7 +2478,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             planGroupSides(*st, *prog, nullptr, pass > 1);
             if (!prog->liftedPorts.empty()) {
                 job->lift = std::make_unique<LiftJob>();
-                job->lift->ports = prog->liftedPorts;
+                job->lift->ports = groupLists(*prog, pass > 1);
             }
             job->stages.push_back(std::move(st));
             jobs.push_back(job);

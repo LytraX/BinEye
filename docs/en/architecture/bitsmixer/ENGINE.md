@@ -2527,7 +2527,10 @@ parameter and the page's strips all refuse kind 2; the tests say so (`lift_tests
   bytes valid for its reader.
 - **Bypass** passes the list through: a bypassed node's pair output is what its input gets.
   **Repeat** runs each pass on the whole list, the pass a lifted job; its text rule and `same` look
-  at the items (`readableItems`, `sameItems`).
+  at the items (`readableItems`, `sameItems`). When the list is on a port beside a single main input,
+  pass 1 gives a list, and the passes after it read that list per item too (`pairList`), paired with
+  the others by position: each item goes on from its own value. `same` compares every item of pass 1
+  with the single input (`samePass`). A failing item ends the pass for all of them.
 - **Not fused, not seekable:** a lifted node's value is whole; `staticSize` and `sizeBound` know
   nothing of it, and a port constraint (a key's length) is checked per item.
 - **One output's own error** (`OpContext::failOutput`): an op can fail one output and keep the
@@ -9001,6 +9004,8 @@ checks the scenario files):
 - `graphs/repeat-modes.json`: `same` on URL decode (a fixpoint), `count` on Reverse, the pass limit
   on ROT13 and raising it, bypass over repeat, repeat off (a hit);
 - `graphs/repeat-cancel.json`: a cancel during the passes, then fewer passes;
+- `graphs/repeat-list-beside.json`: a single main input with a list on another port, for an op, a
+  chain, and either inside a chain run per item (worked out by hand);
 - the evaluator's own test: an edit elsewhere leaves the passes going, an edit of the mode cancels
   them, and the status says the pass under way.
 
@@ -9251,7 +9256,8 @@ by their keys; taking Reverse out changes the recipe, and every item runs again.
 **Repeat and Bypass.** The pair is the definition's `pair`, or its one Chain input and one Chain
 output of one type (`finishChain`). Repeat is the op's Repeat (`stepRepeat`, `planPass`,
 `fromPasses`, its facts and its stop rules unchanged), each pass a group job on the pass before's
-output; on a list, each pass runs per item over the whole list. A pass that fails under `count` or
+output; on a list, each pass runs per item over the whole list, also when only another input or a
+promoted parameter has the list (as for an op, above). A pass that fails under `count` or
 `same`, or pass 1, is the instance's error with `pass` and `passes` added. A repeating instance whose
 main input is unwired takes its default for pass 1. Bypass is followed by `resolve`: the pair's
 output is the value its input gets (a list as it is), the others give `bypassNoValue`. Turning

@@ -13,6 +13,9 @@ The major version changes with a significant step for BinEye, such as a rewrite.
 change what scripts rely on, which is listed under *Changes for scripts*. A patch version only fixes.
 - BitsMixer: in the desktop app, a view scrolled to a part that is still being worked out can no longer end
   BinEye's engine when the sheet changes at that moment.
+- BitsMixer: a repeating node or chain with one value in its main input and a list in another, such as an XOR
+  with a list of keys, repeats each item on its own. From the second pass on it worked on the raw bytes of
+  the whole list.
 
 ## Unreleased
 

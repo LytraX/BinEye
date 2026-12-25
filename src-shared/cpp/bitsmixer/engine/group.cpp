@@ -95,6 +95,25 @@ bool sameItems(const Rope& a, const Rope& b) {
     }
 }
 
+void pairList(std::vector<std::string>& lists, const std::string& pairPort) {
+    if (std::find(lists.begin(), lists.end(), pairPort) == lists.end()) lists.push_back(pairPort);
+}
+
+bool samePass(const Rope& before, const Rope& after, bool list, bool oneInput) {
+    if (!oneInput) return list ? sameItems(before, after) : sameBytes(before, after);
+    try {
+        list::Reader r(after);
+        for (uint64_t i = 0; i < r.count(); ++i) {
+            if (!sameBytes(before, r.itemRope(i))) return false;
+        }
+        return true;
+    } catch (const SourceReadError&) {
+        throw; // says nothing about the items
+    } catch (const OpError&) {
+        return false;
+    }
+}
+
 // ---- the program --------------------------------------------------------------------------------
 
 namespace {
@@ -1209,11 +1228,11 @@ struct GroupLimits : Work {
 struct RepeatRun : Work {
     RepeatMode mode;
     int pairOut = -1;
-    bool textRule = false, list = false;
+    bool textRule = false, list = false, oneInput = false;
     int64_t timeMs = -1;
     std::chrono::steady_clock::time_point started;
     Rope input;
-    std::function<std::unique_ptr<Work>(const Rope& main)> make;
+    std::function<std::unique_ptr<Work>(const Rope& main, bool laterPass)> make;
     uint64_t pass = 0;
     std::unique_ptr<Work> cur;
     struct Pass {
@@ -1255,7 +1274,8 @@ struct RepeatRun : Work {
             if (timeMs >= 0) started = std::chrono::steady_clock::now();
         }
         for (;;) {
-            if (!cur) cur = make(pass == 1 ? input : prev.values[static_cast<size_t>(pairOut)]);
+            if (!cur)
+                cur = make(pass == 1 ? input : prev.values[static_cast<size_t>(pairOut)], pass > 1);
             if (!cur->advance(room - std::min(room, spent - start), spent)) return false;
             auto candidate = cur->takeKept();
             uint64_t k = pass;
@@ -1297,7 +1317,7 @@ struct RepeatRun : Work {
             }
             const Rope& before = k == 1 ? input : prev.values[static_cast<size_t>(pairOut)];
             if (mode.until == RepeatMode::Until::Same &&
-                (list ? sameItems(before, v) : sameBytes(before, v))) {
+                samePass(before, v, list, k == 1 && oneInput)) {
                 if (k > 1) return finish(prev, k - 1);
                 kept = std::move(candidate);
                 return finish(outs, 1);
@@ -1550,18 +1570,25 @@ std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Ste
     const GroupProgram::Step* sp = &st;
     bool keep = keep_;
     // One run of the step on these inputs (an item's, a pass's)
-    std::function<std::unique_ptr<Work>(RunInputs)> once = [store, parent, sp, keep](RunInputs in) {
+    std::string pairPort = st.pairIn >= 0 && static_cast<size_t>(st.pairIn) < st.ins.size()
+                               ? st.ins[static_cast<size_t>(st.pairIn)].first
+                               : std::string();
+    auto once = [store, parent, sp, keep, pairPort](RunInputs in,
+                                                    bool laterPass) -> std::unique_ptr<Work> {
         const GroupProgram::Step& st = *sp;
+        // A pass after the first reads the list that the pass before gave
+        auto liftedPorts = st.liftedPorts;
+        if (laterPass && st.lifted) pairList(liftedPorts, pairPort);
         if (st.kind == Step::Kind::Op) {
             if (!st.lifted)
                 return std::unique_ptr<Work>(new OpRun(*store, st, std::move(in), *parent));
             auto lr = std::make_unique<ListRun>(*store);
-            lr->ports = st.liftedPorts;
+            lr->ports = liftedPorts;
             lr->outItems = st.outItems;
             lr->skip = st.skip;
             lr->node = st.path;
             try {
-                for (auto& port : st.liftedPorts) {
+                for (auto& port : liftedPorts) {
                     if (auto it = in.find(port); it != in.end())
                         lr->lists.emplace_back(it->second);
                     else
@@ -1601,10 +1628,10 @@ std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Ste
             return wrap(std::move(sr));
         }
         auto lr = std::make_unique<ListRun>(*store);
-        lr->ports = st.liftedPorts;
+        lr->ports = liftedPorts;
         lr->outItems = st.outItems;
         lr->node = st.path;
-        for (auto& port : st.liftedPorts) {
+        for (auto& port : liftedPorts) {
             try {
                 if (auto it = ports.find(port); it != ports.end())
                     lr->lists.emplace_back(it->second);
@@ -1631,25 +1658,24 @@ std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Ste
         };
         return wrap(std::move(lr));
     };
-    if (!st.repeat) return once(std::move(given));
+    if (!st.repeat) return once(std::move(given), false);
     auto rr = std::make_unique<RepeatRun>();
     rr->mode = *st.repeat;
     rr->pairOut = st.pairOut;
     rr->textRule = st.textRule;
     rr->list = st.lifted || st.repeatList;
+    rr->oneInput = st.lifted && std::find(st.liftedPorts.begin(), st.liftedPorts.end(), pairPort) ==
+                                    st.liftedPorts.end();
     rr->timeMs = st.limits.timeMs;
-    std::string pairPort = st.pairIn >= 0 && static_cast<size_t>(st.pairIn) < st.ins.size()
-                               ? st.ins[static_cast<size_t>(st.pairIn)].first
-                               : std::string();
     if (auto it = given.find(pairPort); it != given.end())
         rr->input = it->second;
     else if (st.sub && st.sub->pairDefault)
         rr->input = st.sub->pairDefault->rope;
     auto shared = std::make_shared<RunInputs>(std::move(given));
-    rr->make = [once, shared, pairPort](const Rope& main) {
+    rr->make = [once, shared, pairPort](const Rope& main, bool laterPass) {
         RunInputs in = *shared;
         in[pairPort] = main;
-        return once(std::move(in));
+        return once(std::move(in), laterPass);
     };
     return rr;
 }
