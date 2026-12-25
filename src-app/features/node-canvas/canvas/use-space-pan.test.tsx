@@ -4,8 +4,11 @@
  * the focused control's; typing targets and open menus keep it. A pan ends on Space's keyup wherever
  * the focus went while it was held.
  */
-import { useRef } from 'react';
+import '@i18n';
+import { useRef, useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ChannelSet } from '@shared/domain/channels';
+import { ChannelSwitches } from '@ui/controls/channel-switches/channel-switches';
 import { useSpacePan } from './use-space-pan';
 
 const changes: boolean[] = [];
@@ -170,6 +173,41 @@ describe('a control of a node', () => {
     setUp();
     expect(pans(screen.getByText(name))).toBe(false);
   });
+});
+
+it('switches a channel of a node with Space after an arrow, and pans after a click alone', () => {
+  function Channels() {
+    const ref = useRef<HTMLDivElement>(null);
+    const [value, setValue] = useState<ChannelSet>('rgba');
+    useSpacePan(ref, pressed => changes.push(pressed));
+    return (
+      <div ref={ref} data-testid="canvas">
+        <ChannelSwitches value={value} label={value} onChange={setValue} onReplace={() => false} />
+      </div>
+    );
+  }
+  render(<Channels />);
+  const shown = () => screen.getByRole('group').getAttribute('aria-label');
+  /** Space held and let go on what has the focus: a button that hears both is clicked */
+  const pressSpace = () => {
+    const target = document.activeElement as HTMLElement;
+    const [down, up] = [space('keyDown', target), space('keyUp', target)];
+    if (!down && !up) fireEvent.click(target, { detail: 0 });
+  };
+  const red = screen.getByRole('switch', { name: 'Red' });
+  fireEvent.pointerOver(red);
+  fireEvent.pointerDown(red);
+  red.focus();
+  fireEvent.click(red, { detail: 1 });
+  expect(shown()).toBe('gba');
+  pressSpace();
+  expect(shown()).toBe('gba');
+  expect(changes).toEqual([true, false]);
+  fireEvent.keyDown(red, { key: 'ArrowRight' });
+  expect(screen.getByRole('switch', { name: 'Green' })).toHaveFocus();
+  pressSpace();
+  expect(shown()).toBe('ba');
+  expect(changes).toEqual([true, false]);
 });
 
 it('pans from anywhere else, the pointer anywhere', () => {

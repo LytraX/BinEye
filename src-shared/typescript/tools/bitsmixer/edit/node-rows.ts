@@ -143,6 +143,8 @@ function controlOf(op: string, p: OpParam, value: BmParam | undefined, form?: st
       const words = values.map(v => textWidth(valueTexts(op, p.id, v).short, 13));
       return { width: words.reduce((a, b) => a + b, 2 + 17 * values.length), height: ROW };
     }
+    case 'channels':
+      return { width: 93, height: ROW };
     case 'toggle':
       return { width: 16, height: ROW };
     case 'stepper':

@@ -361,7 +361,8 @@ export const DiffMonitorNodeSchema = looseObject({
 });
 
 /**
- * The Image view: its zoom (absent: fit; else an integer scale, 1 for 1:1). `kindVersion` 1
+ * The Image view: its zoom (absent: fit; else an integer scale, 1 for 1:1), and the channels it draws
+ * of an image (absent: all; else their letters, `rgb`, or `none`). `kindVersion` 1
  */
 export const ImageMonitorNodeSchema = looseObject({
   id: Id,
@@ -373,6 +374,7 @@ export const ImageMonitorNodeSchema = looseObject({
   width: number(),
   height: number(),
   zoom: optional(number()),
+  channels: optional(string()),
 });
 
 export const ReportNodeSchema = looseObject({

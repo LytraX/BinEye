@@ -8,7 +8,10 @@
   "aliases": [],
   "since": "4.4.0",
   "inputs": [{ "id": "in", "type": "image" }],
-  "outputs": [{ "id": "out", "type": "image" }],
+  "outputs": [
+    { "id": "out", "type": "image" },
+    { "id": "plain", "type": "bytes" }
+  ],
   "params": [],
   "shape": "whole",
   "seekable": false,

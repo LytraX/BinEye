@@ -360,6 +360,7 @@ describe('BitsMixer ops', () => {
       'image.raw.to-bytes': 'image in, bytes out',
       'image.file.encode': 'image in, bytes out',
       'image.view.tiles': 'image in, bytes out',
+      'image.view.fit': 'several ports, no passThrough',
       // The Tree node's rows: slots of any type in, a tree out
       'record.tree.build': 'bytes in, record out',
       'generate.fill.counter': 'no input',
