@@ -783,12 +783,19 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             const RepeatMode& m = *n.repeat;
             KeyHasher h;
             h.add(std::string("bm.repeat")).add(k);
+            addPair(h, n);
             h.add(std::string(repeatUntilName(m.until))).add(m.max).add(uint64_t{m.text});
             h.add(m.pass).add(m.maxSize);
             k = h.finish();
         }
         runKeys[id] = k;
         return k;
+    }
+
+    // Which input a chain's passes go back into, and from which output: chains with the same first
+    // pass can differ in it. An op's is its spec's.
+    void addPair(KeyHasher& h, const Node& n) const {
+        if (keptChain(n)) h.add(n.def->pairFrom).add(n.def->pairTo);
     }
 
     // The op's own run key (without repeat): pass 1's for a repeating node
@@ -1660,10 +1667,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return std::max<uint64_t>(kRepeatDefaultSize, in > UINT64_MAX / 4 ? UINT64_MAX : in * 4);
     }
 
-    // The passes' key: the op's own (pass 1's) with the stop rules, without `pass`
+    // The passes' key: the op's own (pass 1's) with the pair and the stop rules, without `pass`
     ValueKey passesKey(const NodeId& id, const RepeatMode& m) {
         KeyHasher h;
         h.add(std::string("bm.repeat.chain")).add(baseRunKey(id));
+        addPair(h, *graph.node(id));
         h.add(std::string(repeatUntilName(m.until))).add(m.max).add(uint64_t{m.text});
         h.add(m.maxSize);
         return h.finish();

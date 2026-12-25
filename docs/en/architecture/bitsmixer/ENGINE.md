@@ -9062,7 +9062,8 @@ with `past` in the facts.
   in the pair's input. Pass 1's key is the node's key without repeat, so a node that stops repeating
   is a hit. The early cutoff holds too: a pass whose input has the bytes of an earlier run is a hit
   by content (Reverse's third pass, ROT13's from the third on).
-- **The node's value** is keyed by its recipe: pass 1's key with `until`, `max`, `text` and `pass`.
+- **The node's value** is keyed by its recipe: pass 1's key with `until`, `max`, `text` and `pass`, and a
+  chain's pair, which chains with the same first pass can differ in (`graphs/chain-repeat-pairs.json`).
   Downstream keys follow it, so changing the pass given reruns what's after the node, never the
   passes.
 - **Stepping back:** a run's facts are kept by its passes' recipe (pass 1's key with the stop rules,

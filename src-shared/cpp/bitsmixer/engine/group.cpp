@@ -792,6 +792,7 @@ static std::vector<std::optional<ValueKey>> recipeSlots(
             h.add(recipeKey(*st.sub, algo, sub));
             h.add(static_cast<uint64_t>(st.limits.outputAbsolute))
                 .add(static_cast<uint64_t>(st.limits.timeMs));
+            if (st.repeat) h.add(st.sub->pairFrom).add(static_cast<uint64_t>(st.sub->pairTo));
             modeKey(h, st.repeat);
             run = h.finish();
         }
