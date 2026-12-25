@@ -15,7 +15,7 @@ struct GifFrame {
     uint32_t x = 0, y = 0, width = 0, height = 0;
     uint32_t delay = 4, dispose = 0;
     bool interlaced = false;
-    std::vector<uint8_t> data; // its code size and sub-blocks
+    std::vector<uint8_t> data = {}; // its code size and sub-blocks
 };
 
 // 8-bit indexes as a frame's data, compressed as GIF does, with a clear when the table is full
