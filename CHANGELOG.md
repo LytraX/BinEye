@@ -137,6 +137,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: in the web app, opening the document that is open already works again when it has a value over
   4 KiB. It said that the document was open in another tab, and nothing could be saved from then on.
 - BitsMixer: when a document can't be opened, the one that is open stays, and can still be saved.
+- BitsMixer: a *Save As* over another document that can't be finished, as on a full disk, no longer
+  leaves an empty or unfinished file. The desktop app leaves the other document as it was; in the
+  browser, which empties it as it is chosen, it is removed and BinEye says so.
 - BitsMixer: Parse media gave the delay that a GIF has for a plain text to the frame after the text.
 - BitsMixer: an operation no longer uses the value typed on a parameter while a wire comes into it and
   brings nothing, as from a missing file. It gave a wrong result without a word, an XOR with the typed

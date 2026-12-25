@@ -1119,24 +1119,7 @@ export async function saveBytesAs(
     if (!w.showSaveDialog) return null;
     const r = await w.showSaveDialog(name, 'All Files', '*.*', '');
     if (!r.success || !r.path) return null;
-    const client = await runtime.ensureClient();
-    const opened = await docFile(globalThis, {
-      op: 'open',
-      path: r.path,
-      create: true,
-      target: 'save',
-    });
-    const file = String(opened.file);
-    // `created`: no file could be made beside the chosen name, so the host made that one
-    if (opened.staged === true || opened.created === true)
-      await fillStaged(
-        client,
-        file,
-        fill,
-        opened.replaces === true ? 'untouched' : 'removed',
-        watch?.signal
-      );
-    else await fillInPlace(client, file, fill);
+    await fillChosen(r.path, fill, watch?.signal);
     return r.path;
   }
   if (d.host === 'vscode') return (await saveVscode(name, fill, watch))?.path ?? null;
@@ -1154,6 +1137,24 @@ export async function saveBytesAs(
     });
   }
   return out ? saveWeb(d.docId, name, fill, out, watch) : null;
+}
+
+/**
+ * The desktop: fills the file its save dialog gave, by way of a file beside it that replaces it
+ * when whole, wherever the folder allows one
+ */
+export async function fillChosen(
+  path: string,
+  fill: FillFile,
+  signal?: AbortSignal
+): Promise<void> {
+  const client = await runtime.ensureClient();
+  const opened = await docFile(globalThis, { op: 'open', path, create: true, target: 'save' });
+  const file = String(opened.file);
+  // `created`: no file could be made beside the chosen name, so the host made that one
+  if (opened.staged !== true && opened.created !== true) return fillInPlace(client, file, fill);
+  const partial = opened.replaces === true ? 'untouched' : 'removed';
+  await fillStaged(client, file, fill, partial, signal);
 }
 
 /**

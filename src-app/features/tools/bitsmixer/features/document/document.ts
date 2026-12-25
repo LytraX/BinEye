@@ -30,7 +30,12 @@ import i18n from 'i18next';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { docFile, hasDesktopHost, hostMatch } from '@shared/tools/bitsmixer/client/desktop';
-import type { BmDocAdd, BmDocEntry, BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import type {
+  BmDocAdd,
+  BmDocEntry,
+  BmDocSaved,
+  BmInputValue,
+} from '@shared/tools/bitsmixer/client/types';
 import type { DesktopBindings } from '@shared/host/bindings';
 import {
   BITSMIXER_EXTENSION,
@@ -127,11 +132,13 @@ import { reportStartFailure, useStartStore } from '@ui/start-loader/start-status
 import * as web from './web-storage';
 import * as vs from './vscode-host';
 import {
+  fillChosen,
   focusCheck,
   installFocusChecks,
   linkedRuntime,
   relink,
   resolveAll,
+  SaveFailed,
   setTrusted,
 } from './links';
 import { parseManifest, pinnableMonitors, saveNodeIds } from './manifest-parts';
@@ -2418,16 +2425,11 @@ export class Documents {
       await this.persist();
       return this.compactDesktop(path);
     }
-    const opened = await docFile(globalThis, { op: 'open', path, create: true }).catch(
-      (error: unknown) => {
-        throw markDocumentFile(error);
-      }
-    );
     const { sources } = useSourceStore.getState();
     try {
-      await this.compactInto(path, from, opened);
+      await this.compactInto(path, from);
     } catch (error) {
-      if (this.base?.file !== String(opened.file)) {
+      if (useDocStore.getState().path !== path) {
         this.withoutEdits(() => {
           for (const [id, source] of Object.entries(useSourceStore.getState().sources)) {
             if (!sources[id] || sources[id].ref === source.ref) continue;
@@ -2437,11 +2439,8 @@ export class Documents {
             rewriteHistorySource(source.ref, useSourceStore.getState().sources[id]);
           }
         });
-        await docFile(globalThis, { op: 'close', file: opened.file, discard: true }).catch(
-          (e: unknown) => console.warn('bitsmixer: closing the file of a failed save', e)
-        );
       }
-      throw error;
+      throw error instanceof SaveFailed ? error.reason : error;
     }
   }
 
@@ -2455,11 +2454,8 @@ export class Documents {
     }
   }
 
-  private async compactInto(
-    path: string,
-    from: Container,
-    opened: Record<string, unknown>
-  ): Promise<void> {
+  /** Into a file beside the chosen one, which replaces it when whole; then opened from there */
+  private async compactInto(path: string, from: Container): Promise<void> {
     const client = await this.client();
     // Links relative to the new folder, before the manifest is written (2.2)
     this.withoutEdits(() => {
@@ -2473,6 +2469,7 @@ export class Documents {
     const { manifest, add: waiting } = this.current('all', 'save');
     await this.preserveHistoryEntries(manifest);
     const into = this.nextId('base');
+    const out = this.nextId('out');
     const fromInfo = await client.docInfo(from.doc);
     const inFrom = new Set(fromInfo.entries.map(e => e.name));
     const add: BmDocAdd[] = [...waiting];
@@ -2482,21 +2479,35 @@ export class Documents {
       if (home) add.push({ name: s.entry, from: { doc: home, entry: s.entry } });
     }
     const t0 = performance.now();
-    const res = await client.docCompact(from.doc, into, String(opened.file), {
-      manifest: serializeManifest(manifest),
-      add,
-      drop: unreferencedEntries([...inFrom], manifest),
+    let saved: BmDocSaved | undefined;
+    await fillChosen(path, async (_, file) => {
+      saved = await client.docCompact(from.doc, out, file, {
+        manifest: serializeManifest(manifest),
+        add,
+        drop: unreferencedEntries([...inFrom], manifest),
+      });
+      await client.docClose(out);
     });
+    const res = saved as unknown as BmDocSaved;
+    const opened = await docFile(globalThis, { op: 'open', path }).catch((error: unknown) => {
+      throw markDocumentFile(error);
+    });
+    const file = String(opened.file);
+    let entries: BmDocEntry[];
+    try {
+      ({ entries } = await client.docOpen(into, file, opened.writable === true));
+    } catch (error) {
+      await docFile(globalThis, { op: 'close', file }).catch(() => undefined);
+      throw error;
+    }
     this.manifest = manifest;
     const oldBase = this.base;
-    this.base = { doc: into, file: String(opened.file), writable: true };
-    useDocStore.getState().set({ isNew: false });
-    const info = await client.docInfo(into);
-    this.homed(info.entries, into);
+    this.base = { doc: into, file, writable: opened.writable === true };
+    this.homed(entries, into);
     this.applyWritten(add, res.entries);
     this.revalue();
-    if (oldBase && oldBase.doc !== into) await this.closeContainer(oldBase);
     useDocStore.getState().set({
+      isNew: false,
       name: baseName(path),
       path,
       hasFile: true,
@@ -2508,6 +2519,11 @@ export class Documents {
         ms: Math.round((performance.now() - t0) * 10) / 10,
       },
     });
+    // The document is the new file's by now, whatever becomes of the old one
+    if (oldBase)
+      await this.closeContainer(oldBase).catch((error: unknown) =>
+        console.warn('bitsmixer: closing the file before a Save As', error)
+      );
   }
 
   /** The web: the working copy compacted into a scratch file in OPFS, as a File */
