@@ -71,7 +71,12 @@ ChunkPin::ChunkPin(ChunkPtr c, bool residentOnly) : chunk_(std::move(c)) {
     }
     if (auto* scope = SourceChunkWalk::Scope::current_; scope && chunk_->fromInput()) {
         if (scope->spent_) *scope->spent_ += loaded;
-        scope->touch(chunk_);
+        try {
+            scope->touch(chunk_);
+        } catch (...) {
+            reset(); // no destructor runs after a constructor that throws
+            throw;
+        }
     }
 }
 
@@ -334,17 +339,22 @@ ChunkWriter::ChunkWriter(Store& s, size_t capacity) {
         s.stats_.chunksResident++;
         g.dead.swap(s.graveyard_);
     }
-    uint8_t* p = plat::chunkAlloc(reserved);
-    if (!p) p = s.allocEvicting(reserved);
-    if (!p) {
+    uint8_t* p = nullptr;
+    Chunk* c = nullptr;
+    try {
+        p = plat::chunkAlloc(reserved);
+        if (!p) p = s.allocEvicting(reserved);
+        if (!p) throw LimitError(engine_errors::outOfMemory, {{"size", byteCount(reserved)}});
+        c = new Chunk(&s);
+    } catch (...) {
+        if (p) plat::chunkFree(p, reserved);
         Store::Lock l(s);
         s.used_ -= reserved;
         s.stats_.chunksLive--;
         s.stats_.chunksResident--;
         s.released_.notify_all();
-        throw LimitError(engine_errors::outOfMemory, {{"size", byteCount(reserved)}});
+        throw;
     }
-    auto* c = new Chunk(&s);
     c->data_ = p;
     c->reserved_ = reserved;
     c->pins_ = 1; // the writer's
@@ -512,9 +522,12 @@ void Store::reserve(size_t n, std::unique_lock<std::mutex>& l) {
             stats_.pressureCalls++;
             l.unlock();
             bool freed;
-            {
+            try {
                 std::lock_guard<std::mutex> pl(pressureMutex_);
                 freed = h(n);
+            } catch (...) {
+                l.lock(); // the callers undo their part under it
+                throw;
             }
             l.lock();
             if (freed) continue;
@@ -702,27 +715,37 @@ const uint8_t* Store::pin(Chunk* c, size_t* loaded, bool residentOnly) {
     }
     g.dead.swap(graveyard_);
     l.unlock();
-    uint8_t* buf = plat::chunkAlloc(need);
-    if (!buf) buf = allocEvicting(need);
+    uint8_t* buf = nullptr;
     bool ok = false;
-    if (buf) {
-        if (c->fromInput())
+    auto endLoad = [&] {
+        l.lock();
+        c->loading_ = false;
+        if (!ok) {
+            if (buf) plat::chunkFree(buf, need);
+            used_ -= need;
+        }
+        released_.notify_all();
+    };
+    try {
+        buf = plat::chunkAlloc(need);
+        if (!buf) buf = allocEvicting(need);
+        if (buf && c->fromInput())
             ok = c->readInput(0, buf, c->size_);
-        else {
+        else if (buf) {
             ok = plat::readAt(spill_, static_cast<uint64_t>(c->spillOffset_), buf, c->spillLength_);
             // Spill is masked (bitsmixer-sources.md 8.2): unmasked as it comes back
             if (ok)
                 maskXor(spillKey_, static_cast<uint64_t>(c->spillOffset_), buf, c->spillLength_);
         }
+        // A source chunk read for the first time is hashed before anyone else can use it
+        if (ok && !c->hashed_.load()) hashChunk(c, buf);
+    } catch (...) {
+        ok = false;
+        endLoad();
+        throw;
     }
-    // A source chunk read for the first time is hashed before anyone else can use it
-    if (ok && !c->hashed_.load()) hashChunk(c, buf);
-    l.lock();
-    c->loading_ = false;
-    released_.notify_all();
+    endLoad();
     if (!ok) {
-        if (buf) plat::chunkFree(buf, need);
-        used_ -= need;
         if (!buf) throw LimitError(engine_errors::outOfMemory, {{"size", byteCount(need)}});
         if (c->fromInput()) throw c->inputError();
         throw EngineError(engine_errors::ioError, {{"what", "reading the spill"}});
