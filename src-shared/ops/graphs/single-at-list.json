@@ -104,6 +104,57 @@
           "from": "i1",
           "to": "o1"
         }
+      },
+      "sha256:two": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "l": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "list<bytes>"
+          },
+          "j": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {}
+          },
+          "c": {
+            "type": "op",
+            "op": "bytes.join.concat",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "l.out",
+            "to": "j.in"
+          },
+          {
+            "from": "i.out",
+            "to": "c.a"
+          },
+          {
+            "from": "j.out",
+            "to": "c.b"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
       }
     },
     "nodes": {
@@ -216,6 +267,17 @@
         "op": "encode.hex.encode",
         "opVersion": 1,
         "params": {}
+      },
+      "besides": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {},
+        "bypass": true
+      },
+      "mixed": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {}
       }
     },
     "wires": [
@@ -278,6 +340,22 @@
       {
         "from": "parsed.o1",
         "to": "hex.in"
+      },
+      {
+        "from": "data.out",
+        "to": "besides.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "besides.i2"
+      },
+      {
+        "from": "data.out",
+        "to": "mixed.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "mixed.i2"
       }
     ]
   },
@@ -292,6 +370,29 @@
         "out": {
           "text": "ba"
         }
+      }
+    },
+    {
+      "name": "a bypassed chain, whose other input it is, passes its value on",
+      "request": {
+        "node": "besides"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "not bypassed, it fails",
+      "request": {
+        "node": "mixed"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "mixed"
       }
     },
     {

@@ -216,7 +216,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a bypassed chain with nothing in its main input passes on that input's default. The views said
   "no input", while a Template already used it.
 - BitsMixer: a bypassed chain passes a list on also when another of its outputs is a picture or a record. What came
-  after it said that nothing came in.
+  after it said that nothing came in. A bypassed chain with something wrong in another of its inputs
+  passes its value on too.
 - BitsMixer: a single value wired into an input that takes only a list, as in a document made elsewhere, or behind a
   bypassed node, no longer stops the whole sheet. Only the node it goes into, and what reads it, show the
   error.

@@ -72,7 +72,7 @@
       },
       "passed": {
         "type": "op",
-        "op": "bits.logic.not",
+        "op": "bits.logic.xor",
         "opVersion": 1,
         "params": {},
         "bypass": true
@@ -156,6 +156,10 @@
       {
         "from": "second.out",
         "to": "passed.in"
+      },
+      {
+        "from": "first.out",
+        "to": "passed.key"
       },
       {
         "from": "first.out",

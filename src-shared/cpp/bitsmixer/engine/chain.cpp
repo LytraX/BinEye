@@ -366,7 +366,7 @@ struct Expander {
         }
         // A wire whose type the instance doesn't take, or a list that would make lists of what
         // has none
-        if (const Typing& t = g.typing(n); !collectInputs && !t.ok)
+        if (const Typing& t = g.typing(n); !collectInputs && !n.bypass && !t.ok)
             return failure(*t.error, t.values);
         uint64_t after = addCount(total, f.size);
         if (after > kChainMaxNodes) {

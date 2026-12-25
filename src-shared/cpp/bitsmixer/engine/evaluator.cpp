@@ -429,6 +429,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
     }
 
+    // The one input a bypassed node reads, or null
+    const std::string* passedPort(const NodeId& id) const {
+        const Node* n = graph.node(id);
+        if (!n || !n->bypass) return nullptr;
+        if (keptChain(*n)) return &n->def->pairFrom;
+        int from, to;
+        if (!n->spec || !n->spec->bypassPair(from, to)) return nullptr;
+        return &n->spec->inputs[static_cast<size_t>(from)].id;
+    }
+
     // The node a failure names to `asker`: the nearest one upstream of it (or itself) that makes
     // the value that failed
     NodeId failedNode(const Failure& f, const NodeId& asker) const {
@@ -447,7 +457,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     as = at;
                     break;
                 }
+                const std::string* only = passedPort(at);
                 for (const Wire* w : graph.wiresInto(at)) {
+                    if (only && w->to.port != *only) continue;
                     if (seen.insert(w->from.node).second) work.push_back(w->from.node);
                 }
             }
