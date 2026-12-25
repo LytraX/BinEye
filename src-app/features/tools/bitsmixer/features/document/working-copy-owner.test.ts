@@ -658,28 +658,59 @@ describe('Save As: the working copy follows the new file', () => {
     });
   });
 
-  it('written, and then it can’t be opened: said so, and the document stays', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    aWithUnsavedWork();
-    session(A, true);
-    const d = await started();
+  /** The host refuses the calls that `when` picks, until what this gives is called */
+  const refusing = (when: (req: Record<string, unknown>) => boolean): (() => void) => {
     const open = documentHost.__bmDocFile;
     documentHost.__bmDocFile = req =>
-      req.op === 'open' && !req.target
+      when(req)
         ? Promise.resolve({
             ok: false,
             error: { code: 'open-failed', message: 'CreateFile failed (32)' },
           })
         : open(req);
-    const words = await saveAsTo(d, C).then(() => 'saved', docErrorText);
-    documentHost.__bmDocFile = open;
-    expect(words).toBe(
-      'C.bitsmixer.bineye was saved, but BinEye couldn’t open it. This document is open in another BinEye window or another program'
-    );
-    expect(textOf(disk.files.get(C))).toBe('A unsaved work');
-    expect(useDocStore.getState()).toMatchObject({ path: A, dirty: true, busy: null });
-    await d.save();
+    return () => void (documentHost.__bmDocFile = open);
+  };
+  const isOpened = (req: Record<string, unknown>) => req.op === 'open' && !req.target;
+
+  it.each(['its file', 'its container'])(
+    'written, and then %s can’t be opened: said so, and the document stays',
+    async what => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      aWithUnsavedWork();
+      session(A, true);
+      const d = await started();
+      const read = jest.spyOn(client, 'docOpen');
+      if (what === 'its container') read.mockRejectedValueOnce(new Error('not now'));
+      const back = what === 'its file' ? refusing(isOpened) : () => undefined;
+      const words = await saveAsTo(d, C).then(() => 'saved', docErrorText);
+      back();
+      read.mockRestore();
+      expect(words).toMatch(/^C\.bitsmixer\.bineye was saved, but BinEye couldn’t open it\. ./);
+      expect(textOf(disk.files.get(C))).toBe('A unsaved work');
+      expect(useDocStore.getState()).toMatchObject({ path: A, dirty: true, busy: null });
+      await d.save();
+      expect(textOf(disk.files.get(A))).toBe('A unsaved work');
+      warn.mockRestore();
+    }
+  );
+
+  it('the edits opened without their file, saved there again: they stay until it is open', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    aWithUnsavedWork();
+    disk.files.delete(A);
+    session(A, true);
+    const d = await started();
+    // The working copy keeps the name it has for the file
+    const back = refusing(({ op }) => op === 'workMove');
+    await d.openReopenEdits();
+    back();
+    const again = refusing(isOpened);
+    await expect(saveAsTo(d, A)).rejects.toThrow();
+    again();
     expect(textOf(disk.files.get(A))).toBe('A unsaved work');
+    expect(textOf(work(A))).toBe('A unsaved work');
+    await saveAsTo(d, C);
+    expect(textOf(disk.files.get(C))).toBe('A unsaved work');
     warn.mockRestore();
   });
 
