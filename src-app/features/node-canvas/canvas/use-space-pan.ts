@@ -3,6 +3,8 @@
  * - a button of the selected nodes' bar keeps it, wherever the pointer is;
  * - typing targets (inputs, text areas, selects, editable text) keep it, and so do open menus and
  *   popups (a menu item, a popover's controls: Space is theirs, wherever the pointer is);
+ * - a node's control that Tab gave the focus gets it: the keys press it. After a press of the pointer
+ *   Space pans, though the control pressed has the focus;
  * - a control outside the canvas that has the focus (a toolbar button, a panel's tab) gets it
  *   while the pointer is elsewhere: the keys press it, as a browser does;
  * - with the pointer over the canvas, Space pans whatever outside control has the focus, and that
@@ -41,6 +43,8 @@ export function useSpacePan(
     if (!container) return;
     /** The pointer is over the canvas (its own elements, not a menu or popup drawn over it) */
     let over = false;
+    /** Tab moved the focus since the last press of the pointer */
+    let byKeys = false;
     /** A pan this Space started: its keyup ends it */
     let panning = false;
 
@@ -51,19 +55,28 @@ export function useSpacePan(
       over = false;
     };
 
+    const press = () => {
+      byKeys = false;
+    };
+
     const inPopup = (target: EventTarget | null) =>
       target instanceof Element && !container.contains(target) && !!target.closest(POPUP);
     const controlOutside = (target: EventTarget | null) =>
       target instanceof Element && !container.contains(target) && !!target.closest(CONTROL);
 
+    const controlInside = (target: EventTarget | null) =>
+      target instanceof Element && container.contains(target) && !!target.closest(CONTROL);
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') byKeys = true;
       if (!isShortcut(e, 'canvas.pan')) return;
       if (
         !panning &&
         (isField(e.target) ||
           inPopup(e.target) ||
           isOpenMenuTrigger(e.target) ||
-          onSelectionBar(e.target))
+          onSelectionBar(e.target) ||
+          (byKeys && controlInside(e.target)))
       )
         return;
       const control = controlOutside(e.target);
@@ -97,12 +110,14 @@ export function useSpacePan(
     // Capture: before the focused control's own handlers
     window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('keyup', handleKeyUp, true);
+    window.addEventListener('pointerdown', press, true);
     window.addEventListener('blur', handleBlur);
     return () => {
       container.removeEventListener('pointerover', enter);
       container.removeEventListener('pointerleave', leave);
       window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('keyup', handleKeyUp, true);
+      window.removeEventListener('pointerdown', press, true);
       window.removeEventListener('blur', handleBlur);
     };
   }, [containerRef]);

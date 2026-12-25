@@ -31,6 +31,7 @@ function Harness() {
       </div>
       <div ref={ref} data-testid="canvas">
         <input aria-label="Edit box" />
+        <button onKeyDown={hear}>In a node</button>
       </div>
     </>
   );
@@ -94,6 +95,21 @@ it('leaves Space to typing targets, in the canvas and outside it, and to an open
   expect(space('keyDown', item)).toBe(false);
   expect(changes).toEqual([]);
   expect(heard).toEqual(['keydown Item']);
+});
+
+it('leaves Space to a node’s control that Tab gave the focus, and pans after a press', () => {
+  render(<Harness />);
+  const control = screen.getByText('In a node');
+  fireEvent.pointerOver(screen.getByTestId('canvas'));
+  fireEvent.keyDown(document.body, { key: 'Tab' });
+  control.focus();
+  expect(space('keyDown', control)).toBe(false);
+  expect(space('keyUp', control)).toBe(false);
+  expect(changes).toEqual([]);
+  fireEvent.pointerDown(control);
+  expect(space('keyDown', control)).toBe(true);
+  expect(space('keyUp', control)).toBe(true);
+  expect(changes).toEqual([true, false]);
 });
 
 it('pans from anywhere else, the pointer anywhere', () => {
