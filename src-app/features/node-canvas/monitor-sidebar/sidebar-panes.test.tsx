@@ -503,31 +503,6 @@ describe('a tab dragged over the panes', () => {
     seen.disconnect();
   });
 
-  test('Tab goes on in the pane that is seen next', async () => {
-    draw();
-    await drag(0, 1, 20, 300);
-    await letGo(20, 300);
-    expect(drawnPanes()).toEqual(['b', 'ac']);
-    expect(madePanes()).toEqual(paneEls().reverse());
-    /** Where the browser's own step starts after the press */
-    const from = (el: Element, shiftKey = false) => {
-      act(() => (el as HTMLElement).focus());
-      fireEvent.keyDown(el, { key: 'Tab', shiftKey });
-      return document.activeElement as HTMLElement;
-    };
-    const splitter = screen.getByRole('separator');
-    const input = (id: string) => screen.getByLabelText(`Gauge ${id}`);
-    // Not at the pane's end: the browser's
-    expect(from(input('b'))).toBe(input('b'));
-    expect(from(splitter)).toBe(paneEls()[1].firstElementChild);
-    expect(from(tabEls(1)[1], true)).toBe(paneEls()[0].lastElementChild);
-    // Around at the ends
-    expect(from(input('c'))).toBe(paneEls()[0].firstElementChild);
-    expect(from(tabEls(0)[0], true)).toBe(paneEls()[1].lastElementChild);
-    await waitFor(() => expect(paneEls()[1].lastElementChild?.tagName).not.toBe('SPAN'));
-    expect(paneEls().every(el => el.lastElementChild?.tagName !== 'SPAN')).toBe(true);
-  });
-
   test('what is shown is what is done, over random drags', async () => {
     let seed = 7;
     const rnd = (below: number) => {

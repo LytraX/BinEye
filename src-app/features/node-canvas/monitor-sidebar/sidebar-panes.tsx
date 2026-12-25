@@ -5,8 +5,8 @@
  *   being resized is laid out with it. The splitter between two panes changes the shares.
  * - **A tab dragged** over the panes goes to another one, or to a new one at an edge (pane-drop.tsx).
  * - **In the page** the panes stand in the order they were made, and the style sheet's `order` puts them
- *   where they are seen: an element put elsewhere in the page loses its scroll and its focus.
- *   pane-tab-order.ts has Tab go through them as they are seen.
+ *   where they are seen: an element put elsewhere in the page loses its scroll and its focus. Tab goes
+ *   through them as they are seen where the browser has `reading-flow`.
  * - **The pane in use** is the last one clicked or focused. While there's another, the tabs of the
  *   rest are quieter.
  */
@@ -40,7 +40,6 @@ import {
   type PaneLayout,
 } from './panes';
 import { usePaneDrop } from './pane-drop';
-import { usePaneTabOrder } from './pane-tab-order';
 import { useSidebar } from './sidebar-store';
 import styles from './monitor-sidebar.module.scss';
 
@@ -59,11 +58,9 @@ export function MonitorSidebarColumn<Mode extends string>({
   const { t } = useTranslation();
   const layout = useSidebar(tabs, s => s.layout);
   const inUse = useSidebar(tabs, s => s.inUse);
-  const column = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const size = useSize(box);
   useOpenTabs(parts);
-  const onKeyDown = usePaneTabOrder(column, box);
   useFocusOfGone(box, layout, inUse);
   const { zone, overlay } = usePaneDrop(box, tabs);
   const { panes, stacked } = layout;
@@ -77,12 +74,7 @@ export function MonitorSidebarColumn<Mode extends string>({
   };
 
   return (
-    <div
-      ref={column}
-      className={cc([styles.column, className])}
-      onKeyDown={onKeyDown}
-      data-monitor-sidebar-column=""
-    >
+    <div className={cc([styles.column, className])} data-monitor-sidebar-column="">
       <div
         ref={box}
         className={cc([styles.panes, stacked && styles.stacked])}
