@@ -1197,8 +1197,10 @@ export class Documents {
 
   /**
    * What a save made now would hold, for a reader outside the page (an agent's server): nothing is
-   * written, folded or made for it. The entries are read where they are, in the containers open
-   * here or in the file one is still to be copied from; `files`: the engine's ids of those
+   * written, folded or made for it. A source that no node uses is in it too: an agent's change
+   * comes back as the whole document, and what isn't there would go from the page. The entries are
+   * read where they are, in the containers open here or in the file one is still to be copied from;
+   * `files`: the engine's ids of those
    */
   copyNow(): { content: string; entries: Record<string, EntryPlace>; files: string[] } {
     const containers = new Map(
@@ -1208,11 +1210,8 @@ export class Documents {
     );
     const entries: Record<string, EntryPlace> = {};
     const refs: SourceDoc[] = [];
-    const sheets = allSheets();
-    const { activeId } = useSheetsStore.getState();
-    const isUsed = sourceUse(toManifest(this.manifest, sheets, activeId, []));
     for (const [id, { ref, value }] of Object.entries(useSourceStore.getState().sources)) {
-      if (isScopedSource(id) || (isKnownSourceDoc(ref) && !isUsed(id))) continue;
+      if (isScopedSource(id)) continue;
       refs.push(ref);
       if (!isEmbedded(ref)) continue;
       const home = this.homes.get(ref.entry);
@@ -1225,7 +1224,12 @@ export class Documents {
       // so the copy is asked for again rather than read without the entry
       else if (home) entries[ref.entry] = { container: home };
     }
-    const manifest = toManifest(this.manifest, sheets, activeId, refs);
+    const manifest = toManifest(
+      this.manifest,
+      allSheets(),
+      useSheetsStore.getState().activeId,
+      refs
+    );
     const chains = chainsForManifest(this.openedChains);
     if (chains) manifest.chains = chains;
     else delete manifest.chains;

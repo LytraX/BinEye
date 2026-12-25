@@ -838,8 +838,9 @@ describe('an embedded source that no node uses', () => {
       d.changed();
       await d.save();
       expect(textOf(disk.files.get(A))).toBe(text);
-      expect(d.copyNow().entries).toEqual({});
-      expect(d.copyNow().content).not.toContain('src-9');
+      // An agent's copy has it, and says where it's kept
+      expect(Object.keys(d.copyNow().entries)).toHaveLength(1);
+      expect(d.copyNow().content).toContain('src-9');
     }
     type('three');
     d.changed();
