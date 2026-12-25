@@ -3,18 +3,14 @@
  * byte copy of a file has the same id; the web's working copies were `<doc id>.bitsmixer.bineye`,
  * so with A's tab closed, an Open of its copy B wrote over A's unsaved changes.
  *
- * Played here, in memory: the origin's private file system (a file opened for writing is locked, as
- * the engine worker's sync access handle locks it, until it's closed), IndexedDB's handle store,
- * and the engine's client (a container reads and writes the manifest of its file). A "tab" is a
- * `Documents` of its own; its locks are its own, and closing the tab drops them. Picked files are
- * Files with handles whose `isSameEntry` is true only for the same file.
+ * The browser's storage and the engine are played in memory (web-host-test-utils.ts). Picked files
+ * are Files with handles whose `isSameEntry` is true only for the same file.
  */
 import { i18n } from '@i18n';
 import { createElement } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import {
-  isEmbedded,
   parseManifest,
   serializeManifest,
   type ManifestDoc,
@@ -39,6 +35,20 @@ import {
   webSaveDestination,
 } from './web-storage';
 import { ReadableStream, TransformStream, WritableStream } from 'node:stream/web';
+import type * as WebHost from './web-host-test-utils';
+import {
+  calls,
+  client,
+  closeTab,
+  containerOf,
+  docsDir,
+  FileEntry,
+  fileOf,
+  idb,
+  mayFail,
+  page,
+  resetWebHost,
+} from './web-host-test-utils';
 
 void i18n;
 
@@ -59,123 +69,6 @@ jest.mock('./vscode-host', () => ({
   request: jest.fn(),
   onAsk: jest.fn(),
 }));
-
-/**
- * One call of what a document is opened and saved with, the engine's and the storage's, can fail:
- * the `at`th from `made` on
- */
-const calls = { made: 0, at: 0 };
-function mayFail(): void {
-  if (++calls.made === calls.at) throw new Error('this one fails');
-}
-
-// ---- the origin's private file system ----------------------------------------------------------
-
-class FileEntry {
-  readonly kind = 'file';
-  content = '';
-  size?: number;
-  /** The tab whose engine has it open for writing */
-  lockedBy: number | null = null;
-  constructor(readonly name: string) {}
-  isSameEntry(other: unknown): Promise<boolean> {
-    return Promise.resolve(other === this);
-  }
-  getFile(): Promise<File> {
-    const file = new File([this.content], this.name);
-    if (this.size !== undefined) Object.defineProperty(file, 'size', { value: this.size });
-    return Promise.resolve(file);
-  }
-}
-const notFound = () => Object.assign(new Error('not found'), { name: 'NotFoundError' });
-class DirEntry {
-  readonly kind = 'directory';
-  readonly entries = new Map<string, FileEntry | DirEntry>();
-  getDirectoryHandle(name: string, o?: { create?: boolean }): Promise<DirEntry> {
-    let d = this.entries.get(name);
-    if (!d && o?.create) this.entries.set(name, (d = new DirEntry()));
-    return d instanceof DirEntry ? Promise.resolve(d) : Promise.reject(notFound());
-  }
-  async getFileHandle(name: string, o?: { create?: boolean }): Promise<FileEntry> {
-    mayFail();
-    let f = this.entries.get(name);
-    if (!f && o?.create) this.entries.set(name, (f = new FileEntry(name)));
-    if (!(f instanceof FileEntry)) throw notFound();
-    return Promise.resolve(f);
-  }
-  async removeEntry(name: string): Promise<void> {
-    mayFail();
-    const f = this.entries.get(name);
-    if (f instanceof FileEntry && f.lockedBy !== null)
-      return Promise.reject(new Error('NoModificationAllowedError'));
-    this.entries.delete(name);
-    return Promise.resolve();
-  }
-  async *keys(): AsyncIterable<string> {
-    for (const k of [...this.entries.keys()]) yield await Promise.resolve(k);
-  }
-}
-let root = new DirEntry();
-Object.defineProperty(navigator, 'storage', {
-  configurable: true,
-  value: { getDirectory: () => Promise.resolve(root) },
-});
-async function docsDir(): Promise<DirEntry> {
-  return (await root.getDirectoryHandle('bitsmixer', { create: true })).getDirectoryHandle('docs', {
-    create: true,
-  });
-}
-
-// ---- IndexedDB: one store, values kept as they are (handles included) ---------------------------
-
-const idb = new Map<IDBValidKey, unknown>();
-function request<T>(fn: () => T): IDBRequest<T> {
-  const r = {} as { result?: T; error?: unknown; onsuccess?: () => void; onerror?: () => void };
-  queueMicrotask(() => {
-    try {
-      mayFail();
-      r.result = fn();
-      r.onsuccess?.();
-    } catch (e) {
-      r.error = e;
-      r.onerror?.();
-    }
-  });
-  return r as unknown as IDBRequest<T>;
-}
-const store = {
-  get: (k: IDBValidKey) => request(() => idb.get(k)),
-  put: (v: unknown, k: IDBValidKey) => request(() => void idb.set(k, v)),
-  delete: (k: IDBValidKey) => request(() => void idb.delete(k)),
-  getAllKeys: () => request(() => [...idb.keys()]),
-};
-const db = {
-  transaction: () => {
-    let active = 0;
-    const transaction = {
-      oncomplete: (): void => undefined,
-      objectStore: () =>
-        Object.fromEntries(
-          Object.entries(store).map(([name, op]) => [
-            name,
-            (...args: unknown[]) => {
-              active++;
-              const r = (op as (...args: unknown[]) => IDBRequest)(...args);
-              queueMicrotask(() => {
-                if (--active === 0) transaction.oncomplete();
-              });
-              return r;
-            },
-          ])
-        ),
-    };
-    return transaction;
-  },
-  close: () => undefined,
-};
-(globalThis as unknown as { indexedDB: unknown }).indexedDB = {
-  open: () => request(() => db),
-};
 
 it('stores genuine picker handles by entry, offers copies and prunes the saved owner', async () => {
   const doc = 'doc-handle-bindings';
@@ -263,103 +156,9 @@ it('keeps sidebar pins beside the handles, copied on Save As and pruned on open'
   }
 });
 
-// ---- the engine's client --------------------------------------------------------------------------
-
-/** The tab whose calls these are */
-let tab = 1;
-const picked = new WeakMap<File, string>();
-const files = new Map<string, { entry?: FileEntry; pick?: string }>();
-const containers = new Map<string, string>();
-/** The files that a container closed under the sheet still holds */
-const held = new Set<string>();
-let nextFile = 1;
-const LOCK_TEXT =
-  "NoModificationAllowedError: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.";
-/** What the sheet shown reads of a container keeps its file open, unless the engine lets go of it */
-const readBySheet = (doc: string) =>
-  Object.values(useSourceStore.getState().sources).some(
-    ({ value }) => value && 'entry' in value && value.entry.doc === doc
-  );
-const entriesOf = (manifest: string) => {
-  const m = parseManifest(manifest);
-  const sources = m.success ? m.manifest.sources.filter(isEmbedded) : [];
-  return sources.map(({ entry, size }) => ({ name: entry, size, crc: 1, plain: true }));
-};
-const contentOf = (file: string) => {
-  const f = files.get(file);
-  return f?.pick ?? f?.entry?.content ?? '';
-};
-const client = {
-  openFile: (x: File | FileEntry, o?: { writable?: boolean }) => {
-    const id = `f${nextFile++}`;
-    if (x instanceof File) {
-      files.set(id, { pick: picked.get(x) ?? '' });
-    } else {
-      if (o?.writable) {
-        if (x.lockedBy !== null) return Promise.reject(new Error(LOCK_TEXT));
-        x.lockedBy = tab;
-      }
-      files.set(id, { entry: x });
-    }
-    return Promise.resolve({ file: id, size: 1 });
-  },
-  closeFile: (id: string) => {
-    const f = files.get(id);
-    if (f?.entry && !held.has(id)) f.entry.lockedBy = null;
-    files.delete(id);
-    return Promise.resolve();
-  },
-  docOpen: (doc: string, file: string) => {
-    const m = contentOf(file);
-    if (!m) return Promise.reject(new Error('an empty container'));
-    containers.set(doc, file);
-    return Promise.resolve({
-      manifest: m,
-      entries: entriesOf(m),
-      truncated: false,
-      fileSize: files.get(file)?.entry?.size ?? 1,
-    });
-  },
-  docCreate: (doc: string, file: string) => {
-    containers.set(doc, file);
-    return Promise.resolve();
-  },
-  docSave: (doc: string, spec: { manifest: string }) => {
-    const f = files.get(containers.get(doc) ?? '');
-    if (f?.entry) f.entry.content = spec.manifest;
-    return Promise.resolve({ written: 1, fileSize: 1, entries: [], dead: 0 });
-  },
-  docCompact: (from: string, into: string, file: string, spec?: { manifest?: string }) => {
-    const f = files.get(file);
-    if (f?.entry) f.entry.content = spec?.manifest ?? contentOf(containers.get(from) ?? '');
-    containers.set(into, file);
-    return Promise.resolve({ written: 1, fileSize: 1, entries: [] });
-  },
-  docInfo: () => Promise.resolve({ entries: [] }),
-  docClose: (doc: string, letGo = false) => {
-    if (!letGo && readBySheet(doc)) held.add(containers.get(doc) ?? '');
-    containers.delete(doc);
-    return Promise.resolve();
-  },
-};
-const engine = Object.fromEntries(
-  Object.entries(client).map(([name]) => [
-    name,
-    (...args: never[]) =>
-      Promise.resolve().then(() => {
-        mayFail();
-        return (client[name as keyof typeof client] as (...args: never[]) => unknown)(...args);
-      }),
-  ])
-);
 jest.mock('@/bitsmixer/engine/runtime', () => ({
-  runtime: { ensureClient: () => Promise.resolve(engine) },
+  runtime: jest.requireActual<typeof WebHost>('./web-host-test-utils').runtime,
 }));
-
-/** A tab is closed: its engine (and every lock it held) goes */
-function closeTab(n: number): void {
-  for (const f of files.values()) if (f.entry?.lockedBy === n) f.entry.lockedBy = null;
-}
 
 import { requestBitsMixerOpen, takeOpenRequests } from '../../open-request';
 import { Documents } from './document';
@@ -443,11 +242,7 @@ function userFile(name: string, text: string, made = withInput) {
       return Promise.resolve(other === handle);
     },
   } as unknown as FileSystemFileHandle;
-  const pick = () => {
-    const f = new File([text], name);
-    picked.set(f, made(text));
-    return f;
-  };
+  const pick = () => fileOf(name, made(text));
   return { handle, pick };
 }
 
@@ -461,7 +256,7 @@ function shown(): string | null {
 
 /** The first Input's text in a saved document */
 function textIn(document: string | null): string | null {
-  const m = parseManifest(document ?? '');
+  const m = parseManifest(containerOf(document ?? '').manifest);
   return m.success ? String((m.manifest.sources[0] as { value?: string }).value) : null;
 }
 
@@ -482,7 +277,7 @@ async function work(slot: string): Promise<string | null> {
 }
 
 async function started(n: number): Promise<Documents> {
-  tab = n;
+  page.tab = n;
   const d = new Documents();
   await (d as unknown as { restore(): Promise<void> }).restore();
   return d;
@@ -491,12 +286,7 @@ async function started(n: number): Promise<Documents> {
 const B_ID = `${DOC_ID}-1`;
 
 beforeEach(() => {
-  root = new DirEntry();
-  idb.clear();
-  files.clear();
-  containers.clear();
-  held.clear();
-  Object.assign(calls, { made: 0, at: 0 });
+  resetWebHost();
   hostStorage.removeItem(BM_SESSION_KEY);
   hostStorage.removeItem(BM_SESSION_VIEW_KEY);
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
@@ -570,7 +360,7 @@ describe('the web: a copy of a file never touches the original’s working copy'
     // Tab 2, opened while tab 1 is: its start can't have A, so a new sheet
     const t2 = await started(2);
     closeTab(1);
-    tab = 2;
+    page.tab = 2;
     await t2.openFile(B.pick(), B.handle, true);
     expect(shown()).toBe('A saved');
     expect(useDocStore.getState().message?.text).toBe(
@@ -591,7 +381,7 @@ describe('the web: a copy of a file never touches the original’s working copy'
     await edit(t1, 'A unsaved web');
     const t2 = await started(2);
     closeTab(1);
-    tab = 2;
+    page.tab = 2;
     // A drop, Firefox's input: the same bytes, no handle
     await t2.openFile(userFile('B.bitsmixer.bineye', 'A saved').pick(), null, true);
     expect(shown()).toBe('A saved');
@@ -610,7 +400,7 @@ describe('the web: a copy of a file never touches the original’s working copy'
     await edit(t1, 'A unsaved web');
     const t2 = await started(2);
     closeTab(1);
-    tab = 2;
+    page.tab = 2;
     await t2.openFile(B.pick(), B.handle, true);
     await edit(t2, 'B unsaved web');
     closeTab(2);
@@ -693,7 +483,7 @@ describe('the web: a copy of a file never touches the original’s working copy'
     await t1.openFile(A.pick(), A.handle, true);
     await edit(t1, 'A unsaved web');
     const t2 = await started(2);
-    tab = 2;
+    page.tab = 2;
     // Tab 2's restore: the session's slot is tab 1's, held: a new sheet, said once
     expect(useDocStore.getState().message?.text).toBe(
       'The last document is open in another BinEye tab'
@@ -743,8 +533,7 @@ describe('a document with no file yet', () => {
 
     await d.openExample('full', two);
     const A = userFile('A.bitsmixer.bineye', 'A saved');
-    const file = A.pick();
-    picked.set(file, JSON.stringify(two));
+    const file = fileOf('A.bitsmixer.bineye', JSON.stringify(two));
     await d.openFile(file, A.handle, true);
     expect(sheetFit.pending).toBe(false);
     expect(asked('sheet-2')).toBe(false);
@@ -775,7 +564,7 @@ describe('a document with no file yet', () => {
     const other = JSON.parse(withInput('another example')) as unknown;
     await requestBitsMixerOpen({ example: 'other', document: other });
     // As the tool starts (bitsmixer.tsx)
-    tab = 3;
+    page.tab = 3;
     const d = new Documents();
     d.start();
     await takeOpenRequests(r => {
@@ -826,6 +615,39 @@ describe('a document with no file yet', () => {
     await t2.openExample('full', example);
     expect(record()?.docId).not.toBe(before?.docId);
   });
+});
+
+it('a last document that can’t be read now is kept: what is typed meanwhile is another', async () => {
+  const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const A = userFile('A.bitsmixer.bineye', 'A saved');
+  const t1 = await started(1);
+  await t1.openFile(A.pick(), A.handle, true);
+  await edit(t1, 'A unsaved');
+  closeTab(1);
+  const read = jest.spyOn(client, 'docOpen').mockRejectedValueOnce(new Error('not now'));
+  page.tab = 2;
+  const t2 = new Documents();
+  t2.start();
+  await t2.flush();
+  expect(useDocStore.getState()).toMatchObject({
+    message: {
+      text: 'The last document couldn’t be opened. It is kept: start BinEye again to try again.',
+    },
+    dirty: false,
+    name: 'Untitled.bitsmixer.bineye',
+  });
+  useSheetStore.getState().addNode({ kind: 'reroute' }, { x: 0, y: 0 });
+  t2.changed();
+  await t2.flush();
+  expect(await work(DOC_ID)).toBe('A unsaved');
+  t2.retire();
+  closeTab(2);
+  // Its file leads to it again
+  const t3 = await started(3);
+  await t3.openFile(A.pick(), A.handle);
+  expect(shown()).toBe('A unsaved');
+  for (const spy of [read, error, warn]) spy.mockRestore();
 });
 
 describe('the open document’s own file opened again', () => {
@@ -898,11 +720,7 @@ describe('the open document’s own file opened again', () => {
     '%s: whichever step fails, what is shown can be written and is there again',
     async way => {
       const run = async (at: number) => {
-        root = new DirEntry();
-        idb.clear();
-        files.clear();
-        containers.clear();
-        held.clear();
+        resetWebHost();
         hostStorage.removeItem(BM_SESSION_KEY);
         Object.assign(calls, { made: 0, at: 0 });
         const A = longFile();
@@ -1021,12 +839,7 @@ describe('Save As', () => {
   });
 
   const opened = async () => {
-    root = new DirEntry();
-    idb.clear();
-    files.clear();
-    containers.clear();
-    held.clear();
-    Object.assign(calls, { made: 0, at: 0 });
+    resetWebHost();
     const A = userFile('A.bitsmixer.bineye', 'A saved', withLongInput);
     const t = await started(1);
     await t.openFile(A.pick(), A.handle, true);

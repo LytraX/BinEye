@@ -148,6 +148,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a linked file whose time changed and whose contents didn't, as after a copy or a sync,
   keeps its value. It was marked as changed when the window got the focus. A file over 192 KiB still
   is when its time changes while the document is open.
+- BitsMixer: when the last document can't be read at the start, BinEye says so and keeps it. What was
+  typed in the empty sheet then could take its place.
 - BitsMixer: Parse media gave the delay that a GIF has for a plain text to the frame after the text.
 - BitsMixer: an operation no longer uses the value typed on a parameter while a wire comes into it and
   brings nothing, as from a missing file. It gave a wrong result without a word, an XOR with the typed

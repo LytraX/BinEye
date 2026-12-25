@@ -543,14 +543,22 @@ export class Documents {
       try {
         await this.restore(replaced);
       } catch (error) {
+        // The sheet shown is a document of its own, so that what is typed there never goes over
+        // the session's, which the next start looks for again
+        await this.reset(createManifest(), false).catch(() => undefined);
+        this.sessionIsOthers = true;
         this.unread = true;
         // The engine didn't start: the start's loader says so, with Retry, before the start ends
         if (
           error instanceof BmError &&
           (error.code === 'unavailable' || error.code === 'engine-gone')
-        )
+        ) {
           reportStartFailure(error.message, isEngineOffline(error));
-        throw error;
+          throw error;
+        }
+        this.fail(error);
+        const text = i18n.t('tools.bitsmixer.document.lastUnread');
+        useDocStore.getState().set({ message: { kind: 'error', text } });
       } finally {
         // The start ends whatever the restore did: its failure says itself (the toolbar, the sheet)
         markLoad('doc-restored');
@@ -1606,9 +1614,16 @@ export class Documents {
             await this.closeContainer({ doc, file: workFile, writable: true });
           }
         } catch (error) {
-          // An empty working copy (a crash before its first save) or a damaged one: the file
           console.warn('bitsmixer: the working copy', error);
+          this.work = null;
           await client.closeFile(workFile).catch(() => undefined);
+          // An empty working copy (a crash before its first save) or a damaged one: the file. One
+          // that couldn't be read now may hold changes that nothing else has
+          if (!(error instanceof BmError && error.code === 'document')) {
+            if (this.host !== 'desktop' || !session.path) throw error;
+            await this.reopenFailed(session, error, true);
+            return;
+          }
         }
       }
       if (!shown && this.host === 'desktop' && session.path) {

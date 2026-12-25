@@ -2116,6 +2116,9 @@ export default {
     // the session's document is open in another BinEye window (or tab), so this one
     // starts a new sheet; another file of this document (the same id) keeps its unsaved changes
     lastInUse: 'The last document is open in another BinEye window',
+    // its working copy couldn't be read at the start
+    lastUnread:
+      'The last document couldn’t be opened. It is kept: start BinEye again to try again.',
     lastInUseTab: 'The last document is open in another BinEye tab',
     // Windows refused the document file itself, which any program may hold
     lastInUseOther: 'The last document is open in another BinEye window or another program',
