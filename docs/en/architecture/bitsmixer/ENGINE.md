@@ -2719,9 +2719,10 @@ filters; `PngPixels` makes an image's pixels of them.
   A row's damage lies before the offset said: how far the reader had got. Each inflate call takes the
   same bytes however the file lies in memory, so that offset is the same in every host.
   *Keep damaged* (`keepRows`) gives the whole rows before the damage as a shorter picture: no row is
-  filled in. The header, the palette and `tRNS` have to be right all the same. Bytes after the last row
+  filled in, and a chunk with a wrong CRC gives none, as its damage can be anywhere in it. The header, the palette and `tRNS` have to be right all the same. Bytes after the last row
   and after the file's end are counted in the trailer.
 - **An animation (APNG).** *Frame* counts from 1; 0 is the file's own picture when no frame is it.
+  Any other number is refused with the ones there are (`noFrame`), so its spec has no range of its own.
   *As drawn* is the canvas at that frame by each frame's disposal and blending, RGBA 8 or 16; *As
   stored* is the frame's own rectangle in the file's format. A file with one picture gives its own
   format, whatever *Take* says. Sequence numbers out of order, a wrong count of frames and a frame

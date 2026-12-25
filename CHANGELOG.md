@@ -92,8 +92,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   the colours under transparent pixels. A PNG wired into a node that takes a picture is decoded by itself.
 - BitsMixer: Decode image picks any frame of an animated PNG, as it's drawn or as it's stored, and gives
   how many there are, how long each is shown and the palette.
-- BitsMixer: Decode image says where a damaged PNG is damaged, and can keep the rows before it. It also says
-  how many bytes come after the picture.
+- BitsMixer: Decode image says where a damaged PNG is damaged, and can keep the whole rows before it. A chunk
+  with a wrong checksum gives no rows. It also says how many bytes come after the picture.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a
   PNG. Agents can look at it too.
 

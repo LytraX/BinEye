@@ -12,6 +12,20 @@
   overflow-wrap: anywhere;
 }
 
+.frame {
+  padding: 2px 16px;
+}
+
+.frameLine {
+  overflow: hidden;
+  height: 18px;
+  color: var(--joy-palette-text-secondary);
+  font-size: 0.75rem;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .quiet {
   color: var(--joy-palette-text-tertiary);
 }

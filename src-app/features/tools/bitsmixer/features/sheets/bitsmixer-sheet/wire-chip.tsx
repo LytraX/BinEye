@@ -196,7 +196,12 @@ export function WireChip({ edge }: { edge: BmEdge }) {
                     pick={decoded.pick ?? undefined}
                   />
                 ))}
-              {decoded.facts && <DecodeNotes opId={conv.op} facts={decoded.facts} />}
+              <DecodeNotes
+                opId={conv.op}
+                facts={decoded.facts}
+                file={decoded.file}
+                nothingKept={decoded.damaged && conv.params.keepRows === true}
+              />
               {json && params.some(p => p.advanced) && (
                 <NodeFold
                   open={advanced}

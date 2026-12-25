@@ -832,6 +832,16 @@ class Runtime {
     return n && 'params' in n ? n.params?.[param] : undefined;
   }
 
+  private toCome: { graph: BmGraph; keys: Record<string, string> } | null = null;
+
+  /** The shown nodes' value keys as they'll be once the engine has the sheet just shown */
+  keysToCome(): Record<string, string> {
+    const graph = this.graph;
+    if (!graph) return {};
+    if (this.toCome?.graph !== graph) this.toCome = { graph, keys: this.scopedKeys(graph) };
+    return this.toCome.keys;
+  }
+
   refreshAll(): void {
     const graph = this.sync?.engineGraph;
     const nodes = this.engineNodes();

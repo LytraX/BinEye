@@ -610,7 +610,7 @@ def refused_cases():
     out.append(error("a transparent grey of 3 bytes", made(head, chunk(b"tRNS", bytes(3)), idat, IEND),
                      "badLength", chunk="tRNS", offset="0x21", length=3))
     for n in (0, 2):
-        out.append(error(f"frame {n} of a still picture", good, "noFrame", {"frame": n}, frame=n, count=1))
+        out.append(error(f"frame {n} of a still picture", good, "onePicture", {"frame": n}))
     return out
 
 
@@ -751,13 +751,16 @@ def animation_cases():
             out.append(frame_case(name, blob, 0))
             out.append(frame_case(name, blob, 0, "stored"))
         else:
-            out.append(error(f"{name}: no frame 0", blob, "noFrame", {"frame": 0}, frame=0,
-                             count=len(p.frames)))
-        out.append(error(f"{name}: a frame past the last", blob, "noFrame", {"frame": 99}, frame=99,
-                         count=len(p.frames)))
+            out.append(error(f"{name}: no frame 0", blob, "noFrame", {"frame": 0}, first=1,
+                             last=len(p.frames)))
+        out.append(error(f"{name}: a frame past the last", blob, "noFrame", {"frame": 99},
+                         first=0 if p.still else 1, last=len(p.frames)))
+        out.append(error(f"{name}: a frame below 0", blob, "noFrame", {"frame": -3},
+                         first=0 if p.still else 1, last=len(p.frames)))
     one = Animation(4, 3, 0, 4)
     one.add(samples(4, 3, 0, 4, 2))
     out.append(case("an animation of one picture is a still one", one.png()))
+    out.append(error("no frame 0 of an animation of one picture", one.png(), "onePicture", {"frame": 0}))
 
     a = Animation(4, 3, 2, 8)
     for k in range(4):
@@ -800,8 +803,8 @@ def animation_cases():
     out.append({"name": "cut after the frame, kept", "params": {"keepRows": True, "frame": 2}, **file_in(cut),
                 "out": {**outputs(p, p.drawn(2), p.frames[1]), "frames": number(3)}})
     out.append(error("cut before the frame", cut, "fileEnds", {"frame": 4}, offset=offset(len(cut))))
-    out.append(error("cut before the frame, kept", cut, "noFrame", {"frame": 4, "keepRows": True}, frame=4,
-                     count=3))
+    out.append(error("cut before the frame, kept", cut, "noFrame", {"frame": 4, "keepRows": True}, first=1,
+                     last=3))
     # The last frame, 3 rows at y 1, cut after its first: the canvas to there is whole
     c = Animation(4, 5, 2, 8)
     c.add(samples(4, 5, 2, 8, 1)).add(samples(4, 3, 2, 8, 2), 0, 1)

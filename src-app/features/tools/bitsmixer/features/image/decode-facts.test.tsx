@@ -13,11 +13,15 @@ import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { hasFrames, useDecodeFacts, type DecodeFacts } from './decode-facts';
-import { DecodeNotes } from './decode-view';
+import { DecodeNotes, DecodeView } from './decode-view';
 
 const mockRequest = jest.fn();
+const mockToCome = jest.fn(() => ({}));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
-  runtime: { ensureClient: () => Promise.resolve({ request: mockRequest }) },
+  runtime: {
+    ensureClient: () => Promise.resolve({ request: mockRequest }),
+    keysToCome: () => mockToCome(),
+  },
 }));
 
 const DECODE = 'image.file.decode';
@@ -92,11 +96,11 @@ describe('the facts of the picture', () => {
     await waitFor(() => expect(result.current.pick).toBeNull());
   });
 
-  it('take the count from the refusal of a frame that isn’t there', async () => {
-    said.set('sixty', refused('noFrame', { frame: '60', count: '48' }));
+  it('take the numbers from the refusal of a frame that isn’t there', async () => {
+    said.set('sixty', refused('noFrame', { first: '0', last: '48' }));
     setKeys('sixty');
     const { result } = renderHook(() => useDecodeFacts(node));
-    await waitFor(() => expect(result.current.pick).toEqual({ first: 1, last: 48 }));
+    await waitFor(() => expect(result.current.pick).toEqual({ first: 0, last: 48 }));
     expect(hasFrames({ first: 1, last: 1 })).toBe(false);
     expect(hasFrames({ first: 0, last: 1 })).toBe(true);
   });
@@ -110,7 +114,28 @@ describe('the facts of the picture', () => {
       useSheetStore.getState().disconnect({ node, port: 'in' });
       await Promise.resolve();
     });
-    expect(result.current).toEqual({ facts: null, pick: null });
+    expect(result.current).toEqual({ facts: null, pick: null, file: null });
+  });
+
+  it('are there at once on a sheet shown again, by the value and not by the node', async () => {
+    said.set('kept', { ...frame(5), profile: 'Display P3' });
+    setKeys('kept', 'the ball');
+    const first = renderHook(() => useDecodeFacts(node));
+    await waitFor(() => expect(first.result.current.facts?.frame).toBe(5));
+    first.unmount();
+    act(() => useEngineStore.setState({ keys: {} }));
+    mockToCome.mockReturnValue({ [node]: 'kept', [file]: 'the ball' });
+    expect(renderHook(() => useDecodeFacts(node)).result.current.facts?.frame).toBe(5);
+    // Another frame of the same file: its frames, and what the file says
+    mockToCome.mockReturnValue({ [node]: 'not made yet', [file]: 'the ball' });
+    expect(renderHook(() => useDecodeFacts(node)).result.current).toMatchObject({
+      facts: null,
+      pick: { first: 1, last: 48 },
+      file: { profile: 'Display P3' },
+    });
+    mockToCome.mockReturnValue({ [node]: 'kept?', [file]: 'another' });
+    expect(renderHook(() => useDecodeFacts(node)).result.current.pick).toBeNull();
+    mockToCome.mockReturnValue({});
   });
 });
 
@@ -157,11 +182,38 @@ it('says what isn’t applied, and the rows kept of a damaged file', () => {
       values: { row: '1512', rows: '3024', offset: '0x1A2F40' },
     },
   };
-  render(<DecodeNotes opId={DECODE} facts={facts} />);
+  render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
   expect(
     screen.getByText('Not applied: Display P3, gamma 0.45455, Exif orientation 6')
   ).toBeInTheDocument();
   expect(
     screen.getByText('1,511 rows kept. The data ends in row 1,512 of 3,024, at offset 0x1A2F40')
   ).toBeInTheDocument();
+});
+
+it('says when Keep damaged has nothing to keep', () => {
+  render(<DecodeNotes opId={DECODE} facts={null} file={null} nothingKept />);
+  expect(screen.getByText('No whole rows before the damage')).toBeInTheDocument();
+});
+
+it('has two lines for every frame, and for one that is refused', () => {
+  const state = { pick: { first: 0, last: 48 }, file: null };
+  const lines = (facts: DecodeFacts | null) => {
+    const { container, unmount } = render(
+      <DecodeView nodeId={node} opId={DECODE} state={{ ...state, facts }} />
+    );
+    const said = [...container.querySelectorAll('[data-bm-frame-line] > div')].map(
+      line => line.textContent
+    );
+    unmount();
+    return said;
+  };
+  const place = { width: 60, height: 60, x: 99, y: 105 };
+  expect(lines({ ...frame(7), ...place, colours: 256 })).toEqual([
+    '33.33 ms · 1/30 s · 256 colours',
+    '60 × 60 at 99, 105',
+  ]);
+  const { delay: _, delayOf: __, ...outside } = frame(0);
+  expect(lines({ ...outside, ...place })).toEqual(['Not in the animation', '60 × 60 at 99, 105']);
+  expect(lines(null)).toEqual(['', '']);
 });

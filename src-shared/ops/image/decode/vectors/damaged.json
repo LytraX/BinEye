@@ -1916,11 +1916,8 @@
         }
       },
       "error": {
-        "key": "image.file.decode.errors.noFrame",
-        "values": {
-          "frame": "0",
-          "count": "1"
-        }
+        "key": "image.file.decode.errors.onePicture",
+        "values": {}
       }
     },
     {
@@ -1934,11 +1931,8 @@
         }
       },
       "error": {
-        "key": "image.file.decode.errors.noFrame",
-        "values": {
-          "frame": "2",
-          "count": "1"
-        }
+        "key": "image.file.decode.errors.onePicture",
+        "values": {}
       }
     }
   ]

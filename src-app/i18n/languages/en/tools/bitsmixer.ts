@@ -767,6 +767,7 @@ export default {
       colours_other: '{{count}} colours',
       kept_one: '{{rows}} row kept. {{why}}',
       kept_other: '{{rows}} rows kept. {{why}}',
+      nothingKept: 'No whole rows before the damage',
       notApplied: 'Not applied: {{what}}',
       gamma: 'gamma {{gamma}}',
       hdr: 'HDR ({{kind}})',

@@ -17,6 +17,8 @@ import styles from './decode-view.module.scss';
 const PICTURE_PORT = 'image';
 /** The small picture's room, in CSS px: the rows' width in a node at its narrowest */
 const FRAME_PICTURE = { width: 274, height: 128 };
+/** Room for the picture's hairline on each side */
+const FRAME_FIT = { width: 272, height: 126 };
 
 function FramePicture({ nodeId }: { nodeId: string }) {
   const loads = useSheetStore(s => s.loads);
@@ -38,7 +40,7 @@ function FramePicture({ nodeId }: { nodeId: string }) {
           {...FRAME_PICTURE}
           picture={ready.picture}
           dims={ready.dims}
-          scale={fitScale(ready.dims, FRAME_PICTURE)}
+          scale={fitScale(ready.dims, FRAME_FIT)}
           pan={pan}
           onPan={() => undefined}
         />
@@ -47,57 +49,73 @@ function FramePicture({ nodeId }: { nodeId: string }) {
   );
 }
 
-/** "83.33 ms · 1/12 s · 120 × 90 at 12, 8 · 64 colours" */
-function useFrameLine(facts: DecodeFacts): string {
+/**
+ * "83.33 ms · 1/12 s · 64 colours" over "120 × 90 at 12, 8": two lines for every frame, and for one
+ * that's refused, so the node keeps its height while its frames are stepped through
+ */
+function FrameLines({ facts }: { facts: DecodeFacts | null }) {
   const { t, i18n } = useTranslation();
+  const K = 'tools.bitsmixer.nodes.decode' as const;
   const number = (n = 0) => n.toLocaleString(i18n.language);
   const said: string[] = [];
-  if (facts.delay === undefined) said.push(t('tools.bitsmixer.nodes.decode.outside'));
-  else {
+  if (facts?.delay !== undefined) {
     const of = facts.delayOf || 100;
     const ms = (facts.delay * 1000) / of;
     said.push(
-      t('tools.bitsmixer.nodes.decode.delay', {
-        ms: ms.toLocaleString(i18n.language, { maximumFractionDigits: 2 }),
-      })
+      t(`${K}.delay`, { ms: ms.toLocaleString(i18n.language, { maximumFractionDigits: 2 }) })
     );
     // Thousandths are the milliseconds again
-    if (facts.delay > 0 && of !== 1000)
-      said.push(t('tools.bitsmixer.nodes.decode.delayOf', { delay: facts.delay, of }));
-    said.push(
-      t('tools.bitsmixer.nodes.decode.place', {
-        width: number(facts.width),
-        height: number(facts.height),
-        x: number(facts.x),
-        y: number(facts.y),
-      })
-    );
-  }
-  if (facts.colours !== undefined)
-    said.push(t('tools.bitsmixer.nodes.decode.colours', { count: facts.colours }));
-  return said.join(' · ');
-}
-
-function FrameLine({ facts }: { facts: DecodeFacts }) {
+    if (facts.delay > 0 && of !== 1000) said.push(t(`${K}.delayOf`, { delay: facts.delay, of }));
+  } else if (facts) said.push(t(`${K}.outside`));
+  if (facts?.colours !== undefined) said.push(t(`${K}.colours`, { count: facts.colours }));
+  const place =
+    facts &&
+    t(`${K}.place`, {
+      width: number(facts.width),
+      height: number(facts.height),
+      x: number(facts.x),
+      y: number(facts.y),
+    });
   return (
-    <div className={styles.line} data-bm-frame-line>
-      {useFrameLine(facts)}
+    <div className={styles.frame} data-bm-frame-line>
+      {[said.join(' · '), place ?? ''].map((line, at) => (
+        <div key={at} className={styles.frameLine} title={line || undefined}>
+          {line}
+        </div>
+      ))}
     </div>
   );
 }
 
-export function DecodeNotes({ opId, facts }: { opId: string; facts: DecodeFacts }) {
+interface DecodeNotesProps {
+  opId: string;
+  /** The picture's, null when it's refused */
+  facts: DecodeFacts | null;
+  /** The file's */
+  file: DecodeFacts | null;
+  /** Keep damaged is on, and there was nothing to keep */
+  nothingKept?: boolean;
+}
+
+export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps) {
   const { t, i18n } = useTranslation();
   const K = 'tools.bitsmixer.nodes.decode' as const;
-  const notApplied = [
-    facts.profile,
-    facts.gamma !== undefined && t(`${K}.gamma`, { gamma: facts.gamma }),
-    facts.hdr !== undefined && t(`${K}.hdr`, { kind: facts.hdr }),
-    facts.orientation !== undefined && t(`${K}.orientation`, { n: facts.orientation }),
-  ].filter(Boolean);
+  const notApplied = file
+    ? [
+        file.profile,
+        file.gamma !== undefined && t(`${K}.gamma`, { gamma: file.gamma }),
+        file.hdr !== undefined && t(`${K}.hdr`, { kind: file.hdr }),
+        file.orientation !== undefined && t(`${K}.orientation`, { n: file.orientation }),
+      ].filter(Boolean)
+    : [];
   return (
     <>
-      {facts.damage && (
+      {nothingKept && (
+        <div className={cc([styles.line, styles.kept])} data-bm-decode-nothing-kept>
+          {t(`${K}.nothingKept`)}
+        </div>
+      )}
+      {facts?.damage && (
         <div className={cc([styles.line, styles.kept])} data-bm-decode-kept>
           {t(`${K}.kept`, {
             count: facts.rows ?? 0,
@@ -111,9 +129,9 @@ export function DecodeNotes({ opId, facts }: { opId: string; facts: DecodeFacts 
           {t(`${K}.notApplied`, { what: notApplied.join(', ') })}
         </div>
       )}
-      {facts.unused !== undefined && (
+      {file?.unused !== undefined && (
         <div className={cc([styles.line, styles.quiet])} data-bm-decode-unused>
-          {t(`${K}.unused`, { chunk: facts.unused })}
+          {t(`${K}.unused`, { chunk: file.unused })}
         </div>
       )}
     </>
@@ -123,17 +141,21 @@ export function DecodeNotes({ opId, facts }: { opId: string; facts: DecodeFacts 
 export function DecodeView({
   nodeId,
   opId,
-  state: { facts, pick },
+  state: { facts, pick, file, damaged },
 }: {
   nodeId: string;
   opId: string;
   state: DecodeState;
 }) {
+  const keeps = useSheetStore(s => {
+    const node = s.nodes.find(n => n.id === nodeId);
+    return node?.kind === 'op' && node.params.keepRows === true;
+  });
   return (
     <>
       {hasFrames(pick) && <FramePicture nodeId={nodeId} />}
-      {hasFrames(pick) && facts && <FrameLine facts={facts} />}
-      {facts && <DecodeNotes opId={opId} facts={facts} />}
+      {hasFrames(pick) && <FrameLines facts={facts} />}
+      <DecodeNotes opId={opId} facts={facts} file={file} nothingKept={damaged && keeps} />
     </>
   );
 }

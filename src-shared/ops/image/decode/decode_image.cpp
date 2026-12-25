@@ -169,9 +169,10 @@ private:
             n == 0 ? still && !frames.empty() : n <= count && (!frames.empty() || still);
         if (damage && !p_.keepRows && !(there && file_->endsIn(at(n)))) throw *damage;
         if (frames.empty() && !still) throw damage ? *damage : PngFault{"noData", {}};
+        if (!there && single_) throw PngFault{"onePicture", {}};
         if (!there)
             throw PngFault{"noFrame",
-                           {{"frame", std::to_string(n)}, {"count", std::to_string(count)}}};
+                           {{"first", still ? "0" : "1"}, {"last", std::to_string(count)}}};
 
         drawn_ = !single_ && n > 0 && p_.take == spec::Take::drawn;
         const PngPicture& target = at(n);

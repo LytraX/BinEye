@@ -4559,12 +4559,18 @@ value wired into it as a picture.
   its default in the same step, so a document never holds a hidden number that nobody typed. A typed one is kept.
 - **Decode image** (`decode-facts.ts`, `decode-view.tsx`) shows what its internal output `facts` says. With a file
   that has frames, its node has _Frame_ ("‹ 7 / 48 ›", typeable, and a port), _Take_, a small picture of the
-  frame on the Image view's canvas, and a line: the delay in milliseconds and as the file writes it, the
-  frame's size and place, and the palette's colours; or "Not in the animation" for frame 0. Its outputs
+  frame on the Image view's canvas, and two lines, which keep the node's height the same for every frame: the
+  delay in milliseconds and as the file writes it, or "Not in the animation" for frame 0, with the palette's
+  colours; then the frame's size and place. They stay, empty, for a frame that's refused. Its outputs
   _Frames_ and _Delay_ show too. A file with one picture has none of these rows (`param-rows.ts`), unless one is
   set or wired; a chain's definition shows them while it has no file. Under them, quietly, "Not applied:
-  Display P3, Exif orientation 6", and in amber the rows kept of a damaged file and why. While the next
-  frame is made, or when it's refused, the last picture's rows and the count stay.
+  Display P3, Exif orientation 6", and in amber the rows kept of a damaged file and why, or with _Keep damaged_
+  on and nothing to keep, "No whole rows before the damage". While the next frame is made, or when it's
+  refused, the last picture's rows and the count stay. What a value gave is remembered by its key and its
+  file's, never by the node, so a sheet shown again draws its nodes at their height from the start (the keys
+  come from the graph on its way to the engine, `runtime.keysToCome`).
+- **An image's size and format** on a strip, an input's row and a Hex view (`use-image-facts.ts`) stay up to 300 ms
+  while the next value is made: a value that comes sooner shows no "working…".
 - **The canvas** (`image-canvas.tsx`) draws the picture over a checkerboard of 8 px squares where
   it's transparent (`tools.bitsmixer.image`), centred, with a hairline round it when it's smaller
   than the view. Fit shrinks a picture larger than the view by the fraction that fits it, smoothed,

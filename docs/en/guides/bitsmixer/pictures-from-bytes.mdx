@@ -59,10 +59,12 @@ picture stays grey, 16 bits stay 16, a palette stays a palette, and colours unde
    <Node id="bitsmixer/monitor.image" /> to look at it.
 
 You can also wire a PNG straight into a port that takes an image. The wire gets a label, **Image**, and decodes it.
+A wire into an Image view gets none: the view shows the file itself.
 
 - **An animated PNG** gets **Frame**, with the picture of that frame, how long it's shown and where it lies. *As drawn*
   is the whole picture at that moment, *As stored* only the part the file has for it.
-- **A damaged PNG** is refused, with the row and the offset. **Keep damaged** gives the rows before the damage.
+- **A damaged PNG** is refused, with the row and the offset. **Keep damaged** gives the whole rows before the
+  damage. A chunk with a wrong checksum gives none, as the damage can be anywhere in it.
 - **A colour profile, a gamma or a rotation** in the file is named on the node, and not applied.
 
 ## From the picture to its bytes
