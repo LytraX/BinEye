@@ -1,5 +1,6 @@
 import { setStep, useChainStep } from '@/bitsmixer/stores/chain-step';
-import { waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import '@i18n';
 import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
@@ -420,7 +421,10 @@ test.each([false, true])('marks both links to a failed snapshot (first deleted: 
 const innerHash = () =>
   (useChainsStore.getState().versions.find(v => v.id === inner.id) as ChainDoc).hash;
 
+/** Every promise that can settle, a task that strips' answers can wait for, and what it settles */
 const ticks = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  await new Promise(r => setTimeout(r, 0));
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 
@@ -1235,6 +1239,78 @@ it('a strip given up with the node after it is asked for again', async () => {
     expect(useEngineStore.getState().results.seek).toMatchObject({ size: 1, state: 'done' })
   );
   expect(request).toHaveBeenCalledTimes(2);
+  request.mockRestore();
+});
+
+it('a value changed and changed back at once is read again, its first read being stale', async () => {
+  goTo(0);
+  await ticks();
+  const reads: ((e: BmError) => void)[] = [];
+  const request = jest.spyOn(mockClient, 'request').mockImplementation(((node: string) => ({
+    result: new Promise((_, no) => {
+      if (node === 'rev') reads.push(no);
+    }),
+    cancel: () => undefined,
+  })) as never);
+  const { unmount } = renderHook(() => useListFacts('rev', undefined, true));
+  await waitFor(() => expect(reads).toHaveLength(1));
+  // The engine takes the first change only once the second is made
+  let took: (generation: number) => void = () => undefined;
+  const edit = jest
+    .spyOn(mockClient, 'edit')
+    .mockImplementationOnce(() => new Promise(ok => (took = ok)));
+  const unit = useSheetStore.getState().nodes.find(n => n.id === 'rev');
+  const before = unit?.kind === 'op' ? unit.params.unit : undefined;
+  useSheetStore.getState().setParam('rev', 'unit', 8);
+  await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
+  useSheetStore.getState().setParam('rev', 'unit', before as number);
+  // No strips meanwhile: only the list's read is counted
+  const strips = jest.spyOn(runtime, 'refreshStrip').mockImplementation(() => undefined);
+  await act(async () => {
+    reads[0](new BmError('stale', 'changed'));
+    took(1);
+    await ticks();
+  });
+  expect(edit).toHaveBeenCalledTimes(2);
+  expect(reads.length).toBeGreaterThan(1);
+  unmount();
+  for (const spy of [request, edit, strips]) spy.mockRestore();
+});
+
+it('strips answered one task after another change the page a few times, not once each', async () => {
+  goTo(0);
+  await ticks();
+  const answers: (() => void)[] = [];
+  const request = jest.spyOn(mockClient, 'request').mockImplementation(((node: string) => ({
+    result: new Promise(ok => {
+      const bytes = new TextEncoder().encode(node);
+      answers.push(() => ok({ bytes, size: bytes.length, state: 'done' }));
+    }),
+    cancel: () => undefined,
+  })) as never);
+  const ids = useSheetStore.getState().nodes.map(n => n.id);
+  for (let k = 0; k < 60; k++) runtime.refreshStrip(ids[k % ids.length]);
+  const last = answers.slice(-ids.length);
+  /** Whether the page hears of a change in this task for the first time */
+  let renders = 0;
+  let due = false;
+  const off = useEngineStore.subscribe((s, before) => {
+    if (s.results === before.results || due) return;
+    due = true;
+    renders++;
+    queueMicrotask(() => queueMicrotask(() => (due = false)));
+  });
+  for (const answer of last) {
+    answer();
+    // Each answer is a message of the engine's worker: its promises settle before the next one
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  }
+  await ticks();
+  off();
+  expect(last.length).toBeGreaterThan(3);
+  expect(renders).toBeLessThan(4);
+  const { results } = useEngineStore.getState();
+  for (const id of ids) if (results[id]) expect(results[id].size).toBe(id.length);
   request.mockRestore();
 });
 

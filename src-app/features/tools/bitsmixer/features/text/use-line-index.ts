@@ -51,6 +51,8 @@ export interface LineIndex {
 }
 
 interface Counts {
+  /** The value they're of (`epoch`): nothing is asked from another value's counts */
+  epoch: number;
   /** prefix[b]: newlines before block b; prefix.length - 1 blocks counted */
   prefix: number[];
   complete: boolean;
@@ -72,7 +74,7 @@ export function useLineIndex(
   epoch: number,
   paused = false
 ): LineIndex {
-  const [counts, setCounts] = useState<Counts>({ prefix: [0], complete: false });
+  const [counts, setCounts] = useState<Counts>({ epoch, prefix: [0], complete: false });
   const [counting, setCounting] = useState(false);
   const [retry, setRetry] = useState(0);
   const pending = useRef<BmRequest | null>(null);
@@ -84,14 +86,14 @@ export function useLineIndex(
     pending.current = null;
     shortTries.current = 0;
     setCounting(false);
-    setCounts({ prefix: [0], complete: false });
+    setCounts({ epoch, prefix: [0], complete: false });
   }, [monitor, active, epoch]);
 
   useEffect(() => {
     const have = counts.prefix.length - 1;
     // Counts that ended before the value's size was known, short of it: counted on from there
     const ended = counts.complete && !(exact && have < wanted);
-    if (!active || paused || ended || pending.current) return;
+    if (!active || paused || counts.epoch !== epoch || ended || pending.current) return;
     if (have >= wanted) return;
     const blocks = Math.min(INDEX_CHUNK, wanted - have);
     let gone = false;
@@ -134,7 +136,7 @@ export function useLineIndex(
             const complete =
               w.bytes.byteLength < blocks * 4 ||
               (w.size !== null && (prefix.length - 1) * 4 >= w.size);
-            return { prefix, complete };
+            return { ...c, prefix, complete };
           });
         },
         (e: unknown) => {
@@ -157,7 +159,7 @@ export function useLineIndex(
     return () => {
       gone = true;
     };
-  }, [monitor, active, paused, wanted, exact, counts, retry]);
+  }, [monitor, active, paused, wanted, exact, epoch, counts, retry]);
 
   // Unmount: nothing left pending
   useEffect(() => () => pending.current?.cancel(), []);

@@ -6,6 +6,7 @@ import {
   recordFactsOf,
   type RecordFacts,
 } from '@shared/tools/bitsmixer/record/record-facts';
+import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useHeld } from '@/bitsmixer/stores/use-held';
@@ -39,6 +40,8 @@ export function useRecordFacts(
     key: null,
     facts: null,
   });
+  /** Bumped to ask again: the engine restarted, or an edit made the read stale */
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     if (!node || !ready) return;
@@ -56,7 +59,10 @@ export function useRecordFacts(
         const w = await client.request(node, port, from, size - from, { priority: PRIORITY })
           .result;
         if (!gone) setFacts({ key: result, facts: recordFactsOf(w.bytes, size, query) });
-      } catch {
+      } catch (error) {
+        if (!gone && isRetryable(error)) {
+          setTimeout(() => setRetry(n => n + 1), error.code === 'stale' ? 20 : 100);
+        }
         // No value (an error, a new one on its way): the strip or the view says why
       }
     });
@@ -64,7 +70,7 @@ export function useRecordFacts(
       gone = true;
     };
     // result: a new value (a new generation of the same size too)
-  }, [node, port, ready, firstSize, query, result]);
+  }, [node, port, ready, firstSize, query, result, retry]);
 
   return facts.key === result && ready ? facts.facts : null;
 }

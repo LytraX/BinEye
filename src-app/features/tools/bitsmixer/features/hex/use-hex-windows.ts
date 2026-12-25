@@ -132,10 +132,22 @@ export function useHexWindows(
     endRequest.current?.cancel();
     endRequest.current = null;
     setFindingEnd(false);
-    setFound({ size: null, extent: 0 });
+    // A value changed and changed back: the strip's result is this value's already, and no new one
+    // comes to say its size
+    const strip = useEngineStore.getState();
+    const known = sourceNode ? strip.results[sourceNode] : undefined;
+    const current =
+      output === undefined &&
+      known?.key !== undefined &&
+      known.key === (sourceNode ? strip.keys[sourceNode] : undefined);
+    if (slice) setFound({ size: slice.length, extent: slice.length });
+    else if (current) setFound({ size: known.size, extent: known.size ?? known.known });
+    else setFound({ size: null, extent: 0 });
     setError(null);
     setEpoch(e => e + 1);
     bump();
+    // slice?.key stands for the slice and its port
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceNode, valueKey, slice?.key, port]);
 
   // What the source's strip knows: its size, or how far its prefix goes, and its error
@@ -207,7 +219,10 @@ export function useHexWindows(
         pending.current.delete(i);
       }
     }
+    let gone = false;
     void runtime.ensureClient().then(client => {
+      // Asked before the engine was there, and since then another source is shown
+      if (gone) return;
       for (const i of wanted) {
         if (lru.current.has(i) || pending.current.has(i)) continue;
         const visible = plan.visible.includes(i);
@@ -266,6 +281,9 @@ export function useHexWindows(
         );
       }
     });
+    return () => {
+      gone = true;
+    };
     // planKey stands for the plan; retry and epoch ask again (a restart, a stale window, a new
     // value)
     // eslint-disable-next-line react-hooks/exhaustive-deps
