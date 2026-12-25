@@ -2,6 +2,7 @@
  * A tab dragged (node-canvas/README.md, "Dragging a tab"): a press on it that moves far enough to be
  * a drag, followed in the strip's own window. The strip tells where the tab would go, and its owner
  * does it when the tab is let go there. Given up or let go elsewhere, nothing has changed.
+ * A press that slips a little and is let go without having left its tab is a click all the same.
  * What is under the pointer is measured again at each move and whenever the tabs change, so what
  * another change takes away meanwhile is never dropped on.
  */
@@ -55,6 +56,8 @@ interface Held {
   at: Point;
   /** The page's cover, from when it's a drag */
   cover: HTMLElement | null;
+  /** The pointer has been off the tab */
+  away: boolean;
   /** Measures anew what is under the pointer */
   look: () => void;
   giveUp: () => void;
@@ -142,8 +145,12 @@ export function useTabDrag({
       id,
       at: { x: e.clientX, y: e.clientY },
       cover: null,
+      away: false,
       look() {
         if (!drag.cover) return;
+        if (!isIn(drag.at, tab)) drag.away = true;
+        // Until then the release has to reach the tab, or the browser makes no click of it
+        drag.cover.style.pointerEvents = drag.away ? '' : 'none';
         const found = find();
         under = found?.strip;
         drag.cover.style.cursor = found ? 'grabbing' : 'not-allowed';
@@ -175,7 +182,7 @@ export function useTabDrag({
       drag.at = { x: now.clientX, y: now.clientY };
       drag.look();
     };
-    const finish = () => {
+    const finish = (click = false) => {
       if (held.current !== drag) return;
       held.current = null;
       win.cancelAnimationFrame(frame);
@@ -183,7 +190,7 @@ export function useTabDrag({
       drag.cover.remove();
       setDragged(null);
       latest.current.zone?.end();
-      ignoreClick(win);
+      if (!click) ignoreClick(win);
     };
     held.current = drag;
     const stopTracking = trackPointer(
@@ -193,8 +200,8 @@ export function useTabDrag({
           const release = event.type === 'mouseup' && (event as MouseEvent).button === 0;
           // A flick can come without a move of its own
           if (release) move(event as MouseEvent);
-          const found = release && drag.cover ? find() : null;
-          finish();
+          const found = release && drag.away ? find() : null;
+          finish(release && !drag.away);
           if (found?.drop) latest.current.apply(id, () => found.drop?.(found.index));
         },
         onEscape() {

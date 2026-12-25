@@ -4,6 +4,7 @@
  */
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { followUser, userIsBusy } from '@features/agents/user-busy';
 import { TabStrip, type TabStripItem, type TabStripProps } from './tab-strip';
 
@@ -12,6 +13,17 @@ const HEIGHT = 30;
 let room: number;
 let scrolled: number;
 
+/** Tabs of a hundred pixels, one beside the other from the corner of a window's page */
+function layOut(win: Window & typeof globalThis) {
+  jest.spyOn(win.Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: Element
+  ) {
+    if (this.getAttribute('role') !== 'tab') return new DOMRect(0, 0, room, HEIGHT);
+    const at = [...(this.parentElement?.children ?? [])].indexOf(this);
+    return new DOMRect(at * WIDTH - scrolled, 0, WIDTH, HEIGHT);
+  });
+}
+
 beforeAll(() => {
   window.ResizeObserver ??= class {
     observe = () => undefined;
@@ -19,14 +31,7 @@ beforeAll(() => {
     disconnect = () => undefined;
   } as unknown as typeof ResizeObserver;
   Element.prototype.scrollTo = () => undefined;
-  // Tabs of a hundred pixels, one beside the other from the page's corner
-  jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
-    this: Element
-  ) {
-    if (this.getAttribute('role') !== 'tab') return new DOMRect(0, 0, room, HEIGHT);
-    const at = [...(this.parentElement?.children ?? [])].indexOf(this);
-    return new DOMRect(at * WIDTH - scrolled, 0, WIDTH, HEIGHT);
-  });
+  layOut(window);
 });
 afterAll(() => jest.restoreAllMocks());
 
@@ -161,6 +166,32 @@ describe('the temporary tab', () => {
   });
 });
 
+describe('a press that slips', () => {
+  it.each([3, 5, 12, 45])('%s px on its own tab is a click', px => {
+    render(<Strip names="abcd" />);
+    press('b', 150);
+    to(150 + px, 20);
+    // The browser makes a click of a release on the tab alone
+    expect(cover()?.style.pointerEvents ?? 'none').toBe('none');
+    letGo(150 + px, 20);
+    expect([move.mock.calls, activate.mock.calls]).toEqual([[], [['b']]]);
+    expect([ghost(), cover()]).toEqual([null, null]);
+  });
+
+  it('is none once it has been off the tab, let go there or not', () => {
+    render(<Strip names="abcd" />);
+    press('b', 150);
+    to(150, 45);
+    expect(cover()?.style.pointerEvents).toBe('');
+    to(160);
+    letGo(160);
+    press('b', 195);
+    to(205);
+    letGo(205);
+    expect([move.mock.calls, activate.mock.calls]).toEqual([[], []]);
+  });
+});
+
 describe('nothing changes', () => {
   it('for a press that hardly moves: it is a click', () => {
     render(<Strip names="abcd" />);
@@ -245,8 +276,60 @@ it('follows the tabs that come and go on the way', () => {
   expect(line()).toBe('299px');
   setTabs('acd');
   expect(line()).toBe('299px');
+  // The pointer is where it was, over other tabs
+  setTabs('xyacd');
+  expect(line()).toBeUndefined();
+  setTabs('cdxea');
+  expect(line()).toBe('299px');
+  setTabs('cade');
   letGo(260);
-  expect(order()).toBe('cda');
+  expect(order()).toBe('cdae');
+});
+
+it('starts nowhere but on the tab itself', () => {
+  const [first, ...rest] = items('abcd');
+  const status = createPortal(<b data-testid="popover">more</b>, document.body);
+  render(<Strip names="" tabs={[{ ...first, status }, ...rest]} />);
+  // React has the press on the tab that draws the popover
+  fireEvent.mouseDown(screen.getByTestId('popover'), { ...at(20), buttons: 1 });
+  to(390);
+  expect([ghost(), cover()]).toEqual([null, null]);
+});
+
+it('leaves a click by the keys alone after a drag', () => {
+  render(<Strip names="abcd" />);
+  drag('a', 20, 390);
+  fireEvent.click(tab('c'), { detail: 0 });
+  expect(activate).toHaveBeenCalledWith('c');
+});
+
+it('goes on in the strip’s own window, whatever happens in the page’s', () => {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const win = frame.contentWindow as Window & typeof globalThis;
+  layOut(win);
+  win.Element.prototype.scrollTo = () => undefined;
+  const container = win.document.body.appendChild(win.document.createElement('div'));
+  render(<Strip names="abcd" />, { container });
+  const there = <T extends Element>(what: string) => win.document.querySelector<T>(what);
+  const el = there('[data-tab-id="a"]') as Element;
+  fireEvent.mouseDown(el, { ...at(20), buttons: 1 });
+  fireEvent.mouseMove(win.document.body, { ...at(390), buttons: 1 });
+  expect(there('[data-tab-ghost]')).toHaveTextContent('a');
+  expect(there('[data-drag-cover]')).not.toBeNull();
+  expect([ghost(), cover()]).toEqual([null, null]);
+  fireEvent.blur(window);
+  fireEvent.mouseUp(document.body, at(150));
+  expect(there('[data-tab-ghost]')).not.toBeNull();
+  fireEvent.mouseUp(there('[data-drag-cover]') as Element, at(390));
+  fireEvent.click(el, { ...at(390), detail: 1 });
+  expect([move.mock.calls, activate.mock.calls]).toEqual([[['a', 3]], []]);
+  expect(there('[data-drag-cover]')).toBeNull();
+  // Escape is that window's too
+  fireEvent.mouseDown(el, { ...at(320), buttons: 1 });
+  fireEvent.mouseMove(win.document.body, { ...at(10), buttons: 1 });
+  fireEvent.keyDown(win.document.body, { key: 'Escape' });
+  expect(there('[data-tab-ghost]')).toBeNull();
+  frame.remove();
 });
 
 it('keeps the strip where it is, whichever tab is active', () => {

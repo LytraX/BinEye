@@ -178,9 +178,15 @@
   color: var(--tab-accent, currentColor);
 }
 
-// The place a dragged tab still has
+// The place a dragged tab still has. The pointer is on it until it has left it once: the same cursor
+// there as on the cover, and no hover texts of its buttons
 .dragged {
   opacity: 0.4;
+  cursor: grabbing;
+
+  .button {
+    pointer-events: none;
+  }
 }
 
 // The dragged tab at the pointer, in the page's own layer: the strip's sizes aren't there
