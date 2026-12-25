@@ -92,7 +92,6 @@ void Graph::addNode(Node n) {
     if (n.kind == Node::Kind::Chain) {
         auto it = chains_.find(n.chain);
         n.def = it == chains_.end() || it->second->failure ? nullptr : it->second;
-        checkInstance(n, false);
     } else {
         checkBypass(n, false);
         checkRepeat(n, false);
@@ -425,18 +424,18 @@ void Graph::checkRepeat(const Node& n, bool strict) const {
     }
 }
 
-void Graph::checkInstance(const Node& n, bool strict) const {
-    if (n.kind != Node::Kind::Chain || !strict || !n.def) return;
-    // Repeat and bypass need the definition's pair; repeating until it fails needs an inner op
-    // some inputs fail, at any depth
-    if (n.repeat && n.def->pairFrom.empty())
-        graphError(engine_errors::chainRepeat, {{"node", n.id}, {"chain", n.chain}});
-    if (n.bypass && n.def->pairFrom.empty())
+void Graph::checkInstanceBypass(const Node& n) const {
+    if (n.bypass && n.def && n.def->pairFrom.empty())
         graphError(engine_errors::chainBypass, {{"node", n.id}, {"chain", n.chain}});
-    if (n.repeat && n.repeat->until == RepeatMode::Until::Fails &&
-        !chainFailsOnInput(*n.def, chains_)) {
+}
+
+void Graph::checkInstanceRepeat(const Node& n) const {
+    if (!n.repeat || !n.def) return;
+    if (n.def->pairFrom.empty())
+        graphError(engine_errors::chainRepeat, {{"node", n.id}, {"chain", n.chain}});
+    // An inner op some inputs fail, at any depth
+    if (n.repeat->until == RepeatMode::Until::Fails && !chainFailsOnInput(*n.def, chains_))
         graphError(engine_errors::repeatNeverFails, {{"node", n.id}, {"op", n.chain}});
-    }
 }
 
 bool chainFailsOnInput(const ChainDef& def, const ChainMap& chains) {
@@ -665,7 +664,6 @@ void Graph::validate() const {
     for (auto& [id, n] : nodes_) {
         checkBypass(n, false);
         checkRepeat(n, false);
-        checkInstance(n, false);
     }
     for (auto& w : wires_) checkWire(w);
 }
@@ -795,8 +793,11 @@ void Graph::check(const Unchecked& left) const {
     }
     checkLoops(wires); // first: no type follows from a loop
     if (!left.chains.empty()) checkChains(left.chains);
-    for (auto& id : left.instances) {
-        if (const Node* n = node(id)) checkInstance(*n, true);
+    for (auto& id : left.repeats) {
+        if (const Node* n = node(id)) checkInstanceRepeat(*n);
+    }
+    for (auto& id : left.bypasses) {
+        if (const Node* n = node(id)) checkInstanceBypass(*n);
     }
     std::vector<NodeId> nodes = left.nodes;
     for (auto& w : wires) {
@@ -841,18 +842,21 @@ void Graph::apply(const Edit& e, Unchecked& left) {
         disconnect(e.wire.to);
         break;
     case Edit::Kind::AddNode:
+        // Kept as the document has it, as a load does: a repeat or bypass it can't do fails its run
         addNode(e.node);
-        left.instances.push_back(e.node.id);
         for (auto& w : e.wires) connectLater(w);
         break;
     case Edit::Kind::RemoveNode:
         removeNode(e.nodeId);
+        // One added again under the id is as its edit has it
+        left.repeats.erase(e.nodeId);
+        left.bypasses.erase(e.nodeId);
         break;
     case Edit::Kind::SetBypass: {
         Node& n = target();
         n.bypass = e.flag;
         checkBypass(n, true);
-        left.instances.push_back(n.id);
+        left.bypasses.insert(n.id);
         break;
     }
     case Edit::Kind::SetLimits:
@@ -862,7 +866,7 @@ void Graph::apply(const Edit& e, Unchecked& left) {
         Node& n = target();
         n.repeat = e.repeat;
         checkRepeat(n, true);
-        left.instances.push_back(n.id);
+        left.repeats.insert(n.id);
         break;
     }
     case Edit::Kind::SetInput: {

@@ -349,7 +349,7 @@ private:
         std::vector<Wire> wires;
         std::vector<NodeId> nodes; // from here on
         std::set<std::string> chains;
-        std::vector<NodeId> instances; // repeat and bypass by their definition
+        std::set<NodeId> repeats, bypasses; // the nodes an edit set one of
     };
     void apply(const Edit& edit, Unchecked& left);
     void putChain(const std::string& name, std::shared_ptr<const ChainDef> def, Unchecked& left);
@@ -360,10 +360,11 @@ private:
     Typing computeTyping(const Node& n, int depth) const;
     // An instance's types at its interface: its ports' from its definition
     Typing chainTyping(const Node& n) const;
-    // An instance's own checks when `strict` (the edits): repeat and bypass need its definition's
+    // The edits' own rules for an instance, each for what its edit set: both need the definition's
     // pair (chainRepeat, chainBypass), and repeating until it fails an inner op some inputs fail
-    // (repeatNeverFails). A graph loaded with them loads, the instance giving no value.
-    void checkInstance(const Node& n, bool strict) const;
+    // (repeatNeverFails). An instance loaded or added against them is kept and gives no value.
+    void checkInstanceRepeat(const Node& n) const;
+    void checkInstanceBypass(const Node& n) const;
     // Every instance takes its definition again, after the chains changed
     void relink();
     void invalidate() const {
