@@ -9269,7 +9269,9 @@ inlined as before.
 
 **The typing at its ports** (`Graph::chainTyping`) is the lifting rule: single values apply to every
 item, two lists pair by position (different lengths are `listLengths`, naming the ports), and every
-output gives a list of its declared type. Lists inside a definition are its own business.
+output gives a list of its declared type. Lists inside a definition are its own business. A bypassed
+instance's pair output has its input's type, and the declared one with no wire there, whatever comes into
+its other inputs (`graphs/bypassed-default-list-beside.json`).
 
 **The program** (`compileGroup`): the definition as a sheet of its own (each given port a
 placeholder input of the item's type, an unwired one its default or nothing, the promoted values

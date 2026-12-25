@@ -234,6 +234,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: an operation that gets the same value in two inputs, such as an XOR or an HMAC with its own data as the
   key, always gives its result. When nothing else on the sheet read that value, it could stay "running"
   for ever, also with two inputs that only happened to be equal.
+- BitsMixer: what comes after a bypassed chain works when the chain passes on its input's default and has a list in
+  another input. It said that nothing came in.
 
 ## 4.3.0 – 2026-12-22
 

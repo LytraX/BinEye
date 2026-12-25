@@ -143,6 +143,8 @@ std::optional<VType> Graph::outputType(const Node& n, const std::string& port) c
         // Bypassed: the pair's output is the value its input gets, list or not
         if (n.bypass && !n.def->pairFrom.empty() && n.def->pairTo == port) {
             if (auto t = inputType(n.id, n.def->pairFrom)) return t;
+            if (!wireInto(n.id, n.def->pairFrom))
+                return n.def->inputNode(n.def->pairFrom)->valueType;
         }
         const Typing& ty = typing(n);
         if (!ty.ok) return std::nullopt;
