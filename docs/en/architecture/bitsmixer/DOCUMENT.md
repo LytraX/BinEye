@@ -66,6 +66,20 @@ entries in the file, a save first copies such a source's entry into the containe
 undo steps need. A source that a node of a newer version
 names anywhere, or whose kind this version doesn't know, counts as used.
 
+**The desktop's Save when the file isn't the one that was opened.** The host keeps the file open, so another
+program that puts a new file in its place, or removes it, leaves BinEye with one that nobody would find.
+A Save asks the host first what the path has (`sameFile`'s `at`):
+
+- its own file: the save is appended to it;
+- nothing: the whole document is written there, as a Save As does, and nothing is asked;
+- another program's file: *Replace*, *Save as…* or *Cancel* (`changed-outside.ts`), and nothing is written
+  before the answer. An agent's save is refused instead;
+- it can't be told, as when the drive or the share is gone: the save fails with the words of a file that
+  can't be written.
+
+A change of the bytes in the same file isn't looked for: Windows lets no other program write a file that is
+open here; elsewhere the next save appends to what is there.
+
 **A Save As that fails** leaves no empty file. The desktop: it goes into a file beside the chosen
 one, which it replaces when whole, as a node's *Save* does (HOST.md), so a file that was there keeps
 what it held. The web: a browser empties the file that is chosen, so the copy is made first (for

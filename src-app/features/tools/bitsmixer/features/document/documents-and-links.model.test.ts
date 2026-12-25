@@ -6,7 +6,8 @@
  * says, a link never has the contents of another file than its reference means, and after a step that
  * failed the document can still be saved. The files opened hold a source that no node uses, and
  * changes left without a question are there again at the file's next open, until a Save As replaces it.
- * On the desktop, an untitled document that a file handed over takes the place of comes back at a start.
+ * On the desktop, an untitled document that a file handed over takes the place of comes back at a start,
+ * and a save whose file another program removed or replaced writes the whole document there.
  */
 import '@i18n';
 import { ReadableStream, TransformStream, WritableStream } from 'node:stream/web';
@@ -37,6 +38,7 @@ import {
   readValue as readOnWeb,
 } from './web-host-test-utils';
 import {
+  changeOutside,
   disk as desktopDisk,
   readValue as readOnDesktop,
   resetDesktopHost,
@@ -46,6 +48,7 @@ import { focusCheck, locate, reload } from './links';
 import { BM_SESSION_KEY, bmPlace } from './session-record';
 import { dropHeldHandles } from './web-storage';
 
+jest.mock('./changed-outside', () => ({ askAboutChanged: () => Promise.resolve('replace') }));
 jest.mock('@features/examples', () => ({ readExampleDocument: jest.fn() }));
 jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
   ...jest.requireActual<typeof DesktopClient>('@shared/tools/bitsmixer/client/desktop'),
@@ -155,6 +158,8 @@ interface Held {
   taken?: number;
 }
 
+/** What another program puts in the place of a document */
+const OUTSIDE = 'another program’s';
 const quickOf = (text: string) => `quick:${text}`;
 
 function documentFile(id: string, { typed, link, extra }: Held): string {
@@ -405,6 +410,17 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
         () => (leave(true), openAsModel(path)),
       ];
     },
+    changeOutside() {
+      const content = rng.pick([null, OUTSIDE]);
+      return [
+        `${model.file} ${content === null ? 'removed' : 'replaced'} by another program, save`,
+        async () => {
+          changeOutside(model.file, content);
+          await doc.save();
+        },
+        () => ({ ...model, saved: model.held }),
+      ];
+    },
     save: () => ['save', () => doc.save(), () => ({ ...model, saved: model.held })],
     saveAs() {
       picksToSave = rng.pick(DOCS);
@@ -492,7 +508,7 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
     ),
     ...(['open', 'saveAs', 'page', 'change', 'remove'] as const).map(kind => [kind, 1] as const),
     ...(['openNoQuestion', 'openAfterNew'] as const).map(kind => [kind, 1] as const),
-    ...(host.desktop ? [['untitled', 1] as const] : []),
+    ...(host.desktop ? [['untitled', 1] as const, ['changeOutside', 1] as const] : []),
   ];
 
   const check = (expected: Model) => {
@@ -592,6 +608,7 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
         await open(next.file);
         await shownWhole();
         if (path === null) waiting.delete(docId);
+        mayKeep.set(model.file, model.held);
         forgetKept(next.file);
         model = openAsModel(next.file);
         check(model);
@@ -632,6 +649,8 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
       expect(heldIn(textAt(DOCS[2]) ?? '')).toEqual(now);
       expect([model.file, next.file].some(f => textAt(f) === '')).toBe(false);
       useDocStore.getState().set({ message: null });
+      // Not a document: nothing here opens it
+      if (textAt(model.file) === OUTSIDE) desktopDisk.files.delete(model.file);
       told.push('open C');
       await open(DOCS[2]);
       await settle();

@@ -165,7 +165,14 @@ import type { EntryPlace } from '@shared/mcp/app/messages';
 import { randomSeed } from './random-seed';
 import { baseName } from '@shared/utils/path';
 import { webFileStamp } from './file-stamp';
-import { ChosenFileRemoved, docErrorText, readError, SavedNotOpened } from './document-errors';
+import { askAboutChanged, type ChangedAnswer } from './changed-outside';
+import {
+  ChangedOutside,
+  ChosenFileRemoved,
+  docErrorText,
+  readError,
+  SavedNotOpened,
+} from './document-errors';
 import { claimPage } from './claim-page';
 import { readExampleDocument } from '@features/examples';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
@@ -221,6 +228,16 @@ interface PendingEmbed {
    */
   before?: SourceDoc;
 }
+
+/**
+ * What a path has: the file the host has open as `file`, another one, or none. `unknown` for a folder or
+ * a drive that can't be reached
+ */
+const fileAt = async (
+  file: string,
+  path: string
+): Promise<'same' | 'other' | 'missing' | 'unknown'> =>
+  (await docFile(globalThis, { op: 'sameFile', file, path })).at as 'same';
 
 /** The engine isn't there to ask: it didn't start, or it ended */
 const engineIsGone = (error: unknown): error is BmError =>
@@ -2397,7 +2414,7 @@ export class Documents {
       await this.foldAll();
       if (this.host === 'desktop') {
         if (!this.base?.writable) return this.saveAsDesktop();
-        return this.saveDesktop();
+        return this.saveOwn(askAboutChanged);
       }
       if (!this.fileHandle || !web.hasFilePickers()) return this.saveAsWeb();
       return this.saveWeb(this.fileHandle);
@@ -2414,14 +2431,37 @@ export class Documents {
     });
   }
 
-  /** The desktop's Save with no dialog: over the document's own file, or into another (`path`) */
+  /**
+   * The desktop's Save with no dialog: over the document's own file, or into another (`path`). Its own
+   * is left alone when another program has replaced it: nobody is there to ask
+   */
   saveTo(path: string | null): Promise<void> {
     return this.runSave(async () => {
       this.guard('save');
       await this.persistNow();
       await this.foldAll();
-      return path === null ? this.saveDesktop() : this.saveInto(path);
+      if (path !== null) return this.saveInto(path);
+      return this.saveOwn(name => {
+        throw new ChangedOutside(name);
+      });
     });
+  }
+
+  /**
+   * The desktop's Save. Another program may have removed the file since, or put its own in its place
+   * (`ask` says what becomes of that one): the open file is the one before, which nobody would find
+   */
+  private async saveOwn(ask: (name: string) => Promise<ChangedAnswer>): Promise<void> {
+    const { path, name } = useDocStore.getState();
+    const at = path && this.base ? await fileAt(this.base.file, path) : 'same';
+    if (path && at === 'missing') return this.saveCopy(path);
+    if (path && at === 'other') {
+      const answer = await ask(name);
+      if (answer === 'replace') return this.saveCopy(path);
+      return answer === 'saveAs' ? this.saveAsDesktop() : undefined;
+    }
+    if (at === 'unknown') throw new BmError('document', 'the file’s folder', { reason: 'ioError' });
+    return this.saveDesktop();
   }
 
   /** The desktop's Save: appended to the user's file, the working copy's entries copied in */
@@ -2497,6 +2537,11 @@ export class Documents {
 
   private async saveInto(path: string): Promise<void> {
     if (await this.isOwnFile(path)) return this.saveDesktop();
+    return this.saveCopy(path);
+  }
+
+  /** The whole document into a file, its own from then on */
+  private async saveCopy(path: string): Promise<void> {
     // The file the approvals belong to until now (none: the working copy's)
     const fromPath = useDocStore.getState().path ?? '';
     useDocStore.getState().set({ busy: 'saving', message: null });
@@ -2504,14 +2549,15 @@ export class Documents {
       await this.compactDesktop(path);
       // The user's own save: the document's link approvals follow it to the new file (an Open
       // never does this, so a copy of a sheet asks again)
-      await docFile(globalThis, {
-        op: 'approvalsCopy',
-        doc: this.docId,
-        docPath: fromPath,
-        to: path,
-      }).catch(error =>
-        useDocStore.getState().set({ message: { kind: 'error', text: docErrorText(error) } })
-      );
+      if (path !== fromPath)
+        await docFile(globalThis, {
+          op: 'approvalsCopy',
+          doc: this.docId,
+          docPath: fromPath,
+          to: path,
+        }).catch(error =>
+          useDocStore.getState().set({ message: { kind: 'error', text: docErrorText(error) } })
+        );
       // The working copy this session wrote goes (the old file's name, or the id's for a document
       // with no file yet); the note follows the new file (noteWork). The old file's
       // note stays, as it is that file's; a document with no file had only this session's
@@ -2529,10 +2575,10 @@ export class Documents {
       would empty the file it's read from */
   private async isOwnFile(path: string): Promise<boolean> {
     if (!this.base) return false;
-    const r = await docFile(globalThis, { op: 'sameFile', file: this.base.file, path });
-    if (r.same === true && !this.base.writable)
+    const isOwn = (await fileAt(this.base.file, path)) === 'same';
+    if (isOwn && !this.base.writable)
       throw new BmError('refused', 'the document’s own file', { reason: 'file-read-only' });
-    return r.same === true;
+    return isOwn;
   }
 
   private async compactDesktop(path: string): Promise<void> {
@@ -2543,10 +2589,11 @@ export class Documents {
       return this.compactDesktop(path);
     }
     const { sources } = useSourceStore.getState();
+    const { base } = this;
     try {
       await this.compactInto(path, from);
     } catch (error) {
-      if (useDocStore.getState().path !== path) {
+      if (this.base === base) {
         this.withoutEdits(() => {
           for (const [id, source] of Object.entries(useSourceStore.getState().sources)) {
             if (!sources[id] || sources[id].ref === source.ref) continue;

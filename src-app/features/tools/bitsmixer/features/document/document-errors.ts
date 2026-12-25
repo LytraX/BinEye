@@ -32,6 +32,14 @@ export class ChosenFileRemoved extends Error {
   }
 }
 
+/** A save with nobody to ask, over a file that another program has replaced: it's left alone */
+export class ChangedOutside extends Error {
+  constructor(readonly fileName: string) {
+    super('another program has replaced the document’s file');
+    this.name = 'ChangedOutside';
+  }
+}
+
 /** A Save As whose file is whole, but which the document couldn't go on from: it stays on its own */
 export class SavedNotOpened extends Error {
   constructor(
@@ -55,6 +63,8 @@ export function docErrorText(error: unknown): string {
     const name = error.fileName;
     return `${docErrorText(error.reason)} ${i18n.t('tools.bitsmixer.document.chosenRemoved', { name })}`;
   }
+  if (error instanceof ChangedOutside)
+    return i18n.t('tools.bitsmixer.document.changedOutside.text', { name: error.fileName });
   if (error instanceof SavedNotOpened) {
     const name = error.fileName;
     return `${i18n.t('tools.bitsmixer.document.savedNotOpened', { name })} ${docErrorText(error.reason)}`;
