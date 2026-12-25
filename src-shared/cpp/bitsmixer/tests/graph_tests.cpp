@@ -23,6 +23,7 @@
 //   "outcome": "value" | "error" | "cancelled" | "stale"; "out": a value (text, hex, sha256);
 //   "size": the value's size (null: not known yet); "error": key; "errorNode";
 //   "cut": { "limit", "value" }
+// Any other name is refused; "oracle" may say where a step's values come from.
 // Of any step (counted since the step before):
 //   "status": { node: state }; "runs": { node: n }; "hits": { node: n }; "seeks": { node: n };
 //   "fused": { node: n } (runs in a fused run with other nodes); "totalRuns": n;
@@ -393,6 +394,32 @@ private:
         return r;
     }
 
+    // A name nothing reads would be an expectation that's never compared
+    void checkNames(const std::string& label, const json& st, const json& expect) {
+        using Names = std::set<std::string>;
+        const Names ofTicket{"outcome", "out",   "list",        "lift",      "sameAs",    "size",
+                             "length",  "error", "errorValues", "errorNode", "sizeRange", "cut"};
+        Names step{"name", "edit", "request", "requests", "cancel", "expect", "oracle"};
+        Names ofStep{"status", "runs", "hits", "seeks", "fused", "repeat", "totalRuns"};
+        if (st.contains("requests"))
+            step.insert("expectEach");
+        else if (!st.contains("edit"))
+            ofStep.insert(ofTicket.begin(), ofTicket.end());
+        if (st.contains("edit")) ofStep.insert("refused");
+        if (st.contains("cancel")) ofStep.insert("cancelMs");
+        auto only = [&](const json& of, const Names& names) {
+            for (const auto& [name, value] : of.items())
+                t_.check(names.count(name) != 0,
+                         label + ": \"" + name + "\" isn't something a step like this compares");
+        };
+        only(st, step);
+        only(expect, ofStep);
+        const json each = st.value("expectEach", json::array());
+        for (const json& one : each) only(one, ofTicket);
+        t_.check(each.size() <= st.value("requests", json::array()).size(),
+                 label + ": expectations of more requests than there are");
+    }
+
     json step(const std::string& label, const std::string& name, const json& st) {
         json expect = st.value("expect", json::object());
         Counts before = snapshot(*ev_);
@@ -400,6 +427,7 @@ private:
         int actions = 0;
         for (const char* k : {"edit", "request", "requests", "cancel"}) actions += st.contains(k);
         t_.check(actions <= 1, label + ": a step does one thing, the others wouldn't run");
+        checkNames(label, st, expect);
         if (st.contains("edit")) {
             try {
                 ev_->edit(readEdit(*store_, st["edit"]));

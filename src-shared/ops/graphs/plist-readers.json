@@ -34,7 +34,9 @@
       "request": { "node": "j" },
       "expect": {
         "outcome": "value",
-        "text": "{\n  \"CFBundleName\": \"Field Notes\",\n  \"CFBundleVersion\": \"42\"\n}"
+        "out": {
+          "text": "{\n  \"CFBundleName\": \"Field Notes\",\n  \"CFBundleVersion\": \"42\"\n}"
+        }
       }
     }
   ]
