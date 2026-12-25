@@ -449,12 +449,18 @@ sends nothing.
 
 An edit stops the run of the one before it. Decode image's frames can be stepped through faster than they're
 made, and then none would be seen until the last: `frame-pace.ts` puts such an edit off (the sync's `hold`)
-until the frame under way is drawn, a second at most, and the frames asked for meanwhile are skipped. A
+until the frame under way is drawn, a second at most, and the frames asked for meanwhile are skipped. Each view of
+a picture says whether it has asked for the value it was last told of (`pictureView`), as on a large sheet that
+comes late; with no view to wait for, the next frame goes at once. A
 chain's own parameter that only goes to such frames counts too, and then the chain's views are waited for. Inside
 an opened chain the change is another version of the definition, and of each one that holds it: it's put off when
 frames are all that differs. The one before is said `synced` first, so that it's seen. One change of a
 definition reaches the runtime from several stores, so the shown nodes are asked for again only once the
 engine has it, and the picker, whose chains changed, is drawn after the rest.
+
+A browser gives keys before the worker's messages. Where a step of a held arrow key takes longer than the key's
+repeat, as on a sheet of about 200 nodes, none of the engine's answers would come until the key is let go. The stepper
+(`use-held-steps.ts`) takes the repeats that came meanwhile as one step, and rests after a slow step as long as it took.
 
 The client keeps the graph and the edits since for its replay, those sent as one command again as
 one. At every settle the sync's graph, which is the client's graph with those edits applied, takes

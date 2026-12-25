@@ -1,5 +1,5 @@
 import type { BmChain, BmEdit, BmGraph } from '@shared/tools/bitsmixer/client/types';
-import { FramePace, pictureReading } from './frame-pace';
+import { FramePace, pictureReading, pictureView } from './frame-pace';
 import { diffGraphs } from './graph-glue';
 
 const GRAPH = {
@@ -29,9 +29,6 @@ describe('FramePace', () => {
     now += 200;
     expect(pace.hold([frame], GRAPH)).not.toBeNull();
     pace.told();
-    // They haven't asked yet
-    now += 20;
-    expect(pace.hold([frame], GRAPH)).not.toBeNull();
     busy = true;
     now += 60;
     expect(pace.hold([frame], GRAPH)).not.toBeNull();
@@ -40,6 +37,27 @@ describe('FramePace', () => {
     const over = pictureReading('d');
     expect(pace.hold([frame], GRAPH)).not.toBeNull();
     over();
+    expect(pace.hold([frame], GRAPH)).toBeNull();
+  });
+
+  it('waits for a view that asks long after it was told, as on a large sheet', () => {
+    const pace = new FramePace(() => false);
+    let behind = false;
+    const gone = pictureView('d', () => behind);
+    expect(pace.hold([frame], GRAPH)).toBeNull();
+    behind = true;
+    pace.told();
+    now += 200;
+    expect(pace.hold([frame], GRAPH)).not.toBeNull();
+    const over = pictureReading('d');
+    behind = false;
+    expect(pace.hold([frame], GRAPH)).not.toBeNull();
+    over();
+    expect(pace.hold([frame], GRAPH)).toBeNull();
+    // One that's gone is never waited for, and a node without any goes on at once
+    behind = true;
+    gone();
+    pace.told();
     expect(pace.hold([frame], GRAPH)).toBeNull();
   });
 

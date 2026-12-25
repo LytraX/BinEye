@@ -11,8 +11,6 @@ import { applyEdits, sameJson } from './graph-glue';
 
 /** A frame that takes longer than this is given up for the next one */
 const MOST = 1000;
-/** The views ask for a new value's picture after they are told of it and drawn again, in ms */
-const VIEWS_ASK = 40;
 const LOOK_AGAIN = 10;
 
 const reading = new Map<string, number>();
@@ -27,6 +25,19 @@ export function pictureReading(node: string): () => void {
     const left = (reading.get(node) ?? 1) - 1;
     if (left) reading.set(node, left);
     else reading.delete(node);
+  };
+}
+
+/** The views that show a node's picture: each says whether the value it asked for isn't the last one */
+const views = new Map<string, Set<() => boolean>>();
+
+/** A view shows the node's picture, until the returned function is called; `behind`: it's still to ask */
+export function pictureView(node: string, behind: () => boolean): () => void {
+  const shown = views.get(node) ?? new Set();
+  views.set(node, shown.add(behind));
+  return () => {
+    shown.delete(behind);
+    if (!shown.size && views.get(node) === shown) views.delete(node);
   };
 }
 
@@ -114,15 +125,15 @@ const canBeFrame = (edits: readonly BmEdit[], graph: BmGraph) =>
   );
 
 export class FramePace {
-  /** `told`: when the views heard that the engine has it */
-  private last: { nodes: string; at: number; told?: number } | null = null;
+  /** `told`: the views heard that the engine has it */
+  private last: { nodes: string; at: number; told: boolean } | null = null;
 
   /** `busy`: the engine still works on the value of the node at this path */
   constructor(private readonly busy: (node: string) => boolean) {}
 
   /** The views were told of the graph the engine has */
   told(): void {
-    if (this.last) this.last.told ??= performance.now();
+    if (this.last) this.last.told = true;
   }
 
   /** Null: the edits go to the engine now. Else ask again once this resolves */
@@ -138,11 +149,12 @@ export class FramePace {
     const now = performance.now();
     const last = this.last?.nodes === nodes ? this.last : null;
     const since = last ? now - last.at : Infinity;
-    const asking = last && now - (last.told ?? now) < VIEWS_ASK;
-    const underWay = () => paths.some(path => reading.has(path) || this.busy(path));
-    if (since < MOST && (asking || underWay()))
+    // On a large sheet a view is drawn with the new value long after it was told of it, and asks then
+    const underWay = (path: string) =>
+      reading.has(path) || this.busy(path) || [...(views.get(path) ?? [])].some(behind => behind());
+    if (since < MOST && (last?.told === false || paths.some(underWay)))
       return new Promise(resolve => setTimeout(resolve, LOOK_AGAIN));
-    this.last = { nodes, at: now };
+    this.last = { nodes, at: now, told: false };
     return null;
   }
 }
