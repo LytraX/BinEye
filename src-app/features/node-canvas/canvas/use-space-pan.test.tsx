@@ -32,6 +32,12 @@ function Harness() {
       <div ref={ref} data-testid="canvas">
         <input aria-label="Edit box" />
         <button onKeyDown={hear}>In a node</button>
+        <button>Beside it</button>
+        <button data-header-action="close">Remove it</button>
+      </div>
+      <div data-selection-bar>
+        <button data-selection-action="frame">Frame</button>
+        <button data-selection-action="delete">Delete them</button>
       </div>
     </>
   );
@@ -97,19 +103,73 @@ it('leaves Space to typing targets, in the canvas and outside it, and to an open
   expect(heard).toEqual(['keydown Item']);
 });
 
-it('leaves Space to a node’s control that Tab gave the focus, and pans after a press', () => {
-  render(<Harness />);
-  const control = screen.getByText('In a node');
-  fireEvent.pointerOver(screen.getByTestId('canvas'));
-  fireEvent.keyDown(document.body, { key: 'Tab' });
-  control.focus();
-  expect(space('keyDown', control)).toBe(false);
-  expect(space('keyUp', control)).toBe(false);
-  expect(changes).toEqual([]);
-  fireEvent.pointerDown(control);
-  expect(space('keyDown', control)).toBe(true);
-  expect(space('keyUp', control)).toBe(true);
-  expect(changes).toEqual([true, false]);
+describe('a control of a node', () => {
+  const setUp = () => {
+    render(<Harness />);
+    fireEvent.pointerOver(screen.getByTestId('canvas'));
+    return { control: screen.getByText('In a node'), next: screen.getByText('Beside it') };
+  };
+  /** A key that moves the focus to `to`, as the browser or the control itself does */
+  const go = (key: string, to?: HTMLElement) => {
+    fireEvent.keyDown(document.activeElement ?? document.body, { key });
+    to?.focus();
+    fireEvent.keyUp(document.activeElement ?? document.body, { key });
+  };
+  const click = (target: HTMLElement) => {
+    fireEvent.pointerDown(target);
+    target.focus();
+  };
+  /** Whether Space on it pans: the control hears it otherwise */
+  const pans = (target: Element) => {
+    changes.length = 0;
+    const [down, up] = [space('keyDown', target), space('keyUp', target)];
+    expect(up).toBe(down);
+    expect(changes).toEqual(down ? [true, false] : []);
+    return down;
+  };
+
+  it('gets Space when Tab gave it the focus, and none after a click', () => {
+    const { control } = setUp();
+    go('Tab', control);
+    expect(pans(control)).toBe(false);
+    click(control);
+    expect(pans(control)).toBe(true);
+  });
+
+  it('gets it when an arrow moved the focus after a click', () => {
+    const { control, next } = setUp();
+    click(control);
+    go('ArrowRight', next);
+    expect(pans(next)).toBe(false);
+  });
+
+  it('gets none for an arrow that moved no focus, or a focus that no key moved', () => {
+    const { control, next } = setUp();
+    click(control);
+    go('ArrowRight');
+    expect(pans(control)).toBe(true);
+    next.focus();
+    expect(pans(next)).toBe(true);
+    fireEvent.keyDown(next, { key: 'Tab' });
+    fireEvent.blur(window);
+    control.focus();
+    expect(pans(control)).toBe(true);
+  });
+
+  it('gets none on a node’s ×', () => {
+    setUp();
+    const button = screen.getByText('Remove it');
+    go('Tab', button);
+    expect(pans(button)).toBe(true);
+    // Nor with the pointer elsewhere
+    fireEvent.pointerLeave(screen.getByTestId('canvas'));
+    expect(pans(button)).toBe(true);
+  });
+
+  it.each(['Frame', 'Delete them'])('gets it in the selected nodes’ bar: %s', name => {
+    setUp();
+    expect(pans(screen.getByText(name))).toBe(false);
+  });
 });
 
 it('pans from anywhere else, the pointer anywhere', () => {

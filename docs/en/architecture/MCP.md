@@ -548,8 +548,9 @@ words, so one that is read is drawn shorter, by more than 60 px where its name o
 the script again when a node's drawing changes. With `nodes`, only those are laid out, by the wires
 between them, on the free place nearest to where they were; the others stay. The wires of the nodes it
 places get the sides their places ask for, and `behind` names those that still pass behind a node.
-A frame is laid out as one node, its own nodes inside it by the wires between them, and is fitted again
-around them when any of them moved. Two frames that share only some of their nodes can't both be: the
+A frame is laid out as one node, its own nodes inside it by the wires between them. Once any node goes
+elsewhere, each frame with a node that was laid out is fitted again around its own, so that one with
+room to spare isn't over those put beside it; when all stay, so do the frames. Two frames that share only some of their nodes can't both be: the
 smaller one is, and the other may lie over nodes that weren't in it. `framesOver` names it, with them.
 
 A calculator's node has its size from its kind, its rows and the width of its value

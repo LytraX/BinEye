@@ -27,10 +27,10 @@ jest.mock('@features/node-canvas/engine/engine-context', () => ({
   useNodeCanvasEngine: () => mockCanvas,
 }));
 
-const mockMissing = jest.fn<string | null, []>(() => null);
+const mockIdle = jest.fn<boolean, []>(() => false);
 jest.mock('@/bitsmixer/stores/ports', () => ({
   ...jest.requireActual<object>('@/bitsmixer/stores/ports'),
-  missingInput: () => mockMissing(),
+  nothingRuns: () => mockIdle(),
 }));
 
 const ARITHMETIC = 'math.arithmetic.two';
@@ -110,16 +110,16 @@ describe('the each badge', () => {
     wire(input, xor, 'in');
     wire(other, xor, 'key');
     useEngineStore.setState({ status: { [xor]: { state: 'done', lift: { items: 2, done: 2 } } } });
-    mockMissing.mockReturnValue(null);
+    mockIdle.mockReturnValue(false);
     show(xor);
     expect(badge()).toHaveTextContent('each · 2');
     act(() => {
-      mockMissing.mockReturnValue('key');
+      mockIdle.mockReturnValue(true);
       sheet().moveNodes([{ id: xor, x: 5, y: 5 }]);
     });
     expect(badge().textContent).toBe('each');
     act(() => {
-      mockMissing.mockReturnValue(null);
+      mockIdle.mockReturnValue(false);
       sheet().setBypass([xor], true);
     });
     expect(badge()).toBeNull();

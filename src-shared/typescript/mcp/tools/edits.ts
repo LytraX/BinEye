@@ -380,7 +380,9 @@ export const arrangeSheetTool: McpTool = {
       edits.sideWires(doc, sheet, ({ from, to }) =>
         placed.has(from.node) || placed.has(to.node) ? {} : null
       );
-      const frames = refittedFrames(on.frames, before, nodeRects(doc, sheet));
+      const frames = moved
+        ? refittedFrames(on.frames, before, nodeRects(doc, sheet), places)
+        : on.frames;
       edits.setFrames(doc, sheet, frames);
       const over = arrangedOver(on.frames, frames, before, nodeRects(doc, sheet), placed);
       return {

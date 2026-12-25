@@ -64,6 +64,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - The monitor sidebar's own window shows up to four monitors at once, in BitsMixer and in Words:
   *Split right* or *Split down* in a tab's menu gives the tab a pane of its own, with its own lock. Drag the
   line between two panes to resize them. The panes are there again the next time.
+- Tabs can be put in another order: drag them, or press Ctrl+Shift+Left or Right on the focused one. The
+  order of the sheets is saved in the document, in Words and in BitsMixer, and Undo takes it back. The tabs of the
+  monitor sidebar have theirs on this device.
+- In the monitor sidebar's own window, drag a tab to another pane, or to an edge of one to give it a pane
+  there. The place it would take is shown while you drag, and Escape leaves all as it was.
 - BitsMixer: *Edit in sidebar* and *Edit in window*, in the menu of an Input and of a List, open it in a tab of
   the monitor sidebar or of its window, with room for a long text. The node shows what you type there.
   BinEye in VS Code has *Edit in sidebar*.
@@ -266,6 +271,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   sheet is being worked out.
 - The scrollbars of BitsMixer's Hex, Text, Tree and Diff views keep the normal arrow, without the hand. The hand on
   Words' minimap closes while you drag it.
+- BitsMixer: a Report in the monitor sidebar is where you left it when you come back to its tab, or move the tab
+  to another pane. It started at the top.
 - BitsMixer: in the desktop app, a node could stay without its value when a node after it was changed or
   deleted at the moment it began to run.
 - BitsMixer: a value changed, undone and redone in quick succession, or a node deleted and put back, shows the right
@@ -288,8 +295,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   other views do.
 - Text selected in the help or in Settings, as Ctrl+A selects all of it, is no longer selected in the
   tool you go back to.
-- Space presses a control on a node that Tab brought the focus to, as Enter does: it opens the list of
-  an Input's encodings, for one. After a click it still moves the sheet.
+- Space presses a control on a node that Tab or an arrow key brought the focus to, as Enter does: it
+  opens the list of an Input's encodings, for one. After a click it still moves the sheet, and it
+  never presses a node's ×.
 - BitsMixer: after a quick undo, a parser's row could show the size of its tree in bytes, without its
   format and its number of items, until the next change.
 

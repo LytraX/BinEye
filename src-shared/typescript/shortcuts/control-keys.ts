@@ -27,6 +27,7 @@ const SPECS = {
   'tabs.show': { place: 'tabs', keys: ['Enter', 'Space'] },
   'tabs.rename': { place: 'tabs', keys: ['Double-click'] },
   'tabs.close': { place: 'tabs', keys: ['Delete', 'Middle-click'] },
+  'tabs.drag': { place: 'tabs', keys: ['Drag'] },
 
   'menus.move': { place: 'menus', keys: ['ArrowUp', 'ArrowDown'] },
   'menus.ends': { place: 'menus', keys: ['Home', 'End'] },

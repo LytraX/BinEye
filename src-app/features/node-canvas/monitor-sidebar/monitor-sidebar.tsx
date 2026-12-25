@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { IconButton } from '@mui/joy';
 import { LuLock, LuLockOpen } from 'react-icons/lu';
 import { SidePanel } from '@ui/side-panel';
-import { TabStrip, type TabMenuAnchor } from '@ui/tab-strip';
+import { TabStrip, type TabDropZone, type TabMenuAnchor } from '@ui/tab-strip';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { HoverHint } from '@ui/controls/hint-tooltip';
@@ -159,6 +159,8 @@ export interface PaneParts {
   pane: number;
   /** The tab menu's items for the panes */
   paneItems?: (id: string, close: () => void) => ReactNode;
+  /** Where else in the window the strip's tabs can be dragged */
+  dropZone?: TabDropZone;
   /** The strip's last control while the pane has no tab */
   emptyTrail?: ReactNode;
 }
@@ -176,7 +178,7 @@ export function useSidebarParts<Mode extends string>(
     onReveal,
     menuItems,
   }: MonitorSidebarParts<Mode>,
-  { pane, paneItems, emptyTrail }: PaneParts
+  { pane, paneItems, dropZone, emptyTrail }: PaneParts
 ): { header: ReactNode; body: ReactNode; menu: ReactNode } {
   const { t } = useTranslation();
   const bodyId = useId();
@@ -216,6 +218,9 @@ export function useSidebarParts<Mode extends string>(
       onClose={id => store.close(id)}
       onPin={id => store.pin(id)}
       onUnpin={id => store.unpin(id)}
+      onMove={(id, index) => store.place(id, pane, index)}
+      dropZone={dropZone}
+      scope={views}
       onMenu={(id, at) => setMenu({ id, at })}
       label={t('ui.monitorSidebar.tabs')}
       temporaryLabel={t('ui.monitorSidebar.temporary')}

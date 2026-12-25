@@ -34,6 +34,8 @@ import { pinEntry, readPinEntry } from '@shared/domain/pin-entry';
 import {
   allTabs,
   closedLayout,
+  edgeLayout,
+  edgesFor,
   heirOf,
   joinedPanes,
   mapPanes,
@@ -46,6 +48,8 @@ import {
   samePanes,
   splitLayout,
   tabsIn,
+  type MadePane,
+  type PaneEdge,
   type PaneLayout,
   type PanePlaces,
   type SheetPanes,
@@ -58,9 +62,11 @@ import {
   lockTabs,
   NO_TABS,
   pinTab,
+  placeTab,
   pruneTabs,
   restoredTabs,
   sameTabs,
+  showTab,
   tabOrder,
   unlockTabs,
   unpinTab,
@@ -356,19 +362,75 @@ export class SidebarTabs<Mode extends string = never> {
     const { layout, panes } = this.state;
     const from = paneOf(panes, id);
     if (!this.layouts || from === undefined || layout.panes.length >= PANES_MAX) return;
-    const { layout: next, made } = splitLayout(layout, from, stacked);
-    this.taken(id, from, made);
-    this.arrange(next, movedTab(panes, id, made), from, true);
+    this.splitOff(id, from, splitLayout(layout, from, stacked));
   }
 
-  /** A tab taken to the pane after its own, or before; its old pane goes with the last one */
+  private splitOff(id: string, from: number, { layout, made }: MadePane): void {
+    this.taken(id, from, made);
+    this.arrange(layout, movedTab(this.state.panes, id, made), from, true);
+  }
+
+  /** The only tab of a pane that would go with it, taken to `to` */
+  private isAlone(id: string, from: number, to: number): boolean {
+    const { panes } = this.state;
+    return from !== to && tabOrder(tabsIn(panes, from)).length === 1 && !this.usedElsewhere(from);
+  }
+
+  /** The edges of a pane where a tab dropped makes another */
+  edgesFor(id: string, to: number): readonly PaneEdge[] {
+    const { layout, panes } = this.state;
+    const from = paneOf(panes, id);
+    if (!this.layouts || from === undefined) return [];
+    return edgesFor(layout, layout.panes.length + (this.isAlone(id, from, to) ? 0 : 1));
+  }
+
+  /** The panes with a tab dropped at a pane's edge: those there are where it changes nothing */
+  atEdge(id: string, to: number, edge: PaneEdge): MadePane | null {
+    const { layout, panes } = this.state;
+    const from = paneOf(panes, id);
+    if (!this.layouts || from === undefined || !layout.panes.some(pane => pane.id === to))
+      return null;
+    return edgeLayout(layout, { from, to, edge, alone: this.isAlone(id, from, to) });
+  }
+
+  /** A tab dropped at a pane's edge: in a pane of its own there (`edgeLayout`), pinned and shown */
+  dropAtEdge(id: string, to: number, edge: PaneEdge): void {
+    const { layout, panes } = this.state;
+    const next = this.atEdge(id, to, edge);
+    const from = paneOf(panes, id);
+    if (!next || from === undefined || next.layout === layout) return;
+    if (next.made !== from) {
+      this.splitOff(id, from, next);
+      return;
+    }
+    this.asked(from);
+    const tabs = showTab(pinTab(tabsIn(panes, from), id), id);
+    this.arrange(next.layout, { ...panes, [from]: tabs }, from, true);
+  }
+
+  /** A tab taken to the pane after its own, or before */
   move(id: string, step: 1 | -1): void {
     const { layout, panes } = this.state;
     const from = paneOf(panes, id);
     const to = layout.panes[layout.panes.findIndex(pane => pane.id === from) + step]?.id;
-    if (from === undefined || to === undefined) return;
+    if (from !== undefined && to !== undefined) this.place(id, to);
+  }
+
+  /**
+   * A tab put in a pane, `at` a place among its other tabs or last (`placeTab`, `movedTab`); its old
+   * pane goes with the last one
+   */
+  place(id: string, to: number, at = Infinity): void {
+    const { layout, panes, inUse } = this.state;
+    const from = paneOf(panes, id);
+    if (from === undefined || !layout.panes.some(pane => pane.id === to)) return;
+    if (from === to) {
+      this.asked(from);
+      this.change(from, tabs => placeTab(tabs, id, at), true);
+      return;
+    }
     this.taken(id, from, to);
-    this.arrange(layout, movedTab(panes, id, to), this.state.inUse, true);
+    this.arrange(layout, movedTab(panes, id, to, at), inUse, true);
     if (this.closeEmptied(from)) this.use(to);
   }
 

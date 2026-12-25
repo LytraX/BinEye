@@ -684,7 +684,7 @@ export function arrangeWords(
   const now = placed.sheet(on.id) as typeof shown;
   const sheet = placed.data.sheets[on.id] as CalculatorSheetV2;
   const framed = calculator.changeFrames(sheet, frames =>
-    refittedFrames(frames, before, rectsOf(now))
+    moved ? refittedFrames(frames, before, rectsOf(now), places) : frames
   );
   if (framed !== sheet) placed.data = sheets.addSheet(placed.data, framed);
   return {

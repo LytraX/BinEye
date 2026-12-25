@@ -1,6 +1,6 @@
 /**
  * BitsMixer's sheet tabs (UI.md, "Sheets") use the shared strip over the document's sheets.
- * A click shows a sheet, a double-click renames it, the
+ * A click shows a sheet, a double-click renames it, a drag gives it another place, the
  * `+` adds one ("Sheet 2", ...), the `×` closes one, asking first when it has nodes or frames. The strip
  * always keeps one sheet: the last has no `×`. While a chain's definition is open, the breadcrumb
  * takes the active sheet's place. A right-click on a tab opens its menu: *Collapse
@@ -19,6 +19,7 @@ import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { nameTaken } from '@shared/utils/names';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { saveSheetChain } from './save-sheet-chain';
+import { placeInOrder } from './drawn-order';
 import { BreadcrumbBar, BreadcrumbParts } from './breadcrumb';
 
 const ACCENT = themeCssColor('tools.bitsmixer.sheet.accent');
@@ -37,6 +38,7 @@ export function SheetStrip() {
   const promptClose = useSheetClosePrompt();
   const tabs = useSheetsStore(s => s.tabs);
   const activeId = useSheetsStore(s => s.activeId);
+  const documentLoad = useSheetsStore(s => s.documentLoad);
   const [menu, setMenu] = useState<{ id: string; at: TabMenuAnchor } | null>(null);
   const open = useOpenChain(s => s.levels.length > 0);
   // A chain's definition open: the breadcrumb leads the row, the other sheets stay its tabs, none
@@ -68,6 +70,16 @@ export function SheetStrip() {
         }))}
         activeId={open ? null : activeId}
         onActivate={id => useSheetsStore.getState().select(id)}
+        onMove={(id, index) => {
+          const place = placeInOrder(
+            tabs.map(tab => tab.id),
+            shown.map(tab => tab.id),
+            id,
+            index
+          );
+          useSheetsStore.getState().move(id, place);
+        }}
+        scope={String(documentLoad)}
         size="regular"
         label={t('ui.sheetTabs.label')}
         closeLabel={t('ui.sheetTabs.close')}
