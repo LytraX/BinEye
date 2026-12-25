@@ -41,6 +41,7 @@ import {
   client,
   closeTab,
   containerOf,
+  contentWith,
   docsDir,
   FileEntry,
   fileOf,
@@ -194,11 +195,12 @@ function withLongInput(text: string): string {
   const entry = 'sources/src-2/1.bin';
   const node = { id: 'n2', type: 'input', x: 0, y: 300, source: 'src-2' };
   const long = { id: 'src-2', kind: 'data', kindVersion: 1, mode: 'embedded', size: 5000, entry };
-  return serializeManifest({
+  const content = serializeManifest({
     ...manifest,
     sheets: manifest.sheets.map(sheet => ({ ...sheet, nodes: [...sheet.nodes, node] })),
     sources: [...manifest.sources, { ...long, form: 'text', masking: null }],
   } as ManifestDoc);
+  return contentWith(content, new Map([[entry, 'b'.repeat(5000)]]));
 }
 
 function withSource(source: SourceDoc): string {
@@ -500,10 +502,11 @@ describe('the web: a copy of a file never touches the original’s working copy'
   });
 });
 
+const example = JSON.parse(withInput('an example')) as unknown;
+const record = () => readBmSession(hostStorage);
+
 describe('a document with no file yet', () => {
-  const example = JSON.parse(withInput('an example')) as unknown;
   const isNew = () => useDocStore.getState().isNew;
-  const record = () => readBmSession(hostStorage);
   const save = () => screen.getByRole('button', { name: 'Save' });
 
   it('an example nobody changed has nothing to ask about, and Save is there', async () => {
@@ -617,37 +620,130 @@ describe('a document with no file yet', () => {
   });
 });
 
-it('a last document that can’t be read now is kept: what is typed meanwhile is another', async () => {
-  const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const A = userFile('A.bitsmixer.bineye', 'A saved');
-  const t1 = await started(1);
-  await t1.openFile(A.pick(), A.handle, true);
-  await edit(t1, 'A unsaved');
-  closeTab(1);
-  const read = jest.spyOn(client, 'docOpen').mockRejectedValueOnce(new Error('not now'));
-  page.tab = 2;
-  const t2 = new Documents();
-  t2.start();
-  await t2.flush();
-  expect(useDocStore.getState()).toMatchObject({
-    message: {
-      text: 'The last document couldn’t be opened. It is kept: start BinEye again to try again.',
-    },
-    dirty: false,
-    name: 'Untitled.bitsmixer.bineye',
+describe('a last document that can’t be read now', () => {
+  let error: jest.SpyInstance;
+  let warn: jest.SpyInstance;
+  let read: jest.SpyInstance;
+  beforeEach(() => {
+    error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    read = jest.spyOn(client, 'docOpen');
   });
-  useSheetStore.getState().addNode({ kind: 'reroute' }, { x: 0, y: 0 });
-  t2.changed();
-  await t2.flush();
-  expect(await work(DOC_ID)).toBe('A unsaved');
-  t2.retire();
-  closeTab(2);
-  // Its file leads to it again
-  const t3 = await started(3);
-  await t3.openFile(A.pick(), A.handle);
-  expect(shown()).toBe('A unsaved');
-  for (const spy of [read, error, warn]) spy.mockRestore();
+  afterEach(() => {
+    for (const spy of [error, warn, read]) spy.mockRestore();
+  });
+
+  /** A tab whose document, with no file, was edited and can't be read at the next start */
+  const unread = async (): Promise<Documents> => {
+    const t1 = await started(1);
+    await t1.openExample('full', example);
+    await edit(t1, 'only in the browser');
+    closeTab(1);
+    read.mockRejectedValueOnce(new BmError('document', 'reading', { reason: 'ioError' }));
+    page.tab = 2;
+    const t2 = new Documents();
+    t2.start();
+    await t2.flush();
+    expect(useDocStore.getState()).toMatchObject({
+      reopen: { reason: 'other', path: '', hasWork: true, name: 'Untitled.bitsmixer.bineye' },
+      dirty: true,
+      busy: null,
+    });
+    return t2;
+  };
+
+  it('is there again with Retry, whatever is done in the empty sheet', async () => {
+    const before = record();
+    const t = await unread();
+    useSheetStore.getState().addNode({ kind: 'reroute' }, { x: 0, y: 0 });
+    t.changed();
+    await t.flush();
+    await expect(t.save()).resolves.toBeUndefined();
+    expect(record()?.docId).not.toBe(before?.docId);
+    await t.retryReopen();
+    expect(shown()).toBe('only in the browser');
+    expect(useDocStore.getState()).toMatchObject({ reopen: null, dirty: true, busy: null });
+    t.retire();
+  });
+
+  it('is there again at the next start', async () => {
+    const t = await unread();
+    t.retire();
+    closeTab(2);
+    await started(3);
+    expect(shown()).toBe('only in the browser');
+  });
+
+  it('goes with New, once its discard was agreed to', async () => {
+    const t = await unread();
+    expect(t.unsavedChanges()).toBe(true);
+    await t.newDocument();
+    expect(useDocStore.getState()).toMatchObject({ reopen: null, dirty: false, isNew: true });
+    expect([...(await docsDir()).entries.keys()]).toEqual([]);
+    expect(bmSessionHasDocument(record())).toBe(false);
+    useSheetStore.getState().addNode({ kind: 'reroute' }, { x: 0, y: 0 });
+    t.changed();
+    await t.flush();
+    t.retire();
+    closeTab(2);
+    await started(3);
+    expect(shown()).toBeNull();
+    expect(useSheetStore.getState().nodes).toHaveLength(1);
+  });
+
+  it('is replaced by a file opened from there', async () => {
+    const A = userFile('A.bitsmixer.bineye', 'A saved');
+    const t = await unread();
+    await t.openFile(A.pick(), A.handle, true);
+    expect(shown()).toBe('A saved');
+    expect(useDocStore.getState()).toMatchObject({ reopen: null, dirty: false });
+    await edit(t, 'A more');
+    t.retire();
+    closeTab(2);
+    await started(3);
+    expect(shown()).toBe('A more');
+  });
+});
+
+describe('unsaved changes kept for a file', () => {
+  let warn: jest.SpyInstance;
+  beforeEach(() => (warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)));
+  afterEach(() => warn.mockRestore());
+
+  /** A has unsaved changes, and another document is open in tab 2 */
+  const keptForA = async () => {
+    const A = userFile('A.bitsmixer.bineye', 'A saved');
+    const B = userFile('B.bitsmixer.bineye', 'B saved');
+    const t = await started(1);
+    await t.openFile(A.pick(), A.handle, true);
+    await edit(t, 'A unsaved');
+    await t.openFile(B.pick(), B.handle);
+    return { A, t };
+  };
+
+  it('that can’t be read now fail the open, and are there at the next', async () => {
+    const { A, t } = await keptForA();
+    const { docOpen } = client;
+    const read = jest.spyOn(client, 'docOpen');
+    read.mockImplementation((doc, file) =>
+      doc.startsWith('work')
+        ? Promise.reject(new BmError('document', 'reading', { reason: 'ioError' }))
+        : docOpen(doc, file)
+    );
+    await expect(t.openFile(A.pick(), A.handle)).rejects.toMatchObject({ reason: 'ioError' });
+    read.mockRestore();
+    expect(shown()).toBe('B saved');
+    await t.openFile(A.pick(), A.handle);
+    expect(shown()).toBe('A unsaved');
+    expect(useDocStore.getState().dirty).toBe(true);
+  });
+
+  it('that are damaged give way to the file', async () => {
+    const { A, t } = await keptForA();
+    ((await docsDir()).entries.get(`${DOC_ID}.bitsmixer.bineye`) as FileEntry).content = '';
+    await t.openFile(A.pick(), A.handle);
+    expect(shown()).toBe('A saved');
+  });
 });
 
 describe('the open document’s own file opened again', () => {
@@ -846,6 +942,50 @@ describe('Save As', () => {
     await edit(t, 'A unsaved');
     return { t, A };
   };
+
+  describe('over a file that keeps unsaved changes of its own', () => {
+    /** B, a copy of A, has unsaved changes; A is open in tab `n` with others */
+    const besideB = async (n: number) => {
+      const { t, A } = await opened();
+      const disk: Disk = { text: null };
+      const B = chosen(disk);
+      picks(disk, B);
+      await t.saveAs();
+      await edit(t, 'B unsaved');
+      closeTab(1);
+      const other = n === 1 ? t : await started(n);
+      page.tab = n;
+      await other.openFile(A.pick(), A.handle);
+      await edit(other, 'A new');
+      return { other, disk, openB: () => other.openFile(fileOf(NAME, disk.text ?? ''), B) };
+    };
+
+    it('they go with the file they were of', async () => {
+      const { other, disk, openB } = await besideB(1);
+      await other.saveAs();
+      expect(textIn(disk.text)).toBe('A new');
+      expect([...(await docsDir()).entries.keys()]).toHaveLength(1);
+      await other.newDocument();
+      await openB();
+      expect(shown()).toBe('A new');
+      expect(useDocStore.getState().dirty).toBe(false);
+    });
+
+    it('they stay when another tab has them open', async () => {
+      const { other, disk, openB } = await besideB(2);
+      const slots = [...(await docsDir()).entries.values()] as FileEntry[];
+      const ofB = slots.find(slot => textIn(slot.content) === 'B unsaved') as FileEntry;
+      ofB.lockedBy = 1;
+      await other.saveAs();
+      expect(textIn(disk.text)).toBe('A new');
+      expect(useDocStore.getState()).toMatchObject({ dirty: false, message: null });
+      ofB.lockedBy = null;
+      await other.newDocument();
+      await openB();
+      expect(shown()).toBe('B unsaved');
+      expect(useDocStore.getState().dirty).toBe(true);
+    });
+  });
 
   it('over an existing file: whichever step fails, none is left empty, and it can be saved again', async () => {
     const run = async (at: number) => {

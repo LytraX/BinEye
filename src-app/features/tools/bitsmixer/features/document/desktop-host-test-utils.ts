@@ -1,0 +1,266 @@
+/**
+ * The desktop's host and engine in memory, for tests. The host (`__bmDocFile`) has the user's files
+ * and its work folder, which names a working copy and its note by the document's id and the file, as
+ * WorkCopies.h does (the native tests hold the real names and the real paths), and moves an
+ * old-named one ("<doc id>", a note naming a file) to its file's name at the first working-copy op.
+ * The engine's documents are container-test-utils.ts.
+ *
+ * `jest.mock('@/bitsmixer/engine/runtime', …)` gives the page `runtime` from here.
+ */
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { calls, documentsOver, failing, mayFail } from './container-test-utils';
+
+export { calls, containerOf, contentWith, hexOfText, mayFail } from './container-test-utils';
+
+interface Note {
+  doc?: string;
+  name: string;
+  path?: string;
+}
+export const disk = {
+  /** The user's files: path -> what it holds */
+  files: new Map<string, string>(),
+  /** When a file was last written, for those that say it */
+  times: new Map<string, number>(),
+  /** The working copies: name -> what it holds ("" while nothing was written) */
+  work: new Map<string, string>(),
+  notes: new Map<string, Note>(),
+};
+/** Every op the page sent the host, in order */
+export const ops: Record<string, unknown>[] = [];
+let adopted = false;
+/**
+ * Files another BinEye instance has open for writing, and the words its refusal
+ * has: Windows' sharing violation, or the POSIX host's flock
+ */
+export const busy = new Map<string, string>();
+/** Files that can't be written, and the code the host refuses them with */
+export const refused = new Map<string, string>();
+/** Files the host could only open for reading */
+export const readOnly = new Set<string>();
+/** Paths on a full disk: they open, and nothing fits in them */
+export const full = new Set<string>();
+export const writes = jest.fn();
+
+/** WorkCopies.h's name, with the path itself for its hash (paths here are plain) */
+export const nameOf = (doc: string, path: string) => (path ? `${doc}-${path.toLowerCase()}` : doc);
+
+interface Opened {
+  path?: string;
+  work?: string;
+  /** A linked file: what it held when it was opened. The engine reads no other contents of it */
+  link?: string;
+}
+/** Files the engine holds: id -> a user's file or a working copy */
+export const handles = new Map<string, Opened>();
+/** The files of saves under way, each beside the one it replaces */
+const staged = new Map<string, { path: string; replaces: string }>();
+let nextHandle = 1;
+const handle = (h: Opened) => {
+  // A file that is open is given again
+  for (const [id, { path, work, link }] of handles)
+    if (path === h.path && work === h.work && link === h.link) return id;
+  const id = `d${nextHandle++}`;
+  handles.set(id, h);
+  return id;
+};
+const refuse = (code: string) => ({ ok: false, error: { code, message: code } });
+
+function adoptOld(): void {
+  if (adopted) return;
+  adopted = true;
+  for (const [name, note] of [...disk.notes]) {
+    if (note.doc || !note.path) continue;
+    const to = nameOf(name, note.path);
+    if (disk.notes.has(to) || disk.work.has(to)) continue;
+    const w = disk.work.get(name);
+    if (w !== undefined) {
+      disk.work.delete(name);
+      disk.work.set(to, w);
+    }
+    disk.notes.delete(name);
+    disk.notes.set(to, { ...note, doc: name });
+  }
+}
+
+const statOf = (path: string) => ({
+  size: disk.files.get(path)?.length ?? 0,
+  mtime: new Date(disk.times.get(path) ?? 0).toISOString(),
+});
+
+function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
+  ops.push(req);
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  const doc = str(req.doc);
+  const docPath = str(req.docPath);
+  switch (req.op) {
+    case 'close':
+      handles.delete(str(req.file));
+      return { ok: true };
+    case 'sameFile': {
+      const open = handles.get(str(req.file))?.path;
+      return { ok: true, same: open?.toLowerCase() === str(req.path).toLowerCase() };
+    }
+    case 'page':
+      // The engine of the page before ends, and what it had open closes
+      handles.clear();
+      documents.containers.clear();
+      return { ok: true };
+    case 'approvalsCopy':
+    case 'savePrune':
+    case 'linkCreated':
+      return { ok: true };
+    case 'stat': {
+      const path = str(req.path);
+      return { ok: true, exists: disk.files.has(path), ...statOf(path) };
+    }
+    // Every path is an approved one here
+    case 'resolve': {
+      const { path } = req.ref as { path: { absolute?: string } };
+      if (!path.absolute) return { ok: true, state: 'unsupported-here', why: 'noPath' };
+      const link = disk.files.get(path.absolute);
+      if (link === undefined) return { ok: true, state: 'missing', tried: [path.absolute] };
+      const file = handle({ path: path.absolute, link });
+      const found = { file, path: path.absolute, real: path.absolute, ...statOf(path.absolute) };
+      return { ok: true, state: 'ready', ...found };
+    }
+    // A save's file goes in the place of the chosen one, or it's removed
+    case 'saveCommit':
+    case 'saveAbort': {
+      const { path = '', replaces } = staged.get(str(req.file)) ?? {};
+      if (!replaces) return refuse('not-approved');
+      staged.delete(str(req.file));
+      handles.delete(str(req.file));
+      if (req.op === 'saveCommit') disk.files.set(replaces, disk.files.get(path) ?? '');
+      disk.files.delete(path);
+      return { ok: true };
+    }
+    case 'open': {
+      const path = String(req.path);
+      if (req.target === 'save') {
+        if (busy.has(path)) return refuse('save-file-open');
+        if (refused.has(path)) return refuse(refused.get(path) as string);
+        const replaces = disk.files.has(path);
+        const beside = `${path}.part`;
+        disk.files.set(beside, '');
+        const file = handle({ path: beside });
+        staged.set(file, { path: beside, replaces: path });
+        return { ok: true, file, size: 0, writable: true, path: beside, staged: true, replaces };
+      }
+      if (busy.has(path))
+        return { ok: false, error: { code: 'open-failed', message: busy.get(path) } };
+      if (!disk.files.has(path)) return refuse('open-failed');
+      return { ok: true, file: handle({ path }), size: 1, writable: true, path };
+    }
+  }
+  adoptOld();
+  switch (req.op) {
+    case 'work': {
+      const name = nameOf(doc, docPath);
+      if (busy.has(name))
+        return { ok: false, error: { code: 'open-failed', message: busy.get(name) } };
+      if (!req.create && !disk.work.has(name)) return refuse('not-found');
+      if (req.create) disk.work.set(name, '');
+      return { ok: true, file: handle({ work: name }), size: 1, writable: true };
+    }
+    case 'workMeta': {
+      const meta = req.meta as Note;
+      disk.notes.set(nameOf(doc, meta.path ?? ''), { doc, ...meta });
+      return { ok: true };
+    }
+    case 'workRemove': {
+      const name = nameOf(doc, docPath);
+      disk.work.delete(name);
+      if (!req.keepMeta) disk.notes.delete(name);
+      return { ok: true };
+    }
+    case 'workMove': {
+      const from = nameOf(doc, docPath);
+      const to = nameOf(doc, str(req.to));
+      if (disk.work.has(to)) return refuse('failed');
+      const w = disk.work.get(from);
+      if (w !== undefined) {
+        disk.work.delete(from);
+        disk.work.set(to, w);
+      }
+      return { ok: true };
+    }
+    case 'base': {
+      const note = disk.notes.get(nameOf(doc, docPath));
+      if (!docPath || !note?.path || !disk.files.has(note.path)) return refuse('not-found');
+      if (busy.has(note.path))
+        return { ok: false, error: { code: 'open-failed', message: busy.get(note.path) } };
+      return {
+        ok: true,
+        file: handle({ path: note.path }),
+        size: 1,
+        writable: !readOnly.has(note.path),
+        path: note.path,
+      };
+    }
+  }
+  return refuse('bad-command');
+}
+(globalThis as unknown as { __bmDocFile: unknown }).__bmDocFile = async (
+  req: Record<string, unknown>
+) => {
+  mayFail();
+  return Promise.resolve(hostDocFile(req));
+};
+
+// ---- the engine: documents over those files ------------------------------------------------------
+
+const target = (file: string) => handles.get(file) ?? {};
+function contentOf(file: string): string {
+  const { path, work, link } = target(file);
+  const now = path !== undefined ? disk.files.get(path) : disk.work.get(work ?? '');
+  if (link !== undefined && link !== now) throw new Error(`${path} changed since it was opened`);
+  return now ?? '';
+}
+const documents = documentsOver({
+  read: contentOf,
+  write(file, content) {
+    const { path, work } = target(file);
+    if (path !== undefined) disk.files.set(path, content);
+    else disk.work.set(work ?? '', content);
+  },
+});
+export const { readValue } = documents;
+
+const isFull = (file: string) => full.has((target(file).path ?? '').replace('.part', ''));
+const noRoom = () => new BmError('document', 'no room', { reason: 'diskFull' });
+export const client = {
+  ...documents.client,
+  openFile: (path: string) => {
+    const link = disk.files.get(path);
+    if (link === undefined) return Promise.reject(new Error('CreateFile failed (2)'));
+    return Promise.resolve({ file: handle({ path, link }), size: link.length });
+  },
+  fileQuick: (file: string) => {
+    const text = contentOf(file);
+    return Promise.resolve({ size: text.length, quick: `quick:${text}` });
+  },
+  fileStamp: (file: string) => Promise.resolve(file),
+  docSave: (doc: string, spec: never) => {
+    writes(doc);
+    if (isFull(documents.containers.get(doc) ?? '')) return Promise.reject(noRoom());
+    return documents.client.docSave(doc, spec);
+  },
+  docCompact: (from: string, into: string, file: string, spec: never) => {
+    if (isFull(file)) return Promise.reject(noRoom());
+    return documents.client.docCompact(from, into, file, spec);
+  },
+  closeFile: (file: string) => Promise.resolve(void handles.delete(file)),
+};
+const engine = failing(client);
+export const runtime = { ensureClient: () => Promise.resolve(engine) };
+
+/** Another computer: nothing is kept and nothing is open */
+export function resetDesktopHost(): void {
+  for (const kept of [...Object.values(disk), handles, staged, documents.containers]) kept.clear();
+  for (const said of [busy, refused, full, readOnly]) said.clear();
+  ops.length = 0;
+  writes.mockClear();
+  adopted = false;
+  Object.assign(calls, { made: 0, at: 0 });
+}

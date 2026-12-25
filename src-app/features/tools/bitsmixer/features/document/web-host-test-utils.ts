@@ -1,41 +1,15 @@
 /**
  * What the web keeps documents in and reads them with, in memory, for tests: the origin's private
  * file system (a file opened for writing is locked, as the engine worker's sync access handle locks
- * it, until it's closed), IndexedDB's one store, and the engine's client. A container is its
- * manifest, with the bytes of its entries after it. A "tab" is a `Documents` of its own; closing the
- * tab drops its locks.
+ * it, until it's closed), IndexedDB's one store, and the engine's client (container-test-utils.ts).
+ * A "tab" is a `Documents` of its own; closing the tab drops its locks.
  *
  * `jest.mock('@/bitsmixer/engine/runtime', …)` gives the page `runtime` from here.
  */
-import { isEmbedded, parseManifest } from '@shared/format/bitsmixer';
-import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { bytesToHex, hexToBytes } from '@shared/utils/hex';
+import { calls, documentsOver, failing, mayFail } from './container-test-utils';
 
-/**
- * One call of what a document is opened and saved with, the engine's and the storage's, can fail:
- * the `at`th from `made` on
- */
-export const calls = { made: 0, at: 0 };
-export function mayFail(): void {
-  if (++calls.made === calls.at) throw new Error('this one fails');
-}
-
-// ---- containers ----------------------------------------------------------------------------------
-
-const ENTRIES = '\u0000';
-const textOfHex = (hex: string) => Buffer.from(hexToBytes(hex)).toString();
-export const hexOfText = (text: string) => bytesToHex(new Uint8Array(Buffer.from(text)));
-
-/** A container's manifest, and the texts its entries hold */
-export function containerOf(content: string): { manifest: string; entries: Map<string, string> } {
-  const [manifest, entries = '[]'] = content.split(ENTRIES);
-  return { manifest, entries: new Map(JSON.parse(entries) as [string, string][]) };
-}
-
-function contentWith(manifest: string, entries: Map<string, string>): string {
-  return entries.size ? manifest + ENTRIES + JSON.stringify([...entries]) : manifest;
-}
+export { calls, containerOf, contentWith, hexOfText, mayFail } from './container-test-utils';
 
 // ---- the origin's private file system ----------------------------------------------------------
 
@@ -178,7 +152,6 @@ export const page = { tab: 1 };
 /** What a `File` of a user's file holds; throws once the file on disk isn't that one any more */
 const picked = new WeakMap<File, () => string>();
 const files = new Map<string, { entry?: FileEntry; pick?: () => string }>();
-const containers = new Map<string, string>();
 /** The files that a container closed under the sheet still holds */
 const held = new Set<string>();
 let nextFile = 1;
@@ -198,54 +171,20 @@ const readBySheet = (doc: string) =>
   Object.values(useSourceStore.getState().sources).some(
     ({ value }) => value && 'entry' in value && value.entry.doc === doc
   );
-const entriesOf = (manifest: string) => {
-  const m = parseManifest(manifest);
-  const sources = m.success ? m.manifest.sources.filter(isEmbedded) : [];
-  return sources.map(({ entry, size }) => ({ name: entry, size, crc: 1, plain: true }));
-};
 function contentOf(file: string): string {
   const f = files.get(file);
   if (!f) throw new Error(`no file ${file}`);
   return f.pick?.() ?? f.entry?.content ?? '';
 }
-function entryOf(doc: string, entry: string): string {
-  const file = containers.get(doc);
-  const text = file && containerOf(contentOf(file)).entries.get(entry);
-  if (text === undefined) throw new Error(`no entry ${entry} in ${doc}`);
-  return text;
-}
-
-/** The text a source's value gives, read as the engine reads it: an error for one it can't read */
-export function readValue(id: string): string | null {
-  const value = useSourceStore.getState().sources[id]?.value;
-  if (!value) return null;
-  if ('hex' in value) return textOfHex(value.hex);
-  if ('file' in value) return contentOf(value.file);
-  if ('entry' in value) return entryOf(value.entry.doc, value.entry.name);
-  throw new Error('a value this engine does not know');
-}
-
-interface SaveSpec {
-  manifest: string;
-  add?: { name: string; from: Record<string, string> }[];
-  drop?: string[];
-}
-function saved(kept: Map<string, string>, { manifest, add = [], drop = [] }: SaveSpec): string {
-  const entries = new Map(kept);
-  for (const { name, from } of add)
-    entries.set(
-      name,
-      from.hex !== undefined
-        ? textOfHex(from.hex)
-        : from.file
-          ? contentOf(from.file)
-          : entryOf(from.doc, from.entry)
-    );
-  for (const name of drop) entries.delete(name);
-  return contentWith(manifest, entries);
-}
-const added = ({ add = [] }: SaveSpec) =>
-  add.map(({ name }) => ({ name, size: 1, crc: 1, plain: true }));
+const documents = documentsOver({
+  read: contentOf,
+  write(file, content) {
+    const entry = files.get(file)?.entry;
+    if (entry) entry.content = content;
+  },
+});
+const { containers } = documents;
+export const { readValue } = documents;
 
 export const client = {
   openFile: (x: File | FileEntry, o?: { writable?: boolean }) => {
@@ -273,39 +212,11 @@ export const client = {
     return Promise.resolve({ size: text.length, quick: `quick:${text}` });
   },
   fileStamp: (id: string) => Promise.resolve(id),
-  docOpen: (doc: string, file: string) => {
-    const { manifest } = containerOf(contentOf(file));
-    if (!manifest)
-      return Promise.reject(new BmError('document', 'an empty container', { reason: 'empty' }));
-    containers.set(doc, file);
-    return Promise.resolve({
-      manifest,
-      entries: entriesOf(manifest),
-      truncated: false,
-      fileSize: files.get(file)?.entry?.size ?? 1,
-    });
-  },
-  docCreate: (doc: string, file: string) => {
-    containers.set(doc, file);
-    return Promise.resolve();
-  },
-  docSave: (doc: string, spec: SaveSpec) => {
-    const f = files.get(containers.get(doc) ?? '');
-    if (f?.entry) f.entry.content = saved(containerOf(f.entry.content).entries, spec);
-    return Promise.resolve({ written: 1, fileSize: 1, entries: added(spec), dead: 0 });
-  },
-  docCompact: (from: string, into: string, file: string, spec?: SaveSpec) => {
-    const f = files.get(file);
-    const source = contentOf(containers.get(from) ?? '');
-    if (f?.entry) f.entry.content = spec ? saved(containerOf(source).entries, spec) : source;
-    containers.set(into, file);
-    return Promise.resolve({ written: 1, fileSize: 1, entries: spec ? added(spec) : [] });
-  },
-  docInfo: (doc: string) => {
-    const file = containers.get(doc);
-    const entries = file ? [...containerOf(contentOf(file)).entries.keys()] : [];
-    return Promise.resolve({ entries: entries.map(name => ({ name, size: 1, crc: 1 })) });
-  },
+  ...documents.client,
+  docOpen: async (doc: string, file: string) => ({
+    ...(await documents.client.docOpen(doc, file)),
+    fileSize: files.get(file)?.entry?.size ?? 1,
+  }),
   docClose: (doc: string, letGo = false) => {
     if (!letGo && readBySheet(doc)) held.add(containers.get(doc) ?? '');
     containers.delete(doc);
@@ -313,16 +224,7 @@ export const client = {
   },
 };
 
-const engine = Object.fromEntries(
-  Object.entries(client).map(([name]) => [
-    name,
-    (...args: never[]) =>
-      Promise.resolve().then(() => {
-        mayFail();
-        return (client[name as keyof typeof client] as (...args: never[]) => unknown)(...args);
-      }),
-  ])
-);
+const engine = failing(client);
 export const runtime = { ensureClient: () => Promise.resolve(engine) };
 
 /** A tab is closed: its engine (and every lock it held) goes */
