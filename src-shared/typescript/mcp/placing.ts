@@ -5,7 +5,8 @@
  */
 import { placeNear, rectOf } from '../domain/arrange';
 import { portKey, samePort, type Edge, type PortRef } from '../domain/edges';
-import { rectsOverlap } from '../domain/placement';
+import type { NodeRects } from '../domain/frames';
+import { rectsOverlap, type Rect } from '../domain/placement';
 import {
   wiresBehind,
   type GivenEnds,
@@ -95,6 +96,10 @@ export interface DrawnSheet<N extends PlacedNode, E extends Edge> {
   drawing: NodeDrawing<N>;
 }
 
+/** The nodes' places, at the sizes they'll be drawn at */
+export const rectsOf = <N extends PlacedNode, E extends Edge>(on: DrawnSheet<N, E>): NodeRects =>
+  new Map(on.nodes.map(node => [node.id, rectOf(node, on.drawing)]));
+
 /** The document a call edits: its sheets as they are now, and the two changes placing makes */
 export interface PlacedDocument<N extends PlacedNode, E extends Edge> {
   sheet(id: string): DrawnSheet<N, E> | undefined;
@@ -138,7 +143,9 @@ function overOthers<N extends PlacedNode, E extends Edge>(
 /** Places what the edits added, and says what lies over and behind what */
 export function settle<N extends PlacedNode, E extends Edge>(
   placing: Placing,
-  doc: PlacedDocument<N, E>
+  doc: PlacedDocument<N, E>,
+  /** The places of a sheet's frames that a node isn't in, while the nodes of `rects` have theirs */
+  apart: (sheet: string, node: string, rects: NodeRects) => readonly Rect[]
 ): { over: NodeOver[]; behind: BehindWire[] } {
   const waiting = new Set(placing.unplaced.map(refOf));
   // In the order they were added, each beside those that have a place
@@ -149,7 +156,15 @@ export function settle<N extends PlacedNode, E extends Edge>(
     const node = on?.nodes.find(n => n.id === id);
     if (!on || !node) continue;
     const others = on.nodes.filter(n => n.id !== id && !waiting.has(`${sheet}/${n.id}`));
-    const at = placeNear(node, others, on.edges, on.drawing, edge => placing.endsOf(sheet, edge));
+    const rects = rectsOf({ ...on, nodes: others });
+    const at = placeNear(
+      node,
+      others,
+      on.edges,
+      on.drawing,
+      edge => placing.endsOf(sheet, edge),
+      apart(sheet, id, rects)
+    );
     doc.move(sheet, id, at.x, at.y);
   }
   const behind: BehindWire[] = [];

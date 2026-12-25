@@ -11,9 +11,12 @@ import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { BmUiNode, ChainNode as ChainModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { EditPopper } from '@ui/edit-popper/edit-popper';
+import { runtime } from '@/bitsmixer/engine/runtime';
+import { emptyInlineSource } from '@/bitsmixer/stores/source-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { chainPool, useChainsStore } from '@/bitsmixer/stores/chains';
 import { goTo, openInstance, shownReadOnly } from '@/bitsmixer/stores/open-chain';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
 import {
@@ -366,6 +369,71 @@ it('a chain’s name typed is kept by a press elsewhere', async () => {
   fireEvent.mouseUp(document.body);
   const [renamed] = useSheetStore.getState().nodes as ChainModel[];
   expect(renamed.definition.card.name).toBe('Taken');
+});
+
+it('a chain run per item gives lists in its rows, never the bytes one is stored as', () => {
+  goTo(0);
+  const asked = jest.spyOn(runtime, 'ensureClient').mockReturnValue(new Promise(() => undefined));
+  const full = { ...list, source: emptyInlineSource('hex') } as BmUiNode;
+  load([full, instance('n1', decode)], [{ from: 'ls.out', to: 'n1.i1' }]);
+  useEngineStore.getState().setResult('n1', {
+    head: new Uint8Array([0x5a, 0x42, 0x4d, 0x4c, 0x31]),
+    size: 5,
+    known: 5,
+    state: 'done',
+  });
+  const [, node] = useSheetStore.getState().nodes as ChainModel[];
+  render(
+    <NodeCanvasEngineProvider>
+      <ChainNode {...at} node={node} nodeId={node.id} />
+    </NodeCanvasEngineProvider>
+  );
+  expect(document.querySelector('[data-bm-result-port=o1]')).toHaveTextContent('working…');
+  expect(asked).toHaveBeenCalled();
+  asked.mockRestore();
+  act(() => useEngineStore.getState().reset());
+});
+
+it('counts the items in the title while one of its outputs runs, and not when none does', () => {
+  goTo(0);
+  const asked = jest.spyOn(runtime, 'ensureClient').mockReturnValue(new Promise(() => undefined));
+  const two = definition(
+    4,
+    'Two of each',
+    ['bytes', 'bytes'],
+    ['bytes', 'bytes'],
+    'bytes.order.reverse'
+  );
+  const node = instance('n1', two) as ChainModel;
+  const items = { ...list, source: emptyInlineSource('hex') } as BmUiNode;
+  const boundary = (port: string) => ({ type: 'chainInput', port, valueType: 'bytes' });
+  const chain = {
+    id: two.id,
+    nodes: { c1: boundary('i1'), c2: boundary('i2') },
+    wires: [],
+    outputs: ['1', '2'].map(k => ({ port: `o${k}`, from: `c${k}.out`, valueType: 'bytes' })),
+    params: [],
+  };
+  // Nothing in the first port, which the first output reads
+  load([items, node], [{ from: 'ls.out', to: 'n1.i2' }]);
+  act(() => {
+    useSheetStore.setState({
+      chains: { graph: { [two.hash]: chain }, names: {} },
+    } as unknown as Partial<ReturnType<typeof useSheetStore.getState>>);
+    useEngineStore.setState({ status: { n1: { state: 'done', lift: { items: 2, done: 2 } } } });
+  });
+  render(
+    <NodeCanvasEngineProvider>
+      <ChainNode {...at} node={node} nodeId="n1" />
+    </NodeCanvasEngineProvider>
+  );
+  const badge = () => document.querySelector('[data-bm-each-badge]');
+  expect(badge()).toHaveTextContent('each · 2');
+  act(() => useSheetStore.setState({ nodes: [{ ...list, id: 'other' } as BmUiNode, node] }));
+  expect(badge()?.textContent ?? '').not.toContain('2');
+  asked.mockRestore();
+  act(() => useEngineStore.getState().reset());
+  act(() => useSheetStore.getState().reset());
 });
 
 describe('the breadcrumb’s stepper', () => {

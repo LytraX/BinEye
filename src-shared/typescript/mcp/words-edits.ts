@@ -26,7 +26,7 @@ import { isNameable } from '../tools/words/domain/node-names';
 import { naming } from '../tools/words/edit/node-name';
 import { nameTaken, sameName } from '../utils/names';
 import { arrangedAmong, arrangedPlaces } from '../domain/arrange';
-import { refittedFrames } from '../domain/frames';
+import { arrangedOver, refittedFrames, type FrameOver, type NodeRects } from '../domain/frames';
 import { edgeTo, samePort, type Edge, type PortRef } from '../domain/edges';
 import { sidedEdges, WirePaths, type GivenEnds, type NodeDrawing } from '../domain/wire-paths';
 import { sameData } from '@shared/utils/same-data';
@@ -62,6 +62,7 @@ import {
   behindOn,
   placesOf,
   Placing,
+  rectsOf,
   settle,
   type BehindWire,
   type Found,
@@ -78,7 +79,7 @@ import {
   strayField,
 } from './bitsmixer-edits';
 import { EditFailure, fail, number, text } from './edit-values';
-import { FRAME_FIELDS, FrameEdits, rectsOf, type FramesAdded } from './frame-edits';
+import { FRAME_FIELDS, FrameEdits, overOn, type FramesAdded } from './frame-edits';
 
 const NODE = ['sheet', 'node'];
 
@@ -151,6 +152,7 @@ export interface WordsApplied {
     over?: NodeOver[];
     behind?: BehindWire[];
     frames?: FramesAdded;
+    framesOver?: FrameOver[];
     /** The wires a setting took away with the ports it removed, by the edit's place */
     unwired?: { edit: number; from: string; to: string }[];
   };
@@ -608,7 +610,7 @@ class PlacedSheets implements PlacedDocument<CalculatorNode, Edge> {
     const drawing =
       this.drawings.get(id) ?? wordsDrawing(nodes, on.edges, numbersIn(this.data), this.drawn);
     this.drawings.set(id, drawing);
-    return { nodes, edges: on.edges, drawing };
+    return { nodes, edges: on.edges, frames: on.frames ?? [], drawing };
   }
 
   touched(): string[] {
@@ -633,12 +635,17 @@ class PlacedSheets implements PlacedDocument<CalculatorNode, Edge> {
 /** Where the edits' nodes go and their wires' sides; the reply calls a node as the edits did */
 function settlePlaces(calls: Calls, before: sheets.DocumentData, drawn: DrawnSizes): void {
   const placed = new PlacedSheets(calls.data, before, drawn);
-  const { over, behind } = settle(calls.placing, placed);
+  const { over, behind } = settle(calls.placing, placed, (sheet, node, rects) =>
+    calls.frames.apart(sheet, node, rects)
+  );
   calls.data = placed.data;
-  calls.frames.settle(id => {
+  const rects = (id: string): NodeRects => {
     const on = placed.sheet(id);
     return on ? rectsOf(on) : new Map();
-  });
+  };
+  calls.frames.settle(rects);
+  const framesOver = calls.frames.over(rects);
+  if (framesOver.length) calls.reply.framesOver = framesOver;
   if (Object.keys(calls.frames.added).length) calls.reply.frames = calls.frames.added;
   const { nodes } = calls.reply;
   if (nodes) calls.reply.places = placesOf(placed, nodes);
@@ -655,7 +662,7 @@ export function arrangeWords(
   data: sheets.DocumentData,
   given: { sheet: unknown; nodes: readonly string[] | undefined },
   drawn: DrawnSizes = {}
-): { data: sheets.DocumentData; moved: number; behind: BehindWire[] } {
+): { data: sheets.DocumentData; moved: number; behind: BehindWire[]; framesOver: FrameOver[] } {
   const calls = new Calls(data);
   const on = arrangedSheet(calls, given.sheet, given.nodes?.[0]);
   const ids = given.nodes?.map(node => calls.nodeCalled(on, node).id);
@@ -677,10 +684,21 @@ export function arrangeWords(
   const now = placed.sheet(on.id) as typeof shown;
   const sheet = placed.data.sheets[on.id] as CalculatorSheetV2;
   const framed = calculator.changeFrames(sheet, frames =>
-    refittedFrames(frames, before, rectsOf(now))
+    moved ? refittedFrames(frames, before, rectsOf(now), places) : frames
   );
   if (framed !== sheet) placed.data = sheets.addSheet(placed.data, framed);
-  return { data: placed.data, moved, behind: behindOn(on.id, now, new Set(places.keys())) };
+  return {
+    data: placed.data,
+    moved,
+    behind: behindOn(on.id, now, new Set(places.keys())),
+    framesOver: arrangedOver(
+      shown.frames,
+      framed.frames ?? [],
+      before,
+      rectsOf(now),
+      new Set(places.keys())
+    ).map(over => overOn(on.id, over)),
+  };
 }
 
 /** The sheet to arrange: the one named, or the only calculator, or the one `node` names before its / */

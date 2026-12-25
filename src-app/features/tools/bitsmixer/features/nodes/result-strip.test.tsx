@@ -174,6 +174,22 @@ describe('the strip of one output of several', () => {
     );
   });
 
+  it('names the node it waits for only while that node is there', () => {
+    const s = strips(LEB, null, {});
+    const other = useSheetStore.getState().addNode({ kind: 'op', op: LEB }, { x: 0, y: 0 });
+    const waiting = (on: string) =>
+      act(() =>
+        useEngineStore.setState({ status: { [s.id]: { state: 'waiting', waitingOn: on } } })
+      );
+    waiting(other);
+    expect(s.text('first')).toMatch(/waiting for LEB128 decode$/);
+    waiting('gone');
+    expect(s.text('first')).toBe('working…');
+    act(() => useEngineStore.getState().setResult(s.id, { ...value(utf8('ab')), key: 'k1' }));
+    expect(s.text('first')).not.toContain('waiting for');
+    expect(s.text('first')).toMatch(/working…$/);
+  });
+
   it('waits for its input', () => {
     mockMissing.mockReturnValue('in');
     expect(strips(LEB, null, {}).text('rest')).toBe('no input');
