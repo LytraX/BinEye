@@ -818,8 +818,8 @@ easy access to the editor, not a second copy of the app.
 Code). BitsMixer's editor gets the same page with a tag naming its tool and its own CSP
 (bitsmixer/VSCODE.md).
 
-**Node in the extension.** Words' code uses no Node API (`fs`, `path`, …), and keeps it that way;
-the one `process` read on its side is the dev-server switch below, and it is guarded. BitsMixer's
+**Node in the extension.** Words' code uses no Node API (`fs`, `path`, …) but for writing an export
+(`writeAtomically`, below); the one `process` read on its side is the dev-server switch below, and it is guarded. BitsMixer's
 editor (`src-vscode/src/bitsmixer/`) uses Node `fs`, `path`, `crypto` and `child_process`
 (decision 9 of `bitsmixer-sources.md`): `workspace.fs` reads and writes whole files only and fails
 past 2 GiB, while a sheet's file, its backups and its links are read in pieces and written through a
@@ -1041,7 +1041,10 @@ export by its own protocol ([VS Code](bitsmixer/VSCODE.md#exporting-a-sheet)).
     folder (without the name: VS Code needs a folder to go with it). Picked: the URI is kept and the
     webview gets a random `token` (`crypto.randomUUID()`) and the file's `name`, never the path.
     A dialog that throws: `failed`, `file-write-failed`.
-  - `writeSaveFile` writes `bytes` with `workspace.fs.writeFile` to the URI of `token`. **The
+  - `writeSaveFile` writes `bytes` to the URI of `token`: a file on this computer through a temp file
+    beside it (`writeAtomically`), as `workspace.fs.writeFile` empties the file first and a write that
+    fails would lose it. Any other, and one in a folder that takes no new file, goes through
+    `workspace.fs`. **The
     extension writes only what the user picked:** a token is valid once, for the editor it was
     given to; a token that is unknown, already used or another editor's is refused with
     `invalid-arguments` and writes nothing. A failed write is `file-write-failed` (and the token is
@@ -1050,8 +1053,6 @@ export by its own protocol ([VS Code](bitsmixer/VSCODE.md#exporting-a-sheet)).
     build.
   - A `pickSaveFile` or `writeSaveFile` that its guard refuses but that has a `requestId` is
     answered as failed with `invalid-arguments`, so the app doesn't wait forever.
-  - Only `window` and `workspace.fs` are used (no Node `fs` or `path`), so this can run in
-    vscode.dev.
 - **Bytes:** webview messages carry typed arrays as they are (VS Code 1.57 and later), so
   `bytes` is a `Uint8Array`, with no base64; the guard requires one. Checked in VS Code Insiders
   1.145 with a 4 MB PNG.

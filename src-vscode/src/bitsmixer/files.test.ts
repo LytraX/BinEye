@@ -53,6 +53,19 @@ it('a read-only file', async () => {
   asBefore();
 });
 
+const onPosix = process.platform === 'win32' ? it.skip : it;
+
+onPosix('a file keeps its permissions, and a link stays one', async () => {
+  const link = path.join(dir, 'link.bineye');
+  fs.symlinkSync(target, link);
+  fs.chmodSync(target, 0o640);
+  await writeAtomically(link, 3, write => write(0, Buffer.from('new')));
+  expect(fs.lstatSync(link).isSymbolicLink()).toBe(true);
+  expect(fs.readFileSync(target, 'utf8')).toBe('new');
+  expect(fs.statSync(target).mode & 0o777).toBe(0o640);
+  expect(fs.readdirSync(dir)).toHaveLength(2);
+});
+
 it('any other error keeps its own words', async () => {
   jest.spyOn(fs.promises, 'rename').mockRejectedValue(failure('EIO'));
   await expect(save()).rejects.toMatchObject({ code: 'EIO' });
