@@ -81,6 +81,9 @@ Out run(const char* id, const RawParams& params, const Rope& in, uint64_t step,
     RunOptions o;
     o.stepBytes = step;
     o.kept = kept;
+    // The store here is small and its disk too: a canvas near all of it makes the store look
+    // through every chunk, and wait, for each one more
+    if (!std::strcmp(id, "image.file.decode")) o.memoryLimit = 64u << 20;
     try {
         const Rope out = runOp(store(), *findOp(id), params, inputs, o).outputs.at(0);
         r.value.resize(static_cast<size_t>(out.size()));
