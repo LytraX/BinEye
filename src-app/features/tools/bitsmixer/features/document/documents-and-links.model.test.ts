@@ -6,6 +6,7 @@
  * says, a link never has the contents of another file than its reference means, and after a step that
  * failed the document can still be saved. The files opened hold a source that no node uses, and
  * changes left without a question are there again at the file's next open, until a Save As replaces it.
+ * On the desktop, an untitled document that a file handed over takes the place of comes back at a start.
  */
 import '@i18n';
 import { ReadableStream, TransformStream, WritableStream } from 'node:stream/web';
@@ -42,7 +43,7 @@ import {
 } from './desktop-host-test-utils';
 import * as documentModule from './document';
 import { focusCheck, locate, reload } from './links';
-import { BM_SESSION_KEY } from './session-record';
+import { BM_SESSION_KEY, bmPlace } from './session-record';
 import { dropHeldHandles } from './web-storage';
 
 jest.mock('@features/examples', () => ({ readExampleDocument: jest.fn() }));
@@ -223,6 +224,7 @@ async function startPage(): Promise<void> {
   if (doc) doc.retire();
   closeTab(page.tab++);
   dropHeldHandles();
+  bmPlace.takeLeft();
   doc = new documentModule.Documents();
   Object.assign(documentModule, { documents: doc });
   doc.start();
@@ -262,7 +264,8 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
   resetDesktopHost();
   disk.clear();
   handles.clear();
-  hostStorage.removeItem(BM_SESSION_KEY);
+  for (const key of hostStorage.keys())
+    if (key.startsWith(BM_SESSION_KEY)) hostStorage.removeItem(key);
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
   LINKED.forEach((path, i) => write(path, `${'abc'[i]}-contents`));
   const start = (id: string): Held => ({
@@ -319,6 +322,27 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
     const handle = handleOf(path);
     await doc.openFile(await handle.getFile(), handle, asked);
   };
+  /** The untitled documents left with work, by their ids */
+  const waiting = new Map<string, string>();
+  const untitledText = () => {
+    const input = useSheetStore.getState().nodes.find(node => node.kind === 'input');
+    return input && 'source' in input && input.source ? readValue(input.source) : null;
+  };
+  /** One that waits has the page when the last document has no changes; its file is opened again */
+  const reloadPage = async () => {
+    const waits = waiting.size > 0 && !useDocStore.getState().dirty;
+    await startPage();
+    if (!waits) return;
+    const { docId, path, dirty } = useDocStore.getState();
+    expect({ path, dirty, text: untitledText() }).toEqual({
+      ...{ path: null, dirty: true },
+      text: waiting.get(docId),
+    });
+    waiting.delete(docId);
+    // Twice: a working copy that holds what the file does is shown as changes first
+    await open(model.file);
+    await open(model.file);
+  };
   const typedTexts = () => [`text ${rng.int(1000)}`, `${LONG}${rng.int(1000)}`];
 
   /** Each step: what it does, and what the model holds when it's done */
@@ -360,6 +384,23 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
         async () => {
           await doc.newDocument();
           await open(path);
+        },
+        () => (leave(true), openAsModel(path)),
+      ];
+    },
+    untitled() {
+      const path = rng.pick(DOCS.filter(isThere));
+      const text = `untitled ${rng.int(1000)}`;
+      return [
+        `new, typed in, ${path} handed over`,
+        async () => {
+          await doc.newDocument();
+          const node = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+          const input = useSheetStore.getState().nodes.find(({ id }) => id === node);
+          setTyped((input as { source: string }).source, hexOfText(text), 'text');
+          await settle();
+          waiting.set(doc.docId, text);
+          await open(path, false);
         },
         () => (leave(true), openAsModel(path)),
       ];
@@ -433,7 +474,7 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
       ];
     },
     focus: () => ['focus', () => focusCheck(), () => model],
-    page: () => ['page reloaded', () => startPage(), () => ({ ...model, undo: [], redo: [] })],
+    page: () => ['page reloaded', reloadPage, () => ({ ...model, undo: [], redo: [] })],
     touch() {
       const path = rng.pick(LINKED.filter(isThere));
       return [`touch ${path}`, () => Promise.resolve(write(path, textAt(path) ?? '')), () => model];
@@ -451,6 +492,7 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
     ),
     ...(['open', 'saveAs', 'page', 'change', 'remove'] as const).map(kind => [kind, 1] as const),
     ...(['openNoQuestion', 'openAfterNew'] as const).map(kind => [kind, 1] as const),
+    ...(host.desktop ? [['untitled', 1] as const] : []),
   ];
 
   const check = (expected: Model) => {
@@ -504,7 +546,8 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
     for (let step = 0; step < steps; step++) {
       const kind = rng.weighted(weights);
       const [words, act, after] = kinds[kind]();
-      const fails = rng.next() < 0.15 ? 1 + rng.int(14) : 0;
+      const mayBreak = kind !== 'page' || !waiting.size;
+      const fails = rng.next() < 0.15 && mayBreak ? 1 + rng.int(14) : 0;
       told.push(fails ? `${words}, call ${fails} fails` : words);
       const { link: linkBefore } = model.held;
       const before = source(LINK).state;
@@ -537,6 +580,20 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
         await (again ? startPage() : doc.retryReopen());
         await shownWhole();
         model = next;
+        check(model);
+        continue;
+      }
+      if (kind === 'untitled') {
+        // The new document with its work, or the file; never neither
+        const { docId, path } = useDocStore.getState();
+        if (path === null && waiting.has(docId)) expect(untitledText()).toBe(waiting.get(docId));
+        told.push('open it, twice');
+        await open(next.file);
+        await open(next.file);
+        await shownWhole();
+        if (path === null) waiting.delete(docId);
+        forgetKept(next.file);
+        model = openAsModel(next.file);
         check(model);
         continue;
       }
@@ -586,6 +643,7 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
     const file = textAt(model.file) ?? '';
     expect(same(heldIn(file), model.held)).toBe(true);
     expect(file).not.toContain(UNUSED);
+    while (waiting.size) await reloadPage();
     await startPage();
     model = { ...model, saved: model.held, undo: [], redo: [] };
     check(model);

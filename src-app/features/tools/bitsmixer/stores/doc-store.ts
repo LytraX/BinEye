@@ -59,8 +59,9 @@ export interface ReopenFailure {
   name: string;
   path: string;
   /** Why, in a word: the file is gone, another program holds it, access is denied, it's another
-   * document, or anything else (`detail` then says it) */
-  reason: 'missing' | 'locked' | 'denied' | 'otherDocument' | 'other';
+   * document, its unsaved changes can't be read (or only by a newer BinEye), or anything else
+   * (`detail` says these) */
+  reason: 'missing' | 'locked' | 'denied' | 'otherDocument' | 'keptUnread' | 'keptNewer' | 'other';
   detail: string;
   /** The working copy holds edits the file doesn't have */
   hasWork: boolean;

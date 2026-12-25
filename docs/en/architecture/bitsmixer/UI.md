@@ -2043,7 +2043,7 @@ _Don't read_ and _Allow all_; or _Grant_). Never a modal: the sheet stays usable
 
 **A document that didn't reopen** (`features/sheets/bitsmixer-sheet/reopen-notice.tsx`): a
 card over the sheet saying why, with _Retry_ and _New sheet_, and for a file of the desktop _Locate…_
-and _Open the unsaved edits_ (DOCUMENT.md, "Saving per host"). It covers the empty sheet in its place, and Save and Save As wait,
+and _Open the unsaved edits_, or _Open without them_ when those can't be read (DOCUMENT.md, "Saving per host"). It covers the empty sheet in its place, and Save and Save As wait,
 because nothing done there could be kept. The reason comes from the host's error
 (`features/document/reopen-reason.ts`, tested).
 

@@ -153,8 +153,16 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: after a *Save As* over a file that had unsaved changes of its own, those old changes are
   gone. They were shown again at the next start as if they were the saved sheet, and the next *Save*
   wrote them over it.
-- BitsMixer: when the unsaved changes kept for a file can't be read, the file isn't opened, and says
-  why. It opened without them, and in the web app they were lost.
+- BitsMixer: when the unsaved changes kept for a file can't be read, BinEye says so and asks before it
+  opens the file without them. It opened without a word, and in the web app they were lost. Changes made
+  with a newer version of BinEye are kept for it.
+- BitsMixer: an untitled sheet with unsaved work comes back at a later start when you opened a file from
+  the desktop meanwhile, with a double-click for example. Nothing showed it again.
+- Words: opening a file from the desktop asks first when the last document has unsaved changes, as *Open*
+  does. They were lost without a word when BinEye wasn't running. Unsaved work also comes back when a
+  second BinEye window opened a file after it.
+- BitsMixer: the desktop app removes the copies of deleted data that it keeps for undo. Some stayed in
+  its folder for good after BinEye was closed.
 - BitsMixer: exporting a chain over an existing file leaves that file as it was when the export can't be
   finished, as on a full disk. In the browser, which empties it as it is chosen, it is removed and
   BinEye says so.

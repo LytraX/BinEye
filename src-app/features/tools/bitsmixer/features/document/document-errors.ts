@@ -6,7 +6,7 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import type { ManifestReadError } from '@shared/format/bitsmixer';
 import { LostValueError } from './lost-values';
-import { inUseKey, isInUse, refusedFile } from './reopen-reason';
+import { inUseKey, isInUse, KeptUnread, refusedFile } from './reopen-reason';
 import * as vs from './vscode-host';
 
 /** Why a manifest can't be read, in the document's words */
@@ -58,6 +58,10 @@ export function docErrorText(error: unknown): string {
   if (error instanceof SavedNotOpened) {
     const name = error.fileName;
     return `${i18n.t('tools.bitsmixer.document.savedNotOpened', { name })} ${docErrorText(error.reason)}`;
+  }
+  if (error instanceof KeptUnread) {
+    console.warn('bitsmixer: the unsaved changes kept', error.reason);
+    return i18n.t(`tools.bitsmixer.document.${error.isNewer ? 'keptNewer' : 'keptUnread'}`);
   }
   if (error instanceof BmError && error.code === 'document') {
     const key = `tools.bitsmixer.document.container.${String(error.reason)}`;

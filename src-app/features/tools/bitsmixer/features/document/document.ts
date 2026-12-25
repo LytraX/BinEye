@@ -67,6 +67,7 @@ import {
 import {
   bmPlace,
   isInSessions,
+  leaveOtherRecord,
   readBmSession,
   type BmSessionRecord,
 } from './session-record';
@@ -125,6 +126,7 @@ import { UNTITLED, useDocStore, type DocState } from '@/bitsmixer/stores/doc-sto
 import {
   inUseKey,
   isInUse,
+  KeptUnread,
   markDocumentFile,
   OtherDocument,
   reopenReason,
@@ -223,6 +225,10 @@ interface PendingEmbed {
 /** The engine isn't there to ask: it didn't start, or it ended */
 const engineIsGone = (error: unknown): error is BmError =>
   error instanceof BmError && (error.code === 'unavailable' || error.code === 'engine-gone');
+
+/** Why unsaved changes that were kept can't be read */
+const keptUnread = (error: unknown): unknown =>
+  engineIsGone(error) || error instanceof KeptUnread ? error : new KeptUnread(error);
 
 /** A container is no document: reading it again gives the same. A failed read of it isn't that */
 const isDamaged = (error: unknown): boolean =>
@@ -373,9 +379,13 @@ export class Documents {
     return readBmSession(hostStorage);
   }
 
-  private writeSession(): void {
+  /**
+   * Gives the id of the untitled document whose unsaved work the record led to until now, kept for a
+   * later start; `discarded`: the document that the user gave up
+   */
+  private writeSession(discarded: string | null = null): string | null {
     // In VS Code the document is VS Code's (its file, its backups): no session of the app's
-    if (this.reopenSession || this.host === 'vscode') return;
+    if (this.reopenSession || this.host === 'vscode') return null;
     const d = useDocStore.getState();
     // `work`: whether there's a working copy, so the launch can tell a document to reopen from a new
     // one nothing was written for
@@ -397,9 +407,13 @@ export class Documents {
     }
     this.sessionIsOthers = false;
     try {
+      const left = this.host === 'desktop' ? leaveOtherRecord([this.docId, discarded]) : null;
       bmPlace.write(JSON.stringify(s));
+      if (this.host === 'desktop') bmPlace.forgetLeft(this.docId);
+      return left;
     } catch (error) {
       console.error('bitsmixer: the session was not kept', error);
+      return null;
     }
   }
 
@@ -1013,6 +1027,7 @@ export class Documents {
     keepNote: boolean
   ): Promise<void> {
     if (this.host === 'desktop') {
+      if (!of.owner) bmPlace.forgetLeft(of.doc);
       await docFile(globalThis, {
         op: 'workRemove',
         doc: of.doc,
@@ -1567,10 +1582,10 @@ export class Documents {
         if (isInUse(error)) return await this.lastInUse(error, 'work');
         // Anything else: the session waits for the user, its working copy kept
         if (this.host === 'desktop' && session.path) {
-          await this.reopenFailed(session, error, true);
+          await this.reopenFailed(session, keptUnread(error), true);
           return;
         }
-        throw error;
+        throw session.dirty === false ? error : keptUnread(error);
       }
       let shown = false;
       if (workFile) {
@@ -1621,6 +1636,7 @@ export class Documents {
             shown = true;
           } else {
             await this.closeContainer({ doc, file: workFile, writable: true });
+            if (parsed.error.code === 'newerVersion') throw new KeptUnread(parsed.error, true);
           }
         } catch (error) {
           console.warn('bitsmixer: the working copy', error);
@@ -1629,8 +1645,9 @@ export class Documents {
           // An empty working copy (a crash before its first save) or a damaged one: the file. One
           // that couldn't be read now may hold changes that nothing else has
           if (!isDamaged(error)) {
-            if (this.host !== 'desktop' || !session.path) throw error;
-            await this.reopenFailed(session, error, true);
+            if (this.host !== 'desktop' || !session.path)
+              throw session.dirty === false ? error : keptUnread(error);
+            await this.reopenFailed(session, keptUnread(error), true);
             return;
           }
         }
@@ -1654,6 +1671,8 @@ export class Documents {
         const again = replaced ? undefined : session.example;
         const example = again ? await this.readExample(again) : null;
         await this.reset(example ?? createManifest(), true, example && again);
+        // Its working copy is damaged or gone: a later start would find no more
+        if (this.host === 'desktop') bmPlace.forgetLeft(session.docId);
       }
     } finally {
       useDocStore.getState().set({ busy: null });
@@ -1733,7 +1752,9 @@ export class Documents {
    * (Retry, Locate…, the unsaved edits, or a new sheet). The session's record and the working copy
    * stay; nothing is written meanwhile.
    */
-  private async reopenFailed(session: Session, error: unknown, hasWork: boolean): Promise<void> {
+  private async reopenFailed(session: Session, error: unknown, work: boolean): Promise<void> {
+    // Changes that only a newer BinEye reads aren't asked about here, so they never go
+    const hasWork = work && !(error instanceof KeptUnread && error.isNewer);
     await this.closeContainer(this.work);
     await this.closeContainer(this.base);
     this.work = null;
@@ -1864,6 +1885,12 @@ export class Documents {
     });
   }
 
+  /** The session's file without its unsaved changes, which can't be read; the user was asked */
+  async openWithoutKept(): Promise<void> {
+    const path = this.reopenSession?.path;
+    if (path) await this.openPath(path, true, { withoutKept: true });
+  }
+
   /**
    * The user left the document that didn't reopen (New, Open): its record goes, and its working copy
    * when the user was asked (a file handed over keeps it, as `letGo` does)
@@ -1874,6 +1901,7 @@ export class Documents {
     if (!session || !asked || !reopen?.hasWork) return;
     if (this.host === 'web')
       return web.forgetSlot(session.slot ?? session.docId).catch(() => undefined);
+    if (!session.path) bmPlace.forgetLeft(session.docId);
     await docFile(globalThis, {
       op: 'workRemove',
       doc: session.docId,
@@ -1988,7 +2016,7 @@ export class Documents {
     try {
       wf = await this.workFile(false, path);
     } catch (error) {
-      if (!isInUse(error)) throw error;
+      if (!isInUse(error)) throw keptUnread(error);
       console.warn('bitsmixer: the working copy of the file', error);
       // Another BinEye window holds it: the file alone, and the words for why
       return 'inUse';
@@ -2010,7 +2038,7 @@ export class Documents {
 
   /**
    * The unsaved changes a working copy keeps; null when it's damaged, or another document's. Any
-   * other failure is thrown: it may hold changes that nothing else has
+   * other failure is thrown (`KeptUnread`): it may hold changes that nothing else has
    */
   private async openKept(
     doc: string,
@@ -2025,8 +2053,13 @@ export class Documents {
       if (parsed.success && parsed.manifest.id === id)
         return { manifest: parsed.manifest, entries };
       why = parsed.success ? 'another document' : readError(parsed.error);
+      if (!parsed.success && parsed.error.code === 'newerVersion')
+        throw new KeptUnread(parsed.error, true);
     } catch (error) {
-      if (!isDamaged(error)) throw error;
+      if (!isDamaged(error)) {
+        await client.docClose(doc).catch(() => undefined);
+        throw keptUnread(error);
+      }
       why = error;
     }
     console.warn('bitsmixer: the working copy; the file instead', why);
@@ -2037,9 +2070,22 @@ export class Documents {
   /**
    * The desktop: opens the document at a path the user picked (its host approved it). `asked`: the
    * toolbar asked first about the open document's changes (Discard); a file handed over (the command
-   * line, a double-click, Words' Open) wasn't, and the open document's working copy is kept
+   * line, a double-click, Words' Open) wasn't, and the open document's working copy is kept.
+   * `withoutKept`: the user gave up the unsaved changes kept of this file, which can't be read
    */
-  openPath(path: string, asked = false, atStartup = false, isFree = () => true): Promise<void> {
+  openPath(
+    path: string,
+    asked = false,
+    {
+      atStartup = false,
+      isFree = () => true,
+      withoutKept = false,
+    }: {
+      atStartup?: boolean;
+      isFree?: () => boolean;
+      withoutKept?: boolean;
+    } = {}
+  ): Promise<void> {
     return this.run(async () => {
       // The command line can name the file the startup restore just opened.
       if (atStartup && this.base && useDocStore.getState().path === path) {
@@ -2085,7 +2131,7 @@ export class Documents {
             this.manifest = parsed.manifest;
             // This file's own working copy, if one was kept: never a copy's, whose working copy has
             // the same id but another file's path. The open document's own is the one it leaves
-            const found = sameFile ? null : await this.openOwnWork(path);
+            const found = sameFile || withoutKept ? null : await this.openOwnWork(path);
             const own = found === 'inUse' ? null : found;
             useDocStore.getState().set({
               isNew: false,
@@ -2115,9 +2161,19 @@ export class Documents {
           throw error;
         }
         await this.letGo(left, { discard: asked || sameFile, file });
+        if (withoutKept)
+          await this.removeWorkFile({ doc: this.docId, owner: path, slot: '' }, true).catch(
+            (error: unknown) => console.warn('bitsmixer: the unsaved changes given up', error)
+          );
         this.dropSessionView();
         await this.noteWork().catch(() => undefined);
-        this.writeSession();
+        const before = left.fields.reopenSession?.docId ?? left.fields.manifest.id;
+        const wasAsked = asked && left.shown.reopen?.hasWork !== false;
+        const kept = this.writeSession(wasAsked ? before : null);
+        if (kept === before && useDocStore.getState().message === null)
+          useDocStore.getState().set({
+            message: { kind: 'info', text: i18n.t('tools.bitsmixer.document.untitledKept') },
+          });
         noteRecent('bitsmixer', path);
       } finally {
         useDocStore.getState().set({ busy: null });
@@ -2133,9 +2189,15 @@ export class Documents {
    * restore does; any other gets the file compacted into it. The slot's working copy is taken
    * first: another tab that has it open refuses here, before this one leaves anything. The open
    * document's own file gets a slot of its own again, as the sheet shown reads the one it has. `asked`:
-   * the toolbar asked about the open document's changes first (else they're kept, as `letGo` says)
+   * the toolbar asked about the open document's changes first (else they're kept, as `letGo` says).
+   * `withoutKept` as `openPath`'s
    */
-  openFile(file: File, handle: FileSystemFileHandle | null, asked = false): Promise<void> {
+  openFile(
+    file: File,
+    handle: FileSystemFileHandle | null,
+    asked = false,
+    withoutKept = false
+  ): Promise<void> {
     return this.run(async () => {
       const client = await this.client();
       useDocStore.getState().set({ busy: 'opening', message: null });
@@ -2169,7 +2231,7 @@ export class Documents {
         const homes: BmDocEntry[] = [];
         let kept: ManifestDoc | null = null;
         // Its changes are kept: another tab's, or a document left with no question
-        if (web.keepsChanges(slot)) {
+        if (web.keepsChanges(slot) && !withoutKept) {
           const found = await this.openKept(doc, wf, id);
           if (found) {
             homes.push(...found.entries);

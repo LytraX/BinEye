@@ -645,7 +645,7 @@ describe('a last document that can’t be read now', () => {
     t2.start();
     await t2.flush();
     expect(useDocStore.getState()).toMatchObject({
-      reopen: { reason: 'other', path: '', hasWork: true, name: 'Untitled.bitsmixer.bineye' },
+      reopen: { reason: 'keptUnread', path: '', hasWork: true, name: 'Untitled.bitsmixer.bineye' },
       dirty: true,
       busy: null,
     });
@@ -730,7 +730,10 @@ describe('unsaved changes kept for a file', () => {
         ? Promise.reject(new BmError('document', 'reading', { reason: 'ioError' }))
         : docOpen(doc, file)
     );
-    await expect(t.openFile(A.pick(), A.handle)).rejects.toMatchObject({ reason: 'ioError' });
+    await expect(t.openFile(A.pick(), A.handle)).rejects.toMatchObject({
+      reason: { reason: 'ioError' },
+      isNewer: false,
+    });
     read.mockRestore();
     expect(shown()).toBe('B saved');
     await t.openFile(A.pick(), A.handle);

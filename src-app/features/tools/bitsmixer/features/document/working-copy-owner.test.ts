@@ -77,7 +77,8 @@ import { startAgentConnection } from '@features/agents/agent-connection';
 import { openDocuments, tellsOpening } from '@features/agents/open-documents';
 import { useStartStore } from '@ui/start-loader/start-status';
 import { loadMarked, onLoadMark, resetLoadMarks } from '@utils/load-marks';
-import { BM_SESSION_KEY, bmSessionHasDocument, readBmSession } from './session-record';
+import { KeptUnread } from './reopen-reason';
+import { BM_SESSION_KEY, bmPlace, bmSessionHasDocument, readBmSession } from './session-record';
 
 const DOC_ID = 'doc-0123456789abcdef0123456789abcdef';
 const A = 'C:\\Cases\\A.bitsmixer.bineye';
@@ -160,6 +161,7 @@ function clean(): void {
   resetDesktopHost();
   hostStorage.removeItem(BM_SESSION_KEY);
   hostStorage.removeItem(VIEW_KEY);
+  bmPlace.forgetLeft(DOC_ID);
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
 }
 beforeEach(clean);
@@ -254,7 +256,7 @@ describe('settled viewport writes', () => {
   it('keeps the session view when the command line names the file just restored', async () => {
     await cleanWithKeptView();
     const d = await started();
-    await d.openPath(A, false, true);
+    await d.openPath(A, false, { atStartup: true });
 
     expect(useSheetStore.getState().viewport).toEqual({ x: 320, y: 140, zoom: 1.5 });
     expect(useDocStore.getState()).toMatchObject({ dirty: false, viewChanged: true });
@@ -875,7 +877,9 @@ describe('unsaved changes that can’t be read now', () => {
     read.mockImplementation((doc, file) =>
       doc.startsWith('work') ? Promise.reject(unreadable) : docOpen(doc, file)
     );
-    await expect(d.openPath(A, true)).rejects.toBe(unreadable);
+    const refused = await d.openPath(A, true).catch((error: unknown) => error);
+    expect(refused).toMatchObject({ reason: unreadable, isNewer: false });
+    expect(docErrorText(refused)).toBe('The unsaved changes can’t be read');
     read.mockRestore();
     expect(useDocStore.getState()).toMatchObject({ path: C, dirty: false });
     await d.openPath(A, true);
@@ -890,7 +894,7 @@ describe('unsaved changes that can’t be read now', () => {
       const d = await started();
       read.mockRestore();
       expect(useDocStore.getState()).toMatchObject({
-        reopen: { reason: 'other', path: '', hasWork: true },
+        reopen: { reason: 'keptUnread', path: '', hasWork: true },
         dirty: true,
       });
       return d;
@@ -900,6 +904,168 @@ describe('unsaved changes that can’t be read now', () => {
     expect(useDocStore.getState()).toMatchObject({ reopen: null, dirty: true });
     await (await unread()).newDocument();
     expect(disk.work.size).toBe(0);
+  });
+
+  it('are given up only where the user says so: the file opens without them', async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    const { docOpen } = client;
+    const read = jest.spyOn(client, 'docOpen');
+    read.mockImplementation((doc, file) =>
+      doc.startsWith('work') ? Promise.reject(unreadable) : docOpen(doc, file)
+    );
+    const d = await started();
+    expect(useDocStore.getState().reopen).toMatchObject({
+      reason: 'keptUnread',
+      detail: 'The unsaved changes can’t be read',
+    });
+    expect(work(A)).toBe(withInput('A unsaved work'));
+    await d.openWithoutKept();
+    expect(shown()).toBe('A saved');
+    expect(useDocStore.getState()).toMatchObject({ path: A, dirty: false, reopen: null });
+    expect(work(A)).toBeUndefined();
+
+    disk.work.set(nameOf(DOC_ID, B), withInput('B unsaved work'));
+    await expect(d.openPath(B, true)).rejects.toBeInstanceOf(KeptUnread);
+    expect(work(B)).toBe(withInput('B unsaved work'));
+    await d.openPath(B, true, { withoutKept: true });
+    expect(shown()).toBe('A saved');
+    expect(work(B)).toBeUndefined();
+    read.mockRestore();
+  });
+});
+
+describe('unsaved changes of a newer format version are never replaced', () => {
+  const newer = JSON.stringify({ ...JSON.parse(withInput('from later')), version: 99 });
+  let said: jest.SpyInstance[];
+  beforeEach(
+    () =>
+      (said = (['warn', 'error'] as const).map(kind =>
+        jest.spyOn(console, kind).mockImplementation(() => undefined)
+      ))
+  );
+  afterEach(() => said.forEach(spy => spy.mockRestore()));
+
+  it('of a file: it isn’t opened, at a start neither', async () => {
+    aWithUnsavedWork();
+    disk.work.set(nameOf(DOC_ID, A), newer);
+    session(C, false);
+    const d = await started();
+    const refused = await d.openPath(A).catch((error: unknown) => error);
+    expect(refused).toMatchObject({ isNewer: true });
+    expect(docErrorText(refused)).toContain('newer version of BinEye');
+    session(A, true);
+    await d.retryReopen();
+    expect(useDocStore.getState()).toMatchObject({
+      reopen: { reason: 'keptNewer', hasWork: false },
+      dirty: false,
+    });
+    await d.newDocument();
+    expect(work(A)).toBe(newer);
+  });
+
+  it('of a document with no file: said at each start until a newer BinEye has them', async () => {
+    disk.work.set(DOC_ID, newer);
+    session(null, true);
+    for (let start = 0; start < 2; start++) {
+      const d = await started();
+      expect(useDocStore.getState().reopen?.reason).toBe('keptNewer');
+      await d.newDocument();
+      expect(work('')).toBe(newer);
+      bmPlace.takeLeft();
+    }
+  });
+});
+
+describe('an untitled document with unsaved work, when a file takes its place unasked', () => {
+  const untitled = async () => {
+    aWithUnsavedWork();
+    disk.work.set(DOC_ID, withInput('untitled work'));
+    session(null, true);
+    const d = await started();
+    expect(shown()).toBe('untitled work');
+    // Another document, not a copy of it
+    disk.files.set(C, withInput('C saved').replace(DOC_ID, DOC_ID.replace('0', '1')));
+    return d;
+  };
+  const nextStart = () => (bmPlace.takeLeft(), started());
+
+  it('says that it’s kept, and a later start shows it', async () => {
+    const d = await untitled();
+    await d.openPath(C, false, { atStartup: true });
+    expect(shown()).toBe('C saved');
+    expect(useDocStore.getState().message).toEqual({
+      kind: 'info',
+      text: 'Your unsaved sheet is kept: BinEye opens it again at a later start',
+    });
+    const again = await nextStart();
+    expect(shown()).toBe('untitled work');
+    expect(useDocStore.getState()).toMatchObject({ path: null, dirty: true });
+    // Until it's saved
+    await again.saveTo(B);
+    await again.openPath(C);
+    expect(useDocStore.getState().message).toBeNull();
+    await nextStart();
+    expect(shown()).toBe('C saved');
+  });
+
+  it('waits while the last document has unsaved changes', async () => {
+    const d = await untitled();
+    await d.openPath(C);
+    const record = JSON.parse(hostStorage.getItem(BM_SESSION_KEY) ?? '{}') as object;
+    hostStorage.setItem(BM_SESSION_KEY, JSON.stringify({ ...record, dirty: true, work: true }));
+    const again = await nextStart();
+    expect(shown()).toBe('C saved');
+    await again.save();
+    await nextStart();
+    expect(shown()).toBe('untitled work');
+  });
+
+  it('is dropped when the user discards it', async () => {
+    const d = await untitled();
+    await d.newDocument();
+    await nextStart();
+    expect(shown()).toBeNull();
+    expect(work('')).toBeUndefined();
+  });
+
+  it('is dropped when the user discards it after another window left it for a later start', async () => {
+    const d = await untitled();
+    bmPlace.leave(DOC_ID, hostStorage.getItem(BM_SESSION_KEY) ?? '');
+    await d.newDocument();
+    await d.openPath(C);
+    await nextStart();
+    expect(shown()).toBe('C saved');
+  });
+
+  it('that couldn’t be read at the start is kept as well', async () => {
+    const said = (['warn', 'error'] as const).map(kind =>
+      jest.spyOn(console, kind).mockImplementation(() => undefined)
+    );
+    await untitled();
+    const read = jest
+      .spyOn(client, 'docOpen')
+      .mockRejectedValueOnce(new BmError('document', 'reading', { reason: 'ioError' }));
+    const d = await started();
+    read.mockRestore();
+    expect(useDocStore.getState().reopen?.reason).toBe('keptUnread');
+    await d.openPath(C);
+    expect(useDocStore.getState().message?.kind).toBe('info');
+    await nextStart();
+    expect(shown()).toBe('untitled work');
+    said.forEach(spy => spy.mockRestore());
+  });
+
+  it('whose working copy is damaged isn’t looked for again', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await untitled();
+    disk.work.set(DOC_ID, '');
+    const d = await started();
+    expect(shown()).toBeNull();
+    await d.openPath(C);
+    await nextStart();
+    expect(shown()).toBe('C saved');
+    warn.mockRestore();
   });
 });
 
@@ -1056,7 +1222,7 @@ describe('an Open refused because the file is held', () => {
     disk.files.set(B, withInput('B saved'));
     session(A, false);
     const d = await started();
-    await expect(d.openPath(B, false, false, () => false)).rejects.toBeInstanceOf(PlaceTaken);
+    await expect(d.openPath(B, false, { isFree: () => false })).rejects.toBeInstanceOf(PlaceTaken);
     expect(useDocStore.getState()).toMatchObject({ path: A, busy: null });
     expect(shown()).toBe('A saved');
     await d.openPath(B, true);

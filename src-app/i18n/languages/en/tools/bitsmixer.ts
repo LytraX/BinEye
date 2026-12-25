@@ -2120,6 +2120,12 @@ export default {
     // Windows refused the document file itself, which any program may hold
     lastInUseOther: 'The last document is open in another BinEye window or another program',
     otherKept: 'Unsaved changes of another file of this document are kept',
+    // The kept changes of a document can't be read when it's opened
+    keptUnread: 'The unsaved changes can’t be read',
+    keptNewer: 'The unsaved changes were made with a newer version of BinEye: open them there',
+    withoutKept: 'Open {{name}} without its unsaved changes? They will be lost.',
+    openWithout: 'Open without them',
+    untitledKept: 'Your unsaved sheet is kept: BinEye opens it again at a later start',
     // The save's guard: a node names a value the document doesn't hold
     chain: {
       schema:

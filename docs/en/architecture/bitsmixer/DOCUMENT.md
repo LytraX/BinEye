@@ -1232,12 +1232,25 @@ flush this record synchronously through `pagehide`.
     asks where. Both only for a file of the desktop;
   - *New sheet*, or the toolbar's New and ×, which alone drop the record and the working copy,
     asking first when unsaved edits would go. A working copy whose edits couldn't be read isn't in
-    that question, so it stays, for its file's next open.
+    that question, so it stays, for its file's next open;
+  - *Open without them*, for a file whose unsaved changes can't be read: asks first, then drops them and
+    opens the file. Opening such a file in any other way asks the same.
+- **Unsaved changes in a newer format version** are never replaced. Their file isn't opened, and the notice
+  has only *Retry* and *New sheet*, which leaves them.
 - Leaving a document from the toolbar (New, Open, ×) asks first when it has changes; its working
   copy then goes. × leaves a new document nobody touched in its place, so the record names nothing
   to reopen. A file handed over (the command line, a double-click, Words' Open, macOS's open
   event) asks nothing, so on the desktop the document left keeps its working copy. When it is the open
   document's own file, that stays as it is while it has changes, and is read again when it has none.
+  An untitled document has no file that leads back to its working copy, so its session record is kept: the
+  toolbar says so, and a later start shows it, once the last document has no unsaved changes
+  ([State management](../STATE_MANAGEMENT.md), "Unsaved work that another document takes the place of").
+- **What undo still needs of a saved document** (the desktop): an entry that a save left out goes into a
+  container of its own in the `work` folder, named by an id of its own and with no note. It goes with its
+  document. A window that ended without removing it leaves it, so each is recorded
+  (`bineye.bitsmixer.historyArchives`), and a start removes those recorded that no window has open and no
+  session names (`history-archives.ts`). Unsaved work never needs one: what it takes from there is
+  copied into its working copy.
 - **The open document stays until the other one is shown** (`inPlace`): whatever fails in an Open or a
   New, it is there as it was, with its containers open. Only then is it let go of. The sheet the engine
   still computes reads its containers, so they are closed with their files (`docClose` with `keep`).

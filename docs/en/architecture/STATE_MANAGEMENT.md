@@ -167,6 +167,19 @@ this window had. `src-app/utils/store/session-place.ts` does this for both tools
   window's own key. The next start by the user takes it in as its own session, unsaved, when that window
   is gone and the user's session holds no unsaved changes (`takeLeft`). Otherwise it waits for a later start.
 
+**Unsaved work that another document takes the place of.** The shared place holds one session of a tool,
+and unsaved work may have nothing else that leads to it. What was put in its place without a question
+leaves it under `<key>.left.<id>` (`leave`), and `takeLeft` brings it back by the same rule:
+
+- **BitsMixer, on the desktop:** the record of an untitled document with unsaved work, when another record is
+  written over it (`leaveOtherRecord`): a file handed over, or another window's document. It goes when that
+  document is saved, discarded or shown again. A document with a file needs none, as its changes come back
+  with its file.
+- **Words** keeps the whole document in its session, so a file handed over asks first (`openFileFromPath`), at
+  a start too. It doesn't ask beside another BinEye window, which may have that document open. A
+  window that closes with unsaved work puts it in the shared place again when another window's session took
+  that, or leaves it when that one is unsaved as well (`keepUnsavedSession`).
+
 **The last tool** (`src-app/features/index-controller/`). A launch at `/` on the
 desktop or the installed web app, without a file, reopens the tool the user last had open
 (`reopenRouteOnLaunch` in `start-route.ts`, once per launch; later visits to `/` show the index):
