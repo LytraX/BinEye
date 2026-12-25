@@ -26,7 +26,8 @@
 //   "cut": { "limit", "value" }
 // Any other name is refused; "oracle" may say where a step's values come from.
 // Of any step (counted since the step before):
-//   "status": { node: state }; "runs": { node: n }; "hits": { node: n }; "seeks": { node: n };
+//   "status": { node: state }; "errorNodes": { node: the node its error names };
+//   "runs": { node: n }; "hits": { node: n }; "seeks": { node: n };
 //   "fused": { node: n } (runs in a fused run with other nodes); "totalRuns": n;
 //   "repeat": { node: { passes, last, output, stop, past, list, error } } (a repeating
 //   node's facts, Session::repeatToJson; each field given must be equal, `error` by its key)
@@ -349,6 +350,16 @@ private:
             }
             r["status"] = states;
         }
+        if (e.contains("errorNodes")) {
+            json named = json::object();
+            for (auto& [node, want] : e["errorNodes"].items()) {
+                const std::string got = ev_->status(node).errorNode;
+                named[node] = got;
+                t_.check(got == want.get<std::string>(), label + ": " + node + "'s error names \"" +
+                                                             got + "\", expected " + want.dump());
+            }
+            r["errorNodes"] = named;
+        }
         auto delta = [&](const char* what, auto field) {
             if (!e.contains(what)) return;
             json counts = json::object();
@@ -402,7 +413,8 @@ private:
                              "length",  "error", "errorValues", "errorNode", "sizeRange", "cut"};
         const bool edits = st.contains("edit") || st.contains("edits");
         Names step{"name", "edit", "edits", "request", "requests", "cancel", "expect", "oracle"};
-        Names ofStep{"status", "runs", "hits", "seeks", "fused", "repeat", "totalRuns"};
+        Names ofStep{"status", "errorNodes", "runs",   "hits",
+                     "seeks",  "fused",      "repeat", "totalRuns"};
         if (st.contains("requests"))
             step.insert("expectEach");
         else if (!edits)

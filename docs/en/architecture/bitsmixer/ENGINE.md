@@ -8900,6 +8900,12 @@ What holds, and the scenarios count it (runs and hits, never timings): an edit r
 whose key changed; identical work in two branches runs once (the second node shares the first's
 run, or hits its value); an undo is a hit.
 
+**A shared run's failure is each node's own.** The run was planned for one of the nodes with its key,
+which may even have left the graph since, or have given its id to another node. So a failure keeps
+the key of the value that failed first, and whoever says it (`status`, a ticket) names the nearest
+node upstream of itself with that key, the inner path of a chain included (graph scenario
+`failure-names`). An error's values are the run's, the same for all.
+
 **A version counts releases**, an op's and a description's ("How to add an op", "Versions"), so two
 development builds can give different results under the same version, and the same key. Results are
 therefore never kept longer than the running engine: the pool and its spill file end with it. If

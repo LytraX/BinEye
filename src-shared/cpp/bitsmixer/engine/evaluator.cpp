@@ -9,6 +9,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstring>
+#include <deque>
 #include <set>
 #include <thread>
 #include <unordered_map>
@@ -56,6 +57,11 @@ struct Failure {
     // whoever waits gets it, a later request runs again, and an input that may be absent isn't
     // absent for it
     bool closed = false;
+    // The value that failed first and the node it was planned for. Equal keys share a run, so the
+    // node may be another one with the same value, even one that has left the graph: whoever says
+    // the failure looks its own node up by the key (`failedNode`)
+    std::optional<ValueKey> origin;
+    NodeId ran;
 
     Failure() = default;
     // Its values capped as an OpError's are (errors.h), however it is made
@@ -355,6 +361,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     std::map<NodeId, ValueKey> runKeys;
     std::map<std::pair<NodeId, size_t>, ValueKey> outKeys;
     std::unordered_map<ValueKey, std::vector<NodeId>, ValueKeyHash> keyNodes; // output 0's key
+    // Every output's key, to the nodes that make it (none that pass it on, bypassed)
+    std::unordered_map<ValueKey, std::vector<NodeId>, ValueKeyHash> makers;
     std::map<NodeId, ValueKey> lastValue; // a node's output 0 key when it last had a value
     std::map<NodeId, std::vector<std::string>> nodeSources; // sourcesOf's, until the keys change
 
@@ -404,12 +412,47 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // Group nodes' programs (group.h), compiled when first asked for in a generation
     mutable std::map<NodeId, std::shared_ptr<const GroupProgram>> programs;
 
-    // A failure made by another node's run of the same value (equal keys are shared: two chain
-    // instances on the same inputs): its inner path, under the node asking
-    static Failure relocated(Failure f, const NodeId& ranAs, const NodeId& as) {
-        if (ranAs != as && f.node.compare(0, ranAs.size() + 1, ranAs + "/") == 0)
-            f.node = as + f.node.substr(ranAs.size());
-        return f;
+    static bool within(const NodeId& path, const NodeId& node) {
+        return path == node || path.compare(0, node.size() + 1, node + "/") == 0;
+    }
+
+    // Where a run's failure came from: the run, unless one upstream already said so
+    void setOrigin(Failure& f, const Run& r) const {
+        if (f.origin) return;
+        if (within(f.node, r.node)) {
+            f.origin = r.key;
+            f.ran = r.node;
+        } else if (const Node* n = graph.node(f.node);
+                   n && n->kind == Node::Kind::Input && n->value) {
+            f.origin = n->value->key; // a source that couldn't be read
+            f.ran = f.node;
+        }
+    }
+
+    // The node a failure names to `asker`: the nearest one upstream of it (or itself) that makes
+    // the value that failed
+    NodeId failedNode(const Failure& f, const NodeId& asker) const {
+        if (!f.origin) return f.node;
+        auto it = makers.find(*f.origin);
+        if (it == makers.end()) return f.node;
+        const std::vector<NodeId>& among = it->second;
+        NodeId as = among.front();
+        if (among.size() > 1) {
+            std::set<NodeId> seen{asker};
+            std::deque<NodeId> work{asker};
+            while (!work.empty()) {
+                const NodeId at = std::move(work.front());
+                work.pop_front();
+                if (std::find(among.begin(), among.end(), at) != among.end()) {
+                    as = at;
+                    break;
+                }
+                for (const Wire* w : graph.wiresInto(at)) {
+                    if (seen.insert(w->from.node).second) work.push_back(w->from.node);
+                }
+            }
+        }
+        return within(f.node, f.ran) ? as + f.node.substr(f.ran.size()) : f.node;
     }
 
     // Tickets or the jobs changed: wakes the waiters, and tells the host's listener
@@ -425,6 +468,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         runKeys.clear();
         outKeys.clear();
         keyNodes.clear();
+        makers.clear();
         baseKeys.clear();
         programs.clear();
         for (auto& [id, n] : graph.nodes()) {
@@ -438,6 +482,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         for (auto& [np, k] : outKeys) {
             if (np.second == 0) keyNodes[k].push_back(np.first);
+            if (graph.node(np.first)->bypass) continue;
+            auto& of = makers[k];
+            if (of.empty() || of.back() != np.first) of.push_back(np.first);
         }
     }
 
@@ -761,6 +808,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         r->node = node;
         r->failed = true;
         r->failure = std::move(f);
+        setOrigin(r->failure, *r);
         return r;
     }
 
@@ -1437,7 +1485,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 for (size_t p = 0; p < rr.cur.size(); ++p) {
                     const RunPtr& r = rr.cur[p];
                     if (r->failed && !r->outputBudgetFailed && !emptyRun(n, p, r->key))
-                        return passFailed(j, relocated(r->failure, r->node, head.node));
+                        return passFailed(j, ofPass(*r, head.node));
                 }
                 // The size limit: a pass after the first past it isn't kept, and one being
                 // made stops there, not at its end
@@ -1622,6 +1670,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             finishRun(r, nullptr);
         }
         return StepResult::Finished;
+    }
+
+    // A pass's failure as the repeating node's: no node makes the pass's own value
+    static Failure ofPass(const Run& pass, const NodeId& node) {
+        Failure f = pass.failure;
+        if (f.origin == pass.key) {
+            if (within(f.node, f.ran)) f.node = node + f.node.substr(f.ran.size());
+            f.origin.reset();
+        }
+        return f;
     }
 
     // Under mu. A pass failed. Under `fails`, a pass after the first ends the run on the pass
@@ -2574,7 +2632,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (s.state == NodeState::Error) {
             if (auto k = valueKey(id, 0)) {
                 if (auto it = runs.find(*k); it != runs.end() && it->second->failed)
-                    s.errorNode = relocated(it->second->failure, it->second->node, id).node;
+                    s.errorNode = failedNode(it->second->failure, id);
             }
         }
         if (s.state == NodeState::Error && s.errorNode != id && !s.errorNode.empty()) {
@@ -2793,6 +2851,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (r->job && r->job->cancel.cancelled()) return giveUp(r, true);
         r->failed = true;
         r->failure = f;
+        setOrigin(r->failure, *r);
         r->job.reset();
         // The failure stays in the table for later requests, unless a newer run of the key (planned
         // after this job's cancel) is going on
@@ -2804,7 +2863,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         else if (!it->second->job || it->second->job->cancel.cancelled())
             it->second = r;
         wakeWaiters(*r);
-        failTickets(*r, &f, false);
+        const Failure said = r->failure;
+        failTickets(*r, &said, false);
     }
 
     // A stage's key by its inputs' contents, when all its inputs are finished
@@ -2864,12 +2924,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (auto id : ids) deliver(id);
     }
 
-    void failTicket(TicketState& t, Run& r, const Failure& f) {
+    void failTicket(TicketState& t, Run& r, Failure f) {
+        setOrigin(f, r);
         t.outcome = Ticket::Outcome::Error;
         t.status.state = NodeState::Error;
         t.status.errorKey = f.key;
         t.status.errorValues = f.values;
-        t.status.errorNode = relocated(f, r.node, t.req.node).node;
+        t.status.errorNode = failedNode(f, t.req.node);
         if (auto facts = factsFor(r)) t.status.repeat = *facts;
         if (auto facts = liftFactsFor(r)) t.status.lift = *facts;
     }
@@ -4950,7 +5011,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 s.state = NodeState::Error;
                 s.errorKey = r.failure.key;
                 s.errorValues = r.failure.values;
-                s.errorNode = r.failure.node;
+                s.errorNode = failedNode(r.failure, id);
                 return s;
             }
             if (r.complete) {

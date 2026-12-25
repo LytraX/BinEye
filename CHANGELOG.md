@@ -11,25 +11,6 @@ heading per release, newest first, with `### Added`, `### Changed`, `### Changes
 
 The major version changes with a significant step for BinEye, such as a rewrite. A minor version may
 change what scripts rely on, which is listed under *Changes for scripts*. A patch version only fixes.
-- BitsMixer: in the desktop app, a view scrolled to a part that is still being worked out can no longer end
-  BinEye's engine when the sheet changes at that moment.
-- BitsMixer: a repeating node or chain with one value in its main input and a list in another, such as an XOR
-  with a list of keys, repeats each item on its own. From the second pass on it worked on the raw bytes of
-  the whole list.
-- BitsMixer: a chain that repeats or runs for each item of a list, with an input that none of its outputs
-  uses, no longer keeps that input's old error after you mend it.
-- BitsMixer: an operation with nothing in an input it needs, such as an XOR without a wire, gives no value. A
-  Template took it for an empty text, and `bineye-cli run` ended with 0. A Template's slot now says that its
-  input gives no value.
-- BitsMixer: a bypassed chain with nothing in its main input passes on that input's default. The views said
-  "no input", while a Template already used it.
-- BitsMixer: a bypassed chain passes a list on also when another of its outputs is a picture or a record. What came
-  after it said that nothing came in.
-- BitsMixer: a single value wired into an input that takes only a list, as in a document made elsewhere, or behind a
-  bypassed node, no longer stops the whole sheet. Only the node it goes into, and what reads it, show the
-  error.
-- BitsMixer: a chain that repeats or runs for each item of a list, and gets nothing in one of its lists, gives the
-  outputs that don't need that list. All of them failed.
 
 ## Unreleased
 
@@ -222,6 +203,27 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - The list that opens where a wire is let go no longer cuts a long name while there's room beside it.
 - BitsMixer on the web: a linked file stays readable for as long as the page is open. In Chrome and Edge
   its input could say that the file isn't where the sheet says, although it was there.
+- BitsMixer: in the desktop app, a view scrolled to a part that is still being worked out can no longer end
+  BinEye's engine when the sheet changes at that moment.
+- BitsMixer: a repeating node or chain with one value in its main input and a list in another, such as an XOR
+  with a list of keys, repeats each item on its own. From the second pass on it worked on the raw bytes of
+  the whole list.
+- BitsMixer: a chain that repeats or runs for each item of a list, with an input that none of its outputs
+  uses, no longer keeps that input's old error after you mend it.
+- BitsMixer: an operation with nothing in an input it needs, such as an XOR without a wire, gives no value. A
+  Template took it for an empty text, and `bineye-cli run` ended with 0. A Template's slot now says that its
+  input gives no value.
+- BitsMixer: a bypassed chain with nothing in its main input passes on that input's default. The views said
+  "no input", while a Template already used it.
+- BitsMixer: a bypassed chain passes a list on also when another of its outputs is a picture or a record. What came
+  after it said that nothing came in.
+- BitsMixer: a single value wired into an input that takes only a list, as in a document made elsewhere, or behind a
+  bypassed node, no longer stops the whole sheet. Only the node it goes into, and what reads it, show the
+  error.
+- BitsMixer: a chain that repeats or runs for each item of a list, and gets nothing in one of its lists, gives the
+  outputs that don't need that list. All of them failed.
+- BitsMixer: an error shows on the node that has it when two nodes do the same with the same value. The second one said
+  "no value" with the other's name, also after that one was deleted, instead of the reason.
 
 ## 4.3.0 – 2026-12-22
 

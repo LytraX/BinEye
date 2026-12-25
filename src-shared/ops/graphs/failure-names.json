@@ -1,0 +1,447 @@
+{
+  "source": "made: nodes with the same failing value share its run, and an error names the node of its own branch, also once the one that ran has left the graph (worked out by hand: 0 is no Base58 character)",
+  "graph": {
+    "chains": {
+      "sha256:cl": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "l": {
+            "type": "op",
+            "op": "encode.base58.decode",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "l.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "l.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      }
+    },
+    "nodes": {
+      "text": {
+        "type": "input",
+        "value": {
+          "text": "a0c"
+        }
+      },
+      "texts": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "z"
+              },
+              {
+                "text": "0"
+              }
+            ]
+          }
+        }
+      },
+      "first": {
+        "type": "op",
+        "op": "encode.base58.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "second": {
+        "type": "op",
+        "op": "encode.base58.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "passed": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {},
+        "bypass": true
+      },
+      "afterFirst": {
+        "type": "op",
+        "op": "encode.hex.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "afterSecond": {
+        "type": "op",
+        "op": "encode.hex.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "c1": {
+        "type": "chain",
+        "chain": "sha256:cl",
+        "params": {}
+      },
+      "c2": {
+        "type": "chain",
+        "chain": "sha256:cl",
+        "params": {}
+      },
+      "l1": {
+        "type": "chain",
+        "chain": "sha256:cl",
+        "params": {}
+      },
+      "l2": {
+        "type": "chain",
+        "chain": "sha256:cl",
+        "params": {}
+      },
+      "afterL2": {
+        "type": "op",
+        "op": "encode.hex.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "r1": {
+        "type": "chain",
+        "chain": "sha256:cl",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "r2": {
+        "type": "chain",
+        "chain": "sha256:cl",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "afterR2": {
+        "type": "op",
+        "op": "encode.hex.decode",
+        "opVersion": 1,
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "text.out",
+        "to": "first.in"
+      },
+      {
+        "from": "text.out",
+        "to": "second.in"
+      },
+      {
+        "from": "second.out",
+        "to": "passed.in"
+      },
+      {
+        "from": "first.out",
+        "to": "afterFirst.in"
+      },
+      {
+        "from": "passed.out",
+        "to": "afterSecond.in"
+      },
+      {
+        "from": "text.out",
+        "to": "c1.i1"
+      },
+      {
+        "from": "text.out",
+        "to": "c2.i1"
+      },
+      {
+        "from": "texts.out",
+        "to": "l1.i1"
+      },
+      {
+        "from": "texts.out",
+        "to": "l2.i1"
+      },
+      {
+        "from": "l2.o1",
+        "to": "afterL2.in"
+      },
+      {
+        "from": "text.out",
+        "to": "r1.i1"
+      },
+      {
+        "from": "text.out",
+        "to": "r2.i1"
+      },
+      {
+        "from": "r2.o1",
+        "to": "afterR2.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the first runs",
+      "request": {
+        "node": "first"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "first"
+      }
+    },
+    {
+      "name": "the second shares it",
+      "request": {
+        "node": "second"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "second",
+        "runs": {
+          "first": 0,
+          "second": 0
+        },
+        "errorNodes": {
+          "first": "first",
+          "second": "second"
+        }
+      }
+    },
+    {
+      "name": "after the first",
+      "request": {
+        "node": "afterFirst"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "first"
+      }
+    },
+    {
+      "name": "after the second, through a bypassed node",
+      "request": {
+        "node": "afterSecond"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "second",
+        "errorNodes": {
+          "afterFirst": "first",
+          "afterSecond": "second"
+        }
+      }
+    },
+    {
+      "name": "a chain",
+      "request": {
+        "node": "c1"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "c1/l"
+      }
+    },
+    {
+      "name": "the same chain again",
+      "request": {
+        "node": "c2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "c2/l",
+        "errorNodes": {
+          "c1": "c1/l",
+          "c2": "c2/l"
+        }
+      }
+    },
+    {
+      "name": "a chain run per item",
+      "request": {
+        "node": "l1"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "l1/l"
+      }
+    },
+    {
+      "name": "the same again",
+      "request": {
+        "node": "l2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "l2/l"
+      }
+    },
+    {
+      "name": "after it",
+      "request": {
+        "node": "afterL2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "l2/l",
+        "errorNodes": {
+          "l1": "l1/l",
+          "l2": "l2/l",
+          "afterL2": "l2/l"
+        }
+      }
+    },
+    {
+      "name": "a repeating chain",
+      "request": {
+        "node": "r1"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "r1/l"
+      }
+    },
+    {
+      "name": "the same again",
+      "request": {
+        "node": "r2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "r2/l"
+      }
+    },
+    {
+      "name": "after it",
+      "request": {
+        "node": "afterR2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "r2/l",
+        "errorNodes": {
+          "r1": "r1/l",
+          "r2": "r2/l",
+          "afterR2": "r2/l"
+        }
+      }
+    },
+    {
+      "name": "the ones that ran leave the graph",
+      "edits": [
+        {
+          "removeNode": "afterFirst"
+        },
+        {
+          "removeNode": "first"
+        },
+        {
+          "removeNode": "c1"
+        },
+        {
+          "removeNode": "l1"
+        },
+        {
+          "removeNode": "r1"
+        }
+      ],
+      "expect": {
+        "errorNodes": {
+          "second": "second",
+          "afterSecond": "second",
+          "c2": "c2/l",
+          "l2": "l2/l",
+          "afterL2": "l2/l",
+          "r2": "r2/l",
+          "afterR2": "r2/l"
+        }
+      }
+    },
+    {
+      "name": "an input takes the name of one",
+      "edit": {
+        "addNode": {
+          "id": "first",
+          "type": "input",
+          "value": {
+            "text": "18"
+          }
+        }
+      },
+      "expect": {
+        "errorNodes": {
+          "second": "second",
+          "afterSecond": "second"
+        }
+      }
+    },
+    {
+      "name": "asked for again",
+      "request": {
+        "node": "second"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "second",
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "and after it",
+      "request": {
+        "node": "afterSecond"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "second",
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "a chain after it",
+      "request": {
+        "node": "afterL2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base58.decode.errors.invalidCharacter",
+        "errorNode": "l2/l",
+        "totalRuns": 0
+      }
+    }
+  ]
+}
