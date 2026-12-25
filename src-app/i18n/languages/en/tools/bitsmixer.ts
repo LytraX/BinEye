@@ -2210,6 +2210,8 @@ export default {
     },
     // After why a Save As failed
     chosenRemoved: '{{name}} was left empty, so BinEye removed it.',
+    // Before why
+    savedNotOpened: '{{name}} was saved, but BinEye couldn’t open it.',
     discardTitle: 'Unsaved changes',
     discard: 'Discard the changes to {{name}}?',
     // The session's file didn't reopen at start

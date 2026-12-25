@@ -32,6 +32,17 @@ export class ChosenFileRemoved extends Error {
   }
 }
 
+/** A Save As whose file is whole, but which the document couldn't go on from: it stays on its own */
+export class SavedNotOpened extends Error {
+  constructor(
+    readonly reason: unknown,
+    readonly fileName: string
+  ) {
+    super('the document was written, and its new file did not open');
+    this.name = 'SavedNotOpened';
+  }
+}
+
 /**
  * A container's refusal, a host's or the engine's, in words (DOCUMENT.md, "Errors"): never the
  * error's own text, which goes to the log (a host's "this desktop host opens no documents" would
@@ -43,6 +54,10 @@ export function docErrorText(error: unknown): string {
   if (error instanceof ChosenFileRemoved) {
     const name = error.fileName;
     return `${docErrorText(error.reason)} ${i18n.t('tools.bitsmixer.document.chosenRemoved', { name })}`;
+  }
+  if (error instanceof SavedNotOpened) {
+    const name = error.fileName;
+    return `${i18n.t('tools.bitsmixer.document.savedNotOpened', { name })} ${docErrorText(error.reason)}`;
   }
   if (error instanceof BmError && error.code === 'document') {
     const key = `tools.bitsmixer.document.container.${String(error.reason)}`;

@@ -158,7 +158,7 @@ import type { EntryPlace } from '@shared/mcp/app/messages';
 import { randomSeed } from './random-seed';
 import { baseName } from '@shared/utils/path';
 import { webFileStamp } from './file-stamp';
-import { ChosenFileRemoved, docErrorText, readError } from './document-errors';
+import { ChosenFileRemoved, docErrorText, readError, SavedNotOpened } from './document-errors';
 import { claimPage } from './claim-page';
 import { readExampleDocument } from '@features/examples';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
@@ -2514,7 +2514,7 @@ export class Documents {
       console.warn('bitsmixer: the unsaved changes of the file that was replaced', error)
     );
     const opened = await docFile(globalThis, { op: 'open', path }).catch((error: unknown) => {
-      throw markDocumentFile(error);
+      throw new SavedNotOpened(markDocumentFile(error), baseName(path));
     });
     const file = String(opened.file);
     let entries: BmDocEntry[];
@@ -2522,7 +2522,7 @@ export class Documents {
       ({ entries } = await client.docOpen(into, file, opened.writable === true));
     } catch (error) {
       await docFile(globalThis, { op: 'close', file }).catch(() => undefined);
-      throw error;
+      throw new SavedNotOpened(error, baseName(path));
     }
     this.manifest = manifest;
     const oldBase = this.base;
