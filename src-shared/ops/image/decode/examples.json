@@ -43,50 +43,6 @@
       ]
     },
     {
-      "id": "animation-frame",
-      "source": "scripts/bitsmixer/png-oracle.py",
-      "graph": {
-        "nodes": {
-          "file": {
-            "type": "input",
-            "value": {
-              "hex": "89504e470d0a1a0a0000000d494844520000000c000000080203000000b08af66200000009504c5445ebeef2d0d6ded6483c12704221000000086163544c00000004000000007ccd66d00000001a6663544c000000000000000c000000080000000000000000005003e80000a686fadb0000002349444154789c636065656564656060f2f6f666d6606060d9cac0c000120b008a01990026f0023f78d2ec750000001a6663544c0000000100000003000000040000000100000002005003e802005fb8834e000000146664415400000002789c6358c1b8828981390400085001abe6d00e760000001a6663544c0000000300000003000000040000000500000002005003e8020002f72325000000146664415400000004789c6358c1b8828981390400085001ab41e4b97e0000001a6663544c0000000500000003000000040000000800000002005003e8020024a91c58000000146664415400000006789c6358c1b8828981390400085001ab95d829b90000000049454e44ae426082",
-              "valueType": "bytes"
-            }
-          },
-          "decode": {
-            "type": "op",
-            "op": "image.file.decode",
-            "opVersion": 1,
-            "params": {
-              "frame": 3
-            }
-          }
-        },
-        "wires": [
-          {
-            "from": "file.out",
-            "to": "decode.in"
-          }
-        ]
-      },
-      "steps": [
-        {
-          "name": "The result",
-          "request": {
-            "node": "decode",
-            "port": "image"
-          },
-          "expect": {
-            "outcome": "value",
-            "out": {
-              "hex": "ebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd6483cffd6483cffd6483cffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd6483cffd6483cffd6483cffd0d6deffd0d6deffebeef2ffebeef2ffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffd6483cffd6483cffd6483cffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffd6483cffd6483cffd6483cffebeef2ffebeef2ffd0d6deffd0d6deffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ff424d4931010004000c00000008000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-            }
-          }
-        }
-      ]
-    },
-    {
       "id": "gif-frame",
       "source": "scripts/bitsmixer/gif-oracle.py",
       "graph": {

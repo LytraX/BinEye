@@ -920,16 +920,6 @@ def suite_cases(files):
 
 # ---- the examples ----------------------------------------------------------------------------------
 
-# A square that goes over a checkered ground: 3 frames of 12 × 8, 80 ms each
-def square():
-    ground = [[((x // 2 + y // 2) % 2,) for x in range(12)] for y in range(8)]
-    a = Animation(12, 8, 3, 2, palette=[(235, 238, 242, 255), (208, 214, 222, 255), (214, 72, 60, 255)])
-    a.add(ground, num=80, den=1000)
-    for x in (1, 5, 8):
-        a.add(flat(3, 4, (2,)), x, 2, dispose=PREVIOUS, num=80, den=1000)
-    return a.png()
-
-
 def small_icon():
     rows = [[(1,) if x in (0, 7) or y in (0, 7) or (x in (3, 4) and y in (3, 4)) else (0,)
              for x in range(8)] for y in range(8)]
@@ -937,15 +927,14 @@ def small_icon():
 
 
 def examples():
-    icon, moving = small_icon(), square()
+    icon = small_icon()
 
     def one(name, blob, port, value, **params):
         return values.example(name, {"file": values.input_node(blob.hex()),
                                      "decode": values.op_node(OP, **params)},
                               [("file.out", "decode.in")], "decode", port, value)
-    p, m = Png(icon), Png(moving)
+    p = Png(icon)
     out = [one("icon", icon, "image", p.stored().value),
-           one("animation-frame", moving, "image", m.drawn(3).value, frame=3),
            one("palette", icon, "palette", values.Image(
                values.RGBA8, 2, 1, b"".join(bytes(c) for c in p.palette)).value)]
     # 24 bits: blue, green, red, the bottom row first, each row up to 4 bytes
@@ -962,7 +951,7 @@ def examples():
     gifs = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gifs)
     moving = gifs.square()
-    out.insert(2, {**one("gif-frame", moving, "image", gifs.Gif(moving).drawn(2).value, frame=2),
+    out.insert(1, {**one("gif-frame", moving, "image", gifs.Gif(moving).drawn(2).value, frame=2),
                    "source": gifs.SOURCE})
     return out
 

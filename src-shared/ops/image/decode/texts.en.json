@@ -90,7 +90,6 @@
   },
   "examples": {
     "icon": "An icon of 8 × 8 pixels and two colours",
-    "animation-frame": "The third frame of a small animation, as it's drawn",
     "gif-frame": "The second frame of a small GIF, as it's drawn",
     "palette": "An icon's palette: a pixel for each of its two colours",
     "bitmap": "A BMP with its rows from the bottom up: the picture has the top one first"
