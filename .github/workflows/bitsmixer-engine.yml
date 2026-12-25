@@ -30,6 +30,7 @@ on:
       - 'src-shared/typescript/tools/bitsmixer/op-folders.ts'
       - 'src-shared/typescript/tools/bitsmixer/example-input.ts'
       - 'src-shared/typescript/tools/bitsmixer/op-spec.ts'
+      - 'src-shared/typescript/domain/channels.ts'
       - 'src-shared/typescript/format/bitsmixer/chain-constants.ts'
       - 'src-shared/typescript/format/bitsmixer/chains.ts'
       - 'src-shared/typescript/format/bitsmixer/schema.ts'

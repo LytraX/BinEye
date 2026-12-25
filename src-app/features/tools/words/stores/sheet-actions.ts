@@ -218,6 +218,11 @@ export function renameSheet(id: SheetId, displayName: string): void {
   useDocumentStore.getState().renameSheet(id, displayName);
 }
 
+/** Move a sheet to `index` in the order; the active one stays active */
+export function moveSheet(id: SheetId, index: number): void {
+  useDocumentStore.getState().moveSheet(id, index);
+}
+
 /**
  * Point the bits or calculator store at the active sheet, unless it already shows it. With
  * `reload`, it loads the sheet again even then (a load replaced its data and view state).

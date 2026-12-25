@@ -94,6 +94,7 @@ src-app/features/tools/bitsmixer/
     format.ts            sizes and hex as the tool writes them
 src-app/ui/controls/
   segmented/             the segmented control (new)
+  channel-switches/      a picture's four channels as switches: Channels' node and the Image view's bar
   splitter/              the splitter: the picker's resizable edge
   bytes-field/           the bytes field (new) and its logic
   edge-frame/            the edge: Words' number input's frame, its chip pill and
@@ -329,6 +330,10 @@ and the pan (`node-canvas/canvas/use-space-pan.ts`, both tools): with the pointe
 Space held pans whatever control outside it has the focus (a toolbar button, a tab, a toggle just
 clicked), and that control hears neither key; with the pointer elsewhere, Space is the focused
 control's (the keys' way to the toggles). Typing targets and open menus and popovers keep Space. A
+node's control gets Space when a key moved the focus since the last press of the pointer (Tab, or an
+arrow between a control's parts); after a click on it, Space pans. A node's × never gets it
+(`REMOVES`, `node-surface.ts`): Space pans there too, so typing a value, Tab and Space to move the
+sheet lose no node; Enter presses it. A
 pan ends on Space's keyup wherever the focus went meanwhile, and when the window loses the keys.
 The row is compact so it fits the canvas's 240 px with both panels open: 8 px between its parts,
 the toggles 28 px wide, the "⋯" 32 px. Where the window's button is in it, the zoom hides on a canvas
@@ -371,7 +376,12 @@ canvas toolbar. Each sheet tab starts with a short vertical mark in BitsMixer's 
   frames ("Its 2 frames go with it."). Words uses the same
   dialog for sheets with content. An empty sheet closes at once. Closing the sheet shown shows
   the one before it (after it, when it was the first).
-- The last sheet can't be closed: it has no `×`. The tabs aren't reordered by drag (Words' aren't).
+- The last sheet can't be closed: it has no `×`.
+- A tab [dragged](../node-canvas/README.md#dragging-a-tab) to another place, or moved there by Ctrl+Shift+Left and
+  Right, puts the sheets in that order (`sheets-store.ts` `move`), here and in Words. It's a change of the document
+  and one undo step, *Reorder sheets*. The sheet shown stays shown. With a chain open, the sheet it's on isn't
+  among the tabs: the one moved is put beside the last tab it passed (`drawn-order.ts`), so the hidden sheet
+  is passed only when it was on the way.
 - Left and Right, Home and End move focus. Enter or Space activates the focused sheet, Delete
   closes it when allowed, and Shift+F10 or the menu key opens its context menu. A truncated title
   shows in full on hover or keyboard focus. The wheel and overlay scrollbar scroll the strip
@@ -804,7 +814,8 @@ and from the breadcrumb. The copy can be added to the library from its chain act
 
 **Expand** (the instance's menu): its definition's nodes under new ids, the definition's top left on
 the instance's (Chain inputs and outputs left out of that measure, so Collapse then Expand gives the
-same places). It never changes a value:
+same places). A frame that had the instance grows around its nodes and frames, and takes in no other
+node where there is room beside those (`framesWithParts`, `domain/frames.ts`). It never changes a value:
 
 - Chain inputs dissolve as a reroute does, outputs the other way; each wire keeps its own sockets (a
   Chain input with one inner wire takes the outside wire's socket);
@@ -1241,8 +1252,8 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   **value key** (`engine/value-keys.ts`): a hash of the node as the engine has it and of
   everything upstream of it (the wires into it, their chips, and their sources' keys), as the
   engine's own run key is made. The keys go into the engine store (`keys`, an unchanged entry
-  kept). A value changed and changed back between two syncs (`passed`) gets the key in between for a
-  moment, so a read that went stale meanwhile is asked again. And:
+  kept). A node whose read ended as stale though its key stayed (changed and changed back between two
+  syncs) has no key for a moment, so the read is asked again. And:
   - what reads a node's value asks again when **its node's key** changes, never on the sheet's
     sync (`synced`): the Tree view's reader (`use-record.ts`), the Hex and Text views' windows
     (`use-hex-windows.ts`), a Query's count (`use-query-count.ts`) and a path's check
@@ -1257,15 +1268,26 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   keeps its previous value shown until the new one comes, as before (a Query's count goes to its
   running look, `12 …`, and its strip to "…", until the new count).
 
-- **Status events** fill the engine store. While a node runs, the runtime reads the engine's
-  `stats` twice a second for its spill (the Spilling state).
+- **An answer is only ever the asked value's.** An answer names no value, and one made while an edit is on
+  its way can be of the graph with that edit, while the page's keys are still those of the graph before. The
+  engine's graph changes only by what the sync sends, so the sync says each graph before it goes
+  (`sending`), and `engine/value-asks.ts` compares the node's key in it with the page's: a strip's or a
+  view's window counts only while they're the same from its ask to its answer. Otherwise it ends as `stale`
+  at once, or isn't sent. The sync says `synced` for every change the engine took before it rests, also when
+  what was wanted meanwhile leaves nothing to send (undo and redo at once): else the page would keep the keys
+  and the rows of before. A save's writes aren't ended so, as nothing may be written once a write has ended:
+  `steady-reads.ts` checks each piece. A Report's slots are read only while the engine has the graph they
+  were planned from (`GraphSync.settled`).
+- **Status events** fill the engine store, less those of nodes that have left the graph. While a node
+  runs, the runtime reads the engine's `stats` twice a second for its spill (the Spilling state).
 - **Errors** are the engine's: a strip's request that ends with `op-error` keeps the error's key,
   values and node; `stale` (an edit made it so) and `cancelled` are left for the next sync.
 - **Cancel** (`runtime.cancel(node)`, the ring's ×) marks the node and every node after it
   cancelled, and cancels their requests, the reads of their other outputs among them
   (`usePortHeadResult`); the monitors after it cancel theirs. Nothing is asked for
   them again until **Run** (the strip's button), a change to their engine inputs or parameters,
-  or a terminal result from work that finished as the node was cancelled. A cancellation belongs
+  or a terminal result from work that finished as the node was cancelled. For a Report, what is wired
+  into its slots counts as its engine inputs, though the engine has no such wires. A cancellation belongs
   to the loaded document and the level where it happened. Opening, creating or reloading a document
   clears them. Switching levels keeps them for nodes whose engine work stays the same. Run on an
   instance clears the cancellations below it. An edit that changes an instance's version clears
@@ -1673,7 +1695,7 @@ Their node and sidebar views use the monitor's input and sheet actions by defaul
 | Settings that change what's shown, copied, saved or output (encoding, view options, the stepper's item, pins, a Report's text, syntax and slot options) | The node: both places edit it through the same graph edits, undoable                                                                                                                                                                                                 |
 | A Report's mode (Edit, Split, Preview): how this place looks at it, as scroll is, changing nothing the Report outputs                                   | The place: the canvas keeps the node's saved `mode`; a sidebar tab its own (`sidebar-store.ts`), starting from the node's when the tab is first drawn and kept while the tab stays open; a pinned tab's is stored with its pin on this device, never in the document |
 | A Tree's folds, white space and comments shown                                                                                                          | Shared live by the monitor's views (`tree/tree-folds.ts`), the session's only. A selection a fold in the other view hides moves to the row that hides it                                                                                                             |
-| Scroll, Hex jump offset, selection, hover, menus, focus                                                                                                 | Each view. A tab's reading position comes back while the tab stays open and the value is the same                                                                                                                                                                    |
+| Scroll, Hex jump offset, selection, hover, menus, focus                                                                                                 | Each view. A tab's reading position comes back while the tab stays open and the value is the same; a Report's whatever its values are                                                                                                                                |
 | A menu's hidden requests (a pin's query, a path check)                                                                                                  | Owned per view (`pin-drafts.ts`, `queryOwners`): one view closing its menu doesn't drop the other's                                                                                                                                                                  |
 | The Text view's Auto encoding                                                                                                                           | One detection per monitor, kept while either view shows it                                                                                                                                                                                                           |
 
@@ -1903,6 +1925,7 @@ The controls, by the spec's `control` (4.2):
 | ----------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `choice`    | `enum`                                           | Joy `Select` in the borderless style (`ui/controls/borderless-select/`), the value's text from `texts.en.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `segmented` | `enum` of 2 to 4 short options                   | `Segmented` (`ui/controls/segmented/`, new): one outline in the amount stepper's look, a radio group. A segment shows the value's text before its parenthesis; the whole text is its hover                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `channels`  | `enum` of the channel sets                       | `ChannelSwitches` (`ui/controls/channel-switches/`): R, G, B and A in the segmented control's look, each a switch. A click switches one, a double click or Enter leaves only that one or brings all back; the arrow keys move and Space switches. A click changes the picture at once; the second one of a double click takes the place of the first one's change, in the same step of undo (`againHistoryStep`), and further clicks of that quick series change nothing, nor do those of a series that began on something else                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `toggle`    | `bool`                                           | Joy `Checkbox`, as the calculator's option rows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `stepper`   | small `int`: a pick or count in a small range    | `AmountStepper` (`ui/controls/amount-stepper/`) with the range beside it; a pick among what the op found ends its range at the count (PEM decode's _Block_: "1 .. N"), and a frame of a picture shows it after the number, "‹ 7 / 48 ›". − is disabled at the bottom and + at the top, and the stepper never writes the amount it shows. The number is typeable (`typeable`): a click selects it, Enter or leaving writes it, Escape gives it up, the arrows step; an amount outside the range, typed or stored, isn't written and shows red with the number field's words ("3 is outside 1 to 2: the node keeps 2", or "-3 is too small, 0 or more" where the other end is only the largest number: `range-words.ts`); focused again, a refused amount stays to be corrected, until the amount or its range changes. A key that can't be part of a number leaves the text and its selection. With nothing typed, or a text equal to the amount, the field shows the amount as it changes and Ctrl+Z is the sheet's. The Words calculator's stepper isn't typeable                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `bytes`     | `bytes`                                          | `BytesField` (`ui/controls/bytes-field/`, new): the value as hex in 4-byte groups (or text) in the compact number's look, HEX and TEXT on the edge (the chosen one lit) and a length chip, red when the spec's `len` constraint fails. It's edited in place (`EdgeField`, below), in its form; hex that isn't whole bytes is red as it's typed and isn't sent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -4575,13 +4598,28 @@ value wired into it as a picture.
   for Copy, Save and a Report's slot; and `pixels`, Pixels to bytes, for a Hex and an Entropy view and
   their strips. The view draws `fit` whole. A picture that is larger is drawn from its tiles at 1:1
   and closer (`image-tiles.ts`): only those on the screen are read, six at a time, a tile scrolled
-  away before it came is cancelled, and 256 stay in memory. Until a tile is here its place shows the
+  away before it came is cancelled, and at most 128 MiB stay in memory, each tile's pixels, its bitmap and
+  its drawings with other channels on. Until a tile is here its place shows the
   smaller picture. The tiles are put together on a canvas of their own, a pixel each, so no zoom
   leaves a seam between them. The next picture waits up to 300 ms for the tiles in sight, so that a width tried
   at 1:1 isn't blurred first. The bar says the size and the pixel format, "8,160 × 6,120 · RGBA 8"
   (`useImageFacts`, from the value's trailer), as a result strip and an input's row do. When no pixel of it
   shows, words over the checkerboard say "Every pixel is transparent", with "Turn Alpha off in Make image"
   straight after one (behind a Reroute too).
+- **An image's channels:** the bar has the switches of the op Channels (`ChannelSwitches`), for an `image` value
+  only, not in a Report's slot. They change what is drawn, one alone as grey; the value stays, and so do Copy, Save, the
+  size and the format in the bar. While one is off, the hints of Copy and Save say "all channels". The view asks the engine for nothing: `image-channels.ts` makes the
+  picture again from the RGBA bytes it was given, `fit`'s and each tile's, which stay in memory with their
+  bitmaps, so it shows in the same frame; of a tile's drawings only those that a view shows are kept. With alpha off, a picture drawn smaller takes its colours from `fit`'s
+  `plain`, read with it when some pixel isn't opaque. What is drawn is what the view of a Channels node with the same
+  switches and _As grey_ draws. While one is off the switches have an amber outline, and "Every pixel is
+  transparent" isn't said when alpha is off or alone. Two views of one value can have different ones; a view and
+  its sidebar tab have the same, as with the zoom. In a built-in chain they work too, and the chain
+  stays as it is (`VIEW_ACTIONS` in `open-chain.ts`). The op's node says under its rows when its picture became
+  another kind: "Index 8, through its palette: RGBA 8", "Grey 8, with a colour off: RGBA 8" (`channels-note.tsx`).
+- **_Show pixels_** in the bar of a PNG, a GIF or a BMP file (`showPixels` in `insert-parse.ts`) puts Decode image
+  between the file and the view, to the view's left, in one step of undo. A Decode image that has the same file
+  is used instead, the one with the fewest settings of its own first.
 - **Make image's _Fixed_** (_Height_, _Bytes a row_) takes over the number that _Auto_ or _Fours_ worked out, in one
   step of undo, so the picture stays (`useWorkedOut`, `op-choice.ts`). Another choice puts that number back to
   its default in the same step, so a document never holds a hidden number that nobody typed. A typed one is kept.
@@ -4631,9 +4669,11 @@ value wired into it as a picture.
   `ContextMenu` with both items and their disabled states; while they fit, it's a plain label). Measured, never guessed: a
   `ResizeObserver` on the bar, its items' widths and gaps, the words' full width (`scrollWidth`)
   and the folded buttons' width as last shown; the content changing (a step, the words) fits
-  again. Widened, the buttons come back. Below that, the words truncate as before. The same in the
+  again. Widened, the buttons come back. With an image, Fit and 1:1 go into
+  that menu too when that isn't enough: its channels never fold away, as they say that the view
+  isn't the whole picture. Below that, the words truncate as before. The same in the
   sidebar tab, where a bar too narrow to show the words at all (`bar-fit.ts`) folds too.
-- **Saved** with the document (DOCUMENT.md, "The Image view"): its size and zoom.
+- **Saved** with the document (DOCUMENT.md, "The Image view"): its size, its zoom and its channels.
 - **The hosts:** the web app and the desktop app set no Content Security Policy, so `data:`
   images load; the VS Code webview's policy allows `img-src data:`
   (`src-vscode/src/app-html.ts`). The PWA's service worker doesn't see `data:` URLs, so a picture

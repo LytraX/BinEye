@@ -1,0 +1,48 @@
+{
+  "title": "Channels",
+  "description": "Switch a picture's red, green, blue and alpha on and off. A colour that is off is 0 in every pixel. Alpha off makes every pixel opaque and leaves its colours as they are, so what alpha hides can be seen. One channel alone can be a grey picture of its values. 16 bits stay 16. With all four on, the picture passes unchanged. Otherwise a palette's indexes become their colours, and a grey picture without one of its colours becomes RGBA.",
+  "ports": {
+    "in": {
+      "label": "Image",
+      "tooltip": "The picture"
+    },
+    "out": {
+      "label": "Image",
+      "tooltip": "The picture with the channels that are on"
+    }
+  },
+  "params": {
+    "channels": {
+      "label": "Channels",
+      "tooltip": "The channels that are on. Red, green or blue off is 0; alpha off makes every pixel opaque",
+      "values": {
+        "rgba": "All",
+        "rgb": "R, G, B",
+        "rga": "R, G, A",
+        "rba": "R, B, A",
+        "gba": "G, B, A",
+        "rg": "R, G",
+        "rb": "R, B",
+        "ra": "R, A",
+        "gb": "G, B",
+        "ga": "G, A",
+        "ba": "B, A",
+        "r": "R",
+        "g": "G",
+        "b": "B",
+        "a": "A",
+        "none": "None"
+      }
+    },
+    "asGrey": {
+      "label": "As grey",
+      "tooltip": "On: a grey picture of this channel's values. Off: the channel in its own colour; alpha alone is a black picture"
+    }
+  },
+  "errors": {},
+  "examples": {
+    "hidden-colours": "Three pixels hidden by an alpha of 0: with alpha off, their colours show",
+    "blue-as-grey": "The blue of four pixels as a grey picture",
+    "without-green": "Red, green, blue and white without their green"
+  }
+}

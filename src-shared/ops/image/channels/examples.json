@@ -1,0 +1,175 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "hidden-colours",
+      "source": "scripts/bitsmixer/image-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "c83232001e1e1eff3264c800",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgba",
+              "width": 3
+            }
+          },
+          "channels": {
+            "type": "op",
+            "op": "image.channels.select",
+            "opVersion": 1,
+            "params": {
+              "channels": "rgb"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "channels.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "channels",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "c83232ff1e1e1eff3264c8ff424d49310100040003000000010000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "blue-as-grey",
+      "source": "scripts/bitsmixer/image-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "ff0000ff0000ffff808080ffffffffff",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "width": 2
+            }
+          },
+          "channels": {
+            "type": "op",
+            "op": "image.channels.select",
+            "opVersion": 1,
+            "params": {
+              "channels": "b"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "channels.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "channels",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ff0080ff424d4931010001000200000002000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "without-green",
+      "source": "scripts/bitsmixer/image-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "00f8e0071f00ffff",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgb565",
+              "width": 2
+            }
+          },
+          "channels": {
+            "type": "op",
+            "op": "image.channels.select",
+            "opVersion": 1,
+            "params": {
+              "channels": "rba"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "channels.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "channels",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ff0000ff000000ff0000ffffff00ffff424d4931010004000200000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

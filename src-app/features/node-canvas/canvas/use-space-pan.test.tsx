@@ -4,8 +4,11 @@
  * the focused control's; typing targets and open menus keep it. A pan ends on Space's keyup wherever
  * the focus went while it was held.
  */
-import { useRef } from 'react';
+import '@i18n';
+import { useRef, useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ChannelSet } from '@shared/domain/channels';
+import { ChannelSwitches } from '@ui/controls/channel-switches/channel-switches';
 import { useSpacePan } from './use-space-pan';
 
 const changes: boolean[] = [];
@@ -31,6 +34,13 @@ function Harness() {
       </div>
       <div ref={ref} data-testid="canvas">
         <input aria-label="Edit box" />
+        <button onKeyDown={hear}>In a node</button>
+        <button>Beside it</button>
+        <button data-header-action="close">Remove it</button>
+      </div>
+      <div data-selection-bar>
+        <button data-selection-action="frame">Frame</button>
+        <button data-selection-action="delete">Delete them</button>
       </div>
     </>
   );
@@ -94,6 +104,110 @@ it('leaves Space to typing targets, in the canvas and outside it, and to an open
   expect(space('keyDown', item)).toBe(false);
   expect(changes).toEqual([]);
   expect(heard).toEqual(['keydown Item']);
+});
+
+describe('a control of a node', () => {
+  const setUp = () => {
+    render(<Harness />);
+    fireEvent.pointerOver(screen.getByTestId('canvas'));
+    return { control: screen.getByText('In a node'), next: screen.getByText('Beside it') };
+  };
+  /** A key that moves the focus to `to`, as the browser or the control itself does */
+  const go = (key: string, to?: HTMLElement) => {
+    fireEvent.keyDown(document.activeElement ?? document.body, { key });
+    to?.focus();
+    fireEvent.keyUp(document.activeElement ?? document.body, { key });
+  };
+  const click = (target: HTMLElement) => {
+    fireEvent.pointerDown(target);
+    target.focus();
+  };
+  /** Whether Space on it pans: the control hears it otherwise */
+  const pans = (target: Element) => {
+    changes.length = 0;
+    const [down, up] = [space('keyDown', target), space('keyUp', target)];
+    expect(up).toBe(down);
+    expect(changes).toEqual(down ? [true, false] : []);
+    return down;
+  };
+
+  it('gets Space when Tab gave it the focus, and none after a click', () => {
+    const { control } = setUp();
+    go('Tab', control);
+    expect(pans(control)).toBe(false);
+    click(control);
+    expect(pans(control)).toBe(true);
+  });
+
+  it('gets it when an arrow moved the focus after a click', () => {
+    const { control, next } = setUp();
+    click(control);
+    go('ArrowRight', next);
+    expect(pans(next)).toBe(false);
+  });
+
+  it('gets none for an arrow that moved no focus, or a focus that no key moved', () => {
+    const { control, next } = setUp();
+    click(control);
+    go('ArrowRight');
+    expect(pans(control)).toBe(true);
+    next.focus();
+    expect(pans(next)).toBe(true);
+    fireEvent.keyDown(next, { key: 'Tab' });
+    fireEvent.blur(window);
+    control.focus();
+    expect(pans(control)).toBe(true);
+  });
+
+  it('gets none on a node’s ×', () => {
+    setUp();
+    const button = screen.getByText('Remove it');
+    go('Tab', button);
+    expect(pans(button)).toBe(true);
+    // Nor with the pointer elsewhere
+    fireEvent.pointerLeave(screen.getByTestId('canvas'));
+    expect(pans(button)).toBe(true);
+  });
+
+  it.each(['Frame', 'Delete them'])('gets it in the selected nodes’ bar: %s', name => {
+    setUp();
+    expect(pans(screen.getByText(name))).toBe(false);
+  });
+});
+
+it('switches a channel of a node with Space after an arrow, and pans after a click alone', () => {
+  function Channels() {
+    const ref = useRef<HTMLDivElement>(null);
+    const [value, setValue] = useState<ChannelSet>('rgba');
+    useSpacePan(ref, pressed => changes.push(pressed));
+    return (
+      <div ref={ref} data-testid="canvas">
+        <ChannelSwitches value={value} label={value} onChange={setValue} onReplace={() => false} />
+      </div>
+    );
+  }
+  render(<Channels />);
+  const shown = () => screen.getByRole('group').getAttribute('aria-label');
+  /** Space held and let go on what has the focus: a button that hears both is clicked */
+  const pressSpace = () => {
+    const target = document.activeElement as HTMLElement;
+    const [down, up] = [space('keyDown', target), space('keyUp', target)];
+    if (!down && !up) fireEvent.click(target, { detail: 0 });
+  };
+  const red = screen.getByRole('switch', { name: 'Red' });
+  fireEvent.pointerOver(red);
+  fireEvent.pointerDown(red);
+  red.focus();
+  fireEvent.click(red, { detail: 1 });
+  expect(shown()).toBe('gba');
+  pressSpace();
+  expect(shown()).toBe('gba');
+  expect(changes).toEqual([true, false]);
+  fireEvent.keyDown(red, { key: 'ArrowRight' });
+  expect(screen.getByRole('switch', { name: 'Green' })).toHaveFocus();
+  pressSpace();
+  expect(shown()).toBe('ba');
+  expect(changes).toEqual([true, false]);
 });
 
 it('pans from anywhere else, the pointer anywhere', () => {

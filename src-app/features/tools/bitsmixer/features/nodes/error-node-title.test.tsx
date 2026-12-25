@@ -4,6 +4,8 @@ import { render } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor-node';
 import { ImageMonitorNode } from '@/bitsmixer/features/image/image-monitor-node';
+import { HexMonitorNode } from './hex-monitor-node';
+import { TextMonitorNode } from './text-monitor-node';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 
@@ -37,6 +39,8 @@ beforeAll(() => {
 const VIEWS = {
   'monitor.image': ImageMonitorNode,
   'monitor.entropy': EntropyMonitorNode,
+  'monitor.hex': HexMonitorNode,
+  'monitor.text': TextMonitorNode,
 };
 const kinds = Object.keys(VIEWS) as (keyof typeof VIEWS)[];
 

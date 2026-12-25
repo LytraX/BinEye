@@ -14,6 +14,14 @@ export default {
     removeRange: 'Remove range',
     noInput: 'No input connected',
   },
+  // ChannelSwitches: a picture's channels as four switches
+  channels: {
+    r: 'Red',
+    g: 'Green',
+    b: 'Blue',
+    a: 'Alpha',
+    hint: 'Click: on or off. Double-click or Enter: only this one',
+  },
   bitsCanvasLabel: 'Bits ({{bits}} bits)',
   bitsMapperLabel: 'Bit mapper ({{bits}} bits)',
   compactBitsLabel: 'Compact bit field ({{bits}} bits)',

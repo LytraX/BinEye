@@ -182,29 +182,50 @@ describe('GraphSync', () => {
     expect(seen[0].some(e => e.includes('~q'))).toBe(true);
   });
 
-  it('says a batch passed when the next one follows at once, and never for another sheet', async () => {
-    const { client } = fakeClient();
-    const ops: (string | undefined)[] = [];
-    const op = (): string | undefined =>
-      (sync.engineGraph?.nodes.n1 as { op?: string } | undefined)?.op;
-    const synced = jest.fn();
-    const passed = (): void => void ops.push(op());
-    const sync: GraphSync = new GraphSync(() => Promise.resolve(client), { synced, passed });
-    sync.update(graph({ n1: 'a' }));
+  it('says that the engine has a change also when what was wanted meanwhile leaves nothing to send', async () => {
+    const { client, sent } = fakeClient();
+    const seen: (string | undefined)[] = [];
+    const sync: GraphSync = new GraphSync(() => Promise.resolve(client), {
+      synced: () => void seen.push((sync.engineGraph?.nodes.n1 as { op?: string } | undefined)?.op),
+    });
+    // Each time: changed, and while that is sent changed back and changed again
+    const again = async (op: string, back: string) => {
+      const before = sent.length;
+      sync.update(graph({ n1: op }));
+      await Promise.resolve();
+      await Promise.resolve();
+      sync.update(graph({ n1: back }));
+      sync.update(graph({ n1: op }));
+      await settle();
+      expect(sent).toHaveLength(before + 1);
+    };
+    await again('a', 'z');
+    expect(seen).toEqual(['a']);
+    await again('b', 'a');
+    expect(seen).toEqual(['a', 'b']);
+  });
+
+  it('says each graph before the engine gets it, and the one it still has when it refuses', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { client, sent } = fakeClient();
+    const said: string[] = [];
+    const sync: GraphSync = new GraphSync(() => Promise.resolve(client), {
+      synced: () => void said.push(`synced, ${sync.settled ? '' : 'not '}settled`),
+      sending: g => void said.push(`${sent.length}: ${Object.keys(g?.nodes ?? {}).join('')}`),
+    });
+    sync.update(graph({ a: 'x' }));
+    expect(sync.settled).toBe(false);
     await settle();
-    sync.update(graph({ n1: 'b' }));
-    await Promise.resolve();
-    await Promise.resolve();
-    sync.update(graph({ n1: 'a' }));
+    sync.update(graph({ a: 'x', b: 'x', c: 'x' }));
+    expect(sync.settled).toBe(false);
     await settle();
-    expect(ops).toEqual(['b']);
-    expect(synced).toHaveBeenCalledTimes(2);
-    sync.update(graph({ n1: 'b' }));
-    await Promise.resolve();
-    await Promise.resolve();
-    sync.reload(graph({ n1: 'c' }));
+    expect(said.splice(0)).toEqual(['0: a', 'synced, settled', '1: abc', 'synced, settled']);
+    jest
+      .spyOn(client, 'edit')
+      .mockRejectedValueOnce(new BmError('refused', 'no', { key: 'engine.errors.graphCycle' }));
+    sync.update(graph({ a: 'x', b: 'x', c: 'x', d: 'x' }));
     await settle();
-    expect(ops).toEqual(['b']);
+    expect(said).toEqual(['2: abcd', '2: abc', 'synced, settled']);
   });
 
   it('another sheet is a load of its graph, never edits from the one before', async () => {

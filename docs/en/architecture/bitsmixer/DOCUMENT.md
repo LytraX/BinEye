@@ -464,16 +464,18 @@ the app rounds and clamps. An op's `params` are the op's (below).
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
     build doesn't know `monitorType: "diff"`, and keeps it the same way, its wires with it. A
     document without a Diff opens and saves as before.
-- **The Image view**, `monitor` with `monitorType: "image"`: its size and its zoom, left out at
-  Fit:
+- **The Image view**, `monitor` with `monitorType: "image"`: its size, its zoom, left out at
+  Fit, and the channels it draws of an image, left out while all are on:
 
   ```jsonc
   { "id": "n10", "type": "monitor", "monitorType": "image", "kindVersion": 1,
-    "x": 380, "y": 20, "width": 360, "height": 360, "zoom": 3 }
+    "x": 380, "y": 20, "width": 360, "height": 360, "zoom": 3, "channels": "rgb" }
   ```
 
   - **`zoom`** is a whole number, 1 to 16 (screen pixels per image pixel); another value reads as
     Fit. **The picture is never saved:** it's decoded again from the value wired in.
+  - **`channels`** has the letters of the channels that are on, in the order `rgba`, or is `none`; another
+    value reads as all of them. An older build draws all, and writes the key back.
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
     build doesn't know `monitorType: "image"`, and keeps it the same way, its wires with it.
 - **The Reroute**, `reroute`, stores its position and its two outward socket angles.
@@ -1360,7 +1362,7 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   **Use it here** adopts that one binding. **Forget the file** removes the current binding.
 - **The per-device map** holds two kinds of entry under the same owner: a Save to file
   node's destination, keyed by the node's id, and a sheet's **monitor sidebar pins**, keyed
-  `pins:<sheet id>`, its value the pinned monitors' ids in pin order separated by single spaces
+  `pins:<sheet id>`, its value the pinned monitors' ids in the tabs' order separated by single spaces
   (ids of letters, digits, `.`, `_` and `-`; no node id has a colon, so the keys never meet).
   The sidebar's own window (every host's but VS Code's) has pins of its own, keyed
   `window-pins:<sheet id>` in the same map and under the same rules. They are those of all its panes, one

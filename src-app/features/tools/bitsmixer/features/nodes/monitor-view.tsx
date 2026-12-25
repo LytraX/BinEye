@@ -10,7 +10,7 @@
  * The monitor's settings are the node's, changed through the sheet's actions from either place;
  * a view's scroll, selection, hover, menus and focus are its own.
  */
-import React, { useEffect, useState, type ReactNode } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { missingInput, wireIsEmpty } from '@/bitsmixer/stores/ports';
@@ -126,6 +126,25 @@ export function useReadingAnchor<T>(
     if (viewKey) anchors.set(viewKey, { value, anchor });
   }, [viewKey, value, anchor]);
   return [anchor, setAnchor];
+}
+
+/**
+ * The reading position of a view that the browser scrolls, whose element loses it with its tab: read off
+ * the page as the view goes, and put back when the tab is drawn again
+ */
+export function useKeptPlace<T>(
+  viewKey: string | undefined,
+  read: () => T,
+  putBack: (place: T) => void
+): void {
+  const latest = useRef({ read, putBack });
+  latest.current = { read, putBack };
+  useLayoutEffect(() => {
+    if (!viewKey) return;
+    const kept = anchors.get(viewKey);
+    if (kept) latest.current.putBack(kept.anchor as T);
+    return () => void anchors.set(viewKey, { value: undefined, anchor: latest.current.read() });
+  }, [viewKey]);
 }
 
 /** The reading positions of the tabs that are no longer open go */

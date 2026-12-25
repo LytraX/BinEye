@@ -178,6 +178,39 @@
   color: var(--tab-accent, currentColor);
 }
 
+// The place a dragged tab still has. The pointer is on it until it has left it once: the same cursor
+// there as on the cover, and no hover texts of its buttons
+.dragged {
+  opacity: 0.4;
+  cursor: grabbing;
+
+  .button {
+    pointer-events: none;
+  }
+}
+
+// The dragged tab at the pointer, in the page's own layer: the strip's sizes aren't there
+.ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  border: 1px solid var(--joy-palette-neutral-600);
+  border-radius: 6px;
+  background-color: var(--joy-palette-background-level2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  color: var(--joy-palette-text-primary);
+  pointer-events: none;
+}
+
+// Where it would go
+.dropLine {
+  position: fixed;
+  width: 2px;
+  border-radius: 1px;
+  background-color: var(--joy-palette-primary-400);
+  pointer-events: none;
+}
+
 // A title too long for the tab is cut with "…" (the tab's hover text reads it whole)
 .title {
   min-width: 0;

@@ -3,7 +3,8 @@
   "description": "The picture an Image view draws at Fit, made smaller when it's large.",
   "ports": {
     "in": { "label": "Image", "tooltip": "The picture" },
-    "out": { "label": "Picture", "tooltip": "The picture at the size it's drawn from" }
+    "out": { "label": "Picture", "tooltip": "The picture at the size it's drawn from" },
+    "plain": { "label": "Colours", "tooltip": "The same picture's colours without their alpha" }
   },
   "params": {},
   "errors": {},

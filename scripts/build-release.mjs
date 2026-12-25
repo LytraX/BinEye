@@ -4,13 +4,14 @@
 // alone. The bundle is built into <out>/web and the exe embeds it from there (CMake's
 // BINEYE_DIST_DIR); the configure and the build are CI's Windows x64 job's (build.yml).
 //
-//   npm run build:release -- [--out <dir>] [--installer] [--msix] [--portable] [--clean]
+//   npm run build:release -- [--out <dir>] [--installer] [--msix] [--portable] [--clean] [--force]
 //
 // Windows only for now. Node's built-in modules only. docs/en/setup/local-release.md
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { closePrograms } from './utils/close-programs.mjs';
 import { readPackage } from './utils/repo.mjs';
 
 const HELP = `A local Release build of the desktop app (Windows x64), as CI's build.yml makes it.
@@ -25,6 +26,8 @@ Options:
   --portable    the portable exe too, in its own folder <dir>-portable
                 (x64-windows-static, BUILD_PORTABLE=ON)
   --clean       a fresh configure (cmake --fresh): the CMake cache is dropped
+  --force       closes every BinEye that runs from the build folder before the build writes its exe,
+                the MCP servers of agents too (npm run build:release:force)
   --help        this text
 
 Never written: dist/, build/ and the dev server. From any terminal: Visual Studio 18 is found with
@@ -49,16 +52,26 @@ function log(msg) {
 }
 
 function parse(argv) {
-  const o = { out: 'build-release', installer: false, msix: false, portable: false, clean: false };
+  const o = {
+    out: 'build-release',
+    installer: false,
+    msix: false,
+    portable: false,
+    clean: false,
+    force: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    // npm takes it away, node doesn't
+    if (a === '--') continue;
     if (a === '--help' || a === '-h') o.help = true;
     else if (a === '--out') {
       const v = argv[++i];
       if (!v || v.startsWith('--')) fail('--out needs a folder');
       o.out = v;
     } else if (a.startsWith('--out=')) o.out = a.slice(6);
-    else if (['--installer', '--msix', '--portable', '--clean'].includes(a)) o[a.slice(2)] = true;
+    else if (['--installer', '--msix', '--portable', '--clean', '--force'].includes(a))
+      o[a.slice(2)] = true;
     else fail(`unknown argument ${a} (--help lists the options)`);
   }
   return o;
@@ -384,7 +397,20 @@ function configure(dir, triplet, extra) {
   );
 }
 
+/** With --force: a running exe can't be written. Just before each build, as an agent can start one anew */
+function closeRunning(dir) {
+  if (!opts.force) return;
+  const exe = path.join(dir, 'BinEye.exe');
+  const programs = closePrograms([exe]);
+  const failed = programs.filter(p => p.how === 'failed');
+  if (failed.length) {
+    fail(`${exe} still runs: ${failed.map(p => `process ${p.id} (${p.why})`).join(', ')}`);
+  }
+  log(`${exe}: ${programs.length ? `${programs.length} closed` : 'none was running'}`);
+}
+
 configure(OUT, 'x64-windows', []);
+closeRunning(OUT);
 run(`Build ${slash(path.relative(REPO, OUT))}`, cmake, ['--build', OUT], { env });
 
 const exe = path.join(OUT, 'BinEye.exe');
@@ -408,6 +434,7 @@ if (opts.msix) {
 }
 if (opts.portable) {
   configure(PORTABLE, 'x64-windows-static', ['-DBUILD_PORTABLE=ON']);
+  closeRunning(PORTABLE);
   run(`Build ${slash(path.relative(REPO, PORTABLE))}`, cmake, ['--build', PORTABLE], { env });
   made.push(['portable exe', path.join(PORTABLE, 'BinEye.exe')]);
 }

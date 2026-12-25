@@ -7,10 +7,16 @@ import { ownerDocumentOf } from './owner-window';
  * ends its drag at a move without the button: a release outside the window is never reported.
  */
 export function coverForDrag(el: Element, cursor: string): () => void {
+  const cover = dragCover(el, cursor);
+  return () => cover.remove();
+}
+
+/** The same cover itself, for a drag that changes its cursor on the way: the caller removes it */
+export function dragCover(el: Element, cursor: string): HTMLElement {
   const doc = ownerDocumentOf(el);
   const cover = doc.createElement('div');
   cover.dataset.dragCover = '';
   Object.assign(cover.style, { position: 'fixed', inset: '0', zIndex: layers.dragCover, cursor });
   doc.body.append(cover);
-  return () => cover.remove();
+  return cover;
 }

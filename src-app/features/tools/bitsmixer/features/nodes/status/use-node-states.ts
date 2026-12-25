@@ -2,7 +2,8 @@
  * A node's states, read from the stores and, for an op's internal outputs, from the engine: what the
  * status icon and its popover show (status-model.ts puts them in order).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { engineHost, webMultiThreaded } from '@/bitsmixer/engine/engine-client';
@@ -20,80 +21,88 @@ import { statusStates, type ParamDraft } from './status-model';
 import { RUNNING_DELAY_MS, useRunClock } from './use-run-clock';
 
 /**
+ * What an op's internal output says of the value shown, or null: read once the value is whole, and
+ * again when it changes. Asked only while the strip shows the value the node has now: until a new
+ * value's strip has come, an answer would be the new value's
+ */
+function useValueNote<T>(
+  nodeId: string,
+  has: boolean,
+  result: StripResult | undefined,
+  read: (client: BmClient) => Promise<T | null>
+): T | null {
+  const done = has && !!result && result.size !== null && !result.error;
+  const key = done ? (result.key ?? '') : null;
+  const latest = useEngineStore(s => key !== null && (s.keys[nodeId] ?? '') === key);
+  const [note, setNote] = useState<{ key: string; value: T | null } | null>(null);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (key === null || !latest) return;
+    let gone = false;
+    void runtime.ensureClient().then(async client => {
+      try {
+        const value = await read(client);
+        if (!gone) setNote({ key, value });
+      } catch (error) {
+        if (gone) return;
+        if (isRetryable(error)) {
+          setTimeout(() => setRetry(n => n + 1), error.code === 'stale' ? 20 : 100);
+        }
+        // No value: no note
+        else setNote(null);
+      }
+    });
+    return () => {
+      gone = true;
+    };
+  }, [nodeId, key, latest, read, retry]);
+  return key !== null && note?.key === key ? note.value : null;
+}
+
+const hasInternal = (spec: OpSpec | undefined, id: string, type: string) =>
+  !!spec?.outputs.some(o => o.id === id && o.internal && o.type === type);
+
+/**
  * An op with an internal `truncated` output (Strings, past Most matches): whether it's
- * true for the value shown, and the op's Count then, read again when the value changes
+ * true for the value shown, and the op's Count then
  */
 function useTruncated(
   nodeId: string,
   spec: OpSpec | undefined,
   result: StripResult | undefined
 ): { count: number } | null {
-  const has = !!spec?.outputs.some(o => o.id === 'truncated' && o.internal && o.type === 'bool');
-  const done = has && !!result && result.size !== null && !result.error;
-  const key = done ? (result?.key ?? '') : null;
-  const [value, setValue] = useState<{ count: number } | null>(null);
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    setValue(null);
-    if (key === null) return;
-    let gone = false;
-    void runtime.ensureClient().then(async client => {
-      try {
-        const t = await client.request(nodeId, 'truncated', 0, 8, { priority: 8 }).result;
-        if (gone || t.bytes[0] !== 1) return;
-        const c = await client.request(nodeId, 'count', 0, 64, { priority: 8 }).result;
-        const n = readNumber(c.bytes);
-        if (!gone) setValue({ count: n?.kind === 'integer' ? Number(n.value) : 0 });
-      } catch (error) {
-        if (!gone && isRetryable(error)) {
-          setTimeout(() => setRetry(n => n + 1), error.code === 'stale' ? 20 : 100);
-        }
-        // No value: no note
-      }
-    });
-    return () => {
-      gone = true;
-    };
-  }, [nodeId, key, retry]);
-  return value;
+  const read = useCallback(
+    async (client: BmClient) => {
+      const t = await client.request(nodeId, 'truncated', 0, 8, { priority: 8 }).result;
+      if (t.bytes[0] !== 1) return null;
+      const c = await client.request(nodeId, 'count', 0, 64, { priority: 8 }).result;
+      const n = readNumber(c.bytes);
+      return { count: n?.kind === 'integer' ? Number(n.value) : 0 };
+    },
+    [nodeId]
+  );
+  return useValueNote(nodeId, hasInternal(spec, 'truncated', 'bool'), result, read);
 }
 
 /**
  * An op with an internal `weakKey` number output (DES encrypt and decrypt): why its key
- * is weak (1 weak, 2 semi-weak, 3 a 3DES key whose parts cancel), 0 for none, read again when the
- * value changes. A note: the standard accepts these keys, and so does the op
+ * is weak (1 weak, 2 semi-weak, 3 a 3DES key whose parts cancel), null for none. A note: the
+ * standard accepts these keys, and so does the op
  */
 function useWeakKey(
   nodeId: string,
   spec: OpSpec | undefined,
   result: StripResult | undefined
 ): number | null {
-  const has = !!spec?.outputs.some(o => o.id === 'weakKey' && o.internal && o.type === 'number');
-  const done = has && !!result && result.size !== null && !result.error;
-  const key = done ? (result?.key ?? '') : null;
-  const [value, setValue] = useState<number | null>(null);
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    setValue(null);
-    if (key === null) return;
-    let gone = false;
-    void runtime.ensureClient().then(async client => {
-      try {
-        const w = await client.request(nodeId, 'weakKey', 0, 64, { priority: 8 }).result;
-        const n = readNumber(w.bytes);
-        if (!gone && n?.kind === 'integer' && Number(n.value) > 0) setValue(Number(n.value));
-      } catch (error) {
-        if (!gone && isRetryable(error)) {
-          setTimeout(() => setRetry(n => n + 1), error.code === 'stale' ? 20 : 100);
-        }
-        // No value: no note
-      }
-    });
-    return () => {
-      gone = true;
-    };
-  }, [nodeId, key, retry]);
-  return value;
+  const read = useCallback(
+    async (client: BmClient) => {
+      const w = await client.request(nodeId, 'weakKey', 0, 64, { priority: 8 }).result;
+      const n = readNumber(w.bytes);
+      return n?.kind === 'integer' && Number(n.value) > 0 ? Number(n.value) : null;
+    },
+    [nodeId]
+  );
+  return useValueNote(nodeId, hasInternal(spec, 'weakKey', 'number'), result, read);
 }
 
 export function useNodeStates(nodeId: string, spec: OpSpec | undefined) {

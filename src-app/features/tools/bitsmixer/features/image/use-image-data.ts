@@ -30,6 +30,8 @@ import {
   readImageTrailer,
   type ImageInfo,
 } from '@shared/tools/bitsmixer/image-value';
+import type { ChannelSet } from '@shared/domain/channels';
+import { ChannelPicture } from './image-channels';
 import { ImageTiles, pixelBitmap, type TileRange } from './image-tiles';
 import {
   detectImageType,
@@ -89,6 +91,8 @@ export interface PixelPicture {
   info: ImageInfo;
   dims: Dimensions;
   picture: CanvasImageSource;
+  /** The same with only these channels on */
+  switched: (set: ChannelSet) => CanvasImageSource;
   /** Its own pixels, when `picture` is a smaller one */
   tiles?: ImageTiles;
   /** Every pixel's alpha is 0, by the exact pixels */
@@ -314,6 +318,12 @@ function readImage(
   };
 }
 
+/** Whether no pixel of these RGBA rows lets anything through */
+function opaque(rgba: Uint8Array, { width, height }: Dimensions): boolean {
+  for (let at = 3, end = width * height * 4; at < end; at += 4) if (rgba[at] !== 255) return false;
+  return true;
+}
+
 /** Reads the picture of an `image` value: its facts, then the picture drawn whole */
 function readPixels(
   node: string,
@@ -328,7 +338,7 @@ function readPixels(
   };
   const stop = new AbortController();
   const over = pictureReading(engineScope().prefix + node);
-  let bitmap: ImageBitmap | null = null;
+  let picture: ChannelPicture | null = null;
   let tiles: ImageTiles | undefined;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -339,19 +349,27 @@ function readPixels(
     try {
       const info = await readImageInfo(client, node, port, options);
       if (stop.signal.aborted) return;
-      const fit = await readParts(client, imageOpId('fit', node, port), 'out', options);
-      const bytes = new Uint8Array(await new Blob(fit as BlobPart[]).arrayBuffer());
+      const fitOutput = async (output: 'out' | 'plain') => {
+        const parts = await readParts(client, imageOpId('fit', node, port), output, options);
+        return new Uint8Array(await new Blob(parts as BlobPart[]).arrayBuffer());
+      };
+      const bytes = await fitOutput('out');
       const drawn = readImageTrailer(bytes.subarray(-IMAGE_TRAILER));
       if (!info || !drawn) {
         set({ state: 'error', error: { key: 'engine.errors.ioError', values: {} } });
         return;
       }
-      bitmap = await pixelBitmap(bytes, drawn.width, drawn.height);
+      const large = Math.max(info.width, info.height) > FIT_SIDE;
+      // Averaged by how opaque each pixel is, the colours aren't those the picture has without alpha
+      const plain = large && !opaque(bytes, drawn) ? await fitOutput('plain') : null;
+      const bitmap = await pixelBitmap(bytes, drawn.width, drawn.height);
       if (stop.signal.aborted) {
         bitmap.close();
         return;
       }
-      if (Math.max(info.width, info.height) > FIT_SIDE) {
+      const made = new ChannelPicture(bitmap, bytes, plain?.length ? plain : null);
+      picture = made;
+      if (large) {
         tiles = new ImageTiles(client, imageOpId('tiles', node, port), info);
         // At 1:1 the last picture is sharp: this one's exact pixels come with it
         if (inSight.length) await tiles.load(inSight, TILES_WAIT);
@@ -362,6 +380,7 @@ function readPixels(
         info,
         dims: { width: info.width, height: info.height },
         picture: bitmap,
+        switched: set => made.drawn(set),
         tiles,
         clear: drawn.clear,
         png: async () => {
@@ -391,7 +410,7 @@ function readPixels(
     if (timer) clearTimeout(timer);
     stop.abort();
     tiles?.stop();
-    bitmap?.close();
+    picture?.close();
   };
 }
 

@@ -2671,7 +2671,7 @@ and a record are, so any part of it is read through an ordinary window:
   value's length, and more than 100 megapixels (`engine.errors.imageInvalid`), before it allocates
   anything. The last row may end without its padding.
 - **`RowReader` is the one place that knows a pixel format's bytes.** It gives a row, from the top
-  one down, as Grey 8 or 16, RGBA 8 or 16 or Index 8 (`row`), or as RGBA 8 (`rgba8`). A channel of 5
+  one down, as Grey 8 or 16, RGBA 8 or 16 or Index 8 (`row`), as RGBA 8 (`rgba8`), or as RGBA at the bits it has (`rgba`: 16 where `wide`, else 8). A channel of 5
   or 6 bits becomes the nearest value of v × 255 / 31 or v × 255 / 63, and 16 bits the nearest of 8.
   An index the palette doesn't have is an error (`imageIndex`), never a colour.
 - **There's no list of images.** An op that gives an image isn't run per item (`lift`).
@@ -2688,10 +2688,18 @@ and a record are, so any part of it is read through an ordinary window:
   than half its time. The same image gives the same bytes on every platform. It goes a few rows at a time, with
   progress.
 - **Decode image** (`image.file.decode`) reads a PNG, a GIF or a BMP ("Reading a picture file", below).
+- **Channels** (`image.channels.select`) switches red, green, blue and alpha: one enum has the sixteen
+  combinations, so it's one row, one step of undo and one parameter of a chain. A colour that's off is 0, alpha that's off is
+  255 (65,535 at 16 bits), and the colours under an alpha of 0 stay. One alone with _As grey_ is a grey picture of its
+  values, at 8 or 16 bits. The input passes with its bytes shared when nothing would change: all are on, alpha is off
+  in a format without one, or one colour of a grey picture is taken as grey. Every other result is RGBA or
+  grey: an index goes through its palette, and a grey picture without one of its colours is no longer grey.
 - **`image.view.fit`** and **`image.view.tiles`** (internal) are what the Image view draws: the whole
   picture as RGBA 8 with no side over 2,048 (each pixel the average of those it stands for, weighted
   by their alpha), and the picture at its own size in tiles of 256 × 256, each made when a window
-  asks for it.
+  asks for it. An average weighted by alpha has none of the colours that alpha hides, so for a picture it makes
+  smaller `image.view.fit` has a second output, `plain`: the colours averaged alike, 3 bytes a pixel, for the
+  view with alpha switched off.
 
 **Proofs.** `scripts/bitsmixer/image-oracle.py` (Python's standard library) has a model of each
 format, checked first against rows worked out by hand; it writes the vectors, and reads the PNGs the

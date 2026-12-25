@@ -197,7 +197,8 @@ values) are the dot's label and tooltip.
 
 ### Interactions
 
-All pointer interactions run as one _pointer session_ (`startPointerSession` in `NodeCanvas`):
+All pointer interactions run as one _pointer session_ (`startPointerSession` in `NodeCanvas`, over
+`ui/pointer-session.ts`):
 window `mousemove`/`mouseup` listeners that also end on a move without the primary button, on
 `dragstart` and on window `blur`. A missed `mouseup` (for example a native drag taking over) can't
 leave a session stuck.
@@ -566,7 +567,9 @@ use it. It takes data and callbacks and reads no tool's store.
     - the temporary tab is pinned when the lock takes it, as nothing would replace it any more;
     - unlocking changes nothing by itself: the next selection does. With no tab left there's no lock;
   - **pinning** (a double-click on the temporary tab, the tab's pin, the tab's menu)
-    keeps the tab; pinned tabs stay in pin order. **Unpin** makes a pinned tab the temporary one;
+    keeps the tab, after the others that are pinned. **Unpin** makes a pinned tab the temporary one;
+  - **the order** of the pinned tabs is the reader's: a tab is [dragged](#dragging-a-tab) to its place, or moved by
+    its keys. The temporary tab stays after them; put among them, it's pinned there;
   - **closing** (its × when not pinned, a middle click, Delete, its menu) activates the tab to its
     right, else the one to its left; with none the panel says "Select a monitor to show it here.";
   - a deleted monitor's tab closes (an undo brings the monitor back, not its tab). A monitor
@@ -598,7 +601,8 @@ use it. It takes data and callbacks and reads no tool's store.
   - a tab not pinned has a pin and a close button, shown on hover and on the active tab; a pinned
     tab has a pin in place of its close button, always shown, that unpins it (it closes from its
     menu, a middle click or Delete);
-  - keys: Left and Right, Home and End move focus; Enter or Space activates; Delete closes;
+  - keys: Left and Right, Home and End move focus; Ctrl+Shift+Left and Right move the tab itself, the focus
+    on it; Enter or Space activates; Delete closes;
     Shift+F10 or the menu key opens the tab's menu; Tab moves into the body. The menus are the
     shared menu's (`ui/menu/`): opened from the keys, the first enabled item has the focus (the
     menu itself when none is); Up and Down (wrapping), Home and End move over the enabled items;
@@ -758,6 +762,25 @@ Tests: `sidebar-window.test.tsx` and `sidebar-window-desktop.test.tsx` (two made
 `ui/window-portal/window-place.test.ts` and `window-screens.test.ts`; each tool's own, with VS Code
 without it: BitsMixer's `sidebar/sidebar-window*.test.tsx`, Words' `monitor-sidebar/sidebar-window*.test.tsx`.
 
+#### Dragging a tab
+
+`ui/tab-strip/use-tab-drag.tsx`, for each strip whose owner gives `onMove`: both tools' sheets and the sidebar.
+
+- **A press on a tab that moves more than 4 px** is a drag (`isDragFrom`, as a node's), not a click on what it
+  is let go over. A ghost of the tab follows the pointer, its own place is dimmed, and a line shows where it
+  would go. A strip that doesn't show all its tabs scrolls while the tab is held near its end, once the pointer
+  has been off the tab. After an undo of the move the active tab is scrolled into view.
+- **A press that slips** and is let go without having left its tab is a click, the second of a double click too.
+  Once the pointer has been off the tab it's a drag, back at its own place as well.
+- **Its end.** Let go, the tab is there. Its own place, anywhere outside (the pointer says `not-allowed`),
+  Escape, a release that was missed and the window losing the focus change nothing. The drag is given up when
+  its tab goes, or when the strip shows other tabs (`scope`: another document's can have the same ids).
+- **The strip measures, the owner does.** `tab-place.ts` tells the place among the other tabs from what is drawn.
+  `onMove(id, index)` makes the change. A `dropZone` is asked about every point first: it can name another strip
+  to measure, or do the drop itself and draw where it goes, as the panes do.
+- **The window** is the strip's own (`ownerWindowOf`). A cover over its page (`dragCover`) keeps one cursor, and
+  what is under it neither takes the pointer nor scrolls.
+
 #### Panes
 
 The window can be split into two to four **panes**, side by side or one above the other, never both and
@@ -770,7 +793,18 @@ one, and so has a window that nobody split.
   use. The panes have one direction: splitting in the other turns them all. An item is disabled, and
   says why, at four panes or where one more wouldn't have its least size (220 px wide, 160 px high).
 - **Moving.** *Move to the next pane* and *Move to the previous pane*, in the menu where there is one. The
-  tab is pinned and shown there, and what its view kept (how far down it is, a Report's mode) goes along.
+  tab is pinned and shown there, and what its view kept (how far down it is, a Report's mode) goes along. A
+  tab that edits an Input or a List starts at its top.
+- **Dragging** (`pane-drop.tsx`). Over a pane's strip the line shows the place between its tabs. Over a pane's
+  content an overlay covers what the drop would take: the whole pane, where the tab goes last, or, in the outer
+  quarter at an edge, the part of a new pane. The overlay is drawn from the layout that the drop makes
+  (`edgeLayout`), and the panes don't move until then.
+  - The four edges make a pane while there are two at most after the drop, so one pane is split in any direction
+    and two are turned. With more, only the edges in the panes' direction do: before the pane there or after it.
+    The others are part of its middle.
+  - A pane's only tab takes its pane along: the pane keeps its number and moves, and its old room goes where a
+    closed one's does. At the edge where it already is nothing changes.
+  - Without the room, or with four panes, there is no overlay and the pointer says `not-allowed`.
 - **The lock goes with its tab**, split off or moved, and the pane it leaves isn't locked any more. A lock
   in the pane that the tab goes to stays, and holds that tab.
 - **The pane in use** is the last one clicked or focused; the texts of the others are quieter. A selected
@@ -791,17 +825,23 @@ one, and so has a window that nobody split.
   its place (`windowPanes`, `windowStacked`), and it's read once, at the start. Which pane a pinned tab is
   in is the sheet's, in a key of its own for each tool (`pane-places.ts`), apart from the pins: they stay
   one list, the panes one after another, which a version without panes reads as before. A pin without a
-  pane is in the first. Each pane's lock is with the pin it holds, so the list can have several.
+  pane was pinned while there was only one: it's in the pane that has number 1, or has got its tabs. Each
+  pane's lock is with the pin it holds, so the list can have several.
 - **A pane's number** is its own for good: a new pane takes the next one, and the pane that gets a closed
-  one's tabs keeps its number (`had`, the last 50). So a closed pane changes nothing of what the other sheets and
-  documents have stored: `paneAt` finds the pane that a stored number is now.
+  one's tabs keeps its number (`had`, the last 50, and always 1). So a closed pane changes nothing of what
+  the other sheets and documents have stored: `paneAt` finds the pane that a stored number is now.
 - **Two BinEyes** can have the same sheets. Pins and panes are written apart, each only when it changed. A
   change of the panes makes only its own change (a tab pinned, a lock that went) in the pins stored at that
   moment, so what the other BinEye pinned since stays, and so does a pin whose monitor isn't on the sheet.
 - **The focus** of a tab or a pane that went goes to the pane in use.
+- **In the page** the panes stand in the order they were made, and `order` puts them where they are seen. So
+  when one moves, none is put elsewhere in the page, where a view would lose how far down it is and the
+  focus. Tab goes through them as they are seen where the browser has `reading-flow` (Chromium), else as
+  they were made.
 
 Tests: `panes.test.ts` (the rules, what is stored and read), `pane-pins.test.ts` (what they do to the pins
-of the other sheets and of another BinEye), `sidebar-panes.test.tsx` (the menus, the splitter, the focus),
+of the other sheets and of another BinEye), `sidebar-panes.test.tsx` (the menus, the splitter, the focus, a tab
+dragged), `ui/tab-strip/tab-drag.test.tsx` (the drag in a strip),
 and the model test of both tools.
 
 ### The ports' legend

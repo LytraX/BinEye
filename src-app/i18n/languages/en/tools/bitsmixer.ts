@@ -733,6 +733,9 @@ export default {
       emptyValue: 'The value is empty: no picture',
       notImage: 'Not an image this view shows. Its first bytes: {{bytes}}',
       rawPixels: 'Raw pixels? Put Make image before it.',
+      channels: 'Channels shown',
+      showPixels: 'Show pixels',
+      showPixelsHint: 'Show pixels: put Decode image before it',
       clear: 'Every pixel is transparent',
       clearAlpha: 'Turn Alpha off in Make image',
       tooManyBytes: 'The value is {{size}}: the Image view shows images of at most {{max}}',
@@ -752,6 +755,9 @@ export default {
       zoomMenu: 'Zoom: {{zoom}}',
       zoomOut: 'Zoom out (from 1:1, back to Fit)',
       copy: 'Copy image',
+      // While the view shows the picture with a channel off
+      copyAllChannels: 'Copy image, all channels',
+      saveAllChannels: 'Save the data as a file, all channels…',
       copyText: 'Copy SVG text',
       clipboardUnavailable: 'This host does not allow images to be copied to the clipboard.',
       textRefused: 'This host refused to copy SVG text to the clipboard.',
@@ -759,6 +765,11 @@ export default {
       copyFailed: 'This image couldn’t be copied: {{why}}',
       copyAgain: 'Click Copy image again when the window has focus.',
       resize: 'Drag to resize',
+    },
+    // Channels: what the picture becomes when it can't hold the change as it is
+    channels: {
+      palette: '{{from}}, through its palette: {{to}}',
+      grey: '{{from}}, with a colour off: {{to}}',
     },
     // Decode image: an animation's frame, and what the file says that its pixels don't show
     decode: {
@@ -2062,6 +2073,7 @@ export default {
       setBypass: 'Toggle bypass',
       setBytesForm: 'Change input format',
       setEntropyView: 'Edit entropy view',
+      setImageChannels: 'Switch channels of',
       setImageZoom: 'Zoom image view',
       setDiffView: 'Edit diff',
       setNodeName: 'Rename',
@@ -2091,6 +2103,7 @@ export default {
       copyHere: 'Use a copy here',
       newChain: 'New chain',
       insertParse: 'Insert parser',
+      showPixels: 'Show pixels',
       useReduce: 'Use Reduce',
       openFormatView: 'Open as format view',
       source: 'Edit source',

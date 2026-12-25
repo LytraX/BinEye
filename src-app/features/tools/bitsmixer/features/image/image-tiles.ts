@@ -7,10 +7,16 @@ import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmRequest } from '@shared/tools/bitsmixer/client/types';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import type { Dimensions } from '@shared/tools/bitsmixer/image-model';
+import { ALL_CHANNELS, type ChannelSet } from '@shared/domain/channels';
 import { TILE_BYTES, TILE_SIDE, tileOffset } from '@shared/tools/bitsmixer/image-value';
+import { ChannelPicture } from './image-channels';
 
-/** Tiles kept: 64 MiB, more than a large window shows at once */
-const KEPT = 256;
+/**
+ * What is kept, in pictures of a tile (256 KiB): 128 MiB. A tile is two of them, its pixels and its
+ * bitmap, and one more for each set of channels that a view shows it with
+ */
+const KEPT = 512;
+const NO_SETS: ReadonlySet<ChannelSet> = new Set();
 /** Reads under way at once */
 const AT_ONCE = 6;
 /** Before a strip's reads, as what's on the screen is waited for */
@@ -57,11 +63,11 @@ export function pixelBitmap(bytes: Uint8Array, width: number, height: number) {
 
 export class ImageTiles {
   /** By number, the one shown longest ago first */
-  private readonly held = new Map<number, ImageBitmap>();
+  private readonly held = new Map<number, ChannelPicture>();
   private readonly reading = new Map<number, BmRequest>();
   /** Not asked again while they're shown: the picture under them stays */
   private readonly failed = new Set<number>();
-  private readonly shown = new Map<object, TileRange>();
+  private readonly shown = new Map<object, { range: TileRange; channels: ChannelSet }>();
   private readonly listeners = new Set<() => void>();
   private readonly columns: number;
   private changes = 0;
@@ -83,20 +89,20 @@ export class ImageTiles {
     return () => void this.listeners.delete(changed);
   };
 
-  tile(column: number, row: number): ImageBitmap | undefined {
-    return this.held.get(row * this.columns + column);
+  tile(column: number, row: number, set: ChannelSet): CanvasImageSource | undefined {
+    return this.held.get(row * this.columns + column)?.drawn(set);
   }
 
-  /** What a view shows now; null once it shows none */
-  show(view: object, range: TileRange | null) {
-    if (range) this.shown.set(view, range);
+  /** What a view shows now, with which channels on; null once it shows none */
+  show(view: object, range: TileRange | null, channels: ChannelSet = ALL_CHANNELS) {
+    if (range) this.shown.set(view, { range, channels });
     else this.shown.delete(view);
     this.next();
   }
 
   /** The parts the views show */
   get ranges(): TileRange[] {
-    return [...this.shown.values()];
+    return Array.from(this.shown.values(), view => view.range);
   }
 
   /**
@@ -127,10 +133,10 @@ export class ImageTiles {
       };
       const timer = setTimeout(done, most);
       const look = () => {
-        if ([...this.wanted()].every(tile => this.held.has(tile))) done();
+        if ([...this.wanted().keys()].every(tile => this.held.has(tile))) done();
       };
       const leave = this.subscribe(look);
-      for (const part of parts) this.shown.set(part, part);
+      for (const part of parts) this.shown.set(part, { range: part, channels: ALL_CHANNELS });
       this.next();
       look();
     });
@@ -140,7 +146,7 @@ export class ImageTiles {
   stop() {
     this.stopped = true;
     this.drop();
-    for (const bitmap of this.held.values()) bitmap.close();
+    for (const picture of this.held.values()) picture.close();
     this.held.clear();
   }
 
@@ -149,12 +155,17 @@ export class ImageTiles {
     this.reading.clear();
   }
 
-  private wanted(): Set<number> {
-    const tiles = new Set<number>();
-    for (const r of this.shown.values())
+  /** The tiles the views show, each with the sets of channels it's drawn for apart from its bitmap */
+  private wanted(): Map<number, Set<ChannelSet>> {
+    const tiles = new Map<number, Set<ChannelSet>>();
+    for (const { range: r, channels } of this.shown.values())
       for (let row = r.top; row < r.bottom; row++)
-        for (let column = r.left; column < r.right; column++)
-          tiles.add(row * this.columns + column);
+        for (let column = r.left; column < r.right; column++) {
+          const tile = row * this.columns + column;
+          const sets = tiles.get(tile) ?? new Set();
+          if (channels !== ALL_CHANNELS) sets.add(channels);
+          tiles.set(tile, sets);
+        }
     return tiles;
   }
 
@@ -167,18 +178,23 @@ export class ImageTiles {
       this.reading.delete(tile);
     }
     for (const tile of this.failed) if (!wanted.has(tile)) this.failed.delete(tile);
-    for (const tile of wanted) {
-      const bitmap = this.held.get(tile);
-      if (bitmap) {
+    for (const tile of wanted.keys()) {
+      const picture = this.held.get(tile);
+      if (picture) {
         this.held.delete(tile);
-        this.held.set(tile, bitmap);
+        this.held.set(tile, picture);
       } else if (!this.reading.has(tile) && !this.failed.has(tile) && this.reading.size < AT_ONCE)
         void this.read(tile);
     }
-    for (const [tile, bitmap] of this.held) {
-      if (this.held.size <= Math.max(KEPT, wanted.size)) break;
-      bitmap.close();
+    let kept = this.held.size * 2;
+    for (const sets of wanted.values()) kept += sets.size;
+    for (const [tile, picture] of this.held) picture.keep(wanted.get(tile) ?? NO_SETS);
+    for (const [tile, picture] of this.held) {
+      // Those in sight are the last ones
+      if (kept <= KEPT || wanted.has(tile)) break;
+      picture.close();
       this.held.delete(tile);
+      kept -= 2;
     }
   }
 
@@ -194,7 +210,7 @@ export class ImageTiles {
         return;
       }
       this.reading.delete(tile);
-      this.held.set(tile, bitmap);
+      this.held.set(tile, new ChannelPicture(bitmap, bytes));
       this.changes++;
       for (const changed of this.listeners) changed();
     } catch (error) {

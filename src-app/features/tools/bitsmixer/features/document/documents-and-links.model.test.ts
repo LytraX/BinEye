@@ -732,6 +732,8 @@ beforeAll(() => {
       });
     },
   });
+  // The documents' links are Windows ones: elsewhere, picking the same file again changes them
+  jest.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
   for (const say of ['warn', 'error'] as const)
     jest.spyOn(console, say).mockImplementation(() => undefined);
 });

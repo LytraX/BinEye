@@ -274,6 +274,10 @@ const texts: BitsmixerDocsTexts = {
       inputs: [{ id: 'in', name: 'Bytes', text: 'A picture’s bytes.' }],
       outputs: [],
       controls: {
+        channels:
+          'Which of an image’s channels it draws: red, green, blue and alpha. A click switches one, a double-click leaves only that one, as grey, and again brings all back. The value stays as it is, and so do Copy and Save. An amber outline says that one is off.',
+        showPixels:
+          'For a PNG, a GIF or a BMP: puts Decode image before the view, or uses the one there is, so it shows the file’s own pixels and their channels.',
         fit: 'Fits the whole picture in the view.',
         zoomOut:
           'One step back; from 1:1, one screen pixel for each of the picture’s, it goes to Fit.',

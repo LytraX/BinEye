@@ -46,7 +46,8 @@ beforeEach(() => {
   mockRequest.mockImplementationOnce(stale);
 });
 
-it('a record’s facts', async () => {
+/** The last bytes of a record without items */
+function recordTail() {
   const tail = new Uint8Array(96);
   const trailer = tail.subarray(96 - TRAILER_SIZE);
   trailer.set(new TextEncoder().encode('BMR1'));
@@ -55,8 +56,32 @@ it('a record’s facts', async () => {
   v.setUint16(6, 1, true);
   v.setBigUint64(8, 1n, true);
   expect(decodeTrailer(trailer)).not.toBeNull();
+  return tail;
+}
+
+it('a record’s facts', async () => {
+  const tail = recordTail();
   mockRequest.mockImplementation(() => answers(tail));
   const { result } = renderHook(() => useRecordFacts('n1', true, false));
+  await waitFor(() => expect(result.current).not.toBeNull());
+  expect(mockRequest).toHaveBeenCalledTimes(2);
+});
+
+it('a record’s facts, read again when its value comes back after another', async () => {
+  const tail = recordTail();
+  // The engine has another value already: its bytes at the first one's place are no record's
+  mockRequest.mockReset();
+  mockRequest.mockImplementationOnce(() => answers(new Uint8Array(96)));
+  const { result } = renderHook(() => useRecordFacts('n1', true, false));
+  await act(() => Promise.resolve());
+  expect(result.current).toBeNull();
+  mockRequest.mockImplementation(() => answers(tail));
+  act(() => useEngineStore.getState().setKeys({ n1: 'b' }));
+  expect(mockRequest).toHaveBeenCalledTimes(1);
+  act(() => {
+    useEngineStore.getState().setKeys({ n1: 'a' });
+    useEngineStore.getState().setResult('n1', { ...strip });
+  });
   await waitFor(() => expect(result.current).not.toBeNull());
   expect(mockRequest).toHaveBeenCalledTimes(2);
 });
@@ -81,4 +106,25 @@ it.each([
   await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(2));
   await act(() => Promise.resolve());
   expect(mockRequest.mock.calls.map(c => c[1])).toEqual([id, id]);
+});
+
+it('an op’s note, asked only while the strip shows the value the node has now', async () => {
+  mockRequest.mockReset();
+  // The number 1, of 8 bits
+  mockRequest.mockImplementation(() => answers(Uint8Array.of(0, 0, 8, 0, 1)));
+  const outputs = [{ id: 'weakKey', type: 'number', internal: true }];
+  const spec = { id: 'x', params: [], inputs: [], outputs, engines: {} } as unknown as OpSpec;
+  // The node has another value now, and its strip still shows the one before
+  useEngineStore.getState().setKeys({ n1: 'b' });
+  const { result } = renderHook(() => useNodeStates('n1', spec));
+  const weak = () => result.current.states.some(s => s.kind === 'weakKey');
+  await act(() => Promise.resolve());
+  expect(mockRequest).not.toHaveBeenCalled();
+  act(() => useEngineStore.getState().setKeys({ n1: 'a' }));
+  await waitFor(() => expect(weak()).toBe(true));
+  // Kept with its strip's value while the next one is on its way
+  act(() => useEngineStore.getState().setKeys({ n1: 'b' }));
+  expect(weak()).toBe(true);
+  act(() => useEngineStore.getState().setResult('n1', { ...strip, key: 'b', size: null }));
+  expect(weak()).toBe(false);
 });

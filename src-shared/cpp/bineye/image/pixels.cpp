@@ -311,6 +311,20 @@ void RowReader::rgba8(uint32_t y, uint32_t x, uint32_t n, uint8_t* dst) {
     }
 }
 
+void RowReader::rgba(uint32_t y, uint32_t x, uint32_t n, uint8_t* dst) {
+    if (kind_ != RowKind::Grey16) {
+        wide() ? row(y, x, n, dst) : rgba8(y, x, n, dst);
+        return;
+    }
+    wide_.resize(size_t{n} * 2);
+    row(y, x, n, wide_.data());
+    const uint8_t* p = wide_.data();
+    for (uint32_t i = 0; i < n; ++i, p += 2, dst += 8) {
+        for (int c = 0; c < 6; c += 2) dst[c] = p[0], dst[c + 1] = p[1];
+        dst[6] = dst[7] = 255;
+    }
+}
+
 bool RowReader::shows(uint32_t y) {
     if (!hasAlpha(info_) && info_.format != PixelFormat::Index8) return true;
     const size_t step = kindBytes(kind_);
