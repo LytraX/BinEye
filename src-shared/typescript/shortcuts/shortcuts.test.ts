@@ -61,6 +61,7 @@ const PRESSES: Record<ShortcutId, { yes: string[]; no: string[] }> = {
     yes: ['Delete'],
     no: ['Backspace', 'shift+Delete', 'ctrl+Delete', 'alt+Delete', 'meta+Delete'],
   },
+  'selection.all': { yes: ['ctrl+a', 'meta+a'], no: ['a', 'ctrl+shift+a', 'ctrl+alt+a'] },
   'node.rename': { yes: ['F2', 'shift+F2'], no: ['F3'] },
   // A Mac types ∫ with Option, and a Greek layout has another letter there
   'node.bypass': {

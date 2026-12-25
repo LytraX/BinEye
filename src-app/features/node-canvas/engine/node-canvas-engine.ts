@@ -304,6 +304,24 @@ export class NodeCanvasEngine {
     if (top + y < 0) this.setViewport({ x, y: HEADER_MARGIN - top, zoom });
   }
 
+  /** Pan only as far as it takes to show an element of the sheet, its top left corner before the rest */
+  revealElement(element: Element): void {
+    const rect = this.getContainerRect();
+    if (!rect) return;
+    const at = element.getBoundingClientRect();
+    /** How far one side must move, `from` and `to` in the sheet's `size` */
+    const by = (from: number, to: number, size: number): number => {
+      if (from >= 0 && to <= size) return 0;
+      const least = HEADER_MARGIN - from;
+      return from < 0 ? least : Math.max(least, size - HEADER_MARGIN - to);
+    };
+    const x = by(at.left - rect.left, at.right - rect.left, rect.width);
+    const y = by(at.top - rect.top, at.bottom - rect.top, rect.height);
+    if (x === 0 && y === 0) return;
+    const now = this.viewport;
+    this.setViewport({ x: now.x + x, y: now.y + y, zoom: now.zoom });
+  }
+
   getContainerRect(): DOMRect | null {
     return this.container?.getBoundingClientRect() ?? null;
   }

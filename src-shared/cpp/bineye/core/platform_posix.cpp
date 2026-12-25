@@ -68,12 +68,23 @@ bool readAt(const File& f, uint64_t offset, void* dst, size_t n) {
     return true;
 }
 
+static thread_local bool noRoom = false;
+
+static bool writeResult(bool ok) {
+    if (!ok) noRoom = errno == ENOSPC || errno == EDQUOT;
+    return ok;
+}
+
+bool lastWriteFull() {
+    return noRoom;
+}
+
 bool writeAt(const File& f, uint64_t offset, const void* src, size_t n) {
     auto* p = static_cast<const uint8_t*>(src);
     while (n) {
         ssize_t put = ::pwrite(fd(f), p, n, static_cast<off_t>(offset));
         if (put < 0 && errno == EINTR) continue;
-        if (put <= 0) return false;
+        if (put <= 0) return writeResult(false);
         p += put;
         offset += static_cast<uint64_t>(put);
         n -= static_cast<size_t>(put);
@@ -103,7 +114,7 @@ std::optional<uint64_t> inputFileModified(const File& f) {
 }
 
 bool truncateFile(const File& f, uint64_t size) {
-    return f.ok() && ::ftruncate(fd(f), static_cast<off_t>(size)) == 0;
+    return f.ok() && writeResult(::ftruncate(fd(f), static_cast<off_t>(size)) == 0);
 }
 
 bool flushFile(const File& f) {
@@ -112,7 +123,7 @@ bool flushFile(const File& f) {
     // fsync on macOS only reaches the drive's cache; F_FULLFSYNC flushes it
     if (fcntl(fd(f), F_FULLFSYNC) == 0) return true;
 #endif
-    return ::fsync(fd(f)) == 0;
+    return writeResult(::fsync(fd(f)) == 0);
 }
 
 std::string tempDir() {

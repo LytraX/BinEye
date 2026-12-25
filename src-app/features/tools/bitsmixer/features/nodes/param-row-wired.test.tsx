@@ -8,6 +8,7 @@ import { render, waitFor } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { registerOpTexts, specOf } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { emptyInlineSource } from '@/bitsmixer/stores/source-store';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { dropRefusal } from '@/bitsmixer/stores/ports';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
@@ -37,6 +38,16 @@ const wire = (from: string, fromPort: string, to: string, toPort: string) =>
   expect(
     useSheetStore.getState().connect({ node: from, port: fromPort }, { node: to, port: toPort })
   ).toBe(true);
+/** An op that gives a text, with an Input before it */
+function textOp(): string {
+  const [source, input] = [emptyInlineSource('text'), add({ kind: 'input' })];
+  useSheetStore.setState(s => ({
+    nodes: s.nodes.map(n => (n.id === input ? ({ ...n, source } as typeof n) : n)),
+  }));
+  const op = add({ kind: 'op', op: 'text.case.change' });
+  wire(input, 'out', op, 'in');
+  return op;
+}
 const strip = (head: Uint8Array, size = head.length): StripResult => ({
   head,
   size,
@@ -67,7 +78,7 @@ const field = (c: HTMLElement) => c.querySelector('[data-bm-text-field]');
 
 describe('a wired parameter shows the wired value', () => {
   it('Extract file’s Entry, wired from a text, shows that text, disabled', async () => {
-    const name = add({ kind: 'op', op: 'text.case.change' });
+    const name = textOp();
     const extract = add({ kind: 'op', op: 'compress.archive.extract' });
     wire(name, 'out', extract, 'entry');
     useEngineStore.setState({ results: { [name]: strip(utf8('README.txt')) } });
@@ -117,6 +128,25 @@ describe('a wired parameter shows the wired value', () => {
     }
   });
 
+  it('a value that failed is no value, never an empty one', async () => {
+    const from = textOp();
+    const error = { key: 'engine.errors.ioError', values: {} };
+    useEngineStore.setState({
+      results: { [from]: { ...strip(new Uint8Array(0)), state: 'error', error } },
+    });
+    for (const [op, param] of [
+      ['bits.logic.xor', 'key'],
+      ['compress.archive.extract', 'entry'],
+    ]) {
+      const to = add({ kind: 'op', op });
+      wire(from, 'out', to, param);
+      const { container, unmount } = renderRow(to, op, param, from);
+      const words = () => container.querySelector('[data-bm-wired-state="empty"]')?.textContent;
+      await waitFor(() => expect(words()).toBe('no value'));
+      unmount();
+    }
+  });
+
   it('a record refused on Entry says to pin the entry’s name', () => {
     useBmSettings.getState().setSheetSetting('insertConverters', false);
     const parse = add({ kind: 'op', op: 'parse.json.parse' });
@@ -161,7 +191,7 @@ describe('a one-line text parameter (`"lines": false`) has no Lines chip, typed 
   });
 
   it('PEM encode’s Label, wired from a text: the wired text on one line', async () => {
-    const name = add({ kind: 'op', op: 'text.case.change' });
+    const name = textOp();
     const pem = add({ kind: 'op', op: 'encode.pem.encode' });
     wire(name, 'out', pem, 'label');
     useEngineStore.setState({ results: { [name]: strip(utf8('PUBLIC KEY')) } });

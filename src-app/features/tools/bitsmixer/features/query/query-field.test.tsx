@@ -281,3 +281,31 @@ describe('the completion’s keys and clicks (129 fix 1)', () => {
     view.unmount();
   });
 });
+
+it('says "no value" for a wire that brings none, never the root', () => {
+  mockTrailer = { format: FORMAT.json };
+  const q = sheet('json');
+  const field = (wiredEmpty: boolean) => (
+    <QueryField nodeId={q} value="" wiredText="" wiredEmpty={wiredEmpty} active={false} />
+  );
+  const { container, rerender } = render(field(true));
+  const words = () => must(container.querySelector('input')).placeholder;
+  expect(words()).toBe('no value');
+  // Its value is on its way
+  rerender(field(false));
+  expect(words()).toBe('');
+});
+
+it('keeps the error of the node that gives the expression out of its own line', () => {
+  mockTrailer = { format: FORMAT.json };
+  mockCount = { state: 'error', error: { key: 'engine.errors.base64Char', values: {} } };
+  const q = sheet('json');
+  const field = (wiredEmpty: boolean) => (
+    <QueryField nodeId={q} value="" wiredText="" wiredEmpty={wiredEmpty} active />
+  );
+  const { container, rerender } = render(field(false));
+  const error = () => container.querySelector('[data-bm-query-count="error"]');
+  expect(error()).not.toBeNull();
+  rerender(field(true));
+  expect(error()).toBeNull();
+});

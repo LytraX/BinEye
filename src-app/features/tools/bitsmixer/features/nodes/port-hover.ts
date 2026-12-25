@@ -40,6 +40,7 @@ import {
   sentence,
 } from '@features/node-canvas/nodes/port-hover';
 import type { NodeEntryPort } from '@shared/tools/bitsmixer/node-entries';
+import { wireIsEmpty } from '@/bitsmixer/stores/ports';
 import { nodeTitle } from './node-look';
 
 const K = 'tools.bitsmixer.ports';
@@ -94,9 +95,12 @@ export function portTypeSentence(w: PortWords): string {
 /** The hover's second sentence: wired or not, from or to what */
 export function portStateSentence(
   w: Pick<PortWords, 'side' | 'param'>,
-  wired: { from?: string; through?: string; to?: readonly string[] } | null
+  wired: { from?: string; through?: string; to?: readonly string[]; empty?: boolean } | null
 ): string {
-  if (w.param) return wired?.from ? tr('paramWired', { source: wired.from }) : tr('paramFree');
+  if (w.param) {
+    if (!wired?.from) return tr('paramFree');
+    return tr(wired.empty ? 'paramWaits' : 'paramWired', { source: wired.from });
+  }
   if (!wired) return portWires(null);
   if (w.side === 'out') return portWires({ to: wired.to ?? [] });
   return wired.through
@@ -126,6 +130,18 @@ function portLabel(node: BmUiNode, port: BmPort): string | undefined {
   if (node.kind === 'monitor.tree' && port.id !== MONITOR_IN)
     return node.pins.find(p => p.id === port.id)?.name;
   return undefined;
+}
+
+/**
+ * The name of the port a node waits on (`missingInput`) when it's a parameter or an input the node
+ * can go without: nothing else says which one it is. Null for its other inputs
+ */
+export function waitedPortName(node: BmUiNode | undefined, portId: string | null): string | null {
+  const port = node && portId !== null && portsOf(node).find(p => p.id === portId);
+  if (!port || port.direction !== 'in') return null;
+  const optional =
+    node.kind === 'op' && specOf(node.op)?.inputs.some(p => p.id === portId && p.optional);
+  return port.param || optional ? (portLabel(node, port) ?? null) : null;
 }
 
 /** The Diff's port's name, as on its node ("A", "Same") */
@@ -220,6 +236,7 @@ export function nodePortHover(
     return `${portTypeSentence(words)} ${portStateSentence(words, {
       from,
       through: runs ? opTitle(conv.op) : undefined,
+      empty: port.param && wireIsEmpty(sheet, { node: nodeId, port: portId }),
     })}`;
   }
   const out = sheet.edges.filter(e => e.from.node === nodeId && e.from.port === portId);

@@ -17,6 +17,7 @@ jest.mock('./engine-client', () => ({
       load: () => Promise.resolve(1),
       cancelReads: jest.fn(),
       edit: () => Promise.resolve(2),
+      editAll: () => Promise.resolve(2),
       status: () => Promise.resolve({ generation: 2, nodes: {} }),
       request: mockRequest,
     }),

@@ -10,7 +10,7 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { usePortHead, useWiredSource } from '../use-wired-source';
 import { ResultStrip } from '../result-strip';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
-import { missingInput } from '@/bitsmixer/stores/ports';
+import { missingInput, wireIsEmpty } from '@/bitsmixer/stores/ports';
 import { numberValueShown } from '@shared/tools/bitsmixer/value-text';
 import { QueryField, countText } from '@/bitsmixer/features/query/query-field';
 import { useQueryCount } from '@/bitsmixer/features/query/use-query-count';
@@ -35,7 +35,8 @@ export function QueryExpression({
   readOnly: boolean;
   labelRef: React.Ref<HTMLSpanElement>;
 }) {
-  const { value: wiredValue } = useWiredSource(nodeId, 'expression');
+  const { result, value: wiredValue } = useWiredSource(nodeId, 'expression');
+  const nothing = useSheetStore(s => wired && wireIsEmpty(s, { node: nodeId, port: 'expression' }));
   // Bypassed: Query doesn't run, so its field asks no count
   const active = useSheetStore(
     s => missingInput(s, nodeId) === null && !isBypassed(s.nodes, nodeId)
@@ -47,6 +48,7 @@ export function QueryExpression({
       nodeId={nodeId}
       value={typeof value === 'string' ? value : ''}
       wiredText={wiredText}
+      wiredEmpty={nothing || !!result?.error}
       active={active}
       labelRef={labelRef}
       readOnly={readOnly}

@@ -18,6 +18,10 @@ export const HostErrorCodes = {
   FileNotFound: 'file-not-found',
   FileReadFailed: 'file-read-failed',
   FileWriteFailed: 'file-write-failed',
+  FileReadOnly: 'file-read-only',
+  FolderReadOnly: 'folder-read-only',
+  SaveFileOpen: 'save-file-open',
+  DiskFull: 'disk-full',
   FileChanged: 'file-changed',
   UnsupportedPlatform: 'unsupported-platform',
   Offline: 'offline',
@@ -53,7 +57,14 @@ export interface ReadFileResult
   data?: string;
 }
 
-export type WriteResult = HostResult<'file-write-failed' | 'invalid-arguments'>;
+export type WriteResult = HostResult<
+  | 'file-write-failed'
+  | 'file-read-only'
+  | 'folder-read-only'
+  | 'save-file-open'
+  | 'disk-full'
+  | 'invalid-arguments'
+>;
 
 /**
  * What the update check found. `offline`: no server was reached; the others: a request went out.
@@ -217,8 +228,9 @@ export interface DesktopBindings {
   /** The system's dialog that chooses a folder; `folder`: where it starts, as the open dialog's */
   showFolderDialog?(folder?: string): Promise<DialogResult>;
   /**
-   * `defaultExt` without the dot (`words.bineye`); the dialog asks before overwriting. `folder`:
-   * where it starts, as the open dialog's
+   * `defaultExt` without the dot (`words.bineye`): the path given has it, unless another ending was
+   * typed; the dialog asks before replacing that file. `folder`: where it starts, as the open
+   * dialog's
    */
   showSaveDialog(
     suggestedName?: string,

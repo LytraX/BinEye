@@ -86,6 +86,8 @@ export interface EngineState {
   setKeys(keys: Record<string, string>): void;
   mergeStatus(nodes: Record<string, BmNodeStatus>, generation: number): void;
   setResult(id: string, result: StripResult | null): void;
+  /** What `changes` does to the store, as one change of it: subscribers hear of it once */
+  atOnce(changes: () => void): void;
   setCancelled(ids: string[], cancelled: boolean): void;
   /**
    * These nodes' runs are over, whatever the engine said last: their run start
@@ -182,161 +184,186 @@ export function useValueKey(
   return useEngineStore(s => (id ? windowValueKey(s.keys, id, port) : undefined));
 }
 
-export const useEngineStore = create<EngineState>()((set, get) => ({
-  ...EMPTY,
+export const useEngineStore = create<EngineState>()((write, read) => {
+  /** The changes of an `atOnce` under way, not in the store yet */
+  let held: Partial<EngineState> | null = null;
+  const get = (): EngineState => (held ? { ...read(), ...held } : read());
+  const set = (
+    change: Partial<EngineState> | ((state: EngineState) => Partial<EngineState>)
+  ): void => {
+    if (held) Object.assign(held, typeof change === 'function' ? change(get()) : change);
+    else write(change);
+  };
+  return {
+    ...EMPTY,
 
-  setSynced(synced) {
-    if (synced !== get().synced) set({ synced });
-  },
-
-  settle(refusedProbes) {
-    const prev = get().refusedProbes;
-    const same =
-      JSON.stringify(Object.entries(prev)) === JSON.stringify(Object.entries(refusedProbes));
-    set(s => ({ settled: s.settled + 1, ...(same ? {} : { refusedProbes }) }));
-  },
-
-  setKeys(keys) {
-    const prev = get().keys;
-    const ids = Object.keys(keys);
-    if (ids.length === Object.keys(prev).length && ids.every(id => prev[id] === keys[id])) return;
-    set({ keys: { ...keys } });
-  },
-
-  mergeStatus(nodes, generation) {
-    const { status, runningSince, runningSeen, cancelled } = get();
-    let nextStatus: Record<string, BmNodeStatus> | null = null;
-    let nextSince: Record<string, number> | null = null;
-    let nextSeen: Record<string, number> | null = null;
-    let nextCancelled: Record<string, true> | null = null;
-    const now = performance.now();
-    for (const [id, s] of Object.entries(nodes)) {
-      if (cancelled[id]) {
-        if (s.state !== 'done' && s.state !== 'cut' && s.state !== 'error') continue;
-        nextCancelled ??= { ...cancelled };
-        delete nextCancelled[id];
+    atOnce(changes) {
+      if (held) {
+        changes();
+        return;
       }
-      if (!sameStatus(status[id], s)) {
-        nextStatus ??= { ...status };
-        nextStatus[id] = s;
+      const all: Partial<EngineState> = (held = {});
+      try {
+        changes();
+      } finally {
+        held = null;
+        if (Object.keys(all).length) write(all);
       }
-      if (s.state === 'running') {
-        if (runningSince[id] === undefined) {
-          nextSince ??= { ...runningSince };
-          nextSince[id] = now;
+    },
+
+    setSynced(synced) {
+      if (synced !== get().synced) set({ synced });
+    },
+
+    settle(refusedProbes) {
+      const prev = get().refusedProbes;
+      const same =
+        JSON.stringify(Object.entries(prev)) === JSON.stringify(Object.entries(refusedProbes));
+      set(s => ({ settled: s.settled + 1, ...(same ? {} : { refusedProbes }) }));
+    },
+
+    setKeys(keys) {
+      const prev = get().keys;
+      const ids = Object.keys(keys);
+      if (ids.length === Object.keys(prev).length && ids.every(id => prev[id] === keys[id])) return;
+      set({ keys: { ...keys } });
+    },
+
+    mergeStatus(nodes, generation) {
+      const { status, runningSince, runningSeen, cancelled } = get();
+      let nextStatus: Record<string, BmNodeStatus> | null = null;
+      let nextSince: Record<string, number> | null = null;
+      let nextSeen: Record<string, number> | null = null;
+      let nextCancelled: Record<string, true> | null = null;
+      const now = performance.now();
+      for (const [id, s] of Object.entries(nodes)) {
+        if (cancelled[id]) {
+          if (s.state !== 'done' && s.state !== 'cut' && s.state !== 'error') continue;
+          nextCancelled ??= { ...cancelled };
+          delete nextCancelled[id];
         }
-        nextSeen ??= { ...runningSeen };
-        nextSeen[id] = now;
-      } else if (
-        runningSince[id] !== undefined &&
-        (FINAL_STATES.has(s.state) || now - (runningSeen[id] ?? 0) > RUN_GRACE_MS)
-      ) {
-        nextSince ??= { ...runningSince };
-        delete nextSince[id];
+        if (!sameStatus(status[id], s)) {
+          nextStatus ??= { ...status };
+          nextStatus[id] = s;
+        }
+        if (s.state === 'running') {
+          if (runningSince[id] === undefined) {
+            nextSince ??= { ...runningSince };
+            nextSince[id] = now;
+          }
+          nextSeen ??= { ...runningSeen };
+          nextSeen[id] = now;
+        } else if (
+          runningSince[id] !== undefined &&
+          (FINAL_STATES.has(s.state) || now - (runningSeen[id] ?? 0) > RUN_GRACE_MS)
+        ) {
+          nextSince ??= { ...runningSince };
+          delete nextSince[id];
+        }
       }
-    }
-    if (nextStatus || nextSince || nextCancelled || generation !== get().generation) {
+      if (nextStatus || nextSince || nextCancelled || generation !== get().generation) {
+        set({
+          ...(nextStatus ? { status: nextStatus } : {}),
+          ...(nextCancelled ? { cancelled: nextCancelled } : {}),
+          ...(nextSince ? { runningSince: nextSince } : {}),
+          ...(nextSeen ? { runningSeen: nextSeen } : {}),
+          generation,
+        });
+      } else if (nextSeen) {
+        // Only the time seen moved: no subscriber reads it to render
+        useEngineStore.setState({ runningSeen: nextSeen });
+      }
+    },
+
+    setResult(id, result) {
+      if (result && sameResult(get().results[id], result)) return;
+      const results = { ...get().results };
+      if (result) results[id] = result;
+      else delete results[id];
+      set({ results });
+    },
+
+    setCancelled(ids, cancelled) {
+      const next = { ...get().cancelled };
+      for (const id of ids) {
+        if (cancelled) next[id] = true;
+        else delete next[id];
+      }
+      set({ cancelled: next });
+    },
+
+    endRuns(ids, state) {
+      const { status, runningSince } = get();
+      let nextStatus: Record<string, BmNodeStatus> | null = null;
+      let nextSince: Record<string, number> | null = null;
+      for (const id of ids) {
+        if (runningSince[id] !== undefined) {
+          nextSince ??= { ...runningSince };
+          delete nextSince[id];
+        }
+        const s = status[id];
+        // A cached value can finish without a running event to replace the previous error.
+        const recovered = s?.state === 'error' && (state === 'done' || state === 'cut');
+        if (s && (s.state === 'running' || s.state === 'waiting' || recovered)) {
+          nextStatus ??= { ...status };
+          if (state) nextStatus[id] = { state };
+          else delete nextStatus[id];
+        }
+      }
+      if (nextStatus || nextSince) {
+        set({
+          ...(nextStatus ? { status: nextStatus } : {}),
+          ...(nextSince ? { runningSince: nextSince } : {}),
+        });
+      }
+    },
+
+    engineGone() {
+      const { status, runningSince } = get();
+      get().endRuns(new Set([...Object.keys(status), ...Object.keys(runningSince)]));
+    },
+
+    setProblem(problem) {
+      if (JSON.stringify(problem) !== JSON.stringify(get().problem)) set({ problem });
+    },
+
+    setSpilled(spilledBytes) {
+      if (spilledBytes !== get().spilledBytes) set({ spilledBytes });
+    },
+
+    prune(ids) {
+      const s = get();
       set({
-        ...(nextStatus ? { status: nextStatus } : {}),
-        ...(nextCancelled ? { cancelled: nextCancelled } : {}),
-        ...(nextSince ? { runningSince: nextSince } : {}),
-        ...(nextSeen ? { runningSeen: nextSeen } : {}),
-        generation,
+        status: pick(s.status, ids),
+        results: pick(s.results, ids),
+        cancelled: pick(s.cancelled, ids),
+        runningSince: pick(s.runningSince, ids),
+        runningSeen: pick(s.runningSeen, ids),
       });
-    } else if (nextSeen) {
-      // Only the time seen moved: no subscriber reads it to render
-      useEngineStore.setState({ runningSeen: nextSeen });
-    }
-  },
+    },
 
-  setResult(id, result) {
-    if (result && sameResult(get().results[id], result)) return;
-    const results = { ...get().results };
-    if (result) results[id] = result;
-    else delete results[id];
-    set({ results });
-  },
-
-  setCancelled(ids, cancelled) {
-    const next = { ...get().cancelled };
-    for (const id of ids) {
-      if (cancelled) next[id] = true;
-      else delete next[id];
-    }
-    set({ cancelled: next });
-  },
-
-  endRuns(ids, state) {
-    const { status, runningSince } = get();
-    let nextStatus: Record<string, BmNodeStatus> | null = null;
-    let nextSince: Record<string, number> | null = null;
-    for (const id of ids) {
-      if (runningSince[id] !== undefined) {
-        nextSince ??= { ...runningSince };
-        delete nextSince[id];
-      }
-      const s = status[id];
-      // A cached value can finish without a running event to replace the previous error.
-      const recovered = s?.state === 'error' && (state === 'done' || state === 'cut');
-      if (s && (s.state === 'running' || s.state === 'waiting' || recovered)) {
-        nextStatus ??= { ...status };
-        if (state) nextStatus[id] = { state };
-        else delete nextStatus[id];
-      }
-    }
-    if (nextStatus || nextSince) {
+    clearStatus(ids) {
+      const s = get();
+      if (!ids.some(id => id in s.status || id in s.cancelled || id in s.runningSince)) return;
+      const drop = <T>(r: Record<string, T>) => {
+        const next = { ...r };
+        for (const id of ids) delete next[id];
+        return next;
+      };
       set({
-        ...(nextStatus ? { status: nextStatus } : {}),
-        ...(nextSince ? { runningSince: nextSince } : {}),
+        status: drop(s.status),
+        cancelled: drop(s.cancelled),
+        runningSince: drop(s.runningSince),
+        runningSeen: drop(s.runningSeen),
       });
-    }
-  },
+    },
 
-  engineGone() {
-    const { status, runningSince } = get();
-    get().endRuns(new Set([...Object.keys(status), ...Object.keys(runningSince)]));
-  },
+    forgetNodes() {
+      set({ status: {}, results: {}, cancelled: {}, runningSince: {}, runningSeen: {}, keys: {} });
+    },
 
-  setProblem(problem) {
-    if (JSON.stringify(problem) !== JSON.stringify(get().problem)) set({ problem });
-  },
-
-  setSpilled(spilledBytes) {
-    if (spilledBytes !== get().spilledBytes) set({ spilledBytes });
-  },
-
-  prune(ids) {
-    const s = get();
-    set({
-      status: pick(s.status, ids),
-      results: pick(s.results, ids),
-      cancelled: pick(s.cancelled, ids),
-      runningSince: pick(s.runningSince, ids),
-      runningSeen: pick(s.runningSeen, ids),
-    });
-  },
-
-  clearStatus(ids) {
-    const s = get();
-    if (!ids.some(id => id in s.status || id in s.cancelled || id in s.runningSince)) return;
-    const drop = <T>(r: Record<string, T>) => {
-      const next = { ...r };
-      for (const id of ids) delete next[id];
-      return next;
-    };
-    set({
-      status: drop(s.status),
-      cancelled: drop(s.cancelled),
-      runningSince: drop(s.runningSince),
-      runningSeen: drop(s.runningSeen),
-    });
-  },
-
-  forgetNodes() {
-    set({ status: {}, results: {}, cancelled: {}, runningSince: {}, runningSeen: {}, keys: {} });
-  },
-
-  reset() {
-    set({ ...EMPTY });
-  },
-}));
+    reset() {
+      set({ ...EMPTY });
+    },
+  };
+});

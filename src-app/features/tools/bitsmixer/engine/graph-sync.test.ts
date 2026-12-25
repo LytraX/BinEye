@@ -3,9 +3,14 @@ import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import type { BmEdit, BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { GraphSync } from './graph-sync';
 
-/** A client that records what it's sent; each command takes a turn of the event loop */
+type Sent = { cmd: 'load'; graph: BmGraph } | { cmd: 'edit'; edits: BmEdit[] };
+
+/**
+ * A client that records the commands the engine takes; each takes a turn of the event loop. Edits
+ * sent as one are asked of `edit`, which a test may have refuse some: then none is taken
+ */
 function fakeClient() {
-  const sent: ({ cmd: 'load'; graph: BmGraph } | { cmd: 'edit'; edit: BmEdit })[] = [];
+  const sent: Sent[] = [];
   let gen = 0;
   const client = {
     get generation() {
@@ -18,12 +23,26 @@ function fakeClient() {
     },
     async edit(edit: BmEdit) {
       await Promise.resolve();
-      sent.push({ cmd: 'edit', edit });
+      sent.push({ cmd: 'edit', edits: [edit] });
+      return ++gen;
+    },
+    async editAll(edits: BmEdit[]) {
+      const before = { gen, sent: sent.length };
+      try {
+        for (const edit of edits) await client.edit(edit);
+      } finally {
+        sent.length = before.sent;
+        gen = before.gen;
+      }
+      sent.push({ cmd: 'edit', edits });
       return ++gen;
     },
   } as unknown as BmClient;
   return { client, sent };
 }
+
+/** Every edit the engine took, in order */
+const editsIn = (sent: Sent[]) => sent.flatMap(s => (s.cmd === 'edit' ? s.edits : []));
 
 const node = (op: string) => ({ type: 'op', op, params: {} }) as BmGraph['nodes'][string];
 
@@ -37,7 +56,7 @@ function graph(ids: Record<string, string>): BmGraph {
 const hexIs = (hex: string) => (v: BmInputValue) => 'hex' in v && v.hex === hex;
 
 async function settle(): Promise<void> {
-  for (let k = 0; k < 20; k++) await Promise.resolve();
+  for (let k = 0; k < 60; k++) await Promise.resolve();
 }
 
 /** What the sync says on the console of an edit the engine refused */
@@ -88,9 +107,7 @@ describe('GraphSync', () => {
     const { client, sent } = fakeClient();
     /** What the engine had been sent each time the sync said it settled */
     const seen: string[][] = [];
-    const settled = jest.fn(() =>
-      seen.push(sent.filter(s => s.cmd === 'edit').map(s => JSON.stringify(s.edit)))
-    );
+    const settled = jest.fn(() => seen.push(editsIn(sent).map(e => JSON.stringify(e))));
     const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn(), settled });
     sync.update(graph({ n1: 'a' }));
     await settle();
@@ -102,6 +119,31 @@ describe('GraphSync', () => {
     await settle();
     expect(seen).toHaveLength(1);
     expect(seen[0].some(e => e.includes('~q'))).toBe(true);
+  });
+
+  it('says a batch passed when the next one follows at once, and never for another sheet', async () => {
+    const { client } = fakeClient();
+    const ops: (string | undefined)[] = [];
+    const op = (): string | undefined =>
+      (sync.engineGraph?.nodes.n1 as { op?: string } | undefined)?.op;
+    const synced = jest.fn();
+    const passed = (): void => void ops.push(op());
+    const sync: GraphSync = new GraphSync(() => Promise.resolve(client), { synced, passed });
+    sync.update(graph({ n1: 'a' }));
+    await settle();
+    sync.update(graph({ n1: 'b' }));
+    await Promise.resolve();
+    await Promise.resolve();
+    sync.update(graph({ n1: 'a' }));
+    await settle();
+    expect(ops).toEqual(['b']);
+    expect(synced).toHaveBeenCalledTimes(2);
+    sync.update(graph({ n1: 'b' }));
+    await Promise.resolve();
+    await Promise.resolve();
+    sync.reload(graph({ n1: 'c' }));
+    await settle();
+    expect(ops).toEqual(['b']);
   });
 
   it('another sheet is a load of its graph, never edits from the one before', async () => {
@@ -122,22 +164,92 @@ describe('GraphSync', () => {
     expect(sent.map(s => s.cmd)).toEqual(['load', 'load', 'edit']);
   });
 
-  it('a switch during a batch of edits stops the old sheet’s edits and loads the new one', async () => {
+  it('sends a change of many edits as one command', async () => {
+    const { client, sent } = fakeClient();
+    const synced = jest.fn();
+    const sync = new GraphSync(() => Promise.resolve(client), { synced });
+    sync.update(graph({ n1: 'a', n2: 'b' }));
+    await settle();
+    sync.update({ ...graph({ n1: 'a', n3: 'c' }), wires: [{ from: 'n3.out', to: 'n1.in' }] });
+    await settle();
+    expect(sent.map(s => s.cmd)).toEqual(['load', 'edit']);
+    expect(editsIn(sent).map(e => Object.keys(e)[0])).toEqual(['removeNode', 'addNode', 'connect']);
+    expect(synced.mock.calls).toEqual([[1], [2]]);
+  });
+
+  it('a switch while a batch is sent loads the new sheet next', async () => {
     const { client, sent } = fakeClient();
     const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
     sync.update(graph({}));
     await settle();
-    // Three nodes in: three edits, sent one at a time
     sync.update(graph({ n1: 'a', n2: 'b', n3: 'c' }));
     await Promise.resolve();
     const other = graph({ n1: 'z' });
     sync.reload(other);
     await settle();
     const after = sent.slice(1);
-    // At most the edit under way when the switch came, then the load; never all three
-    expect(after.filter(s => s.cmd === 'edit').length).toBeLessThan(3);
-    expect(after[after.length - 1]).toEqual({ cmd: 'load', graph: other });
+    // At most the batch under way when the switch came
+    expect(after.slice(-1)).toEqual([{ cmd: 'load', graph: other }]);
+    expect(after.length).toBeLessThan(3);
     expect(sync.engineGraph).toBe(other);
+  });
+
+  it('a switch while a refused batch goes edit by edit stops it, though the graph is the same', async () => {
+    const { client, sent } = fakeClient();
+    const original = client.edit.bind(client);
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
+    sync.update(graph({}));
+    await settle();
+    const target = graph({ n1: 'a', n2: 'b', n3: 'c' });
+    let alone = 0;
+    jest.spyOn(client, 'editAll').mockRejectedValue(new BmError('refused', 'no'));
+    jest.spyOn(client, 'edit').mockImplementation(edit => {
+      if (++alone === 1) sync.reload(target);
+      return original(edit);
+    });
+    sync.update(target);
+    await settle();
+    expect(alone).toBe(1);
+    expect(sent.map(s => s.cmd)).toEqual(['load', 'edit', 'load']);
+    expect(sync.engineGraph).toBe(target);
+    expect(sync.current).toBe(true);
+  });
+
+  it('sends a refused batch edit by edit, and what one still waited for once more', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { client, sent } = fakeClient();
+    const original = client.edit.bind(client);
+    const refused = jest.fn();
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn(), refused });
+    sync.update(graph({ n1: 'a' }));
+    await settle();
+    // n2 is refused until the engine has n4, n3 always
+    let has = false;
+    jest.spyOn(client, 'edit').mockImplementation(async edit => {
+      const id = 'addNode' in edit && edit.addNode.id;
+      if (id === 'n3' || (id === 'n2' && !has)) throw new BmError('refused', `no ${id}`);
+      await original(edit);
+      if (id === 'n4') has = true;
+      return client.generation;
+    });
+    const all = jest.spyOn(client, 'editAll');
+    const wanted = graph({ n1: 'a', n2: 'b', n3: 'c', n4: 'd' });
+    sync.update(wanted);
+    await settle();
+    const { n3, ...rest } = wanted.nodes;
+    expect(sync.engineGraph).toEqual({ nodes: rest, wires: [] });
+    expect(refused.mock.calls).toEqual([
+      [{ addNode: { id: 'n3', ...n3 } }, new BmError('refused', 'no n3')],
+    ]);
+    expect(all).toHaveBeenCalledTimes(1);
+    // The next change is one command again: the edit refused goes after it, once
+    sent.length = 0;
+    sync.update(graph({ n1: 'a', n2: 'b', n3: 'c', n4: 'd', n5: 'e', n6: 'f' }));
+    await settle();
+    expect(sent.map(s => (s.cmd === 'edit' ? s.edits.length : s.cmd))).toEqual([2]);
+    expect(all).toHaveBeenCalledTimes(2);
+    expect(refused).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 
   it('loads sheets independently of a probe the engine refuses', async () => {
@@ -257,7 +369,7 @@ describe('GraphSync', () => {
       sync.update(graph({ n1: 'a', n3: 'c', '~probe~': 'x' }), graph({ n1: 'a', n3: 'c' }));
       await settle();
       expect(refused).toHaveBeenCalledTimes(1);
-      expect(sent.filter(s => s.cmd === 'edit')).toHaveLength(3);
+      expect(editsIn(sent)).toHaveLength(3);
       sync.update(graph({ n1: 'a', n3: 'c', '~probe~': 'y' }), graph({ n1: 'a', n3: 'c' }));
       await settle();
       expect(refused).toHaveBeenCalledTimes(2);
@@ -304,7 +416,7 @@ describe('GraphSync', () => {
       refuse = false;
       sync.update(sheet(2));
       await settle();
-      const connects = sent.filter(s => s.cmd === 'edit' && 'connect' in s.edit);
+      const connects = editsIn(sent).filter(e => 'connect' in e);
       expect(connects).toHaveLength(1);
       expect(sync.engineGraph?.wires).toEqual([{ from: 'n2.out', to: 'n1.in' }]);
     } finally {
@@ -333,7 +445,7 @@ describe('GraphSync', () => {
       refuse = false;
       sync.update(graph({ n1: 'a', n3: 'c' }));
       await settle();
-      const removals = sent.filter(s => s.cmd === 'edit' && 'removeNode' in s.edit);
+      const removals = editsIn(sent).filter(e => 'removeNode' in e);
       expect(removals).toHaveLength(1);
       expect(Object.keys(sync.engineGraph?.nodes ?? {}).sort()).toEqual(['n1', 'n3']);
     } finally {
@@ -367,7 +479,7 @@ describe('GraphSync', () => {
       refuse = false;
       sync.update(graph({ n1: 'a', n2: 'b', n3: 'c' }));
       await settle();
-      const drops = sent.flatMap(s => (s.cmd === 'edit' && 'dropChain' in s.edit ? [s.edit] : []));
+      const drops = editsIn(sent).filter(e => 'dropChain' in e);
       expect(drops).toEqual([{ dropChain: 'sha256:s' }]);
       expect(sync.engineGraph?.chains ?? {}).toEqual({});
     } finally {
@@ -404,7 +516,7 @@ describe('GraphSync', () => {
       refuse = false;
       sync.update(graph({ n1: 'a', n2: 'b' }));
       await settle();
-      const drops = sent.flatMap(s => (s.cmd === 'edit' && 'dropChain' in s.edit ? [s.edit] : []));
+      const drops = editsIn(sent).filter(e => 'dropChain' in e);
       // The sheet's drop is sent again with the change; the probe's waits for the probe
       expect(drops).toEqual([{ dropChain: 'sha256:s' }]);
       expect(Object.keys(sync.engineGraph?.chains ?? {})).toEqual(['sha256:p']);

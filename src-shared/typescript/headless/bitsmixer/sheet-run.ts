@@ -11,6 +11,7 @@ import {
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
 import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
 import type { CheckGraph } from '../../tools/bitsmixer/projection/check';
+import type { ValueFacts } from '../../tools/bitsmixer/projection/ports';
 import {
   MONITOR_IN,
   type BmEdge,
@@ -27,7 +28,7 @@ import { NeedsPage, readValue, settleValue, ValueError } from './engine-value';
 import { nodesBefore, wiresOf, type NodeBefore } from './nodes-before';
 import { say } from '../texts';
 import type { Sources } from './sources';
-import { missingInput, projectGraph, wireSource, wireType } from './specs';
+import { missingInput, portsOf, projectGraph, wireEmpty, wireSource, wireType } from './specs';
 import { checkAnswer, diffAnswer, entropyAnswer, notWired } from './views';
 import { reportAnswer, type ReportSources } from './report';
 
@@ -44,6 +45,7 @@ export const ANSWERS: ReadonlySet<BmUiNode['kind']> = new Set([
 /** A view with no wire, and one whose wire brings nothing */
 const NOT_WIRED = 'ui.monitorSidebar.noInput';
 const NO_INPUT = 'tools.bitsmixer.strip.noInput';
+const INPUT_MISSING = 'engine.errors.inputMissing';
 const NO_NODE = 'engine.errors.graphUnknownNode';
 /** A value that waits for another that never comes */
 const NEVER_READY = 'cli.output.neverReady';
@@ -150,21 +152,16 @@ export class SheetRun {
     return error;
   }
 
-  /** The input of a node that has no value (ports.ts, `missingInput`) */
-  private missing(node: string): string | null {
-    return missingInput(
-      this.sheet,
-      node,
-      new Set(),
-      id => id !== null && this.sources.values.has(id),
-      (tree, pin) => this.pinError(tree, pin) === null,
-      undefined,
-      undefined,
-      this.missingKnown
-    );
+  /** The input of a node, or of a chain's output, that has no value (ports.ts, `missingInput`) */
+  private missing(node: string, output?: string): string | null {
+    return missingInput(this.sheet, node, this.facts, { output });
   }
 
-  private readonly missingKnown = new Map<string, string | null>();
+  private readonly facts: ValueFacts = {
+    source: id => id !== null && this.sources.values.has(id),
+    pin: (tree, pin) => this.pinError(tree, pin) === null,
+    known: new Map(),
+  };
 
   /**
    * Nodes from which up nothing stopped at a limit: most sheets have none, and a walk up for each of
@@ -206,21 +203,29 @@ export class SheetRun {
     const none: RunError = { key: NO_INPUT, node };
     const { nodes, edges } = this.sheet;
     const seen = new Set<string>();
+    // A parameter that waits looks like one with a value typed on it: the error names it
+    let waits: RunError | undefined;
+    let output: string | undefined;
     for (let at = node; !seen.has(at); ) {
       seen.add(at);
-      const port = this.missing(at);
+      const port = this.missing(at, output);
       const found = nodeIn(nodes, at);
+      const param = found && portsOf(found).find(p => p.param && p.id === port);
+      if (param)
+        waits = { key: INPUT_MISSING, values: { name: param.label ?? param.id }, node: at };
       const source = found && 'source' in found && found.source;
       const unread = source ? this.sources.unread.get(source) : undefined;
       if (unread) return { ...unread, node: at };
       const from = port === null ? undefined : edgeTo(edges, { node: at, port })?.from;
-      if (!from) return none;
-      if (this.missing(from.node) === null) {
+      if (!from) return waits ? { ...none, cause: waits } : none;
+      if (this.missing(from.node, from.port) === null) {
         const tree = nodeIn(nodes, from.node)?.kind === 'monitor.tree';
         const cause = tree ? this.pinError(from.node, from.port) : null;
-        return cause && cause.key !== NO_INPUT ? { ...none, cause } : none;
+        const known = cause && cause.key !== NO_INPUT ? cause : waits;
+        return known ? { ...none, cause: known } : none;
       }
       at = from.node;
+      output = from.port;
     }
     return none;
   }
@@ -301,7 +306,9 @@ export class SheetRun {
             ? await diffAnswer(sheet, view)
             : view.kind === 'monitor.entropy'
               ? await entropyAnswer(view)
-              : await reportAnswer(sheet, view, sources);
+              : await reportAnswer(sheet, view, sources, edge =>
+                  wireEmpty(sheet, edge, this.facts)
+                );
       if (answer.error || answer.stoppedAt) return answer;
       // The view's own hidden ops can stop at a limit too
       const own = Object.keys(graph.nodes).filter(id => hiddenOwner(id) === view.id);

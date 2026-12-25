@@ -745,6 +745,15 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
         const plat::File none = plat::openFile(tmpPath("none.bin"), plat::OpenMode::Read);
         t.check(!none.ok() && none.error != 0, "a file that doesn't open says why");
     }
+#ifdef __linux__
+    {
+        plat::File device = plat::openFile("/dev/full", plat::OpenMode::ReadWrite);
+        t.check(device.ok() && !plat::writeAt(device, 0, "x", 1) &&
+                    writeError("a write").code() == "diskFull",
+                "a write with no room left says so");
+        plat::closeFile(device);
+    }
+#endif
 
     // ---- the session: a document's commands, and an embedded source as an input
     {

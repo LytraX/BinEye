@@ -5,7 +5,7 @@
 import type React from 'react';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { isVSCode } from '@utils/system';
-import { isTyping } from '@utils/typing-target';
+import { isField, isTyping } from '@utils/typing-target';
 import { onEmptyCanvas } from './empty-canvas';
 import { CANVAS, CANVAS_FRAME, CANVAS_NODE, onGrip, SELECTION_BAR } from './node-surface';
 
@@ -170,7 +170,7 @@ export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: Selecti
     // Shift is the field's (it extends the text's selection) and the knob's (it turns in fine steps):
     // the node stays in the selection it's in
     const onKnob = target.closest(KNOB) !== null;
-    if ((isTyping(target) || onKnob) && store.selected.includes(nodeId)) return;
+    if ((isField(target) || onKnob) && store.selected.includes(nodeId)) return;
     const add = !onKnob && isShortcut(e, 'selection.add');
     const { selected } = store;
     if (selected.includes(nodeId) && (add || selected.length > 1) && onGrip(target))

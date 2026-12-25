@@ -266,6 +266,22 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+it('draws nothing for a tab whose id is no monitor of the sheet', () => {
+  const [, hex] = setup();
+  act(() => showInSidebar(hex));
+  const panel = '[data-side-panel]';
+  expect(document.querySelector(`${panel} [data-bm-monitor-icon]`)).not.toBeNull();
+  act(() => {
+    useDocStore.getState().set({ busy: 'opening' });
+    const op = { kind: 'op' as const, op: 'bits.logic.xor', opVersion: 1, params: {}, forms: {} };
+    useSheetStore.setState(s => ({ nodes: s.nodes.map(({ id, x, y }) => ({ ...op, id, x, y })) }));
+  });
+  expect(sidebarTabs.state.tabs.active).toBe(hex);
+  expect(document.querySelector('[role=tab]')).not.toBeNull();
+  expect(document.querySelector('[data-bm-monitor-icon]')).toBeNull();
+  act(() => useDocStore.getState().set({ busy: null }));
+});
+
 it('has a page that says the word the app waits for, on the app’s own background', () => {
   const repo = path.resolve(__dirname, '../../../../../..');
   const page = fs.readFileSync(path.join(repo, 'src-app/public/sidebar-window.html'), 'utf8');

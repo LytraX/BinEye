@@ -6,7 +6,7 @@ import { specOf } from '../../tools/bitsmixer/ops';
 
 export const { fromManifest } = manifestReader(specOf);
 export const { projectGraph, engineEndOf, wireSource, wireType } = graphProjection(specOf);
-export const { missingInput, outputTypeOf, portsOf } = portRules(specOf);
+export const { missingInput, outputTypeOf, portsOf, wireEmpty } = portRules(specOf);
 
 /** The document's container in the engine */
 export const DOC = 'document';

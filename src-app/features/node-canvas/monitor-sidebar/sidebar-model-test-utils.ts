@@ -3,7 +3,8 @@
  * (node-canvas/README.md, "The monitor sidebar"), for each tool that has the sidebar: random
  * selections, tab clicks, pins, unpins, closes, locks, splits, moves between panes, panes closed,
  * used and resized, *Show in sidebar*, *Show in the window*, sheet switches, deletes with undo, the
- * window opened and closed, and the app started again over the same device, which can have pins then
+ * window opened and closed, another document opened whose nodes have the same ids, and the app started
+ * again over the same device, which can have pins then
  * whose monitors aren't on the sheet. After each event every pane's tabs and lock are the model's, and so
  * is what the device holds of them; those other pins stay until the reader changes what is pinned; no
  * monitor is in two panes, and the window's pins are a list that a version without panes reads.
@@ -13,7 +14,7 @@
  * and one is never in both places.
  */
 import { isPinsValue } from '@shared/domain/pin-entry';
-import { paneAt, paneSizes, resizedLayout } from './panes';
+import { allTabs, paneAt, paneSizes, resizedLayout } from './panes';
 import type { PinsBackend, SidebarTabs } from './sidebar-store';
 import type { SidebarWindow } from './sidebar-window';
 import { editedNode, editorTab, NO_TABS, tabOrder } from './tab-model';
@@ -30,6 +31,11 @@ export interface LockedTool {
   sheets: readonly [string, string];
   /** Another document with the sheets as they were first, the first shown, and nothing on the device */
   load: () => void;
+  /**
+   * Another document opened, whose nodes have the same ids and are other kinds, then the first again
+   * as it was; `look` after each step in which the page can be drawn
+   */
+  openAnother: (look: (step: string) => void) => Promise<void>;
   /** The tabs as the app starts with them, kept in step; the returned function stops that */
   start: () => () => void;
   /** The sheet shown, its nodes and those that are monitors */
@@ -261,8 +267,12 @@ class Model {
   /** Only what's stored is left: the panes, their pins, and a lock on a pinned tab */
   restart() {
     this.open = false;
-    this.visited.clear();
     this.used = this.panes.window[0];
+    this.reopen();
+  }
+  /** The document opened again, the app and its window staying */
+  reopen() {
+    this.visited.clear();
     for (const v of PLACES.flatMap(place => this.panes[place]).flatMap(p => [
       ...p.views.values(),
     ])) {
@@ -453,6 +463,22 @@ async function run(
     } else if (roll < 98) {
       event = 'another sheet';
       tool.showSheet(tool.sheets.find(s => s !== model.sheet) as string);
+    } else if (roll < 99) {
+      event = 'open another document, and this one again';
+      byPin = false;
+      const wrong: string[] = [];
+      await tool.openAnother(when => {
+        const drawable = [...tool.monitors(), ...(edits?.nodes() ?? []).map(editorTab)];
+        for (const p of PLACES)
+          for (const id of allTabs(tool.tabs[p].state.panes))
+            if (!drawable.includes(id)) wrong.push(`${when}: ${p} ${id}`);
+      });
+      expect({ event: `seed ${seed}, event ${n}: ${event}`, wrong }).toEqual({
+        event: `seed ${seed}, event ${n}: ${event}`,
+        wrong: [],
+      });
+      deletes = 0;
+      model.reopen();
     } else {
       event = 'the app started again';
       if (random(2)) {

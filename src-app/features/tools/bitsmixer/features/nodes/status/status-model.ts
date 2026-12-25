@@ -143,7 +143,7 @@ export interface StatusFacts {
   spilledBytes: number;
   /** The sheet hides the speed notes */
   hideSpeedNotes?: boolean;
-  /** The input with no value (the sheet tells it: `missingInput`) */
+  /** The input with no value (the sheet tells it: `waitedInput`) */
   missingInput?: string | null;
   /** The parameters whose field holds a refused text, and the value the output still uses */
   drafts?: readonly ParamDraft[];
@@ -254,8 +254,10 @@ export function statusStates(f: StatusFacts): StatusState[] {
       converterReceiver(error.node)?.node === f.nodeId)
   ) {
     const kind = errorKind(error.key);
-    if (kind === 'noInput') states.push({ kind: 'noInput', error });
-    else if (kind === 'limit') states.push({ kind: 'limitError', error, innerOp: s?.innerOp });
+    if (kind === 'noInput') {
+      // Below, with the port it waits on
+      if (!f.missingInput) states.push({ kind: 'noInput', error });
+    } else if (kind === 'limit') states.push({ kind: 'limitError', error, innerOp: s?.innerOp });
     else if (kind === 'input') states.push({ kind: 'inputError', error, innerOp: s?.innerOp });
     // Bypassed by a document without a pair: it doesn't run either, so no run's notes
     if (error.key === 'engine.errors.bypassNoPair') return states;

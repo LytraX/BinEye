@@ -1,5 +1,5 @@
 import type { BmChain, BmGraph } from '@shared/tools/bitsmixer/client/types';
-import { applyEdit, diffGraphs } from './graph-glue';
+import { applyEdits, diffGraphs } from './graph-glue';
 import { i18n } from '@i18n';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { chainPortLabel } from '@shared/tools/bitsmixer/chain-texts';
@@ -48,7 +48,7 @@ it('installs a definition, changes an instance and its wires, then drops the old
   expect(edits[0]).toEqual({ setChain: { hash: 'new', chain: next.chains?.new } });
   expect(edits[1]).toHaveProperty('setNodeChain.chain', 'new');
   expect(edits.at(-1)).toEqual({ dropChain: 'old' });
-  expect(edits.reduce(applyEdit, prev)).toEqual(next);
+  expect(applyEdits(prev, edits)).toEqual(next);
 });
 
 it('keys the instance outputs and inner windows separately, and invalidates downstream on edits', () => {
@@ -213,14 +213,16 @@ it('connects the chain output, takes a list at a single-value port (the chain ru
   expect(dropRefusal(sheet, from, input)).toBeNull();
   expect(canConnect(sheet, list, input)).toBe(true);
   expect(dropRefusal(sheet, list, input)).toBeNull();
-  expect(missingInput(sheet, 'instance', new Set(), () => false)).toBeNull();
+  expect(missingInput(sheet, 'instance', undefined, { source: () => false })).toBeNull();
   expect(
-    missingInput({ ...sheet, edges: [{ from, to: input }] }, 'instance', new Set(), () => false)
+    missingInput({ ...sheet, edges: [{ from, to: input }] }, 'instance', undefined, {
+      source: () => false,
+    })
   ).toBe('i1');
   // Per item: each output a list of its type
   const perItem = { ...sheet, edges: [{ from: list, to: input }] };
   expect(outputTypeOf(perItem, { node: 'instance', port: 'o1' })).toBe('list<bytes>');
-  expect(missingInput(perItem, 'instance', new Set(), () => true)).toBeNull();
+  expect(missingInput(perItem, 'instance', undefined, { source: () => true })).toBeNull();
 });
 
 it('takes a list on a port with a localized label, with no refusal to name it', () => {

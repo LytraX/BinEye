@@ -35,6 +35,12 @@
   .paramLabel {
     margin-top: 3px;
   }
+
+  // Words in the control's place: on the label's line
+  .wiredState {
+    margin-top: 3px;
+    line-height: calc(0.875rem * 1.5);
+  }
 }
 
 // An output's row above the strip (Query's count): its port at the right edge, so its

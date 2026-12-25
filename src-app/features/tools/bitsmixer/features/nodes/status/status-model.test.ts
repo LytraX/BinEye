@@ -75,6 +75,12 @@ describe('the status icon', () => {
     expect(iconState(states)).toBeNull();
   });
 
+  it('no input, told by the engine and the sheet, is said once, with its port', () => {
+    const error = { key: 'engine.errors.inputMissing', values: { name: 'in' }, node: 'n1' };
+    const states = statusStates(facts({ status: { state: 'error', error }, missingInput: 'key' }));
+    expect(states).toEqual([{ kind: 'noInput', port: 'key' }]);
+  });
+
   it('a cut output, from the status or the strip', () => {
     const states = statusStates(
       facts({

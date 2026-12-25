@@ -32,7 +32,7 @@ import { ContextMenu } from '@ui/menu';
 import type { BmUiNode, ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { MonitorIcon, type MonitorKind } from '@/bitsmixer/features/nodes/monitor-icon';
+import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { INPUT_ICONS } from '@/bitsmixer/features/nodes/input-icons';
 import { nodeTitle, outputLabel } from '@/bitsmixer/features/nodes/node-look';
 import { NodeStatus } from '@/bitsmixer/features/nodes/status/node-status';
@@ -50,7 +50,13 @@ import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
 import { editInSidebar, editInWindow } from './edit-input';
 import { InputTab } from './input-tab';
 import type { ReportTabs } from './report-tabs';
-import { isSidebarInput, startSidebarSync, sidebarTabs, windowTabs } from './sidebar';
+import {
+  isSidebarInput,
+  isSidebarMonitor,
+  startSidebarSync,
+  sidebarTabs,
+  windowTabs,
+} from './sidebar';
 import { sidebarWindow } from './sidebar-window';
 import styles from './sidebar-window.module.scss';
 
@@ -82,7 +88,7 @@ function useParts(
       const title = nodeTitle(node);
       return {
         title,
-        icon: node && <MonitorIcon kind={node.kind as MonitorKind} />,
+        icon: node && isMonitorKind(node.kind) && <MonitorIcon kind={node.kind} />,
         status: node && <NodeStatus nodeId={id} title={title} />,
       };
     },
@@ -104,7 +110,9 @@ function useParts(
       if (edited && isSidebarInput(edited))
         return <InputTab node={edited} place={tabs === windowTabs ? 'window' : 'panel'} />;
       const node = byId.get(id);
-      return node && <SidebarMonitor node={node} tabs={tabs} keys={keys} />;
+      return (
+        node && isSidebarMonitor(node) && <SidebarMonitor node={node} tabs={tabs} keys={keys} />
+      );
     },
     onOpenTabs: keepReadingAnchors,
   };

@@ -693,9 +693,7 @@
         "error": "engine.errors.inputMissing",
         "errorNode": "g/noDefault",
         "errorValues": {
-          "name": "i1",
-          "item": "1",
-          "items": "1"
+          "name": "i1"
         }
       }
     },

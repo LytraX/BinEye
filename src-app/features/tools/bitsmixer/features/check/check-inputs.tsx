@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { CutHint } from '@ui/controls/hint-tooltip';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { wireIsEmpty } from '@/bitsmixer/stores/ports';
 import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { valueWords } from '@shared/tools/bitsmixer/check/check-words';
@@ -65,8 +66,10 @@ function InputRow({
     const e = s.edges.find(x => x.to.node === check && x.to.port === letter);
     return e ? s.nodes.find(n => n.id === e.from.node) : undefined;
   });
+  const nothing = useSheetStore(s => src !== null && wireIsEmpty(s, { node: check, port: letter }));
   let preview = '';
-  if (src && value) {
+  if (nothing) preview = t(`${K}.inputs.noValue`);
+  else if (src && value) {
     preview =
       isList(src.type) || src.type === 'record'
         ? ''

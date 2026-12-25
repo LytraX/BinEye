@@ -46,6 +46,19 @@ it('holds over random events', async () => {
       } as never);
       setActiveSheet(SHEETS[0]);
     },
+    async openAnother(look) {
+      const [{ nodes }] = monitorSheets(...SHEETS);
+      const ids = nodes.map(node => (node as { id: string }).id);
+      const others = nodes.map((node, i) => ({ ...node, id: ids[(i + 5) % ids.length] }));
+      for (const drawn of [others, nodes]) {
+        const sheets = SHEETS.map(id => calc(id, drawn));
+        openDocument({ tool: 'words', version: 2, sheets } as never);
+        look('open');
+        for (let i = 0; i < 12; i++) await Promise.resolve();
+        look('shown');
+      }
+      setActiveSheet(SHEETS[0]);
+    },
     start() {
       Object.assign(monitorTabs, new SidebarTabs(panelPins));
       Object.assign(windowTabs, newWindowTabs());

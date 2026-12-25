@@ -15,6 +15,7 @@ import { formatSize } from '@shared/utils/format-size';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { secondsLeft, type ParamDraft, type StatusState } from './status-model';
 import { caseText } from '@/bitsmixer/features/library/chain-row';
+import { waitedPortName } from '../port-hover';
 import { asTr } from '@shared/tools/bitsmixer/tr';
 
 /** A draft's line: the parameter, its problem, and what the output uses (an alphabet by name) */
@@ -141,7 +142,11 @@ export function stateLine(
     case 'noInput':
       if (state.port) {
         return t('tools.bitsmixer.status.noInput', {
-          port: opId ? opText(opId, `ports.${state.port}.label`) : state.port,
+          port:
+            waitedPortName(
+              currentSheet().nodes.find(n => n.id === nodeId),
+              state.port
+            ) ?? (opId ? opText(opId, `ports.${state.port}.label`) : state.port),
         });
       }
       return state.error ? errorText({ ...state.error, node: nodeId }, opId) : '';

@@ -121,6 +121,8 @@ export interface QueryFieldProps {
   value: string;
   /** Wired: the wire's text, shown and not editable */
   wiredText: string | null;
+  /** The wire brings no value: the field says so */
+  wiredEmpty?: boolean;
   /** The node has its input: the count is asked */
   active: boolean;
   /** The label's element: the port's anchor, on the label's line */
@@ -145,6 +147,7 @@ export function QueryField({
   nodeId,
   value: param,
   wiredText,
+  wiredEmpty = false,
   active,
   labelRef,
   bind,
@@ -343,11 +346,17 @@ export function QueryField({
   };
 
   const chars = [...text];
-  const shown = wired ? (wiredText ?? '') : text;
+  const shown = wired ? (wiredEmpty ? '' : (wiredText ?? '')) : text;
+  // The root, or while the record's format isn't known yet, words for it
+  const root =
+    knownFormat === null ? t('tools.bitsmixer.nodes.query.rootPending') : queryRoot(knownFormat);
+  const wiredWords = wiredEmpty ? t('tools.bitsmixer.nodes.wired.noValue') : '';
 
   let countLine: React.ReactNode = null;
   if (storedJsonRoot) {
     // Said under the field, with the button (below)
+  } else if (wiredEmpty && count.state === 'error') {
+    // The expression's own node failed, and its error isn't the Query's to show
   } else if (active && count.state === 'error' && !invalid) {
     countLine = (
       <span className={styles.countError} data-bm-query-count="error">
@@ -416,12 +425,7 @@ export function QueryField({
             aria-invalid={invalid}
             aria-autocomplete="list"
             aria-expanded={completion.open}
-            // The root, or while the record's format isn't known yet, words for it
-            placeholder={
-              knownFormat === null
-                ? t('tools.bitsmixer.nodes.query.rootPending')
-                : queryRoot(knownFormat)
-            }
+            placeholder={wired ? wiredWords : root}
             data-bm-query-input={nodeId}
             onMouseDown={e => e.stopPropagation()}
             onFocus={() => setFocused(true)}

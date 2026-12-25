@@ -165,6 +165,7 @@ int main(int argc, char** argv) {
     host.approvePath(doc);
     std::string r = docFile("{\"op\":\"open\",\"path\":\"" + esc(doc) + "\"}");
     check(ok(r), "the document's file is open: " + r);
+    const std::string docId = fileId(r);
 
     auto saveOpen = [&](const std::string& p) {
         host.approveSavePath(p);
@@ -202,6 +203,39 @@ int main(int argc, char** argv) {
     check(refused(r), "a save into the open document's file is refused: " + r);
     check(slurp(inPath) == bytes, "the input keeps its bytes");
     check(slurp(docPath) == "A's bytes", "the document keeps its bytes");
+
+    // Save As asks whether the chosen path is the document's own file
+    const auto same = [&](const fs::path& p) {
+        host.approveSavePath(u8s(p));
+        return docFile("{\"op\":\"sameFile\",\"file\":\"" + esc(docId) + "\",\"path\":\"" +
+                       esc(u8s(p)) + "\"}");
+    };
+    const auto isSame = [](const std::string& reply) {
+        return ok(reply) && (reply.find("\"same\":true") != std::string::npos ||
+                             reply.find("\"same\": true") != std::string::npos);
+    };
+    const fs::path docLink = dir / "A-link.bitsmixer.bineye";
+    fs::create_hard_link(docPath, docLink, linked);
+    check(isSame(same(docPath)), "the document's own path is its file");
+    check(!linked && isSame(same(docLink)), "a hard link to it too");
+    check(isSame(same(dir / "work" / ".." / "A.bitsmixer.bineye")), "and a path around");
+#ifdef _WIN32
+    check(isSame(same(dir / "a.BITSMIXER.bineye")), "and its name in other letters");
+#endif
+    r = same(inPath);
+    check(ok(r) && !isSame(r), "another file isn't: " + r);
+    r = same(dir / "nothing.bitsmixer.bineye");
+    check(ok(r) && !isSame(r), "nor a name with no file: " + r);
+    r = docFile("{\"op\":\"sameFile\",\"file\":\"" + esc(docId) + "\",\"path\":\"" +
+                esc(u8s(dir / "unasked.bin")) + "\"}");
+    check(!ok(r) && r.find("not-approved") != std::string::npos, "a path nobody chose: " + r);
+    fs::remove(docLink, linked);
+    fs::rename(docPath, dir / "moved.bitsmixer.bineye");
+    std::ofstream(docPath, std::ios::binary) << "another program's";
+    r = same(docPath);
+    check(ok(r) && !isSame(r), "its path with another file there isn't its file: " + r);
+    fs::remove(docPath);
+    fs::rename(dir / "moved.bitsmixer.bineye", docPath);
 
     // Another file: staged beside its name, which holds what it held until the save is whole
     const auto done = [&](const char* action, const std::string& opened) {
@@ -259,9 +293,9 @@ int main(int argc, char** argv) {
 #endif
     {
         r = saveOpen(u8s(oldPath));
-        check(
-            !ok(r) && r.find("open-failed") != std::string::npos && asItWas() && stagedIn(dir) == 0,
-            "a save over a read-only file is refused at once: " + r);
+        check(!ok(r) && r.find("file-read-only") != std::string::npos && asItWas() &&
+                  stagedIn(dir) == 0,
+              "a save over a read-only file is refused at once: " + r);
     }
     fs::permissions(oldPath, fs::perms::owner_write, fs::perm_options::add);
 #ifdef _WIN32
@@ -278,6 +312,37 @@ int main(int argc, char** argv) {
     r = saveOpen(u8s(oldPath));
     check(ok(r) && ok(done("saveCommit", r)) && slurp(oldPath).empty() && stagedIn(dir) == 0,
           "a save over a file that finishes replaces it");
+
+    // Save As opens a document's file by its own name. One that fails removes only what it made
+    const auto saveDocument = [&](const fs::path& p) {
+        host.approveSavePath(u8s(p));
+        return docFile("{\"op\":\"open\",\"path\":\"" + esc(u8s(p)) + "\",\"create\":true}");
+    };
+    const auto discard = [&](const std::string& opened) {
+        return docFile("{\"op\":\"close\",\"file\":\"" + esc(fileId(opened)) +
+                       "\",\"discard\":true}");
+    };
+    const fs::path sheet = dir / "sheet.bitsmixer.bineye";
+    r = saveDocument(sheet);
+    check(ok(r) && fs::exists(sheet) && ok(discard(r)) && !fs::exists(sheet),
+          "the new file of a Save As that failed is removed: " + r);
+    std::ofstream(sheet, std::ios::binary) << "there before";
+    r = saveDocument(sheet);
+    check(ok(r) && ok(discard(r)) && fs::exists(sheet), "a file that was there stays: " + r);
+    std::ofstream(sheet, std::ios::binary) << "read-only";
+    const auto writes = fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write;
+    fs::permissions(sheet, writes, fs::perm_options::remove);
+#ifndef _WIN32
+    if (::geteuid() != 0)
+#endif
+    {
+        r = saveDocument(sheet);
+        check(
+            !ok(r) && r.find("file-read-only") != std::string::npos && slurp(sheet) == "read-only",
+            "a document isn't saved over a read-only file: " + r);
+    }
+    fs::permissions(sheet, fs::perms::owner_write, fs::perm_options::add);
+    fs::remove(sheet);
 
     // A folder that allows no new file, with a file in it that can be written
     const fs::path closed = dir / "closed";
@@ -302,9 +367,13 @@ int main(int argc, char** argv) {
         check(ok(done("close", r)) && fs::exists(closedFile) && stagedIn(closed) == 0,
               "and closing it leaves the file");
         r = saveOpen(u8s(closed / "new.bin"));
-        check(
-            !ok(r) && r.find("save-folder") != std::string::npos && !fs::exists(closed / "new.bin"),
-            "a new name there is refused: " + r);
+        check(!ok(r) && r.find("folder-read-only") != std::string::npos &&
+                  !fs::exists(closed / "new.bin"),
+              "a new name there is refused: " + r);
+        const auto made = closed / "sheet.bitsmixer.bineye";
+        r = saveDocument(made);
+        check(!ok(r) && r.find("folder-read-only") != std::string::npos && !fs::exists(made),
+              "so is a document: " + r);
     }
 #ifdef _WIN32
     check(rights("/remove:d *S-1-1-0"), "the folder allows new files again");

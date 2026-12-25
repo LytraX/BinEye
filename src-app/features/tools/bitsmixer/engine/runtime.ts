@@ -37,7 +37,7 @@ import {
   templatePortId,
   templateRules,
 } from '@shared/tools/bitsmixer/projection/template';
-import { missingInput, setBoundaryHasValue } from '@/bitsmixer/stores/ports';
+import { missingInput, setInstanceFacts, wireIsEmpty } from '@/bitsmixer/stores/ports';
 import { firstOutputPort, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { engineClient, isEngineOffline } from './engine-client';
 import { isVSCode } from '@utils/system';
@@ -54,6 +54,7 @@ import {
 import { engineEndOf, wireSource } from './graph-glue';
 import {
   chainInputHasValue,
+  chainPromotedEmpty,
   engineScope,
   positionCommitInProgress,
   setWireSource,
@@ -92,13 +93,20 @@ setChainTitleOfDiagnostic((id, definition) =>
 );
 // What a Chain input feeds inside an instance says "no input" when its port has neither a wire
 // nor a default
-setBoundaryHasValue(chainInputHasValue);
+setInstanceFacts({ boundary: chainInputHasValue, promoted: chainPromotedEmpty });
 
 /** Whether this hidden op is a Diff's patch with a wire from it */
 function patchWired(sheet: BmSheet, id: string): boolean {
   const diff = diffPatchOwner(id);
   return diff !== null && sheet.edges.some(e => e.from.node === diff && e.from.port === DIFF_PATCH);
 }
+
+/**
+ * Strips' answers shown in one turn (`inTurn`): so few that a turn's render is short, and so many
+ * that a large sheet has few turns, as React takes more than 50 renders in a row, each with its
+ * effects' updates still to render, for an endless loop and throws
+ */
+const ANSWERS_A_TURN = 25;
 
 class Runtime {
   private started = false;
@@ -118,7 +126,11 @@ class Runtime {
   /** The shown sheet's inner nodes' statuses are asked while one is under way, again after */
   private innerStatusBusy = false;
   private innerStatusAgain = false;
+  /** Strips' answers waiting for the next turn (`inTurn`); null when none came just now */
+  private answers: (() => boolean)[] | null = null;
   private strips = new Map<string, BmRequest>();
+  /** The keys of values the engine had between two syncs, where they weren't the shown ones */
+  private passedKeys = new Map<string, string>();
   /** Engine restarts since the last result: two in a row and the sheet says so */
   private goneStreak = 0;
   private statsTimer: ReturnType<typeof setInterval> | null = null;
@@ -285,6 +297,13 @@ class Runtime {
         reports.synced();
         for (const probe of this.probes.values()) probe.runtime?.synced();
         this.refreshAll();
+      },
+      passed: () => {
+        const graph = this.sync?.engineGraph;
+        if (!graph) return;
+        const shown = useEngineStore.getState().keys;
+        for (const [id, key] of Object.entries(this.scopedKeys(graph)))
+          if (shown[id] !== key) this.passedKeys.set(id, key);
       },
       refused: (edit, error) => {
         const target = editNode(edit);
@@ -596,6 +615,7 @@ class Runtime {
 
   /** Another sheet is shown: the strips asked for the one before are cancelled, its results go */
   private forgetNodes(): void {
+    this.passedKeys.clear();
     for (const r of this.strips.values()) r.cancel();
     this.strips.clear();
     this.treeDetections.clear();
@@ -831,15 +851,28 @@ class Runtime {
     const nodes = this.engineNodes();
     if (!graph || !nodes) return;
     // The keys first: what reads a node's value asks again only when its key changed
-    useEngineStore.getState().setKeys(this.scopedKeys(graph));
+    const store = useEngineStore.getState();
+    const keys = this.scopedKeys(graph);
+    const back = [...this.passedKeys].filter(([id]) => keys[id] && keys[id] === store.keys[id]);
+    this.passedKeys.clear();
+    if (back.length) {
+      // Changed and changed back between two syncs: the page has to see the key in between, or a
+      // read that went stale meanwhile isn't asked again. React renders it in a microtask before
+      // this one
+      store.setKeys({ ...keys, ...Object.fromEntries(back) });
+      queueMicrotask(() => this.refreshAll());
+      return;
+    }
+    store.setKeys(keys);
     if (this.client) useEngineStore.getState().setSynced(this.client.generation);
     this.detectTreeBytes();
     this.sizeAsked.clear();
-    for (const id of Object.keys(nodes)) this.refreshStrip(id);
-    // Strips of nodes no longer in the engine (a file node without its file) go
-    for (const id of Object.keys(useEngineStore.getState().results)) {
-      if (!nodes[id]) useEngineStore.getState().setResult(id, null);
-    }
+    // One change of the store for all the strips that empty, as everything after a deleted node's
+    store.atOnce(() => {
+      for (const id of Object.keys(nodes)) this.refreshStrip(id);
+      // Strips of nodes no longer in the engine (a file node without its file) go
+      for (const id of Object.keys(store.results)) if (!nodes[id]) store.setResult(id, null);
+    });
     if (this.scope.prefix) void this.innerStatus();
   }
 
@@ -862,7 +895,7 @@ class Runtime {
       token: string,
       finish: (rule: 'text' | 'base64') => void
     ) => {
-      if (missingInput(sheet, edge.from.node) !== null) return;
+      if (wireIsEmpty(sheet, edge.to)) return;
       const fromEnd = engineEndOf(sheet, edge.from);
       const input = sheet.nodes.find(source => source.id === fromEnd?.node);
       // Opening an empty Input's editor creates its source before the first bytes are committed.
@@ -939,6 +972,44 @@ class Runtime {
     }
   }
 
+  /**
+   * One strip's answer at once, those close behind it a portion a turn, each portion one change of
+   * the store: a change goes past everything the sheet shows, whatever it changes
+   */
+  private inTurn(id: string, asked: BmRequest, show: () => void): void {
+    const answer = () => {
+      if (this.strips.get(id) !== asked) return false;
+      this.strips.delete(id);
+      show();
+      return true;
+    };
+    if (this.answers) {
+      this.answers.push(answer);
+      return;
+    }
+    const next = () => {
+      const waiting = this.answers ?? [];
+      let shown = 0;
+      let taken = 0;
+      useEngineStore.getState().atOnce(() => {
+        // Another request for the same strip since: its answer isn't wanted, and costs nothing
+        while (shown < ANSWERS_A_TURN && taken < waiting.length) {
+          try {
+            if (waiting[taken++]()) shown++;
+          } catch (error) {
+            console.error('BitsMixer: a result failed', error);
+          }
+        }
+      });
+      this.answers = shown ? waiting.slice(taken) : null;
+      // A timer, not a microtask: the page paints and takes keys between two turns
+      if (shown) setTimeout(next, 0);
+    };
+    this.answers = [];
+    setTimeout(next, 0);
+    answer();
+  }
+
   refreshStrip(id: string): void {
     const client = this.client;
     if (!client || useEngineStore.getState().cancelled[id]) return;
@@ -969,10 +1040,7 @@ class Runtime {
     // A converter's: its wire's start's
     const conv = converterReceiver(id);
     const sheetNow = currentSheet();
-    const convFrom = conv
-      ? sheetNow.edges.find(e => e.to.node === conv.node && e.to.port === conv.port)?.from.node
-      : undefined;
-    if (missingInput(sheetNow, convFrom ?? id) !== null) {
+    if (conv ? wireIsEmpty(sheetNow, conv) : missingInput(sheetNow, id) !== null) {
       this.strips.get(id)?.cancel();
       this.strips.delete(id);
       useEngineStore.getState().setResult(id, null);
@@ -1003,43 +1071,39 @@ class Runtime {
             .then(({ checkLinksAfterRun }) => checkLinksAfterRun())
             .catch(error => console.warn('BitsMixer: linked file check failed', error));
         }
-        if (this.strips.get(id) !== r) return;
-        this.strips.delete(id);
-        if (isVSCode && missingInput(currentSheet(), id) !== null) return;
-        this.goneStreak = 0;
-        const store = useEngineStore.getState();
-        if (store.problem?.kind === 'failing') store.setProblem(null);
-        // The value finished before this reply came (its status said done first): its size is
-        // known now, so ask once more
-        const state = store.status[id]?.state;
-        if (w.size === null && (state === 'done' || state === 'cut') && !this.sizeAsked.has(id)) {
-          this.sizeAsked.add(id);
-          setTimeout(() => this.refreshStrip(id), 0);
-        }
-        // A complete value: the node's run is over, whatever status came last or never came
-        if (w.size !== null && (w.state === 'done' || w.state === 'cut')) {
-          store.endRuns([id], w.state);
-        }
-        store.setResult(id, {
-          head: w.bytes.slice(0, HEAD_BYTES),
-          size: w.size,
-          known: w.bytes.byteLength,
-          state: w.state,
-          cut: w.cut,
-          ...(w.repeat ? { repeat: w.repeat } : {}),
-          ...(w.lift ? { lift: w.lift } : {}),
-          ...(w.formats ? { formats: w.formats } : {}),
-          // The same key and content as the strip shown: setResult keeps that one
-          ...(key !== undefined ? { key } : {}),
+        this.inTurn(id, r, () => {
+          if (isVSCode && missingInput(currentSheet(), id) !== null) return;
+          this.goneStreak = 0;
+          const store = useEngineStore.getState();
+          if (store.problem?.kind === 'failing') store.setProblem(null);
+          // The value finished before this reply came (its status said done first): its size is
+          // known now, so ask once more
+          const state = store.status[id]?.state;
+          if (w.size === null && (state === 'done' || state === 'cut') && !this.sizeAsked.has(id)) {
+            this.sizeAsked.add(id);
+            setTimeout(() => this.refreshStrip(id), 0);
+          }
+          // A complete value: the node's run is over, whatever status came last or never came
+          if (w.size !== null && (w.state === 'done' || w.state === 'cut')) {
+            store.endRuns([id], w.state);
+          }
+          store.setResult(id, {
+            head: w.bytes.slice(0, HEAD_BYTES),
+            size: w.size,
+            known: w.bytes.byteLength,
+            state: w.state,
+            cut: w.cut,
+            ...(w.repeat ? { repeat: w.repeat } : {}),
+            ...(w.lift ? { lift: w.lift } : {}),
+            ...(w.formats ? { formats: w.formats } : {}),
+            // The same key and content as the strip shown: setResult keeps that one
+            ...(key !== undefined ? { key } : {}),
+          });
+          if (isPinNode(id)) this.detectTreeBytes();
+          this.pinAnswered(id);
         });
-        if (isPinNode(id)) this.detectTreeBytes();
-        this.pinAnswered(id);
       },
-      (error: unknown) => {
-        if (this.strips.get(id) !== r) return;
-        this.strips.delete(id);
-        this.onStripError(id, error);
-      }
+      (error: unknown) => this.inTurn(id, r, () => this.onStripError(id, error))
     );
   }
 

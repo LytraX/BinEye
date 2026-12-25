@@ -51,7 +51,9 @@ export function useEntropyBlocks(
   epoch: string | undefined
 ): EntropyBlocks {
   const buf = useRef(new Float64Array(1024));
-  const [state, setState] = useState<Omit<EntropyBlocks, 'values'>>({
+  // `epoch`: the value the state is of, so nothing is asked from another value's count
+  const [state, setState] = useState<Omit<EntropyBlocks, 'values'> & { epoch?: string }>({
+    epoch,
     count: 0,
     complete: false,
     whole: null,
@@ -67,6 +69,7 @@ export function useEntropyBlocks(
     pending.current?.cancel();
     pending.current = null;
     setState(s => ({
+      epoch,
       count: 0,
       complete: false,
       whole: null,
@@ -77,7 +80,7 @@ export function useEntropyBlocks(
   }, [monitor, active, epoch]);
 
   useEffect(() => {
-    if (!active || pending.current || state.error) return;
+    if (!active || state.epoch !== epoch || pending.current || state.error) return;
     if (state.complete && state.whole !== null) return;
     const have = state.count;
     let gone = false;
@@ -143,7 +146,17 @@ export function useEntropyBlocks(
     return () => {
       gone = true;
     };
-  }, [monitor, active, state.count, state.complete, state.whole, state.error, retry]);
+  }, [
+    monitor,
+    active,
+    epoch,
+    state.epoch,
+    state.count,
+    state.complete,
+    state.whole,
+    state.error,
+    retry,
+  ]);
 
   useEffect(() => () => pending.current?.cancel(), []);
 

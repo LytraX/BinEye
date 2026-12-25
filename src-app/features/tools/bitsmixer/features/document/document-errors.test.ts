@@ -11,7 +11,11 @@ const host = readFileSync(
 );
 // The codes by their literals: some are chosen between two before the call that answers them
 const codes = new Set(
-  [...host.matchAll(/"((?:save|being)-[a-z-]+|open-failed|not-approved)"/g)].map(m => m[1])
+  [
+    ...host.matchAll(
+      /"((?:save|being)-[a-z-]+|open-failed|not-approved|disk-full|(?:file|folder)-read-only)"/g
+    ),
+  ].map(m => m[1])
 );
 
 it('has words of its own for every code the desktop answers to a save', () => {
@@ -21,6 +25,9 @@ it('has words of its own for every code the desktop answers to a save', () => {
       'save-destination',
       'save-file-open',
       'save-folder',
+      'file-read-only',
+      'folder-read-only',
+      'disk-full',
       'being-written',
       'being-read',
     ])

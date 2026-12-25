@@ -1,5 +1,6 @@
 /**
- * The keys of a sheet's selection, for every tool on the node canvas: Delete, Escape, F2 and Alt+R.
+ * The keys of a sheet's selection, for every tool on the node canvas: Ctrl+A, Delete, Escape, F2 and
+ * Alt+R.
  * A tool adds its own around them (BitsMixer's bypass and chains).
  *
  * Delete takes nodes away, so it asks for more than the others do: the keys must be the canvas's
@@ -75,6 +76,8 @@ interface LastPlace {
   pressed: boolean;
   /** The last press was on a control on the canvas */
   onControl: boolean;
+  /** Ctrl+A selected the nodes, and no press or focus went anywhere since */
+  allSelected: boolean;
 }
 
 /**
@@ -101,8 +104,12 @@ export interface SheetSelection {
 interface SelectionKeysOptions {
   canvas: RefObject<HTMLElement | null>;
   selection: () => SheetSelection;
+  /** Selects every node of the sheet */
+  selectAll: () => void;
   /** What is open takes Escape and F2 for itself */
   covered?: () => boolean;
+  /** Pressed in a panel beside the canvas whose keys aren't the sheet's: all of them but Ctrl+A */
+  elsewhere?: (e: KeyboardEvent) => boolean;
   /** The tool's own keys, asked first and last; true when they took the press */
   before?: (e: KeyboardEvent) => boolean;
   after?: (e: KeyboardEvent) => void;
@@ -111,8 +118,14 @@ interface SelectionKeysOptions {
 /** `options`: a stable object */
 export function useSelectionKeys(options: SelectionKeysOptions): void {
   useEffect(() => {
-    const { canvas, selection, covered = sheetCovered, before, after } = options;
-    const last: LastPlace = { onCanvas: false, pressed: false, onControl: false };
+    const { canvas, selection, selectAll, covered = sheetCovered } = options;
+    const { elsewhere, before, after } = options;
+    const last: LastPlace = {
+      onCanvas: false,
+      pressed: false,
+      onControl: false,
+      allSelected: false,
+    };
 
     // A menu or a dialog is drawn outside the page: a press there says nothing of the place, nor
     // does the focus, but in a field
@@ -124,15 +137,27 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
         last.onCanvas = isSurface(target, canvas.current);
         last.onControl = !last.onCanvas;
       } else if (target.closest('main')) last.onCanvas = false;
+      else return;
+      last.allSelected = false;
     };
     const onFocus = ({ target }: Event) => {
       if (!isElement(target) || !canvas.current) return;
       if (!target.closest('main') && !isTyping(target)) return;
       // A press on a control can give the focus to what is around it: the press says more
       last.onCanvas = isSurface(target, canvas.current) && !(last.pressed && last.onControl);
+      last.allSelected = false;
     };
     const onRelease = () => {
       last.pressed = false;
+    };
+
+    /** After Ctrl+A the keys are the canvas's: a tab or a button in focus would keep Delete */
+    const takeAll = (element: HTMLElement) => {
+      selectAll();
+      const held = document.activeElement;
+      if (held instanceof HTMLElement && !isSurface(held, element)) held.blur();
+      last.onCanvas = true;
+      last.allSelected = true;
     };
 
     // A list that Escape closes can be gone before `onKeyDown` asks: whether it was open is seen first
@@ -141,9 +166,16 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
       wasCovered = isShortcut(e, 'selection.clear') && covered();
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || isTyping(e.target)) return;
+      // Ctrl+A comes refused, for the browser alone (no-text-select-all.ts)
+      const all = isShortcut(e, 'selection.all');
+      if ((e.defaultPrevented && !all) || isTyping(e.target)) return;
       const element = canvas.current;
       if (!element || !isShown(element)) return;
+      if (all) {
+        if (!last.pressed && !sheetCovered()) takeAll(element);
+        return;
+      }
+      if (!last.allSelected && elsewhere?.(e)) return;
       if (before?.(e)) return;
       const nodes = selection();
       if (isShortcut(e, 'selection.delete', shownOnMac)) {

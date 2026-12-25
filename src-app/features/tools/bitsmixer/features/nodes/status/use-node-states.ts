@@ -3,6 +3,7 @@
  * status icon and its popover show (status-model.ts puts them in order).
  */
 import { useEffect, useMemo, useState } from 'react';
+import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { engineHost, webMultiThreaded } from '@/bitsmixer/engine/engine-client';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -10,7 +11,7 @@ import { inRun, useEngineStore, type StripResult } from '@/bitsmixer/stores/engi
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput } from '@/bitsmixer/stores/ports';
+import { waitedInput } from '@/bitsmixer/stores/ports';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
 import { passingPair } from '@shared/tools/bitsmixer/edit/bypass';
 import { repeating } from '@shared/tools/bitsmixer/edit/repeat';
@@ -31,6 +32,7 @@ function useTruncated(
   const done = has && !!result && result.size !== null && !result.error;
   const key = done ? (result?.key ?? '') : null;
   const [value, setValue] = useState<{ count: number } | null>(null);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     setValue(null);
     if (key === null) return;
@@ -42,14 +44,17 @@ function useTruncated(
         const c = await client.request(nodeId, 'count', 0, 64, { priority: 8 }).result;
         const n = readNumber(c.bytes);
         if (!gone) setValue({ count: n?.kind === 'integer' ? Number(n.value) : 0 });
-      } catch {
+      } catch (error) {
+        if (!gone && isRetryable(error)) {
+          setTimeout(() => setRetry(n => n + 1), error.code === 'stale' ? 20 : 100);
+        }
         // No value: no note
       }
     });
     return () => {
       gone = true;
     };
-  }, [nodeId, key]);
+  }, [nodeId, key, retry]);
   return value;
 }
 
@@ -67,6 +72,7 @@ function useWeakKey(
   const done = has && !!result && result.size !== null && !result.error;
   const key = done ? (result?.key ?? '') : null;
   const [value, setValue] = useState<number | null>(null);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     setValue(null);
     if (key === null) return;
@@ -76,14 +82,17 @@ function useWeakKey(
         const w = await client.request(nodeId, 'weakKey', 0, 64, { priority: 8 }).result;
         const n = readNumber(w.bytes);
         if (!gone && n?.kind === 'integer' && Number(n.value) > 0) setValue(Number(n.value));
-      } catch {
+      } catch (error) {
+        if (!gone && isRetryable(error)) {
+          setTimeout(() => setRetry(n => n + 1), error.code === 'stale' ? 20 : 100);
+        }
         // No value: no note
       }
     });
     return () => {
       gone = true;
     };
-  }, [nodeId, key]);
+  }, [nodeId, key, retry]);
   return value;
 }
 
@@ -93,7 +102,7 @@ export function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const since = useEngineStore(s => s.runningSince[nodeId]);
   const spilledBytes = useEngineStore(s => s.spilledBytes);
   const hideSpeedNotes = useSheetStore(s => s.hideSpeedNotes);
-  const missing = useSheetStore(s => missingInput(s, nodeId));
+  const missing = useSheetStore(s => waitedInput(s, nodeId));
   const chain = useSheetStore(s => {
     const n = s.nodes.find(x => x.id === nodeId);
     return n?.kind === 'chain' || (n?.kind === 'opaque' && n.raw.type === 'chain') ? n : null;

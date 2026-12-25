@@ -13,7 +13,7 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
-import { missingInput } from '@/bitsmixer/stores/ports';
+import { missingInput, wireIsEmpty } from '@/bitsmixer/stores/ports';
 import { outputTypeOf, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { useShallow } from 'zustand/react/shallow';
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
@@ -69,7 +69,7 @@ function monitorEnd(s: SheetState, id: string, input?: BmEdge['to']) {
   if (input) {
     return {
       edge,
-      noInput: !edge || !!edge.converter?.raw || missingInput(s, edge.from.node) !== null,
+      noInput: wireIsEmpty(s, { node, port }),
       endNode: wire?.resultId ?? null,
       endPort: wire?.port,
       sourcePort,

@@ -26,7 +26,7 @@ import type { RecordView } from '../use-record';
 import { PIN_DRAG } from '../pin-drag';
 import { RowActions } from '../row-actions';
 import type { CopyMenuAt } from '../copy-menu';
-import { isTyping } from '@utils/typing-target';
+import { isField } from '@utils/typing-target';
 import type { ReaderTarget } from '../row-reader';
 import styles from '../tree-view.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';
@@ -181,7 +181,7 @@ function TreeViewComponent({
     onRowMenu?.(row, item, at, targetOf(anchor));
   };
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.defaultPrevented || isTyping(e.target) || !e.currentTarget.contains(e.target as Node))
+    if (e.defaultPrevented || isField(e.target) || !e.currentTarget.contains(e.target as Node))
       return;
     if (!keyFocus) setKeyFocus(true);
     const at = selectedRow ?? first;

@@ -1,5 +1,6 @@
 import { setStep, useChainStep } from '@/bitsmixer/stores/chain-step';
-import { waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import '@i18n';
 import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
@@ -48,6 +49,7 @@ const mockClient = {
   generation: 1,
   load: () => Promise.resolve(1),
   edit: () => Promise.resolve(1),
+  editAll: () => Promise.resolve(1),
   cancelNode: () => Promise.resolve(),
   enforceCancels: () => undefined,
   cancelReads: () => undefined,
@@ -259,6 +261,28 @@ const seek = (() => {
   return { ...body, hash: hashChain(body) };
 })();
 
+/** A Chain input with a default into an XOR, whose key is the chain's too, and into a Reverse */
+const keyed = (() => {
+  const d = definition(
+    13,
+    [rev, { ...xy(), id: 'x', type: 'op', op: 'bits.logic.xor', params: { key: { hex: '01' } } }],
+    [edge('c1', 'rev'), edge('c1', 'x'), edge('x', 'c2')]
+  );
+  const body: ChainDoc = {
+    ...d,
+    params: [{ id: 'p1', name: 'Key', targets: [{ node: 'x', param: 'key' }] }],
+    sheet: {
+      ...d.sheet,
+      nodes: d.sheet.nodes.map(n =>
+        n.id === 'c1' ? { ...n, default: { form: 'hex', value: '0001' } } : n
+      ),
+    },
+  };
+  return { ...body, hash: hashChain(body) };
+})();
+/** Its own port gives the key of the one inside */
+const keyedHolder = definition(14, [instance(keyed, 'kk')], [edge('c1', 'kk', 'out', 'p1')]);
+
 beforeAll(async () => {
   const manifest = {
     tool: 'bitsmixer',
@@ -281,11 +305,13 @@ beforeAll(async () => {
           instance(seek, 'seek'),
           instance(pack, 'firstPack'),
           instance(pack, 'secondPack'),
+          instance(keyed, 'kd'),
+          instance(keyedHolder, 'kh'),
         ],
         edges: [edge('rev', 'js'), edge('js', 'tr')],
       },
     ],
-    chains: [outer, inner, defaults, holder, seek, pack],
+    chains: [outer, inner, defaults, holder, seek, pack, keyed, keyedHolder],
   } as unknown as ManifestDoc;
   const read = fromManifest(manifest);
   useChainsStore.getState().loadRead(chainsOf(manifest.chains));
@@ -395,7 +421,10 @@ test.each([false, true])('marks both links to a failed snapshot (first deleted: 
 const innerHash = () =>
   (useChainsStore.getState().versions.find(v => v.id === inner.id) as ChainDoc).hash;
 
+/** Every promise that can settle, a task that strips' answers can wait for, and what it settles */
 const ticks = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  await new Promise(r => setTimeout(r, 0));
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 
@@ -678,7 +707,13 @@ it('drops parked inner cancellations after an upstream edit', async () => {
   goTo(0);
   const sheet = useSheetStore.getState();
   const input = { node: 'n5', port: 'i1' };
-  expect(sheet.connect({ node: 'rev', port: 'out' }, input)).toBe(true);
+  const number = sheet.addNode({ kind: 'input.number' }, xy());
+  const bytes = sheet.addNode({ kind: 'op', op: 'bridge.number.write' }, xy());
+  const wire = (from: string, to: typeof input) =>
+    expect(sheet.connect({ node: from, port: 'out' }, to)).toBe(true);
+  wire(number, { node: bytes, port: 'in' });
+  wire(bytes, { node: 'rev', port: 'in' });
+  wire('rev', input);
   openInstance('n5');
   openInstance('part');
   runtime.cancel('rev');
@@ -690,6 +725,7 @@ it('drops parked inner cancellations after an upstream edit', async () => {
   expect(useEngineStore.getState().cancelled.rev).toBeUndefined();
   goTo(0);
   useSheetStore.getState().disconnect(input);
+  for (const id of [number, bytes]) useSheetStore.getState().removeNode(id);
 });
 
 it('keeps an inner cancellation through text detection and clears it when its own input changes', async () => {
@@ -945,6 +981,35 @@ describe('an unwired Chain input inside an instance', () => {
   });
 });
 
+describe('an instance with a wire that brings nothing', () => {
+  it.each([
+    ['its input', 'kd', 'i1', ['kd'], { c1: true, x: 'in', rev: 'in' }],
+    ['its promoted Key', 'kd', 'p1', ['kd'], { c1: false, x: 'key', rev: null }],
+    ['the Key of the one inside', 'kh', 'i1', ['kh', 'kk'], { c1: false, x: 'key', rev: null }],
+  ])('opened: %s has neither the default nor the typed value', (_, node, port, path, wanted) => {
+    goTo(0);
+    const store = useSheetStore.getState();
+    const file = store.addNode({ kind: 'file' }, xy());
+    expect(store.connect({ node: file, port: 'out' }, { node, port })).toBe(true);
+    const read = () => {
+      goTo(0);
+      for (const id of path) expect(openInstance(id)).toBe(true);
+      const sheet = useSheetStore.getState();
+      return {
+        c1: JSON.stringify(chainInputSource('c1')) === '{"none":true}',
+        x: missingInput(sheet, 'x'),
+        rev: missingInput(sheet, 'rev'),
+      };
+    };
+    expect(read()).toEqual(wanted);
+    goTo(0);
+    useSheetStore.getState().removeNode(file);
+    // The holder's own input has no default: with no wire either, the key has nothing
+    expect(read()).toEqual({ c1: false, x: node === 'kh' ? 'key' : null, rev: null });
+    goTo(0);
+  });
+});
+
 describe('a refusal ends the node’s run', () => {
   it('a node last said running, then its value is refused: not busy, and the refusal shows', async () => {
     goTo(0);
@@ -1150,6 +1215,146 @@ it('a strip given up with the node after it is asked for again', async () => {
   );
   expect(request).toHaveBeenCalledTimes(2);
   request.mockRestore();
+});
+
+it('a value changed and changed back at once is read again, its first read being stale', async () => {
+  goTo(0);
+  await ticks();
+  const reads: ((e: BmError) => void)[] = [];
+  const request = jest.spyOn(mockClient, 'request').mockImplementation(((node: string) => ({
+    result: new Promise((_, no) => {
+      if (node === 'rev') reads.push(no);
+    }),
+    cancel: () => undefined,
+  })) as never);
+  const { unmount } = renderHook(() => useListFacts('rev', undefined, true));
+  await waitFor(() => expect(reads).toHaveLength(1));
+  // The engine takes the first change only once the second is made
+  let took: (generation: number) => void = () => undefined;
+  const edit = jest
+    .spyOn(mockClient, 'edit')
+    .mockImplementationOnce(() => new Promise(ok => (took = ok)));
+  const unit = useSheetStore.getState().nodes.find(n => n.id === 'rev');
+  const before = unit?.kind === 'op' ? unit.params.unit : undefined;
+  useSheetStore.getState().setParam('rev', 'unit', 8);
+  await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
+  useSheetStore.getState().setParam('rev', 'unit', before as number);
+  // No strips meanwhile: only the list's read is counted
+  const strips = jest.spyOn(runtime, 'refreshStrip').mockImplementation(() => undefined);
+  await act(async () => {
+    reads[0](new BmError('stale', 'changed'));
+    took(1);
+    await ticks();
+  });
+  expect(edit).toHaveBeenCalledTimes(2);
+  expect(reads.length).toBeGreaterThan(1);
+  unmount();
+  for (const spy of [request, edit, strips]) spy.mockRestore();
+});
+
+it('a value that goes on changing gives the page its last key only', async () => {
+  goTo(0);
+  await ticks();
+  let took: (generation: number) => void = () => undefined;
+  const edit = jest
+    .spyOn(mockClient, 'edit')
+    .mockImplementationOnce(() => new Promise(ok => (took = ok)));
+  let keys = 0;
+  const off = useEngineStore.subscribe((s, before) => {
+    if (s.keys.rev !== before.keys.rev) keys++;
+  });
+  useSheetStore.getState().setParam('rev', 'unit', 8);
+  await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
+  useSheetStore.getState().setParam('rev', 'unit', 16);
+  took(1);
+  await ticks();
+  expect(edit).toHaveBeenCalledTimes(2);
+  expect(keys).toBe(1);
+  off();
+  useSheetStore.getState().setParam('rev', 'unit', 1);
+  await ticks();
+  edit.mockRestore();
+});
+
+describe('the strips of a large sheet', () => {
+  const COUNT = 120;
+  let number = '';
+  let ids: string[] = [];
+  /** Each strip's answer, the last asked of a node's */
+  const answers = new Map<string, () => void>();
+  let request: jest.SpyInstance;
+  beforeEach(async () => {
+    goTo(0);
+    const at = Array.from({ length: COUNT }, (_, k) => xy(k, 500));
+    const sheet = useSheetStore.getState();
+    number = sheet.addNode({ kind: 'input.number' }, xy());
+    ids = at.map(p => sheet.addNode({ kind: 'op', op: 'bridge.number.write' }, p));
+    for (const node of ids) sheet.connect({ node: number, port: 'out' }, { node, port: 'in' });
+    await ticks();
+    answers.clear();
+    request = jest.spyOn(mockClient, 'request').mockImplementation(((node: string) => ({
+      result: new Promise(ok => {
+        const bytes = new TextEncoder().encode(node);
+        answers.set(node, () => ok({ bytes, size: bytes.length, state: 'done' }));
+      }),
+      cancel: () => undefined,
+    })) as never);
+    runtime.refreshAll();
+  });
+  afterEach(async () => {
+    request.mockRestore();
+    for (const id of [number, ...ids]) useSheetStore.getState().removeNode(id);
+    await ticks();
+  });
+  /** How many results each change of the store brought, until every task is done */
+  const changes = async (during: () => Promise<void>) => {
+    const sizes: number[] = [];
+    const off = useEngineStore.subscribe((s, before) => {
+      if (s.results === before.results) return;
+      const count = ids.filter(id => s.results[id] !== before.results[id]).length;
+      if (count) sizes.push(count);
+    });
+    await during();
+    for (let k = 0; k < 20; k++) await ticks();
+    off();
+    return sizes;
+  };
+  /** One after another, as the worker's messages come: a message's promises settle before the next */
+  const answerAll = async () => {
+    for (const id of ids) {
+      answers.get(id)?.();
+      for (let k = 0; k < 5; k++) await Promise.resolve();
+    }
+  };
+
+  it('come in portions: no change with many, and far fewer changes than React allows in a row', async () => {
+    const sizes = await changes(answerAll);
+    expect(sizes.reduce((a, n) => a + n, 0)).toBe(COUNT);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(25);
+    expect(sizes.length).toBeLessThan(10);
+    const { results } = useEngineStore.getState();
+    for (const id of ids) expect(results[id].size).toBe(id.length);
+  });
+
+  it('change nothing with an answer that another request has replaced', async () => {
+    const sizes = await changes(async () => {
+      await answerAll();
+      // Asked again before the turns of those that wait: none of them is shown
+      runtime.refreshAll();
+      answers.clear();
+    });
+    // The first one was shown at once
+    expect(sizes).toEqual([1]);
+  });
+
+  it('go in one change when their nodes lose their input', async () => {
+    await changes(answerAll);
+    const sizes = await changes(async () => {
+      useSheetStore.getState().removeNode(number);
+      await ticks();
+    });
+    expect(sizes).toEqual([COUNT]);
+  });
 });
 
 describe('an engine started again, which counts its generations anew', () => {
