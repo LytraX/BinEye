@@ -271,6 +271,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a value changed, undone and redone in quick succession, or a node deleted and put back, shows the right
   result. On a busy computer a node could keep its old value, an error about a node that is there, or "working…"
   until the next change.
+- BitsMixer: when a node was cancelled, a Report after it goes on once a value it shows is changed, and so do the nodes
+  after the Report. They stayed cancelled until *Run*.
 - BitsMixer: a Template that runs for each item of a list says that a slot has nothing when the operation wired into
   it failed. It filled the slot with nothing and gave a text. When what failed is the list itself, it gives that
   reason, where it said "not a list this BitsMixer reads".

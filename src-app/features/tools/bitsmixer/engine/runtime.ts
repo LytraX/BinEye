@@ -441,7 +441,8 @@ class Runtime {
         if (this.sync?.syncing) this.refreshWanted = true;
         else this.refreshAll();
       }
-      // Only now: until the graph is wanted, the sync takes the one before for settled
+      // After `update`: until it has the new graph, the sync says that the engine has the one wanted,
+      // and the slots would be read from the graph before
       if (resumed.length) reports.run(resumed);
       if (this.sync?.engineGraph && !this.sync.syncing) reports.synced();
     };

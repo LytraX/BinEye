@@ -1276,7 +1276,8 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   cancelled, and cancels their requests, the reads of their other outputs among them
   (`usePortHeadResult`); the monitors after it cancel theirs. Nothing is asked for
   them again until **Run** (the strip's button), a change to their engine inputs or parameters,
-  or a terminal result from work that finished as the node was cancelled. A cancellation belongs
+  or a terminal result from work that finished as the node was cancelled. For a Report, what is wired
+  into its slots counts as its engine inputs, though the engine has no such wires. A cancellation belongs
   to the loaded document and the level where it happened. Opening, creating or reloading a document
   clears them. Switching levels keeps them for nodes whose engine work stays the same. Run on an
   instance clears the cancellations below it. An edit that changes an instance's version clears
