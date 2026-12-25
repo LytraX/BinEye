@@ -1,6 +1,6 @@
 {
   "title": "Decode image",
-  "description": "Get the pixels of a picture file: a PNG, a GIF or a BMP, still or animated. Every file gives its own values: grey stays grey, an indexed picture keeps its palette, a PNG's 16 bits stay 16. 1, 2 and 4 bits become a byte a pixel. A channel of a BMP that has other than 8 bits becomes 8 as the nearest value of v × 255 / its largest. The alpha is as the file has it. A colour profile, a gamma or a rotation in the file is said and never applied. A damaged file is refused with the place, or gives the whole rows before the damage; a chunk of a PNG with a wrong checksum gives none. A picture has at most 100 megapixels.",
+  "description": "Get the pixels of a picture file: a PNG, a GIF or a BMP, still or animated. Every file gives its own values: grey stays grey, an indexed picture keeps its palette, a PNG's 16 bits stay 16. Pixels of 1, 2 or 4 bits take a byte each. A BMP's channels of other sizes than 8 bits are scaled to 0 to 255. The alpha is as the file has it. A colour profile, a gamma or a rotation in the file is said and never applied. A damaged file is refused with the place. A picture has at most 100 megapixels.",
   "ports": {
     "in": {
       "label": "File",
@@ -42,7 +42,7 @@
     },
     "keepRows": {
       "label": "Keep damaged",
-      "tooltip": "Off: a damaged file is refused. On: the whole rows before the damage make a shorter picture; in most BMPs those are the lower ones. A PNG's chunk with a wrong checksum gives no rows, as the damage can be anywhere in it"
+      "tooltip": "Off: a damaged file is refused. On: the whole rows that are sure to be right make a shorter picture: those before a PNG's damage, unless a checksum is wrong, and those of a GIF or a BMP that ends too early. In most BMPs they are the lower ones"
     }
   },
   "errors": {
@@ -69,6 +69,7 @@
     "noData": "The file has no picture data",
     "noFrame": "Frames go from {{first}} to {{last}}",
     "onePicture": "The file has only one frame",
+    "oneFrame": "The file has only one frame",
     "noFrameData": "Frame {{frame}} has no picture data",
     "frameOrder": "Frame {{frame}} is out of order, at offset {{offset}}",
     "frameOutside": "Frame {{frame}}, {{width}} × {{height}} at {{x}}, {{y}}, isn't inside the picture",
@@ -78,10 +79,10 @@
     "codeSize": "Frame {{frame}} says {{bits}} bits a pixel, which no GIF has",
     "headerSize": "No BMP has a header of {{size}} bytes",
     "inside": "The BMP's pixels are {{kind}}, which Decode image doesn't read",
-    "packing": "No BMP has {{bits}} bits a pixel with compression {{compression}}",
+    "packing": "This BMP's header can't have {{bits}} bits a pixel with compression {{compression}}",
     "topDownRuns": "No BMP has run-length encoding with its top row first",
     "pixelsAt": "The pixels start at offset {{offset}}, inside the header",
-    "mask": "The mask {{mask}} isn't one run of bits in a pixel of {{bits}}",
+    "mask": "The mask {{mask}} isn't one run of bits in a {{bits}}-bit pixel",
     "pastRow": "Row {{row}} of {{rows}} has too much data, at offset {{offset}}",
     "pastPicture": "The data goes on after the last row, at offset {{offset}}",
     "noPalette": "This picture has no palette",
@@ -90,6 +91,7 @@
   "examples": {
     "icon": "An icon of 8 × 8 pixels and two colours",
     "animation-frame": "The third frame of a small animation, as it's drawn",
+    "gif-frame": "The second frame of a small GIF, as it's drawn",
     "palette": "An icon's palette: a pixel for each of its two colours",
     "bitmap": "A BMP with its rows from the bottom up: the picture has the top one first"
   }

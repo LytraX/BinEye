@@ -958,6 +958,12 @@ def examples():
         values.RGBA8, 3, 2, b"".join(bytes((*px, 255)) for row in rows for px in row)).value))
     for e in out:
         e["source"] = SOURCE
+    spec = importlib.util.spec_from_file_location("gif_oracle", HERE / "gif-oracle.py")
+    gifs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gifs)
+    moving = gifs.square()
+    out.insert(2, {**one("gif-frame", moving, "image", gifs.Gif(moving).drawn(2).value, frame=2),
+                   "source": gifs.SOURCE})
     return out
 
 

@@ -686,7 +686,7 @@
       }
     },
     {
-      "name": "an end code in row 4, kept",
+      "name": "an end code in row 4, no row to keep",
       "params": {
         "keepRows": true
       },
@@ -695,21 +695,12 @@
           "hex": "47494638396107000600f20000f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bd2c000000000700060000030b4877caf4449439c90c1827003b"
         }
       },
-      "out": {
-        "image": {
-          "hex": "040707040707040404040402050505050504050501f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010006000700000003000000070000000000000000000000000000001500000000000000080000000000000000000000000000000000000000000000"
-        },
-        "palette": {
-          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010004000800000001000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-        },
-        "frames": {
-          "hex": "0000080001"
-        },
-        "delay": {
-          "error": {
-            "key": "image.file.decode.errors.noDelay",
-            "values": {}
-          }
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "4",
+          "rows": "6",
+          "offset": "0x3C"
         }
       }
     },
@@ -731,7 +722,7 @@
       }
     },
     {
-      "name": "an end code in row 4, and bytes after it, kept",
+      "name": "an end code in row 4, and bytes after it, no row to keep",
       "params": {
         "keepRows": true
       },
@@ -740,21 +731,12 @@
           "hex": "47494638396107000600f20000f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bd2c00000000070006000003144877caf4449439c90c1827000000000000000000003b"
         }
       },
-      "out": {
-        "image": {
-          "hex": "040707040707040404040402050505050504050501f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010006000700000003000000070000000000000000000000000000001500000000000000080000000000000000000000000000000000000000000000"
-        },
-        "palette": {
-          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010004000800000001000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-        },
-        "frames": {
-          "hex": "0000080001"
-        },
-        "delay": {
-          "error": {
-            "key": "image.file.decode.errors.noDelay",
-            "values": {}
-          }
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "4",
+          "rows": "6",
+          "offset": "0x3C"
         }
       }
     },
@@ -776,7 +758,7 @@
       }
     },
     {
-      "name": "data that stops in row 4, kept",
+      "name": "data that stops in row 4, no row to keep",
       "params": {
         "keepRows": true
       },
@@ -785,21 +767,12 @@
           "hex": "47494638396107000600f20000f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bd2c000000000700060000030b4877caf4449439c90c1803003b"
         }
       },
-      "out": {
-        "image": {
-          "hex": "040707040707040404040402050505050504050501f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010006000700000003000000070000000000000000000000000000001500000000000000080000000000000000000000000000000000000000000000"
-        },
-        "palette": {
-          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010004000800000001000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-        },
-        "frames": {
-          "hex": "0000080001"
-        },
-        "delay": {
-          "error": {
-            "key": "image.file.decode.errors.noDelay",
-            "values": {}
-          }
+      "error": {
+        "key": "image.file.decode.errors.endsInRow",
+        "values": {
+          "row": "4",
+          "rows": "6",
+          "offset": "0x3C"
         }
       }
     },
@@ -929,7 +902,7 @@
       }
     },
     {
-      "name": "a string ahead in row 3, kept",
+      "name": "a string ahead in row 3, no row to keep",
       "params": {
         "keepRows": true
       },
@@ -938,9 +911,115 @@
           "hex": "47494638396107000600f20000f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bd2c00000000070006000003114877caf4449439c9fc399340fb150b9100003b"
         }
       },
+      "error": {
+        "key": "image.file.decode.errors.damagedRow",
+        "values": {
+          "row": "3",
+          "rows": "6",
+          "offset": "0x3A"
+        }
+      }
+    },
+    {
+      "name": "a wrong bit that shows two rows later",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "47494638396108000800f10000000000555555aaaaaaffffff2c00000000080008000002140010112263989a33298c31a1cc6b3fe621e0e514003b"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.damagedRow",
+        "values": {
+          "row": "3",
+          "rows": "8",
+          "offset": "0x2C"
+        }
+      }
+    },
+    {
+      "name": "a wrong bit that shows two rows later, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "47494638396108000800f10000000000555555aaaaaaffffff2c00000000080008000002140010112263989a33298c31a1cc6b3fe621e0e514003b"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.damagedRow",
+        "values": {
+          "row": "3",
+          "rows": "8",
+          "offset": "0x2C"
+        }
+      }
+    },
+    {
+      "name": "a block's length past the end",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "47494638396107000600f20000f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bd2c000000000700060000030148c87701ca01f401440194013901c9010c01380193014001fb0115010b01910100003b"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.damagedRow",
+        "values": {
+          "row": "2",
+          "rows": "6",
+          "offset": "0x38"
+        }
+      }
+    },
+    {
+      "name": "a block's length past the end, no row to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "47494638396107000600f20000f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bd2c000000000700060000030148c87701ca01f401440194013901c9010c01380193014001fb0115010b01910100003b"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.damagedRow",
+        "values": {
+          "row": "2",
+          "rows": "6",
+          "offset": "0x38"
+        }
+      }
+    },
+    {
+      "name": "the only block's length past the end",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "47494638396107000600f20000f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bd2c00000000070006000003fa4877caf4449439c90c389340fb150b9100003b"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.fileEnds",
+        "values": {
+          "offset": "0x44"
+        }
+      }
+    },
+    {
+      "name": "the only block's length past the end, kept: the end code comes with the last pixel",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "47494638396107000600f20000f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bd2c00000000070006000003fa4877caf4449439c90c389340fb150b9100003b"
+        }
+      },
       "out": {
         "image": {
-          "hex": "0407070407070404040404020505f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010006000700000002000000070000000000000000000000000000000e00000000000000080000000000000000000000000000000000000000000000"
+          "hex": "040707040707040404040402050505050504050501010101010104010505050505050505050102070704f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010006000700000006000000070000000000000000000000000000002a00000000000000080000000000000002000000000000000000000000000000"
         },
         "palette": {
           "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010004000800000001000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
@@ -974,7 +1053,7 @@
       }
     },
     {
-      "name": "a colour the palette doesn't have, kept",
+      "name": "a colour the palette doesn't have, no row to keep",
       "params": {
         "keepRows": true
       },
@@ -983,21 +1062,12 @@
           "hex": "47494638396107000600f20000f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bd2c0000000007000600000413909c2329b94494bdc90e60031201677ec24444003b"
         }
       },
-      "out": {
-        "image": {
-          "hex": "040707040707040404040402050505050504050501f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010006000700000003000000070000000000000000000000000000001500000000000000080000000000000000000000000000000000000000000000"
-        },
-        "palette": {
-          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010004000800000001000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-        },
-        "frames": {
-          "hex": "0000080001"
-        },
-        "delay": {
-          "error": {
-            "key": "image.file.decode.errors.noDelay",
-            "values": {}
-          }
+      "error": {
+        "key": "image.file.decode.errors.badIndex",
+        "values": {
+          "row": "4",
+          "rows": "6",
+          "index": "13"
         }
       }
     },
@@ -1610,6 +1680,115 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        }
+      }
+    },
+    {
+      "name": "a byte 0 after a frame without an end code, nothing to keep",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "47494638396104000300f10000f169c3f2a8d052bffa08e37e2c0000000004000300000203dc84a900003b"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.notChunk",
+        "values": {
+          "offset": "0x29"
+        }
+      }
+    },
+    {
+      "name": "a damaged second frame",
+      "params": {
+        "frame": 2
+      },
+      "in": {
+        "in": {
+          "hex": "47494638396104000300f10000f169c3f2a8d052bffa08e37e2c0000000004000300000204dc84a905002c0100010002000200000202cc01003b"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.damagedRow",
+        "values": {
+          "row": "1",
+          "rows": "2",
+          "offset": "0x38"
+        }
+      }
+    },
+    {
+      "name": "a damaged second frame: the canvas above it",
+      "params": {
+        "keepRows": true,
+        "frame": 2
+      },
+      "in": {
+        "in": {
+          "hex": "47494638396104000300f10000f169c3f2a8d052bffa08e37e2c0000000004000300000204dc84a905002c0100010002000200000202cc01003b"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "08e37eff08e37eff52bffaff52bffaff424d4931010004000400000001000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37eff424d4931010004000400000001000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080002"
+        },
+        "delay": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "a damaged second frame, and the first one kept, frame 1",
+      "params": {
+        "frame": 1,
+        "take": "drawn",
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "47494638396104000300f10000f169c3f2a8d052bffa08e37e2c0000000004000300000204dc84a905002c0100010002000200000202cc01003b"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "08e37eff08e37eff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff52bffaff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "hex": "f169c3fff2a8d0ff52bffaff08e37eff424d4931010004000400000001000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "frames": {
+          "hex": "0000080002"
+        },
+        "delay": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "a frame over a damaged one, nothing to keep",
+      "params": {
+        "frame": 2,
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "47494638396104000300f10000f169c3f2a8d052bffa08e37e2c0000000004000300000202cc01002c01000100020002000002038c0605003b"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.damagedRow",
+        "values": {
+          "row": "1",
+          "rows": "3",
+          "offset": "0x27"
         }
       }
     },

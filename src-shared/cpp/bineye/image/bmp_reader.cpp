@@ -48,11 +48,23 @@ struct Layout {
     uint64_t pixels = 0;            // where they start
     uint64_t rowBytes = 0, row = 0; // a row's with and without its padding
     uint64_t profileAt = 0, profile = 0;
+    bool cut = false; // the file is shorter than it says
     bool rle() const { return compression == BmpHeader::kRle8 || compression == BmpHeader::kRle4; }
-    // Red, green and blue in a byte each, and a fourth that nothing says is alpha
+    // Red, green and blue in a byte each, in the usual order
     bool plain32() const {
         return bits == 32 && masks[0] == 0xFF0000 && masks[1] == 0xFF00 && masks[2] == 0xFF &&
                !masks[3];
+    }
+    // The one byte of a pixel, from 1, that no mask has a bit of; 0: there's none, or more
+    uint32_t spareByte() const {
+        if (bits != 32 || masks[3]) return 0;
+        uint32_t spare = 0;
+        for (uint32_t i = 0; i < 4; ++i) {
+            if ((masks[0] | masks[1] | masks[2]) >> (8 * i) & 0xFF) continue;
+            if (spare) return 0;
+            spare = i + 1;
+        }
+        return spare;
     }
 };
 
@@ -62,8 +74,15 @@ public:
     const std::optional<Fault>& fault() const override { return fault_; }
     uint64_t extra() const override { return extra_; }
     uint64_t at() const override { return at_; }
+    // Any other damage may be a wrong bit before the place it shows at: in the header, or in a run
+    uint32_t wholeRows() const override { return l_.cut && ends_ ? rowsBefore() : 0; }
 
 protected:
+    virtual uint32_t rowsBefore() const = 0;
+    void ends(uint32_t row) {
+        ends_ = true;
+        stop("endsInRow", row, {"offset", offsetText(in_.size())});
+    }
     void stop(const char* id, uint32_t row, std::pair<std::string, std::string> last) {
         fault_ = {id,
                   {{"row", numberText(uint64_t{row} + 1)},
@@ -91,7 +110,7 @@ protected:
     Layout l_;
     media::Bytes in_;
     uint64_t at_;
-    bool over_ = false;
+    bool over_ = false, ends_ = false; // ends_: before the last row does
     std::optional<Fault> fault_;
     uint64_t extra_ = 0;
 };
@@ -103,12 +122,13 @@ public:
           red_(l.masks[0]),
           green_(l.masks[1]),
           blue_(l.masks[2]),
-          alpha_(l.masks[3]) {
+          alpha_(l.masks[3]),
+          spare_(l.spareByte()) {
         const uint64_t there = in_.size() > l.pixels ? in_.size() - l.pixels : 0;
         const uint64_t rows = there < l.row ? 0 : (there - l.row) / l.rowBytes + 1;
         there_ = static_cast<uint32_t>(std::min<uint64_t>(rows, l.height));
         first_ = y_ = l.topDown ? 0 : l.height - there_;
-        if (there_ < l.height && (!keep || !there_)) ends();
+        if (there_ < l.height && (!keep || !l.cut || !there_)) endsAfter();
         out_.resize(size_t{std::min(l.width, kPiece)} * (l.bits <= 8 ? 1 : 4));
     }
 
@@ -116,7 +136,7 @@ public:
         for (uint64_t done = 0; !over_ && done < bytes;) {
             if (y_ == first_ + there_) {
                 if (there_ < l_.height)
-                    ends();
+                    endsAfter();
                 else
                     rest(l_.pixels + l_.rowBytes * l_.height);
                 break;
@@ -144,15 +164,12 @@ public:
         return over_;
     }
 
-    uint32_t wholeRows() const override { return y_ - first_; }
     uint32_t firstRow() const override { return first_; }
-    void say(Said& s) const override { s.fourth = l_.plain32() && fourth_; }
+    void say(Said& s) const override { s.spare = spareUsed_ ? spare_ : 0; }
 
 private:
-    void ends() {
-        stop("endsInRow", l_.topDown ? there_ : l_.height - 1 - there_,
-             {"offset", offsetText(in_.size())});
-    }
+    uint32_t rowsBefore() const override { return y_ - first_; }
+    void endsAfter() { ends(l_.topDown ? there_ : l_.height - 1 - there_); }
 
     // The bytes there, with as many beside them as there's room for, on the side that's read next
     const uint8_t* read(uint64_t at, size_t n) {
@@ -208,17 +225,21 @@ private:
                 out[3] = 255;
                 fourth |= p[3];
             }
-            fourth_ |= fourth != 0;
+            spareUsed_ |= fourth != 0;
             return -1;
         }
         const size_t bytes = l_.bits / 8;
+        const uint32_t spare = spare_ ? 0xFFu << (8 * (spare_ - 1)) : 0;
+        uint32_t used = 0;
         for (uint32_t i = 0; i < n; ++i, p += bytes, out += 4) {
             const uint32_t v = bytes == 2 ? media::le16(p) : media::le32(p);
+            used |= v & spare;
             out[0] = red_.of(v);
             out[1] = green_.of(v);
             out[2] = blue_.of(v);
             out[3] = alpha_.mask ? alpha_.of(v) : 255;
         }
+        spareUsed_ |= used != 0;
         return -1;
     }
 
@@ -226,7 +247,8 @@ private:
     uint32_t there_ = 0;         // the rows the file has
     uint32_t first_ = 0, y_ = 0; // the topmost of them, and the next one
     uint32_t x_ = 0;
-    bool fourth_ = false;
+    const uint32_t spare_; // Layout's spareByte
+    bool spareUsed_ = false;
     OpVector<uint8_t> room_, out_;
     uint64_t held_ = 0; // where in the file room_ is
     size_t have_ = 0;
@@ -286,13 +308,13 @@ public:
         return over_;
     }
 
-    uint32_t wholeRows() const override { return line_; }
     uint32_t firstRow() const override { return l_.height - line_; }
     void say(Said& s) const override {
         s.skipped = uint64_t{line_} * l_.width - (given_ - (line_ < l_.height ? inRow_ : 0));
     }
 
 private:
+    uint32_t rowsBefore() const override { return line_; }
     static uint8_t nibble(uint8_t both, uint32_t i) {
         return i % 2 ? both & 15 : static_cast<uint8_t>(both >> 4);
     }
@@ -334,8 +356,7 @@ private:
     }
     // The file ends without the mark that says so: the picture is there once its last pixel is
     void finish() {
-        if (line_ < l_.height && (line_ + 1 < l_.height || x_ < l_.width))
-            return stop("endsInRow", row(), {"offset", offsetText(in_.size())});
+        if (line_ < l_.height && (line_ + 1 < l_.height || x_ < l_.width)) return ends(row());
         line_ = l_.height;
         rest(in_.size());
     }
@@ -378,6 +399,7 @@ public:
 
         const uint64_t after = BmpHeader::kFile + h.size + h.masksAfter();
         if (after > in.size()) throw ends;
+        l_.cut = h.fileSize > in.size();
         l_.pixels = h.pixels;
         if (l_.pixels < after) throw Fault{"pixelsAt", {{"offset", offsetText(l_.pixels)}}};
         if (l_.bits == 16 || l_.bits == 32) masks(in, h);
@@ -459,6 +481,8 @@ private:
             constexpr uint32_t k16[3] = {0x7C00, 0x3E0, 0x1F}, k32[3] = {0xFF0000, 0xFF00, 0xFF};
             std::copy_n(l_.bits == 16 ? k16 : k32, 3, l_.masks);
         }
+        // Alpha that no pixel has a bit of is none
+        if (l_.bits == 16) l_.masks[3] &= 0xFFFF;
         for (const uint32_t v : l_.masks) {
             const uint32_t run = v ? v >> std::countr_zero(v) : 0;
             if ((run & (run + 1)) || (l_.bits == 16 && v > 0xFFFF)) {

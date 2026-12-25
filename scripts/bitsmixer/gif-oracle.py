@@ -469,7 +469,8 @@ def animation_cases():
             if k < 4 or "outside" in name:
                 out.append(frame_case(name, blob, k, "stored"))
         for k in (0, n + 1):
-            out.append(error(f"{name}: no frame {k}", blob, "noFrame", {"frame": k}, first=1, last=n))
+            says = {"first": 1, "last": n} if n > 1 else {}
+            out.append(error(f"{name}: no frame {k}", blob, "noFrame" if n > 1 else "oneFrame", {"frame": k}, **says))
     # What the standard has no meaning for is only asked for when a later frame is drawn on it
     for d in range(4, 8):
         first = frame(noise(4, 3, 4))
@@ -521,9 +522,11 @@ def rows_until(w, h, lace, count):
 def damaged_cases():
     out = []
 
-    def both(name, blob, whole, w, h, count, key, at, lace=False, /, **more):
-        """Refused, and with Keep damaged the rows of the sound file `whole` that are there"""
+    def both(name, blob, whole, w, h, count, key, at, lace=False, cut=False, /, **more):
+        """Refused, and with Keep damaged the rows of the sound file `whole` that are there. None where
+        the file goes on: a wrong bit may have changed pixels long before it's noticed"""
         keeps, row = rows_until(w, h, lace, count)
+        keeps = keeps if cut else 0
         said = {"row": row + 1, "rows": h, **({"offset": offset(at)} if at is not None else {}), **more}
         out.append(error(name, blob, key, **said))
         if not keeps:
@@ -545,7 +548,7 @@ def damaged_cases():
             blob = good[:cut]
             got, _, how, at, _ = unpack(blob, f["from"], 63)
             assert how == "over" and at == cut
-            both(f"cut at {cut}{', interlaced' if lace else ''}", blob, good, 7, 9, len(got), "endsInRow", cut, lace)
+            both(f"cut at {cut}{', interlaced' if lace else ''}", blob, good, 7, 9, len(got), "endsInRow", cut, lace, True)
     rows = noise(7, 6, 8, 4)
     good = one(rows, 8)
     g = Gif(good)
@@ -568,6 +571,34 @@ def damaged_cases():
         bad = list(codes)
         bad[at] = (code[0], code[1] or bad[at][1])
         ended(name, packed(bad))
+    # One bit of this file is another: the code that's impossible comes in row 3, and the pixels are
+    # wrong from the first row on
+    sound = bytes.fromhex("47494638396108000800f10000000000555555aaaaaaffffff2c0000000008000800000214041011226398"
+                          "9a33298c31a1cc6b3fe621e0e514003b")
+    bit = sound[:0x25] + b"\0" + sound[0x26:]
+    f, = Gif(bit).frames
+    was, _, how, _, _ = unpack(sound, f["from"], 64)
+    got, _, bad_how, at, _ = unpack(bit, f["from"], 64)
+    assert (how, bad_how) == ("whole", "bad") and got[:8] != was[:8] and len(got) > 16
+    both("a wrong bit that shows two rows later", bit, sound, 8, 8, len(got), "damagedRow", at)
+    # A block's length that runs past the file's end mark: the file isn't cut
+    small_blocks = one(rows, 8, size=1)
+    f, = Gif(small_blocks).frames
+    long = bytearray(small_blocks)
+    long[f["from"] + 3] = 200
+    got, _, how, at, _ = unpack(long, f["from"], 42)
+    assert how != "whole" and got[:7] != flat[:7] and len(got) > 7
+    both("a block's length past the end", bytes(long), good, 7, 6, len(got),
+         "damagedRow" if how == "bad" else "endsInRow", at)
+    long = bytearray(one(rows, 8))
+    long[Gif(good).frames[0]["from"] + 1] = 250
+    out.append(error("the only block's length past the end", bytes(long), "fileEnds", offset=offset(len(long))))
+    f, = Gif(good).frames
+    g = Gif(good)
+    out.append({"name": "the only block's length past the end, kept: the end code comes with the last pixel",
+                "params": {"keepRows": True}, **file_in(bytes(long)),
+                "out": outputs(g, values.Image(values.INDEX8, 7, 6, bytes(flat), palette=g.palette(f),
+                                               left_out=2), f, still=True)})
     # The palette
     wrong = [r[:] for r in rows]
     wrong[3][2] = 13
@@ -633,6 +664,27 @@ def damaged_cases():
         kept.frames = kept.frames[:1]
         out.append({"name": f"byte {byte} between two frames, kept", "params": {"keepRows": True}, **file_in(blob),
                     "out": outputs(kept, kept.stored(kept.frames[0]), kept.frames[0], still=True)})
+    blob = gif(4, 3, frame(small, end=False), b"\0", palette=p)
+    out.append(error("a byte 0 after a frame without an end code, nothing to keep", blob, "notChunk",
+                     {"keepRows": True}, offset=offset(len(blob) - 2)))
+    # Damage in one of two frames: the canvas above it, and the frame before it, are whole
+    broken = packed([(4, 3), (1, 3), (7, 3)])
+    blob = gif(4, 3, frame(small), frame([[1, 2], [3, 0]], 1, 1, data=broken), palette=p)
+    g = Gif(blob)
+    f = g.frames[1]
+    got, _, how, at, _ = unpack(blob, f["from"], 4)
+    assert how == "bad" and len(got) == 1
+    out.append(error("a damaged second frame", blob, "damagedRow", {"frame": 2}, row=1, rows=2, offset=offset(at)))
+    above = Gif(gif(4, 3, frame(small), palette=p)).drawn(1)
+    out.append({"name": "a damaged second frame: the canvas above it", "params": {"keepRows": True, "frame": 2},
+                **file_in(blob), "out": outputs(g, base.shorter(above, 1), f)})
+    out.append(frame_case("a damaged second frame, and the first one kept", blob, 1, keepRows=True))
+    blob = gif(4, 3, frame(small, data=broken), frame([[1, 2], [3, 0]], 1, 1), palette=p)
+    f = Gif(blob).frames[0]
+    _, _, how, at, _ = unpack(blob, f["from"], 12)
+    assert how == "bad"
+    out.append(error("a frame over a damaged one, nothing to keep", blob, "damagedRow",
+                     {"frame": 2, "keepRows": True}, row=1, rows=3, offset=offset(at)))
     out.append(error("no frame", gif(4, 3, COMMENT, palette=p), "noData"))
     out.append(error("GIF88a", gif(4, 3, frame(small), palette=p, version=b"GIF88a"), "notPicture"))
     out.append(error("half a signature", b"GIF8", "notPicture"))
@@ -661,6 +713,17 @@ def facts_cases():
         "frames": 2, "first": 1, "frame": 2, "x": 0, "y": 0, "width": 4, "height": 3, "delay": 655350,
         "delayOf": 1000, "colours": 8, "own": True}, frame=2)
     return out
+
+
+# ---- an example ------------------------------------------------------------------------------------
+
+def square():
+    """A square that goes over a checkered ground: 3 frames of 12 × 8, 80 ms each"""
+    ground = [[(x // 2 + y // 2) % 2 for x in range(12)] for y in range(8)]
+    parts = [control(LEAVE, 8), frame(ground)]
+    for x in (1, 6):
+        parts += [control(PREVIOUS, 8), frame([[2] * 3] * 4, x, 2)]
+    return gif(12, 8, LOOP, *parts, palette=[(235, 238, 242), (208, 214, 222), (214, 72, 60)])
 
 
 # ---- the graph scenario ----------------------------------------------------------------------------

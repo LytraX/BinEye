@@ -17,7 +17,8 @@ const PORT = 'facts';
 const MAX_FACTS = 16 * 1024;
 const NO_FRAME = `${DECODE_IMAGE}.errors.noFrame`;
 const ONE_PICTURE = `${DECODE_IMAGE}.errors.onePicture`;
-/** What Keep damaged gives no picture for: the damage is before the first row's end */
+const ONE_FRAME = `${DECODE_IMAGE}.errors.oneFrame`;
+/** What Keep damaged may give no picture for: no whole row is sure to be right */
 const DAMAGE = new Set(
   [
     'endsInRow',
@@ -57,8 +58,8 @@ export interface DecodeFacts {
   orientation?: number;
   /** A chunk the picture's kind has no use for */
   unused?: string;
-  /** Each pixel has a fourth byte that isn't alpha, and it isn't always 0 */
-  fourth?: boolean;
+  /** The byte of each pixel, 1 to 4, that is no colour and no alpha, and isn't always 0 */
+  spare?: number;
   /** Pixels that a run-length encoded picture leaves out */
   skipped?: number;
   /** The whole rows before the damage, and the picture's */
@@ -155,7 +156,9 @@ export function useDecodeFacts(nodeId: string | null): DecodeState {
               ? { first: Number(why.values.first), last: Number(why.values.last) }
               : why?.key === ONE_PICTURE
                 ? { first: 1, last: 1, still: true }
-                : null;
+                : why?.key === ONE_FRAME
+                  ? { first: 1, last: 1 }
+                  : null;
           setHeld(last => {
             // The same file still has its frames; of another one only what the refusal says is known
             if (last?.place === place && last.fileKey === fileKey && last.pick)

@@ -50,7 +50,7 @@ struct Said {
     std::string unused;    // a chunk that doesn't belong here
     uint64_t afterEnd = 0; // the bytes after the file's end
     uint64_t skipped = 0;  // the pixels the file has no value for
-    bool fourth = false;   // a pixel's fourth byte isn't said to be alpha, and isn't always 0
+    uint32_t spare = 0;    // which byte of a pixel nothing uses (from 1), if it isn't always 0
 };
 
 // Pixels of one row as the image has them, `step` apart: pixel k is at x + k * step
@@ -70,7 +70,7 @@ public:
     // Reads about `bytes`; true at the end, or at a fault
     virtual bool step(uint64_t bytes, RunTaker& taker) = 0;
     virtual const std::optional<Fault>& fault() const = 0;
-    // The whole rows that nothing damaged comes before: how many, and the topmost of them
+    // At a fault, the whole rows that are surely right: how many, and the topmost of them
     virtual uint32_t wholeRows() const = 0;
     virtual uint32_t firstRow() const { return 0; }
     // The bytes after the last row that weren't used

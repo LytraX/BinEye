@@ -52,7 +52,8 @@ stand upright. The Image view stays where you are in the picture while you try.
 ## The pixels of a PNG, a GIF or a BMP
 
 An Image view draws a picture file as a browser does. <Op id="image.file.decode" /> gives you what the file holds: a grey
-picture stays grey, 16 bits stay 16, a palette stays a palette, and colours under a transparent pixel are still there.
+picture stays grey, a PNG's 16 bits stay 16, a palette stays a palette, and colours under a transparent pixel are
+still there.
 
 1. Drop a PNG, a GIF or a BMP on the sheet and wire it to <Op id="image.file.decode" />.
 2. Wire its **Image** to a <Node id="bitsmixer/monitor.hex" /> to read the values, or to an
@@ -63,11 +64,12 @@ A wire into an Image view gets none: the view shows the file itself.
 
 - **An animated GIF or PNG** gets **Frame**, with the picture of that frame, how long it's shown and where it lies. *As drawn*
   is the whole picture at that moment, *As stored* only the part the file has for it.
-- **A damaged file** is refused, with the row and the offset. **Keep damaged** gives the whole rows before the
-  damage, which in most BMPs are the lower ones. A PNG's chunk with a wrong checksum gives none, as the damage can
-  be anywhere in it.
+- **A damaged file** is refused, with the place. **Keep damaged** gives the whole rows that are sure to be right: those
+  before a PNG's damage, unless a checksum is wrong, and those of a GIF or a BMP that ends too early. In most BMPs
+  they are the lower ones.
 - **A BMP with 32 bits a pixel** often has a fourth byte that is no alpha. The picture is then opaque, and the node
-  says that the byte is there. Read it with <Op id="bytes.range.slice" /> and a Hex view.
+  says that the byte is there. To read those bytes, take one of every `4` with <Op id="bytes.range.stride" />, from
+  offset `3` after the header.
 - **A colour profile, a gamma or a rotation** in the file is named on the node, and not applied.
 
 ## From the picture to its bytes

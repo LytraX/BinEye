@@ -135,9 +135,9 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
           {t(`${K}.unused`, { chunk: file.unused })}
         </div>
       )}
-      {file?.fourth && (
-        <div className={cc([styles.line, styles.quiet])} data-bm-decode-fourth>
-          {t(`${K}.fourth`)}
+      {file?.spare !== undefined && (
+        <div className={cc([styles.line, styles.quiet])} data-bm-decode-spare>
+          {t(`${K}.spare.${file.spare as 1 | 2 | 3 | 4}`)}
         </div>
       )}
       {facts?.skipped !== undefined && (

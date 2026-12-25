@@ -236,9 +236,25 @@ def made_cases():
     rows = noise(5, 4, 1 << 24, 4)
     out.append(case("32 bits, the fourth byte 0", bmp(40, rows, 32), image_of(rgba_of(rows, 32)), {}))
     rows[2][3] |= 0x1000000
-    out.append(case("32 bits, one fourth byte not 0", bmp(40, rows, 32), image_of(rgba_of(rows, 32)), {"fourth": True}))
+    out.append(case("32 bits, one fourth byte not 0", bmp(40, rows, 32), image_of(rgba_of(rows, 32)), {"spare": 4}))
     out.append(case("bit fields without an alpha, and a fourth byte", bmp(40, rows, 32, FIELDS, masks=RGB888),
-                    image_of(rgba_of(rows, 32)), {"fourth": True}))
+                    image_of(rgba_of(rows, 32)), {"spare": 4}))
+    for name, m, spare in (("red first", (0xFF, 0xFF00, 0xFF0000), 4), ("the first byte", (0xFF000000, 0xFF0000, 0xFF00), 1),
+                           ("the second byte", (0xFF000000, 0xFF0000, 0xFF), 2), ("half a byte", (0xFF, 0xFF00, 0xFFF0000), 0),
+                           ("two bytes", (0xFF, 0xFF00, 0), 0)):
+        for there in (True, False):
+            some = [[v if there else v & (m[0] | m[1] | m[2]) for v in r] for r in noise(5, 4, 1 << 32, 4)]
+            out.append(case(f"unused bits, {name}{'' if there else ', all 0'}", bmp(40, some, 32, FIELDS, masks=m),
+                            image_of(rgba_of(some, 32, m)), {"spare": spare} if there and spare else {}))
+    # Alpha bits that a pixel of 16 doesn't have
+    rows = noise(5, 4, 1 << 16, 8)
+    for size in (40, 56, 108, 124):
+        for alpha, counts in ((0xFF000000, 0), (0xFF008000, 0x8000)):
+            m = RGB555 if counts else RGB565
+            after = size == 40
+            out.append(case(f"alpha 0x{alpha:X} in 16 bits, {NAMES[size]}", bmp(
+                size, rows, 16, ALPHA_FIELDS if after else FIELDS, masks=(*m, alpha), alpha_after=after),
+                image_of(rgba_of(rows, 16, (*m, counts)))))
     return out
 
 
@@ -368,7 +384,11 @@ def damaged_cases():
     good = bmp(40, index, 8, palette=p, used=4)
     out.append(error("cut in the palette", good[:60], "fileEnds", {"keepRows": True}, offset=offset(60)))
     both("cut after the palette", good[:70], "endsInRow", p, [], row=6, rows=6, offset=offset(70))
-    # An index past the palette: the rows above it are whole
+    # A header that doesn't fit what follows, in a file of the size it says: the rows can lie elsewhere
+    for name, w, h, row in (("a width", 7, 6, 1), ("a height", 5, 8, 2)):
+        both(f"{name} that's too large", bmp(40, rows, 24, w=w, h=h), "endsInRow", None, [], row=row if h == 8 else 2,
+             rows=h, offset=offset(54 + 96))
+    # An index past the palette
     for bits, wrong in ((8, 4), (8, 255), (4, 9), (2, 3), (1, 1)):
         n = min(4, 2 ** bits) if bits != 2 and bits != 1 else 2 ** bits - 1
         index = noise(5, 6, n, 3)
@@ -376,20 +396,19 @@ def damaged_cases():
         for top_down in (False, True):
             blob = bmp(40, index, bits, palette=colours(n), used=n, top_down=top_down)
             both(f"{bits} bits, colour {wrong} of {n}{', the top row first' if top_down else ''}", blob, "badIndex",
-                 colours(n), index[:4], row=5, rows=6, index=wrong)
+                 colours(n), [], row=5, rows=6, index=wrong)
     # Runs. The first row in the file is row 4 of 4
     for bits in (8, 4):
         p = colours(12)
 
-        def bad(name, sound, last, key, more=b"", whole=None, **said):
-            """Whole rows `sound`, then `last`, whose first bytes are where it's wrong"""
+        def bad(name, sound, last, key, more=b"", **said):
+            """Rows `sound`, then `last`, whose first bytes are where it's wrong. A wrong length may have
+            come before it, so no row is kept"""
             data = pack(sound + last, bits) + more
             blob = rle([data], bits, 9, 4, p)
-            n = sound.count("row") if whole is None else whole
-            rows, _ = unpack(sound, bits, 9, 4)
             at = len(blob) - len(data) + len(pack(sound, bits))
             values_ = {k: (offset(at + v) if k == "offset" else v) for k, v in said.items()}
-            both(f"RLE{bits}: {name}", blob, key, p, rows[4 - n:] if n else [], **values_)
+            both(f"RLE{bits}: {name}", blob, key, p, [], **values_)
         two = [("run", 9, 0x21 if bits == 4 else 2), "row", ("as", [1, 2, 3]), ("run", 6, 1), "row"]
         bad("a run past its row", two, [("run", 10, 1), "end"], "pastRow", row=2, rows=4, offset=0)
         bad("pixels past their row", two, [("run", 5, 1), ("as", [1, 2, 3, 4, 5]), "end"], "pastRow", row=2, rows=4,
@@ -403,13 +422,15 @@ def damaged_cases():
         for name, rest in (("in a row", b"\3\1"), ("in a run", b"\3"), ("in pixels", b"\0\4\1"), ("in a jump", b"\0\2\1"),
                            ("after a row", b"")):
             size = len(rle([pack(two, bits) + rest], bits, 9, 4, p))
-            blob = rle([pack(two, bits) + rest], bits, 9, 4, p)
+            blob = rle([pack(two, bits) + rest], bits, 9, 4, p, file_size=size + 20)
             rows, _ = unpack(two, bits, 9, 4)
             both(f"RLE{bits}: cut {name}", blob, "endsInRow", p, rows[2:], row=2, rows=4, offset=offset(size))
+            both(f"RLE{bits}: ends {name}", rle([pack(two, bits) + rest], bits, 9, 4, p), "endsInRow", p, [], row=2,
+                 rows=4, offset=offset(size))
         # What a jump left out of the rows that are kept is said, and nothing of the damaged one
         sound = [("run", 2, 1), "row", ("run", 9, 1), "row"]
         data = pack(sound + [("jump", 3, 0), ("run", 2, 1)], bits)
-        blob = rle([data], bits, 9, 4, p)
+        blob = rle([data], bits, 9, 4, p, file_size=999)
         rows, _ = unpack(sound, bits, 9, 4)
         out.append({"name": f"RLE{bits}: pixels left out, and cut", "params": {"keepRows": True}, **file_in(blob),
                     "out": {**outputs(image_of(rows[2:], p)), "facts": {"text": json.dumps(

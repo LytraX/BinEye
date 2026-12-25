@@ -169,6 +169,7 @@ private:
         if (damage && !p_.keepRows && !(there && file_->endsIn(at(n)))) throw *damage;
         if (frames.empty() && !still) throw damage ? *damage : Fault{"noData", {}};
         if (!there && single_) throw Fault{"onePicture", {}};
+        if (!there && !still && count == 1) throw Fault{"oneFrame", {}};
         if (!there)
             throw Fault{"noFrame", {{"first", still ? "0" : "1"}, {"last", std::to_string(count)}}};
 
@@ -531,7 +532,7 @@ private:
         text("hdr", said.hdr);
         if (said.orientation > 1) put("orientation", static_cast<uint64_t>(said.orientation));
         text("unused", said.unused);
-        if (said.fourth) flag("fourth");
+        if (said.spare) put("spare", said.spare);
         if (said.skipped) put("skipped", said.skipped);
         const auto& damage = damage_ ? damage_ : file_->damage();
         if (damage) {

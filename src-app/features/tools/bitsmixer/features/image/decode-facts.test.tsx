@@ -109,6 +109,7 @@ describe('the facts of the picture', () => {
     said.set('part', { frames: 1, first: 1, frame: 1, x: 1, y: 2, width: 4, height: 3 });
     said.set('whole', { frames: 1, first: 1, colours: 4 });
     said.set('second', refused('onePicture', {}));
+    said.set('second of a part', refused('oneFrame', {}));
     setKeys('part');
     const { result } = renderHook(() => useDecodeFacts(node));
     await waitFor(() => expect(result.current.facts).not.toBeNull());
@@ -119,6 +120,24 @@ describe('the facts of the picture', () => {
     setKeys('second', 'a third');
     await waitFor(() => expect(result.current.pick?.last).toBe(1));
     expect(hasFrames(result.current.pick)).toBe(false);
+    setKeys('second of a part', 'a fourth');
+    await waitFor(() => expect(hasFrames(result.current.pick)).toBe(true));
+    expect(result.current.pick).toEqual({ first: 1, last: 1 });
+  });
+
+  it('say that a file is refused for its damage, and not for what it asks for', () => {
+    const { result } = renderHook(() => useDecodeFacts(node));
+    const fails = (key: string) => {
+      const error = { key: `${DECODE}.errors.${key}`, values: {} };
+      act(() => useEngineStore.setState({ results: { [node]: { error } as never } }));
+      return result.current.damaged;
+    };
+    for (const key of ['endsInRow', 'damagedRow', 'badIndex', 'checksum', 'fileEnds', 'notChunk'])
+      expect([key, fails(key)]).toEqual([key, true]);
+    for (const key of ['noData', 'pastRow', 'pastPicture'])
+      expect([key, fails(key)]).toEqual([key, true]);
+    for (const key of ['oneFrame', 'tooLarge', 'packing', 'mask'])
+      expect([key, fails(key)]).toEqual([key, false]);
   });
 
   it('go with the wire', async () => {
@@ -208,10 +227,12 @@ it('says what isn’t applied, and the rows kept of a damaged file', () => {
 });
 
 it('says what a BMP has that its pixels don’t show', () => {
-  const facts: DecodeFacts = { frames: 1, first: 1, colours: 16, fourth: true, skipped: 1200 };
-  render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
+  const facts: DecodeFacts = { frames: 1, first: 1, colours: 16, spare: 4, skipped: 1200 };
+  const { rerender } = render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
   expect(screen.getByText('The fourth byte of each pixel isn’t used')).toBeInTheDocument();
   expect(screen.getByText('1,200 left-out pixels have colour 0')).toBeInTheDocument();
+  rerender(<DecodeNotes opId={DECODE} facts={facts} file={{ ...facts, spare: 1 }} />);
+  expect(screen.getByText('The first byte of each pixel isn’t used')).toBeInTheDocument();
 });
 
 it('says when Keep damaged has nothing to keep', () => {

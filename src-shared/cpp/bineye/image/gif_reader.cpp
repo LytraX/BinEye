@@ -24,19 +24,22 @@ using Colours = std::array<uint8_t, 256 * 4>;
 
 class GifRows final : public PictureRows {
 public:
-    // `wide`: RGBA, else the indexes. `colours`: the palette's
+    // `wide`: RGBA, else the indexes. `colours`: the palette's. `cut`: the file ends early, in this
+    // data. `damage`: the file is damaged and goes on, so this data may be wrong too
     GifRows(const Rope& file, const Picture& p, uint32_t bits, const std::vector<uint8_t>& colours,
-            bool wide)
+            bool wide, bool cut, std::optional<Fault> damage)
         : file_(file),
           in_(file),
           p_(p),
           roots_(1u << bits),
           first_(bits + 1),
           wide_(wide),
+          cut_(cut),
+          damage_(std::move(damage)),
           total_(uint64_t{p.width} * p.height),
           at_(p.from + 1) {
         std::copy(colours.begin(), colours.end(), colours_.begin());
-        // Nothing of the pixel that's under a transparent one is drawn over
+        // A transparent pixel is all zeros, whatever colour the palette has there
         if (p.clear >= 0 && wide) std::memset(&colours_[size_t{4} * p.clear], 0, 4);
         for (uint32_t i = 0; i < 256; ++i)
             has_[i] = i < colours.size() / 4 || (wide && static_cast<int>(i) == p.clear);
@@ -52,7 +55,8 @@ public:
     bool step(uint64_t bytes, RunTaker& taker) override {
         for (uint64_t done = 0; !over_ && done < bytes;) {
             if (row_ == p_.height) {
-                rest();
+                // Codes that went wrong hardly ever end where the pixels do
+                if (!rest() && damage_) fault_ = damage_;
                 over_ = true;
             } else if (fill_ - taken_ >= p_.width) {
                 give(taker);
@@ -62,6 +66,7 @@ public:
                           {{"row", numberText(uint64_t{pictureRow()} + 1)},
                            {"rows", numberText(p_.height)},
                            {"offset", offsetText(at_)}}};
+                keeps_ = cut_ && !damaged_;
                 over_ = true;
             } else {
                 std::memmove(room_.data(), room_.data() + taken_, fill_ - taken_);
@@ -78,6 +83,9 @@ public:
 
     const std::optional<Fault>& fault() const override { return fault_; }
     uint32_t wholeRows() const override {
+        // A wrong bit shows only in what comes of it later, so the rows before a fault may be
+        // wrong. Where the file is cut they're right
+        if (!keeps_) return 0;
         if (!p_.interlaced || row_ == p_.height) return row_;
         // The first row that no pass has reached
         uint32_t least = p_.height, before = 0;
@@ -177,6 +185,7 @@ private:
             }
             if (code == roots_ + 1) {
                 ended_ = true;
+                cut_ = false;
                 return;
             }
             // The first code after a new table is a colour. Later the one that's being added may
@@ -207,23 +216,27 @@ private:
         }
     }
 
-    // What the data has after the last pixel, but for the codes that hold none
-    void rest() {
+    // What the data has after the last pixel, but for the codes that hold none. True when its end
+    // code comes right there
+    bool rest() {
         extra_ = made_ - total_;
+        bool sound = false;
         for (;;) {
             const uint64_t at = at_;
             const uint32_t left = left_;
             const int code = nextCode();
-            if (code < 0) return;
+            if (code < 0) return false;
             if (static_cast<uint32_t>(code) == roots_) {
                 restart();
                 continue;
             }
+            sound = !extra_ && static_cast<uint32_t>(code) == roots_ + 1;
             if (static_cast<uint32_t>(code) != roots_ + 1) at_ = at, left_ = left;
             break;
         }
         extra_ += std::min<uint64_t>(left_, file_.size() - at_);
         media::gifSubBlocks(in_, at_ + left_, [&](uint64_t, size_t n) { extra_ += n; });
+        return sound;
     }
 
     const Rope& file_;
@@ -231,7 +244,9 @@ private:
     Picture p_;
     const uint32_t roots_; // the table's first strings: a colour each
     const uint32_t first_; // the bits a code has at first
-    bool wide_;
+    const bool wide_;
+    bool cut_;
+    std::optional<Fault> damage_;
     uint64_t total_, made_ = 0;
     uint64_t at_;       // the next byte of the file
     uint32_t left_ = 0; // of the sub-block
@@ -239,7 +254,7 @@ private:
     uint32_t bits_ = 0, held_ = 0;
     uint32_t width_ = 0, next_ = 0;
     int before_ = -1;
-    bool ended_ = false, damaged_ = false, over_ = false;
+    bool ended_ = false, damaged_ = false, over_ = false, keeps_ = false;
     std::optional<Fault> fault_;
     uint64_t extra_ = 0;
 
@@ -347,8 +362,10 @@ public:
         media::Bytes(file_).read(p.from, 1, &bits);
         if (bits < 2 || bits > 8)
             throw Fault{"codeSize", {{"frame", numberText(n)}, {"bits", numberText(bits)}}};
+        const bool cut = damage_ && !hasEnd();
         return std::make_unique<GifRows>(file_, p, bits, palette(p),
-                                         format(p, drawn) == PixelFormat::Rgba8);
+                                         format(p, drawn) == PixelFormat::Rgba8, cut && endsIn(p),
+                                         cut ? std::nullopt : damage_);
     }
 
 private:
@@ -364,6 +381,11 @@ private:
         fault(a, damage_);
     }
 
+    // Its last bytes are a whole file's: blocks that run past them have a wrong length
+    bool hasEnd() const {
+        uint8_t last[2] = {};
+        return media::Bytes(file_).read(in_.size() - 2, 2, last) && !last[0] && last[1] == 0x3B;
+    }
     Fault ends() const { return {"fileEnds", {{"offset", offsetText(in_.size())}}}; }
 
     void stop(Fault f) {

@@ -87,6 +87,50 @@
       ]
     },
     {
+      "id": "gif-frame",
+      "source": "scripts/bitsmixer/gif-oracle.py",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "4749463839610c000800f10000ebeef2d0d6ded6483c00000021ff0b4e45545343415045322e30030100000021f90404080000002c000000000c0008000002110412869ad7eba07c9419ebf0643bfb5e000021f9040c080000002c0100020003000400000203948f560021f9040c080000002c0600020003000400000203948f56003b",
+              "valueType": "bytes"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "image.file.decode",
+            "opVersion": 1,
+            "params": {
+              "frame": 2
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "decode.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "decode",
+            "port": "image"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffd0d6deffd6483cffd6483cffd6483cffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd6483cffd6483cffd6483cffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffebeef2ffd6483cffd6483cffd6483cffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffd6483cffd6483cffd6483cffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ffd0d6deffd0d6deffebeef2ffebeef2ff424d4931010004000c00000008000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "palette",
       "source": "scripts/bitsmixer/png-oracle.py",
       "graph": {

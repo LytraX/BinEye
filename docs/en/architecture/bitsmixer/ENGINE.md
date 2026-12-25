@@ -59,8 +59,9 @@ src-shared/
       text/            the text encodings' table and streaming codecs, Detect encoding, Fix
                        mojibake, Unicode, regex (RE2), the line index ("Text encodings" below)
       compress/        the compression formats on zlib-ng, bzip2, liblzma and zstd
-      image/           the `image` value's layout and its reader of rows, its PNG writer, the readers of picture files ("Images"
-                       below), and the bilevel PNG writer of Generate QR's image, all on zlib-ng
+      image/           the `image` value's layout and its reader of rows, its PNG writer, the readers
+                       of picture files ("Images" below), and the bilevel PNG writer of Generate
+                       QR's image, all on zlib-ng
       record/          the `record` value's layout and reader, the parsers (JSON and its dialects,
                        YAML on rapidyaml, TOML, XML, HTML), the writers (Format JSON, YAML, TOML,
                        XML to JSON), JSONPath (RFC 9535), XPath, CSS selectors, Query, and what
@@ -2713,25 +2714,31 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
 | BMP, 16 to 32 bits | RGBA 8: a channel of other than 8 bits becomes the nearest value of v × 255 / its largest |
 
 - **Nothing is applied and nothing guessed.** The alpha is the file's, never multiplied in. A colour
-  profile, a gamma, HDR's transfer and an Exif orientation are said in the internal output `facts`,
-  which the node shows; so are a palette or a `tRNS` in a picture that has no use for them, the pixels that
-  a run-length encoded BMP leaves out (they're index 0), and a BMP's fourth byte that isn't alpha and isn't
-  always 0. A BMP has alpha only where its header has a mask for it.
+  profile, a gamma, HDR's transfer and an Exif orientation are said in the internal output `facts`, which
+  the node shows; so are a palette or a `tRNS` in a picture that has no use for them, the pixels that a
+  run-length encoded BMP leaves out (they're index 0), and the one byte of a BMP's 32-bit pixels that no
+  mask uses, when it isn't always 0. A BMP has alpha only where its header has a mask for it; a bit of
+  that mask that a 16-bit pixel doesn't have counts for nothing.
 - **The limits come first:** 100 megapixels is checked before anything is allocated. An interlaced
   picture and a drawn frame need the whole picture at once, taken from the store; without the room for
   it the file is refused with what it needs (`memory`).
-- **A damaged file is refused** with the row and the offset, a wrong CRC with its chunk's name.
-  A row's damage lies before the offset said: how far the reader had got. Each inflate call takes the
-  same bytes however the file lies in memory, so that offset is the same in every host.
-  *Keep damaged* (`keepRows`) gives the whole rows before the damage as a shorter picture: no row is
-  filled in, and a chunk with a wrong CRC gives none, as its damage can be anywhere in it. The header, the palette and `tRNS` have to be right all the same. Bytes after the last row
-  and after the file's end are counted in the trailer.
+- **A damaged file is refused** with the place: the row and the offset where they're known, a wrong CRC
+  with its chunk's name. A row's damage lies before the offset said: how far the reader had got. Each
+  inflate call takes the same bytes however the file lies in memory, so that offset is the same in every
+  host. Bytes after the last row and after the file's end are counted in the trailer.
+- ***Keep damaged*** (`keepRows`) gives the whole rows that are sure to be right as a shorter picture. No
+  row is filled in. A PNG gives those before the damage, but for a chunk with a wrong CRC, whose damage
+  can be anywhere in it. A GIF and a BMP have no checksum, and a wrong bit shows only in what comes of it
+  later: they give rows only when the file ends early. A GIF does when its last bytes aren't a whole
+  file's (`00 3B`), a BMP when it's shorter than its header says. The frames before a damaged one are
+  kept; where a GIF goes on after its damage, those whose end code comes right after their last pixel. The
+  header, the palette and `tRNS` have to be right all the same.
 - **An animation (GIF, APNG).** *Frame* counts from 1; 0 is the file's own picture when no frame is it.
-  Any other number is refused with the ones there are (`noFrame`), so its spec has no range of its own.
-  *As drawn* is the canvas at that frame by each frame's disposal and blending, RGBA 8 or 16; *As
-  stored* is the frame's own rectangle in the file's format. A file with one picture gives its own
-  format, whatever *Take* says, but for a GIF whose one frame isn't all of its canvas. An APNG's sequence
-  numbers out of order, a wrong count of frames and a frame outside the picture are refused.
+  Any other number is refused with the ones there are (`noFrame`, `oneFrame`), so its spec has no range of
+  its own. *As drawn* is the canvas at that frame by each frame's disposal and blending, RGBA 8 or 16; *As
+  stored* is the frame's own rectangle in the file's format. A file with one picture gives its own format,
+  whatever *Take* says, but for a GIF whose one frame isn't all of its canvas. An APNG's sequence numbers
+  out of order, a wrong count of frames and a frame outside the picture are refused.
 - **A GIF** starts from a transparent canvas, and "back to the background" makes a frame's rectangle
   transparent, as browsers draw it: the background colour the file names isn't used. A frame outside the
   canvas is cut to it. A graphic control speaks of the next picture or plain text, so one before a plain
@@ -2747,12 +2754,13 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
 
 **Proofs.** `scripts/bitsmixer/png-oracle.py` makes PNGs with Python's zlib from the standard's text,
 reads them back with a reader of its own, composes the animations by a model of its own, and works out
-where each damaged file is damaged; `--pillow` compares its pixels with Pillow's. `pngsuite.json` has
-the files of PngSuite as they are. `gif-oracle.py` and `bmp-oracle.py` do the same for GIFs and BMPs, with
-an LZW writer and reader of their own; `--files` writes their files for a browser to draw. In
+where each damaged file is damaged; `--pillow` compares its pixels with Pillow's. `pngsuite.json` has the
+files of PngSuite as they are. `gif-oracle.py` and `bmp-oracle.py` do the same for GIFs and BMPs, with an
+LZW writer and reader of their own; `--files` writes their files for a browser to draw. In
 `src-shared/ops/graphs/`, `image-frames.json` and `image-frames-gif.json` step through the frames of
-animations, forward, back and by a wire. `tests/image_tests.cpp` compares any order of frames, *Take*
-and *Keep damaged* on one node with runs that find nothing kept, and counts the bytes a step reads.
+animations, forward, back and by a wire. `tests/image_tests.cpp` compares any order of frames, *Take* and
+*Keep damaged* on one node with runs that find nothing kept, counts the bytes a step reads, and compares
+the rows kept of GIFs and BMPs with a bit changed or their end cut off with the sound file's.
 
 ## The text ops
 
