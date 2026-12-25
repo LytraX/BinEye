@@ -948,6 +948,14 @@ def examples():
            one("animation-frame", moving, "image", m.drawn(3).value, frame=3),
            one("palette", icon, "palette", values.Image(
                values.RGBA8, 2, 1, b"".join(bytes(c) for c in p.palette)).value)]
+    # 24 bits: blue, green, red, the bottom row first, each row up to 4 bytes
+    red, green, blue = (214, 72, 60), (46, 160, 90), (31, 78, 140)
+    rows = [[red, red, green], [red, blue, green]]
+    data = b"".join(b"".join(bytes(px[::-1]) for px in row).ljust(12, b"\0") for row in reversed(rows))
+    bitmap = b"BM" + struct.pack("<IIIIiiHHIIiiII", 54 + len(data), 0, 54, 40, 3, 2, 1, 24, 0, len(data), 0, 0, 0,
+                                 0) + data
+    out.append(one("bitmap", bitmap, "image", values.Image(
+        values.RGBA8, 3, 2, b"".join(bytes((*px, 255)) for row in rows for px in row)).value))
     for e in out:
         e["source"] = SOURCE
     return out
