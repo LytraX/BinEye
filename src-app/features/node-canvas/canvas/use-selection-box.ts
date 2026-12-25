@@ -10,7 +10,7 @@ import { isShortcut } from '@shared/shortcuts/shortcuts';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { CanvasNode } from '../nodes/types';
 import { onEmptyCanvas } from './empty-canvas';
-import { isDragFrom, preventSelectionStart, type PointerSession } from './pointer-session';
+import { isDragFrom, preventSelectionStart, type PointerSession } from '@ui/pointer-session';
 import { clearedByPress, type CanvasSelection } from './selection';
 
 /** The box between two corners, whichever they are */

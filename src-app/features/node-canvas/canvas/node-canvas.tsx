@@ -26,7 +26,7 @@ import { dropToAddRelease } from './drop-to-add';
 import { overCanvas } from './empty-canvas';
 import { useShiftMark } from './use-shift-mark';
 import { useSpacePan } from './use-space-pan';
-import { preventSelectionStart, trackPointer, type PointerSession } from './pointer-session';
+import { preventSelectionStart, trackPointer, type PointerSession } from '@ui/pointer-session';
 import { useNodeDrag, type NodeDragProps } from './use-node-drag';
 import { useSelectionBox } from './use-selection-box';
 import { FrameLayer } from '../frames/frame-layer';
