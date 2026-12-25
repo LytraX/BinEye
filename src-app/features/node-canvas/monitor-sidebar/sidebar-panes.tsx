@@ -59,13 +59,14 @@ export function MonitorSidebarColumn<Mode extends string>({
   const { t } = useTranslation();
   const layout = useSidebar(tabs, s => s.layout);
   const inUse = useSidebar(tabs, s => s.inUse);
+  const column = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const size = useSize(box);
   useOpenTabs(parts);
+  const onKeyDown = usePaneTabOrder(column, box);
   useFocusOfGone(box, layout, inUse);
   const { zone, overlay } = usePaneDrop(box, tabs);
   const { panes, stacked } = layout;
-  const onKeyDown = usePaneTabOrder(box);
   const sizes = paneSizes(layout, stacked ? size.height : size.width);
   /** A pane made later has a higher number, so one that's there is never put elsewhere */
   const asMade = panes.map((pane, at) => ({ pane, at })).sort((a, b) => a.pane.id - b.pane.id);
@@ -76,12 +77,16 @@ export function MonitorSidebarColumn<Mode extends string>({
   };
 
   return (
-    <div className={cc([styles.column, className])} data-monitor-sidebar-column="">
+    <div
+      ref={column}
+      className={cc([styles.column, className])}
+      onKeyDown={onKeyDown}
+      data-monitor-sidebar-column=""
+    >
       <div
         ref={box}
         className={cc([styles.panes, stacked && styles.stacked])}
         style={{ '--panes': panes.length } as CSSProperties}
-        onKeyDown={onKeyDown}
       >
         {asMade.map(({ pane, at }) => (
           <div

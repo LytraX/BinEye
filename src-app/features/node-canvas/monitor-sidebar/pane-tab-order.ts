@@ -4,40 +4,50 @@
  * is put at the start or the end of the next pane, and the browser goes on from there.
  */
 import { useCallback, type KeyboardEvent, type RefObject } from 'react';
-import { ownerWindowOf } from '@ui/owner-window';
+import { ownerDocumentOf, ownerWindowOf } from '@ui/owner-window';
 import { tabbablesIn } from '@ui/menu/menu-keys';
 
-/** The browser's own step of Tab, which comes after this, starts at that place */
-function tabFrom(put: (mark: HTMLElement) => void, win: Window): void {
-  const mark = win.document.createElement('span');
+/** The browser's own step of Tab, which comes after this, starts at that end of `el` */
+function tabInto(el: Element, last: boolean): void {
+  const mark = ownerDocumentOf(el).createElement('span');
   mark.tabIndex = -1;
-  put(mark);
+  el[last ? 'append' : 'prepend'](mark);
   mark.focus({ preventScroll: true });
-  win.setTimeout(() => mark.remove());
+  ownerWindowOf(el).setTimeout(() => mark.remove());
 }
 
-export function usePaneTabOrder(ref: RefObject<HTMLElement | null>) {
+/** `column` holds the panes' box, `box`, and after it whatever else the window has */
+export function usePaneTabOrder(
+  column: RefObject<HTMLElement | null>,
+  box: RefObject<HTMLElement | null>
+) {
   return useCallback(
     (e: KeyboardEvent) => {
-      const box = ref.current;
-      if (!box || e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented)
-        return;
-      const win = ownerWindowOf(box) as Window & typeof globalThis;
-      if (win.CSS?.supports?.('reading-flow', 'flex-visual')) return;
+      if (!column.current || !box.current || e.key !== 'Tab' || e.defaultPrevented) return;
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      const { CSS } = ownerWindowOf(box.current) as Window & typeof globalThis;
+      if (CSS?.supports?.('reading-flow', 'flex-visual')) return;
       const target = e.target as Node;
-      const made = [...box.querySelectorAll<HTMLElement>(':scope > [data-monitor-sidebar-pane]')];
+      const made = [
+        ...box.current.querySelectorAll<HTMLElement>(':scope > [data-monitor-sidebar-pane]'),
+      ];
       const seen = [...made].sort((a, b) => Number(a.style.order) - Number(b.style.order));
-      const at = seen.findIndex(pane => pane.contains(target));
-      if (at < 0 || seen.every((pane, i) => pane === made[i])) return;
-      const ahead = e.shiftKey
-        ? Node.DOCUMENT_POSITION_PRECEDING
-        : Node.DOCUMENT_POSITION_FOLLOWING;
-      // Still in its own pane
-      if (tabbablesIn(seen[at]).some(el => target.compareDocumentPosition(el) & ahead)) return;
-      const next = seen[at + (e.shiftKey ? -1 : 1)];
-      if (e.shiftKey) tabFrom(mark => (next ? next.append(mark) : box.before(mark)), win);
-      else tabFrom(mark => (next ? next.prepend(mark) : box.after(mark)), win);
+      if (seen.every((pane, i) => pane === made[i])) return;
+      const rest = [...column.current.children].filter(el => el !== box.current);
+      const parts = [...seen, ...rest].map(el => ({ el, stops: tabbablesIn(el as HTMLElement) }));
+      const at = parts.findIndex(({ el }) => el.contains(target));
+      if (at < 0) return;
+      const back = e.shiftKey;
+      const ahead = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+      // Still in its own part
+      if (parts[at].stops.some(el => target.compareDocumentPosition(el) & ahead)) return;
+      // Around at the ends: from outside the browser would go to the pane that was made first
+      const round = [...parts.slice(at + 1), ...parts.slice(0, at)].filter(
+        ({ stops }) => stops.length
+      );
+      const next = back ? round.at(-1) : round[0];
+      if (next) tabInto(next.el, back);
     },
-    [ref]
+    [column, box]
   );
 }

@@ -521,10 +521,10 @@ describe('a tab dragged over the panes', () => {
     expect(from(input('b'))).toBe(input('b'));
     expect(from(splitter)).toBe(paneEls()[1].firstElementChild);
     expect(from(tabEls(1)[1], true)).toBe(paneEls()[0].lastElementChild);
-    const box = paneEls()[0].parentElement as HTMLElement;
-    expect(from(tabEls(0)[0], true)).toBe(box.previousElementSibling);
-    expect(from(input('c'))).toBe(box.nextElementSibling);
-    await waitFor(() => expect(box.nextElementSibling).toBeNull());
+    // Around at the ends
+    expect(from(input('c'))).toBe(paneEls()[0].firstElementChild);
+    expect(from(tabEls(0)[0], true)).toBe(paneEls()[1].lastElementChild);
+    await waitFor(() => expect(paneEls()[1].lastElementChild?.tagName).not.toBe('SPAN'));
     expect(paneEls().every(el => el.lastElementChild?.tagName !== 'SPAN')).toBe(true);
   });
 
