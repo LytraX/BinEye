@@ -16,6 +16,16 @@
   color: var(--joy-palette-text-tertiary);
 }
 
+/* How many there are to pick from, after the amount */
+.amountOf {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 2px 4px;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* An amount outside the range, stored or typed: the error red */
 .amountOutside {
   color: #ef4444;
@@ -47,4 +57,10 @@
   &:disabled {
     cursor: default;
   }
+}
+
+/* Beside how many there are, the number stands against it */
+.amountPicked {
+  min-width: 1ch;
+  text-align: right;
 }

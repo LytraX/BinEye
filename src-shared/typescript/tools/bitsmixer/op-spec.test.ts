@@ -356,6 +356,7 @@ describe('BitsMixer ops', () => {
     };
     const NONE: Record<string, string> = {
       'image.raw.make': 'bytes in, image out',
+      'image.file.decode': 'several ports, no passThrough',
       'image.raw.to-bytes': 'image in, bytes out',
       'image.file.encode': 'image in, bytes out',
       'image.view.tiles': 'image in, bytes out',

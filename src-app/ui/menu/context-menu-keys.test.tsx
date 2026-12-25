@@ -8,6 +8,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { ColourSwatches } from '@ui/controls/colour-swatches/colour-swatches';
+import { documentUndo } from '@ui/controls/document-undo';
 import { ContextMenu } from './index';
 
 function Harness({ onA, onC, onSub }: { onA: () => void; onC: () => void; onSub: () => void }) {
@@ -367,4 +368,33 @@ it('takes the keys into a menu the pointer opened: Down on its first item, Up on
   act(() => trigger.focus());
   key('ArrowUp');
   expect(document.activeElement).toBe(item('More'));
+});
+
+it('leaves undo to the page from a field with nothing typed, and no other key', () => {
+  const Fields = () => {
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    return (
+      <>
+        <button onClick={e => setAnchor(e.currentTarget)}>Open</button>
+        <ContextMenu open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)}>
+          <ContextMenu.Surface>
+            <input aria-label="rest" {...documentUndo(false)} />
+            <input aria-label="typed" {...documentUndo(true)} />
+          </ContextMenu.Surface>
+        </ContextMenu>
+      </>
+    );
+  };
+  render(<Fields />);
+  fireEvent.click(screen.getByText('Open'));
+  const page = jest.fn();
+  window.addEventListener('keydown', page);
+  const undo = { key: 'z', code: 'KeyZ', ctrlKey: true };
+  fireEvent.keyDown(screen.getByLabelText('typed'), undo);
+  fireEvent.keyDown(screen.getByLabelText('rest'), { key: 'a', code: 'KeyA', ctrlKey: true });
+  expect(page).not.toHaveBeenCalled();
+  fireEvent.keyDown(screen.getByLabelText('rest'), undo);
+  fireEvent.keyDown(screen.getByLabelText('rest'), { ...undo, shiftKey: true, key: 'Z' });
+  expect(page).toHaveBeenCalledTimes(2);
+  window.removeEventListener('keydown', page);
 });

@@ -2,11 +2,15 @@
 // natively and in WebAssembly. Pictures of 12 and 50 megapixels, BGRA with its alpha ignored and
 // RGBA: one like a photo (slopes with noise) and one like a screen (flat areas and lines of
 // text-like marks). Each op runs whole by runOp, `kRuns` times; the median and the slowest are
-// kept. The view's tiles are all of the picture's here; the page reads only those it shows.
+// kept. The view's tiles are all of the picture's here; the page reads only those it shows. The
+// PNGs Decode image reads are the ones Encode image just made, and an animation of 500 frames,
+// each a half as wide and high as the canvas and blended over what's there.
 #include "check.h"
+#include "core/crc32.h"
 #include "engine/op_spec.h"
 #include "engine/run.h"
 #include "core/store.h"
+#include "media/png_chunks.h"
 
 #include <nlohmann/json.hpp>
 
@@ -58,6 +62,66 @@ std::vector<uint8_t> screen(uint32_t w, uint32_t h) {
     return px;
 }
 
+void put(std::vector<uint8_t>& out, uint64_t v, int bytes) {
+    for (int i = bytes - 1; i >= 0; --i) out.push_back(static_cast<uint8_t>(v >> (8 * i)));
+}
+
+void putChunk(std::vector<uint8_t>& out, const char* type, const std::vector<uint8_t>& data) {
+    put(out, data.size(), 4);
+    const size_t from = out.size();
+    out.insert(out.end(), type, type + 4);
+    out.insert(out.end(), data.begin(), data.end());
+    put(out, crc32Update(0, &out[from], out.size() - from), 4);
+}
+
+// The data of a PNG's IDAT chunks
+std::vector<uint8_t> imageData(const Rope& png) {
+    std::vector<uint8_t> all;
+    media::Bytes in(png);
+    media::PngChunk c;
+    for (uint64_t at = 8; media::pngChunk(in, at, c) == media::PngStep::Chunk; at = c.end()) {
+        if (!c.is("IDAT")) continue;
+        const size_t from = all.size();
+        all.resize(from + c.length());
+        png.read(c.data(), c.length(), &all[from]);
+    }
+    return all;
+}
+
+constexpr uint32_t kFrames = 500;
+
+std::vector<uint8_t> animation(uint32_t w, uint32_t h, const std::vector<uint8_t>& whole,
+                               const std::vector<uint8_t>& part) {
+    std::vector<uint8_t> out(media::kPngSignature, media::kPngSignature + 8), head, control;
+    put(head, w, 4);
+    put(head, h, 4);
+    for (int v : {8, 6, 0, 0, 0}) put(head, static_cast<uint64_t>(v), 1);
+    putChunk(out, "IHDR", head);
+    put(control, kFrames, 4);
+    put(control, 0, 4);
+    putChunk(out, "acTL", control);
+    uint32_t sequence = 0;
+    for (uint32_t i = 0; i < kFrames; ++i) {
+        std::vector<uint8_t> frame, data;
+        put(frame, sequence++, 4);
+        put(frame, i ? w / 2 : w, 4);
+        put(frame, i ? h / 2 : h, 4);
+        put(frame, i ? i * 7 % (w / 2) : 0, 4);
+        put(frame, i ? i * 3 % (h / 2) : 0, 4);
+        put(frame, 40, 2);
+        put(frame, 1000, 2);
+        put(frame, 0, 1);
+        put(frame, i ? 1 : 0, 1);
+        putChunk(out, "fcTL", frame);
+        if (i) put(data, sequence++, 4);
+        const auto& from = i ? part : whole;
+        data.insert(data.end(), from.begin(), from.end());
+        putChunk(out, i ? "fdAT" : "IDAT", data);
+    }
+    putChunk(out, "IEND", {});
+    return out;
+}
+
 } // namespace
 
 void runImageBench(const std::string& path) {
@@ -101,8 +165,27 @@ void runImageBench(const std::string& path) {
             time(label, "image.raw.to-bytes", made, {});
             time(label, "image.view.fit", made, {});
             time(label, "image.view.tiles", made, {});
-            time(label, "image.file.encode", made, {});
+            Rope png = time(label, "image.file.encode", made, {});
+            time(label, "image.file.decode", png, {});
         }
+    }
+    for (const auto& [w, h] : {std::pair<uint32_t, uint32_t>{640, 480}, {1920, 1080}}) {
+        auto png = [&](uint32_t across, uint32_t down) {
+            const auto px = photo(across, down);
+            RunInputs in;
+            in["in"] = ropeFromBytes(store, px.data(), px.size());
+            const RawParams rgba{{"format", RawParam::ofString("rgba")},
+                                 {"width", RawParam::ofInt(across)},
+                                 {"alpha", RawParam::ofBool(true)}};
+            in["in"] = runOp(store, *findOp("image.raw.make"), rgba, in).outputs.at(0);
+            return imageData(runOp(store, *findOp("image.file.encode"), {}, in).outputs.at(0));
+        };
+        const auto file = animation(w, h, png(w, h), png(w / 2, h / 2));
+        const Rope in = ropeFromBytes(store, file.data(), file.size());
+        const std::string size = std::to_string(w) + " x " + std::to_string(h) + ", ";
+        for (int64_t frame : {1, 100, 400, 500})
+            time(size + "frame " + std::to_string(frame) + " of 500", "image.file.decode", in,
+                 {{"frame", RawParam::ofInt(frame)}});
     }
     std::ofstream(path, std::ios::binary) << results.dump(1) << "\n";
 }

@@ -277,6 +277,29 @@ describe('the converter on a wire', () => {
     useSheetStore.getState().removeNode(id as string);
     expect(useSheetStore.getState().edges).toEqual([]);
   });
+
+  it('Turn into a node: a Decode image that goes on from its picture', () => {
+    const i = input();
+    const to = { node: add({ kind: 'op', op: 'image.file.encode' }), port: 'in' };
+    useSheetStore.getState().connect({ node: i, port: 'out' }, to);
+    useSheetStore.getState().setConverterParam(to, 'keepRows', true);
+    const engine = {
+      getNodeRect: () => null,
+      getContainerRect: () => null,
+      getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
+    };
+    const edge = edgeInto(to.node);
+    const id = edge ? turnIntoNode(engine, edge) : null;
+    const s = useSheetStore.getState();
+    expect(s.nodes.find(n => n.id === id)).toMatchObject({
+      op: 'image.file.decode',
+      params: { frame: 1, take: 'drawn', keepRows: true },
+    });
+    expect(s.edges).toEqual([
+      { from: { node: i, port: 'out' }, to: { node: id, port: 'in' } },
+      { from: { node: id, port: 'image' }, to },
+    ]);
+  });
 });
 
 describe('the converter in the document', () => {

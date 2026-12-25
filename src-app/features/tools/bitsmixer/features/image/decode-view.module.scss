@@ -1,0 +1,35 @@
+.picture {
+  align-self: center;
+  margin: 4px 0;
+  // The node is dragged by it, as by its other parts that do nothing
+  pointer-events: none;
+}
+
+.line {
+  padding: 2px 16px;
+  color: var(--joy-palette-text-secondary);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.frame {
+  padding: 2px 16px;
+}
+
+.frameLine {
+  overflow: hidden;
+  height: 18px;
+  color: var(--joy-palette-text-secondary);
+  font-size: 0.75rem;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quiet {
+  color: var(--joy-palette-text-tertiary);
+}
+
+.kept {
+  color: var(--joy-palette-warning-300);
+}

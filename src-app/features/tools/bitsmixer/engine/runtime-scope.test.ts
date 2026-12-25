@@ -1182,6 +1182,31 @@ describe('probes alongside a sheet', () => {
   });
 });
 
+it('asks for the values inside an instance once the engine has the edits there, not at each', async () => {
+  goTo(0);
+  openInstance('n5');
+  openInstance('part');
+  await ticks();
+  let taken: (generation: number) => void = () => undefined;
+  const send = jest
+    .spyOn(mockClient, 'editAll')
+    .mockImplementationOnce(() => new Promise(resolve => (taken = resolve)));
+  useSheetStore.getState().setParam('rev', 'unit', 6);
+  await ticks();
+  expect(send).toHaveBeenCalledTimes(1);
+  const request = jest.spyOn(mockClient, 'request');
+  useSheetStore.getState().setParam('rev', 'unit', 7);
+  useSheetStore.getState().setParam('rev', 'unit', 8);
+  await ticks();
+  expect(request).not.toHaveBeenCalled();
+  taken(1);
+  await ticks();
+  expect(request).toHaveBeenCalled();
+  send.mockRestore();
+  request.mockRestore();
+  goTo(0);
+});
+
 it('records an exact and done strip from an instance window', async () => {
   goTo(0);
   await ticks();

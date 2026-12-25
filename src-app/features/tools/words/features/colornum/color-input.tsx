@@ -4,7 +4,7 @@ import cc from 'classcat';
 import { validateCssColor } from '@utils/color/validate';
 import { convertToRgb } from '@shared/utils/color/convert';
 import { SheetId } from '@shared/tools/words/domain/sheet';
-import { documentUndo } from '@/words/features/history-controls';
+import { documentUndo } from '@ui/controls/document-undo';
 import { useDocumentStore } from '@/words/stores/document-store';
 import styles from './color-input.module.scss';
 import { useUncommitted } from '@ui/controls/uncommitted';
@@ -21,7 +21,12 @@ function ColorInputComponent({ sheetId, index, value: inValue, hasAlpha }: Color
   const [value, setValue] = useState(inValue);
   const [isEditing, setIsEditing] = useState(false);
 
+  // The stored colour's own text isn't typed, whoever wrote it: it follows the next change
+  if (isEditing && value === inValue) setIsEditing(false);
+
   const commit = () => {
+    // Nothing typed: `value` can be an older colour's text
+    if (!isEditing) return;
     const validation = validateCssColor(value);
 
     if (validation.isValid === false) {

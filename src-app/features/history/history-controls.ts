@@ -14,6 +14,7 @@ import {
   isNode,
   isTextAreaElement,
 } from '@ui/owner-window';
+import { DOCUMENT_UNDO } from '@ui/controls/document-undo';
 import type { HistoryDirection } from './history';
 import { followGestures, type GestureHistory } from './history-gestures';
 import { keepHistoryMenu, type MenuHistory } from './history-menu';
@@ -59,7 +60,7 @@ export interface HistoryControlsOptions {
   };
   /** Undoes or redoes, when the tool can */
   run: (direction: HistoryDirection) => void;
-  /** An attribute of the fields whose undo keys are the document's, not their own */
+  /** The tool's own attribute of the fields whose undo keys are the document's, besides `DOCUMENT_UNDO` */
   documentKeys?: string;
   /** A press that goes on with the field's typing instead of ending it */
   continuesTyping?: (pressed: EventTarget | null, field: EventTarget) => boolean;
@@ -98,6 +99,7 @@ export function createHistoryControls({
     return (
       typingField(target) &&
       !(isTextAreaElement(target) && target.readOnly) &&
+      !target.hasAttribute(DOCUMENT_UNDO) &&
       !(documentKeys && target.hasAttribute(documentKeys))
     );
   }

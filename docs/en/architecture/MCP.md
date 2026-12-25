@@ -456,6 +456,7 @@ op this build doesn't have), then what a run of the edited sheets fails with. Th
 document is written and has 10 seconds of its own (`RUN_SECONDS`); past them its waits end
 (`setDeadline` with `waitsOnly`), and `notRun` says that `run_document` finds the rest. Even a large
 sheet mostly runs in under a second, and its values are in the engine's cache for the next call.
+A palette or a delay that a sound picture doesn't have (`DECODE_LACKS`) isn't one of them.
 In Words, `errors` names each node of an edited calculator that has no value because of what is wired
 to it or set on it, with the app's words for it (`mcp/words-errors.ts`). A node that only waits for
 another isn't named. `places` has the place and the size of each node added. On an open document

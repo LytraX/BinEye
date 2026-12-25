@@ -77,6 +77,67 @@ describe('GraphSync', () => {
     expect(synced).toHaveBeenCalledTimes(2);
   });
 
+  it('puts an edit off, skips what was asked for meanwhile, and sends the last', async () => {
+    const { client, sent } = fakeClient();
+    let release: (() => void) | null = null;
+    let held = true;
+    const hold = jest.fn(() => (held ? new Promise<void>(r => (release = r)) : null));
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn(), hold });
+    const at = (frame: number) => {
+      const g = graph({ n1: 'a' });
+      return { ...g, nodes: { n1: { ...g.nodes.n1, params: { frame } } } } as BmGraph;
+    };
+    sync.update(at(1));
+    await settle();
+    sync.update(at(2));
+    await settle();
+    sync.update(at(3));
+    await settle();
+    expect(sent.map(s => s.cmd)).toEqual(['load']);
+    // Asked again for each change
+    expect(hold).toHaveBeenCalledTimes(2);
+    held = false;
+    (release as (() => void) | null)?.();
+    await settle();
+    expect(editsIn(sent)).toEqual([{ setParam: { node: 'n1', param: 'frame', value: 3 } }]);
+  });
+
+  it('says the engine has the change before the one it puts off, so that one is seen', async () => {
+    const { client, sent } = fakeClient();
+    const synced = jest.fn();
+    const known: number[] = [];
+    const hold = () => {
+      known.push(synced.mock.calls.length);
+      return known.length === 2 ? new Promise<void>(() => undefined) : null;
+    };
+    const sync = new GraphSync(() => Promise.resolve(client), { synced, hold });
+    sync.update(graph({ n1: 'a' }));
+    await settle();
+    // The second comes while the engine is given the first
+    sync.update(graph({ n1: 'a', n2: 'b' }));
+    const edit = client.edit.bind(client);
+    jest.spyOn(client, 'edit').mockImplementationOnce(e => {
+      sync.update(graph({ n1: 'a', n2: 'b', n3: 'c' }));
+      return edit(e);
+    });
+    await settle();
+    expect(editsIn(sent)).toHaveLength(1);
+    expect([known, synced.mock.calls.length]).toEqual([[1, 1], 2]);
+  });
+
+  it('never keeps another sheet waiting for an edit that was put off', async () => {
+    const { client, sent } = fakeClient();
+    const hold = () => new Promise<void>(() => undefined);
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn(), hold });
+    sync.update(graph({ n1: 'a' }));
+    await settle();
+    sync.update(graph({ n1: 'a', n2: 'b' }));
+    await settle();
+    sync.reload(graph({ n1: 'z' }));
+    await settle();
+    expect(sent.map(s => s.cmd)).toEqual(['load', 'load']);
+  });
+
   it('says it settled after a batch, after a change that came to nothing, and after a refusal', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { client, sent } = fakeClient();

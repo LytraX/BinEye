@@ -2,7 +2,7 @@
 title: Pictures from raw bytes
 description: See a frame buffer or a bitmap from memory as a picture, and save it as a PNG.
 order: 14
-words: frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
+words: PNG file, APNG, animation, frame, palette, decode, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
 ---
 
 A picture in memory is only numbers: there's no name, no size and no format in it. When you know those, or can guess
@@ -48,6 +48,24 @@ stand upright. The Image view stays where you are in the picture while you try.
 | *Every pixel is transparent* | turn **Alpha** off: many frame buffers leave 0 there |
 | It's upside down | **Bottom row first** |
 | Noise in the first rows, or everything moved to one side | a header before the pixels: take it off with <Op id="bytes.range.slice" /> |
+
+## The pixels of a PNG
+
+An Image view draws a PNG file as a browser does. <Op id="image.file.decode" /> gives you what the file holds: a grey
+picture stays grey, 16 bits stay 16, a palette stays a palette, and colours under a transparent pixel are still there.
+
+1. Drop a PNG on the sheet and wire it to <Op id="image.file.decode" />.
+2. Wire its **Image** to a <Node id="bitsmixer/monitor.hex" /> to read the values, or to an
+   <Node id="bitsmixer/monitor.image" /> to look at it.
+
+You can also wire a PNG straight into a port that takes an image. The wire gets a label, **Image**, and decodes it.
+A wire into an Image view gets none: the view shows the file itself.
+
+- **An animated PNG** gets **Frame**, with the picture of that frame, how long it's shown and where it lies. *As drawn*
+  is the whole picture at that moment, *As stored* only the part the file has for it.
+- **A damaged PNG** is refused, with the row and the offset. **Keep damaged** gives the whole rows before the
+  damage. A chunk with a wrong checksum gives none, as the damage can be anywhere in it.
+- **A colour profile, a gamma or a rotation** in the file is named on the node, and not applied.
 
 ## From the picture to its bytes
 

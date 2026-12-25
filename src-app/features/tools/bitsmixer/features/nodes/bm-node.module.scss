@@ -437,6 +437,16 @@
   min-width: 0;
 }
 
+// Two lines in the height of the one: the row's padding gives them their room
+.stripError[data-bm-two-lines] {
+  display: -webkit-box;
+  margin-block: -6px;
+  line-height: 15px;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 // The Input node: the body (its field: the bar, the face, the line under it) and the strip, the
 // corner handle over them (resizable)
 .inputWrap {

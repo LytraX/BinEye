@@ -27,6 +27,7 @@ import {
   convertedType,
   converterId,
   converterOpFor,
+  converterOutput,
   FORMAT_JSON,
   converterReceiver,
   passesThrough,
@@ -370,7 +371,7 @@ export function wiredSource(
   if (conv && !passesThrough(conv)) {
     return {
       resultId: converterId(to),
-      port: 'out',
+      port: converterOutput(conv.op),
       first: true,
       type: convertedType(type, conv.op),
       pin: null,

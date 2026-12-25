@@ -1018,6 +1018,8 @@ int main(int argc, char** argv) {
                 item("vectors/archive-cut", [&] { runArchiveCutTests(t, opsDir); });
             if (only.empty() || only == "parse.media.parse")
                 item("vectors/media", [&] { runMediaTests(t, opsDir); });
+            if (only.empty() || only == "image.file.decode")
+                item("vectors/image", [&] { runImageTests(t, opsDir); });
         }
         if (container) item("container", [&] { runContainerTests(t, spillRoot, &out); });
         if (graphs) {

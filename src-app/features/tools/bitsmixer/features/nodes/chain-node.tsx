@@ -244,6 +244,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
             // after its value
             {...(outputs.length > 1 ? { name, nameTitle: name } : { label: name })}
             type={p.valueType}
+            errorOnTwoLines
           />
         );
       })}

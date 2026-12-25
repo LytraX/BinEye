@@ -755,6 +755,7 @@ export const IMAGE_TARGET = 'image';
 export const FUZZ_IMAGE = [
   'src-shared/cpp/bitsmixer/tests/fuzz_image.cpp',
   'src-shared/cpp/bineye/image/',
+  'src-shared/cpp/bineye/media/png_chunks.h',
   'src-shared/ops/image/',
 ];
 /** The format interpreter: every shipped and test description (tests/fuzz_format_views.cpp) */
