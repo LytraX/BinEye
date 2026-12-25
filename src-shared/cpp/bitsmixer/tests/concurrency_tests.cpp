@@ -402,6 +402,13 @@ void ticketStress(Tally& t, const std::string& spillRoot, int threads, int round
         op("rev", "bytes.order.reverse", "xor", "in");
         op("sha", "hash.sha2.digest", "rev", "in");
         ev.load(g);
+        // OpenSSL finds its SHA-2 at the first use. ThreadSanitizer doesn't see how it hands that
+        // to other threads, as it isn't built with it, so the first use is over before they start.
+        Request first;
+        first.node = "sha";
+        TicketPtr digest = ev.request(first);
+        ev.waitIdle(60000);
+        digest.reset();
         auto reader = [&](int w) {
             std::mt19937_64 rng(static_cast<uint64_t>(w) * 53 + 11);
             const char* nodes[] = {"xor", "rev", "sha"};

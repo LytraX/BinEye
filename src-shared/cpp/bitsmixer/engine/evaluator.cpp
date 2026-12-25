@@ -301,7 +301,9 @@ struct Job {
     uint64_t order = 0;
     CancelToken cancel;
     std::vector<std::unique_ptr<Stage>> stages;
-    uint64_t fed = 0; // bytes of stage 0's main input pushed in
+    // Bytes of stage 0's main input pushed in; a slice counts them without the lock, which a status
+    // dump holds
+    std::atomic<uint64_t> fed{0};
     RunPtr waitingOn;
     bool waitingMain = false; // on the main input's next chunk (else on a whole input)
     size_t keep = SIZE_MAX;   // an edit dropped the stages from here on (applied between slices)
@@ -5375,7 +5377,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                             "]: " + phaseName(j->phase) + ", priority " +
                             std::to_string(j->priority) +
                             (j->cancel.cancelled() ? ", cancelled" : "") + ", fed " +
-                            std::to_string(j->fed);
+                            std::to_string(j->fed.load());
             if (j->waitingOn) {
                 l += ", waiting on " + runName(j->waitingOn.get()) +
                      (j->waitingMain ? " (its next chunk)" : " (all of it)");
