@@ -449,7 +449,11 @@ sends nothing.
 
 An edit stops the run of the one before it. Decode image's frames can be stepped through faster than they're
 made, and then none would be seen until the last: `frame-pace.ts` puts such an edit off (the sync's `hold`)
-until the frame under way is drawn, a second at most, and the frames asked for meanwhile are skipped.
+until the frame under way is drawn, a second at most, and the frames asked for meanwhile are skipped. Inside
+an opened chain the change is another version of the definition, and of each one that holds it: it's put off when
+frames are all that differs. The one before is said `synced` first, so that it's seen. One change of a
+definition reaches the runtime from several stores, so the shown nodes are asked for again only once the
+engine has it, and the picker, whose chains changed, is drawn after the rest.
 
 The client keeps the graph and the edits since for its replay, those sent as one command again as
 one. At every settle the sync's graph, which is the client's graph with those edits applied, takes

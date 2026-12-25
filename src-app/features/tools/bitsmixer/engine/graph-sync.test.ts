@@ -102,6 +102,29 @@ describe('GraphSync', () => {
     expect(editsIn(sent)).toEqual([{ setParam: { node: 'n1', param: 'frame', value: 3 } }]);
   });
 
+  it('says the engine has the change before the one it puts off, so that one is seen', async () => {
+    const { client, sent } = fakeClient();
+    const synced = jest.fn();
+    const known: number[] = [];
+    const hold = () => {
+      known.push(synced.mock.calls.length);
+      return known.length === 2 ? new Promise<void>(() => undefined) : null;
+    };
+    const sync = new GraphSync(() => Promise.resolve(client), { synced, hold });
+    sync.update(graph({ n1: 'a' }));
+    await settle();
+    // The second comes while the engine is given the first
+    sync.update(graph({ n1: 'a', n2: 'b' }));
+    const edit = client.edit.bind(client);
+    jest.spyOn(client, 'edit').mockImplementationOnce(e => {
+      sync.update(graph({ n1: 'a', n2: 'b', n3: 'c' }));
+      return edit(e);
+    });
+    await settle();
+    expect(editsIn(sent)).toHaveLength(1);
+    expect([known, synced.mock.calls.length]).toEqual([[1, 1], 2]);
+  });
+
   it('never keeps another sheet waiting for an edit that was put off', async () => {
     const { client, sent } = fakeClient();
     const hold = () => new Promise<void>(() => undefined);

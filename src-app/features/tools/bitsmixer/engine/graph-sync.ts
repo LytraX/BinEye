@@ -114,6 +114,8 @@ export class GraphSync {
   private refusedInputs = new Map<string, BmInputValue>();
   /** A `load` sent and not answered yet: the engine's graph is still the one before */
   private loadInFlight = false;
+  /** A batch the engine took that no `synced` told of, as another change was wanted by then */
+  private unsaid = false;
   /** Ends the wait of an edit that was put off */
   private wake: (() => void) | null = null;
 
@@ -297,6 +299,11 @@ export class GraphSync {
         }
         const put = this.listener.hold?.(edits, this.sent);
         if (put) {
+          // What waits is for the one before it to be seen
+          if (this.unsaid) {
+            this.unsaid = false;
+            this.listener.synced(client.generation);
+          }
           await Promise.race([put, new Promise<void>(resolve => (this.wake = resolve))]);
           this.wake = null;
           continue;
@@ -326,9 +333,11 @@ export class GraphSync {
           this.listener.refused?.(edit, error);
         }
         this.forgetProbeChains();
+        this.unsaid = !this.reloadWanted;
         if (this.wanted === target && !this.reloadWanted) {
           this.retryMs = 50;
           this.loadUnsynced = false;
+          this.unsaid = false;
           this.listener.synced(client.generation);
           this.listener.settled?.();
           return;

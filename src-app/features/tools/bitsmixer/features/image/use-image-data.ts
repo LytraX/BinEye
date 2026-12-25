@@ -19,6 +19,7 @@ import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/type
 import { blobToBase64 } from '@utils/filesystem';
 import { pictureReading } from '@/bitsmixer/engine/frame-pace';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { engineScope } from '@/bitsmixer/stores/open-chain';
 import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { readImageInfo, readParts } from '@shared/tools/bitsmixer/image-read';
 import {
@@ -318,7 +319,7 @@ function readPixels(
     tell(data);
   };
   const stop = new AbortController();
-  const over = pictureReading(node);
+  const over = pictureReading(engineScope().prefix + node);
   let bitmap: ImageBitmap | null = null;
   let tiles: ImageTiles | undefined;
   let timer: ReturnType<typeof setTimeout> | null = null;
