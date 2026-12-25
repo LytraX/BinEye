@@ -8929,6 +8929,9 @@ when the spill reaches its cap. A pinned window's chunks stay in memory.
 - its inputs' keys, by port. **A wired parameter's key is its input's key**, never its value;
 - the chunk hash's algorithm id (14.5.2);
 - the node's effective output limits: its output budget and its time (below);
+- the types of its inputs and outputs, the inputs that give one item a run, in their order, and the
+  parameters that take a list whole (`RunTypes`). An input's key is of its bytes, which can be a text
+  in one place and bytes in another (`graphs/same-bytes-as-text.json`);
 - the output port.
 
 An input's key is its own: the structural key of bytes in memory (their content), or, for a file,
@@ -9350,7 +9353,7 @@ runs its program once and gives its outputs as they are.
 **The cache keys.** No key per inner value: only the outputs are cached.
 - **The recipe** (`recipeKey`): each step's key from its inputs' keys, as any node's run key
   (`opRunKey`, the op's id and version, its normalised parameters with the promoted values put in,
-  its limits; Repeat's mode added), from the ports' keys: a lifted port's placeholder
+  its limits and types; Repeat's mode added), from the ports' keys: a lifted port's placeholder
   (`bm.group.item` and the port), a single input's value key. The recipe is BLAKE3 of the outputs'
   keys. Node ids aren't in it: an edit that leaves the engine form as it was (a node renamed, a
   monitor, an op nothing reads) keeps it.

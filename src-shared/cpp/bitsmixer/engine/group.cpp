@@ -770,7 +770,8 @@ static std::vector<std::optional<ValueKey>> recipeSlots(
                 inputs.push_back(in);
             }
             KeyHasher h;
-            h.add(opRunKey(*st.spec, algo, st.params, inputs, st.limits));
+            h.add(opRunKey(*st.spec, algo, st.params, inputs, st.limits,
+                           {st.inTypes, st.outTypes, st.liftedPorts, st.listParams}));
             modeKey(h, st.repeat);
             run = h.finish();
         } else {
@@ -805,6 +806,8 @@ ValueKey recipeKey(const GroupProgram& p, ChunkHashAlgo algo,
     auto keys = recipeSlots(p, algo, portKeys);
     KeyHasher h;
     h.add(std::string("bm.group.recipe"));
+    // A list of an output's values has its type in it
+    for (auto& t : p.outTypes) h.add(static_cast<uint64_t>(t.base)).add(uint64_t{t.list});
     for (auto& [port, slot] : p.outputs) {
         h.add(port);
         if (slot >= 0 && keys[static_cast<size_t>(slot)])

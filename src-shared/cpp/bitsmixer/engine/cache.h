@@ -40,11 +40,21 @@ struct KeyInput {
     ValueKey key;
 };
 
+// What a run takes from the graph beside its inputs' bytes, which say nothing about it: the types
+// of one run's inputs and outputs, the ports that give one item a run, in their order, and the
+// parameters that take a list whole
+struct RunTypes {
+    std::vector<ValueType> inputs;
+    std::vector<VType> outputs;
+    std::vector<std::string> lifted, listParams;
+};
+
 // The key of an op's run (all its outputs); the parameters normalised as above. Wired parameters
 // are named in `inputs` and left out of the parameters. Parameters the spec refuses are hashed as
 // they were given: the run will end in their error.
 ValueKey opRunKey(const OpSpec& spec, ChunkHashAlgo algo, const RawParams& params,
-                  const std::vector<KeyInput>& inputs, const EffectiveLimits& limits);
+                  const std::vector<KeyInput>& inputs, const EffectiveLimits& limits,
+                  const RunTypes& types = {});
 // One output's key
 ValueKey outputKey(const ValueKey& run, size_t port);
 // A finished value's key by its content (its structural key, scheme A): the evaluator keys a node

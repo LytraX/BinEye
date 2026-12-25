@@ -845,8 +845,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (auto& p : n.spec->params) {
             if (p.wirable) add(p.id);
         }
+        const Typing& ty = graph.typing(n);
+        RunTypes types{ty.inputs, stageTypes(n), ty.liftedPorts, ty.listParams};
+        if (main && pairIn >= 0 && !types.lifted.empty())
+            pairList(types.lifted, n.spec->inputs[static_cast<size_t>(pairIn)].id);
         return opRunKey(*n.spec, store.hasher().algo(), n.params, inputs,
-                        effectiveLimits(*n.spec, n.limits));
+                        effectiveLimits(*n.spec, n.limits), types);
     }
 
     // ---- planning -----------------------------------------------------------------------------
@@ -3052,7 +3056,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         KeyHasher h;
         h.add(std::string("bm.bycontent"))
-            .add(opRunKey(s, store.hasher().algo(), st.params, inputs, st.limits));
+            .add(opRunKey(s, store.hasher().algo(), st.params, inputs, st.limits,
+                          {st.inTypes, st.outTypes, {}, st.listParams}));
         return h.finish();
     }
 
@@ -3599,7 +3604,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     // The recipe: the op's key with every lifted port keyed as "a list", so two runs of a node
-    // whose lists changed share it, and an item's key is the recipe's with the item's bytes
+    // whose lists changed share it, and an item's key is the recipe's with the item's bytes, in the
+    // order of `lj.ports`
     ValueKey liftBase(const Stage& st, const LiftJob& lj) {
         static const ValueKey marker = [] {
             KeyHasher h;
@@ -3630,7 +3636,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         KeyHasher h;
         h.add(std::string("bm.lift"))
-            .add(opRunKey(s, store.hasher().algo(), st.params, inputs, st.limits));
+            .add(opRunKey(s, store.hasher().algo(), st.params, inputs, st.limits,
+                          {st.inTypes, st.outTypes, lj.ports, st.listParams}));
         return h.finish();
     }
 
