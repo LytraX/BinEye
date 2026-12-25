@@ -29,6 +29,7 @@ import { useTranslation } from 'react-i18next';
 import { LuSearch, LuX } from 'react-icons/lu';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { Splitter } from '@ui/controls/splitter';
+import { dropZoomWheel } from '@ui/own-wheel';
 import { useNodeCanvasEngine } from '../engine/engine-context';
 import { SidebarGroupView } from './ops-sidebar-group';
 import type { SidebarEntry, SidebarGroupSpec, SidebarSlots } from './ops-sidebar-parts';
@@ -63,6 +64,8 @@ export interface OpsSidebarProps<E extends SidebarEntry> {
   arrange?: ArrangeGroups<E>;
   slots?: SidebarSlots<E>;
 }
+
+const dropWheel = (el: HTMLElement | null) => (el ? dropZoomWheel(el) : undefined);
 
 export function OpsSidebar<E extends SidebarEntry>({
   entries,
@@ -136,6 +139,7 @@ export function OpsSidebar<E extends SidebarEntry>({
 
   return (
     <aside
+      ref={dropWheel}
       id={panelId}
       className={styles.root}
       style={{ width }}

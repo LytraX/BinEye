@@ -234,8 +234,8 @@ leave a session stuck.
     Shift+wheel) on the x axis.
   - **Ctrl+wheel always zooms**, a trackpad's pinch too (it arrives with `ctrlKey`), and on a Mac
     Cmd+wheel (`canvas.zoom` in `shortcuts.ts`), over every node: a scroller, a view with its own
-    wheel, a field that steps. Where there's no sheet under the pointer (a popover, the side panel
-    and its window), it does nothing: `dropZoomWheel` (`ui/own-wheel.ts`) keeps the page from
+    wheel, a field that steps. Where there's no sheet under the pointer (a popover, the panels at
+    the sheet's sides, the monitors' window), it does nothing: `dropZoomWheel` (`ui/own-wheel.ts`) keeps the page from
     zooming.
   - **The end of a scroll isn't a zoom:** while a wheel gesture that scrolled goes on (events less
     than 300 ms apart, `GESTURE_GAP_MS`), a wheel with nothing left to scroll is swallowed (no zoom,
