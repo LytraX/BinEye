@@ -60,6 +60,10 @@ empty file: on every Save As, and when the web saves into the user's file. The d
 (compact when it passes 25 % of the file or 256 MiB) needs the user's file written into a temp file
 renamed over it, which isn't built: the desktop's Save appends, and Save As compacts.
 
+**A source that no node uses** isn't written into the file by a save. It stays in the page, where undo
+can bring back a node that uses it, and in the working copy. A source that a node of a newer version
+names anywhere, or whose kind this version doesn't know, counts as used.
+
 **A Save As that fails** leaves no empty file. The desktop: it goes into a file beside the chosen
 one, which it replaces when whole, as a node's *Save* does (HOST.md), so a file that was there keeps
 what it held. The web: a browser empties the file that is chosen, so the copy is made first (for

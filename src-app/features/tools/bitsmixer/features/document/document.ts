@@ -141,7 +141,7 @@ import {
   SaveFailed,
   setTrusted,
 } from './links';
-import { parseManifest, pinnableMonitors, saveNodeIds } from './manifest-parts';
+import { parseManifest, pinnableMonitors, saveNodeIds, sourceUse } from './manifest-parts';
 import {
   DEAD_MAX,
   DEAD_RATIO,
@@ -1119,9 +1119,13 @@ export class Documents {
     const sheets = this.guard(target);
     const add: BmDocAdd[] = [];
     const refs: SourceDoc[] = [];
+    const { activeId } = useSheetsStore.getState();
+    // What no node uses stays in the page, for undo, and out of the file
+    const isUsed =
+      target === 'save' ? sourceUse(toManifest(this.manifest, sheets, activeId, [])) : () => true;
     for (const [id, s] of Object.entries(sources)) {
       // An open chain definition's own constants are its own, never the document's
-      if (isScopedSource(id)) continue;
+      if (isScopedSource(id) || (isKnownSourceDoc(s.ref) && !isUsed(id))) continue;
       let ref = s.ref;
       if (isEmbedded(ref) && !this.homes.has(ref.entry) && s.value) {
         const from =
@@ -1177,7 +1181,7 @@ export class Documents {
       if (p && (p.before === s.ref || (isEmbedded(ref) && p.entry === ref.entry)))
         add.push({ name: p.entry, from: p.from, mask: p.mask });
     }
-    const manifest = toManifest(this.manifest, sheets, useSheetsStore.getState().activeId, refs);
+    const manifest = toManifest(this.manifest, sheets, activeId, refs);
     const chains = chainsForManifest(this.openedChains);
     if (chains) manifest.chains = chains;
     else delete manifest.chains;
