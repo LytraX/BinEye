@@ -9,6 +9,7 @@
 #include "engine/run.h"
 #include "kept_map.h"
 #include "media/png_chunks.h"
+#include "picture_files.h"
 #include "vectors.h"
 
 #include <algorithm>
@@ -139,6 +140,20 @@ Bytes recording(uint32_t side, uint32_t frames) {
     return out;
 }
 
+// The same as a GIF, which has no compression to speak of for noise
+Bytes gifRecording(uint32_t side, uint32_t frames) {
+    std::mt19937 random(5);
+    std::vector<GifFrame> all;
+    for (uint32_t k = 0; k < frames; ++k) {
+        GifFrame f{0, 0, side, k ? side - 1 : side};
+        Bytes values(size_t{f.width} * f.height);
+        for (uint8_t& v : values) v = static_cast<uint8_t>(random());
+        f.data = gifData(values);
+        all.push_back(std::move(f));
+    }
+    return gifOf(side, side, all);
+}
+
 struct CountedFile : ChunkSource {
     explicit CountedFile(const Bytes& b) : bytes(b) {}
     uint64_t size() const override { return bytes.size(); }
@@ -151,10 +166,8 @@ struct CountedFile : ChunkSource {
     mutable uint64_t read = 0;
 };
 
-void stepReads(Tally& t, Store& store, uint64_t chunk) {
-    constexpr uint32_t kSide = 120, kFrames = 40;
-    const Bytes file = recording(kSide, kFrames);
-    const uint64_t one = file.size() / kFrames;
+void stepReads(Tally& t, Store& store, uint64_t chunk, const Bytes& file, uint32_t frames) {
+    const uint64_t one = file.size() / frames;
     KeptMap kept;
     // Each run opens the file anew: what's left of it in the store counts as nothing read
     auto reads = [&](int64_t frame, bool stored, KeptValues* k) {
@@ -223,9 +236,11 @@ void runImageTests(Tally& t, const std::string& opsDir) {
             const Bytes& file = one.inputs.at("in").bytes;
             if (done.insert(file).second) anyOrder(t, store, one.name, file, seed++);
         }
-        t.check(done.size() > 20, "the animations' vectors are there");
+        t.check(done.size() > 30, "the animations' vectors are there");
     }
-    stepReads(t, store, kChunk);
+    constexpr uint32_t kSide = 120, kFrames = 40;
+    stepReads(t, store, kChunk, recording(kSide, kFrames), kFrames);
+    stepReads(t, store, kChunk, gifRecording(kSide, kFrames), kFrames);
     noRoom(t, store);
 }
 

@@ -10,8 +10,8 @@
 // - Make image's value is one this reads, over the bytes it was given;
 // - Decode image gives an image, or an error, the same in steps and pieces, and what it keeps of a
 //   sound file is all of it, and what a run keeps for the next changes no result. Its files are the
-//   fuzzer's own with the right CRCs, or made of the choices: a header, a palette, frames, and the
-//   body as their data.
+//   fuzzer's own, a PNG with the right CRCs, or made of the choices: the headers of a PNG, a GIF or
+//   a BMP, a palette, frames, and the body as their data.
 #include "core/errors.h"
 #include "core/store.h"
 #include "engine/op_spec.h"
@@ -20,6 +20,7 @@
 #include "image/pixels.h"
 #include "kept_map.h"
 #include "media/png_chunks.h"
+#include "picture_files.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -169,6 +170,7 @@ void putChunk(Bytes& out, const char* type, const Bytes& data) {
 
 // Every chunk of the file gets the CRC of its bytes: only its reader's own checks are left to pass
 void fixSums(Bytes& file) {
+    if (file.size() < 8 || std::memcmp(file.data(), media::kPngSignature, 8) != 0) return;
     for (size_t at = 8; at + 12 <= file.size();) {
         const uint64_t n = media::be32(&file[at]);
         if (n > file.size() - at - 12) return;
@@ -253,6 +255,62 @@ Bytes madeFile(const uint8_t* c, const Bytes& body) {
     return out;
 }
 
+Bytes madeGif(const uint8_t* c, const Bytes& body) {
+    const uint32_t w = c[9] & 1 ? 1u << (c[10] & 15) : 1 + c[10] % 40;
+    const uint32_t h = c[9] & 2 ? 1u << (c[11] & 15) : 1 + c[11] % 40;
+    std::vector<test::GifFrame> frames(1 + c[12] % 5);
+    const size_t share = body.size() / frames.size();
+    for (size_t i = 0; i < frames.size(); ++i) {
+        const uint8_t* own = c + 16 + i % 5;
+        test::GifFrame& f = frames[i];
+        f.width = own[0] & 1 ? w : 1 + own[0] % w;
+        f.height = own[0] & 1 ? h : 1 + own[1] % h;
+        f.x = own[0] & 2 ? own[1] % 50u : 0;
+        f.y = own[0] & 4 ? own[0] % 50u : 0;
+        f.dispose = own[1] & 7;
+        f.interlaced = own[1] & 8;
+        const auto from = body.begin() + static_cast<std::ptrdiff_t>(i * share);
+        Bytes data(from, from + static_cast<std::ptrdiff_t>(share));
+        if (c[9] & 128) { // codes as they come
+            f.data = {static_cast<uint8_t>(c[14] % 12)};
+            for (size_t at = 0; at < data.size(); at += 255) {
+                const size_t n = std::min<size_t>(255, data.size() - at);
+                f.data.push_back(static_cast<uint8_t>(n));
+                f.data.insert(f.data.end(), data.begin() + static_cast<std::ptrdiff_t>(at),
+                              data.begin() + static_cast<std::ptrdiff_t>(at + n));
+            }
+            f.data.push_back(0);
+            continue;
+        }
+        if (c[9] & 4) data.resize(std::min<size_t>(size_t{f.width} * f.height, 4096));
+        f.data = test::gifData(data, 1 + size_t{c[13]} % 255);
+    }
+    return test::gifOf(w, h, frames);
+}
+
+Bytes madeBmp(const uint8_t* c, const Bytes& body) {
+    static const uint32_t kSizes[] = {12, 16, 40, 40, 52, 56, 64, 108, 124, 40};
+    static const uint32_t kBits[] = {1, 2, 4, 8, 16, 24, 32, 8, 4, 3};
+    static const uint32_t kMasks[][4] = {{0xF800, 0x7E0, 0x1F, 0},
+                                         {0x7C00, 0x3E0, 0x1F, 0x8000},
+                                         {0xFF0000, 0xFF00, 0xFF, 0xFF000000},
+                                         {0x3FF, 0xFFC00, 0x3FF00000, 0xC0000000}};
+    test::BmpHead head;
+    head.size = kSizes[c[8] % 10];
+    head.width = c[9] & 1 ? 1u << (c[10] & 31) : 1 + c[10] % 40;
+    head.height = c[9] & 2 ? 1u << (c[11] & 31) : 1 + c[11] % 40;
+    head.bits = kBits[c[12] % 10];
+    head.compression = c[13] % 8;
+    head.colours = c[9] & 8 ? c[14] : 0;
+    head.topDown = c[9] & 16;
+    std::copy_n(kMasks[c[15] & 3], 4, head.masks);
+    if (c[9] & 32) head.masks[c[16] & 3] ^= 1u << (c[17] & 31);
+    Bytes out = test::bmpHead(head);
+    if (c[9] & 64) out[14 + c[18] % 40] ^= c[19];
+    out.insert(out.end(), body.begin(), body.end());
+    return out;
+}
+
 void checkDecode(const uint8_t* c, const Bytes& file, size_t cut) {
     const auto params = [&](bool keep) {
         return RawParams{{"frame", RawParam::ofInt(c[0] % 6)},
@@ -299,7 +357,11 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     Bytes body(data + kChoices, data + size);
     const size_t cut = c[6] | size_t{c[7]} << 8;
     if (c[22] & 1) {
-        Bytes file = c[22] & 2 ? madeFile(c, body) : body;
+        const bool gif = (c[22] >> 3 & 3) == 2, bmp = (c[22] >> 3 & 3) == 3;
+        Bytes file = !(c[22] & 2) ? body
+                     : gif        ? madeGif(c, body)
+                     : bmp        ? madeBmp(c, body)
+                                  : madeFile(c, body);
         if (!(c[22] & 2) && !(c[22] & 4)) fixSums(file);
         checkDecode(c, file, cut);
         return 0;
