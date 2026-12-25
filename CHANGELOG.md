@@ -271,6 +271,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a Template that runs for each item of a list says that a slot has nothing when the operation wired into
   it failed. It filled the slot with nothing and gave a text. When what failed is the list itself, it gives that
   reason, where it said "not a list this BitsMixer reads".
+- BitsMixer: a chain that runs for each item of a list shows that list in its result row, as an operation does: "list Β· 3
+  items (bytes)" and the first one. It showed the bytes the list is kept as, or a single *true* or number. A list
+  wired into a field that takes bytes, such as a *Key*, shows there as a list too.
+- BitsMixer: a bypassed node has no *each* beside its title, as it doesn't run. A node whose list is gone no longer says
+  how many items the list had, and a node that repeats and failed in its first pass no longer says *Γ—0*.
 
 ## 4.3.0 – 2026-12-22
 
