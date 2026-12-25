@@ -34,7 +34,8 @@ beforeEach(() => {
   closed = 0;
   Object.assign(globalThis, {
     ImageData: jest.fn(),
-    createImageBitmap: () => Promise.resolve({ close: () => void closed++ }),
+    createImageBitmap: () =>
+      Promise.resolve({ width: 256, height: 256, close: () => void closed++ }),
   });
 });
 
@@ -170,4 +171,50 @@ it('reads nothing while it’s paused', async () => {
   tiles.pause(false);
   expect(asked.map(tileOf)).toEqual([0, 1, 0, 1, 2]);
   tiles.stop();
+});
+
+it('keeps its tiles and their drawings within 128 MiB, whatever channels were looked at', async () => {
+  Object.assign(globalThis, {
+    ImageData: function (_pixels: unknown, width: number, height: number) {
+      return { width, height };
+    },
+  });
+  const canvases: HTMLCanvasElement[] = [];
+  const create = document.createElement.bind(document);
+  const spy = jest.spyOn(document, 'createElement').mockImplementation((tag: string) => {
+    const element = create(tag);
+    if (element instanceof HTMLCanvasElement) canvases.push(element);
+    return element;
+  });
+  const drawings = () => canvases.filter(canvas => canvas.width === 256).length;
+  /** Pictures of a tile, 256 KiB each: its pixels, its bitmap, its drawings */
+  const kept = () => (asked.length - closed) * 2 + drawings();
+  const tiles = new ImageTiles(client, 'node', image);
+  const view = {};
+  let last = 0;
+  for (let row = 0; row < 40; row += 8) {
+    const range = { left: 0, top: row, right: 8, bottom: row + 8 };
+    for (const set of ['r', 'gba', 'g'] as const) {
+      tiles.show(view, range, set);
+      for (; last < asked.length; last++) {
+        asked[last].answer();
+        await settled();
+      }
+      for (let y = row; y < row + 8; y++)
+        for (let x = 0; x < 8; x++) expect(tiles.tile(x, y, set)).toBeDefined();
+      // Drawn, then said to be shown, as the view does
+      tiles.show(view, range, set);
+      expect(drawings()).toBe(64);
+      expect(kept()).toBeLessThanOrEqual(512);
+    }
+  }
+  expect(asked).toHaveLength(320);
+  expect(kept()).toBeGreaterThan(500);
+  tiles.show({}, { left: 0, top: 32, right: 1, bottom: 33 }, 'b');
+  expect(tiles.tile(0, 32, 'b')).not.toBe(tiles.tile(0, 32, 'g'));
+  expect(drawings()).toBe(65);
+  tiles.show(view, null);
+  expect(drawings()).toBe(1);
+  tiles.stop();
+  spy.mockRestore();
 });

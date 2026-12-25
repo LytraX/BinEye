@@ -81,6 +81,15 @@ export class ChannelPicture {
     return picture;
   }
 
+  /** Lets go of the drawings for other sets, at once: for a tile, whose drawings nobody holds */
+  keep(sets: ReadonlySet<ChannelSet>) {
+    for (const [set, canvas] of this.made) {
+      if (sets.has(set)) continue;
+      canvas.width = canvas.height = 0;
+      this.made.delete(set);
+    }
+  }
+
   close() {
     this.bitmap.close();
     this.made.clear();

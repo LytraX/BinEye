@@ -168,8 +168,8 @@ function ImageCanvasComponent({
   const viewer = useRef({}).current;
   const range = shown && JSON.stringify(shown);
   useEffect(() => {
-    tiles?.show(viewer, range ? (JSON.parse(range) as TileRange) : null);
-  }, [tiles, viewer, range]);
+    tiles?.show(viewer, range ? (JSON.parse(range) as TileRange) : null, channels);
+  }, [tiles, viewer, range, channels]);
   useEffect(() => () => tiles?.show(viewer, null), [tiles, viewer]);
 
   useLayoutEffect(() => {
