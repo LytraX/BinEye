@@ -88,6 +88,8 @@ export interface EngineState {
   setResult(id: string, result: StripResult | null): void;
   /** What `changes` does to the store, as one change of it: subscribers hear of it once */
   atOnce(changes: () => void): void;
+  /** A node's result, also one an `atOnce` under way has set: `results` doesn't have it yet */
+  resultOf(id: string): StripResult | undefined;
   setCancelled(ids: string[], cancelled: boolean): void;
   /**
    * These nodes' runs are over, whatever the engine said last: their run start
@@ -210,6 +212,8 @@ export const useEngineStore = create<EngineState>()((write, read) => {
         if (Object.keys(all).length) write(all);
       }
     },
+
+    resultOf: id => get().results[id],
 
     setSynced(synced) {
       if (synced !== get().synced) set({ synced });

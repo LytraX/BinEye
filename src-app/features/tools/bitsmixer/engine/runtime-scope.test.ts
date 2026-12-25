@@ -1382,6 +1382,39 @@ describe('the strips of a large sheet', () => {
   });
 });
 
+it('what reads a pin of a Tree view gets its value when the answers come together', async () => {
+  goTo(0);
+  const sheet = useSheetStore.getState();
+  const number = sheet.addNode({ kind: 'input.number' }, xy());
+  const json = sheet.addNode({ kind: 'op', op: 'bridge.number.write' }, xy());
+  const parse = sheet.addNode({ kind: 'op', op: 'parse.json.parse' }, xy());
+  const tree = sheet.addNode({ kind: 'monitor.tree' }, xy());
+  const pin = sheet.addPin(tree, { name: 'n', path: '$.n', type: 'number' });
+  const op = sheet.addNode({ kind: 'op', op: 'bridge.number.write' }, xy());
+  const wire = (node: string, port: string, to: string) =>
+    expect(sheet.connect({ node, port }, { node: to, port: 'in' })).toBe(true);
+  wire(number, 'out', json);
+  wire(json, 'out', parse);
+  wire(parse, 'out', tree);
+  wire(tree, pin, op);
+  await ticks();
+  useEngineStore.getState().atOnce(() => {
+    for (const id of Object.keys(useEngineStore.getState().results))
+      useEngineStore.getState().setResult(id, null);
+  });
+  const bytes = new Uint8Array([7]);
+  const request = jest.spyOn(mockClient, 'request').mockImplementation((() => ({
+    result: Promise.resolve({ bytes, size: 1, state: 'done' }),
+    cancel: () => undefined,
+  })) as never);
+  runtime.refreshAll();
+  for (let k = 0; k < 5; k++) await ticks();
+  expect(useEngineStore.getState().results[op]?.size).toBe(1);
+  request.mockRestore();
+  for (const id of [op, tree, parse, json, number]) sheet.removeNode(id);
+  await ticks();
+});
+
 describe('an engine started again, which counts its generations anew', () => {
   const restart = (before: number, generation: number) => {
     const [listener] = mockClient.on.mock.calls[0] as [(e: BmClientEvent) => void];
