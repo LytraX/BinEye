@@ -144,6 +144,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   good, such as an Entropy view at "Measuring…".
 - BitsMixer: an edit on a sheet of about 200 nodes, such as an undo, no longer leaves some of them
   without their new result.
+- BitsMixer: on a sheet of hundreds of nodes, deleting one that the others depend on no longer stops BinEye for
+  seconds, and new results come sooner.
 - BitsMixer: a node that gets no value shows the current reason. When the node before it began
   to fail for another one, it kept showing the first.
 - BitsMixer: in the desktop app, saving over a file keeps the old one until the new one is complete.

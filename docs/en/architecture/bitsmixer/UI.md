@@ -1225,16 +1225,18 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   at priority 1 (below what a monitor shows), from which the strip takes the first 16 bytes and the
   size (or "≥ 64 KiB" while the value is a prefix). An unchanged node is a cache hit. A strip whose
   value finishes later (a streaming prefix the full run of a whole op behind it completed) is asked
-  once more, for its size. The first answer is shown at once, and those close behind it together
-  (`inTurn`): the page renders a few times for a sheet of hundreds of nodes, not once per answer.
+  once more, for its size. The first answer is shown at once, and those close behind it 25 a turn
+  (`inTurn`), so the page paints and takes keys between two turns. Each turn is one change of the
+  store (`atOnce`), as are all the strips that a sync empties: every change is compared with
+  everything the sheet shows, so one per node costs seconds on a sheet of 600.
 - **An edit elsewhere never touches a node's shown value**. Adding or deleting
   a node, or changing another branch, changes nothing on a node whose inputs didn't change: no
   blank, no "running", no re-layout, nothing asked again. Each sync gives every engine node a
   **value key** (`engine/value-keys.ts`): a hash of the node as the engine has it and of
   everything upstream of it (the wires into it, their chips, and their sources' keys), as the
   engine's own run key is made. The keys go into the engine store (`keys`, an unchanged entry
-  kept), also after a batch that another one follows at once (`passed`): a value changed and changed
-  back is a new key and the old one again, so a read that went stale in between is asked again. And:
+  kept). A value changed and changed back between two syncs (`passed`) gets the key in between for a
+  moment, so a read that went stale meanwhile is asked again. And:
   - what reads a node's value asks again when **its node's key** changes, never on the sheet's
     sync (`synced`): the Tree view's reader (`use-record.ts`), the Hex and Text views' windows
     (`use-hex-windows.ts`), a Query's count (`use-query-count.ts`) and a path's check

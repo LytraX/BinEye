@@ -102,6 +102,13 @@ function patchWired(sheet: BmSheet, id: string): boolean {
   return diff !== null && sheet.edges.some(e => e.from.node === diff && e.from.port === DIFF_PATCH);
 }
 
+/**
+ * Strips' answers shown in one turn (`inTurn`): so few that a turn's render is short, and so many
+ * that a large sheet has few turns, as React takes more than 50 renders in a row, each with its
+ * effects' updates still to render, for an endless loop and throws
+ */
+const ANSWERS_A_TURN = 25;
+
 class Runtime {
   private started = false;
   private sync: GraphSync | null = null;
@@ -121,8 +128,10 @@ class Runtime {
   private innerStatusBusy = false;
   private innerStatusAgain = false;
   /** Strips' answers waiting for the next turn (`inTurn`); null when none came just now */
-  private answers: (() => void)[] | null = null;
+  private answers: (() => boolean)[] | null = null;
   private strips = new Map<string, BmRequest>();
+  /** The keys of values the engine had between two syncs, where they weren't the shown ones */
+  private passedKeys = new Map<string, string>();
   /** Engine restarts since the last result: two in a row and the sheet says so */
   private goneStreak = 0;
   private statsTimer: ReturnType<typeof setInterval> | null = null;
@@ -301,7 +310,10 @@ class Runtime {
       },
       passed: () => {
         const graph = this.sync?.engineGraph;
-        if (graph) useEngineStore.getState().setKeys(this.scopedKeys(graph));
+        if (!graph) return;
+        const shown = useEngineStore.getState().keys;
+        for (const [id, key] of Object.entries(this.scopedKeys(graph)))
+          if (shown[id] !== key) this.passedKeys.set(id, key);
       },
       refused: (edit, error) => {
         const target = editNode(edit);
@@ -616,6 +628,7 @@ class Runtime {
 
   /** Another sheet is shown: the strips asked for the one before are cancelled, its results go */
   private forgetNodes(): void {
+    this.passedKeys.clear();
     for (const r of this.strips.values()) r.cancel();
     this.strips.clear();
     this.treeDetections.clear();
@@ -865,15 +878,28 @@ class Runtime {
     if (!graph || !nodes) return;
     this.refreshWanted = false;
     // The keys first: what reads a node's value asks again only when its key changed
-    useEngineStore.getState().setKeys(this.scopedKeys(graph));
+    const store = useEngineStore.getState();
+    const keys = this.scopedKeys(graph);
+    const back = [...this.passedKeys].filter(([id]) => keys[id] && keys[id] === store.keys[id]);
+    this.passedKeys.clear();
+    if (back.length) {
+      // Changed and changed back between two syncs: the page has to see the key in between, or a
+      // read that went stale meanwhile isn't asked again. React renders it in a microtask before
+      // this one
+      store.setKeys({ ...keys, ...Object.fromEntries(back) });
+      queueMicrotask(() => this.refreshAll());
+      return;
+    }
+    store.setKeys(keys);
     if (this.client) useEngineStore.getState().setSynced(this.client.generation);
     this.detectTreeBytes();
     this.sizeAsked.clear();
-    for (const id of Object.keys(nodes)) this.refreshStrip(id);
-    // Strips of nodes no longer in the engine (a file node without its file) go
-    for (const id of Object.keys(useEngineStore.getState().results)) {
-      if (!nodes[id]) useEngineStore.getState().setResult(id, null);
-    }
+    // One change of the store for all the strips that empty, as everything after a deleted node's
+    store.atOnce(() => {
+      for (const id of Object.keys(nodes)) this.refreshStrip(id);
+      // Strips of nodes no longer in the engine (a file node without its file) go
+      for (const id of Object.keys(store.results)) if (!nodes[id]) store.setResult(id, null);
+    });
     if (this.scope.prefix) void this.innerStatus();
   }
 
@@ -974,22 +1000,37 @@ class Runtime {
   }
 
   /**
-   * One strip's answer at once, those close behind it together. A store's change is a render of its
-   * own in each task, and React takes more than 50 of them in a row, each with its effects' updates
-   * still to render, for an endless loop: it throws, and the views after that hear of nothing
+   * One strip's answer at once, those close behind it a portion a turn, each portion one change of
+   * the store: a change goes past everything the sheet shows, whatever it changes
    */
-  private inTurn(answer: () => void): void {
+  private inTurn(id: string, asked: BmRequest, show: () => void): void {
+    const answer = () => {
+      if (this.strips.get(id) !== asked) return false;
+      this.strips.delete(id);
+      show();
+      return true;
+    };
     if (this.answers) {
       this.answers.push(answer);
       return;
     }
     const next = () => {
       const waiting = this.answers ?? [];
-      this.answers = waiting.length ? [] : null;
-      if (!waiting.length) return;
-      // A microtask each: one that throws costs only itself, and React renders after the last
-      for (const run of waiting) queueMicrotask(run);
-      setTimeout(next, 0);
+      let shown = 0;
+      let taken = 0;
+      useEngineStore.getState().atOnce(() => {
+        // Another request for the same strip since: its answer isn't wanted, and costs nothing
+        while (shown < ANSWERS_A_TURN && taken < waiting.length) {
+          try {
+            if (waiting[taken++]()) shown++;
+          } catch (error) {
+            console.error('BitsMixer: a result failed', error);
+          }
+        }
+      });
+      this.answers = shown ? waiting.slice(taken) : null;
+      // A timer, not a microtask: the page paints and takes keys between two turns
+      if (shown) setTimeout(next, 0);
     };
     this.answers = [];
     setTimeout(next, 0);
@@ -1057,9 +1098,7 @@ class Runtime {
             .then(({ checkLinksAfterRun }) => checkLinksAfterRun())
             .catch(error => console.warn('BitsMixer: linked file check failed', error));
         }
-        this.inTurn(() => {
-          if (this.strips.get(id) !== r) return;
-          this.strips.delete(id);
+        this.inTurn(id, r, () => {
           if (isVSCode && missingInput(currentSheet(), id) !== null) return;
           this.goneStreak = 0;
           const store = useEngineStore.getState();
@@ -1091,12 +1130,7 @@ class Runtime {
           this.pinAnswered(id);
         });
       },
-      (error: unknown) =>
-        this.inTurn(() => {
-          if (this.strips.get(id) !== r) return;
-          this.strips.delete(id);
-          this.onStripError(id, error);
-        })
+      (error: unknown) => this.inTurn(id, r, () => this.onStripError(id, error))
     );
   }
 

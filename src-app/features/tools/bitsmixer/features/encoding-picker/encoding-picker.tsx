@@ -185,112 +185,121 @@ function EncodingPickerComponent({
           ▾
         </span>
       </button>
-      <Popover
-        onDismiss={() => close(false)}
-        open={open}
-        anchorEl={triggerRef.current}
-        placement="bottom-start"
-        className={styles.popper}
-        modifiers={[{ name: 'offset', options: { offset: [0, 4] } }]}
-      >
-        <div
-          ref={panelRef}
-          className={styles.panel}
-          role="dialog"
-          aria-label={label}
-          onKeyDown={onKeyDown}
-          onMouseDown={e => e.stopPropagation()}
-          onWheel={e => e.stopPropagation()}
-          {...panelAttrs}
+      {/* The rows only while they're shown: a hundred, with each render of every Text view else */}
+      {open && (
+        <Popover
+          onDismiss={() => close(false)}
+          open
+          anchorEl={triggerRef.current}
+          placement="bottom-start"
+          className={styles.popper}
+          modifiers={[{ name: 'offset', options: { offset: [0, 4] } }]}
         >
-          <input
-            className={styles.search}
-            autoFocus
-            value={query}
-            placeholder={t('tools.bitsmixer.encoding.search')}
-            aria-label={t('tools.bitsmixer.encoding.search')}
-            role="combobox"
-            aria-expanded
-            aria-controls={listId}
-            aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-            onChange={e => setQuery(e.target.value)}
-          />
-          {!query && extras.length > 0 && (
-            <div className={styles.chips} role="group" aria-label={label}>
-              {extras.map(x => (
-                <button
-                  key={x.id}
-                  type="button"
-                  className={cc([styles.chip, x.id === value && styles.chipOn])}
-                  title={x.label}
-                  data-bm-encoding-extra={x.id}
-                  onClick={() => pick(x.id)}
-                >
-                  {x.label}
-                </button>
-              ))}
-            </div>
-          )}
-          {!query && (
-            <div
-              className={styles.chips}
-              role="group"
-              aria-label={t('tools.bitsmixer.encoding.common')}
-            >
-              {COMMON_ENCODINGS.map(id => {
-                const e = encodingOrDefault(id);
-                return (
+          <div
+            ref={panelRef}
+            className={styles.panel}
+            role="dialog"
+            aria-label={label}
+            onKeyDown={onKeyDown}
+            onMouseDown={e => e.stopPropagation()}
+            onWheel={e => e.stopPropagation()}
+            {...panelAttrs}
+          >
+            <input
+              className={styles.search}
+              autoFocus
+              value={query}
+              placeholder={t('tools.bitsmixer.encoding.search')}
+              aria-label={t('tools.bitsmixer.encoding.search')}
+              role="combobox"
+              aria-expanded
+              aria-controls={listId}
+              aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+              onChange={e => setQuery(e.target.value)}
+            />
+            {!query && extras.length > 0 && (
+              <div className={styles.chips} role="group" aria-label={label}>
+                {extras.map(x => (
                   <button
-                    key={id}
+                    key={x.id}
                     type="button"
-                    className={cc([styles.chip, e.id === current.id && known && styles.chipOn])}
-                    title={e.name}
-                    onClick={() => pick(e.id)}
+                    className={cc([styles.chip, x.id === value && styles.chipOn])}
+                    title={x.label}
+                    data-bm-encoding-extra={x.id}
+                    onClick={() => pick(x.id)}
                   >
-                    {e.short}
+                    {x.label}
                   </button>
-                );
-              })}
-            </div>
-          )}
-          <div ref={listRef} id={listId} className={styles.list} role="listbox" aria-label={label}>
-            {groups.length === 0 && (
-              <div className={styles.none}>{t('tools.bitsmixer.encoding.none', { query })}</div>
+                ))}
+              </div>
             )}
-            {groups.map(g => (
-              <div key={g.group} role="group" aria-label={groupName(g.group)}>
-                <div className={styles.groupName} aria-hidden>
-                  {groupName(g.group)}
-                </div>
-                {g.rows.map(r => {
-                  index++;
-                  const i = index;
-                  const selected = known !== null && r.encoding.id === current.id;
+            {!query && (
+              <div
+                className={styles.chips}
+                role="group"
+                aria-label={t('tools.bitsmixer.encoding.common')}
+              >
+                {COMMON_ENCODINGS.map(id => {
+                  const e = encodingOrDefault(id);
                   return (
-                    <div
-                      key={r.encoding.id}
-                      id={`${listId}-${i}`}
-                      data-row={i}
-                      role="option"
-                      aria-selected={selected}
-                      className={cc([
-                        styles.row,
-                        i === active && styles.rowActive,
-                        selected && styles.rowSelected,
-                      ])}
-                      onPointerMove={() => i !== active && setActive(i)}
-                      onClick={() => pick(r.encoding.id)}
+                    <button
+                      key={id}
+                      type="button"
+                      className={cc([styles.chip, e.id === current.id && known && styles.chipOn])}
+                      title={e.name}
+                      onClick={() => pick(e.id)}
                     >
-                      <span className={styles.rowName}>{r.encoding.name}</span>
-                      <span className={styles.rowShort}>{r.encoding.short}</span>
-                    </div>
+                      {e.short}
+                    </button>
                   );
                 })}
               </div>
-            ))}
+            )}
+            <div
+              ref={listRef}
+              id={listId}
+              className={styles.list}
+              role="listbox"
+              aria-label={label}
+            >
+              {groups.length === 0 && (
+                <div className={styles.none}>{t('tools.bitsmixer.encoding.none', { query })}</div>
+              )}
+              {groups.map(g => (
+                <div key={g.group} role="group" aria-label={groupName(g.group)}>
+                  <div className={styles.groupName} aria-hidden>
+                    {groupName(g.group)}
+                  </div>
+                  {g.rows.map(r => {
+                    index++;
+                    const i = index;
+                    const selected = known !== null && r.encoding.id === current.id;
+                    return (
+                      <div
+                        key={r.encoding.id}
+                        id={`${listId}-${i}`}
+                        data-row={i}
+                        role="option"
+                        aria-selected={selected}
+                        className={cc([
+                          styles.row,
+                          i === active && styles.rowActive,
+                          selected && styles.rowSelected,
+                        ])}
+                        onPointerMove={() => i !== active && setActive(i)}
+                        onClick={() => pick(r.encoding.id)}
+                      >
+                        <span className={styles.rowName}>{r.encoding.name}</span>
+                        <span className={styles.rowShort}>{r.encoding.short}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </Popover>
+        </Popover>
+      )}
     </>
   );
 }
