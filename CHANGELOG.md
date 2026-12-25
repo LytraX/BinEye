@@ -248,6 +248,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: an operation this version doesn't know, inside a chain, is named by its id in the error.
 - BitsMixer: the hint on a wire that carries one value to *Join* and the like names the input, also when an agent
   makes the wire. The name was left out.
+- BitsMixer: a chain that runs per item and doesn't use one of its lists gives its own results. It could show those
+  of another node of the same chain with the same lists on other inputs.
 
 ## 4.3.0 – 2026-12-22
 

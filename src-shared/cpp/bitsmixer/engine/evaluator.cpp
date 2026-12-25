@@ -1890,10 +1890,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     // The recipe an item's key starts from: the definition's engine form with the single inputs'
-    // keys put in and the items as placeholders, and the instance's limits
-    ValueKey groupBase(const GroupProgram& p, const std::map<std::string, ValueKey>& singles) {
+    // keys put in and the items as placeholders, and the instance's limits. With the lists' ports
+    // in their order: an item's key has only its bytes, and the recipe not the ports no output
+    // reads
+    ValueKey groupBase(const GroupProgram& p, const std::map<std::string, ValueKey>& singles,
+                       const std::vector<std::string>& lists) {
         KeyHasher h;
         h.add(std::string("bm.group.base")).add(recipeKey(p, store.hasher().algo(), singles));
+        for (auto& port : lists) h.add(port);
         h.add(static_cast<uint64_t>(p.limits.outputAbsolute));
         h.add(static_cast<uint64_t>(p.limits.timeMs));
         return h.finish();
@@ -1915,7 +1919,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             h.add(port).add(*k);
             if (!among(lists, port)) singles[port] = *k;
         }
-        h.add(groupBase(*p, singles));
+        h.add(groupBase(*p, singles, lists));
         return h.finish();
     }
 
@@ -2046,7 +2050,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             return;
         }
-        lj.base = groupBase(prog, singleKeys);
+        lj.base = groupBase(prog, singleKeys, lj.ports);
         lj.keyed = lj.count <= kLiftMemoItems;
         size_t outs = st.outs.size();
         if (lj.keyed) {
