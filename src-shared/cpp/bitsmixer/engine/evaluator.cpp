@@ -2770,15 +2770,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // Under mu. Replaces a given-up input run with the run that makes its value now: in progress,
     // from the cache, or a new job's. False if no node in the graph gives its key any more.
-    bool refresh(RunPtr& r) {
+    bool refresh(RunPtr& r, bool forTicket = false) {
         if (!r || !givenUp(*r)) return true;
         RunPtr again;
         if (graph.node(r->node)) {
             auto k = valueKey(r->node, r->port);
-            if (k && *k == r->key) again = plan(r->node, r->port);
+            if (k && *k == r->key) again = plan(r->node, r->port, forTicket);
         }
         for (auto it = outKeys.begin(); !again && it != outKeys.end(); ++it) {
-            if (it->second == r->key) again = plan(it->first.first, it->first.second);
+            if (it->second == r->key) again = plan(it->first.first, it->first.second, forTicket);
         }
         if (!again) return false;
         r = again;
@@ -3395,7 +3395,27 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (!r->complete && !r->failed) failRun(r, f);
             }
         }
-        abandon(j, 0, false); // the stages before it: unfinished, made again when asked for
+        // The stages before it: unfinished, made again when asked for, and now for who asked
+        std::vector<std::pair<uint64_t, RunPtr>> asked;
+        for (size_t k = 0; k < i && k < j.stages.size(); ++k) {
+            for (auto& r : j.stages[k]->outs) {
+                if (r->complete || r->failed) continue;
+                for (auto id : r->tickets) asked.emplace_back(id, r);
+                r->tickets.clear();
+            }
+        }
+        abandon(j, 0, false);
+        for (auto& [id, r] : asked) {
+            auto t = ticketOf(id);
+            if (!t || t->outcome != Ticket::Outcome::Pending) continue;
+            if (refresh(r, true)) {
+                attachRun(t, r);
+                continue;
+            }
+            t->outcome = Ticket::Outcome::Stale;
+            t->status.state = NodeState::Stale;
+            closeTicket(id);
+        }
     }
 
     void begin(Stage& st, bool streamedMain, const CancelToken& token) {
