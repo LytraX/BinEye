@@ -797,8 +797,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return static_cast<uint64_t>(out);
     }
 
+    using SizeBounds = std::map<std::pair<NodeId, size_t>, uint64_t>;
+
     // The bytes the node's output is bounded by, for an output budget in a fused run
-    uint64_t sizeBound(const NodeId& id, size_t port, int depth = 0) {
+    uint64_t sizeBound(const NodeId& id, size_t port) {
+        SizeBounds known; // an op with two inputs may meet a node by many ways
+        return sizeBound(id, port, 0, known);
+    }
+
+    uint64_t sizeBound(const NodeId& id, size_t port, int depth, SizeBounds& known) {
         if (auto s = staticSize(id, port)) return *s;
         if (depth > 64) return kAll;
         NodeId node = id;
@@ -808,16 +815,23 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (n.kind == Node::Kind::Input || n.kind == Node::Kind::Chain || n.spec->inputs.empty() ||
             repeating(n) || lifted(n))
             return kAll;
-        const Wire* w = graph.wireInto(node, n.spec->inputs[0].id);
-        if (!w) return kAll;
-        uint64_t in =
-            sizeBound(w->from.node, portIndex(*graph.node(w->from.node), w->from.port), depth + 1);
-        if (in == kAll) return kAll;
-        uint64_t bound = kAll;
-        int64_t os = n.spec->outputSize.forInput(in);
-        if (os >= 0) bound = static_cast<uint64_t>(os);
-        uint64_t budget = outputBudget(effectiveLimits(*n.spec, n.limits), in);
-        return std::min(bound, budget);
+        if (auto it = known.find({node, p}); it != known.end()) return it->second;
+        // A budget's ratio is of all the inputs together (prepareRun), a size's of the first
+        uint64_t first = kAll, all = 0;
+        for (size_t k = 0; k < n.spec->inputs.size(); ++k) {
+            const Wire* w = graph.wireInto(node, n.spec->inputs[k].id);
+            if (!w) continue;
+            uint64_t in = sizeBound(
+                w->from.node, portIndex(*graph.node(w->from.node), w->from.port), depth + 1, known);
+            if (k == 0) first = in;
+            all = in > kAll - all ? kAll : all + in;
+        }
+        uint64_t bound = outputBudget(effectiveLimits(*n.spec, n.limits), all);
+        if (first != kAll) {
+            int64_t os = n.spec->outputSize.forInput(first);
+            if (os >= 0) bound = std::min(bound, static_cast<uint64_t>(os));
+        }
+        return known[{node, p}] = bound;
     }
 
     // The number of readers of a node's output, through bypassed nodes

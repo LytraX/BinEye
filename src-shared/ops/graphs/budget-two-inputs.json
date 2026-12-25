@@ -1,0 +1,110 @@
+{
+  "source": "made: an op after one that joins two inputs, asked before it, so that they run fused: the budget of what it gives is of both inputs, not of the first; the expected bytes are the inputs' letters with 1 XORed in",
+  "graph": {
+    "nodes": {
+      "a": {
+        "type": "input",
+        "value": {
+          "text": "one"
+        }
+      },
+      "b": {
+        "type": "input",
+        "value": {
+          "text": "three hundred"
+        }
+      },
+      "rev": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1
+      },
+      "join": {
+        "type": "op",
+        "op": "bytes.join.concat",
+        "opVersion": 1
+      },
+      "twice": {
+        "type": "op",
+        "op": "bytes.join.concat",
+        "opVersion": 1
+      },
+      "xor": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "01"
+          }
+        }
+      },
+      "xor2": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "01"
+          }
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "a.out",
+        "to": "rev.in"
+      },
+      {
+        "from": "rev.out",
+        "to": "join.a"
+      },
+      {
+        "from": "b.out",
+        "to": "join.b"
+      },
+      {
+        "from": "join.out",
+        "to": "xor.in"
+      },
+      {
+        "from": "join.out",
+        "to": "twice.a"
+      },
+      {
+        "from": "rev.out",
+        "to": "twice.b"
+      },
+      {
+        "from": "twice.out",
+        "to": "xor2.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the last op first, of one join after another",
+      "request": {
+        "node": "xor2"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "646f6e75697364642169746f65736465646f6e"
+        }
+      }
+    },
+    {
+      "name": "the first join's reader",
+      "request": {
+        "node": "xor"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "646f6e75697364642169746f65736465"
+        }
+      }
+    }
+  ]
+}
