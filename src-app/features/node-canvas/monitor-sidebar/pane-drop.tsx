@@ -7,7 +7,7 @@
 import { useMemo, useState, type RefObject } from 'react';
 import type { Point } from '@shared/domain/geometry';
 import { layers } from '@ui/layers';
-import type { TabDrop, TabDropZone } from '@ui/tab-strip';
+import { isIn, type TabDrop, type TabDropZone } from '@ui/tab-strip';
 import { edgeAt, paneArea, paneOf, panesFit, type PaneArea } from './panes';
 import type { SidebarTabs } from './sidebar-store';
 import styles from './monitor-sidebar.module.scss';
@@ -21,9 +21,6 @@ interface PaneDrop {
 /** Where the tab is already: letting it go changes nothing */
 const OWN_PLACE: PaneDrop = { drop: {} };
 
-const isIn = ({ x, y }: Point, box: DOMRect): boolean =>
-  x >= box.left && x < box.right && y >= box.top && y < box.bottom;
-
 function dropAt<Mode extends string>(
   box: HTMLElement,
   tabs: SidebarTabs<Mode>,
@@ -31,7 +28,7 @@ function dropAt<Mode extends string>(
   at: Point
 ): PaneDrop | null {
   const pane = [...box.querySelectorAll<HTMLElement>('[data-monitor-sidebar-pane]')].find(el =>
-    isIn(at, el.getBoundingClientRect())
+    isIn(at, el)
   );
   const content = pane?.querySelector('[data-monitor-sidebar-body]')?.getBoundingClientRect();
   if (!pane || !content) return null;
