@@ -9155,7 +9155,9 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   of their own, each Chain input giving its declared type, a nested instance checked at its
   interface; its outputs' sources and types; its promoted parameters' targets (an inner op's
   parameter, of one type for all, not wired inside: `graphPortTaken`); its pair. Replacing a
-  definition checks again the definitions that use it and the instances' wires.
+  definition checks again the definitions that use it and the instances' wires. One that a load
+  refused keeps what was written (`ChainDef::written`), and is judged by it again whenever a
+  definition is set or dropped (graph scenarios `chain-judged-again` and `chain-judged-dropped`).
 - **Refused where the user makes them** (`setRepeat`, `setBypass`, each for what it turns on; an
   added instance is kept): Repeat on an instance whose definition has no
   pair (`chainRepeat`), Bypass the same (`chainBypass`), and Repeat *until it fails* on a chain

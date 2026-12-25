@@ -748,6 +748,7 @@ void Graph::relink() {
 void Graph::setChain(const std::string& name, std::shared_ptr<const ChainDef> def) {
     Unchecked left;
     putChain(name, std::move(def), left);
+    judgeRefused(left);
     check(left);
 }
 
@@ -757,11 +758,46 @@ void Graph::putChain(const std::string& name, std::shared_ptr<const ChainDef> de
     chains_[name] = std::move(def);
     relink();
     left.chains.insert(name);
+    left.judge = true;
+}
+
+Graph Graph::chainsAsWritten() const {
+    Graph g;
+    g.chains_ = chains_;
+    for (auto& [name, def] : g.chains_) {
+        if (def->written) def = def->written;
+    }
+    return g;
+}
+
+std::shared_ptr<const ChainDef> Graph::judged(std::shared_ptr<const ChainDef> def) const {
+    try {
+        checkChain(*def);
+        return def;
+    } catch (const OpError& e) {
+        auto refused = std::make_shared<ChainDef>();
+        refused->id = def->id;
+        refused->failure = ChainFailure{e.id(), e.values()};
+        refused->written = std::move(def);
+        return refused;
+    }
+}
+
+void Graph::judgeRefused(Unchecked& left) {
+    if (!left.judge) return;
+    const Graph all = chainsAsWritten();
+    for (auto& [name, def] : chains_) {
+        if (!def->written) continue;
+        def = all.judged(def->written);
+        if (!def->failure) left.chains.insert(name); // its instances' wires have ports now
+    }
+    relink();
 }
 
 void Graph::checkChains(const std::set<std::string>& set) const {
+    const Graph all = chainsAsWritten();
     for (auto& name : set) {
-        if (const ChainDef* def = chain(name)) checkChain(*def);
+        if (const ChainDef* def = chain(name)) all.checkChain(*def);
     }
     // The definitions that use them are checked again at their interface with them
     for (auto& [other, d] : chains_) {
@@ -769,7 +805,7 @@ void Graph::checkChains(const std::set<std::string>& set) const {
         bool uses = std::any_of(d->nodes.begin(), d->nodes.end(), [&](const auto& kv) {
             return kv.second.kind == Node::Kind::Chain && set.count(kv.second.chain);
         });
-        if (uses) checkChain(*d);
+        if (uses) all.checkChain(*d);
     }
     std::vector<NodeId> instances;
     for (auto& [id, n] : nodes_) {
@@ -785,19 +821,10 @@ void Graph::checkChains(const std::set<std::string>& set) const {
 
 void Graph::loadChains(ChainMap chains) {
     chains_ = std::move(chains);
-    std::vector<std::pair<std::string, std::shared_ptr<const ChainDef>>> refused;
-    for (const auto& [name, def] : chains_) {
-        if (def->failure) continue;
-        try {
-            checkChain(*def);
-        } catch (const OpError& e) {
-            auto failed = std::make_shared<ChainDef>();
-            failed->id = def->id;
-            failed->failure = ChainFailure{e.id(), e.values()};
-            refused.emplace_back(name, std::move(failed));
-        }
+    const Graph all = chainsAsWritten();
+    for (auto& [name, def] : chains_) {
+        if (!def->failure) def = all.judged(def);
     }
-    for (auto& [name, def] : refused) chains_[name] = std::move(def);
     relink();
 }
 
@@ -831,6 +858,7 @@ Graph Graph::applied(const std::vector<Edit>& edits) const {
     for (auto& e : edits) g.apply(e, left);
     // What the edits asked of the graph on the way says nothing of its types now
     g.invalidate();
+    g.judgeRefused(left);
     g.check(left);
     return g;
 }
@@ -903,6 +931,7 @@ void Graph::apply(const Edit& e, Unchecked& left) {
         // Its instances give no value (chainUnknown) until they name another definition
         if (!chains_.erase(e.chainName))
             graphError(engine_errors::chainUnknown, {{"chain", e.chainName}});
+        left.judge = true;
         relink();
         break;
     case Edit::Kind::SetNodeChain: {

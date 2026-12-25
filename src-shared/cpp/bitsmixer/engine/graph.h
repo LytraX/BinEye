@@ -190,6 +190,8 @@ struct ChainParam {
 struct ChainDef {
     std::string id;
     std::optional<ChainFailure> failure;
+    // One refused for the chains it uses, as it was written: judged again when those change
+    std::shared_ptr<const ChainDef> written;
     std::map<NodeId, Node> nodes;
     std::vector<Wire> wires;
     std::vector<ChainOutput> outputs;
@@ -352,10 +354,15 @@ private:
         std::vector<Wire> wires;
         std::vector<NodeId> nodes; // from here on
         std::set<std::string> chains;
+        bool judge = false;                 // a chain was set or dropped
         std::set<NodeId> repeats, bypasses; // the nodes an edit set one of
     };
     void apply(const Edit& edit, Unchecked& left);
     void putChain(const std::string& name, std::shared_ptr<const ChainDef> def, Unchecked& left);
+    // The definitions, those refused as they were written: what a load judges them by
+    Graph chainsAsWritten() const;
+    std::shared_ptr<const ChainDef> judged(std::shared_ptr<const ChainDef> def) const;
+    void judgeRefused(Unchecked& left);
     void check(const Unchecked& left) const;
     void disconnect(const PortRef& to);
     void removeNode(const NodeId& id);
