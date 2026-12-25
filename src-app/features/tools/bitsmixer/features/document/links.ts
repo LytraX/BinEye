@@ -140,8 +140,8 @@ export function linkedRuntime(ref: SourceDoc): SourceRuntime {
 }
 
 /** Firefox's copy of a picked file into OPFS (2.4): a snapshot by construction */
-async function copyIntoOpfs(docId: string, id: string, file: File): Promise<FileSystemFileHandle> {
-  const h = await web.scratchHandle(`picked-${docId}-${id}`);
+async function copyIntoOpfs(file: File): Promise<FileSystemFileHandle> {
+  const h = await web.pickedHandle();
   const w = await h.createWritable();
   await file.stream().pipeTo(w);
   return h;
@@ -198,7 +198,7 @@ export async function linkPicked(
   } else if (picked.source instanceof File) {
     mtime = new Date(picked.source.lastModified).toISOString();
     if (needsCopy()) {
-      const h = await copyIntoOpfs(d.docId, id, picked.source);
+      const h = await copyIntoOpfs(picked.source);
       opened = (await client.openFile(h)).file;
     }
   }
@@ -1009,7 +1009,7 @@ export async function applyPicked(
   d: Documents
 ): Promise<void> {
   const client = await runtime.ensureClient();
-  const opened = await client.openFile(needsCopy() ? await copyIntoOpfs(d.docId, id, file) : file);
+  const opened = await client.openFile(needsCopy() ? await copyIntoOpfs(file) : file);
   const mtime = new Date(file.lastModified).toISOString();
   const same = await sameFile(ref, opened.file, file.size, mtime);
   const quick = same ? ref.fingerprint.quick : (await client.fileQuick(opened.file)).quick;

@@ -1102,7 +1102,8 @@ contents the reference says, and else asks for the file. After a reload the
 permission is `prompt` (`needs-permission`). Firefox and Safari have no handles: a link there reads
 the picked `File` for the session, and is `unsupported-here` ("Pick the file again") after a
 reload. Firefox copies a picked linked file into the origin's private file system at once (its
-`File` reads changed bytes under stale metadata); Safari doesn't need to.
+`File` reads changed bytes under stale metadata), into a file of its own for each pick; a later
+start removes the copies whose page is gone (`sweepPicked`). Safari doesn't need to copy.
 
 ### A node whose source is missing
 

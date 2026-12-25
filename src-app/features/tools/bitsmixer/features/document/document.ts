@@ -1579,6 +1579,7 @@ export class Documents {
     if (!session) {
       await this.reset(createManifest());
       return;
+    if (this.host === 'web') await web.sweepPicked().catch(() => undefined);
     }
     useDocStore.getState().set({ isNew: session.isNew === true });
     // The start's loader: "Opening <document>"
