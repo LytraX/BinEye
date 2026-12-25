@@ -1,8 +1,9 @@
 /** Whose failure a node or a view says it waits on: "Base64 decode failed" */
 import i18n from 'i18next';
+import { useTranslation } from 'react-i18next';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import { converterOpAt } from '@shared/tools/bitsmixer/edit/wires';
-import { opTitle } from '@shared/tools/bitsmixer/ops';
+import { errorText, opTitle } from '@shared/tools/bitsmixer/ops';
 import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
 import { hiddenOwner } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { engineScope, nodeOfEnginePath } from '@/bitsmixer/stores/open-chain';
@@ -30,6 +31,18 @@ export function useErrorNodeTitle(error: ErrorAt, nodeId?: string): string {
     const named = nodeOfEnginePath(path);
     return named ? nodeTitle(named) : path;
   });
+}
+
+/**
+ * What a view says of an error of its input: the words of `endNode`'s own (the engine's node it
+ * reads), else which node failed
+ */
+export function useInputErrorText(error: BmErrorInfo | null, endNode: string | null): string {
+  const { t } = useTranslation();
+  const isOwn = !!error?.node && hiddenOwner(error.node) === endNode;
+  const title = useErrorNodeTitle(isOwn ? null : error, endNode ?? undefined);
+  if (!error) return '';
+  return title ? t('tools.bitsmixer.strip.upstream', { node: title }) : errorText(error);
 }
 
 /** What failed before a view: the error's own node, else the one wired into it */

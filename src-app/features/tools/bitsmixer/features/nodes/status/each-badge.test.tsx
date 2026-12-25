@@ -13,6 +13,7 @@ import {
   useHistoryStore,
 } from '@/bitsmixer/stores/history';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { reduceFor } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { NodeStatus } from './node-status';
@@ -24,6 +25,12 @@ const mockCanvas = {
 };
 jest.mock('@features/node-canvas/engine/engine-context', () => ({
   useNodeCanvasEngine: () => mockCanvas,
+}));
+
+const mockIdle = jest.fn<boolean, []>(() => false);
+jest.mock('@/bitsmixer/stores/ports', () => ({
+  ...jest.requireActual<object>('@/bitsmixer/stores/ports'),
+  nothingRuns: () => mockIdle(),
 }));
 
 const ARITHMETIC = 'math.arithmetic.two';
@@ -96,6 +103,28 @@ describe('the each badge', () => {
     }
   });
 
+  it('goes with Bypass, and keeps no count of a run before when its list is missing', () => {
+    const other = add({ kind: 'op', op: 'list.make.lines' });
+    const xor = add({ kind: 'op', op: 'bits.logic.xor' });
+    const input = add({ kind: 'input' });
+    wire(input, xor, 'in');
+    wire(other, xor, 'key');
+    useEngineStore.setState({ status: { [xor]: { state: 'done', lift: { items: 2, done: 2 } } } });
+    mockIdle.mockReturnValue(false);
+    show(xor);
+    expect(badge()).toHaveTextContent('each · 2');
+    act(() => {
+      mockIdle.mockReturnValue(true);
+      sheet().moveNodes([{ id: xor, x: 5, y: 5 }]);
+    });
+    expect(badge().textContent).toBe('each');
+    act(() => {
+      mockIdle.mockReturnValue(false);
+      sheet().setBypass([xor], true);
+    });
+    expect(badge()).toBeNull();
+  });
+
   it('opens nothing in a chain nobody can change', () => {
     const a = arithmetic();
     wire(listInput(), a, 'a');
@@ -129,6 +158,23 @@ describe('the each badge', () => {
     fireEvent.keyDown(badge(), { key: 'Enter' });
     expect(screen.getByRole('button', { name: 'Use Reduce' })).toBeTruthy();
   });
+});
+
+it('the repeat badge counts no pass when the first one failed', () => {
+  const reverse = add({ kind: 'op', op: 'bytes.order.reverse' });
+  sheet().setRepeat([reverse], { until: 'count', max: 3 });
+  const repeats = (last: number) =>
+    act(() =>
+      useEngineStore.setState({
+        status: { [reverse]: { state: 'error', repeat: { passes: 1, last } as never } },
+      })
+    );
+  repeats(2);
+  show(reverse);
+  const times = () => document.querySelector('[data-bm-repeat-badge]')?.textContent;
+  expect(times()).toBe('×2');
+  repeats(0);
+  expect(times()).toBe('×');
 });
 
 describe('Use Reduce', () => {

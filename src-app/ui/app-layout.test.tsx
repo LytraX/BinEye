@@ -209,3 +209,13 @@ it('draws a tool under the page shown while an agent’s picture needs it, then 
   draw(null);
   expect(mockLog.filter(line => line.endsWith('mounted'))).toEqual(['words mounted']);
 });
+
+it('text selected in a page is selected no more in the tool behind it', async () => {
+  renderApp('/tools/words');
+  await show('/settings');
+  const selection = window.getSelection() as Selection;
+  selection.selectAllChildren(document.body);
+  expect(selection.isCollapsed).toBe(false);
+  await show('/tools/words');
+  expect(selection.rangeCount).toBe(0);
+});

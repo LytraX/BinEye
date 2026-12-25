@@ -106,6 +106,18 @@ describe('a wired parameter shows the wired value', () => {
     await waitFor(() => expect(field(container)).toBeNull());
   });
 
+  it('a list wired into a bytes parameter isn’t shown as its stored bytes', async () => {
+    const list = add({ kind: 'op', op: 'list.make.lines' });
+    wire(textOp(), 'out', list, 'in');
+    const xor = add({ kind: 'op', op: 'bits.logic.xor' });
+    wire(list, 'out', xor, 'key');
+    useEngineStore.setState({ results: { [list]: strip(utf8('abBML1')) } });
+    const { container } = renderRow(xor, 'bits.logic.xor', 'key', list);
+    await waitFor(() =>
+      expect(container.querySelector('[data-bm-param]')?.textContent).toBe('Key')
+    );
+  });
+
   it('a number wired into a text-control parameter or a stepper shows the number', async () => {
     const n = add({ kind: 'input.number' } as never);
     const range = add({ kind: 'op', op: 'generate.list.range' });

@@ -419,7 +419,8 @@ They make each change with the rules the canvas uses, from the same code:
 - The edits are made all or none: the first that can't be made is refused with its place in the
   list and why, and nothing is written. A node added without a place goes beside what feeds it or
   what it feeds (`domain/arrange.ts`, `placeNear`), where nothing else is, and where its
-  wires pass behind no node and none passes behind it, if such a place is near; nothing else moves.
+  wires pass behind no node and none passes behind it, if such a place is near; nothing else moves. It
+  goes into no frame of the sheet, except one that the call puts around it.
 - `add_node` takes a `width` and a `height`, and `resize_node` changes them, each on its own too, for
   the nodes the canvas lets a user resize (`leastSizeOf` in `edit/node-sizes.ts`). Under the least the
   canvas goes to is refused with that least, and so is a size for a node that has none. `height` is the
@@ -463,7 +464,8 @@ another isn't named. `places` has the place and the size of each node added. On 
 the reply also says `unsaved`, and which sheet is `shown`.
 `over` names the nodes the call added or moved that now lie over others, by the sizes they will be
 drawn at ("Layout", below), or as the window draws them: a note, since BinEye lets
-nodes lie over each other. `behind` is the same for
+nodes lie over each other. `framesOver` names each frame the call put around nodes that lies over others
+too. `behind` is the same for
 wires: each one the call made, or of a node it added, moved or resized, with the nodes it passes behind and
 isn't wired to, and any other wire that one of those nodes now covers. The lists share one reply's budget, the ids before the errors, and `left` counts what had no room.
 
@@ -546,8 +548,10 @@ words, so one that is read is drawn shorter, by more than 60 px where its name o
 the script again when a node's drawing changes. With `nodes`, only those are laid out, by the wires
 between them, on the free place nearest to where they were; the others stay. The wires of the nodes it
 places get the sides their places ask for, and `behind` names those that still pass behind a node.
-A frame is fitted again around the nodes that were in it, when any of them moved. Other nodes can lie in
-it then: the layout doesn't look at frames.
+A frame is laid out as one node, its own nodes inside it by the wires between them. Once any node goes
+elsewhere, each frame with a node that was laid out is fitted again around its own, so that one with
+room to spare isn't over those put beside it; when all stay, so do the frames. Two frames that share only some of their nodes can't both be: the
+smaller one is, and the other may lie over nodes that weren't in it. `framesOver` names it, with them.
 
 A calculator's node has its size from its kind, its rows and the width of its value
 (`tools/words/edit/node-sizes.ts`), and its ports' heights from `tools/words/edit/port-heights.ts`.

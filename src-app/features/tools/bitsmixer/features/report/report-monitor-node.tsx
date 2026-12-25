@@ -30,7 +30,7 @@ import { ChoiceChip } from '../check/choice-chip';
 import { BmNodeFrame, type BmNodeProps } from '../nodes/bm-node-frame';
 import { MonitorCopyButton, useMonitorCopy } from '../nodes/monitor-copy-button';
 import { monitorHeader } from '../nodes/monitor-header';
-import { CornerHandle, type MonitorViewProps } from '../nodes/monitor-view';
+import { CornerHandle, useKeptPlace, type MonitorViewProps } from '../nodes/monitor-view';
 import { portGlyph } from '../nodes/port-glyph';
 import { useCornerResize } from '../nodes/use-corner-resize';
 import { MonitorSaveButton } from '../save/monitor-save-button';
@@ -47,6 +47,7 @@ import {
 import { loadReportHighlighter } from '@shared/tools/bitsmixer/report/highlight';
 import { useReportHighlighter } from './use-report-highlighter';
 import { useRuntimeReport, useStaleViews, viewSignature } from '@/bitsmixer/engine/report-runtime';
+import { putReportBack, reportPlace } from './report-place';
 import { removeReportImage, ReportPreview, storeReportImage } from './report-preview';
 import {
   renderReport,
@@ -165,6 +166,7 @@ export function ReportMonitorView({
   corner,
   anchors,
   settings,
+  viewKey,
 }: MonitorViewProps<ReportNode, { mode: ReportMode }> & {
   anchors?: Map<string, React.RefObject<HTMLElement | null>>;
 }) {
@@ -176,6 +178,11 @@ export function ReportMonitorView({
   const area = useRef<HTMLTextAreaElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const view = useRef({});
+  useKeptPlace(
+    viewKey,
+    () => reportPlace(area.current, preview.current),
+    kept => putReportBack(kept, area.current, preview.current)
+  );
   const load = useSheetStore(s => s.loads);
   const { values, images, views } = useRuntimeReport(node.id, load);
   const cache = useRef<ReportRenderCache>({});

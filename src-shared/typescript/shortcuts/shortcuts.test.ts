@@ -76,6 +76,14 @@ const PRESSES: Record<ShortcutId, { yes: string[]; no: string[] }> = {
   'chain.open': { yes: ['Enter'], no: ['ctrl+Enter', 'shift+Enter', 'alt+Enter', 'meta+Enter'] },
   'chain.leave': { yes: ['Escape'], no: ['Backspace'] },
   'entry.pin': { yes: ['p', 'P', 'shift+P', 'π@KeyP'], no: ['ctrl+p', 'alt+p', 'meta+p'] },
+  'tab.left': {
+    yes: ['ctrl+shift+ArrowLeft', 'meta+shift+ArrowLeft'],
+    no: ['ArrowLeft', 'ctrl+ArrowLeft', 'shift+ArrowLeft', 'ctrl+alt+shift+ArrowLeft'],
+  },
+  'tab.right': {
+    yes: ['ctrl+shift+ArrowRight', 'meta+shift+ArrowRight'],
+    no: ['ArrowRight', 'ctrl+shift+ArrowLeft', 'alt+ArrowRight'],
+  },
   'report.bold': { yes: ['ctrl+b', 'meta+b'], no: ['b', 'ctrl+shift+B', 'ctrl+alt+b'] },
   'report.italic': { yes: ['ctrl+i', 'meta+i'], no: ['i', 'ctrl+shift+I', 'ctrl+ı@KeyI'] },
   'report.link': { yes: ['ctrl+k', 'meta+k'], no: ['k', 'ctrl+alt+k'] },

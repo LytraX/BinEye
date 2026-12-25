@@ -7,6 +7,7 @@
  */
 import { chainErrorText } from '@shared/tools/bitsmixer/chain-path';
 import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
+import { hiddenOwner } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import React, { memo, useState } from 'react';
 import cc from 'classcat';
 import i18n from 'i18next';
@@ -170,9 +171,11 @@ export const ResultStrip = memo(function ResultStrip({
   });
   const ownAbsent = useSourceStore(s => !!ownSource && !s.sources[ownSource]);
   const waitingOn = status?.state === 'waiting' ? status.waitingOn : undefined;
-  const waitingTitle = useSheetStore(s =>
-    waitingOn ? nodeTitle(s.nodes.find(n => n.id === waitingOn)) : ''
-  );
+  // Null for a node deleted while the engine still says that this one waits for it
+  const waitingTitle = useSheetStore(s => {
+    const on = waitingOn && s.nodes.find(n => n.id === (hiddenOwner(waitingOn) || waitingOn));
+    return on ? nodeTitle(on) : null;
+  });
   // A `text` value shows its first line, not hex (bitsmixer-nodes.md 4.1); so does a `record`,
   // whose bytes start with the text it was parsed from (ENGINE.md, "Records")
   // The sheet's type: an output that follows its input (Item at, Join) is text when
@@ -260,6 +263,7 @@ export const ResultStrip = memo(function ResultStrip({
 
   let content: React.ReactNode;
   let tone: string | undefined;
+  let working = false;
   if (idleText !== undefined) {
     content = <span className={styles.stripQuiet}>{idleText}</span>;
   } else if (chainError) {
@@ -447,6 +451,7 @@ export const ResultStrip = memo(function ResultStrip({
     );
   } else {
     content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
+    working = true;
   }
   if (waitingOn) tone = styles.stripWaiting;
 
@@ -479,9 +484,11 @@ export const ResultStrip = memo(function ResultStrip({
       )}
       {content}
       {label && <span className={styles.chainOutputLabel}>{label}</span>}
-      {waitingOn && (
+      {waitingOn && (waitingTitle !== null || !working) && (
         <span className={styles.stripWaitingText}>
-          {t('tools.bitsmixer.strip.waiting', { node: waitingTitle })}
+          {waitingTitle !== null
+            ? t('tools.bitsmixer.strip.waiting', { node: waitingTitle })
+            : t('tools.bitsmixer.strip.working')}
         </span>
       )}
     </div>

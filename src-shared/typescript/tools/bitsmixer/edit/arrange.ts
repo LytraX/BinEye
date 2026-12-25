@@ -1,4 +1,5 @@
 /** domain/arrange.ts on BitsMixer's nodes: `sourceOf` finds what an Input holds, for its size */
+import type { SheetFrame } from '@shared/format/common/frames';
 import type { GivenEnds } from '@shared/domain/wire-paths';
 import * as layout from '@shared/domain/arrange';
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -8,7 +9,7 @@ import type { SizeFacts } from './node-sizes';
 export { ARRANGE_GAP } from '@shared/domain/arrange';
 
 type SourceOf = SizeFacts['sourceOf'];
-type Sheet = Pick<BmSheet, 'nodes' | 'edges'>;
+type Sheet = Pick<BmSheet, 'nodes' | 'edges'> & { frames?: readonly SheetFrame[] };
 
 export const arrangedPlaces = (sheet: Sheet, sourceOf: SourceOf) =>
   layout.arrangedPlaces(sheet, bmDrawing(sourceOf, sheet.edges));
