@@ -51,7 +51,6 @@ export function useEntries(): Entry[] {
   const openIds = useOpenChain(s => s.levels.map(l => l.chain.id).join(' '));
   const { entries: chains } = useChainEntries();
   // Apart from the chains, which each edit inside one changes
-
   const [opsListed, picks] = useMemo(allOps, [t]);
   return useMemo(() => {
     const own = (kind: EntryKind): Entry => {
