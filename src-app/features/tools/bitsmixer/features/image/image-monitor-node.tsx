@@ -281,12 +281,20 @@ function ImageMonitorViewImpl({
   const partly = channels !== ALL_CHANNELS;
   const copyLabel = t(`tools.bitsmixer.nodes.image.${partly ? 'copyAllChannels' : 'copy'}`);
   const loads = useSheetStore(s => s.loads);
-  const setChannels = (set: ChannelSet, again: boolean) => {
+  const setChannels = (set: ChannelSet) => {
     const sheet = useSheetStore.getState();
     if (sheet.loads !== loads) return;
-    const change = () => sheet.setImageChannels(node.id, set);
-    if (!again || !againHistoryStep(node.id, 'setImageChannels', change)) change();
+    sheet.setImageChannels(node.id, set);
     flushHistory();
+  };
+  const replaceChannels = (set: ChannelSet) => {
+    const sheet = useSheetStore.getState();
+    if (sheet.loads !== loads) return false;
+    const change = () => sheet.setImageChannels(node.id, set);
+    // Looking at a built-in chain makes no steps of undo
+    if (!readOnly) return againHistoryStep(node.id, 'setImageChannels', change);
+    change();
+    return true;
   };
   const fileType = 'type' in data ? data.type : null;
   const decodable =
@@ -331,6 +339,7 @@ function ImageMonitorViewImpl({
                 compact
                 marked
                 onChange={setChannels}
+                onReplace={replaceChannels}
               />
             </span>
           )}

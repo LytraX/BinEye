@@ -430,12 +430,15 @@ export const ParamRow = memo(function ParamRow({
           value={isChannelSet(value) ? value : ALL_CHANNELS}
           label={label}
           disabled={off}
-          onChange={(v, again) => {
+          onChange={v => {
             if (useSheetStore.getState().loads !== loads) return;
-            const set = () => setParam(v);
-            if (!again || !againHistoryStep(nodeId, 'setParam', set)) set();
+            setParam(v);
             flushHistory();
           }}
+          onReplace={v =>
+            useSheetStore.getState().loads === loads &&
+            againHistoryStep(nodeId, 'setParam', () => setParam(v))
+          }
         />
       );
       break;

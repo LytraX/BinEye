@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import '@i18n';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { registerOpTexts, specOf } from '@shared/tools/bitsmixer/ops';
@@ -11,7 +11,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: new Proxy({}, { get: () => () => new Promise(() => undefined) }),
 }));
 
-it('makes one step of a slow double click on Channels’ switches', async () => {
+it('makes one step of a double click on Channels’ switches', () => {
   registerOpTexts();
   useSheetStore.getState().reset();
   const op = 'image.channels.select';
@@ -32,7 +32,7 @@ it('makes one step of a slow double click on Channels’ switches', async () => 
   resetHistory();
   const red = screen.getByRole('switch', { name: 'Red' });
   fireEvent.click(red, { detail: 1 });
-  await waitFor(() => expect(kept()).toBe('gba'));
+  expect(kept()).toBe('gba');
   fireEvent.click(red, { detail: 2 });
   expect(kept()).toBe('r');
   expect(historyStepIds().undo).toHaveLength(1);

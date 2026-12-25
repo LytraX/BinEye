@@ -3,14 +3,18 @@
  * the next picture is there, the zoom, and the place in it. A failure is said at once
  */
 import '@i18n';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { IMAGE_TRAILER } from '@shared/tools/bitsmixer/image-value';
 import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import type { BmEdit, BmGraph } from '@shared/tools/bitsmixer/client/types';
+import { hashChain } from '@shared/format/bitsmixer/chains';
+import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { FramePace } from '@/bitsmixer/engine/frame-pace';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { applyHistory, historyStepIds, resetHistory } from '@/bitsmixer/stores/history';
+import { openInstance, up } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { ImageCanvasProps } from './image-canvas';
 import { ImageMonitorNode } from './image-monitor-node';
@@ -278,7 +282,9 @@ it('draws the channels switched on from what it has read, a double click in one 
   resetHistory();
   const whole = drawn().picture;
   const reads = mockRequest.mock.calls.length;
-  press('Green', 1, 2);
+  press('Green', 1);
+  expect(shownChannels()).toBe('rba');
+  press('Green', 2);
   expect(shownChannels()).toBe('g');
   expect(kept()).toBe('g');
   expect(drawn().picture).not.toBe(whole);
@@ -317,18 +323,63 @@ it('says on Copy and Save that all channels are in them, while one is off', asyn
   expect(names()).toEqual(usual);
 });
 
-it('makes one step of a slow double click, whose first click went out alone', async () => {
-  give(make, 640, 480);
-  render(<View />);
-  await waitFor(() => expect(header()).toBe('640 × 480 · BGRA 8'));
-  resetHistory();
-  press('Red', 1);
-  await waitFor(() => expect(kept()).toBe('gba'));
-  press('Red', 2);
-  expect(kept()).toBe('r');
-  expect(historyStepIds().undo).toHaveLength(1);
-  act(() => void applyHistory('undo'));
-  expect(kept()).toBeUndefined();
+it('leaves one alone with a double click in a built-in chain too, where no step is recorded', async () => {
+  const at = { x: 0, y: 0 };
+  const looked = {
+    id: 'encode.fixture.looked',
+    defVersion: 1,
+    hash: '',
+    history: [],
+    card: { name: 'Looked at', category: 'encode', colour: null },
+    inputs: [],
+    outputs: [],
+    params: [],
+    pair: null,
+    sheet: {
+      nodes: [
+        { id: 'fill', type: 'op', op: 'generate.fill.pattern', params: {}, ...at },
+        { id: 'made', type: 'op', op: 'image.raw.make', params: {}, ...at },
+        {
+          id: 'pic',
+          type: 'monitor',
+          monitorType: 'image',
+          kindVersion: 1,
+          width: 360,
+          height: 300,
+          ...at,
+        },
+      ],
+      edges: [
+        { from: { node: 'fill', port: 'out' }, to: { node: 'made', port: 'in' } },
+        { from: { node: 'made', port: 'image' }, to: { node: 'pic', port: 'in' } },
+      ],
+    },
+    sources: [],
+    view: { zoom: 1, pan: at },
+  } as unknown as ChainDoc;
+  const definition = { ...looked, hash: hashChain(looked) };
+  useChainsStore.getState().setVersions({ versions: [definition], bases: {} });
+  const { id, hash } = definition;
+  const raw = { id: 'nl', type: 'chain' as const, chain: id, hash, params: {}, ...at };
+  useSheetStore.setState(s => ({
+    nodes: [...s.nodes, { id: 'nl', kind: 'chain' as const, raw, definition, params: {}, ...at }],
+  }));
+  openInstance('nl');
+  try {
+    view = 'pic';
+    for (const node of ['made', 'nl/made']) give(node, 640, 480);
+    render(<View />);
+    await screen.findByRole('switch', { name: 'Red' });
+    resetHistory();
+    press('Red', 1);
+    expect(kept()).toBe('gba');
+    press('Red', 2);
+    expect(kept()).toBe('r');
+    expect(historyStepIds().undo).toHaveLength(0);
+  } finally {
+    cleanup();
+    up();
+  }
 });
 
 it('says nothing of a transparent picture while its alpha isn’t drawn as that', async () => {

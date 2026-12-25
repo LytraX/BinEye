@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,12 +9,9 @@ import {
   type Channel,
   type ChannelSet,
 } from '@shared/domain/channels';
-import { ownerWindowOf, type OwnerWindow } from '@ui/owner-window';
+import { ownerWindowOf } from '@ui/owner-window';
 import { HoverHint } from '../hint-tooltip';
 import styles from './channel-switches.module.scss';
-
-/** How long a click waits for a second one before its change goes out, in ms */
-export const DOUBLE_CLICK_WAIT = 250;
 
 export interface ChannelSwitchesProps {
   value: ChannelSet;
@@ -25,27 +22,23 @@ export interface ChannelSwitchesProps {
   compact?: boolean;
   /** Outlined while a channel is off: what is under it isn't the whole picture */
   marked?: boolean;
+  onChange: (value: ChannelSet) => void;
   /**
-   * `again`: it takes the place of the change just before it, the first click of a slow double
-   * click
+   * The second click of a double click: `value` takes the place of the first one's change, in its
+   * step of undo. False when that isn't the last change any more, and nothing is changed
    */
-  onChange: (value: ChannelSet, again: boolean) => void;
+  onReplace: (value: ChannelSet) => boolean;
 }
 
+/** The last click of a series that began on a switch */
 interface Click {
-  channel: Channel;
-  /** What was on before it */
+  /** Null once a key was pressed after it: the next click is one of its own */
+  channel: Channel | null;
+  /** What was on before it, and with it */
   before: ChannelSet;
+  after: ChannelSet;
   /** It was the second one: the rest of the same quick series changes nothing */
   double?: boolean;
-}
-
-interface Waiting {
-  window: OwnerWindow;
-  timer: number;
-  commit: () => void;
-  /** A press or a key elsewhere: the change goes out before what they do */
-  outside: (e: Event) => void;
 }
 
 /**
@@ -53,8 +46,8 @@ interface Waiting {
  * leaves only that one, and brings all of them back when it is the only one. The arrow keys move
  * between the four and Space switches.
  *
- * A click shows at once, and its change goes out when no second click followed, so a double click is
- * one change.
+ * A click changes the picture at once, as nobody knows yet whether a second one follows: that one
+ * then replaces the first one's change.
  */
 export function ChannelSwitches({
   value,
@@ -63,43 +56,14 @@ export function ChannelSwitches({
   compact = false,
   marked = false,
   onChange,
+  onReplace,
 }: ChannelSwitchesProps) {
   const { t } = useTranslation();
-  const [shown, setShown] = useState<ChannelSet | null>(null);
   const [at, setAt] = useState<Channel>('r');
   const buttons = useRef<Partial<Record<Channel, HTMLButtonElement | null>>>({});
-  const now = useRef(value);
-  const change = useRef(onChange);
-  const waiting = useRef<Waiting | null>(null);
-  /** The last click here; null once something else was pressed */
+  /** Null once something else was pressed */
   const last = useRef<Click | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    now.current = value;
-    change.current = onChange;
-  });
-
-  const stopWaiting = useCallback(() => {
-    const held = waiting.current;
-    if (!held) return;
-    waiting.current = null;
-    held.window.clearTimeout(held.timer);
-    held.window.removeEventListener('pointerdown', held.outside, true);
-    held.window.removeEventListener('keydown', held.outside, true);
-  }, []);
-
-  const send = useCallback(
-    (next: ChannelSet, again = false) => {
-      stopWaiting();
-      setShown(null);
-      now.current = next;
-      change.current(next, again);
-    },
-    [stopWaiting]
-  );
-
-  useEffect(() => () => waiting.current?.commit(), []);
-
   useEffect(() => {
     if (!root.current) return;
     const window = ownerWindowOf(root.current);
@@ -107,55 +71,42 @@ export function ChannelSwitches({
       const own = Object.values(buttons.current).some(button => button?.contains(e.target as Node));
       if (!own) last.current = null;
     };
+    const typed = () => {
+      if (last.current) last.current.channel = null;
+    };
     window.addEventListener('pointerdown', pressed, true);
-    return () => window.removeEventListener('pointerdown', pressed, true);
+    window.addEventListener('keydown', typed, true);
+    return () => {
+      window.removeEventListener('pointerdown', pressed, true);
+      window.removeEventListener('keydown', typed, true);
+    };
   }, []);
 
   const onClick = (channel: Channel, e: React.MouseEvent<HTMLButtonElement>) => {
     setAt(channel);
-    // A key's click: there is no second one to wait for
-    if (e.detail === 0) {
-      last.current = null;
-      waiting.current?.commit();
-      send(switchChannel(now.current, channel));
-      return;
+    // A key's click has no `detail`
+    if (e.detail > 1) {
+      const first = last.current;
+      // A double click on a button that brought these switches under the pointer
+      if (!first) return;
+      if (first.channel === channel) {
+        if (first.double) return;
+        if (value === first.after && onReplace(soloChannel(first.before, channel))) {
+          first.double = true;
+          return;
+        }
+      }
     }
-    const first = last.current;
-    // A double click on a button that brought these switches under the pointer
-    if (e.detail > 1 && !first) return;
-    if (e.detail > 1 && first?.channel === channel) {
-      if (first.double) return;
-      last.current = { ...first, double: true };
-      send(soloChannel(first.before, channel), !waiting.current);
-      return;
-    }
-    waiting.current?.commit();
-    const before = now.current;
-    const next = switchChannel(before, channel);
-    last.current = { channel, before };
-    setShown(next);
-    const window = ownerWindowOf(e.currentTarget);
-    const button = e.currentTarget;
-    const commit = () => send(next);
-    const outside = (event: Event) => {
-      if (event.type === 'pointerdown' && button.contains(event.target as Node)) return;
-      commit();
-    };
-    waiting.current = {
-      window,
-      timer: window.setTimeout(commit, DOUBLE_CLICK_WAIT),
-      commit,
-      outside,
-    };
-    window.addEventListener('pointerdown', outside, true);
-    window.addEventListener('keydown', outside, true);
+    const after = switchChannel(value, channel);
+    if (e.detail > 0) last.current = { channel, before: value, after };
+    onChange(after);
   };
 
   const onKeyDown = (channel: Channel, e: React.KeyboardEvent) => {
     if (disabled || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (!e.repeat) send(soloChannel(now.current, channel));
+      if (!e.repeat) onChange(soloChannel(value, channel));
       return;
     }
     const step =
@@ -172,7 +123,6 @@ export function ChannelSwitches({
     buttons.current[next]?.focus();
   };
 
-  const set = shown ?? value;
   return (
     <div
       ref={root}
@@ -181,12 +131,12 @@ export function ChannelSwitches({
       className={cc([
         styles.root,
         compact && styles.compact,
-        marked && set !== 'rgba' && styles.marked,
+        marked && value !== 'rgba' && styles.marked,
       ])}
-      data-bm-channels={set}
+      data-bm-channels={value}
     >
       {CHANNELS.map(channel => {
-        const on = channelOn(set, channel);
+        const on = channelOn(value, channel);
         return (
           <button
             key={channel}

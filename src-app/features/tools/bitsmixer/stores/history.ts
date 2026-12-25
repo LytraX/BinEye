@@ -760,7 +760,7 @@ export function finishHistoryPlacement(id: string, place: () => void): void {
 }
 
 /**
- * A change that takes the place of the one just made on the node (the second click of a slow double
+ * A change that takes the place of the one just made on the node (the second click of a double
  * click): in that change's step when it is the top one. False when it isn't, and nothing is changed
  */
 export function againHistoryStep(id: string, action: string, change: () => void): boolean {
