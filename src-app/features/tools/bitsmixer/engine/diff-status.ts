@@ -75,8 +75,8 @@ export function clearGoneDiffs(nodes: Readonly<Record<string, unknown>>): void {
 
 /**
  * The engine's statuses with each Diff monitor's own added: its run is its hidden diffs' (its
- * node shows the ring, Cancel, an error). A status asked before a diff left the graph can come
- * after it: that diff isn't running any more, so its status is dropped. `shown` are the graph's
+ * node shows the ring, Cancel, an error). A status made before a node left the graph can come
+ * after it, and no later one would say that it runs no more: it's dropped. `shown` are the graph's
  * nodes under the shown sheet's ids, as in `clearGoneDiffs`
  */
 export function withDiffStatuses(
@@ -84,21 +84,14 @@ export function withDiffStatuses(
   known: Readonly<Record<string, BmNodeStatus>>,
   shown: Readonly<Record<string, unknown>> | undefined
 ): Record<string, BmNodeStatus> {
-  let nodes = given;
   const gone = (id: string) => !!shown && !(id in shown);
+  const nodes = Object.fromEntries(Object.entries(given).filter(([id]) => !gone(id)));
   for (const n of currentSheet().nodes) {
     if (n.kind !== 'monitor.diff' || given[n.id]) continue;
     const ids = diffRunIds(n.id);
-    for (const id of ids) {
-      if (!given[id] || !gone(id)) continue;
-      if (nodes === given) nodes = { ...given };
-      delete nodes[id];
-    }
     if (!ids.some(id => nodes[id])) continue;
     const s = diffMonitorStatus(n.id, id => nodes[id] ?? (gone(id) ? undefined : known[id]));
-    if (!s) continue;
-    if (nodes === given) nodes = { ...given };
-    nodes[n.id] = s;
+    if (s) nodes[n.id] = s;
   }
   return nodes;
 }
