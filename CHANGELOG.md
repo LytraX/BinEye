@@ -228,6 +228,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   or a Base64 of it gave as many bytes as the text has.
 - BitsMixer: *Reduce* by *Median* takes long lists in the browser: from 1.5 million numbers on it said "A read or write
   failed". Where there really isn't enough memory, the node now says that.
+- BitsMixer: *each · 3* keeps its number when nodes before it become a chain, or change without changing the values. It
+  said *each* until the page was loaded again.
 
 ## 4.3.0 – 2026-12-22
 

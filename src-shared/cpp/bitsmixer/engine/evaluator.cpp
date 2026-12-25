@@ -3273,6 +3273,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (values.size() != head.outs.size()) break;
                 countHit(head.runKey);
                 if (head.alsoCount) counts[*head.alsoCount].hits++;
+                if (auto it = liftFacts.find(*ck); it != liftFacts.end()) {
+                    const LiftStatus facts = it->second;
+                    liftFacts[head.runKey] = facts;
+                }
                 for (size_t p = 0; p < head.outs.size(); ++p) {
                     head.outs[p]->produced = values[p];
                     finishRun(head.outs[p], nullptr);
@@ -3811,6 +3815,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         f.skipped = lj.skipped;
         f.skippedList = lj.skippedList;
         liftFacts[st.runKey] = f;
+        if (auto ck = contentRunKey(st)) liftFacts[*ck] = f;
         if (lj.memo) {
             for (auto& r : st.outs) lj.memo->outs.push_back(r->key);
             keepMemo(lj.base, lj.memo);

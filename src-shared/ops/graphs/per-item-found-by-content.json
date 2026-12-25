@@ -1,0 +1,206 @@
+{
+  "source": "made: a node run per item whose inputs change but keep their contents is found by them, and still says its items (worked out by hand: XOR with 01 and with 0101 give the same, and '``' XOR 01 is 'a')",
+  "graph": {
+    "chains": {
+      "sha256:xk": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "k": {
+            "type": "input",
+            "value": {
+              "hex": "01"
+            }
+          },
+          "x": {
+            "type": "op",
+            "op": "bits.logic.xor",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "x.in"
+          },
+          {
+            "from": "k.out",
+            "to": "x.key"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "x.out",
+            "valueType": "bytes"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "texts": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "60"
+              },
+              {
+                "hex": "63"
+              },
+              {
+                "hex": "62"
+              }
+            ]
+          }
+        }
+      },
+      "x": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "01"
+          }
+        }
+      },
+      "n": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "after": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "texts.out",
+        "to": "x.in"
+      },
+      {
+        "from": "x.out",
+        "to": "n.in"
+      },
+      {
+        "from": "n.out",
+        "to": "after.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the first run",
+      "request": {
+        "node": "after"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "a"
+            },
+            {
+              "text": "b"
+            },
+            {
+              "text": "c"
+            }
+          ]
+        },
+        "lift": {
+          "items": 3
+        },
+        "runs": {
+          "x": 1,
+          "n": 1,
+          "after": 1
+        }
+      }
+    },
+    {
+      "name": "another key that gives the same",
+      "edit": {
+        "setParam": {
+          "node": "x",
+          "param": "key",
+          "value": {
+            "hex": "0101"
+          }
+        }
+      }
+    },
+    {
+      "name": "the nodes after it",
+      "request": {
+        "node": "after"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "a"
+            },
+            {
+              "text": "b"
+            },
+            {
+              "text": "c"
+            }
+          ]
+        },
+        "lift": {
+          "items": 3
+        },
+        "runs": {
+          "n": 0,
+          "after": 0
+        }
+      }
+    },
+    {
+      "name": "the one between",
+      "request": {
+        "node": "n"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "9e"
+            },
+            {
+              "hex": "9d"
+            },
+            {
+              "hex": "9c"
+            }
+          ]
+        },
+        "lift": {
+          "items": 3
+        },
+        "runs": {
+          "n": 0
+        }
+      }
+    }
+  ]
+}

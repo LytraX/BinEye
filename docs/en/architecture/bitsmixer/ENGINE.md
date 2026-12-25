@@ -8768,7 +8768,8 @@ also looked up by its inputs' *contents*: if an edit upstream gave the same byte
 node is a hit and doesn't run. That happens wherever a run starts on finished inputs: always before
 a whole op, and at a cut whose upstream finished first. Inside a fused run it can't happen, since
 the nodes run together; that's what fusion gives up, and why the run is cut where a value is shared
-or named. Finished values are stored under both keys.
+or named. Finished values are stored under both keys, and so is what a node run per item says of its
+items (graph scenario `per-item-found-by-content`).
 
 A value often reads its source instead of holding a copy (a record's text, a slice of an entry). When
 a host lets go of a file but goes on (`docClose` with `keep`, the command line's released files), such
