@@ -669,6 +669,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // has a source for, and its types hold. A streaming op would run without the input, and give an
     // empty value.
     bool hasValues(const Node& n, Failure* why) const {
+        if (n.failure) {
+            if (why)
+                *why = {std::string("engine.errors.") + n.failure->error.name, n.failure->values,
+                        n.id};
+            return false;
+        }
         const std::string* port = n.stoppedBy();
         if (!port && n.kind == Node::Kind::Op && n.spec) {
             for (auto& in : n.spec->inputs) {

@@ -56,7 +56,8 @@ struct GroupProgram {
         std::shared_ptr<const InputValue> value;     // Const
         size_t step = 0, out = 0;                    // Out
         std::shared_ptr<const GroupFailure> failure; // Fail
-        // Fail: no run gives it a value, as what makes it reads a port with nothing in it
+        // Fail: no run gives it a value, as what makes it reads a port with nothing in it or is
+        // refused
         bool empty = false;
     };
     struct Step {

@@ -8664,6 +8664,11 @@ Out: **Distance**, a number.
   status `error` with the type error, and what reads it fails with that; the others run. A definition
   (below) is still refused for them, and its instances alone fail. Graph scenario
   `graphs/single-at-list.json`.
+- **A list wire whose types don't hold isn't sent** (a list into Split, which would give a list of
+  lists; texts into Reduce): the page can't make it, but a document made elsewhere has it, and the
+  engine would refuse the edit that brings it. Its reader has `refused`, the engine error by its name
+  with its values, and fails with that; nothing goes into it (`projectGraph`,
+  `graphs/refused-by-host.json`).
 - **An op whose needed input has no wire gives no value** (`inputMissing`, naming the input), as one
   whose wire brings none, and never runs: a streaming op would give an empty value
   (`graphs/unwired-input.json`).

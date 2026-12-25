@@ -91,6 +91,12 @@ export interface BmLiftFacts {
   skippedList?: { item: number; error: BmErrorInfo }[];
 }
 
+/** An engine error said of a node by its name, without the `engine.errors.` of its key */
+export interface BmRefused {
+  error: string;
+  values: Record<string, string>;
+}
+
 export type BmNode =
   | { type: 'input'; value: BmInputValue; valueType?: 'bytes' | 'text' }
   | {
@@ -103,6 +109,8 @@ export type BmNode =
       limits?: BmLimits;
       /** The ports a wire comes into whose source gives no value: the node fails, never guesses */
       noValue?: string[];
+      /** Why it gives no value whatever comes: a wire whose types don't hold, left out of the graph */
+      refused?: BmRefused;
     }
   | {
       type: 'chain';
@@ -112,6 +120,7 @@ export type BmNode =
       bypass?: boolean;
       repeat?: BmRepeat;
       noValue?: string[];
+      refused?: BmRefused;
     };
 
 export interface BmChain {

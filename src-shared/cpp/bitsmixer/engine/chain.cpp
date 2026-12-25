@@ -418,17 +418,19 @@ struct Expander {
             case Node::Kind::Chain: {
                 ChainInstance& info = out.instances[path];
                 info.chain = n.chain;
-                if (!s.def) {
-                    if (auto why = refusal(n, total)) {
-                        // Kept as a node that gives no value, with its reason
-                        Node c = n;
-                        c.id = path;
-                        c.def = nullptr;
-                        c.failure = std::make_shared<const ChainFailure>(std::move(*why));
-                        info.failure = c.failure;
-                        out.graph.addExpanded(std::move(c));
-                        break;
-                    }
+                auto why = n.failure;
+                if (!s.def)
+                    if (auto r = refusal(n, total))
+                        why = std::make_shared<const ChainFailure>(std::move(*r));
+                if (why) {
+                    // Kept as a node that gives no value, with its reason
+                    Node c = n;
+                    c.id = path;
+                    c.def = nullptr;
+                    c.failure = std::move(why);
+                    info.failure = c.failure;
+                    out.graph.addExpanded(std::move(c));
+                    break;
                 }
                 ChainInstance::Mode mode = modeOf(s, n);
                 if (mode != ChainInstance::Mode::Inlined) {

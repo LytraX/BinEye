@@ -157,7 +157,12 @@ export function sameJson(a: unknown, b: unknown): boolean {
  */
 function replaced(a: BmNode, b: BmNode): boolean {
   if (a.type !== b.type) return true;
-  if (a.type !== 'input' && b.type !== 'input' && !sameJson(a.noValue, b.noValue)) return true;
+  if (
+    a.type !== 'input' &&
+    b.type !== 'input' &&
+    !(sameJson(a.noValue, b.noValue) && sameJson(a.refused, b.refused))
+  )
+    return true;
   if (a.type === 'op' && b.type === 'op') return a.op !== b.op || a.opVersion !== b.opVersion;
   if (a.type === 'chain' && b.type === 'chain')
     return a.bypass !== b.bypass || !sameJson(a.repeat, b.repeat);

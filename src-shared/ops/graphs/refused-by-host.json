@@ -1,0 +1,467 @@
+{
+  "source": "made: nodes the host says are refused, for wires whose types don't hold and that it left out of the graph: they fail with the reason, never run, and what reads them fails with it; on the sheet and in a definition; every other node and output gives its value (by hand: ab in reverse is ba)",
+  "graph": {
+    "chains": {
+      "sha256:lists": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "s": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "s.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "i.out",
+            "valueType": "bytes"
+          },
+          {
+            "port": "o2",
+            "from": "s.out",
+            "valueType": "list<bytes>"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      },
+      "sha256:holds": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "r": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          },
+          "s": {
+            "type": "op",
+            "op": "list.split.split",
+            "opVersion": 1,
+            "params": {},
+            "noValue": ["in"],
+            "refused": {
+              "error": "listOfLists",
+              "values": {
+                "node": "s",
+                "op": "list.split.split"
+              }
+            }
+          },
+          "j": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {}
+          },
+          "n": {
+            "type": "chain",
+            "chain": "sha256:lists",
+            "params": {},
+            "noValue": ["i1"],
+            "refused": {
+              "error": "listOfLists",
+              "values": {
+                "node": "n",
+                "op": "sha256:lists",
+                "chain": "sha256:lists"
+              }
+            }
+          },
+          "h": {
+            "type": "op",
+            "op": "encode.hex.encode",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "r.in"
+          },
+          {
+            "from": "s.out",
+            "to": "j.in"
+          },
+          {
+            "from": "n.o1",
+            "to": "h.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "r.out",
+            "valueType": "bytes"
+          },
+          {
+            "port": "o2",
+            "from": "j.out",
+            "valueType": "bytes"
+          },
+          {
+            "port": "o3",
+            "from": "h.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      }
+    },
+    "nodes": {
+      "t": {
+        "type": "input",
+        "value": {
+          "text": "ab"
+        }
+      },
+      "rev": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "split": {
+        "type": "op",
+        "op": "list.split.split",
+        "opVersion": 1,
+        "params": {},
+        "noValue": ["in"],
+        "refused": {
+          "error": "listOfLists",
+          "values": {
+            "node": "split",
+            "op": "list.split.split"
+          }
+        }
+      },
+      "after": {
+        "type": "op",
+        "op": "list.join.join",
+        "opVersion": 1,
+        "params": {}
+      },
+      "xor": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "01"
+          }
+        },
+        "noValue": ["key"],
+        "refused": {
+          "error": "graphTypeMismatch",
+          "values": {
+            "from": "l.out",
+            "fromType": "list<number>",
+            "to": "xor.key",
+            "toType": "bytes"
+          }
+        }
+      },
+      "c": {
+        "type": "chain",
+        "chain": "sha256:lists",
+        "params": {},
+        "noValue": ["i1"],
+        "refused": {
+          "error": "listOfLists",
+          "values": {
+            "node": "c",
+            "op": "sha256:lists",
+            "chain": "sha256:lists"
+          }
+        }
+      },
+      "hex": {
+        "type": "op",
+        "op": "encode.hex.encode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "l": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "ab"
+              },
+              {
+                "text": "cd"
+              }
+            ]
+          }
+        }
+      },
+      "once": {
+        "type": "chain",
+        "chain": "sha256:holds",
+        "params": {}
+      },
+      "each": {
+        "type": "chain",
+        "chain": "sha256:holds",
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "t.out",
+        "to": "once.i1"
+      },
+      {
+        "from": "l.out",
+        "to": "each.i1"
+      },
+      {
+        "from": "t.out",
+        "to": "rev.in"
+      },
+      {
+        "from": "split.out",
+        "to": "after.in"
+      },
+      {
+        "from": "t.out",
+        "to": "xor.in"
+      },
+      {
+        "from": "c.o1",
+        "to": "hex.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "an op",
+      "request": {
+        "node": "split"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.listOfLists",
+        "errorNode": "split",
+        "errorValues": {
+          "node": "split",
+          "op": "list.split.split"
+        }
+      }
+    },
+    {
+      "name": "what reads it",
+      "request": {
+        "node": "after"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.listOfLists",
+        "errorNode": "split",
+        "status": {
+          "after": "error",
+          "split": "error"
+        }
+      }
+    },
+    {
+      "name": "a parameter, whose typed value is not used",
+      "request": {
+        "node": "xor"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "xor"
+      }
+    },
+    {
+      "name": "a chain",
+      "request": {
+        "node": "c"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.listOfLists",
+        "errorNode": "c"
+      }
+    },
+    {
+      "name": "what reads one of its outputs",
+      "request": {
+        "node": "hex"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.listOfLists",
+        "errorNode": "c"
+      }
+    },
+    {
+      "name": "a node beside them",
+      "request": {
+        "node": "rev"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "ba"
+        }
+      }
+    },
+    {
+      "name": "run once: the output beside them",
+      "request": {
+        "node": "once",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "ba"
+        }
+      }
+    },
+    {
+      "name": "run once: what reads an op that is refused inside",
+      "request": {
+        "node": "once",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.listOfLists",
+        "errorNode": "once/s"
+      }
+    },
+    {
+      "name": "run once: what reads a chain that is refused inside",
+      "request": {
+        "node": "once",
+        "port": "o3"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.listOfLists",
+        "errorNode": "once/n"
+      }
+    },
+    {
+      "name": "per item: the output beside them",
+      "request": {
+        "node": "each",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "per item: what reads an op that is refused inside",
+      "request": {
+        "node": "each",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.listOfLists",
+        "errorNode": "each/s"
+      }
+    },
+    {
+      "name": "per item: what reads a chain that is refused inside",
+      "request": {
+        "node": "each",
+        "port": "o3"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.listOfLists",
+        "errorNode": "each/n"
+      }
+    },
+    {
+      "name": "the op as the host sends it once its wire holds: out",
+      "edit": {
+        "removeNode": "split"
+      }
+    },
+    {
+      "name": "and in again",
+      "edit": {
+        "addNode": {
+          "id": "split",
+          "type": "op",
+          "op": "list.split.split",
+          "opVersion": 1,
+          "params": {}
+        }
+      }
+    },
+    {
+      "name": "its wire in",
+      "edit": {
+        "connect": {
+          "from": "t.out",
+          "to": "split.in"
+        }
+      }
+    },
+    {
+      "name": "its wire out",
+      "edit": {
+        "connect": {
+          "from": "split.out",
+          "to": "after.in"
+        }
+      }
+    },
+    {
+      "name": "it runs",
+      "request": {
+        "node": "after"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "ab"
+        }
+      }
+    }
+  ]
+}

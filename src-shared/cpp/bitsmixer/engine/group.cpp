@@ -173,11 +173,14 @@ struct Compiler {
         return add(std::move(s));
     }
     int none() { return add(Slot{}); }
-    // Nothing is in the port `name` of the node at `path`
-    int missing(const std::string& name, const std::string& path) {
-        int k = fail(failureOf("engine.errors.inputMissing", {{"name", name}}, path));
+    int empty(std::shared_ptr<const GroupFailure> f) {
+        int k = fail(std::move(f));
         p.slots.back().empty = true;
         return k;
+    }
+    // Nothing is in the port `name` of the node at `path`
+    int missing(const std::string& name, const std::string& path) {
+        return empty(failureOf("engine.errors.inputMissing", {{"name", name}}, path));
     }
     bool isEmpty(int slot) const { return slot >= 0 && p.slots[static_cast<size_t>(slot)].empty; }
 
@@ -269,6 +272,11 @@ struct Compiler {
         if (!n.spec) {
             failAll(failureOf("engine.errors.opUnknown",
                               {{"op", n.op}, {"version", std::to_string(n.opVersion)}}, path));
+            return;
+        }
+        if (n.failure) {
+            allGive(empty(failureOf(std::string("engine.errors.") + n.failure->error.name,
+                                    n.failure->values, path)));
             return;
         }
         const OpSpec& s = *n.spec;
@@ -382,7 +390,8 @@ struct Compiler {
                          : failureOf("engine.errors.chainUnknown", {{"chain", n.chain}}, path);
             p.refusals[path] = f;
             for (auto& w : body->wires()) {
-                if (w.from.node == id && !slotOf.count(w.from)) slotOf[w.from] = fail(f);
+                if (w.from.node == id && !slotOf.count(w.from))
+                    slotOf[w.from] = n.failure ? empty(f) : fail(f);
             }
             return;
         }

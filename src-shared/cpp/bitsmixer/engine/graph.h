@@ -153,8 +153,9 @@ struct Node {
     // an instance's definition, or null when the graph has none of that name
     const OpSpec* spec = nullptr;
     std::shared_ptr<const ChainDef> def;
-    // In an expanded graph only: an instance that gives no value, kept so that what reads it
-    // fails with its reason
+    // Why the node gives no value whatever comes into it, so that what reads it fails with the
+    // reason: said by the host (`refused` in the graph's form), or in an expanded graph an
+    // instance's
     std::shared_ptr<const ChainFailure> failure;
     // In an expanded graph only: a port whose list runs an instance per item. A list that never
     // comes has no wire there to tell it by
