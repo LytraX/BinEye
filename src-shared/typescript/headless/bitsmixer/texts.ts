@@ -15,6 +15,10 @@ import type { SourceDoc } from '../../format/bitsmixer/schema';
 import type { RunError } from '../output';
 import { hasText, say } from '../texts';
 
+/** An unwired view's error: scripts read the key, and the sentence is the sidebar's */
+export const NOT_WIRED = 'tools.bitsmixer.sidebar.noInput';
+const NOT_WIRED_TEXT = 'ui.monitorSidebar.noInput';
+
 export type RefOf = (source: string) => SourceDoc | undefined;
 
 /** A node's kind, or its file's name: what its header shows when nobody named it */
@@ -36,6 +40,7 @@ function sentenceOf(
   refOf: RefOf
 ): string {
   const { key, values = {}, path } = error;
+  if (key === NOT_WIRED) return say(NOT_WIRED_TEXT);
   if (hasText(key)) return say(key, values);
   if (!hasText(errorKey(key))) return say('cli.output.failed', { message: values.message ?? key });
   setChainTitleOfDiagnostic((id, definition) => chainDiagnosticTitle(sheet, id, definition));

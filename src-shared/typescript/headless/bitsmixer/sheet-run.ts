@@ -27,6 +27,7 @@ import type { NotRun, RunError, RunOutput, StoppedAt } from '../output';
 import { NeedsPage, readValue, settleValue, ValueError } from './engine-value';
 import { nodesBefore, wiresOf, type NodeBefore } from './nodes-before';
 import { say } from '../texts';
+import { NOT_WIRED } from './texts';
 import type { Sources } from './sources';
 import { missingInput, portsOf, projectGraph, wireEmpty, wireSource, wireType } from './specs';
 import { checkAnswer, diffAnswer, entropyAnswer, notWired } from './views';
@@ -43,7 +44,6 @@ export const ANSWERS: ReadonlySet<BmUiNode['kind']> = new Set([
 ]);
 
 /** A view with no wire, and one whose wire brings nothing */
-const NOT_WIRED = 'ui.monitorSidebar.noInput';
 const NO_INPUT = 'tools.bitsmixer.strip.noInput';
 const INPUT_MISSING = 'engine.errors.inputMissing';
 const NO_NODE = 'engine.errors.graphUnknownNode';

@@ -421,6 +421,16 @@ describe('a BitsMixer document', () => {
     });
   });
 
+  it('keeps the error key of a view with nothing wired into it, which scripts read', async () => {
+    const { result } = await runDocument({
+      manifest: manifest([input, monitor('text')], [], [{ ...text, value: 'x' }]),
+    });
+    expect(result.outputs[0].error).toMatchObject({
+      key: 'tools.bitsmixer.sidebar.noInput',
+      text: 'Connect an input.',
+    });
+  });
+
   it('runs a Report, which needs no page now', async () => {
     const { result, exitCode } = await runDocument({
       manifest: manifest([input, monitor('report')], [], [{ ...text, value: 'abc' }]),
