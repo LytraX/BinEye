@@ -222,7 +222,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   bypassed node, no longer stops the whole sheet. Only the node it goes into, and what reads it, show the
   error.
 - BitsMixer: a chain that repeats or runs for each item of a list, and gets nothing in one of its lists, gives the
-  outputs that don't need that list. All of them failed.
+  outputs that don't need that list. All of them failed. `bineye-cli run` and the agent tools give a chain's
+  other outputs too when one of its inputs comes from an operation with nothing wired into it.
 - BitsMixer: an error shows on the node that has it when two nodes do the same with the same value. The second one said
   "no value" with the other's name, also after that one was deleted, instead of the reason.
 - BitsMixer: what comes after *Tag* of ChaCha20-Poly1305 encrypt gets all 16 bytes of it when the text is shorter. A Not

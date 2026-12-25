@@ -418,6 +418,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // Group nodes' programs (group.h), compiled when first asked for in a generation
     mutable std::map<NodeId, std::shared_ptr<const GroupProgram>> programs;
+    mutable std::map<std::pair<NodeId, size_t>, bool> nevers; // neverComes's
 
     static bool within(const NodeId& path, const NodeId& node) {
         return path == node || path.compare(0, node.size() + 1, node + "/") == 0;
@@ -492,6 +493,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         makers.clear();
         baseKeys.clear();
         programs.clear();
+        nevers.clear();
         for (auto& [id, n] : graph.nodes()) {
             if (n.kind == Node::Kind::Op && n.spec) {
                 for (size_t p = 0; p < n.spec->outputs.size(); ++p) valueKey(id, p);
@@ -1813,11 +1815,40 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // ---- chains run per item or repeating: the group job ---------------------------------------
 
+    // Whether an output has no value in any run because a needed input before it, however far, has
+    // nothing in it. A chain that reads it goes on without it, as one inside a chain does
+    // (Compiler::emptyInput); one whose source fails as it runs fails with it.
+    bool neverComes(const NodeId& id, size_t port) const {
+        if (auto memo = nevers.find({id, port}); memo != nevers.end()) return memo->second;
+        NodeId node = id;
+        size_t p = port;
+        Failure why;
+        bool never = false;
+        if (!resolve(node, p, &why)) {
+            never = why.key == "engine.errors.inputMissing";
+        } else if (const Node& n = *graph.node(node); n.kind == Node::Kind::Op) {
+            for (const Wire* w : graph.wiresInto(node)) {
+                const int input = n.spec->inputIndex(w->to.port);
+                if (input >= 0 && n.spec->inputs[static_cast<size_t>(input)].absentWhenFailed)
+                    continue;
+                never = never || neverComes(w->from.node,
+                                            portIndex(*graph.node(w->from.node), w->from.port));
+            }
+        }
+        return nevers[{id, port}] = never;
+    }
+
     // A group node's program, compiled once a generation (its wires and its definition decide it)
     std::shared_ptr<const GroupProgram> programOf(const NodeId& id) const {
         auto it = programs.find(id);
         if (it != programs.end()) return it->second;
-        auto p = compileGroup(graph, id, doc.chains(), id);
+        std::set<std::string> empty;
+        for (const Wire* w : graph.wiresInto(id)) {
+            const Node* from = graph.node(w->from.node);
+            if (from && neverComes(w->from.node, portIndex(*from, w->from.port)))
+                empty.insert(w->to.port);
+        }
+        auto p = compileGroup(graph, id, doc.chains(), id, std::move(empty));
         programs[id] = p;
         return p;
     }

@@ -9143,7 +9143,9 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   without it (`projectGraph`). In a run per item or per pass the types are those of the lists that
   come too: what a missing list made a single value counts as nothing where only a list goes
   (`Compiler::emptyInput`, `lostList`), and the outputs that don't read it give theirs
-  (`graphs/chain-lost-list.json`).
+  (`graphs/chain-lost-list.json`). The same goes for a wire from an op that never has a value because
+  something before it, however far, has nothing in an input it needs (`neverComes`,
+  `graphs/chain-unwired-upstream.json`). A source that fails as it runs fails the whole job.
 - **Node ids have no `/`**: an inner node's id is a path (below). The form refuses one with words,
   as a definition without `nodes`, a type it doesn't know, a target that isn't `node.param`.
   An unreadable or invalid definition in a load gives its instances a reason and leaves the
@@ -9327,7 +9329,7 @@ runs its program once and gives its outputs as they are.
 - **An item's key:** the base with the item's bytes (`itemKeyOf`, as a node run per item's); a list
   with one item changed runs that item alone.
 - **The run key:** the base with every input's key by port (`groupKey`), also of one that no output
-  reads: the job waits for all of them and fails with any, so a run that failed isn't the one of the
+  reads: the job waits for all that can come and fails with any, so a run that failed isn't the one of the
   mended input. A chain inside has its inputs' keys in its step's the same way. The outputs' value keys
   are `outputKey(run key, port)`. A Repeat pass's key is the base's run key with the pass before's output
   key in the main input, so the passes are cached as an op's are.

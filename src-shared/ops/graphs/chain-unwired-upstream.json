@@ -1,0 +1,520 @@
+{
+  "source": "made: a chain whose second input comes from a node with nothing wired into it, right before it, two nodes before it, or out of another chain: its first output, which does not read it, has its value, run once, repeating and per item (by hand: text in reverse; twice is as it was)",
+  "graph": {
+    "chains": {
+      "sha256:two": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "j": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "bytes"
+          },
+          "r": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          },
+          "c": {
+            "type": "op",
+            "op": "bytes.join.concat",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "r.in"
+          },
+          {
+            "from": "i.out",
+            "to": "c.a"
+          },
+          {
+            "from": "j.out",
+            "to": "c.b"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "r.out",
+            "valueType": "bytes"
+          },
+          {
+            "port": "o2",
+            "from": "c.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      },
+      "sha256:rev": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "r": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "r.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "r.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      }
+    },
+    "nodes": {
+      "t": {
+        "type": "input",
+        "value": {
+          "text": "abc"
+        }
+      },
+      "l": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "ab"
+              },
+              {
+                "text": "cd"
+              }
+            ]
+          }
+        }
+      },
+      "u": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "v": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "w": {
+        "type": "op",
+        "op": "list.join.join",
+        "opVersion": 1,
+        "params": {
+          "separator": {
+            "hex": ""
+          }
+        }
+      },
+      "g": {
+        "type": "chain",
+        "chain": "sha256:rev",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "f": {
+        "type": "op",
+        "op": "encode.hex.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "bad": {
+        "type": "input",
+        "value": {
+          "text": "zz"
+        }
+      },
+      "once": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {}
+      },
+      "again": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "each": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {}
+      },
+      "far": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "behind": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {}
+      },
+      "none": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "fails": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "u.out",
+        "to": "v.in"
+      },
+      {
+        "from": "v.out",
+        "to": "g.i1"
+      },
+      {
+        "from": "t.out",
+        "to": "once.i1"
+      },
+      {
+        "from": "u.out",
+        "to": "once.i2"
+      },
+      {
+        "from": "t.out",
+        "to": "again.i1"
+      },
+      {
+        "from": "u.out",
+        "to": "again.i2"
+      },
+      {
+        "from": "l.out",
+        "to": "each.i1"
+      },
+      {
+        "from": "v.out",
+        "to": "each.i2"
+      },
+      {
+        "from": "t.out",
+        "to": "far.i1"
+      },
+      {
+        "from": "w.out",
+        "to": "far.i2"
+      },
+      {
+        "from": "l.out",
+        "to": "behind.i1"
+      },
+      {
+        "from": "g.o1",
+        "to": "behind.i2"
+      },
+      {
+        "from": "u.out",
+        "to": "none.i1"
+      },
+      {
+        "from": "t.out",
+        "to": "none.i2"
+      },
+      {
+        "from": "t.out",
+        "to": "fails.i1"
+      },
+      {
+        "from": "bad.out",
+        "to": "f.in"
+      },
+      {
+        "from": "f.out",
+        "to": "fails.i2"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "run once",
+      "request": {
+        "node": "once",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "cba"
+        }
+      }
+    },
+    {
+      "name": "what reads it",
+      "request": {
+        "node": "once",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "repeating",
+      "request": {
+        "node": "again",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "cba"
+        }
+      }
+    },
+    {
+      "name": "its other output",
+      "request": {
+        "node": "again",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "per item, two nodes before",
+      "request": {
+        "node": "each",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "its other output",
+      "request": {
+        "node": "each",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "a Join without its list",
+      "request": {
+        "node": "far",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "abc"
+        }
+      }
+    },
+    {
+      "name": "out of a repeating chain",
+      "request": {
+        "node": "behind",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "nothing in the repeated input",
+      "request": {
+        "node": "none",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "a source that fails still stops all",
+      "request": {
+        "node": "fails",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.hex.decode.errors.invalidCharacter",
+        "errorNode": "f"
+      }
+    },
+    {
+      "name": "wired",
+      "edit": {
+        "connect": {
+          "from": "t.out",
+          "to": "u.in"
+        }
+      }
+    },
+    {
+      "name": "repeating, as before",
+      "request": {
+        "node": "again",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "cba"
+        }
+      }
+    },
+    {
+      "name": "and its other output",
+      "request": {
+        "node": "again",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "6162639e9d9c"
+        }
+      }
+    },
+    {
+      "name": "per item too",
+      "request": {
+        "node": "each",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "61629c9d9e"
+            },
+            {
+              "hex": "63649c9d9e"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "and unwired",
+      "edit": {
+        "disconnect": {
+          "to": "u.in"
+        }
+      }
+    },
+    {
+      "name": "repeating again",
+      "request": {
+        "node": "again",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "cba"
+        }
+      }
+    },
+    {
+      "name": "and nothing in the other",
+      "request": {
+        "node": "again",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    }
+  ]
+}
