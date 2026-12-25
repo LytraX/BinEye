@@ -2079,7 +2079,9 @@ room above the nearest node below it (one
 whose top is lower than the Input's and whose span across overlaps it), 12 px short of it, and
 scrolls past that; never under one row. The room is measured again whenever a node moves or
 re-measures (the canvas's `subscribeLayout`), so the field takes the rest of its height once the
-node below is moved away, and the corner handle stops at it too. The sheet has no way of moving the
+node below is moved away, and the corner handle stops at it too. The room is what the node leaves
+without its field, and both heights for that are read on the page at once: the engine learns of a
+node's new height only later. The sheet has no way of moving the
 nodes below a
 growing one (placement only finds a free spot for a new node), and moving the user's nodes would
 change their layout behind their back.

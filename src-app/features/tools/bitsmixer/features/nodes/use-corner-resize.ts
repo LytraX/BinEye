@@ -151,10 +151,11 @@ export function useCornerResize(
   const heightDragged = live?.heightMoved ?? false;
   const liveHeight = grown && !heightDragged ? undefined : live?.height;
   // A saved size under the least (a document from before a node's least grew) is
-  // laid out at the least; the document isn't written until the node is resized
+  // laid out at the least; the document isn't written until the node is resized. The height is in
+  // whole pixels, as it's saved: one measured on the page (`offsetHeight`) is too
   return {
     width: live?.width ?? Math.max(size.width, min.width),
-    height: liveHeight ?? Math.max(size.height, min.height),
+    height: Math.round(liveHeight ?? Math.max(size.height, min.height)),
     resizing: live !== null,
     heightDragged,
     onResizeDown,

@@ -118,7 +118,7 @@ export interface InputBytes {
   /** Commits what's waiting now (leaving the field) */
   flush: () => void;
   /** The rows on screen, so the windows under them are read (a large value) */
-  setView(firstRow: number, rows: number, rowBytes: number): void;
+  setView: (firstRow: number, rows: number, rowBytes: number) => void;
   /** The Hex | Text switch and the encoding: the source's look, its bytes unchanged */
   setLook(look: InputLook): void;
   /**
