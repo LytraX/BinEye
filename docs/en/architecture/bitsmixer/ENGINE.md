@@ -9173,7 +9173,8 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   (`Compiler::emptyInput`, `lostList`), and the outputs that don't read it give theirs
   (`graphs/chain-lost-list.json`). The same goes for a wire from an op that never has a value because
   something before it, however far, has nothing in an input it needs (`neverComes`,
-  `graphs/chain-unwired-upstream.json`). A source that fails as it runs fails the whole job.
+  `graphs/chain-unwired-upstream.json`); the outputs that read it name that op as their error's node
+  (`withReasons`). A source that fails as it runs fails the whole job.
 - **Node ids have no `/`**: an inner node's id is a path (below). The form refuses one with words,
   as a definition without `nodes`, a type it doesn't know, a target that isn't `node.param`.
   An unreadable or invalid definition in a load gives its instances a reason and leaves the
@@ -9353,7 +9354,10 @@ runs its program once and gives its outputs as they are.
   (`bm.group.item` and the port), a single input's value key. The recipe is BLAKE3 of the outputs'
   keys. Node ids aren't in it: an edit that leaves the engine form as it was (a node renamed, a
   monitor, an op nothing reads) keeps it.
-- **The base** (`groupBase`): the recipe with the instance's output budget and time.
+- **The base** (`groupBase`): the recipe with the instance's output budget and time, and the ports the
+  lists are on, in their order. An item's key has only bytes, and the recipe doesn't name a port that no
+  output reads: without them the same lists on other ports would find each other's results
+  (`graphs/chain-same-lists-other-ports.json`).
 - **An item's key:** the base with the item's bytes (`itemKeyOf`, as a node run per item's); a list
   with one item changed runs that item alone.
 - **The run key:** the base with every input's key by port (`groupKey`), also of one that no output
