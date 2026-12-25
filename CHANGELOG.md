@@ -140,6 +140,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   view of it showed an error where an operation after the list takes only a list, such as Join.
 - BitsMixer: an operation after one that joins two values, such as an XOR after a Concat, no longer cuts
   its result to the length of the first of them. It did when nothing had asked for the joined value yet.
+- BitsMixer: a node that gets no value shows the current reason. When the node before it began
+  to fail for another one, it kept showing the first.
 - BitsMixer: in the desktop app, saving over a file keeps the old one until the new one is complete.
   A save that is cancelled, or that fails, no longer leaves you without both. In a folder that
   allows no new files, such a save can still leave part of the data in the file.

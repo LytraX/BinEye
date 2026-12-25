@@ -676,6 +676,20 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return k;
     }
 
+    // The key of a wire whose source gives no value, with the reason: a failed run is kept under
+    // its key, so another reason needs another key
+    ValueKey noValueKey(const Wire& w) const {
+        NodeId node = w.from.node;
+        size_t port = portIndex(*graph.node(node), w.from.port);
+        Failure why;
+        resolve(node, port, &why);
+        KeyHasher h;
+        h.add(std::string("bm.novalue")).add(w.from.node).add(w.from.port);
+        h.add(why.node).add(why.key);
+        for (auto& v : why.values) h.add(v.name).add(v.value);
+        return h.finish();
+    }
+
     // The op's run key with its inputs from the graph; `main`, when given, is the key of the
     // value in its repeat pair's input instead (a pass after the first)
     ValueKey opKey(const NodeId& id, const ValueKey* main) {
@@ -698,9 +712,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     in.key = *k;
                 } else {
                     // An input that gives no value: the node can't run; key it apart anyway
-                    KeyHasher h;
-                    h.add(std::string("bm.novalue")).add(w->from.node).add(w->from.port);
-                    in.key = h.finish();
+                    in.key = noValueKey(*w);
                 }
             }
             inputs.push_back(in);
@@ -1665,9 +1677,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (const Wire* w = graph.wireInto(id, port)) {
             const Node* from = graph.node(w->from.node);
             if (auto k = valueKey(w->from.node, portIndex(*from, w->from.port))) return k;
-            KeyHasher h;
-            h.add(std::string("bm.novalue")).add(w->from.node).add(w->from.port);
-            return h.finish();
+            return noValueKey(*w);
         }
         if (port == p.pairFrom && p.pairDefault) return p.pairDefault->key;
         return std::nullopt;

@@ -792,6 +792,171 @@
           "hex": "686f776479"
         }
       }
+    },
+    {
+      "name": "an instance added repeating and bypassed, its chain without a pair: kept, as a loaded one is",
+      "edits": [
+        {
+          "setChain": {
+            "hash": "sha256:nopair",
+            "chain": {
+              "nodes": {
+                "i1": {
+                  "type": "chainInput",
+                  "port": "i1",
+                  "valueType": "bytes"
+                },
+                "i2": {
+                  "type": "chainInput",
+                  "port": "i2",
+                  "valueType": "bytes"
+                },
+                "n0": {
+                  "type": "op",
+                  "op": "bytes.order.reverse",
+                  "opVersion": 1
+                }
+              },
+              "wires": [
+                {
+                  "from": "i1.out",
+                  "to": "n0.in"
+                }
+              ],
+              "outputs": [
+                {
+                  "port": "o1",
+                  "from": "n0.out",
+                  "valueType": "bytes"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "addNode": {
+            "id": "kKey",
+            "type": "input",
+            "value": {
+              "hex": "70"
+            }
+          }
+        },
+        {
+          "addNode": {
+            "id": "kData",
+            "type": "input",
+            "value": {
+              "text": "0123"
+            }
+          }
+        },
+        {
+          "addNode": {
+            "id": "k",
+            "type": "chain",
+            "chain": "sha256:nopair",
+            "repeat": {
+              "until": "count",
+              "max": 2
+            },
+            "bypass": true,
+            "wires": [
+              {
+                "from": "kKey.out",
+                "to": "k.i1"
+              }
+            ]
+          }
+        },
+        {
+          "addNode": {
+            "id": "kx",
+            "type": "op",
+            "op": "bits.logic.xor",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "07"
+              }
+            },
+            "wires": [
+              {
+                "from": "kData.out",
+                "to": "kx.in"
+              },
+              {
+                "from": "k.o1",
+                "to": "kx.key"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "what reads it fails with its reason, and doesn't take its typed key",
+      "request": {
+        "node": "kx"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainBypass"
+      }
+    },
+    {
+      "name": "its bypass off, whatever its repeat is",
+      "edit": {
+        "setBypass": {
+          "node": "k",
+          "bypass": false
+        }
+      }
+    },
+    {
+      "name": "its repeat is the reason now",
+      "request": {
+        "node": "kx"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainRepeat"
+      }
+    },
+    {
+      "name": "bypass asked of it again",
+      "edits": [
+        {
+          "setBypass": {
+            "node": "k",
+            "bypass": true
+          }
+        }
+      ],
+      "expect": {
+        "refused": "engine.errors.chainBypass"
+      }
+    },
+    {
+      "name": "its repeat off too",
+      "edit": {
+        "setRepeat": {
+          "node": "k",
+          "repeat": null
+        }
+      }
+    },
+    {
+      "name": "it runs once, its value the key",
+      "request": {
+        "node": "kx"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "40414243"
+        }
+      }
     }
   ]
 }

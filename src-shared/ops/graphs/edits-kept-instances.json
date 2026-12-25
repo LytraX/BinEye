@@ -1,0 +1,734 @@
+{
+  "source": "made: chain instances that repeat or are bypassed though their chain can't be, added by edits as the page sends them after an undo and as a file goes and comes back; they're kept and fail what reads them, as loaded ones do, and never leave it its typed key (worked out by hand: 0123 with 7 XORed in is 7654)",
+  "graph": {
+    "nodes": {
+      "text": {
+        "type": "input",
+        "value": {
+          "text": "0123"
+        }
+      },
+      "file": {
+        "type": "input",
+        "value": {
+          "text": "45"
+        }
+      },
+      "repeats": {
+        "type": "chain",
+        "chain": "sha256:0432cfbe0fcbb41ff1e2b72faf05e442da585ac9d4ededead22aa6b33d785c3f",
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        },
+        "params": {}
+      },
+      "bypassed": {
+        "type": "chain",
+        "chain": "sha256:0432cfbe0fcbb41ff1e2b72faf05e442da585ac9d4ededead22aa6b33d785c3f",
+        "bypass": true,
+        "params": {}
+      },
+      "untilFails": {
+        "type": "chain",
+        "chain": "sha256:bd0748a33a23b60bc62822913298d596542f75e99e62fd3978cef4f386591175",
+        "repeat": {
+          "until": "fails",
+          "max": 20,
+          "text": false,
+          "pass": "last"
+        },
+        "params": {}
+      },
+      "repeatsKey": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "07"
+          }
+        }
+      },
+      "bypassedKey": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "07"
+          }
+        }
+      },
+      "untilFailsKey": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "07"
+          }
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "text.out",
+        "to": "bypassed.i1"
+      },
+      {
+        "from": "file.out",
+        "to": "bypassed.i2"
+      },
+      {
+        "from": "text.out",
+        "to": "bypassedKey.in"
+      },
+      {
+        "from": "bypassed.o1",
+        "to": "bypassedKey.key"
+      },
+      {
+        "from": "text.out",
+        "to": "repeats.i1"
+      },
+      {
+        "from": "file.out",
+        "to": "repeats.i2"
+      },
+      {
+        "from": "text.out",
+        "to": "repeatsKey.in"
+      },
+      {
+        "from": "repeats.o1",
+        "to": "repeatsKey.key"
+      },
+      {
+        "from": "file.out",
+        "to": "untilFails.i1"
+      },
+      {
+        "from": "text.out",
+        "to": "untilFailsKey.in"
+      },
+      {
+        "from": "untilFails.o1",
+        "to": "untilFailsKey.key"
+      }
+    ],
+    "chains": {
+      "sha256:0432cfbe0fcbb41ff1e2b72faf05e442da585ac9d4ededead22aa6b33d785c3f": {
+        "id": "ch-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nodes": {
+          "op": {
+            "type": "op",
+            "op": "bytes.join.concat",
+            "opVersion": 1,
+            "params": {}
+          },
+          "i1n": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "i2n": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "bytes"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1n.out",
+            "to": "op.a"
+          },
+          {
+            "from": "i2n.out",
+            "to": "op.b"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "op.out",
+            "valueType": "bytes"
+          }
+        ],
+        "params": []
+      },
+      "sha256:bd0748a33a23b60bc62822913298d596542f75e99e62fd3978cef4f386591175": {
+        "id": "ch-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "nodes": {
+          "op": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          },
+          "i1n": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          }
+        },
+        "wires": [
+          {
+            "from": "i1n.out",
+            "to": "op.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "op.out",
+            "valueType": "bytes"
+          }
+        ],
+        "params": [],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "loaded: repeats, and what it's wired to",
+      "request": {
+        "node": "repeatsKey"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainRepeat"
+      }
+    },
+    {
+      "name": "loaded: bypassed, and what it's wired to",
+      "request": {
+        "node": "bypassedKey"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainBypass"
+      }
+    },
+    {
+      "name": "loaded: untilFails, and what it's wired to",
+      "request": {
+        "node": "untilFailsKey"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.repeatNeverFails"
+      }
+    },
+    {
+      "name": "the instances deleted",
+      "edits": [
+        {
+          "removeNode": "repeats"
+        },
+        {
+          "removeNode": "bypassed"
+        },
+        {
+          "removeNode": "untilFails"
+        },
+        {
+          "dropChain": "sha256:0432cfbe0fcbb41ff1e2b72faf05e442da585ac9d4ededead22aa6b33d785c3f"
+        },
+        {
+          "dropChain": "sha256:bd0748a33a23b60bc62822913298d596542f75e99e62fd3978cef4f386591175"
+        }
+      ]
+    },
+    {
+      "name": "the typed key, with repeats gone",
+      "request": {
+        "node": "repeatsKey"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "37363534"
+        }
+      }
+    },
+    {
+      "name": "the typed key, with bypassed gone",
+      "request": {
+        "node": "bypassedKey"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "37363534"
+        }
+      }
+    },
+    {
+      "name": "the typed key, with untilFails gone",
+      "request": {
+        "node": "untilFailsKey"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "37363534"
+        }
+      }
+    },
+    {
+      "name": "undone",
+      "edits": [
+        {
+          "setChain": {
+            "hash": "sha256:0432cfbe0fcbb41ff1e2b72faf05e442da585ac9d4ededead22aa6b33d785c3f",
+            "chain": {
+              "id": "ch-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "nodes": {
+                "op": {
+                  "type": "op",
+                  "op": "bytes.join.concat",
+                  "opVersion": 1,
+                  "params": {}
+                },
+                "i1n": {
+                  "type": "chainInput",
+                  "port": "i1",
+                  "valueType": "bytes"
+                },
+                "i2n": {
+                  "type": "chainInput",
+                  "port": "i2",
+                  "valueType": "bytes"
+                }
+              },
+              "wires": [
+                {
+                  "from": "i1n.out",
+                  "to": "op.a"
+                },
+                {
+                  "from": "i2n.out",
+                  "to": "op.b"
+                }
+              ],
+              "outputs": [
+                {
+                  "port": "o1",
+                  "from": "op.out",
+                  "valueType": "bytes"
+                }
+              ],
+              "params": []
+            }
+          }
+        },
+        {
+          "setChain": {
+            "hash": "sha256:bd0748a33a23b60bc62822913298d596542f75e99e62fd3978cef4f386591175",
+            "chain": {
+              "id": "ch-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "nodes": {
+                "op": {
+                  "type": "op",
+                  "op": "bytes.order.reverse",
+                  "opVersion": 1,
+                  "params": {}
+                },
+                "i1n": {
+                  "type": "chainInput",
+                  "port": "i1",
+                  "valueType": "bytes"
+                }
+              },
+              "wires": [
+                {
+                  "from": "i1n.out",
+                  "to": "op.in"
+                }
+              ],
+              "outputs": [
+                {
+                  "port": "o1",
+                  "from": "op.out",
+                  "valueType": "bytes"
+                }
+              ],
+              "params": [],
+              "pair": {
+                "from": "i1",
+                "to": "o1"
+              }
+            }
+          }
+        },
+        {
+          "addNode": {
+            "id": "repeats",
+            "type": "chain",
+            "chain": "sha256:0432cfbe0fcbb41ff1e2b72faf05e442da585ac9d4ededead22aa6b33d785c3f",
+            "repeat": {
+              "until": "count",
+              "max": 2,
+              "text": false,
+              "pass": "last"
+            },
+            "params": {}
+          }
+        },
+        {
+          "addNode": {
+            "id": "bypassed",
+            "type": "chain",
+            "chain": "sha256:0432cfbe0fcbb41ff1e2b72faf05e442da585ac9d4ededead22aa6b33d785c3f",
+            "bypass": true,
+            "params": {}
+          }
+        },
+        {
+          "addNode": {
+            "id": "untilFails",
+            "type": "chain",
+            "chain": "sha256:bd0748a33a23b60bc62822913298d596542f75e99e62fd3978cef4f386591175",
+            "repeat": {
+              "until": "fails",
+              "max": 20,
+              "text": false,
+              "pass": "last"
+            },
+            "params": {}
+          }
+        },
+        {
+          "connect": {
+            "from": "text.out",
+            "to": "bypassed.i1"
+          }
+        },
+        {
+          "connect": {
+            "from": "file.out",
+            "to": "bypassed.i2"
+          }
+        },
+        {
+          "connect": {
+            "from": "bypassed.o1",
+            "to": "bypassedKey.key"
+          }
+        },
+        {
+          "connect": {
+            "from": "text.out",
+            "to": "repeats.i1"
+          }
+        },
+        {
+          "connect": {
+            "from": "file.out",
+            "to": "repeats.i2"
+          }
+        },
+        {
+          "connect": {
+            "from": "repeats.o1",
+            "to": "repeatsKey.key"
+          }
+        },
+        {
+          "connect": {
+            "from": "file.out",
+            "to": "untilFails.i1"
+          }
+        },
+        {
+          "connect": {
+            "from": "untilFails.o1",
+            "to": "untilFailsKey.key"
+          }
+        }
+      ]
+    },
+    {
+      "name": "undone: repeats, and what it's wired to",
+      "request": {
+        "node": "repeatsKey"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainRepeat"
+      }
+    },
+    {
+      "name": "undone: bypassed, and what it's wired to",
+      "request": {
+        "node": "bypassedKey"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainBypass"
+      }
+    },
+    {
+      "name": "undone: untilFails, and what it's wired to",
+      "request": {
+        "node": "untilFailsKey"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.repeatNeverFails"
+      }
+    },
+    {
+      "name": "the file gone",
+      "edits": [
+        {
+          "removeNode": "file"
+        },
+        {
+          "removeNode": "repeats"
+        },
+        {
+          "removeNode": "bypassed"
+        },
+        {
+          "removeNode": "untilFails"
+        },
+        {
+          "addNode": {
+            "id": "repeats",
+            "type": "chain",
+            "chain": "sha256:0432cfbe0fcbb41ff1e2b72faf05e442da585ac9d4ededead22aa6b33d785c3f",
+            "repeat": {
+              "until": "count",
+              "max": 2,
+              "text": false,
+              "pass": "last"
+            },
+            "params": {},
+            "noValue": ["i2"]
+          }
+        },
+        {
+          "addNode": {
+            "id": "bypassed",
+            "type": "chain",
+            "chain": "sha256:0432cfbe0fcbb41ff1e2b72faf05e442da585ac9d4ededead22aa6b33d785c3f",
+            "bypass": true,
+            "params": {},
+            "noValue": ["i2"]
+          }
+        },
+        {
+          "addNode": {
+            "id": "untilFails",
+            "type": "chain",
+            "chain": "sha256:bd0748a33a23b60bc62822913298d596542f75e99e62fd3978cef4f386591175",
+            "repeat": {
+              "until": "fails",
+              "max": 20,
+              "text": false,
+              "pass": "last"
+            },
+            "params": {},
+            "noValue": ["i1"]
+          }
+        },
+        {
+          "connect": {
+            "from": "text.out",
+            "to": "bypassed.i1"
+          }
+        },
+        {
+          "connect": {
+            "from": "bypassed.o1",
+            "to": "bypassedKey.key"
+          }
+        },
+        {
+          "connect": {
+            "from": "text.out",
+            "to": "repeats.i1"
+          }
+        },
+        {
+          "connect": {
+            "from": "repeats.o1",
+            "to": "repeatsKey.key"
+          }
+        },
+        {
+          "connect": {
+            "from": "untilFails.o1",
+            "to": "untilFailsKey.key"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the file gone: repeats, and what it's wired to",
+      "request": {
+        "node": "repeatsKey"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainRepeat"
+      }
+    },
+    {
+      "name": "the file gone: bypassed, and what it's wired to",
+      "request": {
+        "node": "bypassedKey"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainBypass"
+      }
+    },
+    {
+      "name": "the file back",
+      "edits": [
+        {
+          "removeNode": "repeats"
+        },
+        {
+          "removeNode": "bypassed"
+        },
+        {
+          "removeNode": "untilFails"
+        },
+        {
+          "addNode": {
+            "id": "file",
+            "type": "input",
+            "value": {
+              "text": "45"
+            }
+          }
+        },
+        {
+          "addNode": {
+            "id": "repeats",
+            "type": "chain",
+            "chain": "sha256:0432cfbe0fcbb41ff1e2b72faf05e442da585ac9d4ededead22aa6b33d785c3f",
+            "repeat": {
+              "until": "count",
+              "max": 2,
+              "text": false,
+              "pass": "last"
+            },
+            "params": {}
+          }
+        },
+        {
+          "addNode": {
+            "id": "bypassed",
+            "type": "chain",
+            "chain": "sha256:0432cfbe0fcbb41ff1e2b72faf05e442da585ac9d4ededead22aa6b33d785c3f",
+            "bypass": true,
+            "params": {}
+          }
+        },
+        {
+          "addNode": {
+            "id": "untilFails",
+            "type": "chain",
+            "chain": "sha256:bd0748a33a23b60bc62822913298d596542f75e99e62fd3978cef4f386591175",
+            "repeat": {
+              "until": "fails",
+              "max": 20,
+              "text": false,
+              "pass": "last"
+            },
+            "params": {}
+          }
+        },
+        {
+          "connect": {
+            "from": "text.out",
+            "to": "bypassed.i1"
+          }
+        },
+        {
+          "connect": {
+            "from": "file.out",
+            "to": "bypassed.i2"
+          }
+        },
+        {
+          "connect": {
+            "from": "bypassed.o1",
+            "to": "bypassedKey.key"
+          }
+        },
+        {
+          "connect": {
+            "from": "text.out",
+            "to": "repeats.i1"
+          }
+        },
+        {
+          "connect": {
+            "from": "file.out",
+            "to": "repeats.i2"
+          }
+        },
+        {
+          "connect": {
+            "from": "repeats.o1",
+            "to": "repeatsKey.key"
+          }
+        },
+        {
+          "connect": {
+            "from": "file.out",
+            "to": "untilFails.i1"
+          }
+        },
+        {
+          "connect": {
+            "from": "untilFails.o1",
+            "to": "untilFailsKey.key"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the file back: repeats, and what it's wired to",
+      "request": {
+        "node": "repeatsKey"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainRepeat"
+      }
+    },
+    {
+      "name": "the file back: bypassed, and what it's wired to",
+      "request": {
+        "node": "bypassedKey"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainBypass"
+      }
+    },
+    {
+      "name": "the file back: untilFails, and what it's wired to",
+      "request": {
+        "node": "untilFailsKey"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.repeatNeverFails"
+      }
+    }
+  ]
+}

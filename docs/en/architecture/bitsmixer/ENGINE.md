@@ -8663,7 +8663,13 @@ Out: **Distance**, a number.
   then checked, expanded and run once, as one new generation. A node a wire goes to and a free port
   are asked for as each edit is applied; loops, types, and an instance's repeat and bypass only at
   the end, so the graph may be wrong between two of them. A refusal of any leaves the graph as it
-  was. Graph scenario `graphs/edits.json`.
+  was. Graph scenarios `graphs/edits.json` and `graphs/edits-kept-instances.json`.
+- **Edits take what a load of the same graph takes, with three differences:** `setRepeat` and
+  `setBypass` refuse to turn on what the node can't do, where a node loaded or added with it is kept
+  and fails when asked; `setChain` refuses a bad definition, which a load keeps as one that gives no
+  value; and an edit that makes no wire (a wire or node taken out, a parameter, bypass) isn't
+  refused for the types it leaves after it, where a load refuses the wire: the node after it fails
+  with `graphTypeMismatch`.
 - **Chains** (below): the graph holds definitions by name and `chain` nodes that use them, checked
   at their interface as an op at its ports; the evaluator runs the graph expanded.
 - **The wires are indexed** by their target port and by their source and target nodes, built when
@@ -9125,7 +9131,8 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   interface; its outputs' sources and types; its promoted parameters' targets (an inner op's
   parameter, of one type for all, not wired inside: `graphPortTaken`); its pair. Replacing a
   definition checks again the definitions that use it and the instances' wires.
-- **Refused where the user makes them** (an edit): Repeat on an instance whose definition has no
+- **Refused where the user makes them** (`setRepeat`, `setBypass`, each for what it turns on; an
+  added instance is kept): Repeat on an instance whose definition has no
   pair (`chainRepeat`), Bypass the same (`chainBypass`), and Repeat *until it fails* on a chain
   with no op inside, at any depth, that fails on its input (`repeatNeverFails`,
   `chainFailsOnInput`). A list into a single-value Chain input runs the chain per item; one whose
@@ -9141,8 +9148,8 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   | `chainCycle` | a definition contains itself by id, on any path, at any version | `chain`, `through` |
   | `chainTooDeep` | nested past 16, counted from the sheet | `chain`, `depth` |
   | `chainTooLarge` | the expanded graph would pass 10,000 engine nodes; the sheet's own nodes count first, then the instances in their ids' order | `chain`, `nodes`, `limit` |
-  | `chainRepeat`, `chainBypass` | loaded repeating or bypassed, its definition with no pair, on the sheet or inside | `node`, `chain`, and `in` inside |
-  | `repeatNeverFails` | loaded repeating until it fails, nothing inside failing on its input | `node`, `op` (the chain's hash) |
+  | `chainRepeat`, `chainBypass` | loaded or added repeating or bypassed, its definition with no pair, on the sheet or inside | `node`, `chain`, and `in` inside |
+  | `repeatNeverFails` | loaded or added repeating until it fails, nothing inside failing on its input | `node`, `op` (the chain's hash) |
 
   The words take the chain's name from the page (the values hold the hash): "Strip PEM and decode
   would expand to 12400 nodes on this sheet, past the limit of 10000".
