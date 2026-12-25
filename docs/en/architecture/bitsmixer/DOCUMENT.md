@@ -61,7 +61,9 @@ empty file: on every Save As, and when the web saves into the user's file. The d
 renamed over it, which isn't built: the desktop's Save appends, and Save As compacts.
 
 **A source that no node uses** isn't written into the file by a save. It stays in the page, where undo
-can bring back a node that uses it, and in the working copy. A source that a node of a newer version
+can bring back a node that uses it, and in the working copy. On the desktop, whose sheet reads its
+entries in the file, a save first copies such a source's entry into the container that keeps what the
+undo steps need. A source that a node of a newer version
 names anywhere, or whose kind this version doesn't know, counts as used.
 
 **A Save As that fails** leaves no empty file. The desktop: it goes into a file beside the chosen

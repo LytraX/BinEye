@@ -2258,6 +2258,7 @@ export default {
       notSaveTarget: 'Only a file chosen to save into can be written',
       writeGap: 'A write would leave a gap in the file',
       ioError: 'Reading or writing the file failed',
+      entryMissing: 'Data that this sheet embeds isn’t in its file any more',
       diskFull: 'The disk is full',
       other: 'This sheet can’t be opened ({{code}})',
     },

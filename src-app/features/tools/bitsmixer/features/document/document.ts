@@ -1209,8 +1209,11 @@ export class Documents {
     );
     const entries: Record<string, EntryPlace> = {};
     const refs: SourceDoc[] = [];
+    const sheets = allSheets();
+    const { activeId } = useSheetsStore.getState();
+    const isUsed = sourceUse(toManifest(this.manifest, sheets, activeId, []));
     for (const [id, { ref, value }] of Object.entries(useSourceStore.getState().sources)) {
-      if (isScopedSource(id)) continue;
+      if (isScopedSource(id) || (isKnownSourceDoc(ref) && !isUsed(id))) continue;
       refs.push(ref);
       if (!isEmbedded(ref)) continue;
       const home = this.homes.get(ref.entry);
@@ -1223,12 +1226,7 @@ export class Documents {
       // so the copy is asked for again rather than read without the entry
       else if (home) entries[ref.entry] = { container: home };
     }
-    const manifest = toManifest(
-      this.manifest,
-      allSheets(),
-      useSheetsStore.getState().activeId,
-      refs
-    );
+    const manifest = toManifest(this.manifest, sheets, activeId, refs);
     const chains = chainsForManifest(this.openedChains);
     if (chains) manifest.chains = chains;
     else delete manifest.chains;
@@ -2221,6 +2219,9 @@ export class Documents {
     if (this.host === 'web') return;
     const live = new Set(manifest.sources.filter(isEmbedded).map(source => source.entry));
     const retained = historyEntries();
+    // A source that no node uses is in the page, and the next step made names it
+    for (const { ref } of Object.values(useSourceStore.getState().sources))
+      if (isEmbedded(ref)) retained.add(ref.entry);
     const previous = this.historyArchive?.container.doc;
     const add: BmDocAdd[] = [];
     for (const entry of retained) {
