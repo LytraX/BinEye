@@ -617,13 +617,22 @@ void SaveDestinations::copy(const std::string& from, const std::string& to,
     std::lock_guard<std::mutex> l(mu_);
     const DestinationLock lock(u8(file_));
     load();
-    const auto doc = entries_.find(from);
-    if (doc == entries_.end()) {
+    const auto previous = entries_;
+    // The file saved over may have pins of its own, also on sheets that have none now
+    if (const auto target = entries_.find(to); target != entries_.end()) {
+        auto& entries = target->second;
+        for (auto it = entries.begin(); it != entries.end();)
+            it = isPinsKey(it->first) ? entries.erase(it) : std::next(it);
+        if (entries.empty()) entries_.erase(target);
+    }
+    if (const auto doc = entries_.find(from); doc != entries_.end()) {
+        const auto copied = doc->second;
+        for (const auto& [node, path] : copied) entries_[to][node] = path;
+    }
+    if (entries_ == previous) {
         if (copyApprovals) copyApprovals();
         return;
     }
-    const auto previous = entries_;
-    for (const auto& [node, path] : doc->second) entries_[to][node] = path;
     save();
     try {
         if (copyApprovals) copyApprovals();

@@ -504,13 +504,24 @@ export class SidebarTabs<Mode extends string = never> {
   identityChanged(): void {
     const scope = this.backend.scope();
     if (scope === this.lastScope) return;
-    this.lastScope = scope;
+    this.enter(scope);
     this.persistAll();
+  }
+
+  /**
+   * The pins go to this identity from now on. What was written there before is no longer known: a
+   * Save As may have replaced that file, and its pins
+   */
+  private enter(scope: string | null): void {
+    if (scope === this.lastScope) return;
+    this.lastScope = scope;
+    for (const known of [this.written, this.onDevice])
+      for (const key of [...known.keys()]) if (key.startsWith(`${scope}\n`)) known.delete(key);
   }
 
   /** The document's identity came with a document loaded: its sheets read their own pins */
   identityLoaded(): void {
-    this.lastScope = this.backend.scope();
+    this.enter(this.backend.scope());
   }
 
   /**
@@ -606,16 +617,18 @@ export class SidebarTabs<Mode extends string = never> {
    */
   private write({ doc, sheet }: ShownSheet, kept: KeptPins, moved = false): void {
     const scope = this.backend.scope();
-    this.lastScope = scope;
+    this.enter(scope);
     if (!scope) return;
     const wkey = `${scope}\n${sheet}`;
     const stored = this.backend.placesOf?.(scope, sheet) ?? {};
-    // Nothing stored yet and no pins: nothing to write
-    const was = this.written.get(wkey) ?? { pins: [], places: stored };
+    const known = this.written.get(wkey);
     const { pins } = kept;
-    const same = pins.join(' ') === was.pins.join(' ');
+    // No pins either is written where it isn't known what there is
+    const same = pins.join(' ') === known?.pins.join(' ');
     if (same && !moved) return;
-    const places = moved ? this.movedPlaces(kept, was.places, stored, same) : kept.places;
+    const places = moved
+      ? this.movedPlaces(kept, known?.places ?? stored, stored, same)
+      : kept.places;
     this.written.set(wkey, {
       pins,
       places: Object.fromEntries(kept.ids.flatMap(id => (id in places ? [[id, places[id]]] : []))),
@@ -634,13 +647,13 @@ export class SidebarTabs<Mode extends string = never> {
     this.enqueue(wkey, pins, async before => {
       const now = (await this.backend.read(scope, sheet)) ?? [];
       const had = before.map(idOf);
-      const known = pins.flatMap(pin => {
+      const mine = pins.flatMap(pin => {
         const there = now.find(entry => idOf(entry) === idOf(pin));
         // Not there any more: another BinEye unpinned it
         if (there === undefined) return had.includes(idOf(pin)) ? [] : [pin];
         return [before.includes(pin) ? there : pin];
       });
-      await this.backend.write(scope, sheet, withMissing(known, now, idOf));
+      await this.backend.write(scope, sheet, withMissing(mine, now, idOf));
     });
   }
 
@@ -684,7 +697,7 @@ export class SidebarTabs<Mode extends string = never> {
 
   private readStored(sheet: ShownSheet): void {
     const scope = this.backend.scope();
-    this.lastScope = scope;
+    this.enter(scope);
     if (!scope || sheet.level !== '') return;
     const key = keyOf(sheet);
     const meanwhile: Meanwhile = { asked: new Set(), locks: new Map() };

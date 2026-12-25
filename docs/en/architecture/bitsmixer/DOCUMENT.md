@@ -1337,7 +1337,7 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   the web in IndexedDB beside its file handles
   (`src-shared/typescript/tools/bitsmixer/links/save-bindings.ts`, the hosts' `Links.cpp`,
   `save-destinations.ts`, `web-storage.ts`).
-  - **Save As** copies every entry, pins included, to the new owner.
+  - **Save As** copies every entry, pins included, to the new owner. The pins of a file that it replaces go.
   - **Opening** prunes destinations of nodes the document lacks and, given each sheet's monitors,
     pins of sheets it lacks and pinned ids that aren't a sidebar monitor on their sheet (Save to
     file never is; an id's forms with a mode or a lock count as it). An emptied entry goes.

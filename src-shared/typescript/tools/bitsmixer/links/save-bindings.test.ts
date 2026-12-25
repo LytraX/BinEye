@@ -77,6 +77,23 @@ describe('the per-device map', () => {
     expect(bindingOffer(map, 'doc /c.bm', 'save-1')).toBe('/out.bin');
   });
 
+  it('leaves no pins of the file that a Save As replaces', () => {
+    const map: SaveBindings<string> = new Map();
+    const older = 'doc /older.bm';
+    bindDestination(map, OWNER, 'save-1', '/out.bin');
+    setPins(map, OWNER, 's1', ['n1']);
+    for (const place of ['panel', 'window'] as const) {
+      setPins(map, older, 's1', ['n2', 'n3'], place);
+      setPins(map, older, 's2', ['n4'], place);
+    }
+    copyDestinations(map, OWNER, older);
+    expect(map.get(older)).toEqual(map.get(OWNER));
+    // With nothing to copy too
+    map.delete(OWNER);
+    copyDestinations(map, OWNER, older);
+    expect([...(map.get(older) ?? [])]).toEqual([['save-1', '/out.bin']]);
+  });
+
   it('prunes destinations of missing nodes, and pins of missing sheets and monitors', () => {
     const map: SaveBindings<string> = new Map();
     bindDestination(map, OWNER, 'save-1', '/one.bin');
