@@ -258,6 +258,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   second one could show the first one's.
 - BitsMixer: two equal operations, one on a text and one on the same bytes, each give their own result. A *Matches
   regex* or a *Split* on the bytes could show what the one on the text gives, or the other way round.
+- BitsMixer: two equal nodes that repeat, one of them deleted or changed while they run: the other one gives its
+  own result. It could give the changed one's, or BinEye's engine ended.
+- BitsMixer: a node no longer stays "running" for ever after a wire or a node next to it is taken out while the
+  sheet is being worked out.
 - The scrollbars of BitsMixer's Hex, Text, Tree and Diff views keep the normal arrow, without the hand. The hand on
   Words' minimap closes while you drag it.
 

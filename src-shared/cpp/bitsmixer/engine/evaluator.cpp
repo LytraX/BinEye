@@ -3186,6 +3186,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         JobPtr job;
         EvaluatorHooks hooked;
         std::vector<NodeId> nodes;
+        NodeId head;
         {
             std::lock_guard<std::mutex> l(mu);
             if (closing) return 0;
@@ -3198,6 +3199,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             if (!job) return 0;
             job->phase = Job::Phase::Running;
+            if (!job->stages.empty()) head = job->stages.front()->node;
             ++running;
             if (hooks.sliceStart || hooks.sliceEnd) {
                 hooked = hooks;
@@ -3216,7 +3218,6 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
             res = StepResult::Finished;
         };
-        const NodeId head = job->stages.empty() ? "" : job->stages.front()->node;
         try {
             OpMemoryScope memory(store);
             res = step(*job, std::max<size_t>(maxChunks, 1), used);
@@ -3237,7 +3238,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 abandon(*job, 0, true);
                 res = StepResult::Finished;
             }
-            if (job->keep < job->stages.size() && res != StepResult::Finished) truncate(*job);
+            if (job->keep < job->stages.size() && res != StepResult::Finished) {
+                truncate(*job);
+                res = StepResult::Ready;
+            }
             switch (res) {
             case StepResult::Ready:
                 if (job->lift && job->lift->begun) {
@@ -3289,6 +3293,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         j.stages.resize(j.keep);
         j.keep = SIZE_MAX;
+        // It may have waited for a dropped stage's input, whose run may now wait for this one. Its
+        // next step waits again for what the stages left need.
+        j.waitingOn.reset();
+        if (j.phase == Job::Phase::Waiting) j.phase = Job::Phase::Ready;
         if (j.flushAt >= j.stages.size()) j.flushAt = SIZE_MAX;
         if (j.endAt != SIZE_MAX && j.endAt > j.stages.size()) j.endAt = j.stages.size();
     }
@@ -4655,18 +4663,18 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
         }
         std::lock_guard<std::mutex> l(mu);
+        // By the seek's own key: the node may make another value since
+        const ValueKey vk = outputKey(st.runKey, 0);
         // A limit's failure is the value's, as a run's is: the node's state says it, and later
         // requests get it without running
-        if (failure && overLimit) {
-            if (auto vk = valueKey(st.node, 0); vk && !runs.count(*vk))
-                runs.emplace(*vk, failedRun(*vk, st.node, *failure));
-        }
+        if (failure && overLimit && !runs.count(vk))
+            runs.emplace(vk, failedRun(vk, st.node, *failure));
         auto t = ticketOf(j.ticket);
+        const size_t port = t ? portOf(t->req) : 0;
         if (t && t->outcome == Ticket::Outcome::Pending && declined && !cancelled && !failure) {
             // Declined: the ticket joins a run of the value, as a request that can't seek does,
             // and the value's later windows don't seek
-            size_t port = portOf(t->req);
-            if (auto vk = valueKey(st.node, 0)) declinedSeeks[*vk] = true;
+            declinedSeeks[vk] = true;
             ask(t->id, t->req.node, port);
             attach(t, port);
             notifyAll();
@@ -4685,7 +4693,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             } else {
                 t->window = window;
                 if (exactSize < 0) {
-                    if (auto size = staticSize(st.node, 0)) exactSize = static_cast<int64_t>(*size);
+                    if (auto size = staticSize(t->req.node, port))
+                        exactSize = static_cast<int64_t>(*size);
                 }
                 // The size a run would give: an op that can fail on its input may fail past the
                 // window, and a size over the node's output limit is cut. Both are known only from
@@ -4693,9 +4702,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (st.spec->failsOnInput || static_cast<uint64_t>(exactSize) > budget)
                     exactSize = -1;
                 t->size = exactSize;
-                if (exactSize >= 0) {
-                    if (auto key = valueKey(st.node, 0)) exactSeeks[*key] = true;
-                }
+                if (exactSize >= 0) exactSeeks[vk] = true;
                 if (t->req.format && t->req.offset == 0) {
                     t->format = std::make_shared<FormatMemo>(false);
                     t->formatValue = window;
@@ -4895,6 +4902,25 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // ---- generations --------------------------------------------------------------------------
 
+    // A repeat's passes are planned by its node, as they go. When that one left the graph or makes
+    // another value now, one that makes this value takes its place.
+    void rehome(Stage& st) {
+        auto makes = [&](const NodeId& id) {
+            const Node* n = graph.node(id);
+            return n && repeating(*n) && *runKey(id) == st.runKey;
+        };
+        if (makes(st.node)) return;
+        for (auto& r : st.outs) {
+            auto of = makers.find(r->key);
+            if (of == makers.end()) continue;
+            for (auto& id : of->second) {
+                if (!makes(id)) continue;
+                st.node = id;
+                return;
+            }
+        }
+    }
+
     uint64_t setGraph(Graph g) {
         graph = std::move(g);
         ++gen;
@@ -4912,6 +4938,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             bool alive = false;
             for (auto& r : j->stages[0]->outs) alive = alive || live.count(r->key);
             if (!alive) continue;
+            rehome(*j->stages[0]);
             for (auto* v : {&j->repeat->cur, &j->repeat->prev, &j->repeat->chosen}) {
                 for (auto& r : *v) live[r->key] = true;
             }
@@ -4951,8 +4978,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (j->kind != Job::Kind::Seek || j->phase == Job::Phase::Finished) continue;
             auto t = ticketOf(j->ticket);
             if (!t || t->outcome != Ticket::Outcome::Pending) continue;
+            // The window is of the value as the graph had it when the seek was planned
             auto k = valueKey(t->req.node, portOf(t->req));
-            if (!k || !live.count(*k)) stale.push_back(j->ticket);
+            if (!k || *k != outputKey(j->stages[0]->runKey, 0)) stale.push_back(j->ticket);
         }
         for (auto id : stale) {
             if (auto t = ticketOf(id)) {
@@ -4982,7 +5010,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (keep == 0) {
                 cancelJob(j);
             } else if (keep < j->stages.size()) {
-                j->keep = keep;
+                j->keep = std::min(j->keep, keep); // of two edits in one slice
                 if (j->phase != Job::Phase::Running) truncate(*j);
             }
         }
@@ -5343,10 +5371,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                                : j->kind == Job::Kind::Lift   ? "lift"
                                : j->kind == Job::Kind::Group  ? "group"
                                                               : "seek";
-            std::string l =
-                "  job " + jobName(j.get()) + " " + kind + " [" + stages +
-                "]: " + phaseName(j->phase) + ", priority " + std::to_string(j->priority) +
-                (j->cancel.cancelled() ? ", cancelled" : "") + ", fed " + std::to_string(j->fed);
+            std::string l = "  job " + jobName(j.get()) + " " + kind + " [" + stages +
+                            "]: " + phaseName(j->phase) + ", priority " +
+                            std::to_string(j->priority) +
+                            (j->cancel.cancelled() ? ", cancelled" : "") + ", fed " +
+                            std::to_string(j->fed);
             if (j->waitingOn) {
                 l += ", waiting on " + runName(j->waitingOn.get()) +
                      (j->waitingMain ? " (its next chunk)" : " (all of it)");

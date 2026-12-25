@@ -14,8 +14,10 @@
 #include <condition_variable>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <mutex>
 #include <random>
+#include <set>
 #include <thread>
 
 namespace bineye::bitsmixer::test {
@@ -443,12 +445,116 @@ void ticketStress(Tally& t, const std::string& spillRoot, int threads, int round
     t.check(store.stats().chunksLive == 0, "tickets let go of under threads: every chunk freed");
 }
 
+// Equal repeating nodes edited while the workers run them: one that is changed or cut off mostly
+// leaves its run to the others. After the last edit each has its own value, and nothing waits on.
+void editStress(Tally& t, const std::string& spillRoot, int threads, int rounds) {
+    StoreConfig c;
+    c.memoryBudget = 64u << 20;
+    c.chunkSize = 64u << 10;
+    c.spillRoot = spillRoot;
+    Store store(c);
+    Watchdog watchdog;
+    watchdog.arm(std::chrono::seconds(120), "edits under threads");
+    int wrong = 0, late = 0;
+    {
+        ThreadPoolExecutor exec(threads, 1);
+        Evaluator ev(store, exec);
+        constexpr size_t kSize = 3000;
+        const std::vector<uint8_t> bytes(kSize, 0x40);
+        const std::vector<NodeId> nodes{"a", "b", "c", "d"};
+        std::map<NodeId, std::vector<uint8_t>> key;
+        std::set<NodeId> cut;
+        Graph g;
+        Node in;
+        in.id = "in";
+        in.kind = Node::Kind::Input;
+        in.value = InputValue::bytes(store, bytes.data(), bytes.size());
+        g.addNode(in);
+        for (auto& id : nodes) {
+            Node x;
+            x.id = id;
+            x.op = "bits.logic.xor";
+            x.params["key"] = RawParam::ofBytes(key[id] = {1});
+            x.repeat = RepeatMode{};
+            x.repeat->until = RepeatMode::Until::Count;
+            x.repeat->max = 5; // an odd number of passes: the key once
+            g.addNode(x);
+            g.connect({{"in", "out"}, {id, "in"}});
+        }
+        ev.load(g);
+        std::mt19937_64 rng(7);
+        auto ask = [&](const NodeId& id) {
+            Request rq;
+            rq.node = id;
+            return ev.request(rq);
+        };
+        for (int i = 0; i < rounds; ++i) {
+            // Every node on a key that no round before had, so that none finds its value kept
+            auto setKey = [&](const NodeId& id, uint8_t last) {
+                Edit e;
+                e.kind = Edit::Kind::SetParam;
+                e.nodeId = id;
+                e.param = "key";
+                key[id] = {static_cast<uint8_t>(i), static_cast<uint8_t>(i >> 8), last};
+                e.value = RawParam::ofBytes(key[id]);
+                return e;
+            };
+            std::vector<Edit> all;
+            for (auto& id : nodes) all.push_back(setKey(id, 1));
+            ev.edit(all);
+            std::vector<TicketPtr> held;
+            for (int k = 0; k < 6; ++k) {
+                held.push_back(ask(nodes[rng() % nodes.size()]));
+                for (uint64_t spin = rng() % 20000; spin; --spin)
+                    std::atomic_signal_fence(std::memory_order_seq_cst);
+                if (rng() % 5 == 0) held.back()->cancel();
+                const NodeId id = nodes[rng() % nodes.size()];
+                Edit e;
+                if (rng() % 2) {
+                    e = setKey(id, static_cast<uint8_t>(1 + rng() % 3));
+                } else if (cut.erase(id)) {
+                    e.kind = Edit::Kind::Connect;
+                    e.wire = {{"in", "out"}, {id, "in"}};
+                } else {
+                    cut.insert(id);
+                    e.kind = Edit::Kind::Disconnect;
+                    e.wire.to = {id, "in"};
+                }
+                ev.edit(e);
+            }
+            std::map<NodeId, TicketPtr> last;
+            for (auto& id : nodes) last[id] = ask(id);
+            for (auto& [id, tk] : last) {
+                if (!tk->wait(20000)) {
+                    ++late;
+                    continue;
+                }
+                const bool value = tk->outcome() == Ticket::Outcome::Value;
+                std::vector<uint8_t> got(value ? static_cast<size_t>(tk->window().size()) : 0);
+                if (!got.empty()) tk->window().read(0, got.size(), got.data());
+                bool same = value != (cut.count(id) > 0);
+                for (size_t k = 0; k < got.size(); ++k)
+                    same = same && got[k] == (0x40 ^ key[id][k % 3]);
+                wrong += !same;
+            }
+            for (auto& tk : held) late += !tk->wait(20000);
+            if (late) break;
+        }
+        t.check(ev.waitIdle(20000), "edits under threads: idle at the end");
+    }
+    t.check(!late, "edits under threads: every ticket is answered");
+    t.check(!wrong, "edits under threads: each node has its own value (" + std::to_string(wrong) +
+                        " wrong)");
+    t.check(store.stats().chunksLive == 0, "edits under threads: every chunk freed");
+}
+
 } // namespace
 
 void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale) {
     storeStress(t, spillRoot, 8, 60 * scale);
     evaluatorStress(t, spillRoot, 6, 40 * scale);
     ticketStress(t, spillRoot, 6, 12000 * scale);
+    editStress(t, spillRoot, 4, 400 * scale);
 }
 
 } // namespace bineye::bitsmixer::test

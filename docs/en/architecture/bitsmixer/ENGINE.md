@@ -9078,6 +9078,7 @@ a one-stage job for a streaming op, a whole job otherwise), never fused: the sto
 pass's whole value. A pass found in the cache is looked at at once; one being made is waited on. The
 passes of a node whose value is still in the graph live with it: an edit elsewhere doesn't stop them;
 an edit that changes the node's key (its mode, its pass, upstream) cancels them by their tokens.
+When another node still makes the value, the passes go on, planned by that one from then on (`rehome`).
 Seeking into a repeating node's value and fusing it into a run are off: its value is whole.
 
 **The facts** (`NodeStatus::repeat`, `Session::repeatToJson`), in the status and in each request's
