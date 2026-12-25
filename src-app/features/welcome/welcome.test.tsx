@@ -63,7 +63,7 @@ const sheets = () => {
   return sheetOrder.map(id => all[id]);
 };
 
-const WORDS_QUESTION = 'You have unsaved changes. Do you want to discard them?';
+const WORDS_QUESTION = 'Discard the changes to Untitled.words.bineye?';
 const BM_QUESTION = 'Discard the changes to Case 7?';
 
 const changeWords = () =>

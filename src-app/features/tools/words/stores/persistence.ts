@@ -34,7 +34,13 @@ import { useViewStateStore } from './view-state-store';
 import { useViewChangesStore } from './view-changes-store';
 import { flushHistory, onStepClosed, resetHistory } from './history';
 import { flushPendingViews, onBeforeSessionFlush } from './pending-views';
-import { keepCrashedSession, restoreSession, wordsPlace, writeSession } from './session-storage';
+import {
+  keepCrashedSession,
+  keepUnsavedSession,
+  restoreSession,
+  wordsPlace,
+  writeSession,
+} from './session-storage';
 import { restoreVscodeView, writeVscodeView } from './vscode-view-storage';
 
 export const SESSION_WRITE_DELAY = 250;
@@ -126,10 +132,14 @@ if (isVSCode) {
   restoreSession();
 }
 
+/** What was restored may be open in another window: only its owner keeps it at a close */
+let isShared = !!window.bineye?.otherWindows?.()?.length;
+
 useDocumentStore.subscribe((state, previous) => {
   if (!documentChanged(state, previous)) return;
 
   sessionWrite();
+  if (loading || !isViewOnlyChange(state, previous)) isShared = false;
 
   if (loading) return;
   // Looking around (a pan, a zoom) is kept, but isn't an edit: Save is offered for it, no more
@@ -163,6 +173,10 @@ if (typeof document !== 'undefined') {
 
   // The desktop host asks before closing the window and waits for the storage file's write
   if (isCppBackend) {
-    registerBeforeClose(flushSession);
+    registerBeforeClose(() => {
+      sessionWrite.flush();
+      if (!sessionStopped && !isShared) keepUnsavedSession();
+      return flushSession();
+    });
   }
 }

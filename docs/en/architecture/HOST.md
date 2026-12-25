@@ -376,7 +376,9 @@ settings changed at once both stay.
 **The command line.** A file argument (it must exist, one file) arrives as `args.filePath`; the
 index screen opens it (`use-index-controller-handler.ts` → `openFileFromPath` in
 `src-app/services/host-open-file.tsx`): `readFile` → parse → `openDocument` → navigate to the
-tool. A refused start or an unreadable file is shown on the index screen.
+tool. A refused start or an unreadable file is shown on the index screen. Unsaved changes of a Words
+document in the last session are asked about before a Words file takes its place
+([State management](STATE_MANAGEMENT.md), "Unsaved work that another document takes the place of").
 
 **macOS documents.** Finder's double-click, "Open With" and a drop on the Dock icon deliver the
 document as an 'odoc' Apple Event instead of argv. `MacOpenDocuments.h` catches it on the
@@ -385,7 +387,7 @@ application delegate (the webview fork's delegate implements none of AppKit's op
 - During launch the path is queued and merged into the CLI result, so the cold start opens it
   exactly like an argv file.
 - In the running app the host calls `window.bineye.openFile(path)`; the app asks about unsaved
-  changes first, exactly like the toolbar's Open, and shows errors as snacks. The host repeats
+  changes of Words first, exactly like the toolbar's Open, and shows errors as snacks. The host repeats
   the call a few bounded times only while the entry is not defined yet (the page is still
   loading); once the app takes the request, nothing is retried.
 

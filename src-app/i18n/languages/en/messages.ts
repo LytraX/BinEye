@@ -49,6 +49,10 @@ export default {
       'save-file-open': 'Another program has the file open; close it and try again',
       'disk-full': 'The disk is full',
     },
+    unsaved: {
+      title: 'Unsaved changes',
+      text: 'Discard the changes to {{name}}?',
+    },
   },
   link: {
     open: {

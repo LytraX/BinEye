@@ -88,6 +88,7 @@ let pendingNotice: SessionRestoreNotice | null = hostStorageUnreadable ? 'unread
  */
 export function readSession(storage: KeyValueStorage = hostStorage): SessionV2 | null {
   const raw = wordsPlace.read(storage);
+  mine = raw;
 
   if (raw !== null) {
     const result = parseSession(raw);
@@ -150,9 +151,28 @@ export function sessionFromStores(): SessionV2 {
   };
 }
 
+/** The session this window last read or wrote */
+let mine: string | null = null;
+
 /** Write the current session */
 export function writeSession(storage: KeyValueStorage = hostStorage): void {
-  wordsPlace.write(serializeSession(sessionFromStores()), storage);
+  mine = serializeSession(sessionFromStores());
+  wordsPlace.write(mine, storage);
+}
+
+/**
+ * A window of the user's closes, its session written. Another window may have put its own in the place
+ * since: unsaved work of this one goes there again, or is left for a later start beside work that is
+ * unsaved too
+ */
+export function keepUnsavedSession(): void {
+  if (freshWindow !== null) return;
+  const isFree = wordsPlace.isFree();
+  if (wordsPlace.read() === mine) return;
+  const session = sessionFromStores();
+  if (!session.view.isUnsaved || !session.document.sheets.length) return;
+  if (isFree) writeSession();
+  else wordsPlace.leave(new Date().toISOString(), serializeSession(session));
 }
 
 /** The session of an app with no sheets */

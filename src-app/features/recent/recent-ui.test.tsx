@@ -123,7 +123,7 @@ describe('the start screen', () => {
     openDocument(createEmptyDocument(), undefined, { unsaved: true });
     show(<Welcome />);
     await press(rows()[0]);
-    expect(screen.getByText('You have unsaved changes. Do you want to discard them?')).toBeTruthy();
+    expect(screen.getByText('Discard the changes to Untitled.words.bineye?')).toBeTruthy();
     expect(useViewStateStore.getState().file?.path).toBeUndefined();
     await press(screen.getByRole('button', { name: /discard/i }));
     expect(useViewStateStore.getState().file?.path).toBe('C:\\Work\\headers\\file 1.bineye');

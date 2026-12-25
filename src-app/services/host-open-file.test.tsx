@@ -162,15 +162,13 @@ describe('window.bineye.openFile (the running app)', () => {
   it('unsaved edits ask first; keeping the document opens nothing', async () => {
     renderApp('/help/windows-install');
     openCurrentUnsaved();
-    const read = window.readFile as jest.Mock;
 
     hostAsksToOpen(NEW_PATH);
 
-    expect(await screen.findByText('Unsaved Changes')).toBeInTheDocument();
+    expect(await screen.findByText('Unsaved changes')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    await waitFor(() => expect(screen.queryByText('Unsaved Changes')).not.toBeInTheDocument());
-    expect(read).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument());
     expect(screen.getByText('at the help')).toBeInTheDocument();
     expect(useViewStateStore.getState().file?.name).toBe('Current.words.bineye');
     expect(useViewStateStore.getState().isUnsaved).toBe(true);
@@ -201,7 +199,7 @@ describe('window.bineye.openFile (the running app)', () => {
     hostAsksToOpen(NEW_PATH);
 
     expect(await screen.findByText('at the Words tool')).toBeInTheDocument();
-    expect(screen.queryByText('Unsaved Changes')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
     expect(useViewStateStore.getState().file?.path).toBe(NEW_PATH);
   });
 

@@ -5,11 +5,13 @@
  * again would bounce home back to the Words tool, and read a file from the command line again,
  * replacing the open document and its unsaved changes without asking.
  */
+import '@i18n';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { closeDocument, flushSession, openDocument, useViewStateStore } from '@/words/stores';
 import { parseFixture } from '@/words/stores/format-test-utils';
 import { readFixture } from '@shared/format/test-utils';
+import { DialogSystem } from '@shared/ui/dialog-system';
 import { resetLaunchDecision, useIndexControllerHandler } from './use-index-controller-handler';
 
 // The desktop host: it sets `window.bineye` before the app loads (`persistence.ts` hangs its
@@ -42,6 +44,7 @@ function renderApp(start = '/') {
       <Link to="/">home</Link>
       <Link to="/tools/words">words</Link>
       <Location />
+      <DialogSystem />
       <Routes>
         <Route path="/" element={<Index />} />
         <Route path="/tools/words" element={<p>the Words tool</p>} />
@@ -110,6 +113,39 @@ describe('useIndexControllerHandler, a desktop launch', () => {
     expect(location()).toBe('/');
     expect(readFile).toHaveBeenCalledTimes(1);
     expect(useViewStateStore.getState().isUnsaved).toBe(true);
+  });
+
+  describe('a file, with unsaved changes in the last session', () => {
+    const CURRENT = 'Current.words.bineye';
+    const launch = (otherWindows: string[]) => {
+      openDocument(parseFixture('extension-template/document.words.bineye'), { name: CURRENT });
+      window.bineye = {
+        args: { error: null, filePath: FILE },
+        otherWindows: () => otherWindows,
+      };
+      renderApp();
+    };
+    const shown = () => useViewStateStore.getState().file?.name;
+
+    it.each([
+      ['Cancel', CURRENT, true],
+      ['Discard', 'doc.words.bineye', false],
+    ])('asks about them first: %s', async (answer, name, isUnsaved) => {
+      launch([]);
+      const question = `Discard the changes to ${CURRENT}?`;
+      expect(await screen.findByText(question)).toBeInTheDocument();
+      expect(shown()).toBe(CURRENT);
+      fireEvent.click(screen.getByRole('button', { name: answer }));
+      expect(await screen.findByText('the Words tool')).toBeInTheDocument();
+      expect([shown(), useViewStateStore.getState().isUnsaved]).toEqual([name, isUnsaved]);
+      expect(location()).toBe('/tools/words');
+    });
+
+    it('asks nothing beside another window, which has them', async () => {
+      launch(['w1']);
+      expect(await screen.findByText('the Words tool')).toBeInTheDocument();
+      expect(shown()).toBe('doc.words.bineye');
+    });
   });
 
   it('shows the launch error on every visit to the index, until it’s closed', async () => {

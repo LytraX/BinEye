@@ -3,7 +3,8 @@
  * under `<key>.agent.<window>`: the shared session may be the only copy of something unsaved. It
  * writes it to the shared place too while no other BinEye runs and nobody else's unsaved work
  * stands there, so the next start brings it back. What such a window couldn't leave there stays under its own key, and a
- * later start of BinEye takes it in once it can (`takeLeft`).
+ * later start of BinEye takes it in once it can (`takeLeft`). So does unsaved work that another document
+ * took the place of in the shared session (`leave`).
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import type { Tool } from '@shared/domain/tools';
@@ -31,7 +32,11 @@ export interface SessionPlace {
   isFree: () => boolean;
   /** Puts it in the shared place, where the next start reads it, when that is free */
   share: () => void;
-  /** A start of the user's: takes in what an agent's window left, when that window is gone */
+  /** Keeps unsaved work that has no other place for a later start; `id`: the document's */
+  leave: (id: string, stored: string) => void;
+  /** What was left by this id is saved or dropped by now */
+  forgetLeft: (id: string) => void;
+  /** A start of the user's: takes in what was left, an agent's window's when that window is gone */
   takeLeft: () => void;
   /** An agent's window closes: only unsaved work with no other place stays under its own key */
   forget: () => void;
@@ -44,6 +49,7 @@ export const sessionPlace = (tool: Tool): SessionPlace | undefined => places.get
 export const isAlone = (): boolean => window.bineye?.otherWindows?.()?.length === 0;
 
 const ownKey = (key: string, id: string) => `${key}.agent.${id}`;
+const leftKey = (key: string, id: string) => `${key}.left.${id}`;
 
 export function makeSessionPlace(of: PlaceOf): SessionPlace {
   const beside = of.beside ?? `${of.key}.beside`;
@@ -91,23 +97,33 @@ export function makeSessionPlace(of: PlaceOf): SessionPlace {
     share,
     takeLeft() {
       if (freshWindow !== null) return;
-      const prefix = ownKey(of.key, '');
-      const left = hostStorage.keys().filter(k => k.startsWith(prefix));
-      const running = left.length ? window.bineye?.otherWindows?.() : null;
-      if (!running) return;
-      for (const from of left) {
-        const id = from.slice(prefix.length);
+      const take = (from: string, besideFrom: string) => {
         const own = hostStorage.getItem(from);
-        if (running.includes(id) || own === null) continue;
+        if (own === null) return;
         const there = hostStorage.getItem(of.key);
         if (of.isUnsaved(own) && own !== there) {
-          if (there !== null && of.isUnsaved(there)) continue;
+          if (there !== null && of.isUnsaved(there)) return;
           move(from, of.key);
-          move(ownKey(beside, id), beside);
+          move(besideFrom, beside);
         }
         hostStorage.removeItem(from);
-        hostStorage.removeItem(ownKey(beside, id));
-      }
+        hostStorage.removeItem(besideFrom);
+      };
+      const idsOf = (prefix: string) =>
+        hostStorage.keys().flatMap(k => (k.startsWith(prefix) ? [k.slice(prefix.length)] : []));
+
+      for (const id of idsOf(leftKey(of.key, ''))) take(leftKey(of.key, id), leftKey(beside, id));
+      const agents = idsOf(ownKey(of.key, ''));
+      const running = agents.length ? window.bineye?.otherWindows?.() : null;
+      if (!running) return;
+      for (const id of agents)
+        if (!running.includes(id)) take(ownKey(of.key, id), ownKey(beside, id));
+    },
+    leave: (id, stored) => hostStorage.setItem(leftKey(of.key, id), stored),
+    forgetLeft(id) {
+      // Another window may have left it
+      desktop?.refresh();
+      hostStorage.removeItem(leftKey(of.key, id));
     },
     forget() {
       if (freshWindow === null) return;
