@@ -455,8 +455,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         const std::vector<NodeId>& among = it->second;
         NodeId as = among.front();
         if (among.size() > 1) {
-            std::set<NodeId> seen{asker};
-            std::deque<NodeId> work{asker};
+            // A node inside a chain run per item or pass isn't in the graph: its instance is
+            const NodeId from = graph.node(asker) ? asker : groupOf(instances, asker);
+            std::set<NodeId> seen{from};
+            std::deque<NodeId> work{from};
             while (!work.empty()) {
                 const NodeId at = std::move(work.front());
                 work.pop_front();
