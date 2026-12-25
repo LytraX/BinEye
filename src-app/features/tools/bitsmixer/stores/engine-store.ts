@@ -333,6 +333,9 @@ export const useEngineStore = create<EngineState>()((write, read) => {
 
     prune(ids) {
       const s = get();
+      const of = [s.status, s.results, s.cancelled, s.runningSince, s.runningSeen];
+      // Every change of the sheet comes here, and each change of the store asks all the nodes
+      if (of.every(r => Object.keys(r).every(id => ids.has(id)))) return;
       set({
         status: pick(s.status, ids),
         results: pick(s.results, ids),
