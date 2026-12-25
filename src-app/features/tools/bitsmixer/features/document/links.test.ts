@@ -16,7 +16,7 @@ jest.mock('./document', () => ({
 jest.mock('./vscode-host', () => ({ ...jest.requireActual('./vscode-host'), request: jest.fn() }));
 jest.mock('./web-storage', () => ({
   ...jest.requireActual('./web-storage'),
-  getHandle: jest.fn(),
+  getLinkHandle: jest.fn(),
 }));
 jest.mock('@/bitsmixer/engine/runtime', () => ({ runtime: {} }));
 
@@ -70,7 +70,10 @@ test.each([
   const { documents } = await import('./document');
   const host = jest.replaceProperty(documents, 'host', 'web');
   const getFile = () => Promise.reject(new DOMException('', name));
-  jest.mocked(web.getHandle).mockResolvedValue({ getFile } as unknown as FileSystemFileHandle);
+  jest.mocked(web.getLinkHandle).mockResolvedValue({
+    handle: { getFile } as unknown as FileSystemFileHandle,
+    known: true,
+  });
   try {
     await checkLinksAfterRun();
   } finally {

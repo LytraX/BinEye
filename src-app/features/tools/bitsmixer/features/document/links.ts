@@ -34,6 +34,7 @@ import type { PickedFile } from '@/bitsmixer/engine/files';
 import { unsetSourceEverywhere } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { rewriteHistorySource } from '@/bitsmixer/stores/history';
 import { baseName } from '@shared/utils/path';
 import type { Documents } from './document';
 import * as web from './web-storage';
@@ -46,7 +47,7 @@ import {
   pickInVscode,
   type VscodeOpened,
 } from './vscode-pick';
-import { EMBED_CONFIRM_BYTES, EMBED_HARD_MAX_BYTES } from './embed-limits';
+import { EMBED_CONFIRM_BYTES, EMBED_HARD_MAX_BYTES, QUICK_WHOLE_BYTES } from './embed-limits';
 
 /** Sources whose links the user chose not to read this session (Don't read) */
 const notRead = new Set<string>();
@@ -63,6 +64,8 @@ export function isTrusted(): boolean {
 
 /** VS Code: each link's copy in the editor's folder (its name), replaced at a Reload */
 const copies = new Map<string, string>();
+/** The engine's files of the copies that went: an undo can bring back a link that read one */
+const gone = new Set<string>();
 
 async function dropCopy(id: string): Promise<void> {
   const name = copies.get(id);
@@ -71,6 +74,7 @@ async function dropCopy(id: string): Promise<void> {
   if (s?.file && name) {
     const client = await runtime.ensureClient();
     await client.closeFile(s.file).catch(() => undefined);
+    gone.add(s.file);
   }
   if (name) await web.removeEditorEntry(name);
 }
@@ -192,7 +196,6 @@ export async function linkPicked(
     mtime = st && typeof st.mtime === 'string' ? st.mtime : null;
   } else if (picked.source instanceof File) {
     mtime = new Date(picked.source.lastModified).toISOString();
-    if (picked.handle) await web.putHandle(d.docId, id, picked.handle);
     if (needsCopy()) {
       const h = await copyIntoOpfs(d.docId, id, picked.source);
       opened = (await client.openFile(h)).file;
@@ -208,6 +211,7 @@ export async function linkPicked(
     fingerprint: { size: file.size, mtime, quick: quick.quick, content: null },
     follow: 'snapshot',
   };
+  if (d.host === 'web' && picked.handle) await web.putLinkHandle(d.docId, id, ref, picked.handle);
   return {
     ref,
     state: 'ready',
@@ -253,7 +257,9 @@ export async function resolveAll(o: { again?: boolean } = {}): Promise<void> {
   const sources = useSourceStore.getState().sources;
   await Promise.all(
     Object.entries(sources)
-      .filter(([, s]) => isLinked(s.ref) && s.state === 'resolving')
+      .filter(
+        ([, s]) => isLinked(s.ref) && (s.state === 'resolving' || (!!s.file && gone.has(s.file)))
+      )
       .map(([id]) => resolveOne(id).catch(error => fail(id, error)))
   );
 }
@@ -278,6 +284,28 @@ async function sameFile(
   if (!ref.fingerprint.quick) return true;
   const client = await runtime.ensureClient();
   return (await client.fileQuick(file)).quick === ref.fingerprint.quick;
+}
+
+/**
+ * What was found of a link. A file with the same contents and another time is the link's: the new
+ * time is remembered with it, which is no change of the document's
+ */
+function setFound(
+  d: Documents,
+  id: string,
+  ref: LinkedFileDoc,
+  found: Partial<SourceRuntime>,
+  mtime: string | null
+): void {
+  const { fingerprint } = ref;
+  if (found.state !== 'ready' || !mtime || mtime === fingerprint.mtime)
+    return useSourceStore.getState().patch(id, found);
+  d.withoutEdits(() => {
+    const newer = { ...ref, fingerprint: { ...fingerprint, mtime } };
+    useSourceStore.getState().patch(id, { ...found, ref: newer });
+    const now = useSourceStore.getState().sources[id];
+    if (now) rewriteHistorySource(ref, now);
+  });
 }
 
 /**
@@ -327,7 +355,7 @@ export async function resolveOne(id: string): Promise<void> {
       const mtime = typeof r.mtime === 'string' ? r.mtime : null;
       const same = await sameFile(ref, file, size, mtime);
       const input = same ? await linkedFileValue(file) : { value: null, fileStamp: undefined };
-      useSourceStore.getState().patch(id, {
+      const found: Partial<SourceRuntime> = {
         state: same ? 'ready' : 'changed',
         ...input,
         size: same ? size : ref.fingerprint.size,
@@ -336,7 +364,8 @@ export async function resolveOne(id: string): Promise<void> {
         network: r.network === true,
         now: same ? undefined : { size, mtime },
         detail: undefined,
-      });
+      };
+      setFound(d, id, ref, found, mtime);
       return;
     }
     let detail: string | undefined;
@@ -354,14 +383,14 @@ export async function resolveOne(id: string): Promise<void> {
     return;
   }
   // The web: Chromium's handle, if this browser kept one
-  const handle = await web.getHandle(d.docId, id);
-  if (!handle) {
+  const kept = await web.getLinkHandle(d.docId, id, ref);
+  if (!kept) {
     useSourceStore
       .getState()
       .patch(id, { state: 'unsupported-here', value: null, detail: 'pickAgain' });
     return;
   }
-  const perm = handle as FileSystemFileHandle & {
+  const perm = kept.handle as FileSystemFileHandle & {
     queryPermission?(o: { mode: string }): Promise<PermissionState>;
   };
   const p = perm.queryPermission ? await perm.queryPermission({ mode: 'read' }) : 'granted';
@@ -369,7 +398,7 @@ export async function resolveOne(id: string): Promise<void> {
     useSourceStore.getState().patch(id, { state: 'needs-permission', value: null });
     return;
   }
-  await openHandle(id, ref, handle);
+  await openHandle(d, id, ref, kept);
 }
 
 /** The path fields the extension takes: strings only */
@@ -417,7 +446,7 @@ async function resolveVscode(id: string, ref: LinkedFileDoc, d: Documents): Prom
     const file = await vsLinkFile(id, { token, size });
     const same = await sameFile(ref, file, size, mtime);
     const input = same ? await linkedFileValue(file) : { value: null, fileStamp: undefined };
-    useSourceStore.getState().patch(id, {
+    const found: Partial<SourceRuntime> = {
       state: same ? 'ready' : 'changed',
       ...input,
       size: same ? size : ref.fingerprint.size,
@@ -427,7 +456,8 @@ async function resolveVscode(id: string, ref: LinkedFileDoc, d: Documents): Prom
       network: r.network === true,
       now: same ? undefined : { size, mtime },
       detail: undefined,
-    });
+    };
+    setFound(d, id, ref, found, mtime);
     return;
   }
   let detail: string | undefined;
@@ -450,9 +480,10 @@ async function resolveVscode(id: string, ref: LinkedFileDoc, d: Documents): Prom
 }
 
 async function openHandle(
+  d: Documents,
   id: string,
   ref: LinkedFileDoc,
-  handle: FileSystemFileHandle
+  { handle, known }: { handle: FileSystemFileHandle; known: boolean }
 ): Promise<void> {
   let file: File;
   try {
@@ -470,15 +501,25 @@ async function openHandle(
   const opened = await client.openFile(file);
   const mtime = new Date(file.lastModified).toISOString();
   const same = await sameFile(ref, opened.file, file.size, mtime);
+  if (!known) {
+    if (!same) {
+      await client.closeFile(opened.file).catch(() => undefined);
+      return useSourceStore
+        .getState()
+        .patch(id, { state: 'unsupported-here', value: null, detail: 'pickAgain' });
+    }
+    await web.putLinkHandle(d.docId, id, ref, handle);
+  }
   const input = same ? await linkedFileValue(opened.file) : { value: null, fileStamp: undefined };
-  useSourceStore.getState().patch(id, {
+  const found: Partial<SourceRuntime> = {
     state: same ? 'ready' : 'changed',
     ...input,
     file: opened.file,
     size: same ? file.size : ref.fingerprint.size,
     now: same ? undefined : { size: file.size, mtime },
     detail: undefined,
-  });
+  };
+  setFound(d, id, ref, found, mtime);
 }
 
 // ---- change detection on focus (3.1 (b)) ----------------------------------------------------------
@@ -486,15 +527,21 @@ async function openHandle(
 let checking: Promise<void> | null = null;
 let focusing: Promise<void> | null = null;
 
-/** On focus: join the ready-link check and look for links that were already missing. */
+/**
+ * On focus: join the ready-link check, and look again for the links that were missing, and for the
+ * changed ones that may have their contents back.
+ */
 export function focusCheck(): Promise<void> {
   if (focusing) return focusing;
-  const missing = Object.entries(useSourceStore.getState().sources).filter(
-    ([, s]) => isLinked(s.ref) && s.state === 'missing'
+  const away = Object.entries(useSourceStore.getState().sources).filter(
+    ([, s]) =>
+      isLinked(s.ref) &&
+      (s.state === 'missing' ||
+        (s.state === 'changed' && mayBeSame(s.ref, s.now?.size ?? s.ref.fingerprint.size)))
   );
   focusing = checkLinksAfterRun()
     .then(async () => {
-      for (const [id, source] of missing) {
+      for (const [id, source] of away) {
         if (useSourceStore.getState().sources[id] === source) {
           await resolveOne(id).catch(() => undefined);
         }
@@ -512,6 +559,13 @@ export function checkLinksAfterRun(): Promise<void> {
     checking = null;
   }));
 }
+
+/**
+ * Whether a file of the same size and another time may hold the same contents, which reading it
+ * tells: only up to where the quick hash covers the whole file
+ */
+const mayBeSame = ({ fingerprint: { size, quick } }: LinkedFileDoc, now: number) =>
+  now === size && now <= QUICK_WHOLE_BYTES && !!quick;
 
 async function checkLinks(): Promise<void> {
   const d = await docs();
@@ -534,22 +588,25 @@ async function checkLinks(): Promise<void> {
       if (st.exists !== true) {
         useSourceStore.getState().patch(id, { state: 'missing', value: null });
       } else if (Number(st.size) !== fp.size || (fp.mtime && mtime !== fp.mtime)) {
-        useSourceStore
-          .getState()
-          .patch(id, { state: 'changed', value: null, now: { size: Number(st.size), mtime } });
+        if (mayBeSame(s.ref, Number(st.size))) await resolveOne(id).catch(e => fail(id, e));
+        else
+          useSourceStore
+            .getState()
+            .patch(id, { state: 'changed', value: null, now: { size: Number(st.size), mtime } });
       }
     } else {
-      const h = await web.getHandle(d.docId, id);
-      if (!h) continue;
+      const kept = await web.getLinkHandle(d.docId, id, s.ref);
+      if (!kept?.known) continue;
       try {
-        const f = await h.getFile();
+        const f = await kept.handle.getFile();
         if (useSourceStore.getState().sources[id] !== s) continue;
         const mtime = new Date(f.lastModified).toISOString();
-        if (f.size !== fp.size || mtime !== fp.mtime) {
+        if (f.size === fp.size && mtime === fp.mtime) continue;
+        if (mayBeSame(s.ref, f.size)) await openHandle(d, id, s.ref, kept);
+        else
           useSourceStore
             .getState()
             .patch(id, { state: 'changed', value: null, now: { size: f.size, mtime } });
-        }
       } catch (error) {
         // Any other failure (the browser took its permission back) doesn't say the file is gone
         if ((error as Error).name !== 'NotFoundError') continue;
@@ -584,10 +641,12 @@ export async function reload(id: string): Promise<void> {
   let vscodeFile: string | undefined;
   let size = s.now?.size ?? s.size ?? 0;
   let mtime = s.now?.mtime ?? null;
+  let handle: FileSystemFileHandle | null = null;
   if (d.host === 'web') {
-    const h = await web.getHandle(d.docId, id);
-    if (!h) return locate(id);
-    const f = await h.getFile();
+    const kept = await web.getLinkHandle(d.docId, id, s.ref);
+    if (!kept?.known) return locate(id);
+    ({ handle } = kept);
+    const f = await handle.getFile();
     file = (await client.openFile(f)).file;
     size = f.size;
     mtime = new Date(f.lastModified).toISOString();
@@ -616,17 +675,22 @@ export async function reload(id: string): Promise<void> {
     size = Number(r.size);
     mtime = typeof r.mtime === 'string' ? r.mtime : mtime;
   }
-  const quick = await client.fileQuick(file);
+  const { quick } = await client.fileQuick(file);
   const input = await linkedFileValue(file);
-  useSourceStore.getState().patch(id, {
-    ref: { ...s.ref, fingerprint: { size, mtime, quick: quick.quick, content: null } },
+  const found: Partial<SourceRuntime> = {
     state: 'ready',
     ...input,
     size,
     ...(vscodeFile ? { vscodeFile } : {}),
     now: undefined,
     detail: undefined,
-  });
+  };
+  const { fingerprint } = s.ref;
+  if (size === fingerprint.size && quick === fingerprint.quick)
+    return setFound(d, id, s.ref, found, mtime);
+  const ref = { ...s.ref, fingerprint: { size, mtime, quick, content: null } };
+  if (handle) await web.putLinkHandle(d.docId, id, ref, handle);
+  useSourceStore.getState().patch(id, { ...found, ref });
 }
 
 /** A link's reference as it is now; null once it is something else, or gone */
@@ -867,14 +931,15 @@ export async function pickFiles(ids: readonly string[]): Promise<{ found: number
 /** Grant (Chromium): the user's click is the gesture requestPermission needs */
 export async function grant(id: string): Promise<void> {
   const d = await docs();
-  const h = await web.getHandle(d.docId, id);
   const s = useSourceStore.getState().sources[id];
-  if (!h || !s || !isLinked(s.ref)) return;
-  const perm = h as FileSystemFileHandle & {
+  if (!s || !isLinked(s.ref)) return;
+  const kept = await web.getLinkHandle(d.docId, id, s.ref);
+  if (!kept) return;
+  const perm = kept.handle as FileSystemFileHandle & {
     requestPermission?(o: { mode: string }): Promise<PermissionState>;
   };
   if ((await perm.requestPermission?.({ mode: 'read' })) === 'granted')
-    await openHandle(id, s.ref, h);
+    await openHandle(d, id, s.ref, kept);
 }
 
 /** Every link of the sheet that needs permission, one prompt each (3.2) */
@@ -939,23 +1004,22 @@ export async function applyPicked(
   handle: FileSystemFileHandle | null,
   d: Documents
 ): Promise<void> {
-  if (handle) await web.putHandle(d.docId, id, handle);
   const client = await runtime.ensureClient();
   const opened = await client.openFile(needsCopy() ? await copyIntoOpfs(d.docId, id, file) : file);
   const mtime = new Date(file.lastModified).toISOString();
   const same = await sameFile(ref, opened.file, file.size, mtime);
   const quick = same ? ref.fingerprint.quick : (await client.fileQuick(opened.file)).quick;
-  const input = await linkedFileValue(opened.file);
-  useSourceStore.getState().patch(id, {
+  const found: Partial<SourceRuntime> = {
     state: 'ready',
-    ...input,
+    ...(await linkedFileValue(opened.file)),
     size: file.size,
     // A different file is used too, and says so in the popover
     detail: same ? undefined : 'different',
-    ...(same
-      ? {}
-      : { ref: { ...ref, fingerprint: { size: file.size, mtime, quick, content: null } } }),
-  });
+  };
+  const next = { ...ref, fingerprint: { size: file.size, mtime, quick, content: null } };
+  if (handle) await web.putLinkHandle(d.docId, id, next, handle);
+  if (same) setFound(d, id, ref, found, mtime);
+  else useSourceStore.getState().patch(id, { ...found, ref: next });
 }
 
 /** Embed in the sheet: the linked file's bytes copied in by the engine; the link kept as `origin` */

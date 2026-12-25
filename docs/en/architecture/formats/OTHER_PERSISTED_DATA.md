@@ -60,6 +60,22 @@ the extension's `globalState`:
 - `bineye.settings.migrated`: the keys whose values were moved from a webview's `localStorage`
   (the 4.2.x place, one value per webview origin), so each moves once.
 
+### The web's file handles: `bineye-bitsmixer`
+
+An IndexedDB database with one store, `handles`, of what BitsMixer remembers of the user's files in a
+Chromium browser (`src-app/features/tools/bitsmixer/features/document/web-storage.ts`). `<doc>` is a
+document's id, `<slot>` one of its working copies ([DOCUMENT.md](../bitsmixer/DOCUMENT.md)):
+
+| Key | Value |
+|---|---|
+| `<slot>\n$doc` | the document's file, a `FileSystemFileHandle` |
+| `<slot>\n$dirty` | whether the working copy has changes its file doesn't |
+| `<doc>\n<source>` | the last file a linked or copied-in source had |
+| `<doc>\n<source>\n$files` | (4.4) the files it had, the newest first, at most 50: `[{ file, handle }]`, `file` being the JSON text of `[name, size, quick]`, what the reference says of the file (`quick` `null` when it has none) |
+| `save-destinations\n<doc>` | the files of *Save to file* nodes, and the sidebar's pins |
+
+Without `$files` (written before 4.4) the last file is the one the reference means.
+
 ### The update check: `app-settings` and `bineye.updates`
 
 `src-app/features/updates/update-state.ts`, for the rules in [UPDATES.md](../UPDATES.md):

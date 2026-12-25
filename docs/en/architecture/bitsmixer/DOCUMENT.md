@@ -1057,8 +1057,12 @@ approves for the session what its own dialog returned, one file or several). The
 is still missing, and a line under it how many were found.
 
 **Change detection** (3.1 (b)): focus and visibility checks use the host's `stat` (desktop and
-VS Code) or `getFile()` (Chromium). A different size or modification time is `changed`. A touch
-with identical bytes counts. Gone is `missing`, and a missing link that's back is ready again.
+VS Code) or `getFile()` (Chromium). A different size is `changed`. A different modification time is
+too, unless the file has the size the reference says and is no larger than 192 KiB, which the quick
+hash reads whole: then it's read, and one with the same contents stays ready. Gone is `missing`. A
+missing link that's back, and a changed one that has its contents back, are ready again. Wherever a
+file with the fingerprint's size and hash is found (the document opened, a focus, a pick, *Reload*),
+its new time goes into the reference; that alone doesn't mark the document as changed.
 Whole-op steps and finished streaming reads also check their sources. Desktop reads check the
 open handle against its size and modification time at open. Chromium and Safari check the File
 snapshot with an uncached read. A snapshot read error names the File node and carries the file's
@@ -1073,7 +1077,12 @@ Without a browser handle, Reload asks the user to pick the file again. The new f
 the next run. `snapshot` is the only `follow`; `auto-reload` and watchers wait.
 
 **The web's files** (2.4, 6): Chromium keeps each link's `FileSystemFileHandle` in IndexedDB
-(`bineye-bitsmixer`, keyed by document id and source id), never in the file. After a reload the
+(`bineye-bitsmixer`, keyed by document id and source id), never in the file. A reference can't name
+its file there, so every file a source had keeps its own handle, found by the reference's name, size
+and quick hash: after an undo, a redo or changes that were discarded, *Reload* reads the file the
+reference means ([the keys](../formats/OTHER_PERSISTED_DATA.md#the-webs-file-handles-bineye-bitsmixer)).
+A reference that is new to the browser gets the source's last handle only when that file has the
+contents the reference says, and else asks for the file. After a reload the
 permission is `prompt` (`needs-permission`). Firefox and Safari have no handles: a link there reads
 the picked `File` for the session, and is `unsupported-here` ("Pick the file again") after a
 reload. Firefox copies a picked linked file into the origin's private file system at once (its

@@ -276,25 +276,26 @@ function handleOf(value: FileSystemFileHandle | string | null | undefined) {
   return value && typeof value !== 'string' ? value : null;
 }
 
-/** Read, edit and commit together so another tab cannot lose a different node's binding. */
-async function changeDestinations(doc: string, change: (map: WebBindings) => void) {
+/** Reads, edits and commits together, so another tab's change between them isn't lost */
+async function change<T>(
+  k: string,
+  edit: (kept: T | undefined, store: IDBObjectStore) => T | undefined
+): Promise<void> {
   const d = await db();
   try {
     await new Promise<void>((resolve, reject) => {
       const t = d.transaction(STORE, 'readwrite');
       const store = t.objectStore(STORE);
-      const k = destinationsKey(doc);
       const get = store.get(k);
       t.oncomplete = () => resolve();
-      t.onabort = () => reject(t.error ?? new Error('The save destination could not be stored.'));
+      t.onabort = () => reject(t.error ?? new Error('The file choice could not be stored.'));
       get.onsuccess = () => {
         try {
-          const map = (get.result as WebBindings | undefined) ?? new Map();
-          change(map);
-          if (map.size) store.put(map, k);
-          else store.delete(k);
+          const next = edit(get.result as T | undefined, store);
+          if (next === undefined) store.delete(k);
+          else store.put(next, k);
         } catch (e) {
-          reject(e instanceof Error ? e : new Error('The save destination could not be stored.'));
+          reject(e instanceof Error ? e : new Error('The file choice could not be stored.'));
           t.abort();
         }
       };
@@ -302,6 +303,14 @@ async function changeDestinations(doc: string, change: (map: WebBindings) => voi
   } finally {
     d.close();
   }
+}
+
+function changeDestinations(doc: string, edit: (map: WebBindings) => void): Promise<void> {
+  return change<WebBindings>(destinationsKey(doc), kept => {
+    const map = kept ?? (new Map() as WebBindings);
+    edit(map);
+    return map.size ? map : undefined;
+  });
 }
 
 /** The picked document's identity survives a Save As and a later Open of the original file. */
@@ -449,6 +458,79 @@ export async function deleteHandle(docId: string, sourceId: string): Promise<voi
   } catch {
     // nothing kept
   }
+}
+
+// ---- a link's files ------------------------------------------------------------------------------
+//
+// A browser gives no path, so a link's reference can't say which file it means: the handle kept for
+// its source does. An undo, a redo or changes that are discarded bring back a reference, and not the
+// handle, so each file a source had keeps its own, found by what the reference says of the file.
+
+/** What a link's reference, or an origin, says of its file */
+export interface FileFacts {
+  name: string;
+  fingerprint: { size: number | null; quick?: string | null };
+}
+
+/** The files a source had, the newest first; their number is bounded */
+type LinkFiles = { file: string; handle: FileSystemFileHandle }[];
+const LINK_FILES_MAX = 50;
+
+const linkFilesKey = (docId: string, sourceId: string) => `${key(docId, sourceId)}\n$files`;
+const fileKey = ({ name, fingerprint: { size, quick } }: FileFacts) =>
+  JSON.stringify([name, size, quick ?? null]);
+
+/** What this page read or kept, which also stands in for what could not be stored */
+const heldFiles = new Map<string, LinkFiles>();
+
+/** What a page's end does with the handles it holds, for tests */
+export function dropHeldHandles(): void {
+  held.clear();
+  heldFiles.clear();
+}
+
+/**
+ * The handle of the file a reference means. Not `known`: the reference is new here, as in a copy of
+ * the document from another place, and the handle is the last one the source had, whose file may be
+ * the reference's: its contents tell
+ */
+export async function getLinkHandle(
+  docId: string,
+  sourceId: string,
+  facts: FileFacts
+): Promise<{ handle: FileSystemFileHandle; known: boolean } | null> {
+  const k = linkFilesKey(docId, sourceId);
+  const file = fileKey(facts);
+  const used = heldFiles.get(k)?.find(one => one.file === file);
+  if (used) return { handle: used.handle, known: true };
+  const newest = await getHandle(docId, sourceId);
+  if (!newest) return null;
+  const files = await tx('readonly', s => s.get(k) as IDBRequest<LinkFiles | undefined>).catch(
+    () => []
+  );
+  // Kept before a source had several: the one file it had
+  if (!files) await putLinkHandle(docId, sourceId, facts, newest);
+  else heldFiles.set(k, files);
+  const known = files ? files.find(one => one.file === file)?.handle : newest;
+  return { handle: known ?? newest, known: !!known };
+}
+
+/** Keeps the handle of the file a source has now, beside those of the files it had */
+export async function putLinkHandle(
+  docId: string,
+  sourceId: string,
+  facts: FileFacts,
+  handle: FileSystemFileHandle
+): Promise<void> {
+  const k = linkFilesKey(docId, sourceId);
+  const one = { file: fileKey(facts), handle };
+  const withIt = (kept: LinkFiles = []) =>
+    [one, ...kept.filter(({ file }) => file !== one.file)].slice(0, LINK_FILES_MAX);
+  heldFiles.set(k, withIt(heldFiles.get(k)));
+  await change<LinkFiles>(k, (kept, store) => {
+    store.put(handle, key(docId, sourceId));
+    return withIt(kept);
+  }).catch(() => undefined); // Safari can't store a handle: it has none to keep anyway
 }
 
 // ---- slots: a working copy per (document id, file) ------------------------------------------------

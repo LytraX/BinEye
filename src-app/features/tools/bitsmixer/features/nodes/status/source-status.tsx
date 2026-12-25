@@ -14,7 +14,7 @@ import { ContextMenu } from '@ui/menu';
 import type { TranslationKey } from '@i18n';
 import { engineHost } from '@/bitsmixer/engine/engine-client';
 import { isVSCode } from '@utils/system';
-import type { OriginOutcome } from '@/bitsmixer/features/document/origin';
+import { originFacts, type OriginOutcome } from '@/bitsmixer/features/document/origin';
 import { documents } from '@/bitsmixer/features/document/document';
 import * as web from '@/bitsmixer/features/document/web-storage';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -70,9 +70,11 @@ function SourceStatusComponent({ sourceId, variant, children, flush }: SourceSta
   const ref = s?.ref;
   useEffect(() => {
     if (host !== 'web' || !sourceId || !ref) return;
+    const facts = originFacts(ref);
+    if (!facts) return;
     let live = true;
-    void web.getHandle(documents.docId, sourceId).then(h => {
-      if (live) setKept(!!h);
+    void web.getLinkHandle(documents.docId, sourceId, facts).then(one => {
+      if (live) setKept(!!one?.known);
     });
     return () => {
       live = false;

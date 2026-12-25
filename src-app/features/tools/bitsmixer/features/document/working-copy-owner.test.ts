@@ -251,7 +251,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
         failing({
           docOpen: (doc: string, file: string) => {
             const m = readOf(file);
-            if (!m) return Promise.reject(new Error('an empty container'));
+            if (!m) return Promise.reject(new BmError('document', 'empty', { reason: 'notZip' }));
             containers.set(doc, file);
             return Promise.resolve({ manifest: m, entries: [], truncated: false, fileSize: 1 });
           },

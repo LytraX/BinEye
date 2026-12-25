@@ -2449,7 +2449,7 @@ export class Documents {
   }
 
   /** Changes of the stores that aren't the user's */
-  private withoutEdits(change: () => void): void {
+  withoutEdits(change: () => void): void {
     this.loading++;
     try {
       change();

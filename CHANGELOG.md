@@ -143,6 +143,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: opening a chain inside a chain no longer changes the document. It added an undo step *Edit*
   and a copy of what was typed inside the outer chain, which a save kept in the file even after every
   node was deleted. The next save removes such a copy.
+- BitsMixer: in the web app, *Reload* on a linked file reads the right file after another pick was
+  undone, redone or discarded. It gave the other file's contents under the old name.
+- BitsMixer: a linked file whose time changed and whose contents didn't, as after a copy or a sync,
+  keeps its value. It was marked as changed when the window got the focus. A file over 192 KiB still
+  is when its time changes while the document is open.
 - BitsMixer: Parse media gave the delay that a GIF has for a plain text to the frame after the text.
 - BitsMixer: an operation no longer uses the value typed on a parameter while a wire comes into it and
   brings nothing, as from a missing file. It gave a wrong result without a word, an XOR with the typed
