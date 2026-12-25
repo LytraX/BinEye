@@ -25,6 +25,7 @@ it('is one change, each of its steps on top of the one before', () => {
     store().setResult('a', strip(1));
     store().atOnce(() => store().endRuns(['b'], 'done'));
     store().setResult('b', strip(2));
+    expect(store().resultOf('b')).toEqual(strip(2));
     expect(heard).toBe(0);
   });
   expect(heard).toBe(1);

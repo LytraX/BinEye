@@ -38,7 +38,7 @@ export function dropRefusal(sheet: BmSheet, from: PortRef, to: PortRef): DropRef
 
 /** A pin's hidden op answered with a value (its strip, engine/runtime.ts) */
 export function pinHasValue(tree: string, pin: string): boolean {
-  const r = useEngineStore.getState().results[pinNodeId(tree, pin)];
+  const r = useEngineStore.getState().resultOf(pinNodeId(tree, pin));
   return !!r && !r.error;
 }
 
