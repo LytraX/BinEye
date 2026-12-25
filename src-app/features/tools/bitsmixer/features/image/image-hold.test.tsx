@@ -28,7 +28,11 @@ jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
   BmNodeFrame: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 jest.mock('@features/node-canvas/engine/engine-context', () => ({
-  useNodeCanvasEngine: () => new Proxy({}, { get: () => () => undefined }),
+  useNodeCanvasEngine: () =>
+    new Proxy(
+      {},
+      { get: (_, key) => () => (key === 'getViewport' ? { x: 0, y: 0, zoom: 1 } : undefined) }
+    ),
   useNodeLayout: () => null,
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({}));
@@ -64,7 +68,8 @@ function image(width: number, height: number, flags = 0): Uint8Array {
 let make = '';
 let other = '';
 let view = '';
-/** What each engine node gives, and the reads that wait for `open` */
+let source = '';
+/** What each engine node gives (an output other than the first: `node port`), and the reads that wait for `open` */
 let values: Record<string, Uint8Array>;
 let held: (() => void)[] | null;
 
@@ -100,10 +105,10 @@ beforeEach(() => {
   });
   Object.assign(globalThis, {
     ImageData: jest.fn(),
-    createImageBitmap: () => Promise.resolve({ close: jest.fn() }),
+    createImageBitmap: () => Promise.resolve({ width: 1, height: 1, close: jest.fn() }),
   });
-  mockRequest.mockImplementation((node: string, _port: string, at: number, length: number) => {
-    const value = values[node];
+  mockRequest.mockImplementation((node: string, port: string, at: number, length: number) => {
+    const value = values[`${node} ${port}`] ?? values[node];
     const answer = { bytes: value.subarray(at, at + length), size: value.length };
     return {
       result: held
@@ -118,7 +123,7 @@ beforeEach(() => {
   make = sheet.addNode({ kind: 'op', op: 'image.raw.make' }, { x: 0, y: 0 });
   other = sheet.addNode({ kind: 'op', op: 'image.raw.make' }, { x: 0, y: 0 });
   view = sheet.addNode({ kind: 'monitor.image' }, { x: 0, y: 0 });
-  const source = sheet.addNode({ kind: 'op', op: 'generate.fill.pattern' }, { x: 0, y: 0 });
+  source = sheet.addNode({ kind: 'op', op: 'generate.fill.pattern' }, { x: 0, y: 0 });
   for (const node of [make, other])
     sheet.connect({ node: source, port: 'out' }, { node, port: 'in' });
   sheet.connect({ node: make, port: 'image' }, { node: view, port: 'in' });
@@ -318,4 +323,97 @@ it('says nothing of a transparent picture while its alpha isn’t drawn as that'
   expect(note()).toContain('Every pixel is transparent');
   press('Alpha', 1, 2);
   expect(note()).toBe('');
+});
+
+it('shows what alpha hides in a picture too large to draw whole, from the colours without it', async () => {
+  const fit = imageOpId('fit', make, 'image');
+  give(make, 4096, 3000);
+  values[fit].set([10, 20, 30, 40]);
+  values[`${fit} plain`] = Uint8Array.of(200, 150, 100);
+  render(<View />);
+  await waitFor(() => expect(header()).toBe('4,096 × 3,000 · BGRA 8'));
+  const last = () => Array.from((globalThis.ImageData as jest.Mock).mock.lastCall[0] as Uint8Array);
+  press('Alpha', 0);
+  expect(last()).toEqual([200, 150, 100, 255]);
+  press('Alpha', 0);
+  press('Red', 0);
+  expect(last()).toEqual([0, 20, 30, 40]);
+});
+
+it('offers Show pixels for a file that Decode image reads, and puts one before the view', async () => {
+  const file = (...head: number[]) => {
+    values[source] = Uint8Array.from([...head, ...new Array(60).fill(0)]);
+    const store = useEngineStore.getState();
+    act(() => store.setKeys({ ...store.keys, [source]: `file ${head.join()}` }));
+  };
+  const button = () => screen.queryByRole('button', { name: 'Show pixels' });
+  act(() => {
+    useSheetStore.getState().connect({ node: source, port: 'out' }, { node: view, port: 'in' });
+  });
+  render(<View />);
+  file(0xff, 0xd8, 0xff, 0xe0);
+  await waitFor(() => expect(header()).toContain('JPEG'));
+  expect(button()).toBeNull();
+  file(...Array.from('GIF89a', c => c.charCodeAt(0)));
+  await waitFor(() => expect(header()).toContain('GIF'));
+  fireEvent.click(button() as HTMLElement);
+  const { nodes, edges } = useSheetStore.getState();
+  const from = edges.find(e => e.to.node === view)?.from.node;
+  expect(nodes.find(n => n.id === from)).toMatchObject({ kind: 'op', op: 'image.file.decode' });
+});
+
+/** Lays the view's bar out: 22 px a button, 80 for the switches, 40 for the zoom, 150 for its words */
+function layOut(bar: number) {
+  const size = (e: HTMLElement): number => {
+    if (e.matches('[data-monitor-tools]'))
+      return Array.from(e.children, c => size(c as HTMLElement)).reduce((a, b) => a + b, 0);
+    if (e.matches('[data-bm-bar-info]')) return 150;
+    if (e.querySelector('[data-bm-channel]')) return 80;
+    return e.matches('[data-bm-image-zoom]') ? 40 : 22;
+  };
+  const get = (name: string, value: (e: HTMLElement) => unknown) =>
+    Object.defineProperty(HTMLElement.prototype, name, {
+      configurable: true,
+      get(this: HTMLElement) {
+        return value(this);
+      },
+    });
+  get('offsetWidth', size);
+  get('scrollWidth', size);
+  get('clientWidth', () => bar);
+  const rects = jest
+    .spyOn(HTMLElement.prototype, 'getClientRects')
+    .mockReturnValue([{}] as unknown as DOMRectList);
+  window.ResizeObserver = jest.fn(() => ({ observe: jest.fn(), disconnect: jest.fn() })) as never;
+  return () => {
+    for (const name of ['offsetWidth', 'scrollWidth', 'clientWidth'])
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name];
+    delete (window as Partial<typeof window>).ResizeObserver;
+    rects.mockRestore();
+  };
+}
+
+// 150 + 80 + 40 + six buttons of 22 is 402
+it.each([
+  [402, ['fit', 'actual', 'zoom-out', 'zoom-in']],
+  [380, ['fit', 'actual']],
+  [330, []],
+])('folds the zooms of a bar %i wide, then Fit and 1:1, never the switches', async (bar, inBar) => {
+  const restore = layOut(bar);
+  try {
+    give(make, 640, 480);
+    render(<View />);
+    await waitFor(() => expect(header()).toBe('640 × 480 · BGRA 8'));
+    const tools = ['fit', 'actual', 'zoom-out', 'zoom-in'];
+    await waitFor(() =>
+      expect(tools.filter(t => document.querySelector(`[data-bm-image-${t}]`))).toEqual(inBar)
+    );
+    expect(screen.getAllByRole('switch')).toHaveLength(4);
+    if (inBar.length) return;
+    fireEvent.click(document.querySelector('[data-bm-image-folded]') as HTMLElement);
+    fireEvent.click(screen.getByRole('menuitem', { name: /^1:1/ }));
+    expect(useSheetStore.getState().nodes.find(n => n.id === view)).toMatchObject({ zoom: 1 });
+  } finally {
+    restore();
+  }
 });
