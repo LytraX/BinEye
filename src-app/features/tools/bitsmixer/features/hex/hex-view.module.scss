@@ -23,7 +23,7 @@
   flex: none;
   background-color: rgba(15, 23, 42, 0.6);
   border-left: 1px solid var(--joy-palette-neutral-800);
-  cursor: pointer;
+  cursor: default;
 }
 
 .thumb {
@@ -32,7 +32,6 @@
   right: 2px;
   border-radius: 3px;
   background-color: var(--joy-palette-neutral-600);
-  cursor: grab;
   transition: background-color 0.15s;
 
   &:hover {
@@ -40,7 +39,6 @@
   }
 
   &:active {
-    cursor: grabbing;
     background-color: var(--joy-palette-neutral-400);
   }
 }

@@ -32,6 +32,7 @@ import { ROW_HEIGHT } from '@shared/tools/bitsmixer/hex-layout';
 import { hexLayout } from '@shared/tools/bitsmixer/hex-layout';
 import type { HexWindows } from './use-hex-windows';
 import styles from './hex-view.module.scss';
+import { coverForDrag } from '@ui/drag-cover';
 import { ownerWindowOf } from '@ui/owner-window';
 
 export const SCROLLBAR_WIDTH = 10;
@@ -230,12 +231,14 @@ function HexViewComponent({
     const startY = e.clientY;
     const startTop = thumb.top;
     const zoom = (trackRef.current?.getBoundingClientRect().height ?? track) / track;
+    const uncover = coverForDrag(e.currentTarget, 'default');
     const move = (ev: MouseEvent) => {
       if ((ev.buttons & 1) === 0) return end();
       const top = startTop + (ev.clientY - startY) / zoom;
       onFirstRow(rowForThumb(top, { firstRow, rows }, totalRows, track));
     };
     const end = () => {
+      uncover();
       win.removeEventListener('mousemove', move);
       win.removeEventListener('mouseup', end);
       win.removeEventListener('blur', end);

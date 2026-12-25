@@ -256,6 +256,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   of another node of the same chain with the same lists on other inputs.
 - BitsMixer: two different chains that repeat and whose first pass is the same each give their own result. The
   second one could show the first one's.
+- The scrollbars of BitsMixer's Hex, Text, Tree and Diff views keep the normal arrow, without the hand. The hand on
+  Words' minimap closes while you drag it.
 
 ## 4.3.0 – 2026-12-22
 

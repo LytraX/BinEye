@@ -19,6 +19,7 @@ import { fillBlockElement } from './block-elements';
 import { offsetAtColumn } from './text-layout';
 import { rowsFrom, type Anchor, type LayoutOf, type ShownRow } from './text-rows';
 import type { LineIndex } from './use-line-index';
+import { coverForDrag } from '@ui/drag-cover';
 import { ownerWindowOf } from '@ui/owner-window';
 import { letterOf } from '@shared/shortcuts/shortcuts';
 
@@ -364,11 +365,13 @@ function TextViewComponent({
     const startY = e.clientY;
     const startTop = thumb.top;
     const zoom = (trackRef.current?.getBoundingClientRect().height ?? track) / track;
+    const uncover = coverForDrag(e.currentTarget, 'default');
     const move = (ev: MouseEvent) => {
       if ((ev.buttons & 1) === 0) return end();
       onOffset(offsetForTop(startTop + (ev.clientY - startY) / zoom));
     };
     const end = () => {
+      uncover();
       win.removeEventListener('mousemove', move);
       win.removeEventListener('mouseup', end);
       win.removeEventListener('blur', end);

@@ -29,6 +29,7 @@ import type { CopyMenuAt } from '../copy-menu';
 import { isField } from '@utils/typing-target';
 import type { ReaderTarget } from '../row-reader';
 import styles from '../tree-view.module.scss';
+import { coverForDrag } from '@ui/drag-cover';
 import { ownerWindowOf } from '@ui/owner-window';
 import { INDENT, TREE_ROW_HEIGHT, treeRowsFor } from './row-layout';
 import { rangesOf } from './row-text';
@@ -277,8 +278,13 @@ function TreeViewComponent({
       onTop(Math.round(ratio * maxTop));
     };
     move(e.clientY);
-    const mm = (ev: MouseEvent) => move(ev.clientY);
+    const uncover = coverForDrag(track, 'default');
+    const mm = (ev: MouseEvent) => {
+      if ((ev.buttons & 1) === 0) return up();
+      move(ev.clientY);
+    };
     const up = () => {
+      uncover();
       win.removeEventListener('mousemove', mm);
       win.removeEventListener('mouseup', up);
     };
