@@ -3,7 +3,7 @@
  * each edit would stop the run of the one before, and no picture would come until the last. The
  * next frame waits for the one under way to be drawn instead, and the frames asked for meanwhile are
  * skipped: the graph's sync sends the last one. Inside an opened chain the frame is a part of the
- * definition, so the change comes as another version of it.
+ * definition, so the change comes as another version of it; a chain's own parameter can be a frame too.
  */
 import type { BmChain, BmEdit, BmGraph, BmNode } from '@shared/tools/bitsmixer/client/types';
 import { DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
@@ -32,13 +32,42 @@ export function pictureReading(node: string): () => void {
 
 type Nodes = BmChain['nodes'];
 
-function withoutFrame(node: BmNode): BmNode {
+function without(node: BmNode, ids: readonly string[]): BmNode {
   if (!('params' in node) || !node.params) return node;
-  const params = Object.entries(node.params).filter(([id]) => id !== 'frame');
+  const params = Object.entries(node.params).filter(([id]) => !ids.includes(id));
   return { ...node, params: Object.fromEntries(params) } as BmNode;
 }
 
-/** The Decode image nodes, by their paths, of which another frame is all that changed; else null */
+/** The parameters whose values differ */
+function paramsChanged(a: BmNode, b: BmNode): string[] {
+  const [from, to] = [a, b].map(n => ('params' in n ? n.params : undefined) ?? {});
+  return Object.keys({ ...from, ...to }).filter(id => !sameJson(from[id], to[id]));
+}
+
+const isFrame = (node: Nodes[string], param: string) =>
+  node.type === 'op' && node.op === DECODE_IMAGE && param === 'frame';
+
+/** The nodes in an instance whose frame its parameter is, none for a Decode image's own; else null */
+function framesOf(node: Nodes[string], param: string, chains: BmGraph['chains']): string[] | null {
+  if (isFrame(node, param)) return [];
+  if (node.type !== 'chain') return null;
+  const chain = chains?.[node.chain];
+  const targets = chain?.params.find(p => p.id === param)?.targets.map(splitEnd);
+  if (!chain || !targets?.length) return null;
+  return targets.every(([id, inner]) => chain.nodes[id] && isFrame(chain.nodes[id], inner))
+    ? targets.map(([id]) => id)
+    : null;
+}
+
+const splitEnd = (end: string): [string, string] => {
+  const dot = end.indexOf('.');
+  return [end.slice(0, dot), end.slice(dot + 1)];
+};
+
+/**
+ * The nodes, by their paths, that give another picture when other frames are all that changed: Decode
+ * image and the instances it is in; else null
+ */
 function framesChanged(
   prev: { nodes: Nodes; chains: BmGraph['chains'] },
   next: { nodes: Nodes; chains: BmGraph['chains'] },
@@ -51,12 +80,18 @@ function framesChanged(
     const a = prev.nodes[id];
     const b = next.nodes[id];
     if (!a || sameJson(a, b)) continue;
-    if (a.type === 'op' && b.type === 'op' && b.op === DECODE_IMAGE) {
-      if (!sameJson(withoutFrame(a), withoutFrame(b))) return null;
-      out.push(prefix + id);
-    } else if (a.type === 'chain' && b.type === 'chain') {
-      const [from, to] = [prev.chains?.[a.chain], next.chains?.[b.chain]];
-      if (!from || !to || !sameJson({ ...a, chain: b.chain }, b)) return null;
+    if (a.type === 'chainInput' || b.type === 'chainInput') return null;
+    const params = paramsChanged(a, b);
+    for (const param of params) {
+      const paths = framesOf(b, param, next.chains);
+      if (!paths) return null;
+      out.push(...paths.map(path => `${prefix}${id}/${path}`));
+    }
+    out.push(prefix + id);
+    const [was, is] = [without(a, params), without(b, params)];
+    if (was.type === 'chain' && is.type === 'chain' && was.chain !== is.chain) {
+      const [from, to] = [prev.chains?.[was.chain], next.chains?.[is.chain]];
+      if (!from || !to || !sameJson({ ...was, chain: is.chain }, is)) return null;
       if (!sameJson({ ...from, nodes: {} }, { ...to, nodes: {} })) return null;
       const inner = framesChanged(
         { nodes: from.nodes, chains: prev.chains },
@@ -65,16 +100,18 @@ function framesChanged(
       );
       if (!inner) return null;
       out.push(...inner);
-    } else return null;
+    } else if (!sameJson(was, is)) return null;
   }
   return out;
 }
 
 /** Whether a change's edits can be only that: a look at all the nodes only for these */
-const canBeFrame = (edits: readonly BmEdit[]) =>
-  edits.length === 1
-    ? 'setParam' in edits[0] && edits[0].setParam.param === 'frame'
-    : edits.some(e => 'setNodeChain' in e);
+const canBeFrame = (edits: readonly BmEdit[], graph: BmGraph) =>
+  edits.some(
+    e =>
+      'setNodeChain' in e ||
+      ('setParam' in e && !!framesOf(graph.nodes[e.setParam.node], e.setParam.param, graph.chains))
+  );
 
 export class FramePace {
   /** `told`: when the views heard that the engine has it */
@@ -90,7 +127,7 @@ export class FramePace {
 
   /** Null: the edits go to the engine now. Else ask again once this resolves */
   hold(edits: readonly BmEdit[], graph: BmGraph): Promise<void> | null {
-    if (!canBeFrame(edits)) return null;
+    if (!canBeFrame(edits, graph)) return null;
     const next = applyEdits(graph, edits);
     const paths = framesChanged(
       { nodes: graph.nodes, chains: graph.chains },

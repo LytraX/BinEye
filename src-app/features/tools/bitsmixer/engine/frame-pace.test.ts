@@ -123,4 +123,66 @@ describe('FramePace', () => {
       expect(pace.hold(...from(2, more))).toBeNull();
     });
   });
+
+  describe('a chain’s own parameter', () => {
+    const chains = (shown: number): BmGraph['chains'] => ({
+      inner: {
+        id: 'i',
+        nodes: { d: GRAPH.nodes.d, x: GRAPH.nodes.x },
+        wires: [],
+        outputs: [],
+        params: [
+          { id: 'shown', targets: ['d.frame'] },
+          { id: 'unit', targets: ['x.unit'] },
+          { id: 'both', targets: ['d.frame', 'x.unit'] },
+        ],
+      },
+      [`outer${shown}`]: {
+        id: 'o',
+        nodes: { i: { type: 'chain', chain: 'inner', params: { shown } } },
+        wires: [],
+        outputs: [],
+        params: [],
+      },
+    });
+    const at = (shown: number, unit = 1): BmGraph => ({
+      nodes: { c: { type: 'chain', chain: 'inner', params: { shown, unit } } },
+      wires: [],
+      chains: chains(1),
+    });
+    const inside = (shown: number): BmGraph => ({
+      nodes: { o: { type: 'chain', chain: `outer${shown}`, params: {} } },
+      wires: [],
+      chains: chains(shown),
+    });
+
+    it.each([
+      ['on the sheet', at, ['c', 'c/d']],
+      ['in an opened chain', inside, ['o', 'o/i', 'o/i/d']],
+    ] as const)(
+      'waits %s when it goes to a frame, for the chain’s own views too',
+      (_, g, paths) => {
+        let busy = '';
+        const pace = new FramePace(path => path === busy);
+        expect(pace.hold(diffGraphs(g(1), g(2)), g(1))).toBeNull();
+        pace.told();
+        now += 100;
+        for (busy of paths) expect(pace.hold(diffGraphs(g(2), g(3)), g(2))).not.toBeNull();
+        busy = '';
+        const over = pictureReading(paths[0]);
+        expect(pace.hold(diffGraphs(g(2), g(4)), g(2))).not.toBeNull();
+        over();
+        expect(pace.hold(diffGraphs(g(2), g(4)), g(2))).toBeNull();
+      }
+    );
+
+    it('goes at once when it goes to anything else, also besides', () => {
+      const pace = new FramePace(() => true);
+      expect(pace.hold(diffGraphs(at(1), at(2)), at(1))).toBeNull();
+      now += 100;
+      expect(pace.hold(diffGraphs(at(2), at(2, 5)), at(2))).toBeNull();
+      expect(pace.hold(diffGraphs(at(2), at(3, 5)), at(2))).toBeNull();
+      expect(pace.hold([set('c', 'both')], at(2))).toBeNull();
+    });
+  });
 });

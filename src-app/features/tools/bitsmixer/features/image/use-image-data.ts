@@ -188,8 +188,13 @@ function readImage(
   port: string | undefined,
   range: ImageRange | null,
   decode: Decoder,
-  set: (data: ImageData) => void
+  tell: (data: ImageData) => void
 ): () => void {
+  const over = pictureReading(engineScope().prefix + node);
+  const set = (data: ImageData) => {
+    if (data.state !== 'reading') over();
+    tell(data);
+  };
   let alive = true;
   let pending: BmRequest | null = null;
   let decoded: Decoded | null = null;
@@ -300,6 +305,7 @@ function readImage(
 
   return () => {
     alive = false;
+    over();
     if (timer) clearTimeout(timer);
     pending?.cancel();
     decoded?.release();
