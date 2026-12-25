@@ -26,7 +26,6 @@ import {
   type ChainNotice,
   type ManifestDoc,
 } from '@shared/format/bitsmixer';
-import { docFile } from '@shared/tools/bitsmixer/client/desktop';
 import type { BmFileSource } from '@shared/tools/bitsmixer/client/types';
 import type { DesktopBindings } from '@shared/host/bindings';
 import { withoutDocumentFlags } from '@shared/tools/bitsmixer/chain-edit';
@@ -103,12 +102,12 @@ async function saveDocument(manifest: string, name: string): Promise<string | nu
       BITSMIXER_EXTENSION.slice(1)
     );
     if (!r.success || !r.path) return null;
-    const opened = await docFile(globalThis, { op: 'open', path: r.path, create: true });
-    try {
-      await writeContainer(String(opened.file), manifest);
-    } finally {
-      await docFile(globalThis, { op: 'close', file: String(opened.file) });
-    }
+    const { fillChosen, SaveFailed } = await import('@/bitsmixer/features/document/links');
+    await fillChosen(r.path, (_, file) => writeContainer(file, manifest)).catch(
+      (error: unknown) => {
+        throw error instanceof SaveFailed ? error.reason : error;
+      }
+    );
     return r.path;
   }
   if (where === 'vscode') {
@@ -158,10 +157,17 @@ async function saveDocument(manifest: string, name: string): Promise<string | nu
             },
           ],
         });
-      } catch {
-        return null; // cancelled
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return null;
+        throw error;
       }
-      await file.stream().pipeTo(await out.createWritable());
+      try {
+        await file.stream().pipeTo(await out.createWritable());
+      } catch (error) {
+        if ((await web.removePicked(out)) !== 'removed') throw error;
+        const { ChosenFileRemoved } = await import('@/bitsmixer/features/document/document-errors');
+        throw new ChosenFileRemoved(error, out.name);
+      }
       return '';
     }
     const url = URL.createObjectURL(file);
