@@ -125,3 +125,42 @@ it('reads a later chain output without inheriting the first output error', async
   expect(result.current.window(0)).toEqual(bytes);
   expect(result.current.error).toBeNull();
 });
+
+it('reads a value changed and changed back, whose strip has no new result', async () => {
+  const bytes = new Uint8Array(48).fill(7);
+  mockRequest.mockImplementation(() => ({
+    result: Promise.resolve({ bytes, size: bytes.length }),
+    cancel: jest.fn(),
+  }));
+  const store = useEngineStore.getState();
+  store.setKeys({ rev: 'a' });
+  store.setResult('rev', { ...strip, key: 'a' });
+  const { result } = renderHook(() => useHexWindows('rev', view));
+  await waitFor(() => expect(result.current.window(0)).toEqual(bytes));
+  act(() => store.setKeys({ rev: 'b' }));
+  expect(result.current.size).toBeNull();
+  // The strip's answer for "b" never came, and the one for "a" is the result it has
+  act(() => {
+    store.setKeys({ rev: 'a' });
+    store.setResult('rev', { ...strip, key: 'a' });
+  });
+  await waitFor(() => expect(result.current.size).toBe(48));
+  await waitFor(() => expect(result.current.window(0)).toEqual(bytes));
+});
+
+it('asks nothing of a source left before the engine was there', async () => {
+  mockRequest.mockImplementation((node: string) => ({
+    result: Promise.resolve({ bytes: new Uint8Array([node === 'a' ? 1 : 2]), size: 1 }),
+    cancel: jest.fn(),
+  }));
+  const store = useEngineStore.getState();
+  store.setKeys({ a: 'a', b: 'b' });
+  for (const id of ['a', 'b']) store.setResult(id, { ...strip, size: 1, known: 1, key: id });
+  const { result, rerender } = renderHook(({ node }) => useHexWindows(node, view), {
+    initialProps: { node: 'a' },
+  });
+  rerender({ node: 'b' });
+  await waitFor(() => expect(result.current.window(0)).toBeDefined());
+  expect(result.current.window(0)).toEqual(new Uint8Array([2]));
+  expect(mockRequest.mock.calls.map(c => c[0])).not.toContain('a');
+});
