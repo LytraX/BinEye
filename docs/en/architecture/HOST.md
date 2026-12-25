@@ -819,7 +819,8 @@ Code). BitsMixer's editor gets the same page with a tag naming its tool and its 
 (bitsmixer/VSCODE.md).
 
 **Node in the extension.** Words' code uses no Node API (`fs`, `path`, …) but for writing an export
-(`writeAtomically`, below); the one `process` read on its side is the dev-server switch below, and it is guarded. BitsMixer's
+(`writeAtomically`, below); the one `process` read on its side is the dev-server switch below, and it is
+guarded. BitsMixer's
 editor (`src-vscode/src/bitsmixer/`) uses Node `fs`, `path`, `crypto` and `child_process`
 (decision 9 of `bitsmixer-sources.md`): `workspace.fs` reads and writes whole files only and fails
 past 2 GiB, while a sheet's file, its backups and its links are read in pieces and written through a
