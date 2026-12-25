@@ -704,7 +704,8 @@ def check_pillow():
     from io import BytesIO
     from PIL import GifImagePlugin, Image as Pillow
     GifImagePlugin.LOADING_STRATEGY = GifImagePlugin.LoadingStrategy.RGB_ALWAYS
-    # It makes the canvas large enough for every frame: 17 GB for one that's far outside
+    # It makes the canvas large enough for every frame: 17 GB for one that's far outside. A seek
+    # after a refused one asks nothing
     Pillow.MAX_IMAGE_PIXELS = 4_000_000
     still = drawn = written = 0
     differ = []
@@ -735,7 +736,7 @@ def check_pillow():
                     got = list(image.convert("RGBA").getdata())
                 except (EOFError, ValueError, OSError, Pillow.DecompressionBombError) as why:
                     differ.append(f"{name}, frame {k + 1}: {why}")
-                    continue
+                    break
                 want = [px for r in g.drawn(k + 1).rgba8() for px in r]
                 same = len(got) == len(want) and all(a == b or not (a[3] or b[3]) for a, b in zip(got, want))
                 drawn += same
