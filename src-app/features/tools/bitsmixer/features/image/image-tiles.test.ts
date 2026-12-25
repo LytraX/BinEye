@@ -83,7 +83,7 @@ it('reads what is shown, a few at a time, and each tile once', async () => {
   }
   expect(asked.map(tileOf)).toEqual([0, 1, 2, 3, 40, 41, 42, 43, 80, 81, 82, 83]);
   expect(drawn).toHaveBeenCalledTimes(12);
-  expect(tiles.tile(3, 2)).toBeDefined();
+  expect(tiles.tile(3, 2, 'rgba')).toBeDefined();
   tiles.show(view, { left: 1, top: 0, right: 4, bottom: 3 });
   expect(asked).toHaveLength(12);
   tiles.stop();
@@ -98,7 +98,7 @@ it('lets go what was scrolled away before it came', async () => {
   expect(asked.map(a => a.cancel.mock.calls.length)).toEqual([1, 1, 0, 0]);
   asked[0].answer();
   await settled();
-  expect(tiles.tile(0, 0)).toBeUndefined();
+  expect(tiles.tile(0, 0, 'rgba')).toBeUndefined();
   // Another view still shows the first two: they stay asked for
   const other = {};
   tiles.show(other, { left: 0, top: 0, right: 1, bottom: 1 });
@@ -119,8 +119,8 @@ it('keeps the tiles shown last', async () => {
   }
   expect(asked).toHaveLength(400);
   expect(closed).toBeGreaterThanOrEqual(400 - 256);
-  expect(tiles.tile(0, 0)).toBeUndefined();
-  expect(tiles.tile(9, 39)).toBeDefined();
+  expect(tiles.tile(0, 0, 'rgba')).toBeUndefined();
+  expect(tiles.tile(9, 39, 'rgba')).toBeDefined();
   tiles.stop();
 });
 
@@ -151,9 +151,9 @@ it('has the tiles that will be in sight before it’s shown, and waits for them 
   expect(there).toBe(false);
   asked[1].answer();
   await loaded;
-  expect(tiles.tile(39, 0)).toBeDefined();
+  expect(tiles.tile(39, 0, 'rgba')).toBeDefined();
   await tiles.load([{ left: 0, top: 0, right: 1, bottom: 1 }], 1);
-  expect(tiles.tile(0, 0)).toBeUndefined();
+  expect(tiles.tile(0, 0, 'rgba')).toBeUndefined();
   tiles.stop();
 });
 
@@ -164,7 +164,7 @@ it('reads nothing while it’s paused', async () => {
   expect(asked.map(a => a.cancel.mock.calls.length)).toEqual([1, 1]);
   asked[0].answer();
   await settled();
-  expect(tiles.tile(0, 0)).toBeUndefined();
+  expect(tiles.tile(0, 0, 'rgba')).toBeUndefined();
   tiles.show({}, { left: 2, top: 0, right: 3, bottom: 1 });
   expect(asked).toHaveLength(2);
   tiles.pause(false);

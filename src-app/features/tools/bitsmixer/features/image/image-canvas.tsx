@@ -15,6 +15,7 @@ import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { themeColor } from '@shared/theme/theme';
 import { placement, smoothed, type Dimensions } from '@shared/tools/bitsmixer/image-model';
+import { ALL_CHANNELS, type ChannelSet } from '@shared/domain/channels';
 import { TILE_SIDE } from '@shared/tools/bitsmixer/image-value';
 import { ownerWindowOf } from '@ui/owner-window';
 import { tilesShown, type ImageTiles, type TileRange } from './image-tiles';
@@ -29,6 +30,8 @@ export interface ImageCanvasProps {
   dims: Dimensions;
   /** The picture's own pixels, when `picture` is a smaller one of it */
   tiles?: ImageTiles;
+  /** The channels of the tiles that are drawn, all when absent; `picture` has them already */
+  channels?: ChannelSet;
   /** CSS px per image pixel */
   scale: number;
   /** The image pixel in the view's middle, where the picture is larger than the view */
@@ -79,6 +82,7 @@ function drawTiles(
   canvas: HTMLCanvasElement,
   { left, top, right, bottom }: TileRange,
   tiles: ImageTiles,
+  channels: ChannelSet,
   picture: CanvasImageSource,
   dims: Dimensions
 ): boolean {
@@ -96,7 +100,7 @@ function drawTiles(
   for (let row = top; row < bottom; row++)
     for (let column = left; column < right; column++) {
       const at = { x: column * TILE_SIDE - x, y: row * TILE_SIDE - y };
-      const tile = tiles.tile(column, row);
+      const tile = tiles.tile(column, row, channels);
       if (tile) ctx.drawImage(tile, at.x, at.y);
       else {
         missing.rect(at.x, at.y, TILE_SIDE, TILE_SIDE);
@@ -147,6 +151,7 @@ function ImageCanvasComponent({
   picture,
   dims,
   tiles,
+  channels = ALL_CHANNELS,
   scale,
   pan,
   onPan,
@@ -175,7 +180,7 @@ function ImageCanvasComponent({
     let part: ImageDrawing['part'] = null;
     if (tiles && shown) {
       const canvas = (exact.current ??= document.createElement('canvas'));
-      if (drawTiles(canvas, shown, tiles, picture, dims))
+      if (drawTiles(canvas, shown, tiles, channels, picture, dims))
         part = {
           canvas,
           x: place.x + shown.left * TILE_SIDE * scale,

@@ -7,9 +7,11 @@ import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmRequest } from '@shared/tools/bitsmixer/client/types';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import type { Dimensions } from '@shared/tools/bitsmixer/image-model';
+import type { ChannelSet } from '@shared/domain/channels';
 import { TILE_BYTES, TILE_SIDE, tileOffset } from '@shared/tools/bitsmixer/image-value';
+import { ChannelPicture } from './image-channels';
 
-/** Tiles kept: 64 MiB, more than a large window shows at once */
+/** Tiles kept: 64 MiB of pixels and as much of bitmaps, more than a large window shows at once */
 const KEPT = 256;
 /** Reads under way at once */
 const AT_ONCE = 6;
@@ -57,7 +59,7 @@ export function pixelBitmap(bytes: Uint8Array, width: number, height: number) {
 
 export class ImageTiles {
   /** By number, the one shown longest ago first */
-  private readonly held = new Map<number, ImageBitmap>();
+  private readonly held = new Map<number, ChannelPicture>();
   private readonly reading = new Map<number, BmRequest>();
   /** Not asked again while they're shown: the picture under them stays */
   private readonly failed = new Set<number>();
@@ -83,8 +85,8 @@ export class ImageTiles {
     return () => void this.listeners.delete(changed);
   };
 
-  tile(column: number, row: number): ImageBitmap | undefined {
-    return this.held.get(row * this.columns + column);
+  tile(column: number, row: number, set: ChannelSet): CanvasImageSource | undefined {
+    return this.held.get(row * this.columns + column)?.drawn(set);
   }
 
   /** What a view shows now; null once it shows none */
@@ -140,7 +142,7 @@ export class ImageTiles {
   stop() {
     this.stopped = true;
     this.drop();
-    for (const bitmap of this.held.values()) bitmap.close();
+    for (const picture of this.held.values()) picture.close();
     this.held.clear();
   }
 
@@ -168,16 +170,16 @@ export class ImageTiles {
     }
     for (const tile of this.failed) if (!wanted.has(tile)) this.failed.delete(tile);
     for (const tile of wanted) {
-      const bitmap = this.held.get(tile);
-      if (bitmap) {
+      const picture = this.held.get(tile);
+      if (picture) {
         this.held.delete(tile);
-        this.held.set(tile, bitmap);
+        this.held.set(tile, picture);
       } else if (!this.reading.has(tile) && !this.failed.has(tile) && this.reading.size < AT_ONCE)
         void this.read(tile);
     }
-    for (const [tile, bitmap] of this.held) {
+    for (const [tile, picture] of this.held) {
       if (this.held.size <= Math.max(KEPT, wanted.size)) break;
-      bitmap.close();
+      picture.close();
       this.held.delete(tile);
     }
   }
@@ -194,7 +196,7 @@ export class ImageTiles {
         return;
       }
       this.reading.delete(tile);
-      this.held.set(tile, bitmap);
+      this.held.set(tile, new ChannelPicture(bitmap, bytes));
       this.changes++;
       for (const changed of this.listeners) changed();
     } catch (error) {

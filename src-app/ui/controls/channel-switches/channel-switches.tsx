@@ -21,6 +21,8 @@ export interface ChannelSwitchesProps {
   /** The control's name, for its accessible label */
   label: string;
   disabled?: boolean;
+  /** Narrower, for a view's bar */
+  compact?: boolean;
   /** Outlined while a channel is off: what is under it isn't the whole picture */
   marked?: boolean;
   /**
@@ -56,6 +58,7 @@ export function ChannelSwitches({
   value,
   label,
   disabled = false,
+  compact = false,
   marked = false,
   onChange,
 }: ChannelSwitchesProps) {
@@ -156,7 +159,7 @@ export function ChannelSwitches({
     <div
       role="group"
       aria-label={label}
-      className={cc([styles.root, marked && set !== 'rgba' && styles.marked])}
+      className={cc([styles.root, compact && styles.compact, marked && set !== 'rgba' && styles.marked])}
       data-bm-channels={set}
     >
       {CHANNELS.map(channel => {

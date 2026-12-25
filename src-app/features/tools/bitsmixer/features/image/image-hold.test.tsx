@@ -3,13 +3,14 @@
  * the next picture is there, the zoom, and the place in it. A failure is said at once
  */
 import '@i18n';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { IMAGE_TRAILER } from '@shared/tools/bitsmixer/image-value';
 import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import type { BmEdit, BmGraph } from '@shared/tools/bitsmixer/client/types';
 import { FramePace } from '@/bitsmixer/engine/frame-pace';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { applyHistory, historyStepIds, resetHistory } from '@/bitsmixer/stores/history';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { ImageCanvasProps } from './image-canvas';
 import { ImageMonitorNode } from './image-monitor-node';
@@ -249,4 +250,72 @@ it('says it when no pixel shows, with what to do about it after Make image alone
   });
   give(other, 640, 480, 4);
   await waitFor(() => expect(note()).toContain('Turn Alpha off in Make image'));
+});
+
+const press = (channel: string, ...details: number[]) => {
+  const button = screen.getByRole('switch', { name: channel });
+  for (const detail of details) {
+    fireEvent.pointerDown(button);
+    fireEvent.click(button, { detail });
+  }
+};
+const shownChannels = () => drawn().channels;
+const kept = () => {
+  const node = useSheetStore.getState().nodes.find(n => n.id === view);
+  return node?.kind === 'monitor.image' ? node.channels : undefined;
+};
+
+it('draws the channels switched on from what it has read, a double click in one step', async () => {
+  give(make, 640, 480);
+  render(<View />);
+  await waitFor(() => expect(header()).toBe('640 × 480 · BGRA 8'));
+  expect(shownChannels()).toBe('rgba');
+  resetHistory();
+  const whole = drawn().picture;
+  const reads = mockRequest.mock.calls.length;
+  press('Green', 1, 2);
+  expect(shownChannels()).toBe('g');
+  expect(kept()).toBe('g');
+  expect(drawn().picture).not.toBe(whole);
+  press('Green', 1, 2);
+  expect(shownChannels()).toBe('rgba');
+  expect(kept()).toBeUndefined();
+  expect(drawn().picture).toBe(whole);
+  press('Alpha', 0);
+  expect(shownChannels()).toBe('rgb');
+  expect(mockRequest).toHaveBeenCalledTimes(reads);
+  await act(() => Promise.resolve());
+  expect(historyStepIds().undo).toHaveLength(3);
+  for (const set of ['rgba', 'g', 'rgba']) {
+    act(() => void applyHistory('undo'));
+    expect(shownChannels()).toBe(set);
+  }
+  act(() => void applyHistory('redo'));
+  expect(shownChannels()).toBe('g');
+});
+
+it('makes one step of a slow double click, whose first click went out alone', async () => {
+  give(make, 640, 480);
+  render(<View />);
+  await waitFor(() => expect(header()).toBe('640 × 480 · BGRA 8'));
+  resetHistory();
+  press('Red', 1);
+  await waitFor(() => expect(kept()).toBe('gba'));
+  press('Red', 2);
+  expect(kept()).toBe('r');
+  expect(historyStepIds().undo).toHaveLength(1);
+  act(() => void applyHistory('undo'));
+  expect(kept()).toBeUndefined();
+});
+
+it('says nothing of a transparent picture while its alpha isn’t drawn as that', async () => {
+  give(make, 640, 480, 4);
+  render(<View />);
+  await waitFor(() => expect(note()).toContain('Every pixel is transparent'));
+  press('Alpha', 0);
+  expect(note()).toBe('');
+  press('Alpha', 0);
+  expect(note()).toContain('Every pixel is transparent');
+  press('Alpha', 1, 2);
+  expect(note()).toBe('');
 });

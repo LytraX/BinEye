@@ -52,6 +52,12 @@
   }
 }
 
+.compact .switch {
+  min-width: 18px;
+  padding-inline: 4px;
+  font-size: 0.75rem;
+}
+
 .on,
 .on:hover:not(:disabled) {
   background-color: var(--joy-palette-neutral-softBg);
@@ -60,7 +66,7 @@
   &::after {
     content: '';
     position: absolute;
-    inset: auto 6px 2px;
+    inset: auto 5px 2px;
     height: 2px;
     border-radius: 1px;
     background-color: var(--accent);

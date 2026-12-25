@@ -300,6 +300,7 @@ function fieldsToDoc(n: BmUiNode): NodeDoc {
         width: n.width,
         height: n.height,
         ...(n.zoom !== 'fit' ? { zoom: n.zoom } : {}),
+        ...(n.channels ? { channels: n.channels } : {}),
         ...n.extra,
       };
     case 'monitor.hex':

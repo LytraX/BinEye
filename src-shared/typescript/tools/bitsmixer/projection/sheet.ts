@@ -17,6 +17,7 @@ import type { BmChain } from '../client/types';
 import type { ChainNotice } from '../../../format/bitsmixer/chains';
 import type { Edge } from '../../../format/words';
 import type { JunctionDirections } from '../../../format/common/junction';
+import type { ChannelSet } from '../../../domain/channels';
 import type { SizeForm } from './repeat-form';
 import type { CheckRow } from './check';
 import type { TreeRow } from './tree-rows';
@@ -389,6 +390,8 @@ export interface ImageMonitorNode extends NamedNode {
   width: number;
   height: number;
   zoom: ImageZoom;
+  /** The channels drawn of an image value, which stays as it is (absent: all) */
+  channels?: ChannelSet;
   extra?: Record<string, unknown>;
 }
 

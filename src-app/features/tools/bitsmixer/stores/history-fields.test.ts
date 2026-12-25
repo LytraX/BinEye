@@ -146,6 +146,7 @@ const sheetActions = [
   'setEntropyView',
   'setHideSpeedNotes',
   'setHoveredPortKey',
+  'setImageChannels',
   'setImageZoom',
   'setInputFields',
   'setMonitorEncoding',

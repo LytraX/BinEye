@@ -39,7 +39,7 @@ import { useSheetStore } from './sheet-store';
 import { type NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import { allSheets, useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
-import { insertParseJson } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
+import { insertParseJson, showPixels } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useBmSettings } from './bm-settings';
 import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 
@@ -248,6 +248,37 @@ it('takes parser insertion and converter tidy-up in their original steps', () =>
   });
   roundTrip(() => sheet().setConverterParam(wire.to, 'encoding', 'utf-16le'));
   roundTrip(() => sheet().disconnect(wire.to));
+});
+
+it('puts Decode image before an Image view of a file in one step, or uses the one there is', () => {
+  const engine = {
+    getNodeRect: () => null,
+    getContainerRect: () => null,
+    getViewport: () => viewport,
+  };
+  const file = add({ kind: 'input' });
+  const [view, second, other] = Array.from({ length: 3 }, () => add({ kind: 'monitor.image' }));
+  for (const id of [view, second]) sheet().connect(edge(file, id).from, edge(file, id).to);
+  resetHistory();
+  let made: string | null = null;
+  roundTrip(() => {
+    made = showPixels(engine, view);
+  });
+  const into = (id: string) => sheet().edges.find(e => e.to.node === id)?.from;
+  const decoders = () => sheet().nodes.filter(n => n.kind === 'op' && n.op === 'image.file.decode');
+  expect(into(view)).toEqual({ node: made, port: 'image' });
+  expect(into(made ?? '')).toEqual({ node: file, port: 'out' });
+  expect(decoders()).toHaveLength(1);
+
+  // The same file's second view, through a Reroute: the Decode image there is
+  const dot = add({ kind: 'reroute' });
+  sheet().connect(edge(file, dot).from, edge(file, dot).to);
+  sheet().connect(edge(dot, second).from, edge(dot, second).to);
+  flushHistory();
+  roundTrip(() => expect(showPixels(engine, second)).toBe(made));
+  expect(into(second)).toEqual({ node: made, port: 'image' });
+  expect(decoders()).toHaveLength(1);
+  expect(showPixels(engine, other)).toBeNull();
 });
 
 it('restores tab order, closed sources, and untouched array references', () => {
