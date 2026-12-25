@@ -128,11 +128,11 @@ function around(rects: readonly Rect[]): Rect | null {
   };
 }
 
-const isSubset = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
+export const isSubset = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
   a.size <= b.size && [...a].every(id => b.has(id));
 
 /** The frames with the nodes in each, the inner ones first: with fewer nodes, else smaller */
-const outwards = (frames: readonly SheetFrame[], rects: NodeRects) =>
+export const outwards = (frames: readonly SheetFrame[], rects: NodeRects) =>
   frames
     .map(frame => ({ frame, own: new Set(nodesInFrame(frame, rects)) }))
     .sort(
@@ -161,7 +161,7 @@ const rectOf = ({ left, top, right, bottom }: Bounds): Rect => ({
 });
 
 /** The rect around all of them */
-const hull = (first: Rect, ...more: readonly Rect[]): Rect =>
+export const hull = (first: Rect, ...more: readonly Rect[]): Rect =>
   rectOf(
     more.map(edgesOf).reduce(
       (all, one) => ({
@@ -368,12 +368,14 @@ export function fittedFrame(
 
 /**
  * The frames after nodes were placed anew: each around what was in it `before`, where any of that
- * went elsewhere. One without nodes stays where it is, and the list is the same one when all do
+ * went elsewhere (`all`: every one). One without nodes stays where it is, and the list is the same
+ * one when all do
  */
 export function refittedFrames(
   frames: readonly SheetFrame[],
   before: NodeRects,
-  after: NodeRects
+  after: NodeRects,
+  all = false
 ): readonly SheetFrame[] {
   const placed = new Map(frames.map(f => [f.id, f]));
   const stayed = (id: string) => {
@@ -384,7 +386,7 @@ export function refittedFrames(
   for (const { frame, own } of outwards(frames, before)) {
     const nodes = [...own].flatMap(id => after.get(id) ?? []);
     if (!nodes.length) continue;
-    if (![...own].every(stayed)) {
+    if (all || ![...own].every(stayed)) {
       const within = inner.filter(f => isSubset(f.own, own)).flatMap(f => placed.get(f.id) ?? []);
       const near = inner.flatMap(f => ({ frame: placed.get(f.id) ?? frame, own: f.own }));
       const place = placeOf(nodes, within, sharing(own, near), othersThan(own, after));
@@ -394,6 +396,45 @@ export function refittedFrames(
   }
   const next = frames.map(f => placed.get(f.id) ?? f);
   return next.some((f, k) => !sameData(f, frames[k])) ? next : frames;
+}
+
+/** A frame that lies over nodes that aren't its own */
+export interface FrameOver {
+  frame: string;
+  nodes: string[];
+}
+
+/** Each frame that `ownOf` gives nodes for, and the other nodes it lies over, any part of them */
+export function framesOver(
+  frames: readonly SheetFrame[],
+  rects: NodeRects,
+  ownOf: (frame: SheetFrame) => ReadonlySet<string> | null
+): FrameOver[] {
+  return frames.flatMap(frame => {
+    const own = ownOf(frame);
+    if (!own) return [];
+    const nodes = [...rects].flatMap(([id, node]) =>
+      !own.has(id) && rectsOverlap(frame, node) ? id : []
+    );
+    return nodes.length ? [{ frame: frame.id, nodes }] : [];
+  });
+}
+
+/**
+ * The frames over nodes that weren't in them `before`, once `placed` went elsewhere: of those with
+ * such a node, or that such a node lies in now
+ */
+export function arrangedOver(
+  was: readonly SheetFrame[],
+  now: readonly SheetFrame[],
+  before: NodeRects,
+  after: NodeRects,
+  placed: ReadonlySet<string>
+): FrameOver[] {
+  const owns = new Map(was.map(frame => [frame.id, new Set(nodesInFrame(frame, before))]));
+  return framesOver(now, after, ({ id }) => owns.get(id) ?? null).filter(({ frame, nodes }) =>
+    [...nodes, ...(owns.get(frame) ?? [])].some(id => placed.has(id))
+  );
 }
 
 /** An id none of the sheet's frames has */

@@ -11,22 +11,22 @@ import {
   isFrameTitleLong,
   type SheetFrame,
 } from '../format/common/frames';
-import { rectOf } from '../domain/arrange';
-import type { Edge } from '../domain/edges';
 import {
   frameAround,
+  framesOver,
   grownFrames,
   nodesInFrame,
   withFrame,
   withFrameChanged,
   withoutFrame,
+  type FrameOver,
   type NodeRects,
 } from '../domain/frames';
 import type { Rect } from '../domain/placement';
 import type { PlacedNode } from '../domain/wire-paths';
 import { sameName } from '../utils/names';
 import { fail, number, text } from './edit-values';
-import type { DrawnSheet, Found } from './placing';
+import type { Found } from './placing';
 
 const LOOK = ['title', 'colour'];
 const PLACE = ['x', 'y', 'width', 'height'] as const;
@@ -52,11 +52,13 @@ export interface FramedDocument {
   setFrames: (sheet: string, frames: readonly SheetFrame[]) => void;
 }
 
-/** The nodes' places, at the sizes they'll be drawn at */
-export const rectsOf = <N extends PlacedNode, E extends Edge>(on: DrawnSheet<N, E>): NodeRects =>
-  new Map(on.nodes.map(node => [node.id, rectOf(node, on.drawing)]));
-
 const given = (value: unknown) => value !== undefined && value !== null;
+
+/** A frame over nodes, as a reply names them */
+export const overOn = (sheet: string, { frame, nodes }: FrameOver): FrameOver => ({
+  frame: `${sheet}/${frame}`,
+  nodes: nodes.map(id => `${sheet}/${id}`),
+});
 
 /** What an edit says of a frame's title and colour */
 function lookGiven(edit: Record<string, unknown>): { title?: string; colour?: string } {
@@ -140,6 +142,26 @@ export class FrameEdits {
     this.put.delete(`${sheet}/${id}`);
     for (const [as, one] of Object.entries(this.added))
       if (one.id === `${sheet}/${id}`) delete this.added[as];
+  }
+
+  /** Where the frames a node isn't put in are, once those that go around nodes are there */
+  apart(sheet: string, node: string, rects: NodeRects): Rect[] {
+    return this.doc.frames(sheet).flatMap(frame => {
+      const around = this.around.get(`${sheet}/${frame.id}`);
+      if (!around) return frame;
+      return around.nodes.includes(node) ? [] : (frameAround(around.nodes, rects, [])?.place ?? []);
+    });
+  }
+
+  /** The frames put around nodes that lie over others: SHEET/FRAME, and those nodes' SHEET/NODE */
+  over(rects: (sheet: string) => NodeRects): FrameOver[] {
+    return [...this.around.values()].flatMap(({ sheet, id, nodes }) =>
+      framesOver(
+        this.doc.frames(sheet).filter(f => f.id === id),
+        rects(sheet),
+        () => new Set(nodes)
+      ).map(over => overOn(sheet, over))
+    );
   }
 
   /** Puts the frames that go around nodes there, and says where each frame added is */
