@@ -1252,41 +1252,109 @@ it('a value changed and changed back at once is read again, its first read being
   for (const spy of [request, edit, strips]) spy.mockRestore();
 });
 
-it('strips answered one task after another change the page a few times, not once each', async () => {
+it('a value that goes on changing gives the page its last key only', async () => {
   goTo(0);
   await ticks();
-  const answers: (() => void)[] = [];
-  const request = jest.spyOn(mockClient, 'request').mockImplementation(((node: string) => ({
-    result: new Promise(ok => {
-      const bytes = new TextEncoder().encode(node);
-      answers.push(() => ok({ bytes, size: bytes.length, state: 'done' }));
-    }),
-    cancel: () => undefined,
-  })) as never);
-  const ids = useSheetStore.getState().nodes.map(n => n.id);
-  for (let k = 0; k < 60; k++) runtime.refreshStrip(ids[k % ids.length]);
-  const last = answers.slice(-ids.length);
-  /** Whether the page hears of a change in this task for the first time */
-  let renders = 0;
-  let due = false;
+  let took: (generation: number) => void = () => undefined;
+  const edit = jest
+    .spyOn(mockClient, 'edit')
+    .mockImplementationOnce(() => new Promise(ok => (took = ok)));
+  let keys = 0;
   const off = useEngineStore.subscribe((s, before) => {
-    if (s.results === before.results || due) return;
-    due = true;
-    renders++;
-    queueMicrotask(() => queueMicrotask(() => (due = false)));
+    if (s.keys.rev !== before.keys.rev) keys++;
   });
-  for (const answer of last) {
-    answer();
-    // Each answer is a message of the engine's worker: its promises settle before the next one
-    for (let i = 0; i < 5; i++) await Promise.resolve();
-  }
+  useSheetStore.getState().setParam('rev', 'unit', 8);
+  await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
+  useSheetStore.getState().setParam('rev', 'unit', 16);
+  took(1);
   await ticks();
+  expect(edit).toHaveBeenCalledTimes(2);
+  expect(keys).toBe(1);
   off();
-  expect(last.length).toBeGreaterThan(3);
-  expect(renders).toBeLessThan(4);
-  const { results } = useEngineStore.getState();
-  for (const id of ids) if (results[id]) expect(results[id].size).toBe(id.length);
-  request.mockRestore();
+  useSheetStore.getState().setParam('rev', 'unit', 1);
+  await ticks();
+  edit.mockRestore();
+});
+
+describe('the strips of a large sheet', () => {
+  const COUNT = 120;
+  let number = '';
+  let ids: string[] = [];
+  /** Each strip's answer, the last asked of a node's */
+  const answers = new Map<string, () => void>();
+  let request: jest.SpyInstance;
+  beforeEach(async () => {
+    goTo(0);
+    const at = Array.from({ length: COUNT }, (_, k) => xy(k, 500));
+    const sheet = useSheetStore.getState();
+    number = sheet.addNode({ kind: 'input.number' }, xy());
+    ids = at.map(p => sheet.addNode({ kind: 'op', op: 'bridge.number.write' }, p));
+    for (const node of ids) sheet.connect({ node: number, port: 'out' }, { node, port: 'in' });
+    await ticks();
+    answers.clear();
+    request = jest.spyOn(mockClient, 'request').mockImplementation(((node: string) => ({
+      result: new Promise(ok => {
+        const bytes = new TextEncoder().encode(node);
+        answers.set(node, () => ok({ bytes, size: bytes.length, state: 'done' }));
+      }),
+      cancel: () => undefined,
+    })) as never);
+    runtime.refreshAll();
+  });
+  afterEach(async () => {
+    request.mockRestore();
+    for (const id of [number, ...ids]) useSheetStore.getState().removeNode(id);
+    await ticks();
+  });
+  /** How many results each change of the store brought, until every task is done */
+  const changes = async (during: () => Promise<void>) => {
+    const sizes: number[] = [];
+    const off = useEngineStore.subscribe((s, before) => {
+      if (s.results === before.results) return;
+      const count = ids.filter(id => s.results[id] !== before.results[id]).length;
+      if (count) sizes.push(count);
+    });
+    await during();
+    for (let k = 0; k < 20; k++) await ticks();
+    off();
+    return sizes;
+  };
+  /** One after another, as the worker's messages come: a message's promises settle before the next */
+  const answerAll = async () => {
+    for (const id of ids) {
+      answers.get(id)?.();
+      for (let k = 0; k < 5; k++) await Promise.resolve();
+    }
+  };
+
+  it('come in portions: no change with many, and far fewer changes than React allows in a row', async () => {
+    const sizes = await changes(answerAll);
+    expect(sizes.reduce((a, n) => a + n, 0)).toBe(COUNT);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(25);
+    expect(sizes.length).toBeLessThan(10);
+    const { results } = useEngineStore.getState();
+    for (const id of ids) expect(results[id].size).toBe(id.length);
+  });
+
+  it('change nothing with an answer that another request has replaced', async () => {
+    const sizes = await changes(async () => {
+      await answerAll();
+      // Asked again before the turns of those that wait: none of them is shown
+      runtime.refreshAll();
+      answers.clear();
+    });
+    // The first one was shown at once
+    expect(sizes).toEqual([1]);
+  });
+
+  it('go in one change when their nodes lose their input', async () => {
+    await changes(answerAll);
+    const sizes = await changes(async () => {
+      useSheetStore.getState().removeNode(number);
+      await ticks();
+    });
+    expect(sizes).toEqual([COUNT]);
+  });
 });
 
 describe('an engine started again, which counts its generations anew', () => {
