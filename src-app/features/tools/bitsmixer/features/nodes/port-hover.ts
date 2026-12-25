@@ -26,12 +26,7 @@ import { nodeSpec, templateSlotOf } from '@shared/tools/bitsmixer/projection/tem
 import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
 import { passesThrough, typeGiven } from '@shared/tools/bitsmixer/projection/converters';
 import { MONITOR_IN, type BmSheet, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import {
-  listed,
-  portSentence,
-  portSide,
-  portWires,
-} from '@features/node-canvas/nodes/port-hover';
+import { listed, portSentence, portSide, portWires } from '@features/node-canvas/nodes/port-hover';
 import type { NodeEntryPort } from '@shared/tools/bitsmixer/node-entries';
 import { wireIsEmpty } from '@/bitsmixer/stores/ports';
 import { nodeTitle } from './node-look';
