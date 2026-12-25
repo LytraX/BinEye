@@ -765,6 +765,8 @@ without it: BitsMixer's `sidebar/sidebar-window*.test.tsx`, Words' `monitor-side
 - **A press on a tab that moves more than 4 px** is a drag (`isDragFrom`, as a node's), not a click on what it
   is let go over. A ghost of the tab follows the pointer, its own place is dimmed, and a line shows where it
   would go. A strip that doesn't show all its tabs scrolls while the tab is held near its end.
+- **A press that slips** and is let go without having left its tab is a click, the second of a double click too.
+  Once the pointer has been off the tab it's a drag, back at its own place as well.
 - **Its end.** Let go, the tab is there. Its own place, anywhere outside (the pointer says `not-allowed`),
   Escape, a release that was missed and the window losing the focus change nothing. The drag is given up when
   its tab goes, or when the strip shows other tabs (`scope`: another document's can have the same ids).
@@ -817,14 +819,19 @@ one, and so has a window that nobody split.
   its place (`windowPanes`, `windowStacked`), and it's read once, at the start. Which pane a pinned tab is
   in is the sheet's, in a key of its own for each tool (`pane-places.ts`), apart from the pins: they stay
   one list, the panes one after another, which a version without panes reads as before. A pin without a
-  pane was pinned while there was only one: it's in the pane that has number 1, or has got its tabs. Each pane's lock is with the pin it holds, so the list can have several.
+  pane was pinned while there was only one: it's in the pane that has number 1, or has got its tabs. Each
+  pane's lock is with the pin it holds, so the list can have several.
 - **A pane's number** is its own for good: a new pane takes the next one, and the pane that gets a closed
-  one's tabs keeps its number (`had`, the last 50, and always 1). So a closed pane changes nothing of what the other sheets and
-  documents have stored: `paneAt` finds the pane that a stored number is now.
+  one's tabs keeps its number (`had`, the last 50, and always 1). So a closed pane changes nothing of what
+  the other sheets and documents have stored: `paneAt` finds the pane that a stored number is now.
 - **Two BinEyes** can have the same sheets. Pins and panes are written apart, each only when it changed. A
   change of the panes makes only its own change (a tab pinned, a lock that went) in the pins stored at that
   moment, so what the other BinEye pinned since stays, and so does a pin whose monitor isn't on the sheet.
 - **The focus** of a tab or a pane that went goes to the pane in use.
+- **In the page** the panes stand in the order they were made, and `order` puts them where they are seen. So
+  when one moves, none is put elsewhere in the page, where a view would lose how far down it is and the
+  focus. Tab goes through them as they are seen: by `reading-flow`, or by `pane-tab-order.ts` where the
+  browser doesn't have that.
 
 Tests: `panes.test.ts` (the rules, what is stored and read), `pane-pins.test.ts` (what they do to the pins
 of the other sheets and of another BinEye), `sidebar-panes.test.tsx` (the menus, the splitter, the focus, a tab
