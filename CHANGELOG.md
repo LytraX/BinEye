@@ -236,6 +236,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   for ever, also with two inputs that only happened to be equal.
 - BitsMixer: what comes after a bypassed chain works when the chain passes on its input's default and has a list in
   another input. It said that nothing came in.
+- The command line and the agent tools say the right size of a value longer than 64 KiB, and that what they show
+  of it is cut. For some operations, such as Hex encode and Base64 encode, they said 65536 bytes, and
+  `--out` as text stopped there without a word.
 
 ## 4.3.0 – 2026-12-22
 

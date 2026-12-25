@@ -1,6 +1,7 @@
 // Results written into files by `run --out NAME=FILE`, one of each kind, read back and compared
 // with what `--format raw` prints for them: bytes, text, a Check, a Diff's patch, a Report in
-// Markdown and in HTML. The documents are the documentation's examples.
+// Markdown and in HTML. The documents are the documentation's examples. And the size that is said of a
+// value longer than what is shown of it.
 //
 // Usage: node scripts/cli/check-writes.mjs --program <bineye-cli> --work <folder>
 //   [--documents <json>]
@@ -99,6 +100,19 @@ for (const { kind, example, out, file } of CASES) {
   if (!ok) failures += 1;
   const size = existsSync(into) ? `${readFileSync(into).length} bytes` : 'none';
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${kind}, ${file} (${size}): ${got}`);
+}
+
+{
+  // An op whose windows are worked out without the whole value, which says its size last
+  const document = join(work, 'long.bitsmixer.bineye');
+  writeFileSync(document, containerBytes(documents['encode/hex-encode#text']));
+  writeFileSync(join(work, 'long.bin'), Buffer.alloc(100_000, 0xa5));
+  const input = `Bytes=@${join(work, 'long.bin')}`;
+  const { stdout } = run([document, '--all', '--in', input, '--format', 'json']);
+  const said = JSON.parse(stdout).outputs.map(({ size, cut }) => `${size}${cut ? ', cut' : ''}`);
+  const ok = said.length > 0 && said.every(one => one === '200000, cut');
+  if (!ok) failures += 1;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} the size of a long value: ${said.join('; ')}`);
 }
 console.log(failures ? `${failures} not as expected` : 'all as expected');
 process.exit(failures ? 1 : 0);

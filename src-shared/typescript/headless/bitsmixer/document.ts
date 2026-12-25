@@ -45,7 +45,7 @@ import {
 } from '../output';
 import { fileError } from '../commands/run-writes';
 import { say } from '../texts';
-import { OUT_OF_TIME, settleValue, ValueError } from './engine-value';
+import { OUT_OF_TIME, PAST_END, settleValue, ValueError } from './engine-value';
 import { FileEmbedded, type Embedded } from './embedded';
 import { givenInput, isInput, savedValue, type InputNode } from './inputs';
 import { nodesBefore } from './nodes-before';
@@ -279,7 +279,7 @@ class BitsMixerDocument implements OpenDocument {
     const first = read(offset, length);
     // A value still being made says its size once it's whole: a window past its end waits for that
     const sized =
-      first.reply.size !== undefined && first.reply.size < 0 ? read(PAST_END, 1) : first;
+      first.reply.size !== undefined && first.reply.size < 0 ? read(PAST_END, PAST_END) : first;
     const failed = [first, sized].find(({ reply }) => !reply.ok || reply.outcome !== 'value');
     if (failed) {
       if (failed.reply.outcome === 'outOfTime')
@@ -635,9 +635,6 @@ interface WindowReply {
   size?: number;
   error?: EngineError;
 }
-
-/** Past any value's end */
-const PAST_END = Number.MAX_SAFE_INTEGER - 1;
 
 /** The op a value's SHA-256 comes from: the engine's own, native or wasm */
 const DIGEST_OP = 'hash.sha2.digest';

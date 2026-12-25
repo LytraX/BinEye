@@ -76,13 +76,17 @@ interface OpenValue {
   read(offset: number, length: number): Uint8Array;
 }
 
-/** Past any value: a window there is answered once the whole value is there */
-const PAST_END = Number.MAX_SAFE_INTEGER - 1;
+/**
+ * Past any value, and longer than any: the window from there of this length is empty, and answered
+ * with the size once the whole value is there. A shorter one an op may answer alone, without
+ * knowing the size (Hex encode)
+ */
+export const PAST_END = Number.MAX_SAFE_INTEGER - 1;
 
 function openValue(port: Port, headSize: number): OpenValue {
   const first = piece(port, 0, headSize);
   // A value still being made gives its first bytes before its size, and may yet fail
-  const whole = first.size === null ? piece(port, PAST_END, 1) : first;
+  const whole = first.size === null ? piece(port, PAST_END, PAST_END) : first;
   const formats = whole.formats ?? first.formats;
   return {
     size: whole.size ?? first.bytes.length,
