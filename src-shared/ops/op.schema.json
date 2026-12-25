@@ -539,6 +539,7 @@
                 "enum": [
                   "choice",
                   "segmented",
+                  "channels",
                   "toggle",
                   "stepper",
                   "number",

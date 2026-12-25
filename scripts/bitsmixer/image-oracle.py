@@ -4,6 +4,8 @@ the vectors of the ops under src-shared/ops/image and their examples.
 
   python -I -B scripts/bitsmixer/image-oracle.py --check     the hand-made rows, then the files
   python -I -B scripts/bitsmixer/image-oracle.py --write     writes the vectors and examples
+  python -B scripts/bitsmixer/image-oracle.py --check --pillow
+      compares the model of Channels with numpy's and Pillow's, where they're installed
   python -I -B scripts/bitsmixer/image-oracle.py --outputs <dir>
       reads the PNGs the runner kept (BM_COMPRESS_OUT=<dir>) and compares every pixel, and what kind
       of PNG each one is, with this model
@@ -544,6 +546,200 @@ def fit(image, side=2048):
     return Image(RGBA8, -(-image.width // k), -(-image.height // k), bytes(out), flags=flags).value
 
 
+def plain(image, side=2048):
+    """Fit's second output: the means of the colours without their alpha, where the first weighs them"""
+    k = -(-max(image.width, image.height) // side)
+    if k == 1 or not (image.fmt == INDEX8 or
+                      image.fmt in (RGBA8, BGRA8, RGBA16) and not image.flags & OPAQUE):
+        return b""
+    rows, out = image.rgba8(), []
+    for top in range(0, image.height, k):
+        for left in range(0, image.width, k):
+            block = [px for row in rows[top:top + k] for px in row[left:left + k]]
+            out += [nearest(sum(px[c] for px in block), len(block), 1) for c in range(3)]
+    return bytes(out)
+
+
+# ---- Channels --------------------------------------------------------------------------------------
+
+SWITCHES = ["".join(c for i, c in enumerate("rgba") if on >> (3 - i) & 1) or "none"
+            for on in range(15, -1, -1)]
+
+
+def channels(image, on, as_grey=True):
+    """The picture with these channels on ("rgba" to "none"), as its value"""
+    on = "" if on == "none" else on
+    one = len(on) == 1 and as_grey
+    grey = image.fmt in (GREY1, GREY8, GREY16, GREY16BE)
+    can_hide = image.fmt == INDEX8 or image.fmt in (RGBA8, BGRA8, RGBA16) and not image.flags & OPAQUE
+    if on == "rgba" or on == "rgb" and not can_hide or one and grey and on != "a":
+        return image.value
+    rows, most = image.rows()
+    word = "<%dH" if most == 65535 else "%dB"
+
+    def packed_as(fmt, rows):
+        return Image(fmt, image.width, image.height,
+                     b"".join(struct.pack(word % len(row), *row) for row in rows)).value
+    if one:
+        return packed_as(GREY16 if most == 65535 else GREY8,
+                         [[px["rgba".index(on)] for px in row] for row in rows])
+    off = (0, 0, 0, most)
+    return packed_as(RGBA16 if most == 65535 else RGBA8,
+                     [[v if c in on else off[i] for px in row for i, (c, v) in enumerate(zip("rgba", px))]
+                      for row in rows])
+
+
+# (what, format, the rows' bytes, width, height, bytes a row, palette, flags, the channels on,
+# As grey, the result's format and its bytes)
+CHANNELS_BY_HAND = [
+    ("what alpha 0 hides", RGBA8, "11223300 445566FF", 2, 1, 8, (), 0, "rgb", True,
+     RGBA8, "112233FF 445566FF"),
+    ("no green", BGRA8, "03020180", 1, 1, 4, (), 0, "rba", True, RGBA8, "01000380"),
+    ("blue as grey", BGRA8, "03020180 0A0B0C00", 2, 1, 8, (), 0, "b", True, GREY8, "03 0A"),
+    ("blue in its colour, its alpha off", BGRA8, "03020180", 1, 1, 4, (), 0, "b", False,
+     RGBA8, "000003FF"),
+    ("alpha as grey", RGBA8, "01020304 05060708", 1, 2, 4, (), 0, "a", True, GREY8, "04 08"),
+    ("alpha alone is black", RGBA8, "01020304", 1, 1, 4, (), 0, "a", False, RGBA8, "00000004"),
+    ("none on", RGBA8, "01020304", 1, 1, 4, (), 0, "none", True, RGBA8, "000000FF"),
+    ("16 bits, only the low byte differs", RGBA16, "0100 0200 0300 0400", 1, 1, 8, (), 0, "gba", True,
+     RGBA16, "0000 0200 0300 0400"),
+    ("16 bits, alpha off", RGBA16, "0100 0200 0300 0400", 1, 1, 8, (), 0, "rgb", True,
+     RGBA16, "0100 0200 0300 FFFF"),
+    ("16 bits, green as grey", RGBA16, "0100 0201 0300 0400", 1, 1, 8, (), 0, "g", True,
+     GREY16, "0201"),
+    ("grey without green", GREY8, "07 F0", 2, 1, 2, (), 0, "rba", True, RGBA8, "070007FF F000F0FF"),
+    ("grey of 16 bits, high byte first, without red", GREY16BE, "1234", 1, 1, 2, (), 0, "gba", True,
+     RGBA16, "0000 3412 3412 FFFF"),
+    ("a grey picture's alpha", GREY8, "07 F0", 2, 1, 2, (), 0, "a", True, GREY8, "FF FF"),
+    ("a palette's alpha", INDEX8, "01 00 01", 3, 1, 3, ((9, 8, 7, 6), (5, 4, 3, 2)), 0, "a", True,
+     GREY8, "02 06 02"),
+    ("a palette without alpha", INDEX8, "01 00", 1, 2, 1, ((9, 8, 7, 6), (5, 4, 3, 2)), 0, "rgb", True,
+     RGBA8, "050403FF 090807FF"),
+    ("bottom row first, padded", BGRA8, "01020304 AAAAAAAA 05060708", 1, 2, 8, (), BOTTOM_UP, "ra",
+     True, RGBA8, "07000008 03000004"),
+]
+
+
+def channels_by_hand():
+    out = []
+    for name, fmt, data, w, h, row_bytes, palette, flags, on, as_grey, got_fmt, got in CHANNELS_BY_HAND:
+        image = Image(fmt, w, h, bytes.fromhex(data), row_bytes, flags, palette)
+        want = Image(got_fmt, w, h, bytes.fromhex(got)).value
+        assert channels(image, on, as_grey) == want, name
+        out.append((name, image, on, as_grey, want))
+    return out
+
+
+def channels_case(name, image, on, as_grey, want=None):
+    return {"name": name, "params": {"channels": on, "asGrey": as_grey}, **image_in(image),
+            "out": {"out": out_of(want or channels(image, on, as_grey))}}
+
+
+def low_bytes():
+    """RGBA of 16 bits whose values differ in the low byte only"""
+    return Image(RGBA16, 5, 2, b"".join(struct.pack("<4H", *(0x8000 + 4 * i + c for c in range(4)))
+                                        for i in range(10)))
+
+
+def switched():
+    """The pictures every one of the switches is tried on: each format, 1 pixel wide and 3"""
+    out = []
+    for fmt_name, fmt in [*FORMATS.items(), ("rgba16", RGBA16), ("index8", INDEX8)]:
+        more = {"palette": COLOURS} if fmt == INDEX8 else {}
+        out.append((f"{fmt_name}, 1 × 3", picture(fmt, 1, 3, seed=fmt, **more)))
+        out.append((f"{fmt_name}, 3 × 2 padded, bottom row first",
+                    picture(fmt, 3, 2, packed(fmt, 3) + 5, fmt + 20, flags=BOTTOM_UP, **more)))
+    for fmt_name, fmt in (("bgra", BGRA8), ("rgba", RGBA8), ("rgba16", RGBA16)):
+        out.append((f"{fmt_name}, 3 × 1, the fourth channel ignored",
+                    picture(fmt, 3, 1, seed=5, flags=OPAQUE)))
+    out.append(("16 bits that differ in the low byte", low_bytes()))
+    return out
+
+
+def channels_cases():
+    out = [channels_case(f"by hand: {name}", image, on, as_grey, want)
+           for name, image, on, as_grey, want in channels_by_hand()]
+    for name, image in switched():
+        for on in SWITCHES:
+            for as_grey in (True, False):
+                words = f"{name}, {on}" + ("" if as_grey else ", not as grey")
+                out.append(channels_case(words, image, on, as_grey))
+    for i, (name, image) in enumerate(pictures()):
+        out.append(channels_case(name, image, SWITCHES[1 + i % 15], i % 4 != 3))
+    for on, budget in (("gb", BUDGET), ("a", BUDGET), ("rgba", None)):
+        case = channels_case(f"{SPILLED}, {on}", spilled(), on, True)
+        out.append({**case, **({"budget": budget} if budget else {})})
+    wrong = index_error()
+    out.append({**wrong, "params": {"channels": "rgb"}})
+    out.append({**wrong, "name": "a colour the palette doesn't have, as grey",
+                "params": {"channels": "a"}})
+    return out + refusals() + [{**r, "name": f"{r['name']}, red off", "params": {"channels": "gba"}}
+                               for r in refusals()]
+
+
+def check_others():
+    """The model of Channels against numpy (16 bits, and the layouts it can name) and Pillow"""
+    import numpy
+    from PIL import Image as Pillow
+    by_numpy = by_pillow = 0
+    for name, image in [*switched(), *pictures()]:
+        opaque = image.flags & OPAQUE
+        h, w, fmt = image.height, image.width, image.fmt
+        way = -1 if image.flags & BOTTOM_UP else 1
+        kinds = {RGBA16: ("<u2", 4, (0, 1, 2, 3)), GREY16: ("<u2", 1, (0, 0, 0)),
+                 GREY16BE: (">u2", 1, (0, 0, 0)), RGBA8: ("u1", 4, (0, 1, 2, 3)),
+                 BGRA8: ("u1", 4, (2, 1, 0, 3)), RGB8: ("u1", 3, (0, 1, 2)), BGR8: ("u1", 3, (2, 1, 0)),
+                 GREY8: ("u1", 1, (0, 0, 0)), INDEX8: ("u1", 1, (0,))}
+        rows = numpy.frombuffer(image.pixels + bytes(image.row_bytes), "u1")[:image.row_bytes * h]
+        rows = rows.reshape(h, image.row_bytes)[::way]
+        arrays = {}
+        if fmt in kinds:
+            kind, each, order = kinds[fmt]
+            px = rows[:, :packed(fmt, w)].copy().view(kind).reshape(h, w, each)[:, :, order]
+            if fmt == INDEX8:
+                px = numpy.array(image.palette, "u1")[px[:, :, 0]]
+            most = 65535 if kind[1:] == "u2" else 255
+            if px.shape[2] == 3 or opaque:
+                px = numpy.dstack([px[:, :, :3], numpy.full((h, w), most, px.dtype)])
+            arrays["numpy"] = px.astype("<u2" if most == 65535 else "u1")
+        raw = {RGBA8: ("RGBA", "RGBA"), BGRA8: ("RGBA", "BGRA"), RGB8: ("RGB", "RGB"),
+               BGR8: ("RGB", "BGR"), GREY8: ("L", "L"), GREY1: ("1", "1")}
+        if fmt in raw and not opaque and not image.before:
+            whole = image.pixels + bytes(image.row_bytes * h - len(image.pixels))
+            arrays["Pillow"] = Pillow.frombytes(raw[fmt][0], (w, h), whole, "raw", raw[fmt][1],
+                                                image.row_bytes, way).convert("RGBA")
+        for who, px in arrays.items():
+            for on in SWITCHES:
+                for as_grey in (True, False):
+                    value = channels(image, on, as_grey)
+                    if value == image.value:
+                        continue
+                    got = value[:-64]
+                    kept = "" if on == "none" else on
+                    if who == "numpy":
+                        made = numpy.zeros_like(px)
+                        made[:, :, 3] = numpy.iinfo(px.dtype).max
+                        for i, c in enumerate("rgba"):
+                            if c in kept:
+                                made[:, :, i] = px[:, :, i]
+                        want = made
+                        if len(kept) == 1 and as_grey:
+                            want = px[:, :, "rgba".index(kept)]
+                        want = want.tobytes()
+                        by_numpy += 1
+                    else:
+                        bands = px.split()
+                        if len(kept) == 1 and as_grey:
+                            want = px.getchannel(kept.upper()).tobytes()
+                        else:
+                            want = Pillow.merge("RGBA", [
+                                band if c in kept else Pillow.new("L", (w, h), 255 if c == "a" else 0)
+                                for c, band in zip("rgba", bands)]).tobytes()
+                        by_pillow += 1
+                    assert got == want, (who, name, on, as_grey)
+    print(f"Channels: {by_numpy} results the same with numpy, {by_pillow} with Pillow")
+
+
 def tiles(image, side=256):
     rows, out = image.rgba8(), bytearray()
     for top in range(0, image.height, side):
@@ -561,16 +757,23 @@ LARGE = [("2,048 pixels: as it is", GREY1, 2048, 2, 0), ("2,049 pixels: halved",
          ("alpha ignored", BGRA8, 2050, 3, OPAQUE), ("16 bits", RGBA16, 2100, 3, 0)]
 
 
+def fit_out(image):
+    return {"out": out_of(fit(image)), "plain": out_of(plain(image))}
+
+
 def fit_cases():
     out = []
     for name, image in pictures():
-        out.append({"name": name, **image_in(image), "out": {"out": out_of(fit(image))}})
+        out.append({"name": name, **image_in(image), "out": fit_out(image)})
     for name, fmt, w, h, flags in LARGE:
         image = picture(fmt, w, h, seed=h, flags=flags)
-        out.append({"name": name, **image_in(image), "out": {"out": out_of(fit(image))}})
+        out.append({"name": name, **image_in(image), "out": fit_out(image)})
     clear = Image(RGBA8, 2050, 2, (b"\xff\x00\x00\x00" + b"\x00\x00\xff\x02") * 2050)
     out.append({"name": "a hidden colour doesn't tint its neighbour", **image_in(clear),
-                "out": {"out": out_of(fit(clear))}})
+                "out": fit_out(clear)})
+    hidden = Image(INDEX8, 2050, 2, bytes([1, 2, 0]) * 1366 + b"\1\2",
+                   palette=[(200, 100, 50, 255), (10, 20, 30, 0), (40, 60, 80, 0)])
+    out.append({"name": "a palette's hidden colours", **image_in(hidden), "out": fit_out(hidden)})
     def clear_but(fmt, width, height, last=b"", flags=0):
         """A colour everywhere, alpha 0, but for the last pixel's bytes"""
         size = BITS[fmt] // 8
@@ -588,7 +791,7 @@ def fit_cases():
             ("one pixel of 6,150 shows, and its mean rounds to 0",
              clear_but(RGBA8, 2050, 3, b"\1\2\3\1")),
             ("alpha ignored: every pixel shows", clear_but(BGRA8, 5, 3, flags=OPAQUE))):
-        out.append({"name": name, **image_in(image), "out": {"out": out_of(fit(image))}})
+        out.append({"name": name, **image_in(image), "out": fit_out(image)})
     return out + [index_error()] + refusals()
 
 
@@ -631,6 +834,13 @@ COLOURS565 = "9F1C 20FD 6A2C A7D8 F0B4 3A6E"
 STAIRS = "80 C0 E0 F0 F8 FC FE FF"
 
 
+# Three pixels, RGBA: a colour nobody sees, one that shows and another hidden one
+HIDDEN = "C8323200 1E1E1EFF 3264C800"
+HIDDEN_SHOWN = "C83232FF 1E1E1EFF 3264C8FF"
+# 2 × 2 pixels of BGRA: blue, red, a grey and white
+BITMAP4 = "FF0000FF 0000FFFF 808080FF FFFFFFFF"
+
+
 def examples():
     def b(s):
         return bytes.fromhex(s)
@@ -649,6 +859,14 @@ def examples():
         return example(name, {"data": input_node(data), "image": op_node("image.raw.make", **params),
                               "last": op_node(op)},
                        [("data.out", "image.in"), ("image.image", "last.in")], "last", "out", value)
+
+    def with_switches(name, data, image, make, shown, fmt, **params):
+        want = Image(fmt, image.width, image.height, b(shown)).value
+        assert channels(image, params["channels"]) == want, name
+        return example(name, {"data": input_node(data), "image": op_node("image.raw.make", **make),
+                              "channels": op_node("image.channels.select", **params)},
+                       [("data.out", "image.in"), ("image.image", "channels.in")], "channels", "out",
+                       want)
     return {
         "image/make/examples.json": [
             made("one-bit", ICON, icon, format="grey1", width=8),
@@ -657,6 +875,14 @@ def examples():
         ],
         "image/to-bytes/examples.json": [
             through("rows", "image.raw.to-bytes", BITMAP, bitmap.pixels, **bitmap_params),
+        ],
+        "image/channels/examples.json": [
+            with_switches("hidden-colours", HIDDEN, Image(RGBA8, 3, 1, b(HIDDEN)), {"format": "rgba", "width": 3},
+                     HIDDEN_SHOWN, RGBA8, channels="rgb"),
+            with_switches("blue-as-grey", BITMAP4, Image(BGRA8, 2, 2, b(BITMAP4)), {"width": 2},
+                     "FF 00 80 FF", GREY8, channels="b"),
+            with_switches("without-green", SCREEN565, screen, {"format": "rgb565", "width": 2},
+                     "FF0000FF 000000FF 0000FFFF FF00FFFF", RGBA8, channels="rba"),
         ],
         "image/encode/examples.json": [
             through("colours", "image.file.encode", COLOURS565, write_png(colours), format="rgb565",
@@ -732,11 +958,12 @@ def scenario(hashes):
                 "largePng": op_node("image.file.encode"),
                 "largeFit": op_node("image.view.fit"),
                 "largeTiles": op_node("image.view.tiles"),
+                "largeChannels": op_node("image.channels.select", channels="rgb"),
             },
             "wires": [wire("data.out", "make.in"), wire("width.out", "make.width"),
                       wire("make.image", "rows.in"), wire("make.image", "chain.i1"),
                       wire("large.out", "largeImage.in"),
-                      *(wire("largeImage.image", f"large{n}.in") for n in ("Rows", "Png", "Fit", "Tiles"))],
+                      *(wire("largeImage.image", f"large{n}.in") for n in ("Rows", "Png", "Fit", "Tiles", "Channels"))],
         },
         "steps": [
             {"name": "the width from the wire wins over the field", **value("make", image.value)},
@@ -758,6 +985,8 @@ def scenario(hashes):
              "expect": {"outcome": "value", "out": out_of(tiles(large))}},
             {"name": "its picture for Fit", "request": {"node": "largeFit"},
              "expect": {"outcome": "value", "out": out_of(fit(large))}},
+            {"name": "it without its alpha", "request": {"node": "largeChannels"},
+             "expect": {"outcome": "value", "out": out_of(channels(large, "rgb"))}},
             {"name": "its rows", "request": {"node": "largeRows"},
              "expect": {"outcome": "value", "out": out_of(large.pixels)}},
         ],
@@ -781,6 +1010,7 @@ def files(hashes):
         PNG_VECTORS: doc(
             encode_cases(hashes), "; each PNG's SHA-256 is written by its --outputs --write, once that "
                                   "has decoded the PNG as ISO/IEC 15948 says and found every pixel"),
+        "image/channels/vectors/channels.json": doc(channels_cases()),
         "image/view-fit/vectors/fit.json": doc(fit_cases()),
         "image/view-tiles/vectors/tiles.json": doc(tiles_cases()),
     }
@@ -827,6 +1057,8 @@ def main():
     if not (args.check or args.write or args.outputs):
         parser.error("one of --check, --write and --outputs")
     by_hand = check_by_hand()
+    if args.pillow and not args.outputs:
+        check_others()
     hashes = png_hashes()
     if args.outputs:
         found = check_outputs(args.outputs, args.pillow)
