@@ -199,6 +199,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a Query whose expression comes from a node that failed no longer shows that node's error as if
   the expression were wrong.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
+- The list that opens where a wire is let go no longer cuts a long name while there's room beside it.
 
 ## 4.3.0 – 2026-12-22
 
