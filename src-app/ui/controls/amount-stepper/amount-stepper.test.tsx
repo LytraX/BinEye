@@ -186,6 +186,52 @@ describe('AmountStepper', () => {
       expect(field).toHaveValue('6');
     });
 
+    it('the amount’s own text isn’t typed: undone, the field shows what is there and writes nothing', () => {
+      const onAmount = jest.fn();
+      const props = { typeable: true, label: 'Shift', onAmount };
+      const { rerender } = render(<AmountStepper {...props} control={control(20, 25)} min={1} />);
+      const field = screen.getByRole('textbox', { name: 'Shift' });
+      act(() => field.focus());
+      // As the browser's own undo of a typed 7 leaves it
+      fireEvent.change(field, { target: { value: '7' } });
+      fireEvent.change(field, { target: { value: '20' } });
+      expect(field).toHaveAttribute(DOCUMENT_UNDO);
+      rerender(<AmountStepper {...props} control={control(4, 25)} min={1} />);
+      expect(field).toHaveValue('4');
+      // Typed, and written meanwhile by another
+      fireEvent.change(field, { target: { value: '9' } });
+      rerender(<AmountStepper {...props} control={control(5, 25)} min={1} />);
+      expect(field).toHaveValue('9');
+      rerender(<AmountStepper {...props} control={control(9, 25)} min={1} />);
+      rerender(<AmountStepper {...props} control={control(6, 25)} min={1} />);
+      expect(field).toHaveValue('6');
+      act(() => field.blur());
+      expect(onAmount).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['-3', 0, Number.MAX_SAFE_INTEGER, '-3 is too small, 0 or more: the node keeps 39'],
+      ['50', -Number.MAX_SAFE_INTEGER, 40, '50 is too large, 40 or less: the node keeps 39'],
+      ['60', 1, 48, '60 is outside 1 to 48: the node keeps 39'],
+      ['9007199254740993', 0, Number.MAX_SAFE_INTEGER, /outside 0 to 9007199254740991/],
+    ])('refuses %s with the end it is past (%s to %s)', async (text, min, max, words) => {
+      render(
+        <AmountStepper
+          control={control(39, max)}
+          min={min}
+          typeable
+          label="F"
+          onAmount={jest.fn()}
+        />
+      );
+      const field = screen.getByRole('textbox');
+      act(() => field.focus());
+      fireEvent.change(field, { target: { value: text } });
+      act(() => field.blur());
+      fireEvent.mouseOver(field);
+      expect(await screen.findByText(words)).toBeInTheDocument();
+    });
+
     it('the arrows step as the buttons do', () => {
       const { field, onAmount } = typed(2, 3);
       fireEvent.keyDown(field, { key: 'ArrowUp' });

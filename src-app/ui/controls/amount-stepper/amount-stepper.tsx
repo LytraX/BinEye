@@ -8,6 +8,7 @@ import { CgMathMinus, CgMathPlus } from 'react-icons/cg';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import styles from './amount-stepper.module.scss';
 import { documentUndo } from '../document-undo';
+import { outOfRangeText } from '../range-words';
 import { useUncommitted } from '../uncommitted';
 
 /** What the stepper shows (Words: an amount operation's `AmountControlState`) */
@@ -93,6 +94,8 @@ export const AmountStepper: React.FC<{
   if (outOf && outOf.at !== at) setOutOf(undefined);
   const refused = outOf?.at === at ? outOf.text : null;
   const atRest = refused ?? (shown === null ? '' : String(shown));
+  // The amount itself isn't typed, whoever wrote it: it follows the next change, as an undo's
+  if (typed === atRest) setTyped(null);
   const waits = typed !== null && typed !== atRest;
   useUncommitted(waits);
   const cancelled = useRef(false);
@@ -123,12 +126,7 @@ export const AmountStepper: React.FC<{
   const redValue = refused ?? (outside ? String(shown) : null);
   const tip =
     redValue !== null
-      ? t('controls.numberField.outOfRange', {
-          value: redValue,
-          min,
-          max,
-          kept: shown ?? '–',
-        })
+      ? outOfRangeText(t, { value: redValue, min, max, kept: shown ?? '–' })
       : control.clampedFrom === null
         ? undefined
         : t('controls.amountStepper.clamped', { amount: control.clampedFrom });

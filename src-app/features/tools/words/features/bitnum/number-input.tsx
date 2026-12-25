@@ -128,6 +128,10 @@ function NumberInputComponent({
     setValue(displayText(type, intValue, bits, base, signed, floatShown));
   }, [base, bits, intValue, signed, type, floatShown]);
 
+  // The stored value's own text isn't typed, whoever wrote it: it follows the next change
+  const stored = displayText(type, intValue, bits, base, signed, floatShown);
+  if (isEditing && value === stored) setIsEditing(false);
+
   const commit = () => {
     if (type === 'integer') {
       const validation = validateMultibaseNumber(value, {
@@ -221,7 +225,7 @@ function NumberInputComponent({
       case 'Escape':
         if (isEditing) {
           setIsEditing(false);
-          setValue(displayText(type, intValue, bits, base, signed, floatShown));
+          setValue(stored);
         }
 
         break;
@@ -240,13 +244,11 @@ function NumberInputComponent({
     // Not `isEditable`: a press on another word moves the sheet's focus before this blur
     if (!isEditing) return;
     setIsEditing(false);
-    setValue(displayText(type, intValue, bits, base, signed, floatShown));
+    setValue(stored);
   };
 
   // While the text is edited, the marks of the stored value aren't shown
   const showApprox = float !== null && !float.exact && !isEditing;
-  // A change made elsewhere on the sheet replaces the text being typed
-  const stored = () => displayText(type, intValue, bits, base, signed, floatShown);
   const classTag = float !== null && !isEditing ? float.tag : '';
 
   // The exact value of a float shown rounded is the line's hover
@@ -282,7 +284,7 @@ function NumberInputComponent({
           type="text"
           value={value}
           readOnly={!isEditable}
-          {...documentUndo(isEditing && value !== stored())}
+          {...documentUndo(isEditing)}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}
