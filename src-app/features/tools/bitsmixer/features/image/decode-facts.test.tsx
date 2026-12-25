@@ -7,7 +7,7 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { outputsShownOf, rowsShown } from '@shared/tools/bitsmixer/param-rows';
-import { registerOpTexts, specOf } from '@shared/tools/bitsmixer/ops';
+import { errorText, registerOpTexts, specOf } from '@shared/tools/bitsmixer/ops';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -101,8 +101,43 @@ describe('the facts of the picture', () => {
     setKeys('sixty');
     const { result } = renderHook(() => useDecodeFacts(node));
     await waitFor(() => expect(result.current.pick).toEqual({ first: 0, last: 48 }));
-    expect(hasFrames({ first: 1, last: 1 })).toBe(false);
+    expect(hasFrames({ first: 1, last: 1, still: true })).toBe(false);
     expect(hasFrames({ first: 0, last: 1 })).toBe(true);
+  });
+
+  it('know one frame that is a part of its canvas from a picture that is all there is', async () => {
+    said.set('part', { frames: 1, first: 1, frame: 1, x: 1, y: 2, width: 4, height: 3 });
+    said.set('whole', { frames: 1, first: 1, colours: 4 });
+    said.set('second', refused('onePicture', {}));
+    said.set('second of a part', refused('oneFrame', {}));
+    setKeys('part');
+    const { result } = renderHook(() => useDecodeFacts(node));
+    await waitFor(() => expect(result.current.facts).not.toBeNull());
+    expect(hasFrames(result.current.pick)).toBe(true);
+    setKeys('whole', 'another file');
+    await waitFor(() => expect(result.current.facts?.colours).toBe(4));
+    expect(hasFrames(result.current.pick)).toBe(false);
+    setKeys('second', 'a third');
+    await waitFor(() => expect(result.current.pick?.last).toBe(1));
+    expect(hasFrames(result.current.pick)).toBe(false);
+    setKeys('second of a part', 'a fourth');
+    await waitFor(() => expect(hasFrames(result.current.pick)).toBe(true));
+    expect(result.current.pick).toEqual({ first: 1, last: 1 });
+  });
+
+  it('say that a file is refused for its damage, and not for what it asks for', () => {
+    const { result } = renderHook(() => useDecodeFacts(node));
+    const fails = (key: string) => {
+      const error = { key: `${DECODE}.errors.${key}`, values: {} };
+      act(() => useEngineStore.setState({ results: { [node]: { error } as never } }));
+      return result.current.damaged;
+    };
+    for (const key of ['endsInRow', 'damagedRow', 'badIndex', 'checksum', 'fileEnds', 'notChunk'])
+      expect([key, fails(key)]).toEqual([key, true]);
+    for (const key of ['noData', 'pastRow', 'pastPicture'])
+      expect([key, fails(key)]).toEqual([key, true]);
+    for (const key of ['oneFrame', 'tooLarge', 'packing', 'mask'])
+      expect([key, fails(key)]).toEqual([key, false]);
   });
 
   it('go with the wire', async () => {
@@ -191,6 +226,22 @@ it('says what isn’t applied, and the rows kept of a damaged file', () => {
   ).toBeInTheDocument();
 });
 
+it('says what a BMP has that its pixels don’t show', () => {
+  const facts: DecodeFacts = { frames: 1, first: 1, colours: 16, spare: 4, skipped: 1200 };
+  const { rerender } = render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
+  expect(screen.getByText('The fourth byte of each pixel isn’t used')).toBeInTheDocument();
+  expect(screen.getByText('1,200 left-out pixels have colour 0')).toBeInTheDocument();
+  rerender(<DecodeNotes opId={DECODE} facts={facts} file={{ ...facts, spare: 1 }} />);
+  expect(screen.getByText('The first byte of each pixel isn’t used')).toBeInTheDocument();
+});
+
+it('writes the thousands of a size, also of one below zero', () => {
+  const values = { width: '-70000', height: '5000' };
+  expect(errorText({ key: `${DECODE}.errors.badSize`, values }, DECODE)).toBe(
+    'The file says -70,000 × 5,000, which no picture can be'
+  );
+});
+
 it('says when Keep damaged has nothing to keep', () => {
   render(<DecodeNotes opId={DECODE} facts={null} file={null} nothingKept />);
   expect(screen.getByText('No whole rows before the damage')).toBeInTheDocument();
@@ -213,6 +264,9 @@ it('has two lines for every frame, and for one that is refused', () => {
     '33.33 ms · 1/30 s · 256 colours',
     '60 × 60 at 99, 105',
   ]);
+  expect(
+    lines({ ...frame(7), ...place, delay: 80, delayOf: 1000, colours: 64, own: true })
+  ).toEqual(['80 ms · own palette, 64 colours', '60 × 60 at 99, 105']);
   const { delay: _, delayOf: __, ...outside } = frame(0);
   expect(lines({ ...outside, ...place })).toEqual(['Not in the animation', '60 × 60 at 99, 105']);
   expect(lines(null)).toEqual(['', '']);

@@ -5437,6 +5437,160 @@
       }
     },
     {
+      "name": "GIF: a control that belongs to a plain text",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "gif-a-control-that-belongs-to-a-plain-text-9f20f905.gif"
+        }
+      },
+      "out": {
+        "media": {
+          "json": {
+            "format": "gif",
+            "mime": "image/gif",
+            "width": 32,
+            "height": 24,
+            "frames": 3,
+            "gif": {
+              "version": "89a",
+              "colorResolution": 8,
+              "globalColorTable": true,
+              "globalColors": 8,
+              "globalColorTableSorted": false,
+              "backgroundColorIndex": 0,
+              "loops": 0,
+              "loopsFrom": "NETSCAPE2.0",
+              "frames": [
+                {
+                  "left": 0,
+                  "top": 0,
+                  "width": 32,
+                  "height": 24,
+                  "interlaced": false,
+                  "delay": 10,
+                  "disposal": 1,
+                  "transparentIndex": 3,
+                  "offset": 81,
+                  "size": 615
+                },
+                {
+                  "left": 4,
+                  "top": 4,
+                  "width": 8,
+                  "height": 8,
+                  "interlaced": true,
+                  "localColors": 4,
+                  "delay": 20,
+                  "disposal": 2,
+                  "offset": 704,
+                  "size": 627
+                },
+                {
+                  "left": 0,
+                  "top": 0,
+                  "width": 16,
+                  "height": 16,
+                  "interlaced": false,
+                  "offset": 1357,
+                  "size": 615
+                }
+              ]
+            },
+            "tags": {
+              "gif:comment": {
+                "comment": "A GIF comment"
+              }
+            },
+            "comments": [
+              {
+                "source": "gif:comment",
+                "text": "A GIF comment",
+                "start": 56,
+                "end": 73
+              }
+            ],
+            "structure": [
+              {
+                "name": "header",
+                "offset": 0,
+                "size": 6
+              },
+              {
+                "name": "logical screen descriptor",
+                "offset": 6,
+                "size": 7
+              },
+              {
+                "name": "global colour table",
+                "offset": 13,
+                "size": 24
+              },
+              {
+                "name": "application extension NETSCAPE2.0",
+                "offset": 37,
+                "size": 19
+              },
+              {
+                "name": "comment extension",
+                "offset": 56,
+                "size": 17
+              },
+              {
+                "name": "graphic control extension",
+                "offset": 73,
+                "size": 8
+              },
+              {
+                "name": "frame 0",
+                "offset": 81,
+                "size": 615
+              },
+              {
+                "name": "graphic control extension",
+                "offset": 696,
+                "size": 8
+              },
+              {
+                "name": "frame 1",
+                "offset": 704,
+                "size": 627
+              },
+              {
+                "name": "graphic control extension",
+                "offset": 1331,
+                "size": 8
+              },
+              {
+                "name": "plain text extension",
+                "offset": 1339,
+                "size": 18
+              },
+              {
+                "name": "frame 2",
+                "offset": 1357,
+                "size": 615
+              },
+              {
+                "name": "trailer",
+                "offset": 1972,
+                "size": 1
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "gif"
+        },
+        "pictures": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        }
+      }
+    },
+    {
       "name": "WebP: VP8 (lossy)",
       "params": {},
       "in": {

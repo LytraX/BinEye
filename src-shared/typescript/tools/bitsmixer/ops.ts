@@ -225,7 +225,7 @@ export function errorText(
   }
   if (IMAGE_ERRORS.test(error.key)) {
     for (const [k, v] of Object.entries(values))
-      if (/^\d+$/.test(v)) values[k] = BigInt(v).toLocaleString('en-US');
+      if (/^-?\d+$/.test(v)) values[k] = BigInt(v).toLocaleString('en-US');
   }
   const key = errorKey(error.key);
   // A count picks the text's plural form (`<name>_one` beside `<name>`): i18next chooses by a

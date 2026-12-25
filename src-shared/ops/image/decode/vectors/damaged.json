@@ -1290,17 +1290,17 @@
       }
     },
     {
-      "name": "a GIF",
+      "name": "a TIFF",
       "params": {},
       "in": {
         "in": {
-          "hex": "474946383961010001000000002c00000000010001000002024401003b"
+          "hex": "49492a0008000000000000000000"
         }
       },
       "error": {
         "key": "image.file.decode.errors.otherKind",
         "values": {
-          "kind": "GIF"
+          "kind": "TIFF"
         }
       }
     },

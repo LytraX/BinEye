@@ -1126,8 +1126,8 @@ async function fuzzOne(id, seconds) {
     seeds = k;
   } else if (id === IMAGE_TARGET) {
     // 24 bytes of choices and a body (tests/fuzz_image.cpp): every pixel format once as it should
-    // be, once with a byte of its trailer broken. Then PNGs: the vectors' own, and those the choices
-    // make of each kind, still and animated
+    // be, once with a byte of its trailer broken. Then PNGs, GIFs and BMPs: the vectors' own, and
+    // those the choices make of each kind, still and animated
     fs.mkdirSync(fresh, { recursive: true });
     let k = 0;
     for (let format = 0; format < 12; format++) {
@@ -1146,7 +1146,7 @@ async function fuzzOne(id, seconds) {
       fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([choices, body]));
     };
     const vectors = path.join(REPO, 'src-shared', 'ops', 'image', 'decode', 'vectors');
-    for (const name of ['made.json', 'damaged.json', 'animation.json', 'facts.json']) {
+    for (const name of fs.readdirSync(vectors).filter(f => f.endsWith('.json'))) {
       const { cases } = JSON.parse(fs.readFileSync(path.join(vectors, name), 'utf8'));
       for (const c of cases) {
         const file = Buffer.from(c.in.in.hex ?? '', 'hex');
@@ -1165,6 +1165,14 @@ async function fuzzOne(id, seconds) {
           [kind, flags, 7, 5, frames, 30, 19, 40, 3, 9, 17, 6, 12],
           Buffer.from(Array.from({ length: 900 }, (_, i) => (i % 3 ? i & 1 : 0)))
         );
+    const body = Buffer.from(Array.from({ length: 900 }, (_, i) => (i * 7) & 255));
+    for (const flags of [0, 4, 128, 132])
+      for (const frames of [0, 1, 4])
+        decode(19, [0, flags, 11, 8, frames, 40, 8, 0, 9, 1 | (k << 3), 6, 12, 1], body);
+    for (let size = 0; size < 9; size++)
+      for (let bits = 0; bits < 7; bits++)
+        for (const how of [0, 1, 2, 3])
+          decode(27, [size, 8, 7, 5, bits, how, 40, size + bits], body);
     seeds = k;
   } else if (id === LIST_TARGET) {
     // A mode byte (lines or a separator, keep empty, a limit), a separator, Join's, an op's index

@@ -7,12 +7,16 @@
 #include "core/store.h"
 #include "engine/graph.h"
 #include "engine/run.h"
+#include "image/picture.h"
+#include "image/pixels.h"
 #include "kept_map.h"
 #include "media/png_chunks.h"
+#include "picture_files.h"
 #include "vectors.h"
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <random>
 #include <set>
 #include <string>
@@ -139,6 +143,143 @@ Bytes recording(uint32_t side, uint32_t frames) {
     return out;
 }
 
+// The same as a GIF, which has no compression to speak of for noise
+Bytes gifRecording(uint32_t side, uint32_t frames) {
+    std::mt19937 random(5);
+    std::vector<GifFrame> all;
+    for (uint32_t k = 0; k < frames; ++k) {
+        GifFrame f{0, 0, side, k ? side - 1 : side};
+        Bytes values(size_t{f.width} * f.height);
+        for (uint8_t& v : values) v = static_cast<uint8_t>(random());
+        f.data = gifData(values);
+        all.push_back(std::move(f));
+    }
+    return gifOf(side, side, all);
+}
+
+// A picture as RGBA, or nothing when it's refused
+struct Pixels {
+    Bytes rows;
+    size_t rowBytes = 0;
+};
+std::optional<Pixels> pixelsOf(Store& store, const Bytes& file, int64_t frame, bool keep) {
+    try {
+        const Rope in = ropeFromBytes(store, file.data(), file.size());
+        // A changed size can be one of 100 megapixels, which would take most of the test's time
+        const auto opened = image::openPicture(in, true);
+        if (!opened) return std::nullopt;
+        while (!opened->walk(1000)) {
+        }
+        uint64_t area = uint64_t{opened->width()} * opened->height();
+        for (const image::Picture& p : opened->frames()) area += uint64_t{p.width} * p.height;
+        if (area > 100'000) return std::nullopt;
+        const RunResult r = runOp(store, decode(), asked(frame, false, keep), {{"in", in}});
+        // The frame that's left of an animation has indexes, as a still picture has
+        image::RowReader reader(r.outputs[0]);
+        const image::Info& info = reader.info();
+        Pixels p{{}, size_t{4} * info.width};
+        p.rows.resize(p.rowBytes * info.height);
+        for (uint32_t y = 0; y < info.height; ++y)
+            reader.rgba8(y, 0, info.width, &p.rows[y * p.rowBytes]);
+        return p;
+    } catch (const OpError&) {
+        return std::nullopt;
+    } catch (const image::Fault&) {
+        return std::nullopt;
+    }
+}
+
+// Files with a bit changed or their end cut off: no row that Keep damaged gives of one that's
+// refused without it is another than the sound file's. `fromBottom`: a short picture is the lower
+// part. Returns how many gave rows
+int keptRows(Tally& t, Store& store, const std::string& name, const Bytes& sound, int64_t frame,
+             bool fromBottom, std::mt19937& random, bool cut) {
+    const auto want = pixelsOf(store, sound, frame, false);
+    if (!t.check(want.has_value(), name + ": the sound file")) return 0;
+    int gave = 0;
+    for (int i = 0; i < 60; ++i) {
+        Bytes file = sound;
+        const size_t at = random() % file.size(), bit = random() % 8;
+        if (cut)
+            file.resize(at);
+        else
+            file[at] ^= static_cast<uint8_t>(1u << bit);
+        if (pixelsOf(store, file, frame, false)) continue; // nothing in it says that it's damaged
+        const auto got = pixelsOf(store, file, frame, true);
+        if (!got) continue;
+        ++gave;
+        const size_t n = got->rows.size();
+        const bool same =
+            got->rowBytes == want->rowBytes && n <= want->rows.size() &&
+            std::equal(got->rows.begin(), got->rows.end(),
+                       want->rows.begin() +
+                           static_cast<std::ptrdiff_t>(fromBottom ? want->rows.size() - n : 0));
+        t.check(same, name + (cut ? ", cut at " : ", another bit " + std::to_string(bit) + " at ") +
+                          std::to_string(at) + ": the rows kept aren't the picture's");
+    }
+    return gave;
+}
+
+void damagedFiles(Tally& t, Store& store) {
+    std::mt19937 random(11);
+    int bits = 0, cuts = 0;
+    for (int i = 0; i < 40; ++i) {
+        const uint32_t w = 3 + random() % 30, h = 3 + random() % 30, colours = 2 + random() % 200;
+        auto noise = [&](uint32_t width, uint32_t height) {
+            Bytes v(size_t{width} * height);
+            // Runs too: long strings of the table, and long runs of a BMP
+            for (size_t k = 0; k < v.size(); ++k)
+                v[k] = k && random() % 3 ? v[k - 1] : static_cast<uint8_t>(random() % colours);
+            return v;
+        };
+        std::vector<GifFrame> frames;
+        for (uint32_t k = 0; k <= random() % 3; ++k) {
+            GifFrame f{0, 0, w, h};
+            if (k) f = {random() % w, random() % h, 1 + random() % w, 1 + random() % h};
+            f.dispose = random() % 4;
+            f.interlaced = random() % 3 == 0;
+            f.data = gifData(noise(f.width, f.height), 1 + random() % 255);
+            frames.push_back(std::move(f));
+        }
+        const Bytes gif = gifOf(w, h, frames);
+        for (int64_t frame = 1; frame <= static_cast<int64_t>(frames.size()); ++frame) {
+            const std::string name =
+                "GIF " + std::to_string(i) + ", frame " + std::to_string(frame);
+            bits += keptRows(t, store, name, gif, frame, false, random, false);
+            cuts += keptRows(t, store, name, gif, frame, false, random, true);
+        }
+        const BmpHead kinds[] = {{40, w, h, 24}, {40, w, h, 8, 0, 0, i % 2 == 0}, {40, w, h, 8, 1}};
+        for (const BmpHead& head : kinds) {
+            Bytes bmp = bmpHead(head);
+            const Bytes v = noise(w * head.bits / 8, h);
+            const size_t row = v.size() / h;
+            for (uint32_t y = 0; y < h; ++y) {
+                const auto line = v.begin() + static_cast<std::ptrdiff_t>(y * row);
+                if (!head.compression) {
+                    bmp.insert(bmp.end(), line, line + static_cast<std::ptrdiff_t>(row));
+                    bmp.resize(bmp.size() + (4 - row % 4) % 4);
+                    continue;
+                }
+                for (size_t x = 0, n; x < row; x += n) {
+                    for (n = 1; x + n < row && line[static_cast<std::ptrdiff_t>(x + n)] ==
+                                                   line[static_cast<std::ptrdiff_t>(x)];)
+                        ++n;
+                    putLe(bmp, n, 1);
+                    bmp.push_back(line[static_cast<std::ptrdiff_t>(x)]);
+                }
+                putLe(bmp, y + 1 < h ? 0 : 0x100, 2);
+            }
+            for (size_t k = 0; k < 4; ++k) bmp[2 + k] = static_cast<uint8_t>(bmp.size() >> (8 * k));
+            const std::string name = "BMP " + std::to_string(i) + ", " + std::to_string(head.bits) +
+                                     (head.compression ? " bits in runs" : " bits");
+            bits += keptRows(t, store, name, bmp, 1, !head.topDown, random, false);
+            cuts += keptRows(t, store, name, bmp, 1, !head.topDown, random, true);
+        }
+    }
+    t.check(bits > 50 && cuts > 1000,
+            "damaged files gave rows: " + std::to_string(bits) + " and " + std::to_string(cuts));
+}
+
 struct CountedFile : ChunkSource {
     explicit CountedFile(const Bytes& b) : bytes(b) {}
     uint64_t size() const override { return bytes.size(); }
@@ -151,10 +292,8 @@ struct CountedFile : ChunkSource {
     mutable uint64_t read = 0;
 };
 
-void stepReads(Tally& t, Store& store, uint64_t chunk) {
-    constexpr uint32_t kSide = 120, kFrames = 40;
-    const Bytes file = recording(kSide, kFrames);
-    const uint64_t one = file.size() / kFrames;
+void stepReads(Tally& t, Store& store, uint64_t chunk, const Bytes& file, uint32_t frames) {
+    const uint64_t one = file.size() / frames;
     KeptMap kept;
     // Each run opens the file anew: what's left of it in the store counts as nothing read
     auto reads = [&](int64_t frame, bool stored, KeptValues* k) {
@@ -223,9 +362,12 @@ void runImageTests(Tally& t, const std::string& opsDir) {
             const Bytes& file = one.inputs.at("in").bytes;
             if (done.insert(file).second) anyOrder(t, store, one.name, file, seed++);
         }
-        t.check(done.size() > 20, "the animations' vectors are there");
+        t.check(done.size() > 30, "the animations' vectors are there");
     }
-    stepReads(t, store, kChunk);
+    constexpr uint32_t kSide = 120, kFrames = 40;
+    stepReads(t, store, kChunk, recording(kSide, kFrames), kFrames);
+    stepReads(t, store, kChunk, gifRecording(kSide, kFrames), kFrames);
+    damagedFiles(t, store);
     noRoom(t, store);
 }
 
