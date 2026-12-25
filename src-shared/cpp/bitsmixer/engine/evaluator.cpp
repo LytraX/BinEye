@@ -97,16 +97,22 @@ struct Run {
 };
 using RunPtr = std::shared_ptr<Run>;
 
-// What a stage's op keeps in the cache (KeptValues), under its main input's key
+// What a stage's op keeps in the cache (KeptValues), under its main input's key. It goes there once
+// the run has ended well: one whose file changed meanwhile may have read another file's bytes, and
+// the key is the file's from before
 class StageKept : public KeptValues {
 public:
     StageKept(Cache& cache, const OpSpec& spec, const ValueKey& input,
               std::vector<std::string> sources)
         : cache_(cache), spec_(spec), input_(input), sources_(std::move(sources)) {}
     bool get(const std::string& name, Rope& out) override { return cache_.get(key(name), out); }
-    void put(const std::string& name, const Rope& value) override {
-        cache_.put(key(name), value);
-        cache_.tag(key(name), sources_);
+    void put(const std::string& name, const Rope& value) override { made_[name] = value; }
+    void endedWell() {
+        for (const auto& [name, value] : made_) {
+            cache_.put(key(name), value);
+            cache_.tag(key(name), sources_);
+        }
+        made_.clear();
     }
 
 private:
@@ -119,6 +125,7 @@ private:
     const OpSpec& spec_;
     ValueKey input_;
     std::vector<std::string> sources_;
+    std::map<std::string, Rope> made_;
 };
 
 // One node of a job: an op, its inputs and outputs, and, once begun, the op itself
@@ -3761,6 +3768,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             used = static_cast<size_t>(in / chunk) + 1;
         }
         std::lock_guard<std::mutex> l(mu);
+        if (st.kept) st.kept->endedWell();
         for (size_t p = 0; p < st.outs.size(); ++p) {
             // An output's own error: it fails, the others keep their values
             if (auto* f = st.ctx->outputFailure(p)) {

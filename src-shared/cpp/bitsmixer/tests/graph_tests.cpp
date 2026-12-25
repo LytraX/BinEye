@@ -937,6 +937,8 @@ class KeepsValue : public WholeOp {
 public:
     void run(OpContext& ctx) override {
         Rope left;
+        uint8_t byte = 0;
+        ctx.input(0).read(0, 1, &byte);
         const uint8_t found = ctx.kept && ctx.kept->get("left", left);
         ctx.out(0).write(&found, 1);
         if (ctx.kept) ctx.kept->put("left", ctx.input(0).rope());
@@ -1283,6 +1285,38 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
             t.check(found(1, 1) == 0, "a whole op's first run finds nothing kept");
             t.check(found(1, 2) == 1, "one with another second input finds what it left");
             t.check(found(2, 2) == 0, "one on another main input doesn't");
+        }
+        {
+            // A run whose file was another for a while: what it left is that one's
+            SlicedExecutor exec(1);
+            Evaluator ev(store, exec);
+            auto source = std::make_shared<TestLinkedSide>();
+            auto run = [&](uint8_t b) {
+                Graph graph;
+                addInput(graph, "a", InputValue::source(store, source, "linked-side"));
+                addInput(graph, "b", InputValue::bytes(store, &b, 1, ValueType::Bytes));
+                addOp(graph, "keeps", spec.id.c_str());
+                const_cast<Node*>(graph.node("keeps"))->spec = &spec;
+                graph.connect({{"a", "out"}, {"keeps", "a"}});
+                graph.connect({{"b", "out"}, {"keeps", "b"}});
+                ev.load(graph);
+                Request rq;
+                rq.node = "keeps";
+                rq.length = 1;
+                const auto ticket = ev.request(rq);
+                while (!ticket->done() && exec.pump(1)) {
+                }
+                uint8_t got = 0;
+                if (ticket->outcome() != Ticket::Outcome::Value ||
+                    ticket->window().read(0, 1, &got) != 1)
+                    return -1;
+                return int{got};
+            };
+            source->changed = true;
+            t.check(run(1) == -1, "a run whose file changed fails");
+            source->changed = false;
+            t.check(run(2) == 0, "and leaves nothing for the next one on the file as it was");
+            t.check(run(3) == 1, "one that ended well does");
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     });

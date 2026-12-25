@@ -337,7 +337,7 @@ BM_OP(encode_base64_decode, Base64Decode)
 - **`ctx.kept`** holds values an op keeps for its later runs on the same main input, whatever its
   parameters: `put(name, value)`, `get(name, out)`. They lie in the cache under the op's id and
   version, the input's key and the name, so anything may be gone, and a run gives the same without
-  them. Null outside a graph and in a run per item. Decode image keeps the canvas after a frame there,
+  them. They go there when the run has ended well: one that failed or was cancelled leaves nothing. Null outside a graph and in a run per item. Decode image keeps the canvas after a frame there,
   and where the frames' chunks are.
 - **`ctx.progress`** takes bytes done and the total. **`ctx.checkCancel()`** throws `Cancelled`.
   Check it once per chunk (1 MiB).
