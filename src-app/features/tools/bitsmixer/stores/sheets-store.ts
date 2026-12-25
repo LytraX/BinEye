@@ -61,6 +61,8 @@ export interface SheetsState {
   /** Closes a sheet (never the last one); its sources no other sheet reads go */
   close(id: string): void;
   rename(id: string, displayName: string): void;
+  /** Moves a sheet to `index` in the order (clamped); the one shown stays shown */
+  move(id: string, index: number): void;
   /** A document's sheets, the given one shown */
   loadAll(sheets: DocSheet[], activeId: string): void;
 }
@@ -225,6 +227,17 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
         t.id === id && t.displayName !== displayName ? { ...t, displayName } : t
       ),
     }));
+  },
+
+  move(id, index) {
+    const { tabs } = get();
+    const from = tabs.findIndex(t => t.id === id);
+    const to = Math.max(0, Math.min(index, tabs.length - 1));
+    if (from < 0 || from === to) return;
+    nameHistoryEdit('reorderTab');
+    const moved = tabs.filter(t => t.id !== id);
+    moved.splice(to, 0, tabs[from]);
+    set({ tabs: moved });
   },
 
   loadAll(sheets, activeId) {

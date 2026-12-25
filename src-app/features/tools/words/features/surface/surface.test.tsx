@@ -1,8 +1,9 @@
 import '@i18n';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { openDocument } from '@/words/stores';
 import { useDocumentStore } from '@/words/stores/document-store';
+import { applyHistory, flushHistory } from '@/words/stores/history';
 import { createCalculatorSheet, createNumberSheet } from '@shared/tools/words/edit/sheets';
 import { parseFixture } from '@/words/stores/format-test-utils';
 import { Surface } from './surface';
@@ -135,4 +136,22 @@ it.each([
       sheetsBefore[`linked-${index}`]
     );
   }
+});
+
+it('moves a sheet by its tab’s keys, and an undo puts it back', () => {
+  openSheets();
+  const order = () => useDocumentStore.getState().sheetOrder;
+  const first = order();
+  const shown = screen.getByRole('tab', { selected: true }).textContent;
+  const last = screen.getByRole('tab', { name: 'Empty calculator' });
+  act(() => last.focus());
+  fireEvent.keyDown(last, { key: 'ArrowLeft', ctrlKey: true, shiftKey: true });
+  expect(order()).toEqual([...first.slice(0, -2), 'canvas', 'zero']);
+  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent(shown ?? '');
+  expect(last).toHaveFocus();
+  act(() => {
+    flushHistory();
+    applyHistory('undo');
+  });
+  expect(order()).toEqual(first);
 });

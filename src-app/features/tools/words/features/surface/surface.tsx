@@ -24,6 +24,7 @@ function SurfaceComponent() {
     documentFile,
     hasSheets,
     handleTabChange,
+    handleSheetMove,
     handleAddSheet,
     handleRemoveSheet,
     confirmClose,
@@ -45,6 +46,7 @@ function SurfaceComponent() {
         }))}
         activeId={activeSheet?.id ?? null}
         onActivate={handleTabChange}
+        onMove={handleSheetMove}
         size="regular"
         surfaceColor={activeNumber ? 'var(--tool-layout-background)' : undefined}
         surfaceTextColor={activeNumber ? 'var(--joy-palette-neutral-100)' : undefined}

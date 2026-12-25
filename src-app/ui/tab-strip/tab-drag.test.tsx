@@ -1,0 +1,360 @@
+/**
+ * A tab dragged in its strip, and moved by its keys: where it goes, what ends a drag with nothing
+ * changed, and what goes on around it
+ */
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { followUser, userIsBusy } from '@features/agents/user-busy';
+import { TabStrip, type TabStripItem, type TabStripProps } from './tab-strip';
+
+const WIDTH = 100;
+const HEIGHT = 30;
+let room: number;
+let scrolled: number;
+
+beforeAll(() => {
+  window.ResizeObserver ??= class {
+    observe = () => undefined;
+    unobserve = () => undefined;
+    disconnect = () => undefined;
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.scrollTo = () => undefined;
+  // Tabs of a hundred pixels, one beside the other from the page's corner
+  jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: Element
+  ) {
+    if (this.getAttribute('role') !== 'tab') return new DOMRect(0, 0, room, HEIGHT);
+    const at = [...(this.parentElement?.children ?? [])].indexOf(this);
+    return new DOMRect(at * WIDTH - scrolled, 0, WIDTH, HEIGHT);
+  });
+});
+afterAll(() => jest.restoreAllMocks());
+
+const activate = jest.fn();
+const move = jest.fn();
+beforeEach(() => {
+  room = 1000;
+  scrolled = 0;
+  jest.clearAllMocks();
+});
+
+const items = (names: string): TabStripItem[] =>
+  [...names].map(name => ({
+    id: name.toLowerCase(),
+    title: name,
+    // The temporary one is the capital
+    temporary: name !== name.toLowerCase(),
+  }));
+
+let setTabs: (names: string) => void;
+function Strip({ names, ...props }: { names: string } & Partial<TabStripProps>) {
+  const [tabs, set] = useState(() => items(names));
+  setTabs = next => act(() => set(items(next)));
+  return (
+    <TabStrip
+      label="Sheets"
+      tabs={tabs}
+      activeId="a"
+      onActivate={activate}
+      onMove={(id, index) => {
+        move(id, index);
+        set(was => {
+          const next = was.filter(tab => tab.id !== id);
+          next.splice(index, 0, was.find(tab => tab.id === id) as TabStripItem);
+          return next;
+        });
+      }}
+      {...(props as object)}
+    />
+  );
+}
+
+const tab = (id: string) => document.querySelector(`[data-tab-id="${id}"]`) as HTMLElement;
+const order = () =>
+  screen
+    .getAllByRole('tab')
+    .map(el => el.dataset.tabId)
+    .join('');
+const ghost = () => document.querySelector<HTMLElement>('[data-tab-ghost]');
+const cover = () => document.querySelector<HTMLElement>('[data-drag-cover]');
+const line = () => document.querySelector<HTMLElement>('[data-tab-drop-line]')?.style.left;
+
+const at = (clientX: number, clientY = 15) => ({ clientX, clientY, button: 0 });
+const press = (id: string, x: number) => fireEvent.mouseDown(tab(id), { ...at(x), buttons: 1 });
+const to = (x: number, y?: number) =>
+  fireEvent.mouseMove(cover() ?? document.body, { ...at(x, y), buttons: 1 });
+/** The release, and the click a browser makes of it, on what is under the pointer */
+function letGo(x: number, y?: number) {
+  const on = cover() ?? screen.getAllByRole('tab')[0];
+  fireEvent.mouseUp(on, at(x, y));
+  const under = Math.floor((x + scrolled) / WIDTH);
+  fireEvent.click(screen.getAllByRole('tab')[under] ?? document.body, { ...at(x, y), detail: 1 });
+}
+function drag(id: string, from: number, x: number, y?: number) {
+  press(id, from);
+  to((from + x) / 2, y);
+  to(x, y);
+  letGo(x, y);
+}
+
+describe('let go in the strip', () => {
+  it.each([
+    ['before the first', 'c', 220, 10, 'cabd'],
+    ['after the last', 'a', 20, 390, 'bcda'],
+    ['past the last', 'a', 20, 900, 'bcda'],
+    ['between two', 'a', 20, 240, 'bacd'],
+    ['a place further on', 'b', 150, 260, 'acbd'],
+    ['a place back', 'c', 250, 130, 'acbd'],
+  ])('%s it is there', (_name, id, from, x, wanted) => {
+    render(<Strip names="abcd" />);
+    drag(id, from, x);
+    expect(order()).toBe(wanted);
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(activate).not.toHaveBeenCalled();
+    expect([ghost(), cover(), line()]).toEqual([null, null, undefined]);
+  });
+
+  it('shows the place on the way, the ghost and the tab’s own place dimmed', () => {
+    render(<Strip names="abcd" />);
+    press('d', 350);
+    to(346);
+    expect(ghost()).toBeNull();
+    to(240);
+    expect(line()).toBe('199px');
+    expect(ghost()).toHaveTextContent('d');
+    expect(ghost()?.style.transform).toBe('translate(250px, 25px)');
+    expect(tab('d').dataset.tabDragged).toBe('');
+    to(5);
+    expect(line()).toBe('0px');
+    // Its own place: no line, and nothing said against it
+    to(330);
+    expect([line(), cover()?.style.cursor]).toEqual([undefined, 'grabbing']);
+    letGo(330);
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('is a drag by a release alone, after a flick', () => {
+    render(<Strip names="abcd" />);
+    press('a', 20);
+    letGo(390);
+    expect(order()).toBe('bcda');
+    expect(activate).not.toHaveBeenCalled();
+  });
+});
+
+describe('the temporary tab', () => {
+  it('stays the last: another one goes before it', () => {
+    render(<Strip names="abcT" />);
+    press('a', 20);
+    to(390);
+    expect(line()).toBe('299px');
+    letGo(390);
+    expect(order()).toBe('bcat');
+  });
+
+  it('goes among the others, and stays at the end', () => {
+    render(<Strip names="abcT" />);
+    drag('t', 350, 900);
+    expect(move).not.toHaveBeenCalled();
+    drag('t', 350, 130);
+    expect(move).toHaveBeenCalledWith('t', 1);
+  });
+});
+
+describe('nothing changes', () => {
+  it('for a press that hardly moves: it is a click', () => {
+    render(<Strip names="abcd" />);
+    press('b', 150);
+    to(153);
+    letGo(153);
+    expect(move).not.toHaveBeenCalled();
+    expect(activate).toHaveBeenCalledWith('b');
+  });
+
+  it('let go below the strip, where the pointer says so', () => {
+    render(<Strip names="abcd" />);
+    press('b', 150);
+    to(350, 60);
+    expect([line(), cover()?.style.cursor]).toEqual([undefined, 'not-allowed']);
+    letGo(350, 60);
+    expect([move.mock.calls, activate.mock.calls, ghost()]).toEqual([[], [], null]);
+  });
+
+  it.each([
+    ['Escape', () => fireEvent.keyDown(document.body, { key: 'Escape' })],
+    ['the window loses the focus', () => fireEvent.blur(window)],
+    ['a release was missed', () => fireEvent.mouseMove(document.body, { ...at(390), buttons: 0 })],
+    ['another button is let go', () => fireEvent.mouseUp(document.body, { ...at(390), button: 2 })],
+    ['its tab goes', () => setTabs('bcd')],
+    ['the menu opens', () => fireEvent.contextMenu(tab('a'))],
+  ])('when %s', (_name, end) => {
+    render(<Strip names="abcd" />);
+    press('a', 20);
+    to(390);
+    expect(ghost()).not.toBeNull();
+    end();
+    expect([ghost(), cover(), line()]).toEqual([null, null, undefined]);
+    // The button is still down, and then let go over a tab
+    to(230);
+    expect(ghost()).toBeNull();
+    letGo(230);
+    expect([move.mock.calls, activate.mock.calls]).toEqual([[], []]);
+    // The next click counts
+    press('b', 150);
+    letGo(150);
+    expect(activate).toHaveBeenCalledTimes(1);
+  });
+
+  it('when another document’s tabs come, with the same ids', () => {
+    const { rerender } = render(<Strip names="abcd" scope="1" />);
+    press('a', 20);
+    to(390);
+    rerender(<Strip names="abcd" scope="2" />);
+    expect(ghost()).toBeNull();
+    letGo(390);
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('when the strip goes', () => {
+    const { unmount } = render(<Strip names="abcd" />);
+    press('a', 20);
+    to(390);
+    unmount();
+    expect([cover(), ghost()]).toEqual([null, null]);
+  });
+
+  it('by a press on a button of the tab, with another mouse button, or without an owner for it', () => {
+    const { rerender } = render(<Strip names="abcd" onClose={jest.fn()} />);
+    fireEvent.mouseDown(tab('b').querySelector('[data-tab-close]') as Element, at(180));
+    to(390);
+    expect(ghost()).toBeNull();
+    fireEvent.mouseDown(tab('b'), { ...at(150), button: 1 });
+    fireEvent.mouseMove(document.body, { ...at(390), buttons: 4 });
+    expect(ghost()).toBeNull();
+    rerender(<Strip names="abcd" onMove={undefined} />);
+    press('b', 150);
+    to(390);
+    expect(ghost()).toBeNull();
+  });
+});
+
+it('follows the tabs that come and go on the way', () => {
+  render(<Strip names="abcd" />);
+  press('a', 20);
+  to(260);
+  expect(line()).toBe('299px');
+  setTabs('acd');
+  expect(line()).toBe('299px');
+  letGo(260);
+  expect(order()).toBe('cda');
+});
+
+it('leaves Escape to the page while it is only a press', () => {
+  render(<Strip names="abcd" />);
+  press('a', 20);
+  const event = createEvent.keyDown(document.body, { key: 'Escape' });
+  fireEvent(document.body, event);
+  expect(event.defaultPrevented).toBe(false);
+  letGo(20);
+});
+
+it('keeps an agent waiting', () => {
+  followUser();
+  render(<Strip names="abcd" />);
+  const pointer = (type: string, buttons: number) => {
+    const event = Object.assign(new Event(type, { bubbles: true }), { buttons });
+    fireEvent(cover() ?? tab('a'), event);
+  };
+  pointer('pointerdown', 1);
+  press('a', 20);
+  pointer('pointermove', 1);
+  to(390);
+  expect(userIsBusy()).toBe(true);
+  pointer('pointerup', 0);
+  letGo(390);
+  expect(userIsBusy()).toBe(false);
+});
+
+describe('near an end of a strip that scrolls', () => {
+  it('the strip scrolls, and the place with it', () => {
+    room = 250;
+    const frames = new Map<number, FrameRequestCallback>();
+    let asked = 0;
+    const spies = [
+      jest.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+        frames.set(++asked, callback);
+        return asked;
+      }),
+      jest.spyOn(window, 'cancelAnimationFrame').mockImplementation(id => void frames.delete(id)),
+    ];
+    render(<Strip names="abcdefgh" />);
+    const list = screen.getByRole('tablist');
+    Object.defineProperty(list, 'scrollLeft', {
+      get: () => scrolled,
+      set: (left: number) => (scrolled = Math.max(0, Math.min(left, 800 - room))),
+    });
+    const run = (count: number) =>
+      act(() => {
+        for (let i = 0; i < count; i++) {
+          now += 16;
+          const due = [...frames.values()];
+          frames.clear();
+          for (const frame of due) frame(now);
+        }
+      });
+    let now = 1000;
+    press('a', 20);
+    to(120);
+    run(10);
+    expect(scrolled).toBe(0);
+    to(240);
+    run(200);
+    expect(scrolled).toBe(550);
+    letGo(240);
+    expect(order()).toBe('bcdefgha');
+    run(5);
+    // From the other end, back
+    press('h', 100);
+    to(5);
+    run(200);
+    expect(scrolled).toBe(0);
+    letGo(5);
+    expect(order()).toBe('hbcdefga');
+    for (const spy of spies) spy.mockRestore();
+  });
+});
+
+describe('by the keys', () => {
+  const key = (name: string) =>
+    fireEvent.keyDown(document.activeElement as Element, {
+      key: name,
+      ctrlKey: true,
+      shiftKey: true,
+    });
+
+  it('goes one place with the focus, and no further than the ends', () => {
+    render(<Strip names="abcd" />);
+    act(() => tab('b').focus());
+    key('ArrowRight');
+    expect(order()).toBe('acbd');
+    expect(tab('b')).toHaveFocus();
+    key('ArrowRight');
+    key('ArrowRight');
+    expect(order()).toBe('acdb');
+    for (let i = 0; i < 5; i++) key('ArrowLeft');
+    expect(order()).toBe('bacd');
+    expect(tab('b')).toHaveFocus();
+    expect(move).toHaveBeenCalledTimes(5);
+    expect(activate).not.toHaveBeenCalled();
+  });
+
+  it('never passes the temporary one', () => {
+    render(<Strip names="abT" />);
+    act(() => tab('b').focus());
+    key('ArrowRight');
+    expect(move).not.toHaveBeenCalled();
+    act(() => tab('t').focus());
+    key('ArrowLeft');
+    expect(move).toHaveBeenCalledWith('t', 1);
+  });
+});

@@ -5,6 +5,7 @@ import { nextFrame } from '@utils/next-frame';
 import { isVSCode } from '@utils/system';
 import { nameTaken } from '@shared/utils/names';
 import {
+  moveSheet,
   removeSheet,
   renameSheet,
   setActiveSheet,
@@ -92,6 +93,7 @@ export function useSurfaceHandler() {
     canRemoveLastSheet: !isVSCode,
     hasSheets,
     handleTabChange: setActiveSheet,
+    handleSheetMove: moveSheet,
     handleAddSheet,
     confirmClose,
     handleRemoveSheet: removeSheet,
