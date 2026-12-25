@@ -148,7 +148,8 @@ export function useTabDrag({
       away: false,
       look() {
         if (!drag.cover) return;
-        if (!isIn(drag.at, tab)) drag.away = true;
+        // What the strip's end cuts off a tab isn't on the tab
+        if (!isIn(drag.at, tab) || !isIn(drag.at, list)) drag.away = true;
         // Until then the release has to reach the tab, or the browser makes no click of it
         drag.cover.style.pointerEvents = drag.away ? '' : 'none';
         const found = find();
@@ -167,7 +168,8 @@ export function useTabDrag({
       const passed = before ? now - before : 0;
       before = now;
       frame = win.requestAnimationFrame(scroll);
-      const way = under ? scrollWay(under, drag.at.x) : 0;
+      // A slow click near the end isn't a drag: its tab stays under the pointer
+      const way = under && drag.away ? scrollWay(under, drag.at.x) : 0;
       if (!under || !way) return;
       const was = under.scrollLeft;
       under.scrollLeft += way * passed * SCROLL_SPEED;

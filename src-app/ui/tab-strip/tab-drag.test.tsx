@@ -374,33 +374,60 @@ it('keeps an agent waiting', () => {
 });
 
 describe('near an end of a strip that scrolls', () => {
-  it('the strip scrolls, and the place with it', () => {
+  const frames = new Map<number, FrameRequestCallback>();
+  let asked = 0;
+  let now = 1000;
+  let spies: jest.SpyInstance[];
+  const run = (count: number) =>
+    act(() => {
+      for (let i = 0; i < count; i++) {
+        now += 16;
+        const due = [...frames.values()];
+        frames.clear();
+        for (const frame of due) frame(now);
+      }
+    });
+  beforeEach(() => {
     room = 250;
-    const frames = new Map<number, FrameRequestCallback>();
-    let asked = 0;
-    const spies = [
+    frames.clear();
+    spies = [
       jest.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
         frames.set(++asked, callback);
         return asked;
       }),
       jest.spyOn(window, 'cancelAnimationFrame').mockImplementation(id => void frames.delete(id)),
     ];
-    render(<Strip names="abcdefgh" />);
-    const list = screen.getByRole('tablist');
-    Object.defineProperty(list, 'scrollLeft', {
+  });
+  afterEach(() => spies.forEach(spy => spy.mockRestore()));
+  const list = () => {
+    const el = screen.getByRole('tablist');
+    Object.defineProperty(el, 'scrollLeft', {
       get: () => scrolled,
       set: (left: number) => (scrolled = Math.max(0, Math.min(left, 800 - room))),
     });
-    const run = (count: number) =>
-      act(() => {
-        for (let i = 0; i < count; i++) {
-          now += 16;
-          const due = [...frames.values()];
-          frames.clear();
-          for (const frame of due) frame(now);
-        }
-      });
-    let now = 1000;
+    return el;
+  };
+
+  it('a slow click that slips stays one', () => {
+    render(<Strip names="abcdefgh" />);
+    list();
+    press('c', 238);
+    to(245);
+    run(30);
+    expect(scrolled).toBe(0);
+    letGo(245);
+    expect([move.mock.calls, activate.mock.calls]).toEqual([[], [['c']]]);
+    // Off it past the end, though the tab goes on there
+    press('c', 245);
+    to(260);
+    to(248);
+    run(30);
+    expect(scrolled).toBeGreaterThan(0);
+  });
+
+  it('the strip scrolls, and the place with it', () => {
+    render(<Strip names="abcdefgh" />);
+    list();
     press('a', 20);
     to(120);
     run(10);
@@ -419,7 +446,6 @@ describe('near an end of a strip that scrolls', () => {
     expect(scrolled).toBe(0);
     letGo(5);
     expect(order()).toBe('hbcdefga');
-    for (const spy of spies) spy.mockRestore();
   });
 });
 
