@@ -1,10 +1,10 @@
 {
   "title": "Decode image",
-  "description": "Get the pixels of a picture file: a PNG, still or animated. Every kind of PNG gives its own values: grey stays grey, an indexed picture keeps its palette, 16 bits stay 16. 1, 2 and 4 bits become a byte a pixel. The alpha is as the file has it. A colour profile, a gamma or a rotation in the file is said and never applied. A damaged file is refused with the place, or gives the whole rows before the damage; a chunk with a wrong checksum gives none. A picture has at most 100 megapixels.",
+  "description": "Get the pixels of a picture file: a PNG, a GIF or a BMP, still or animated. Every file gives its own values: grey stays grey, an indexed picture keeps its palette, a PNG's 16 bits stay 16. 1, 2 and 4 bits become a byte a pixel. A channel of a BMP that has other than 8 bits becomes 8 as the nearest value of v × 255 / its largest. The alpha is as the file has it. A colour profile, a gamma or a rotation in the file is said and never applied. A damaged file is refused with the place, or gives the whole rows before the damage; a chunk of a PNG with a wrong checksum gives none. A picture has at most 100 megapixels.",
   "ports": {
     "in": {
       "label": "File",
-      "tooltip": "A PNG's bytes"
+      "tooltip": "The bytes of a PNG, a GIF or a BMP"
     },
     "image": {
       "label": "Image",
@@ -12,7 +12,7 @@
     },
     "palette": {
       "label": "Palette",
-      "tooltip": "The palette of an indexed picture, as a picture of one row: a pixel for each colour"
+      "tooltip": "The palette of an indexed picture or of this frame, as a picture of one row: a pixel for each colour"
     },
     "frames": {
       "label": "Frames",
@@ -42,12 +42,12 @@
     },
     "keepRows": {
       "label": "Keep damaged",
-      "tooltip": "Off: a damaged file is refused. On: the whole rows before the damage make a shorter picture. A chunk with a wrong checksum gives no rows, as the damage can be anywhere in it"
+      "tooltip": "Off: a damaged file is refused. On: the whole rows before the damage make a shorter picture; in most BMPs those are the lower ones. A PNG's chunk with a wrong checksum gives no rows, as the damage can be anywhere in it"
     }
   },
   "errors": {
-    "otherKind": "Decode image reads PNG, not {{kind}}",
-    "notPicture": "This isn't a PNG",
+    "otherKind": "Decode image reads PNG, GIF and BMP, not {{kind}}",
+    "notPicture": "This isn't a PNG, a GIF or a BMP",
     "memory": "There isn't enough memory for this picture: it needs {{needed}} at once",
     "memoryAtAll": "There isn't enough memory for this picture",
     "tooLarge": "{{width}} × {{height}} is over {{max}} megapixels",
@@ -62,7 +62,7 @@
     "misplaced": "{{chunk}} at offset {{offset}} is out of order",
     "badLength": "{{chunk}} at offset {{offset}} has a wrong length, {{length}}",
     "unknownChunk": "The picture needs {{chunk}} at offset {{offset}}, which Decode image doesn't know",
-    "badSize": "The file says {{width}} × {{height}}, which no PNG can be",
+    "badSize": "The file says {{width}} × {{height}}, which no picture can be",
     "badColour": "The file says colour type {{colour}} at {{depth}} bits, which no PNG has",
     "badMethod": "The file says compression {{compression}}, filter {{filter}}, interlace {{interlace}}, which no PNG has",
     "noColours": "The picture has no palette for its colours",
@@ -72,8 +72,18 @@
     "noFrameData": "Frame {{frame}} has no picture data",
     "frameOrder": "Frame {{frame}} is out of order, at offset {{offset}}",
     "frameOutside": "Frame {{frame}}, {{width}} × {{height}} at {{x}}, {{y}}, isn't inside the picture",
-    "frameRules": "Frame {{frame}} says to be drawn in a way no PNG has, at offset {{offset}}",
+    "frameRules": "Frame {{frame}} says to be drawn in a way the standard doesn't have, at offset {{offset}}",
     "frameCount": "The file says {{said}} frames and has {{count}}",
+    "emptyFrame": "Frame {{frame}} is {{width}} × {{height}}: it has no pixels",
+    "codeSize": "Frame {{frame}} says {{bits}} bits a pixel, which no GIF has",
+    "headerSize": "The file says a header of {{size}} bytes, which no BMP has",
+    "inside": "The BMP has its pixels as {{kind}}, which Decode image doesn't read",
+    "packing": "The file says {{bits}} bits a pixel and compression {{compression}}, which no BMP has",
+    "topDownRuns": "The file says runs of pixels with the top row first, which no BMP has",
+    "pixelsAt": "The file says that its pixels start at offset {{offset}}, inside its header",
+    "mask": "The mask {{mask}} isn't one run of bits in a pixel of {{bits}}",
+    "pastRow": "The data goes past the end of row {{row}} of {{rows}}, at offset {{offset}}",
+    "pastPicture": "The data goes on after the last row, at offset {{offset}}",
     "noPalette": "This picture has no palette",
     "noDelay": "Only a frame of an animation has a delay"
   },

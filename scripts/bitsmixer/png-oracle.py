@@ -567,7 +567,7 @@ def refused_cases():
     out.append(error("a WebP", webp, "otherKind", kind="WebP"))
     out.append(error("a JPEG", bytes.fromhex("FFD8FFE000104A46494600010100000100010000FFD9"), "otherKind",
                      kind="JPEG"))
-    out.append(error("a GIF", b"GIF89a\1\0\1\0\0\0\0,\0\0\0\0\1\0\1\0\0\2\2D\1\0;", "otherKind", kind="GIF"))
+    out.append(error("a TIFF", b"II*\0\x08\0\0\0\0\0\0\0\0\0", "otherKind", kind="TIFF"))
     out.append(error("only a signature", SIGNATURE, "fileEnds", offset="0x8"))
     out.append(error("the data first", made(idat, IEND), "misplaced", chunk="IDAT", offset="0x8"))
     out.append(error("two headers", made(head, head, idat, IEND), "misplaced", chunk="IHDR", offset="0x21"))
@@ -1031,6 +1031,18 @@ def files(suite):
     }
 
 
+def check_or_write(docs, write):
+    for name, want in docs.items():
+        path = OPS / name
+        if write:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(want, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
+                            newline="\n")
+        else:
+            assert json.loads(path.read_text(encoding="utf-8")) == want, name
+    print("vectors:", ", ".join(f"{Path(n).stem} {len(d['cases'])}" for n, d in docs.items() if "cases" in d))
+
+
 def check_pillow(suite):
     """Every still picture, and every frame as it's drawn, read by Pillow too"""
     from io import BytesIO
@@ -1097,16 +1109,7 @@ def main():
         (folder / "frames.json").write_text(json.dumps(said), encoding="utf-8")
     if not (args.check or args.write):
         return
-    docs = files(suite)
-    for name, want in docs.items():
-        path = OPS / name
-        if args.write:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(want, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
-                            newline="\n")
-        else:
-            assert json.loads(path.read_text(encoding="utf-8")) == want, name
-    print("vectors:", ", ".join(f"{Path(n).stem} {len(d['cases'])}" for n, d in docs.items() if "cases" in d))
+    check_or_write(files(suite), args.write)
 
 
 if __name__ == "__main__":

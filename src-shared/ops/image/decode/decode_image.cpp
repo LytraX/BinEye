@@ -1,14 +1,14 @@
-// Decode image: a picture file's pixels. PNG and its animations (image/png_reader.h), a few rows a
-// step; another kind of file is named and refused.
+// Decode image: a picture file's pixels, a few rows a step. Its reader (image/picture.h) is found
+// by the file's signature; another kind of file is named and refused.
 //
-// A still picture's rows go to the output as they are read. An interlaced one, and a frame drawn
-// over what the ones before it left, need all of the picture at once: the board.
+// Rows that come from the top one down go to the output as they are read. Those that don't, as an
+// interlaced picture's, and a frame drawn over what the ones before it left, need all of the
+// picture at once: the board.
 #include "bm_ops_gen.h"
 #include "core/number.h"
 #include "detect/detect.h"
 #include "engine/op.h"
-#include "image/pixels.h"
-#include "image/png_reader.h"
+#include "image/picture.h"
 #include "record/format.h"
 
 #include <algorithm>
@@ -19,10 +19,10 @@
 namespace bineye::bitsmixer {
 namespace {
 namespace spec = ops::image_file_decode;
-using image::PngFault;
-using image::PngPicture;
+using image::Fault;
+using image::Picture;
 
-[[noreturn]] void refuse(const PngFault& f) {
+[[noreturn]] void refuse(const Fault& f) {
     std::vector<ErrorValue> values;
     for (const auto& [name, value] : f.values) values.push_back({name, value});
     const ErrorId id{f.id, false};
@@ -53,7 +53,7 @@ void over(uint8_t* under, const uint8_t* pixel) {
 // What beginning a frame costs besides its pixels, in bytes of them
 constexpr uint64_t kFrameCost = 4096;
 
-class DecodeImage : public WholeOp {
+class DecodeImage : public WholeOp, private image::RunTaker {
 public:
     void run(OpContext& ctx) override {
         while (!step(ctx, UINT64_MAX)) {
@@ -66,7 +66,7 @@ public:
                 ctx.checkCancel();
                 left -= std::min(left, part(ctx, left));
             }
-        } catch (const PngFault& f) {
+        } catch (const Fault& f) {
             refuse(f);
         } catch (const std::bad_alloc&) {
             throw noMemory();
@@ -113,11 +113,8 @@ private:
     void start(OpContext& ctx) {
         p_ = spec::readParams(ctx.params);
         const Rope& in = ctx.input().rope();
-        in_ = &in;
-        uint8_t head[8] = {};
-        if (in.read(0, 8, head) != 8 || std::memcmp(head, media::kPngSignature, 8) != 0)
-            refuseKind(in);
-        file_.emplace(in, p_.keepRows);
+        file_ = image::openPicture(in, p_.keepRows);
+        if (!file_) refuseKind(in);
         phase_ = Phase::Walk;
         Rope kept;
         if (!ctx.kept || !ctx.kept->get(chunksName(), kept)) return;
@@ -163,26 +160,28 @@ private:
     void plan(OpContext& ctx) {
         const auto& frames = file_->frames();
         const auto& still = file_->still();
-        single_ = frames.size() + (still ? 1 : 0) <= 1;
+        single_ = frames.size() + (still ? 1 : 0) <= 1 && (frames.empty() || alone(frames[0]));
         const auto n = static_cast<uint64_t>(p_.frame);
         const uint64_t count = frames.empty() ? 1 : frames.size();
         const auto& damage = file_->damage();
         const bool there =
             n == 0 ? still && !frames.empty() : n <= count && (!frames.empty() || still);
         if (damage && !p_.keepRows && !(there && file_->endsIn(at(n)))) throw *damage;
-        if (frames.empty() && !still) throw damage ? *damage : PngFault{"noData", {}};
-        if (!there && single_) throw PngFault{"onePicture", {}};
+        if (frames.empty() && !still) throw damage ? *damage : Fault{"noData", {}};
+        if (!there && single_) throw Fault{"onePicture", {}};
         if (!there)
-            throw PngFault{"noFrame",
-                           {{"first", still ? "0" : "1"}, {"last", std::to_string(count)}}};
+            throw Fault{"noFrame", {{"first", still ? "0" : "1"}, {"last", std::to_string(count)}}};
 
         drawn_ = !single_ && n > 0 && p_.take == spec::Take::drawn;
-        const PngPicture& target = at(n);
-        pixels_.emplace(*file_, drawn_);
-        const image::PngHeader& h = file_->header();
-        width_ = drawn_ ? h.width : target.width;
-        height_ = whole_ = drawn_ ? h.height : target.height;
-        opaque_ = isOpaque();
+        const Picture& target = at(n);
+        format_ = file_->format(target, drawn_);
+        pixel_ = image::kindBytes(image::rowKind(format_));
+        width_ = drawn_ ? file_->width() : target.width;
+        height_ = whole_ = drawn_ ? file_->height() : target.height;
+        if (drawn_ && (!width_ || !height_))
+            throw Fault{"badSize",
+                        {{"width", std::to_string(width_)}, {"height", std::to_string(height_)}}};
+        image::checkSize(width_, height_);
 
         last_ = static_cast<size_t>(n ? n - 1 : 0);
         first_ = last_;
@@ -195,14 +194,20 @@ private:
                 if (base_) first_ = j, canvasBefore_ = true;
             }
         }
-        direct_ = !h.interlaced && (!drawn_ || (first_ == last_ && !base_ && all(target)));
+        for (size_t j = base_ ? first_ - 1 : first_; drawn_ && j < last_; ++j)
+            if (frames[j].dispose == image::kDisposeUnknown)
+                throw Fault{"frameRules",
+                            {{"frame", std::to_string(j + 1)},
+                             {"offset", image::offsetText(frames[j].at)}}};
+        direct_ = file_->inOrder(target) &&
+                  (!drawn_ || (first_ == last_ && !base_ && covers(target) &&
+                               target.width == width_ && target.height == height_));
         for (size_t j = first_; j <= last_; ++j)
             if (reads(j)) work_ += picture(j).to - picture(j).from;
         next_ = first_;
-        // A row, the one above it and the one that's made
-        needed_ = uint64_t{h.width} * (2 * h.bits() / 8 + pixels_->bytes());
+        needed_ = file_->rowMemory(target) + uint64_t{target.width} * pixel_;
         if (!direct_) {
-            const uint64_t size = uint64_t{height_} * width_ * pixels_->bytes();
+            const uint64_t size = uint64_t{height_} * width_ * pixel_;
             needed_ += size;
             if (size > SIZE_MAX / 2 || needed_ > ctx.memoryAvailable()) throw noMemory();
             board_.resize(static_cast<size_t>(size));
@@ -212,15 +217,22 @@ private:
     }
 
     // Picture n as the parameter counts them
-    const PngPicture& at(uint64_t n) const {
+    const Picture& at(uint64_t n) const {
         const auto& frames = file_->frames();
         return n == 0 || frames.empty() ? *file_->still() : frames[static_cast<size_t>(n - 1)];
     }
-    const PngPicture& picture(size_t j) const {
+    const Picture& picture(size_t j) const {
         return drawn_ ? file_->frames()[j] : at(static_cast<uint64_t>(p_.frame));
     }
-    bool all(const PngPicture& p) const {
-        return p.width == file_->header().width && p.height == file_->header().height;
+    // The whole canvas is under it
+    bool covers(const Picture& p) const {
+        return !p.x && !p.y && p.width >= file_->width() && p.height >= file_->height();
+    }
+    // The only frame of a file, which is all of its canvas: a still picture. So is one of a file
+    // that says no canvas
+    bool alone(const Picture& p) const {
+        return (covers(p) && p.width == file_->width() && p.height == file_->height()) ||
+               !file_->width() || !file_->height();
     }
     // What frame j's disposal clears: its rectangle, or nothing. There's nothing before the first
     // frame to go back to
@@ -228,23 +240,16 @@ private:
         const uint8_t d = file_->frames()[j].dispose;
         return d == image::kDisposeBackground || (j == 0 && d == image::kDisposePrevious);
     }
-    bool isOpaque() const {
-        const uint8_t colour = file_->header().colour;
-        if (colour == 4 || colour == 6 || file_->clear()) return false;
-        const auto& palette = file_->palette();
-        for (size_t i = 3; i < palette.size(); i += 4)
-            if (palette[i] != 255) return false;
-        return true;
-    }
     bool emptyBefore(size_t j) const {
-        return j == 0 || (all(file_->frames()[j - 1]) && clears(j - 1));
+        return j == 0 || (covers(file_->frames()[j - 1]) && clears(j - 1));
     }
     // Whether the canvas can be drawn from frame j on, without the ones before it. One that covers
     // them all and is taken away again leaves them to the next
     bool startsAt(size_t j) const {
-        const PngPicture& f = file_->frames()[j];
-        return emptyBefore(j) || (all(f) && (f.blend == image::kBlendSource || opaque_) &&
-                                  (j == last_ || f.dispose != image::kDisposePrevious));
+        const Picture& f = file_->frames()[j];
+        return emptyBefore(j) ||
+               (covers(f) && (f.blend == image::kBlendSource || file_->opaque(f)) &&
+                (j == last_ || f.dispose != image::kDisposePrevious));
     }
     // Whether frame j's pixels are needed: the last one's, and those a later one is drawn over
     bool reads(size_t j) const {
@@ -271,11 +276,17 @@ private:
         return n;
     }
 
+    // How much of a side of `n` from `at` on lies on a canvas's side of `all`
+    static uint32_t seen(uint32_t at, uint32_t n, uint32_t all) {
+        return at < all ? std::min(n, all - at) : 0;
+    }
+
     void clear(size_t j) {
-        const PngPicture& f = file_->frames()[j];
-        const size_t px = pixels_->bytes(), row = size_t{width_} * px;
-        for (uint32_t y = 0; y < f.height; ++y)
-            std::memset(&board_[(size_t{f.y} + y) * row + f.x * px], 0, f.width * px);
+        const Picture& f = file_->frames()[j];
+        const size_t row = size_t{width_} * pixel_;
+        const uint32_t n = seen(f.x, f.width, width_), down = seen(f.y, f.height, height_);
+        for (uint32_t y = 0; n && y < down; ++y)
+            std::memset(&board_[(size_t{f.y} + y) * row + f.x * pixel_], 0, n * pixel_);
         before_.reset();
     }
 
@@ -300,8 +311,8 @@ private:
     void beginRows() {
         phase_ = Phase::Rows;
         frame_ = &picture(next_);
-        rows_ = std::make_unique<image::PngRows>(*in_, file_->header(), *frame_);
-        line_.resize(frame_->width * pixels_->bytes());
+        rows_ = file_->rows(*frame_, drawn_);
+        over_ = drawn_ && frame_->blend == image::kBlendOver && !file_->opaque(*frame_);
     }
 
     uint64_t rows(OpContext& ctx, uint64_t bytes) {
@@ -310,36 +321,29 @@ private:
             return 1;
         }
         if (direct_ && !sink_) sink_.emplace(ctx.store(), ctx.limits.outputBudget);
-        const bool overIt = drawn_ && frame_->blend == image::kBlendOver && !opaque_;
-        const bool ended = rows_->step(bytes, [&](const image::PngRun& run) -> int64_t {
-            const int64_t wrong = pixels_->convert(run, line_.data());
-            if (wrong >= 0) return wrong;
-            if (direct_) {
-                if (overIt) clearHidden(run.count);
-                sink_->write(line_.data(), run.count * pixels_->bytes());
-            } else {
-                place(run, overIt);
-            }
-            return -1;
-        });
+        const bool ended = rows_->step(bytes, *this);
         ctx.progress.set(read_ + rows_->at() - std::min(rows_->at(), frame_->from), work_);
         if (!ended) return bytes;
         const bool lastOne = next_ == last_;
         if (const auto& fault = rows_->fault()) {
             if (!p_.keepRows) throw *fault;
             if (!damage_) damage_ = *fault;
-            const uint32_t top = drawn_ ? frame_->y : 0;
             // A fault after the frame's last row takes none of the canvas
             if (const uint32_t rows = rows_->wholeRows(); rows < frame_->height)
-                whole_ = std::min(whole_, top + rows);
+                whole_ = std::min(whole_, (drawn_ ? frame_->y : 0) + rows);
+            top_ = rows_->firstRow();
             if (!whole_) throw *damage_;
         } else if (lastOne && !p_.keepRows && file_->damage()) {
             throw *file_->damage();
         }
-        if (lastOne) extra_ = rows_->extra();
+        if (lastOne) {
+            said_ = file_->said();
+            rows_->say(said_);
+            extra_ = rows_->extra();
+        }
         rows_.reset();
         read_ += frame_->to - frame_->from;
-        const uint64_t spent = uint64_t{frame_->height} * line_.size() + kFrameCost;
+        const uint64_t spent = uint64_t{frame_->height} * frame_->width * pixel_ + kFrameCost;
         if (lastOne) {
             if (direct_) {
                 finish(ctx);
@@ -356,27 +360,36 @@ private:
         return spent;
     }
 
-    // Under nothing, a pixel that doesn't show leaves nothing
-    void clearHidden(uint32_t count) {
-        const size_t px = pixels_->bytes(), a = px / 4 * 3;
-        for (size_t i = 0; i < size_t{count} * px; i += px)
-            if (!line_[i + a] && (px == 4 || !line_[i + a + 1])) std::memset(&line_[i], 0, px);
+    void take(const image::Run& run) override {
+        if (!direct_) return place(run);
+        if (over_) clearHidden(run);
+        sink_->write(run.pixels, run.count * pixel_);
     }
 
-    void place(const image::PngRun& run, bool overIt) {
-        const size_t px = pixels_->bytes();
-        const size_t top = drawn_ ? frame_->y : 0, left = drawn_ ? frame_->x : 0;
-        uint8_t* to = &board_[((top + run.y) * width_ + left + run.x) * px];
-        const uint8_t* from = line_.data();
+    // Under nothing, a pixel that doesn't show leaves nothing
+    void clearHidden(const image::Run& run) const {
+        const size_t px = pixel_, a = px / 4 * 3;
+        uint8_t* p = run.pixels;
+        for (uint32_t i = 0; i < run.count; ++i, p += px)
+            if (!p[a] && (px == 4 || !p[a + 1])) std::memset(p, 0, px);
+    }
+
+    void place(const image::Run& run) {
+        const size_t px = pixel_;
+        const uint32_t top = drawn_ ? frame_->y : 0, left = drawn_ ? frame_->x : 0;
+        const uint32_t x = left + run.x;
+        if (top + run.y >= height_ || x >= width_) return;
+        const uint32_t count = std::min(run.count, (width_ - x - 1) / run.step + 1);
+        uint8_t* to = &board_[(size_t{top + run.y} * width_ + x) * px];
+        const uint8_t* from = run.pixels;
         const size_t step = run.step * px;
-        if (overIt) {
-            for (uint32_t i = 0; i < run.count; ++i, to += step, from += px)
+        if (over_) {
+            for (uint32_t i = 0; i < count; ++i, to += step, from += px)
                 px == 4 ? over<uint8_t, uint32_t>(to, from) : over<uint16_t, uint64_t>(to, from);
         } else if (run.step == 1) {
-            std::memcpy(to, from, run.count * px);
+            std::memcpy(to, from, count * px);
         } else {
-            for (uint32_t i = 0; i < run.count; ++i, to += step, from += px)
-                std::memcpy(to, from, px);
+            for (uint32_t i = 0; i < count; ++i, to += step, from += px) std::memcpy(to, from, px);
         }
     }
 
@@ -398,7 +411,7 @@ private:
     }
 
     void finish(OpContext& ctx) {
-        const size_t px = pixels_->bytes();
+        const size_t px = pixel_;
         Rope made = sink_->finish();
         sink_.reset();
         if (drawn_ && ctx.kept && !damage_) {
@@ -409,15 +422,17 @@ private:
             }
         }
         const uint64_t size = uint64_t{whole_} * width_ * px;
-        if (made.size() > size) made = made.slice(0, size);
+        const uint64_t from = direct_ ? 0 : uint64_t{top_} * width_ * px;
+        if (made.size() > size) made = made.slice(from, from + size);
 
         image::Info info;
         info.width = width_;
         info.height = whole_;
-        info.format = pixels_->format();
+        info.format = format_;
         info.rowBytes = uint64_t{width_} * px;
-        info.leftOut = extra_ + file_->said().afterEnd;
-        const auto& palette = file_->palette();
+        info.leftOut = extra_ + said_.afterEnd;
+        palette_ = file_->palette(*frame_);
+        const auto& palette = palette_;
         ChunkSink& out = ctx.out(spec::outputs::image);
         out.appendShared(made);
         if (info.format == image::PixelFormat::Index8) {
@@ -439,7 +454,7 @@ private:
             trailer(colours, row);
         }
         writeNumber(ctx.out(spec::outputs::frames), std::max<uint64_t>(1, file_->frames().size()));
-        if (single_ || p_.frame == 0) {
+        if (single_ || !p_.frame) {
             ctx.failOutput(spec::outputs::delay, InputError(spec::errors::noDelay));
         } else {
             // A second is 100 parts when the file says 0 of them
@@ -475,7 +490,7 @@ private:
 
     // What the node says under the picture, as JSON (features/image/decode-facts.ts reads it)
     std::string factsText() const {
-        const auto& said = file_->said();
+        const auto& said = said_;
         std::string s = "{";
         auto key = [&](const char* name) {
             if (s.size() > 1) s += ',';
@@ -486,6 +501,10 @@ private:
         auto put = [&](const char* name, uint64_t v) {
             key(name);
             s += std::to_string(v);
+        };
+        auto flag = [&](const char* name) {
+            key(name);
+            s += "true";
         };
         auto text = [&](const char* name, const std::string& v) {
             if (v.empty()) return;
@@ -505,12 +524,15 @@ private:
                 put("delayOf", frame_->delayOf);
             }
         }
-        if (!file_->palette().empty()) put("colours", file_->palette().size() / 4);
+        if (!palette_.empty()) put("colours", palette_.size() / 4);
+        if (!single_ && frame_->ownPalette) flag("own");
         text("profile", said.profile);
         text("gamma", said.gamma);
         text("hdr", said.hdr);
         if (said.orientation > 1) put("orientation", static_cast<uint64_t>(said.orientation));
         text("unused", said.unused);
+        if (said.fourth) flag("fourth");
+        if (said.skipped) put("skipped", said.skipped);
         const auto& damage = damage_ ? damage_ : file_->damage();
         if (damage) {
             put("rows", whole_);
@@ -531,26 +553,29 @@ private:
 
     Phase phase_ = Phase::Start;
     spec::Params p_{};
-    const Rope* in_ = nullptr;
-    std::optional<image::PngFile> file_;
-    std::optional<image::PngPixels> pixels_;
-    std::unique_ptr<image::PngRows> rows_;
-    const PngPicture* frame_ = nullptr;
+    std::unique_ptr<image::PictureFile> file_;
+    std::unique_ptr<image::PictureRows> rows_;
+    const Picture* frame_ = nullptr;
+    image::PixelFormat format_{};
+    size_t pixel_ = 0; // its bytes
 
-    bool single_ = false, drawn_ = false, direct_ = false, opaque_ = false;
+    bool single_ = false, drawn_ = false, direct_ = false;
+    bool over_ = false; // the frame's pixels go over what's there
     bool step_ = false; // on to the next frame at the next step
     uint32_t width_ = 0, height_ = 0;
-    uint32_t whole_ = 0; // the rows that nothing damaged is in
+    uint32_t whole_ = 0, top_ = 0; // the rows that nothing damaged is in, and the topmost of them
     size_t first_ = 0, last_ = 0, next_ = 0;
     bool canvasBefore_ = false; // the board is what was there before the last frame
     uint64_t needed_ = 0;       // the memory that's taken at once
     uint64_t work_ = 0, read_ = 0, extra_ = 0;
     // The canvas a run before left; and what's under the last frame, when it's in the store
     std::optional<Rope> base_, before_;
-    OpVector<uint8_t> board_, line_;
+    OpVector<uint8_t> board_;
     size_t y_ = 0; // how much of the board is read or written
     std::optional<ChunkSink> sink_;
-    std::optional<PngFault> damage_;
+    std::optional<Fault> damage_;
+    image::Said said_;
+    std::vector<uint8_t> palette_;
 };
 
 } // namespace

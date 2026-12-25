@@ -1,11 +1,9 @@
 #pragma once
 // Reads a PNG (ISO/IEC 15948, W3C's third edition, with its animations): PngFile goes over the
-// chunks and says what pictures the file has; PngRows gives one picture's rows from its image
-// data, some at a time. No pixel is guessed: what's damaged is a PngFault that says where, and how
-// many whole rows come before it.
+// chunks, PngRows inflates one picture's data and undoes its filters.
 #include "core/op_memory.h"
 #include "core/rope.h"
-#include "image/pixels.h"
+#include "image/picture.h"
 #include "media/png_chunks.h"
 
 #include <zlib-ng.h>
@@ -13,16 +11,9 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace bineye::image {
-
-// Why a PNG can't be read. `id` names the op's error
-struct PngFault {
-    const char* id = nullptr;
-    std::vector<std::pair<std::string, std::string>> values;
-};
 
 struct PngHeader {
     uint32_t width = 0, height = 0;
@@ -36,54 +27,35 @@ struct PngHeader {
     }
 };
 
-// One picture of the file: its rectangle on the canvas and where its data chunks are
-struct PngPicture {
-    uint32_t x = 0, y = 0, width = 0, height = 0;
-    uint16_t delay = 0, delayOf = 0; // a fraction of a second, as the file has it
-    uint8_t dispose = 0, blend = 0;
-    uint64_t from = 0, to = 0; // from its first data chunk to where they end (from == to: none)
-};
-enum PngDispose : uint8_t { kDisposeNone, kDisposeBackground, kDisposePrevious };
-enum PngBlend : uint8_t { kBlendSource, kBlendOver };
-
-class PngFile {
+class PngFile final : public PictureFile {
 public:
     // `keep`: what's damaged ends the walk, and what comes before it is there to read
-    PngFile(const Rope& file, bool keep) : in_(file), keep_(keep) {}
+    PngFile(const Rope& file, bool keep) : file_(file), in_(file), keep_(keep) {}
 
-    // Goes over about `chunks` chunks; true once done. Throws PngFault
-    bool walk(size_t chunks);
-    uint64_t at() const { return at_; }
-
+    bool walk(size_t chunks) override;
+    uint32_t width() const override { return header_.width; }
+    uint32_t height() const override { return header_.height; }
     const PngHeader& header() const { return header_; }
     // An indexed picture's colours, R, G, B, A each
-    const std::vector<uint8_t>& palette() const { return palette_; }
+    const std::vector<uint8_t>& colours() const { return palette_; }
     // The colour that's transparent, in a picture without alpha
     const std::optional<std::vector<uint16_t>>& clear() const { return clear_; }
-    // The animation's frames in their order; empty for a still picture
-    const std::vector<PngPicture, OpAllocator<PngPicture>>& frames() const { return frames_; }
-    // The picture itself, when no frame of the animation is it
-    const std::optional<PngPicture>& still() const { return still_; }
+    const Pictures& frames() const override { return frames_; }
+    const std::optional<Picture>& still() const override { return still_; }
     uint32_t plays() const { return plays_; } // 0: without end
 
-    // The file isn't whole. Its pictures may be
-    const std::optional<PngFault>& damage() const { return damage_; }
-    // Where the data ends, when it ends inside a picture's data or right after it
-    bool endsIn(const PngPicture& p) const { return cut_ && p.from != p.to && p.to >= at_; }
-    // What's said and not applied
-    struct Said {
-        std::string profile, gamma, hdr;
-        int orientation = 0;
-        std::string unused;    // a chunk that doesn't belong here
-        uint64_t afterEnd = 0; // the bytes after the file's end
-    };
-    const Said& said() const { return said_; }
+    const std::optional<Fault>& damage() const override { return damage_; }
+    bool endsIn(const Picture& p) const override { return cut_ && p.from != p.to && p.to >= at_; }
+    const Said& said() const override { return said_; }
+    std::vector<uint8_t> found() const override;
+    void restore(const std::vector<uint8_t>& found) override;
 
-    // What a walk that's done found, for a later one over the same bytes to go on from: the
-    // chunks lie all over the file, and finding them reads some of every part of it. The bytes are
-    // this build's own, never written to a file. Empty: it can't be gone on from
-    std::vector<uint8_t> found() const;
-    void restore(const std::vector<uint8_t>& found);
+    std::vector<uint8_t> palette(const Picture&) const override { return palette_; }
+    PixelFormat format(const Picture&, bool drawn) const override;
+    bool opaque(const Picture&) const override;
+    bool inOrder(const Picture&) const override { return !header_.interlaced; }
+    uint64_t rowMemory(const Picture&) const override;
+    std::unique_ptr<PictureRows> rows(const Picture& p, bool drawn) const override;
 
 private:
     template <class A>
@@ -93,9 +65,10 @@ private:
     void frame(const media::PngChunk& c, const std::string& body);
     void sequence(const media::PngChunk& c, uint32_t number);
     void data(const media::PngChunk& c, bool still);
-    void stop(PngFault f);
+    void stop(Fault f);
     void finish();
 
+    const Rope& file_;
     media::Bytes in_;
     bool keep_;
     uint64_t at_ = 8;
@@ -107,53 +80,44 @@ private:
     PngHeader header_;
     std::vector<uint8_t> palette_;
     std::optional<std::vector<uint16_t>> clear_;
-    std::vector<PngPicture, OpAllocator<PngPicture>> frames_;
-    std::optional<PngPicture> still_;
-    std::optional<PngFault> damage_;
+    Pictures frames_;
+    std::optional<Picture> still_;
+    std::optional<Fault> damage_;
     Said said_;
 };
 
 // Some pixels of a row, unfiltered, as the file has them: every pixel of it, or those of one pass
-struct PngRun {
+struct PngLine {
     const uint8_t* bytes;
     uint32_t y, x, step, count; // pixel k is at x + k * step
 };
 
-class PngRows {
+// A file's pixels as an image has them
+class PngPixels {
 public:
-    PngRows(const Rope& file, const PngHeader& header, const PngPicture& picture);
-    ~PngRows();
+    PngPixels(const PngFile& file, bool drawn);
+    size_t bytes() const { return bytes_; } // a pixel's
+    // The run's pixels one after another into `out`: -1, or an index the palette doesn't have
+    int64_t convert(const PngLine& run, uint8_t* out) const;
+
+private:
+    const PngFile& file_;
+    size_t bytes_;
+    bool drawn_;
+};
+
+class PngRows final : public PictureRows {
+public:
+    PngRows(const Rope& file, const PngFile& png, const Picture& picture, bool drawn);
+    ~PngRows() override;
     PngRows(const PngRows&) = delete;
     PngRows& operator=(const PngRows&) = delete;
 
-    // Inflates about `bytes` and gives `take` each run it completes: take(run) returns -1, or the
-    // index the palette doesn't have. True at the end, or at a fault
-    template <class Take>
-    bool step(uint64_t bytes, Take&& take) {
-        for (uint64_t done = 0; !over_ && done < bytes;) {
-            done += inflate();
-            if (over_) break;
-            while (const uint8_t* line = nextLine()) {
-                if (fault_) break;
-                const int64_t wrong = take(run(line));
-                if (wrong >= 0) badIndex(static_cast<uint32_t>(wrong));
-                if (fault_) break;
-                ++row_;
-                skipEmpty();
-            }
-            if (fault_) settle();
-        }
-        return over_;
-    }
-
-    const std::optional<PngFault>& fault() const { return fault_; }
-    // The rows from the top that are whole, and that nothing damaged comes before
-    uint32_t wholeRows() const;
-    bool complete() const { return pass_ >= passes(); }
-    // What follows the last row: inflated bytes, and bytes after the stream
-    uint64_t extra() const { return extra_; }
-    // How far in the file it has read
-    uint64_t at() const { return at_; }
+    bool step(uint64_t bytes, RunTaker& taker) override;
+    const std::optional<Fault>& fault() const override { return fault_; }
+    uint32_t wholeRows() const override;
+    uint64_t extra() const override { return extra_; }
+    uint64_t at() const override { return at_; }
 
 private:
     struct Place {
@@ -164,7 +128,8 @@ private:
     uint32_t passWidth(uint8_t pass) const;
     uint32_t passHeight(uint8_t pass) const;
     void skipEmpty();
-    PngRun run(const uint8_t* line) const;
+    PngLine row(const uint8_t* line) const;
+    bool complete() const { return pass_ >= passes(); }
     uint32_t pictureRow() const;
 
     uint64_t inflate();
@@ -182,10 +147,12 @@ private:
     media::Bytes in_;
     const Rope& file_;
     PngHeader header_;
-    PngPicture picture_;
+    PngPixels pixels_;
+    Picture picture_;
+    OpVector<uint8_t> out_; // a run as the image has it
     zng_stream z_;
     bool over_ = false, ended_ = false, damaged_ = false, wrongSum_ = false;
-    std::optional<PngFault> fault_;
+    std::optional<Fault> fault_;
 
     // The chunk being read
     media::PngChunk chunk_;
@@ -205,22 +172,6 @@ private:
     const uint8_t* up_ = nullptr; // the line before, unfiltered
     size_t start_ = 0, fill_ = 0;
     uint64_t extra_ = 0;
-};
-
-// A file's pixels as an image has them
-class PngPixels {
-public:
-    PngPixels(const PngFile& file, bool drawn);
-    PixelFormat format() const { return format_; }
-    size_t bytes() const { return bytes_; } // a pixel's
-    // The run's pixels one after another into `out`: -1, or an index the palette doesn't have
-    int64_t convert(const PngRun& run, uint8_t* out) const;
-
-private:
-    const PngFile& file_;
-    PixelFormat format_;
-    size_t bytes_;
-    bool drawn_;
 };
 
 } // namespace bineye::image
