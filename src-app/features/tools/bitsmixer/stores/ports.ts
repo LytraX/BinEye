@@ -7,6 +7,7 @@ import type { BmPort, ValueFacts } from '@shared/tools/bitsmixer/projection/port
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import {
+  allWait,
   canWire,
   emptyPorts,
   missingInputIn,
@@ -73,6 +74,11 @@ export function missingInput(
 /** The first port a node waits on, whichever of its outputs needs it (a chain's) */
 export function waitedInput(sheet: BmSheet, nodeId: string): string | null {
   return waitsOn(sheet, nodeId, pageFacts());
+}
+
+/** Nothing of a node runs: each of its outputs waits on a port */
+export function nothingRuns(sheet: BmSheet, nodeId: string): boolean {
+  return allWait(sheet, nodeId, pageFacts());
 }
 
 /** The ports of an instance with nothing in them, on the sheet that holds it (`facts`: its own) */

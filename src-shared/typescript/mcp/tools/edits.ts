@@ -6,7 +6,7 @@
  */
 import { createManifest, serializeManifest } from '../../format/bitsmixer';
 import { createEmptyDocument, serializeDocument } from '../../format/words';
-import { refittedFrames } from '../../domain/frames';
+import { arrangedOver, refittedFrames, type FrameOver } from '../../domain/frames';
 import { say } from '../../headless/texts';
 import { arrangedAmong, arrangedPlaces } from '../../tools/bitsmixer/edit/arrange';
 import * as edits from '../../tools/bitsmixer/edit/document-edits';
@@ -30,7 +30,7 @@ import { EditFailure } from '../edit-values';
 import { saveChain } from '../chain-save';
 import { ruleExample } from '../check-rules';
 import { fullPath } from '../documents';
-import type { FramesAdded } from '../frame-edits';
+import { overOn, type FramesAdded } from '../frame-edits';
 import { Room, sizeInReply } from '../replies';
 import { finishWrite, noteMade, startWrite, writeContainer, writeText } from '../document-writes';
 import { revisionOf } from '../revision';
@@ -215,6 +215,7 @@ export const editDocumentTool: McpTool = {
       unwired: { type: 'array', items: OPEN },
       places: OPEN,
       frames: OPEN,
+      framesOver: { type: 'array', items: OPEN },
       over: { type: 'array', items: OPEN },
       behind: { type: 'array', items: OPEN },
       errors: { type: 'array', items: OPEN },
@@ -255,6 +256,7 @@ export const editDocumentTool: McpTool = {
         ...listIn(room, 'unwired', made.words.unwired ?? [], one => one.to),
         ...placesIn(room, made.words.places),
         ...placesIn(room, made.words.frames, 'frames'),
+        ...listIn(room, 'framesOver', made.words.framesOver ?? [], one => one.frame),
         ...listIn(room, 'over', made.words.over ?? [], one => one.node),
         ...listIn(room, 'behind', made.words.behind ?? [], one => one.to),
         ...listIn(room, 'errors', made.errors, one => one.node),
@@ -280,6 +282,7 @@ export const editDocumentTool: McpTool = {
       ...listIn(room, 'converters', applied.converters, one => one.wire),
       ...placesIn(room, applied.places),
       ...placesIn(room, applied.frames, 'frames'),
+      ...listIn(room, 'framesOver', applied.framesOver, one => one.frame),
       ...listIn(room, 'over', applied.over, one => one.node),
       ...listIn(room, 'behind', applied.behind, one => one.to),
       ...listIn(room, 'errors', errors, one => one.node),
@@ -306,7 +309,7 @@ function bitsMixerSheet(args: Record<string, unknown>, content: Content, name: s
 function arrangedWords(
   { sheet, nodes }: Record<string, unknown>,
   { document, drawn }: Extract<Content, { kind: 'words' }>
-): Edited<{ moved: number; behind: BehindWire[] }> {
+): Edited<{ moved: number; behind: BehindWire[]; framesOver: FrameOver[] }> {
   const before = fromDocument(document);
   try {
     const { data, ...made } = arrangeWords(
@@ -352,6 +355,7 @@ export const arrangeSheetTool: McpTool = {
       revision: { type: 'string' },
       moved: { type: 'integer' },
       behind: { type: 'array', items: OPEN },
+      framesOver: { type: 'array', items: OPEN },
       left: OPEN,
     },
   }),
@@ -376,17 +380,25 @@ export const arrangeSheetTool: McpTool = {
       edits.sideWires(doc, sheet, ({ from, to }) =>
         placed.has(from.node) || placed.has(to.node) ? {} : null
       );
-      const frames = refittedFrames(on.frames, before, nodeRects(doc, sheet));
+      const frames = moved
+        ? refittedFrames(on.frames, before, nodeRects(doc, sheet), places)
+        : on.frames;
       edits.setFrames(doc, sheet, frames);
+      const over = arrangedOver(on.frames, frames, before, nodeRects(doc, sheet), placed);
       return {
         next: doc.touched.size ? edits.editedManifest(doc) : null,
-        value: { moved, behind: behindIn(doc, sheet, placed) },
+        value: {
+          moved,
+          behind: behindIn(doc, sheet, placed),
+          framesOver: over.map(one => overOn(sheet, one)),
+        },
       };
     });
     const base = { document: target.name, ...openIn(target), revision, moved: made.moved };
     const room = new Room(base);
     const behind = listIn(room, 'behind', made.behind, one => one.to);
-    return { value: { ...base, ...behind, ...room.said('mcp.left.edit') } };
+    const over = listIn(room, 'framesOver', made.framesOver, one => one.frame);
+    return { value: { ...base, ...behind, ...over, ...room.said('mcp.left.edit') } };
   },
 };
 

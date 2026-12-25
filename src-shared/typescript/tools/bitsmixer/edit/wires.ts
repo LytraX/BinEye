@@ -48,6 +48,7 @@ export const {
   converterOf,
   missingInput: missingInputIn,
   waitsOn,
+  allWait,
   wireEmpty,
   emptyPorts,
 } = rules;

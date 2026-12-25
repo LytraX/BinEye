@@ -273,6 +273,28 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   Words' minimap closes while you drag it.
 - BitsMixer: a Report in the monitor sidebar is where you left it when you come back to its tab, or move the tab
   to another pane. It started at the top.
+- BitsMixer: in the desktop app, a node could stay without its value when a node after it was changed or
+  deleted at the moment it began to run.
+- BitsMixer: a Template that runs for each item of a list says that a slot has nothing when the operation wired into
+  it failed. It filled the slot with nothing and gave a text. When what failed is the list itself, it gives that
+  reason, where it said "not a list this BitsMixer reads".
+- BitsMixer: a chain that runs for each item of a list shows that list in its result row, as an
+  operation does: "list · 3 items (bytes)" and the first one. It showed the bytes the list is kept as,
+  or a single *true* or number. A list wired into a field that takes bytes, such as a *Key*, shows there
+  as a list too.
+- BitsMixer: a bypassed node has no *each* beside its title, as it doesn't run. A node whose list is
+  gone no longer says how many items the list had, and a node that repeats and failed in its first pass
+  no longer says *×0*.
+- BitsMixer: a Query after a parser that fails no longer shows the parser's error in red as its own.
+- BitsMixer: a Hex or Text view some nodes after the one that failed says which one that is, as the
+  other views do.
+- Text selected in the help or in Settings, as Ctrl+A selects all of it, is no longer selected in the
+  tool you go back to.
+- Space presses a control on a node that Tab or an arrow key brought the focus to, as Enter does: it
+  opens the list of an Input's encodings, for one. After a click it still moves the sheet, and it
+  never presses a node's ×.
+- BitsMixer: after a quick undo, a parser's row could show the size of its tree in bytes, without its
+  format and its number of items, until the next change.
 
 ## 4.3.0 – 2026-12-22
 

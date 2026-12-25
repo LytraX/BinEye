@@ -27,7 +27,8 @@
  * targets, a wire into a promoted parameter into each target's port; an unwired Chain input with a
  * default becomes the node that holds it (an Input, a Number input, a List input), under the port's
  * name when someone gave it one, in the frames the port was in. A name the sheet has gets a number.
- * The definition's frames come with its nodes. One level: nested instances stay instances.
+ * The definition's frames come with its nodes, and a frame that had the instance grows around them.
+ * One level: nested instances stay instances.
  */
 import type { ChainDoc, ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 import { numberConstantText, numberConstantValue } from '@shared/format/bitsmixer/chain-constants';
@@ -59,7 +60,13 @@ import type {
 import { givenName, storedName } from '@shared/tools/bitsmixer/projection/node-names';
 import { cleanName, nameProblem, namesOf, numberedName } from '@shared/utils/names';
 import { DEFAULT_MARGIN, findFreeNear, type Rect } from '@shared/domain/placement';
-import { framesOfNodes, inPlaceOf, nextFrameId, nodesInFrame } from '@shared/domain/frames';
+import {
+  framesOfNodes,
+  framesWithParts,
+  inPlaceOf,
+  nextFrameId,
+  nodesInFrame,
+} from '@shared/domain/frames';
 import type { SheetFrame } from '@shared/format/common/frames';
 import { wiredInto, type Wired } from '@shared/tools/bitsmixer/param-rows';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
@@ -663,6 +670,8 @@ export interface ExpandEnv {
   ): {
     place(node: BmUiNode, port?: Rect, frames?: readonly Rect[]): { x: number; y: number };
   };
+  /** Where a node is, with the size it has on a sheet with these wires */
+  rectOf(node: BmUiNode, edges: readonly BmEdge[]): Rect;
 }
 
 export interface Expanded {
@@ -1278,7 +1287,15 @@ export function expandInstance(
   const at = sheet.nodes.findIndex(n => n.id === instanceId);
   const out = sheet.nodes.filter(n => n.id !== instanceId);
   out.splice(at, 0, ...nodes);
-  let { frames } = sheet;
+  const rectsIn = (on: readonly BmUiNode[], wires: readonly BmEdge[]) =>
+    new Map(on.map(n => [n.id, env.rectOf(n, wires)]));
+  let frames = sheet.frames.length
+    ? framesWithParts(sheet.frames, instanceId, new Set(added), {
+        before: rectsIn(sheet.nodes, sheet.edges),
+        after: rectsIn(out, edges),
+        brought,
+      })
+    : sheet.frames;
   for (const frame of brought) frames = [...frames, { ...frame, id: nextFrameId(frames) }];
   return { sheet: { nodes: out, edges, frames }, added, ids };
 }

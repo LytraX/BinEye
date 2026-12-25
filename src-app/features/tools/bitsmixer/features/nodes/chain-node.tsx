@@ -243,7 +243,8 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
             // Several outputs are named before their values, as an op's; one keeps its label
             // after its value
             {...(outputs.length > 1 ? { name, nameTitle: name } : { label: name })}
-            type={p.valueType}
+            // In this sheet: a list where the chain runs per item
+            type={types.outs.get(p.port) ?? p.valueType}
             errorOnTwoLines
           />
         );

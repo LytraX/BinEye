@@ -1992,6 +1992,86 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                 "the window of the new value");
     });
 
+    // An edit after a worker took a fused run and before its step: the stage that the edit drops,
+    // whose other input left the graph, doesn't end the stages before it
+    item("evaluator/edit-before-step", [&] {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(1);
+        Evaluator ev(store, exec);
+        Graph g;
+        const uint8_t text[] = {'a', 'b', 'c'};
+        addInput(g, "t", InputValue::bytes(store, text, 3, ValueType::Bytes));
+        addInput(g, "k", InputValue::bytes(store, text, 1, ValueType::Bytes));
+        addOp(g, "hex", "encode.hex.encode");
+        addOp(g, "not", "bits.logic.not");
+        addOp(g, "xor", "bits.logic.xor");
+        g.connect({{"t", "out"}, {"hex", "in"}});
+        g.connect({{"k", "out"}, {"not", "in"}});
+        g.connect({{"hex", "out"}, {"xor", "in"}});
+        g.connect({{"not", "out"}, {"xor", "key"}});
+        ev.load(g);
+        TicketPtr hex;
+        EvaluatorHooks h;
+        h.sliceStart = [&](const std::vector<NodeId>& nodes) {
+            if (hex || nodes != std::vector<NodeId>{"hex", "xor"}) return;
+            Edit e;
+            e.kind = Edit::Kind::RemoveNode;
+            e.nodeId = "not";
+            ev.edit(e);
+            Request rq;
+            rq.node = "hex";
+            hex = ev.request(rq);
+        };
+        ev.setHooks(h);
+        Request rq;
+        rq.node = "xor";
+        TicketPtr first = ev.request(rq);
+        while (exec.pump(100)) {
+        }
+        t.check(first->outcome() == Ticket::Outcome::Stale, "the edited node's request is stale");
+        t.check(
+            hex && hex->outcome() == Ticket::Outcome::Value && textOf(hex->window()) == "616263",
+            "the node before it has its value");
+    });
+
+    // Two equal nodes share a run: the edit of one leaves the run to the other, and the edited
+    // node's request doesn't get its value
+    item("evaluator/edit-one-of-equal", [&] {
+        for (bool removed : {false, true}) {
+            Store store(unitStore(64u << 20, 64u << 10, spillRoot));
+            SlicedExecutor exec(1);
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "in", lazyInput(store, "counter", 1u << 20, 0));
+            for (const char* id : {"a", "b"}) {
+                addOp(g, id, "bits.logic.xor", {{"key", RawParam::ofBytes({0x01})}});
+                g.connect({{"in", "out"}, {id, "in"}});
+            }
+            ev.load(g);
+            Request rq;
+            rq.node = "a";
+            TicketPtr a = ev.request(rq);
+            rq.node = "b";
+            TicketPtr b = ev.request(rq);
+            exec.pump(2);
+            Edit e;
+            e.nodeId = "a";
+            e.kind = removed ? Edit::Kind::RemoveNode : Edit::Kind::SetParam;
+            if (!removed) {
+                e.param = "key";
+                e.value = RawParam::ofBytes({0x10});
+            }
+            ev.edit(e);
+            while (exec.pump(100)) {
+            }
+            const std::string label = removed ? "removed: " : "edited: ";
+            t.check(a->outcome() == Ticket::Outcome::Stale, label + "its request is stale");
+            t.check(b->outcome() == Ticket::Outcome::Value && b->window().size() == 1u << 20 &&
+                        ev.counters("b").runs == 1,
+                    label + "the other has its value, in one run");
+        }
+    });
+
     // Repeat: an edit elsewhere leaves the passes going; an edit of the node's mode
     // makes the request stale and cancels its passes; the progress names the pass under way
     item("evaluator/repeat-edit", [&] {

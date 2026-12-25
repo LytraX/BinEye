@@ -46,7 +46,8 @@ beforeEach(() => {
   mockRequest.mockImplementationOnce(stale);
 });
 
-it('a record’s facts', async () => {
+/** The last bytes of a record without items */
+function recordTail() {
   const tail = new Uint8Array(96);
   const trailer = tail.subarray(96 - TRAILER_SIZE);
   trailer.set(new TextEncoder().encode('BMR1'));
@@ -55,8 +56,32 @@ it('a record’s facts', async () => {
   v.setUint16(6, 1, true);
   v.setBigUint64(8, 1n, true);
   expect(decodeTrailer(trailer)).not.toBeNull();
+  return tail;
+}
+
+it('a record’s facts', async () => {
+  const tail = recordTail();
   mockRequest.mockImplementation(() => answers(tail));
   const { result } = renderHook(() => useRecordFacts('n1', true, false));
+  await waitFor(() => expect(result.current).not.toBeNull());
+  expect(mockRequest).toHaveBeenCalledTimes(2);
+});
+
+it('a record’s facts, read again when its value comes back after another', async () => {
+  const tail = recordTail();
+  // The engine has another value already: its bytes at the first one's place are no record's
+  mockRequest.mockReset();
+  mockRequest.mockImplementationOnce(() => answers(new Uint8Array(96)));
+  const { result } = renderHook(() => useRecordFacts('n1', true, false));
+  await act(() => Promise.resolve());
+  expect(result.current).toBeNull();
+  mockRequest.mockImplementation(() => answers(tail));
+  act(() => useEngineStore.getState().setKeys({ n1: 'b' }));
+  expect(mockRequest).toHaveBeenCalledTimes(1);
+  act(() => {
+    useEngineStore.getState().setKeys({ n1: 'a' });
+    useEngineStore.getState().setResult('n1', { ...strip });
+  });
   await waitFor(() => expect(result.current).not.toBeNull());
   expect(mockRequest).toHaveBeenCalledTimes(2);
 });
