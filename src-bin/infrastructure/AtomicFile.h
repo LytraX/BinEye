@@ -28,6 +28,9 @@ struct StagingFile {
 std::filesystem::path destination(const std::filesystem::path& chosen, std::error_code& error);
 StagingFile reserve(const std::filesystem::path& target, std::error_code& error);
 bool stagingDenied(const std::error_code& error);
+// The bytes into a staged file, and onto the disk. A failure leaves the file for the caller to
+// remove
+bool fillStaged(const StagingFile& temp, std::string_view bytes, std::error_code& error);
 // `accessDenied` and `unsupported`: the target is as it was, but it can't be replaced; `kept`: the
 // staged file is the only whole one
 enum class ReplaceResult { replaced, locked, accessDenied, unsupported, kept, failed };
@@ -50,6 +53,9 @@ void setReplaceFileHook(ReplaceFileHook hook);
 #endif
 // Before each piece `copyStaged` writes, with the bytes written so far: false fails the write
 void setCopyHook(std::function<bool(uint64_t)> hook);
+// Before each piece `fillStaged` and `write` write, with the bytes written so far: false is a full
+// disk
+void setFillHook(std::function<bool(uint64_t)> hook);
 // True: `reserve` answers as a folder that allows no new file does
 void setStagingDenied(bool denied);
 #endif

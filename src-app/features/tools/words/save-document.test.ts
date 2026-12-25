@@ -51,10 +51,14 @@ it.each([
   ['folder-read-only', 'This folder is read-only'],
   ['save-file-open', 'Another program has the file open; close it and try again'],
   ['disk-full', 'The disk is full'],
+  [
+    'save-stage-kept',
+    'BinEye couldn’t finish writing the file. The complete data is kept at C:/first.0123.tmp',
+  ],
   ['file-write-failed', 'An error occurred while saving the file'],
 ])('says why a file couldn’t be written: %s', async (error, words) => {
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
-  const refused = { success: false, error };
+  const refused = { success: false, error, keptAt: 'C:/first.0123.tmp' };
   jest.spyOn(fileSystem, 'saveFile').mockResolvedValue(refused);
   jest.spyOn(fileSystem, 'writeSaveFile').mockResolvedValue(refused);
   open('first');

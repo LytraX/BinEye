@@ -17,6 +17,7 @@ constexpr const char* FSB_ERROR_FILE_READ_ONLY = "file-read-only";
 constexpr const char* FSB_ERROR_FOLDER_READ_ONLY = "folder-read-only";
 constexpr const char* FSB_ERROR_SAVE_FILE_OPEN = "save-file-open";
 constexpr const char* FSB_ERROR_DISK_FULL = "disk-full";
+constexpr const char* FSB_ERROR_SAVE_STAGE_KEPT = "save-stage-kept";
 constexpr const char* FSB_ERROR_FILE_CHANGED = "file-changed";
 constexpr const char* FSB_ERROR_UNSUPPORTED_PLATFORM = "unsupported-platform";
 

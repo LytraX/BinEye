@@ -87,6 +87,7 @@ bool processGone(unsigned long pid) {
 
 #ifdef BM_SAVE_TARGET_TEST_HOOKS
 std::function<bool(uint64_t)> copyHook;
+std::function<bool(uint64_t)> fillHook;
 std::atomic<bool> denyStaging{false};
 #ifdef _WIN32
 std::atomic<ReplaceFileHook> replaceFileHook{nullptr};
@@ -99,6 +100,40 @@ bool copyMayGoOn([[maybe_unused]] uint64_t written) {
 #endif
     return true;
 }
+
+bool fillMayGoOn([[maybe_unused]] uint64_t written) {
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+    if (fillHook) return fillHook(written);
+#endif
+    return true;
+}
+
+// The bytes into an open file, and onto the disk: 0, or the system's error
+#ifdef _WIN32
+DWORD writeFlushed(HANDLE f, std::string_view bytes) {
+    for (size_t offset = 0; offset < bytes.size();) {
+        if (!fillMayGoOn(offset)) return ERROR_DISK_FULL;
+        const auto piece = static_cast<DWORD>(std::min<size_t>(bytes.size() - offset, 1 << 20));
+        DWORD done = 0;
+        if (!WriteFile(f, bytes.data() + offset, piece, &done, nullptr)) return GetLastError();
+        if (done == 0) return ERROR_WRITE_FAULT;
+        offset += done;
+    }
+    return FlushFileBuffers(f) ? ERROR_SUCCESS : GetLastError();
+}
+#else
+int writeFlushed(int f, std::string_view bytes) {
+    for (size_t offset = 0; offset < bytes.size();) {
+        if (!fillMayGoOn(offset)) return ENOSPC;
+        const auto n =
+            ::write(f, bytes.data() + offset, std::min<size_t>(bytes.size() - offset, 1 << 20));
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return n < 0 ? errno : EIO;
+        offset += static_cast<size_t>(n);
+    }
+    return ::fsync(f) == 0 ? 0 : errno;
+}
+#endif
 
 #ifdef _WIN32
 
@@ -139,6 +174,9 @@ void setReplaceFileHook(ReplaceFileHook hook) {
 #endif
 void setCopyHook(std::function<bool(uint64_t)> hook) {
     copyHook = std::move(hook);
+}
+void setFillHook(std::function<bool(uint64_t)> hook) {
+    fillHook = std::move(hook);
 }
 void setStagingDenied(bool denied) {
     denyStaging = denied;
@@ -575,6 +613,21 @@ void sweepAbandoned(const fs::path& target) {
     }
 }
 
+bool fillStaged(const StagingFile& temp, std::string_view bytes, std::error_code& error) {
+#ifdef _WIN32
+    const auto f = CreateFileW(temp.path.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+                               FILE_ATTRIBUTE_NORMAL, nullptr);
+    const auto code = f == INVALID_HANDLE_VALUE ? GetLastError() : writeFlushed(f, bytes);
+    if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
+#else
+    const int f = ::open(temp.path.c_str(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
+    const auto code = f < 0 ? errno : writeFlushed(f, bytes);
+    if (f >= 0) ::close(f);
+#endif
+    error.assign(static_cast<int>(code), std::system_category());
+    return code == 0;
+}
+
 bool write(const fs::path& target, std::string_view bytes, std::string* error,
            const std::function<void()>& beforeReplace) {
 #ifdef _WIN32
@@ -590,23 +643,9 @@ bool write(const fs::path& target, std::string_view bytes, std::string* error,
         fail(error, "CreateFile failed (" + std::to_string(GetLastError()) + ")");
         return false;
     }
-    size_t offset = 0;
-    bool ok = true;
-    while (ok && offset < bytes.size()) {
-        DWORD chunk = static_cast<DWORD>(std::min<size_t>(bytes.size() - offset, 1 << 20));
-        DWORD done = 0;
-        ok = WriteFile(f, bytes.data() + offset, chunk, &done, nullptr) && done > 0;
-        offset += done;
-    }
-    ok = ok && FlushFileBuffers(f);
-    if (!ok) fail(error, "WriteFile failed (" + std::to_string(GetLastError()) + ")");
+    const auto code = writeFlushed(f, bytes);
+    if (code) fail(error, "WriteFile failed (" + std::to_string(code) + ")");
     CloseHandle(f);
-    if (ok) {
-        if (beforeReplace) beforeReplace();
-        ok = replace(temp, target, error);
-    }
-    if (!ok) DeleteFileW(temp.c_str());
-    return ok;
 #else
     fs::path temp;
     int fd = -1;
@@ -619,27 +658,21 @@ bool write(const fs::path& target, std::string_view bytes, std::string* error,
         fail(error, std::string("open: ") + std::strerror(errno));
         return false;
     }
-    size_t offset = 0;
-    bool ok = true;
-    while (ok && offset < bytes.size()) {
-        ssize_t n = ::write(fd, bytes.data() + offset, bytes.size() - offset);
-        if (n < 0 && errno == EINTR) continue;
-        ok = n > 0;
-        if (ok) offset += static_cast<size_t>(n);
-    }
-    ok = ok && ::fsync(fd) == 0;
-    if (!ok) fail(error, std::string("write: ") + std::strerror(errno));
+    const auto code = writeFlushed(fd, bytes);
+    if (code) fail(error, std::string("write: ") + std::strerror(code));
     ::close(fd);
+#endif
+    bool ok = code == 0;
     if (ok) {
         if (beforeReplace) beforeReplace();
         ok = replace(temp, target, error);
     }
-    if (!ok) {
-        ::unlink(temp.c_str());
-        return false;
-    }
-    return true;
+#ifdef _WIN32
+    if (!ok) DeleteFileW(temp.c_str());
+#else
+    if (!ok) ::unlink(temp.c_str());
 #endif
+    return ok;
 }
 
 size_t sweep(const fs::path& dir, std::string_view prefix, std::chrono::seconds minAge) {

@@ -41,7 +41,15 @@ export interface SaveFileResult {
   success: boolean;
   fileHandle?: BinEyeFileHandle;
   error?: string;
+  /** Where all of it is, when the chosen file couldn't be finished (`save-stage-kept`) */
+  keptAt?: string;
 }
+
+const notWritten = ({ error, path }: WriteResult): SaveFileResult => ({
+  success: false,
+  error: error || 'file-write-failed',
+  ...(path && { keptAt: path }),
+});
 
 /**
  * File filter configuration
@@ -279,7 +287,7 @@ export class FileSystemAdapter {
       }
       const result = await this.writeFileCppBackend(fileHandle.path, content);
       if (!result.success) {
-        return { success: false, error: result.error || 'file-write-failed' };
+        return notWritten(result);
       }
       return { success: true, fileHandle };
     } else if (isVSCode) {
@@ -458,10 +466,7 @@ export class FileSystemAdapter {
     const writeResult = await this.writeFileCppBackend(path, content);
 
     if (!writeResult.success) {
-      return {
-        success: false,
-        error: writeResult.error || 'file-write-failed',
-      };
+      return notWritten(writeResult);
     }
 
     const fileName = baseName(path) || 'unknown';

@@ -3,6 +3,7 @@
  * docs/en/architecture/sheets/calculator/EXPORT.md#file-output-per-host.
  */
 import { fileSystem, type FileFilter, type FileSystemAdapter } from '@utils/filesystem';
+import { saveErrorText } from '@utils/save-error';
 import { isCppBackend } from '@utils/system';
 
 /** What an export asks of its host: the app's file system, or a tool's own way to its host */
@@ -48,7 +49,7 @@ export async function saveExportFile(
   const content = isCppBackend && data.type === 'image/svg+xml' ? await data.text() : data;
   const result = await files.writeSaveFile(target, content);
   if (!result.success) {
-    throw new Error(result.error ?? 'file-write-failed');
+    throw new Error(saveErrorText(result));
   }
   return 'saved';
 }

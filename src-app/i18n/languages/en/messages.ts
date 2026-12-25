@@ -48,6 +48,8 @@ export default {
       'folder-read-only': 'This folder is read-only',
       'save-file-open': 'Another program has the file open; close it and try again',
       'disk-full': 'The disk is full',
+      'save-stage-kept':
+        'BinEye couldn’t finish writing the file. The complete data is kept at {{path}}',
     },
     unsaved: {
       title: 'Unsaved changes',

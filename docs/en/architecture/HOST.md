@@ -189,8 +189,8 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `showFolderDialog` | `folder?`: where it starts | `{ success, path? }`: a folder; Settings, Agents adds it | `user-cancelled`, `unsupported-platform` |
 | `showSaveDialog` | `suggestedName?`, `filterName?`, `filterExtensions?`, `defaultExt?` (no dot: `'words.bineye'`) | `{ success, path? }`; its name ends in `defaultExt` unless another ending was typed, or an existing `.bineye` file was picked (`SaveName.h`), and the dialog asks before replacing that file | `user-cancelled`, `unsupported-platform` |
 | `readFile` | `path` | `{ success, data? }`: the bytes as a string, no newline translation | `invalid-arguments`, `file-not-found` (also any file that can't be opened), `file-read-failed` |
-| `writeFile` | `path`, `content` | `{ success }`: the string's bytes, binary mode (no newline translation) | `invalid-arguments`, `file-write-failed`, `file-read-only`, `folder-read-only`, `save-file-open`, `disk-full` |
-| `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success }` | `invalid-arguments` (also invalid base64), and those of `writeFile` |
+| `writeFile` | `path`, `content` | `{ success, path? }`: the string's bytes, binary mode (no newline translation), whole or not at all; see [Writing a file](#writing-a-file) | `invalid-arguments`, `file-write-failed`, `file-read-only`, `folder-read-only`, `save-file-open`, `disk-full`, `save-stage-kept` (with `path`) |
+| `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success, path? }`, as `writeFile` | `invalid-arguments` (also invalid base64), and those of `writeFile` |
 | `openExternalUrl` | `url` (`http://`, `https://` or `mailto:` only) | `null` | **rejects** `{ error }` on an invalid URL or a failure to open it; see [Opening an external URL](#opening-an-external-url) |
 | `writeStorage` | `json`: the whole storage object as a string, `since?`: the change stamp the file must still have | `{ success, data }`: the new stamp; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed`, `file-changed` (another stamp than `since`: nothing is written) |
 | `lookForFile` | `path` | `{ success, path? }`: the file is there, and where its path leads in the file system's own spelling. On a thread of its own: a network folder that sleeps holds up nothing | `file-not-found` (the system says that nothing is there), `file-read-failed` (it can't tell), `invalid-arguments` |
@@ -261,10 +261,32 @@ the two lists differ.
 | `file-read-failed` | reading failed after the file was opened |
 | `file-write-failed` | the file couldn't be written (or replaced) |
 | `file-read-only`, `folder-read-only`, `disk-full` | why it couldn't, where the system says it (`FileWrite.h`) |
-| `save-file-open` | another program holds the file open (Windows) |
+| `save-file-open` | another program holds the file open (Windows), or another BinEye |
+| `save-stage-kept` | the chosen file is missing, or holds part of the data; the whole data is in the file at `path` |
 | `file-changed` | another window wrote the storage file since this one read it |
 | `unsupported-platform` | no dialog on this platform |
 | `offline`, `timeout`, `http`, `invalid` | why the update check has no version ([Updates](UPDATES.md#the-request)) |
+
+### Writing a file
+
+`writeFile` and `writeBinaryFile` save Words' documents and both tools' exported pictures. A write that
+fails leaves the old file (`FileWrite.cpp`), as a view's save does
+([BitsMixer's host](bitsmixer/HOST.md), "A file that can be written but not replaced"), with the same
+parts (`AtomicFile.h`):
+
+1. A symbolic link is followed: the file it leads to is written, and the link stays one.
+2. The file that's there is opened for writing and closed, so one that is read-only or held is refused
+   before anything is written.
+3. The bytes go into a new file beside it, onto the disk, and that file takes its place, with the old one's
+   mode or its Windows permissions and attributes.
+4. A file that can be written but not replaced gets the bytes copied in. A copy that stops midway keeps the
+   new file and says where it is (`save-stage-kept`).
+
+Only in a folder that allows no other file are the bytes written straight into the chosen one, which a
+failed write then leaves incomplete. A device or a pipe is written as it is.
+
+On Windows a program that has the file open without letting others delete it keeps BinEye from replacing
+it: `save-file-open`.
 
 ### The storage file
 

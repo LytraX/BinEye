@@ -60,6 +60,7 @@ function failingBuild() {
 async function load(): Promise<SaveExportModule> {
   let module: SaveExportModule | undefined;
   await jest.isolateModulesAsync(async () => {
+    await import('@i18n');
     module = await import('./save-export');
   });
   if (!module) throw new Error('save-export did not load');
@@ -235,6 +236,7 @@ describe('saveExportFile: VS Code', () => {
     let module: SaveExportModule | undefined;
     await jest.isolateModulesAsync(async () => {
       (await import('@services/vscode/host')).startVscodeHost();
+      await import('@i18n');
       module = await import('./save-export');
     });
     if (!module) throw new Error('save-export did not load');
@@ -311,7 +313,7 @@ describe('saveExportFile: VS Code', () => {
     expect(calls).toEqual(['ready', 'pickSaveFile', 'build']);
   });
 
-  it('a failed write is thrown with its error code', async () => {
+  it('a failed write is thrown in words', async () => {
     const { saveExportFile } = await vscode({
       pickSaveFile: picked,
       writeSaveFile: () => ({
@@ -322,7 +324,7 @@ describe('saveExportFile: VS Code', () => {
     });
 
     await expect(saveExportFile(building(png()), 'sheet.png', PNG_FILTER)).rejects.toThrow(
-      'file-write-failed'
+      'An error occurred while saving the file'
     );
     expect(calls).toEqual(['ready', 'pickSaveFile', 'build', 'writeSaveFile']);
   });
@@ -413,12 +415,12 @@ describe('saveExportFile: desktop', () => {
   it('a failed write is thrown', async () => {
     desktop(
       { success: true, path: 'C:\\out\\sheet.svg' },
-      { success: false, error: 'file-write-failed' }
+      { success: false, error: 'file-read-only' }
     );
     const { saveExportFile } = await load();
 
     await expect(saveExportFile(building(svg()), 'sheet.svg', SVG_FILTER)).rejects.toThrow(
-      'file-write-failed'
+      'This file is read-only'
     );
   });
 
