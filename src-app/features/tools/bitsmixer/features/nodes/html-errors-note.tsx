@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Popover } from '@ui/popover/popover';
+import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import {
   decodeHtmlError,
   HTML_ERROR_SIZE,
@@ -34,6 +35,7 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
   const count = facts.htmlErrors ?? 0;
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<HtmlParseError[] | null>(null);
+  const [retry, setRetry] = useState(0);
   const anchor = useRef<HTMLSpanElement>(null);
   useMarksGoWith(nodeId);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,13 +63,16 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
             out.push(decodeHtmlError(w.bytes, k));
           setList(out);
         },
-        () => undefined
+        (error: unknown) => {
+          if (gone || !isRetryable(error)) return;
+          setTimeout(() => setRetry(n => n + 1), error.code === 'stale' ? 20 : 100);
+        }
       );
     });
     return () => {
       gone = true;
     };
-  }, [open, list, count, facts, nodeId]);
+  }, [open, list, count, facts, nodeId, retry]);
 
   if (count === 0) return null;
   const show = () => {
