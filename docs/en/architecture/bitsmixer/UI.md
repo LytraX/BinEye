@@ -4565,7 +4565,8 @@ value wired into it as a picture.
   _Frames_ and _Delay_ show too. A file with one picture has none of these rows (`param-rows.ts`), unless one is
   set or wired; a chain's definition shows them while it has no file. Under them, quietly, "Not applied:
   Display P3, Exif orientation 6", and in amber the rows kept of a damaged file and why, or with _Keep damaged_
-  on and nothing to keep, "No whole rows before the damage". While the next frame is made, or when it's
+  on and nothing to keep, "No whole rows before the damage". An error says where the damage is, so it takes
+  two lines in its output's row when it needs them; the row keeps its height. While the next frame is made, or when it's
   refused, the last picture's rows and the count stay. What a value gave is remembered by its key and its
   file's, never by the node, so a sheet shown again draws its nodes at their height from the start (the keys
   come from the graph on its way to the engine, `runtime.keysToCome`).

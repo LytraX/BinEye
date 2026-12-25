@@ -74,6 +74,8 @@ interface ResultStripProps {
   valueSource?: string;
   /** Words in the preview's place for a value whose start says nothing there (op.json's) */
   previewSummary?: PreviewSummary;
+  /** An error too long for the row takes two lines in it, for an op whose errors say where */
+  errorOnTwoLines?: boolean;
 }
 
 /**
@@ -126,6 +128,7 @@ export const ResultStrip = memo(function ResultStrip({
   note,
   valueSource,
   previewSummary,
+  errorOnTwoLines,
   ref,
 }: ResultStripProps) {
   const { t } = useTranslation();
@@ -302,7 +305,11 @@ export const ResultStrip = memo(function ResultStrip({
   } else if (error) {
     const text = errorText({ ...error, node: nodeId }, opId);
     content = (
-      <span className={styles.stripError} title={text}>
+      <span
+        className={styles.stripError}
+        data-bm-two-lines={errorOnTwoLines || undefined}
+        title={text}
+      >
         {text}
       </span>
     );

@@ -149,6 +149,17 @@ describe('the strip of one output of several', () => {
     expect(strips(LEB, null, {}).text('rest')).toContain('working');
   });
 
+  it('gives Decode image’s error two lines, as it says where the damage is', () => {
+    const DECODE = 'image.file.decode';
+    cleanup();
+    const id = useSheetStore.getState().addNode({ kind: 'op', op: DECODE }, { x: 0, y: 0 });
+    useEngineStore.getState().setResult(id, failed(`${DECODE}.errors.endsInRow`));
+    const { container } = render(<ResultStrip nodeId={id} opId={DECODE} errorOnTwoLines />);
+    expect(container.querySelector('[data-bm-two-lines]')).toHaveTextContent(
+      'The data ends in row'
+    );
+  });
+
   it('waits for its input', () => {
     mockMissing.mockReturnValue('in');
     expect(strips(LEB, null, {}).text('rest')).toBe('no input');

@@ -344,6 +344,7 @@ function OpBody({
               // its own window (Find all's Values and Count, Find bytes' Matches)
               {...(p.id !== spec.outputs[0].id ? { port: p.id } : {})}
               {...(p.previewSummary ? { previewSummary: p.previewSummary } : {})}
+              {...(isDecode ? { errorOnTwoLines: true } : {})}
               {...(pair && p.id !== pair.to
                 ? { idleText: t('tools.bitsmixer.bypass.noValue') }
                 : {})}
