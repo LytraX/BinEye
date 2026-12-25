@@ -310,6 +310,7 @@ describe('near an end of a strip that scrolls', () => {
     to(240);
     run(200);
     expect(scrolled).toBe(550);
+    expect(line()).toBe('248px');
     letGo(240);
     expect(order()).toBe('bcdefgha');
     run(5);
