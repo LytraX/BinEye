@@ -4,6 +4,9 @@
  * - **The sizes** are the style sheet's, from the panes' shares and their least size, so a window
  *   being resized is laid out with it. The splitter between two panes changes the shares.
  * - **A tab dragged** over the panes goes to another one, or to a new one at an edge (pane-drop.tsx).
+ * - **In the page** the panes stand in the order they were made, and the style sheet's `order` puts them
+ *   where they are seen: an element put elsewhere in the page loses its scroll and its focus.
+ *   pane-tab-order.ts has Tab go through them as they are seen.
  * - **The pane in use** is the last one clicked or focused. While there's another, the tabs of the
  *   rest are quieter.
  */
@@ -37,6 +40,7 @@ import {
   type PaneLayout,
 } from './panes';
 import { usePaneDrop } from './pane-drop';
+import { usePaneTabOrder } from './pane-tab-order';
 import { useSidebar } from './sidebar-store';
 import styles from './monitor-sidebar.module.scss';
 
@@ -61,7 +65,10 @@ export function MonitorSidebarColumn<Mode extends string>({
   useFocusOfGone(box, layout, inUse);
   const { zone, overlay } = usePaneDrop(box, tabs);
   const { panes, stacked } = layout;
+  const onKeyDown = usePaneTabOrder(box);
   const sizes = paneSizes(layout, stacked ? size.height : size.width);
+  /** A pane made later has a higher number, so one that's there is never put elsewhere */
+  const asMade = panes.map((pane, at) => ({ pane, at })).sort((a, b) => a.pane.id - b.pane.id);
   /** Why there can't be another pane in a direction */
   const refusal = (down: boolean) => {
     if (panes.length === PANES_MAX) return t('ui.monitorSidebar.panes.most', { count: PANES_MAX });
@@ -74,13 +81,14 @@ export function MonitorSidebarColumn<Mode extends string>({
         ref={box}
         className={cc([styles.panes, stacked && styles.stacked])}
         style={{ '--panes': panes.length } as CSSProperties}
+        onKeyDown={onKeyDown}
       >
-        {panes.map((pane, at) => (
+        {asMade.map(({ pane, at }) => (
           <div
             key={pane.id}
-            className={styles.pane}
+            className={cc([styles.pane, at > 0 && styles.after])}
             // Times a hundred: shares that add up to less than one wouldn't fill the window
-            style={{ flexGrow: pane.share * 100 }}
+            style={{ order: at, flexGrow: pane.share * 100 }}
             data-monitor-sidebar-pane={pane.id}
             data-in-use={pane.id === inUse || undefined}
           >

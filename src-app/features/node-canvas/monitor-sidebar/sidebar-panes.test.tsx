@@ -45,7 +45,9 @@ const draw = () =>
     />
   );
 
-const paneEls = () => [...document.querySelectorAll<HTMLElement>('[data-monitor-sidebar-pane]')];
+const madePanes = () => [...document.querySelectorAll<HTMLElement>('[data-monitor-sidebar-pane]')];
+/** As they are seen: in the page they stand as they were made */
+const paneEls = () => madePanes().sort((a, b) => Number(a.style.order) - Number(b.style.order));
 /** The strip's free space takes its own right-click */
 const strip = (pane: number) => within(paneEls()[pane]).getByRole('tablist');
 const tabEls = (pane: number) => within(paneEls()[pane]).queryAllByRole('tab');
@@ -432,5 +434,154 @@ describe('a tab dragged over the panes', () => {
     expect([area(), cover()]).toEqual([null, null]);
     await change(() => fireEvent.mouseUp(document.body, { button: 0, clientX: 980, clientY: 300 }));
     expect(tabs.state).toBe(before);
+  });
+
+  /** The place of a pane as the window draws it */
+  const placeOf = (id: number) => {
+    const { left, top, width, height } = paneArea(tabs.state.layout, id, size);
+    return [left, top, width, height];
+  };
+
+  test('at an edge it can’t have it’s the pane’s middle; where its pane is already, nothing', async () => {
+    draw();
+    for (const tab of [0, 0]) await take(0, tab, 'Split right');
+    expect(drawnPanes()).toEqual(['c', 'b', 'a']);
+    // Three side by side: none above
+    const [first] = stored.panes;
+    expect(await drag(1, 0, 110, 40)).toEqual({
+      area: placeOf(first.id),
+      line: undefined,
+      cursor: 'grabbing',
+    });
+    const [left] = placeOf(stored.panes[1].id);
+    const before = tabs.state.layout;
+    expect(await over(left - 5, 300)).toEqual({ area: null, line: undefined, cursor: 'grabbing' });
+    await letGo(left - 5, 300);
+    expect(tabs.state.layout).toBe(before);
+  });
+
+  test('another sheet with the same monitors ends it', async () => {
+    draw();
+    await take(0, 2, 'Split right');
+    expect((await drag(0, 0, 980, 300)).area).not.toBeNull();
+    await change(() => {
+      tabs.show({ doc: 'd', sheet: 's2', level: '' }, id => id in NAMES);
+      for (const id of ['a', 'b']) {
+        tabs.choose(id);
+        tabs.pin(id);
+      }
+    });
+    expect([area(), cover()]).toEqual([null, null]);
+    const before = tabs.state;
+    await letGo(980, 300);
+    expect(tabs.state).toBe(before);
+  });
+
+  test('no pane is put elsewhere in the page, whichever moves', async () => {
+    draw();
+    await drag(0, 1, 20, 300);
+    await letGo(20, 300);
+    await drag(1, 1, 980, 300);
+    await letGo(980, 300);
+    expect(drawnPanes()).toEqual(['b', 'a', 'c']);
+    const put = jest.fn();
+    const seen = new MutationObserver(records => {
+      for (const { addedNodes, removedNodes } of records)
+        for (const node of [...addedNodes, ...removedNodes])
+          if (node instanceof HTMLElement && node.dataset.monitorSidebarPane) put(node);
+    });
+    seen.observe(document.body, { childList: true, subtree: true });
+    const were = madePanes();
+    await drag(0, 0, 995, 300);
+    await letGo(995, 300);
+    expect(drawnPanes()).toEqual(['a', 'c', 'b']);
+    await drag(2, 0, 5, 300);
+    await letGo(5, 300);
+    expect(drawnPanes()).toEqual(['b', 'a', 'c']);
+    await act(() => Promise.resolve());
+    expect([madePanes(), put.mock.calls]).toEqual([were, []]);
+    seen.disconnect();
+  });
+
+  test('Tab goes on in the pane that is seen next', async () => {
+    draw();
+    await drag(0, 1, 20, 300);
+    await letGo(20, 300);
+    expect(drawnPanes()).toEqual(['b', 'ac']);
+    expect(madePanes()).toEqual(paneEls().reverse());
+    /** Where the browser's own step starts after the press */
+    const from = (el: Element, shiftKey = false) => {
+      act(() => (el as HTMLElement).focus());
+      fireEvent.keyDown(el, { key: 'Tab', shiftKey });
+      return document.activeElement as HTMLElement;
+    };
+    const splitter = screen.getByRole('separator');
+    const input = (id: string) => screen.getByLabelText(`Gauge ${id}`);
+    // Not at the pane's end: the browser's
+    expect(from(input('b'))).toBe(input('b'));
+    expect(from(splitter)).toBe(paneEls()[1].firstElementChild);
+    expect(from(tabEls(1)[1], true)).toBe(paneEls()[0].lastElementChild);
+    const box = paneEls()[0].parentElement as HTMLElement;
+    expect(from(tabEls(0)[0], true)).toBe(box.previousElementSibling);
+    expect(from(input('c'))).toBe(box.nextElementSibling);
+    await waitFor(() => expect(box.nextElementSibling).toBeNull());
+    expect(paneEls().every(el => el.lastElementChild?.tagName !== 'SPAN')).toBe(true);
+  });
+
+  test('what is shown is what is done, over random drags', async () => {
+    let seed = 7;
+    const rnd = (below: number) => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return Math.floor((seed / 2 ** 32) * below);
+    };
+    const tabsNow = () => [tabs.state.layout, tabs.state.panes];
+    const kinds = { area: 0, line: 0, own: 0, no: 0 };
+    draw();
+    for (let i = 0; i < 200; i++) {
+      if (i % 25 === 0) {
+        size = { width: [1000, 700, 1400][rnd(3)], height: [600, 900, 330][rnd(3)] };
+        cleanup();
+        draw();
+      }
+      if (rnd(6) === 0) await change(() => tabs.setLocked(rnd(2) === 0));
+      if (rnd(6) === 0) await change(() => tabs.choose('abcde'[rnd(5)]));
+      const { panes } = tabs.state.layout;
+      const pane = panes.findIndex(({ id }) => (tabs.state.panes[id]?.pinned.length ?? 0) > 0);
+      const from = rnd(3) ? rnd(panes.length) : pane;
+      if (!tabEls(from).length) continue;
+      const tab = rnd(tabEls(from).length);
+      const id = tabEls(from)[tab].dataset.tabId as string;
+      const before = tabsNow();
+      const own = Number(paneEls()[from].dataset.monitorSidebarPane);
+      const were = new Map(panes.map(pane => [pane.id, placeOf(pane.id)]));
+      const [x, y] = [rnd(size.width), rnd(4) ? rnd(size.height) : rnd(STRIP)];
+      const shown = await drag(from, tab, x, y);
+      expect(tabsNow()).toEqual(before);
+      await letGo(x, y);
+      expect([area(), line(), cover()]).toEqual([null, undefined, null]);
+      if (!shown.area && shown.line === undefined) {
+        kinds[shown.cursor === 'grabbing' ? 'own' : 'no']++;
+        expect(tabsNow()).toEqual(before);
+        continue;
+      }
+      expect(shown.cursor).toBe('grabbing');
+      const el = document.querySelector(`[data-tab-id="${id}"]`);
+      const now = Number(
+        el?.closest<HTMLElement>('[data-monitor-sidebar-pane]')?.dataset.monitorSidebarPane
+      );
+      if (shown.area) {
+        kinds.area++;
+        // Another pane is shown as it was: it's larger when the one the tab leaves closes
+        const place = (now !== own && were.get(now)) || placeOf(now);
+        place.forEach((n, at) => expect(n).toBeCloseTo(shown.area?.[at] as number, 3));
+      } else {
+        kinds.line++;
+        const [left] = were.get(now) as number[];
+        const place = Math.round((parseFloat(shown.line as string) - left) / TAB);
+        const strip = [...(el?.parentElement?.children ?? [])];
+        expect(strip.indexOf(el as Element)).toBe(now === own && place > tab ? place - 1 : place);
+      }
+    }
+    for (const count of Object.values(kinds)) expect(count).toBeGreaterThan(5);
   });
 });

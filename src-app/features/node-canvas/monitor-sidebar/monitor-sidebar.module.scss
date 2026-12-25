@@ -85,6 +85,7 @@
   flex: 1;
   min-height: 0;
   min-width: 0;
+  reading-flow: flex-visual;
 }
 
 // A pane's size comes from its share of the window. It has the least size while every pane can have it
@@ -97,7 +98,7 @@
   min-height: 0;
 
   // Inside the pane: the panes' sizes are their shares to the pixel
-  & + & > .paneContent {
+  &.after > .paneContent {
     border-left: 1px solid var(--joy-palette-neutral-800);
   }
 }
@@ -109,7 +110,7 @@
     min-width: 0;
     min-height: min(160px, 100% / var(--panes));
 
-    & + .pane > .paneContent {
+    &.after > .paneContent {
       border-top: 1px solid var(--joy-palette-neutral-800);
       border-left: 0;
     }
