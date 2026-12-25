@@ -195,6 +195,15 @@ void noRoom(Tally& t, Store& store) {
         said = e.id().name;
     }
     t.check(said == "memory", "3,000 x 3,000 of 8 bytes in 48 MiB: " + said);
+
+    // Out of memory before the picture's size is read
+    struct NoMemory : CountedFile {
+        using CountedFile::CountedFile;
+        bool readAt(uint64_t, uint8_t*, size_t) const override { throw std::bad_alloc(); }
+    };
+    const auto in = InputValue::source(store, std::make_shared<NoMemory>(file), "no memory");
+    said = result(store, in->rope, {}, nullptr, 0);
+    t.check(said == "memoryAtAll", "no size where none is known: " + said);
 }
 
 } // namespace

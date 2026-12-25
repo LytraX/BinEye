@@ -81,7 +81,7 @@ public:
 
     // What a walk that's done found, for a later one over the same bytes to go on from: the
     // chunks lie all over the file, and finding them reads some of every part of it. The bytes are
-    // this build's own, never written to a file
+    // this build's own, never written to a file. Empty: it can't be gone on from
     std::vector<uint8_t> found() const;
     void restore(const std::vector<uint8_t>& found);
 

@@ -361,6 +361,12 @@ constexpr const char* kWalkFaults[] = {"fileEnds",   "notChunk",     "checksum",
                                        "misplaced",  "noFrameData",  "frameCount", "unknownChunk",
                                        "frameOrder", "frameOutside", "frameRules"};
 
+size_t walkFault(const PngFault& f) {
+    size_t id = 0;
+    while (id < std::size(kWalkFaults) && std::strcmp(kWalkFaults[id], f.id) != 0) ++id;
+    return id;
+}
+
 struct Saver {
     static constexpr bool kLoads = false;
     std::vector<uint8_t>& out;
@@ -416,8 +422,7 @@ void PngFile::fields(A&& a) {
     maybe(a, still_, [&](auto& v) { one(a, v); });
     maybe(a, damage_, [&](PngFault& f) {
         size_t id = 0;
-        if constexpr (!A::kLoads)
-            while (std::strcmp(kWalkFaults[id], f.id) != 0) ++id;
+        if constexpr (!A::kLoads) id = walkFault(f);
         one(a, id);
         f.id = kWalkFaults[id];
         uint64_t n = f.values.size();
@@ -432,6 +437,7 @@ void PngFile::fields(A&& a) {
 
 std::vector<uint8_t> PngFile::found() const {
     std::vector<uint8_t> out;
+    if (damage_ && walkFault(*damage_) == std::size(kWalkFaults)) return out;
     const_cast<PngFile*>(this)->fields(Saver{out});
     return out;
 }

@@ -131,6 +131,7 @@ private:
     void keepChunks(OpContext& ctx) {
         if (!ctx.kept || file_->frames().size() < 2) return;
         const std::vector<uint8_t> found = file_->found();
+        if (found.empty()) return;
         ChunkSink out(ctx.store());
         out.write(found.data(), found.size());
         ctx.kept->put(chunksName(), out.finish());
@@ -152,6 +153,7 @@ private:
     }
 
     OpError noMemory() const {
+        if (!needed_) return LimitError(spec::errors::memoryAtAll);
         return LimitError(spec::errors::memory, {{"needed", byteCount(needed_)}});
     }
 
