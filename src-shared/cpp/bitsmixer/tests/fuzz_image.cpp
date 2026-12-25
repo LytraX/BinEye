@@ -306,7 +306,7 @@ Bytes madeBmp(const uint8_t* c, const Bytes& body) {
     std::copy_n(kMasks[c[15] & 3], 4, head.masks);
     if (c[9] & 32) head.masks[c[16] & 3] ^= 1u << (c[17] & 31);
     Bytes out = test::bmpHead(head);
-    if (c[9] & 64) out[14 + c[18] % 40] ^= c[19];
+    if (c[9] & 64) out[14 + c[18] % (out.size() - 14)] ^= c[19];
     out.insert(out.end(), body.begin(), body.end());
     return out;
 }
