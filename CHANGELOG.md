@@ -224,6 +224,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   outputs that don't need that list. All of them failed.
 - BitsMixer: an error shows on the node that has it when two nodes do the same with the same value. The second one said
   "no value" with the other's name, also after that one was deleted, instead of the reason.
+- BitsMixer: what comes after *Tag* of ChaCha20-Poly1305 encrypt gets all 16 bytes of it when the text is shorter. A Not
+  or a Base64 of it gave as many bytes as the text has.
 
 ## 4.3.0 – 2026-12-22
 

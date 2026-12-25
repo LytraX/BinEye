@@ -1,0 +1,104 @@
+{
+  "source": "made: a node's size rule is its first output's, so one that reads the second output isn't cut by it: the 16-byte tag of a text of three bytes, inverted, and joined to the ciphertext (the ciphertext and the tag from Node's crypto)",
+  "graph": {
+    "nodes": {
+      "text": {
+        "type": "input",
+        "value": {
+          "text": "abc"
+        }
+      },
+      "aead": {
+        "type": "op",
+        "op": "cipher.chacha20.poly1305-encrypt",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "0000000000000000000000000000000000000000000000000000000000000001"
+          },
+          "nonce": {
+            "hex": "000000000000000000000000"
+          }
+        }
+      },
+      "flip": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "after": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "both": {
+        "type": "op",
+        "op": "bytes.join.concat",
+        "opVersion": 1,
+        "params": {}
+      },
+      "out": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "text.out",
+        "to": "aead.in"
+      },
+      {
+        "from": "aead.tag",
+        "to": "flip.in"
+      },
+      {
+        "from": "flip.out",
+        "to": "after.in"
+      },
+      {
+        "from": "aead.out",
+        "to": "both.a"
+      },
+      {
+        "from": "flip.out",
+        "to": "both.b"
+      },
+      {
+        "from": "both.out",
+        "to": "out.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "two nodes after the tag",
+      "request": {
+        "node": "after"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "2faefedefa23a9c4e63f0f0d5c07a58b"
+        },
+        "size": 16
+      }
+    },
+    {
+      "name": "joined to the ciphertext",
+      "request": {
+        "node": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "a476ce2faefedefa23a9c4e63f0f0d5c07a58b"
+        },
+        "size": 19
+      }
+    }
+  ]
+}

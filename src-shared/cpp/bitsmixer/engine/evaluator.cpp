@@ -946,7 +946,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             all = in > kAll - all ? kAll : all + in;
         }
         uint64_t bound = outputBudget(effectiveLimits(*n.spec, n.limits), all);
-        if (first != kAll) {
+        if (p == 0 && first != kAll) {
             int64_t os = n.spec->outputSize.forInput(first);
             if (os >= 0) bound = std::min(bound, static_cast<uint64_t>(os));
         }
