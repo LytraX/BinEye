@@ -30,11 +30,22 @@ import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { MONITOR_IN, type BmEdge, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
+import {
+  MONITOR_IN,
+  type BmEdge,
+  type BmSheet,
+  type OpNode,
+} from '@shared/tools/bitsmixer/projection/sheet';
+import type { ImageType } from '@shared/tools/bitsmixer/image-model';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
-import { converterOf, liftedPorts, wiredInputType } from '@shared/tools/bitsmixer/edit/wires';
-import { converterOutput } from '@shared/tools/bitsmixer/projection/converters';
+import {
+  converterOf,
+  liftedPorts,
+  wiredInputType,
+  wiredSource,
+} from '@shared/tools/bitsmixer/edit/wires';
+import { converterOutput, DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
@@ -322,6 +333,60 @@ export function turnIntoNode(engine: Canvas, edge: BmEdge): string | null {
     // Put the wire back as it was, its converter with it
     s.removeNode(id);
     useSheetStore.setState(st => ({ edges: [...st.edges.filter(e => e !== live), live] }));
+    return null;
+  }
+  return id;
+}
+
+/** Decode image's output with the pixels, and the types of the files it reads */
+const PIXELS = 'image';
+export const DECODED_TYPES: ReadonlySet<ImageType> = new Set(['png', 'gif', 'bmp']);
+
+/**
+ * *Show pixels* on an Image view of a file: the view shows what a Decode image makes of that file.
+ * One that reads it already, best with nothing of its own set; else a new one to the view's left.
+ * The Decode image's id, or null when the wires can't be made
+ */
+export function showPixels(engine: Canvas, viewId: string): string | null {
+  const store = useSheetStore.getState();
+  const to = { node: viewId, port: MONITOR_IN };
+  const view = store.nodes.find(n => n.id === viewId);
+  const wire = store.edges.find(e => e.to.node === to.node && e.to.port === to.port);
+  if (!view || !wire) return null;
+  nameHistoryEdit('showPixels');
+  const file = JSON.stringify(wiredSource(store, to));
+  const own = (n: OpNode) =>
+    Object.entries(n.params).filter(
+      ([id, value]) => value !== specOf(n.op)?.params.find(p => p.id === id)?.default
+    ).length;
+  const found = store.nodes
+    .filter(n => n.kind === 'op')
+    .filter(
+      n =>
+        n.op === DECODE_IMAGE &&
+        JSON.stringify(wiredSource(store, { node: n.id, port: 'in' })) === file
+    )
+    .sort((a, b) => own(a) - own(b))[0];
+  if (found)
+    return store.connect({ node: found.id, port: PIXELS }, to, socketsOf({ toTwin: wire.toTwin }))
+      ? found.id
+      : null;
+  const added = { kind: 'op', op: DECODE_IMAGE } as const;
+  const size = estimatedSize(added);
+  const rect = rectsOn(engine)(viewId) ?? { x: view.x, y: view.y, width: 0, height: 0 };
+  const id = store.addNode(
+    added,
+    freeNear(engine, size, {
+      x: Math.round(rect.x - size.width - GAP),
+      y: Math.round(rect.y),
+    })
+  );
+  const s = useSheetStore.getState();
+  if (
+    !s.connect(wire.from, { node: id, port: 'in' }, socketsOf({ fromTwin: wire.fromTwin })) ||
+    !s.connect({ node: id, port: PIXELS }, to, socketsOf({ toTwin: wire.toTwin }))
+  ) {
+    s.removeNode(id);
     return null;
   }
   return id;

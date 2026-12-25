@@ -2,7 +2,7 @@
 title: Pictures from raw bytes
 description: See a frame buffer or a bitmap from memory as a picture, and save it as a PNG.
 order: 14
-words: PNG file, GIF, BMP, APNG, animated GIF, animation, frame, palette, decode, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
+words: PNG file, GIF, BMP, APNG, animated GIF, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
 ---
 
 A picture in memory is only numbers: there's no name, no size and no format in it. When you know those, or can guess
@@ -71,6 +71,31 @@ A wire into an Image view gets none: the view shows the file itself.
   says that the byte is there. To read those bytes, wire the file to <Op id="bytes.range.stride" /> and set
   **Stride (n)** to `4` and **Offset** to `57`: the usual header has 54 bytes, and 3 come before the first of them.
 - **A colour profile, a gamma or a rotation** in the file is named on the node, and not applied.
+
+The grid button in the bar of an Image view, **Show pixels**, puts <Op id="image.file.decode" /> between the file and the view for you.
+
+## A redacted picture
+
+Where a picture's alpha is 0, a page draws nothing. The colours can still be in the file.
+
+1. Paste this PNG into an <Node id="bitsmixer/input" /> in **Hex**:
+
+```
+89504e470d0a1a0a0000000d49484452000000150000000b080600000090cbc6
+7d000000494944415478da63a85870e93fb531034d0d0502064a3156434fc8c9
+c131363e4c0c998d2c8fd7a5c81a91f9b82c20d950aab814dd95d80cc2254f94
+a184c298a430a55aec0ffac40f007fac60adc2567c080000000049454e44ae42
+6082
+```
+
+2. Wire it to an <Node id="bitsmixer/monitor.image" />: a blue frame with nothing in it.
+3. Press **Show pixels** in the view's bar. The view now has four switches, **R**, **G**, **B** and **A**.
+4. Click **A**. Every pixel is opaque, and a number shows.
+
+To take a number out of a picture, paint over it.
+
+The switches change what the view shows, not the picture. Double-click one to see that channel alone, as grey; double-click it again
+for all of them. To go on with the changed picture in the sheet, use <Op id="image.channels.select" />, which has the same switches.
 
 ## From the picture to its bytes
 

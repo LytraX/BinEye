@@ -564,6 +564,54 @@ describe('built-in chains', () => {
     expect(useOpenChain.getState().flash).toBe(flash + 1);
   });
 
+  it('lets an Image view in a built-in chain be looked at with other channels', async () => {
+    await new Promise(r => setTimeout(r, 0));
+    const looked = {
+      ...builtIn,
+      id: 'encode.fixture.looked',
+      sheet: {
+        ...builtIn.sheet,
+        nodes: [
+          ...builtIn.sheet.nodes,
+          {
+            id: 'pic',
+            type: 'monitor',
+            monitorType: 'image',
+            kindVersion: 1,
+            x: 0,
+            y: 0,
+            width: 360,
+            height: 300,
+          },
+        ],
+      },
+    } as unknown as ChainDoc;
+    const chain = { ...looked, hash: hashChain(looked) };
+    const chains = useChainsStore.getState();
+    chains.setVersions({ versions: [...chains.versions, chain], bases: {} });
+    useSheetStore.setState(s => ({
+      nodes: [
+        ...s.nodes,
+        {
+          id: 'nl',
+          kind: 'chain' as const,
+          x: 0,
+          y: 0,
+          raw: instance(chain, 'nl'),
+          definition: chain,
+          params: {},
+        },
+      ],
+    }));
+    openInstance('nl');
+    const flash = useOpenChain.getState().flash;
+    useSheetStore.getState().setImageChannels('pic', 'rgb');
+    expect(useSheetStore.getState().nodes.find(n => n.id === 'pic')).toMatchObject({
+      channels: 'rgb',
+    });
+    expect(useOpenChain.getState().flash).toBe(flash);
+  });
+
   it('offers no copy of a chain held inside a built-in chain', () => {
     // A built-in chain holding a document chain: the inner level copied would edit the built-in one
     const holder0 = {

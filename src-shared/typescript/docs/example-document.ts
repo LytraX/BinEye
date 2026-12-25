@@ -76,6 +76,8 @@ function paramSize(param: Param, value: unknown, texts: OpTexts) {
   switch (param.control) {
     case 'segmented':
       return { width: name + buttons.reduce((sum, w) => sum + w, 50), height: PARAM.row };
+    case 'channels':
+      return { width: name + 143, height: PARAM.row };
     case 'choice':
       return { width: name + textWidth(values[String(value)] ?? '') + 90, height: PARAM.row };
     case 'bytes': {

@@ -14,6 +14,7 @@ import { nameHistoryEdit } from './history-hint';
 import { create, type StateCreator } from 'zustand';
 import type { LoadedSheet, Viewport } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { NO_FRAMES, type SheetFrame } from '@shared/format/common/frames';
+import { ALL_CHANNELS, type ChannelSet } from '@shared/domain/channels';
 import { withFrame, withFrameChanged, withFramesMoved, withoutFrame } from '@shared/domain/frames';
 import {
   frameStaysSelected,
@@ -243,6 +244,7 @@ export interface SheetState extends BmSheet, FrameActions {
   ): void;
   /** The Image view's zoom: fit, or an integer scale from 1 to IMAGE_ZOOM_MAX */
   setImageZoom(id: string, zoom: ImageZoom): void;
+  setImageChannels(id: string, channels: ChannelSet): void;
   /** A node's name, checked by its caller (node-name.ts); none removes it */
   setNodeName(id: string, name: string | undefined): void;
   /**
@@ -807,6 +809,18 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     }));
   },
 
+  setImageChannels(id, channels) {
+    if (!editable('setImageChannels', id)) return;
+    set(s => ({
+      nodes: mapNode(s.nodes, id, n => {
+        if (n.kind !== 'monitor.image' || (n.channels ?? ALL_CHANNELS) === channels) return n;
+        const { channels: _was, ...all } = n;
+        void _was;
+        return channels === ALL_CHANNELS ? all : { ...all, channels };
+      }),
+    }));
+  },
+
   setNodeName(id, name) {
     if (!editable('setNodeName', id)) return;
     set(s => ({ nodes: nodeNamed(s.nodes, id, name) }));
@@ -1154,6 +1168,7 @@ export type SheetAction =
   | 'setBytesForm'
   | 'setConverterParam'
   | 'setEntropyView'
+  | 'setImageChannels'
   | 'setImageZoom'
   | 'setDiffView'
   | 'setNodeName'

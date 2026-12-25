@@ -1,4 +1,4 @@
-import { historyTyping } from '@/bitsmixer/stores/history';
+import { againHistoryStep, flushHistory, historyTyping } from '@/bitsmixer/stores/history';
 /**
  * One parameter's row of an op node (bitsmixer-nodes.md 4.1, 4.2): its label left, with the
  * parameter's description as its hover text, and its control right, the one its spec names. A
@@ -22,7 +22,9 @@ import { DatePatternField } from './date-pattern-field';
 import { ParamAction } from './param-action';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import { alphabetProblem } from '@shared/tools/bitsmixer/alphabet';
+import { ChannelSwitches } from '@ui/controls/channel-switches/channel-switches';
 import { Segmented } from '@ui/controls/segmented/segmented';
+import { ALL_CHANNELS, isChannelSet } from '@shared/domain/channels';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { opText, valueTexts } from '@shared/tools/bitsmixer/ops';
@@ -391,6 +393,24 @@ export const ParamRow = memo(function ParamRow({
             if (kept) useSheetStore.getState().fillParams(nodeId, paramId, kept);
             else setParam(v);
           }}
+        />
+      );
+      break;
+    case 'channels':
+      control = (
+        <ChannelSwitches
+          value={isChannelSet(value) ? value : ALL_CHANNELS}
+          label={label}
+          disabled={off}
+          onChange={v => {
+            if (useSheetStore.getState().loads !== loads) return;
+            setParam(v);
+            flushHistory();
+          }}
+          onReplace={v =>
+            useSheetStore.getState().loads === loads &&
+            againHistoryStep(nodeId, 'setParam', () => setParam(v))
+          }
         />
       );
       break;

@@ -108,6 +108,8 @@ export const PARAM_TYPES = [
 export const CONTROL_TYPES = {
   choice: ['enum'],
   segmented: ['enum'],
+  // Four switches, R, G, B and A: the enum has every combination by its letters, and `none`
+  channels: ['enum'],
   toggle: ['bool'],
   stepper: ['int'],
   number: ['int', 'number'],

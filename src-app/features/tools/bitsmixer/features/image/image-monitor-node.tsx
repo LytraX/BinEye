@@ -11,7 +11,10 @@
  * the zoom's label then opens a menu of them. While they fit, it's a plain label.
  *
  * An `image` value is drawn from its pixels, with its size and its pixel format in the bar
- * (`8,160 × 6,120 · RGBA 8`); Copy and Save give it as a PNG.
+ * (`8,160 × 6,120 · RGBA 8`); Copy and Save give it as a PNG. Four switches choose which of its
+ * channels are drawn, one alone as grey: they change what the view shows, never the value, nor what
+ * Copy and Save give. They're outlined while one is off, and never fold away. *Show pixels* on a
+ * file Decode image reads puts that op before the view.
  *
  * A list shows one item at a time, as the Hex view does: the stepper in the bar, the item's range
  * read as the value. The node and its sidebar tab show the same item; Copy and Save act on it.
@@ -19,17 +22,26 @@
 import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
-import { LuChevronDown, LuCopy, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
+import { LuChevronDown, LuCopy, LuGrid3X3, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
+import { ALL_CHANNELS, channelOn, type ChannelSet } from '@shared/domain/channels';
 import { ContextMenu } from '@ui/menu';
+import { ChannelSwitches } from '@ui/controls/channel-switches/channel-switches';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
+import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@shared/tools/bitsmixer/ops';
+import {
+  DECODED_TYPES,
+  showPixels,
+} from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useOutputState } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
+import { againHistoryStep, flushHistory } from '@/bitsmixer/stores/history';
+import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { IMAGE_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import {
@@ -89,7 +101,6 @@ function ImageMonitorViewImpl({
   const { t, i18n } = useTranslation();
   const ownBar = useRef<HTMLDivElement>(null);
   const barRef = nodeBar ?? ownBar;
-  const folded = useBarFold(barRef, FOLD_WIDTH);
   const [zoomMenu, setZoomMenu] = useState<HTMLButtonElement | null>(null);
   const {
     edge,
@@ -99,6 +110,12 @@ function ImageMonitorViewImpl({
     endPort,
     type: wiredType,
   } = useMonitorInput(node.id, input, visible);
+  const engine = useNodeCanvasEngine();
+  const readOnly = useOpenChain(shownReadOnly);
+  // An image's channels stay in the bar, so its Fit and 1:1 may fold away too
+  const pixels = wiredType === 'image';
+  const stages = pixels ? 2 : 1;
+  const folded = Math.min(useBarFold(barRef, FOLD_WIDTH, stages), stages);
   const source = edge?.from.node ?? null;
   const wired = useOutputState(engineSource, sourcePort);
   const failedTitle = useFailedTitle(wired?.error, source);
@@ -137,7 +154,7 @@ function ImageMonitorViewImpl({
     valueKey,
     undefined,
     item,
-    wiredType === 'image' ? (endPort ?? null) : null,
+    pixels ? (endPort ?? null) : null,
     active && !noItems ? place : null
   );
   const clipboardRefused = useClipboardRefusal(s => s.image);
@@ -229,7 +246,6 @@ function ImageMonitorViewImpl({
           ? IMAGE_LABEL[data.type]
           : '';
   const ready = data.state === 'ready';
-  const copyLabel = t('tools.bitsmixer.nodes.image.copy');
   const hostRefusal = t('ui.clipboard.refused');
   const copyReason = imageCopyBlock(data, empty, !clipboardRefused && canWriteImage(), {
     unavailable: hostRefusal,
@@ -252,10 +268,37 @@ function ImageMonitorViewImpl({
     );
   };
   const zoomText = zoom === 'fit' ? t('tools.bitsmixer.nodes.image.fit') : `${zoom}×`;
+  const fitOff = !ready || !!settings?.readOnly || zoom === 'fit';
+  const actualOff = !ready || !!settings?.readOnly || zoom === 1;
   const zoomOutOff = !ready || !!settings?.readOnly || zoom === 'fit';
   const zoomInOff = !ready || !!settings?.readOnly || zoom === IMAGE_ZOOM_MAX;
   const setZoom = (zoom: ImageModelZoom) =>
     settings ? settings.set({ zoom }) : useSheetStore.getState().setImageZoom(node.id, zoom);
+
+  // Only what is drawn: a Report's view has none
+  const channels = (!settings && pixels && node.channels) || ALL_CHANNELS;
+  // Copy and Save give the picture itself, whatever is drawn of it
+  const partly = channels !== ALL_CHANNELS;
+  const copyLabel = t(`tools.bitsmixer.nodes.image.${partly ? 'copyAllChannels' : 'copy'}`);
+  const loads = useSheetStore(s => s.loads);
+  const setChannels = (set: ChannelSet) => {
+    const sheet = useSheetStore.getState();
+    if (sheet.loads !== loads) return;
+    sheet.setImageChannels(node.id, set);
+    flushHistory();
+  };
+  const replaceChannels = (set: ChannelSet) => {
+    const sheet = useSheetStore.getState();
+    if (sheet.loads !== loads) return false;
+    const change = () => sheet.setImageChannels(node.id, set);
+    // Looking at a built-in chain makes no steps of undo
+    if (!readOnly) return againHistoryStep(node.id, 'setImageChannels', change);
+    change();
+    return true;
+  };
+  const fileType = 'type' in data ? data.type : null;
+  const decodable =
+    !settings && !readOnly && !isListValue && fileType !== null && DECODED_TYPES.has(fileType);
 
   // A list's item saved in place of the list; none while it has no item shown
   const saveItem = isListValue
@@ -288,7 +331,32 @@ function ImageMonitorViewImpl({
         )}
         {isListValue && <ListStepper view={listView} />}
         <span className={styles.monitorTools} data-monitor-tools>
-          {folded ? (
+          {pixels && !settings && (
+            <span className={styles.imageChannels} onMouseDown={e => e.stopPropagation()}>
+              <ChannelSwitches
+                value={channels}
+                label={t('tools.bitsmixer.nodes.image.channels')}
+                compact
+                marked
+                onChange={setChannels}
+                onReplace={replaceChannels}
+              />
+            </span>
+          )}
+          {decodable && (
+            <button
+              type="button"
+              className={styles.monitorIcon}
+              aria-label={t('tools.bitsmixer.nodes.image.showPixels')}
+              data-bm-image-show-pixels
+              onMouseDown={e => e.stopPropagation()}
+              onClick={() => showPixels(engine, node.id)}
+            >
+              <LuGrid3X3 />
+              <HoverHint hint={() => t('tools.bitsmixer.nodes.image.showPixelsHint')} />
+            </button>
+          )}
+          {folded > 0 ? (
             <button
               type="button"
               className={`${styles.imageZoom} ${styles.imageZoomMenu}`}
@@ -309,30 +377,36 @@ function ImageMonitorViewImpl({
               {zoomText}
             </span>
           )}
-          <button
-            type="button"
-            className={styles.monitorIcon}
-            disabled={!ready || settings?.readOnly || zoom === 'fit'}
-            aria-label={t('tools.bitsmixer.nodes.image.fitHint')}
-            data-bm-image-fit
-            onMouseDown={e => e.stopPropagation()}
-            onClick={() => setZoom('fit')}
-          >
-            <LuMaximize />
-            <HoverHint hint={() => t('tools.bitsmixer.nodes.image.fitHint')} />
-          </button>
-          <button
-            type="button"
-            className={`${styles.monitorIcon} ${styles.imageOneToOne}`}
-            disabled={!ready || settings?.readOnly || zoom === 1}
-            aria-label={t('tools.bitsmixer.nodes.image.actualHint')}
-            data-bm-image-actual
-            onMouseDown={e => e.stopPropagation()}
-            onClick={() => setZoom(1)}
-          >
-            1:1
-            <HoverHint hint={() => t('tools.bitsmixer.nodes.image.actualHint')} />
-          </button>
+          {folded < 2 && (
+            <>
+              <button
+                type="button"
+                className={styles.monitorIcon}
+                disabled={fitOff}
+                aria-label={t('tools.bitsmixer.nodes.image.fitHint')}
+                data-bm-image-fit
+                data-bm-bar-fold="2"
+                onMouseDown={e => e.stopPropagation()}
+                onClick={() => setZoom('fit')}
+              >
+                <LuMaximize />
+                <HoverHint hint={() => t('tools.bitsmixer.nodes.image.fitHint')} />
+              </button>
+              <button
+                type="button"
+                className={`${styles.monitorIcon} ${styles.imageOneToOne}`}
+                disabled={actualOff}
+                aria-label={t('tools.bitsmixer.nodes.image.actualHint')}
+                data-bm-image-actual
+                data-bm-bar-fold="2"
+                onMouseDown={e => e.stopPropagation()}
+                onClick={() => setZoom(1)}
+              >
+                1:1
+                <HoverHint hint={() => t('tools.bitsmixer.nodes.image.actualHint')} />
+              </button>
+            </>
+          )}
           {!folded && (
             <>
               <button
@@ -341,7 +415,7 @@ function ImageMonitorViewImpl({
                 disabled={zoomOutOff}
                 aria-label={t('tools.bitsmixer.nodes.image.zoomOut')}
                 data-bm-image-zoom-out
-                data-bm-bar-fold
+                data-bm-bar-fold="1"
                 onMouseDown={e => e.stopPropagation()}
                 onClick={() => setZoom(zoomOut(zoom))}
               >
@@ -354,7 +428,7 @@ function ImageMonitorViewImpl({
                 disabled={zoomInOff}
                 aria-label={t('tools.bitsmixer.nodes.image.zoomIn')}
                 data-bm-image-zoom-in
-                data-bm-bar-fold
+                data-bm-bar-fold="1"
                 onMouseDown={e => e.stopPropagation()}
                 onClick={() => setZoom(zoomIn(zoom, fit))}
               >
@@ -379,10 +453,15 @@ function ImageMonitorViewImpl({
             </CopyIndicator>
             <HoverHint hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)} />
           </button>
-          <MonitorSaveButton node={node.id} input={input} item={saveItem} />
+          <MonitorSaveButton
+            node={node.id}
+            input={input}
+            item={saveItem}
+            label={partly ? t('tools.bitsmixer.nodes.image.saveAllChannels') : undefined}
+          />
         </span>
       </div>
-      {zoomMenu && folded && (
+      {zoomMenu && folded > 0 && (
         <ContextMenu
           anchorEl={zoomMenu}
           triggerEl={zoomMenu}
@@ -390,6 +469,26 @@ function ImageMonitorViewImpl({
           placement="bottom-end"
           onClose={() => setZoomMenu(null)}
         >
+          {folded > 1 && (
+            <ContextMenu.Item
+              label={t('tools.bitsmixer.nodes.image.fitHint')}
+              disabled={fitOff}
+              onAction={() => {
+                setZoomMenu(null);
+                setZoom('fit');
+              }}
+            />
+          )}
+          {folded > 1 && (
+            <ContextMenu.Item
+              label={t('tools.bitsmixer.nodes.image.actualHint')}
+              disabled={actualOff}
+              onAction={() => {
+                setZoomMenu(null);
+                setZoom(1);
+              }}
+            />
+          )}
           <ContextMenu.Item
             label={t('tools.bitsmixer.nodes.image.zoomOut')}
             disabled={zoomOutOff}
@@ -425,14 +524,15 @@ function ImageMonitorViewImpl({
           <ImageCanvas
             width={viewWidth}
             height={viewHeight}
-            picture={data.picture}
+            picture={data.info ? data.switched(channels) : data.picture}
             dims={data.dims}
             tiles={data.info && data.tiles}
+            channels={channels}
             scale={scale}
             pan={at.pan}
             onPan={pan => setAt({ view, pan })}
           />
-          {data.info && data.clear && (
+          {data.info && data.clear && channelOn(channels, 'a') && channels !== 'a' && (
             <div className={styles.imageNote} data-bm-image-note>
               <span>
                 {t('tools.bitsmixer.nodes.image.clear')}

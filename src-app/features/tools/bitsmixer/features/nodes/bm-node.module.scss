@@ -763,6 +763,13 @@
   @include monitor-bar.icon-button;
 }
 
+// An image's channels, a step apart from the zoom's tools
+.imageChannels {
+  display: inline-flex;
+  flex: none;
+  margin-inline-end: 2px;
+}
+
 // The Image view's zoom: Fit or "3×", quiet before its buttons
 .imageZoom {
   min-width: 3em;

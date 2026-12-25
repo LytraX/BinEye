@@ -178,6 +178,14 @@
         "type": "op",
         "op": "image.view.tiles",
         "opVersion": 1
+      },
+      "largeChannels": {
+        "type": "op",
+        "op": "image.channels.select",
+        "opVersion": 1,
+        "params": {
+          "channels": "rgb"
+        }
       }
     },
     "wires": [
@@ -216,6 +224,10 @@
       {
         "from": "largeImage.image",
         "to": "largeTiles.in"
+      },
+      {
+        "from": "largeImage.image",
+        "to": "largeChannels.in"
       }
     ]
   },
@@ -398,6 +410,18 @@
         "outcome": "value",
         "out": {
           "sha256": "70a4fbf07f2650c91658b6db0a9864707d435de71e78a98ee8212ef9eec872bd"
+        }
+      }
+    },
+    {
+      "name": "it without its alpha",
+      "request": {
+        "node": "largeChannels"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "sha256": "a01e4149ff4faeda84a95099e61b9374d549f79f9521dd9a0a95ed5e16bde7d3"
         }
       }
     },

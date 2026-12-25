@@ -353,6 +353,30 @@ describe('the sheets and their manifest', () => {
     ).toBe(false);
   });
 
+  it('reads and writes the channels an Image view draws, and none while all are on', () => {
+    const m = manifest();
+    const view = { type: 'monitor', monitorType: 'image', kindVersion: 1, x: 1, y: 2 };
+    const size = { width: 360, height: 360 };
+    m.sheets[0].nodes.push(
+      { id: 'n7', ...view, ...size, zoom: 2, channels: 'gb', later: true } as never,
+      { id: 'n8', ...view, ...size, channels: 'none' } as never,
+      { id: 'n9', ...view, ...size } as never,
+      // Not channels this BinEye draws: all are
+      { id: 'n10', ...view, ...size, channels: 'cmyk' } as never
+    );
+    const { sheets, activeSheet, sources } = fromManifest(m);
+    const read = (id: string) => sheets[0].nodes.find(n => n.id === id);
+    expect(read('n7')).toMatchObject({ kind: 'monitor.image', zoom: 2, channels: 'gb' });
+    expect(read('n8')).toMatchObject({ channels: 'none' });
+    expect(read('n9')).not.toHaveProperty('channels');
+    expect(read('n10')).not.toHaveProperty('channels');
+    const written = toManifest(m, sheets, activeSheet, sources).sheets[0].nodes;
+    const at = (id: string) => written.find(n => n.id === id);
+    expect(at('n7')).toEqual(m.sheets[0].nodes.find(n => n.id === 'n7'));
+    expect(at('n8')).toMatchObject({ channels: 'none' });
+    expect(at('n9')).toEqual(m.sheets[0].nodes.find(n => n.id === 'n9'));
+  });
+
   it('reads and writes a text monitor with its encoding', () => {
     const m = manifest();
     m.sheets[0].nodes.push(

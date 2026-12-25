@@ -96,6 +96,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Decode image** gives the pixels of a PNG, a GIF or a BMP as the file has them: greys, a PNG's
   16 bits, a palette and the colours under transparent pixels. Such a file wired into a node that takes a
   picture is decoded by itself.
+- BitsMixer: an Image view's bar has **R**, **G**, **B** and **A** for a picture's channels: click one to switch it off,
+  double-click it to see it alone. Alpha off shows what a transparent area still has in it. The new operation
+  **Channels** does the same to the picture itself, and *Show pixels* in the view of a PNG, a GIF or a BMP file
+  puts Decode image before it.
 - BitsMixer: Decode image picks any frame of an animated PNG or GIF, as it's drawn or as it's stored, and
   gives how many there are, how long each is shown and the palette.
 - BitsMixer: Decode image reads BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded ones and
