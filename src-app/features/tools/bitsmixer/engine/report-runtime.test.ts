@@ -46,7 +46,7 @@ const value = (graph: BmGraph, id: string, ...instances: string[]) => {
   return node?.type === 'input' ? node.value : undefined;
 };
 
-function setup() {
+function setup(settled = () => true) {
   const published: string[] = [];
   const request = jest.fn();
   const stage = jest.fn((bytes: Uint8Array) => {
@@ -60,7 +60,7 @@ function setup() {
   });
   const client = { request, stageText: stage } as unknown as BmClient;
   const changed = jest.fn();
-  const runtime = new ReportRuntime(() => Promise.resolve(client), changed);
+  const runtime = new ReportRuntime(() => Promise.resolve(client), changed, false, settled);
   return { runtime, request, stage, changed, published };
 }
 
@@ -499,4 +499,31 @@ it('gives a chain’s definition the same readers for a Report’s Text view of 
   const body = projectDefinition(definition, chainReadOf([definition], []), specOf);
   expect(readers(body.nodes)).toEqual(onSheet);
   goTo(0);
+});
+
+it('reads nothing before the engine has the graph its slots are of', async () => {
+  let settled = false;
+  const { runtime, request } = setup(() => settled);
+  request.mockReturnValue({ result: Promise.resolve(scalar(42)), cancel: jest.fn() });
+  const sheet: BmSheet = {
+    nodes: [
+      report,
+      { id: 'number', kind: 'input.number', ...position, text: '42', bits: 8, signed: false },
+    ],
+    edges: [
+      {
+        from: { node: 'number', port: 'out' },
+        to: { node: report.id, port: reportPortId('score') },
+      },
+    ],
+  };
+  runtime.project(projectGraph(sheet), sheet, {}, 'tab', '', 1);
+  runtime.synced();
+  runtime.run();
+  await Promise.resolve();
+  expect(request).not.toHaveBeenCalled();
+  settled = true;
+  runtime.synced();
+  await Promise.resolve();
+  expect(request).toHaveBeenCalled();
 });

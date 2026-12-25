@@ -92,6 +92,12 @@ describe('a Diff monitor’s status', () => {
     expect(useEngineStore.getState().runningSince[d]).toBeUndefined();
   });
 
+  it('drops a late status of any node that left the graph', () => {
+    const late = { gone: status('running'), here: status('running') };
+    expect(Object.keys(withDiffStatuses(late, {}, nodesOf(['here'])))).toEqual(['here']);
+    expect(Object.keys(withDiffStatuses(late, {}, undefined))).toEqual(['gone', 'here']);
+  });
+
   it('drops a late status of a diff that left the graph, so its ring doesn’t come back', () => {
     const d = useSheetStore.getState().addNode({ kind: 'monitor.diff' }, { x: 0, y: 0 });
     const known = { [`${d}~bytes`]: status('done') };
