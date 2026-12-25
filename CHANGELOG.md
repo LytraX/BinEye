@@ -16,6 +16,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a repeating node or chain with one value in its main input and a list in another, such as an XOR
   with a list of keys, repeats each item on its own. From the second pass on it worked on the raw bytes of
   the whole list.
+- BitsMixer: a chain that repeats or runs for each item of a list, with an input that none of its outputs
+  uses, no longer keeps that input's old error after you mend it.
 
 ## Unreleased
 

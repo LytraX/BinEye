@@ -754,11 +754,10 @@ static std::vector<std::optional<ValueKey>> recipeSlots(
                 if (slot < 0 || !keys[static_cast<size_t>(slot)]) continue;
                 bool liftedPort = std::find(st.liftedPorts.begin(), st.liftedPorts.end(), port) !=
                                   st.liftedPorts.end();
-                // A port run per item is the recipe's placeholder; its list is in the run's key
-                if (liftedPort)
-                    h.add(port).add(*keys[static_cast<size_t>(slot)]);
-                else
-                    sub[port] = *keys[static_cast<size_t>(slot)];
+                // The step fails with any input that failed, also one that no output reads. A port
+                // run per item is the recipe's placeholder.
+                h.add(port).add(*keys[static_cast<size_t>(slot)]);
+                if (!liftedPort) sub[port] = *keys[static_cast<size_t>(slot)];
             }
             if (st.sub->pairDefault && !sub.count(st.sub->pairFrom))
                 sub[st.sub->pairFrom] = st.sub->pairDefault->key;

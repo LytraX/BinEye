@@ -9292,8 +9292,10 @@ runs its program once and gives its outputs as they are.
 - **The base** (`groupBase`): the recipe with the instance's output budget and time.
 - **An item's key:** the base with the item's bytes (`itemKeyOf`, as a node run per item's); a list
   with one item changed runs that item alone.
-- **The run key:** the base with the lists' keys by port (`groupKey`); the outputs' value keys are
-  `outputKey(run key, port)`. A Repeat pass's key is the base's run key with the pass before's output
+- **The run key:** the base with every input's key by port (`groupKey`), also of one that no output
+  reads: the job waits for all of them and fails with any, so a run that failed isn't the one of the
+  mended input. A chain inside has its inputs' keys in its step's the same way. The outputs' value keys
+  are `outputKey(run key, port)`. A Repeat pass's key is the base's run key with the pass before's output
   key in the main input, so the passes are cached as an op's are.
 
 An example (`chain-per-item.json`'s `n5`, Base64 encode then Reverse, on the list `items`):

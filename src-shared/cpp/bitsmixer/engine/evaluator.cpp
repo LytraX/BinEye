@@ -1720,7 +1720,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return h.finish();
     }
 
-    // A group node's run key: its recipe with its lists' keys; `main`, when given, is the key of
+    // A group node's run key: its recipe with its inputs' keys; `main`, when given, is the key of
     // its pair input's value instead (a pass after the first)
     ValueKey groupKey(const NodeId& id, const ValueKey* main) {
         auto p = programOf(id);
@@ -1732,10 +1732,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             std::optional<ValueKey> k = main && port == p->pairFrom ? std::optional<ValueKey>(*main)
                                                                     : portKey(id, port, *p);
             if (!k) continue;
-            if (among(lists, port))
-                h.add(port).add(*k);
-            else
-                singles[port] = *k;
+            // The job waits for every port and fails with it, also one that no output reads
+            h.add(port).add(*k);
+            if (!among(lists, port)) singles[port] = *k;
         }
         h.add(groupBase(*p, singles));
         return h.finish();
