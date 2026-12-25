@@ -31,6 +31,9 @@ function Harness() {
       </div>
       <div ref={ref} data-testid="canvas">
         <input aria-label="Edit box" />
+        <button role="switch" aria-checked>
+          Red
+        </button>
       </div>
     </>
   );
@@ -94,6 +97,22 @@ it('leaves Space to typing targets, in the canvas and outside it, and to an open
   expect(space('keyDown', item)).toBe(false);
   expect(changes).toEqual([]);
   expect(heard).toEqual(['keydown Item']);
+});
+
+it('leaves Space to a switch on a node that was reached with the keys', () => {
+  render(<Harness />);
+  const button = screen.getByText('Red');
+  const visible = jest.spyOn(button, 'matches');
+  fireEvent.pointerOver(screen.getByTestId('canvas'));
+  visible.mockReturnValue(true);
+  expect(space('keyDown', button)).toBe(false);
+  expect(space('keyUp', button)).toBe(false);
+  expect(changes).toEqual([]);
+  // Pressed with the pointer
+  visible.mockReturnValue(false);
+  expect(space('keyDown', button)).toBe(true);
+  expect(space('keyUp', button)).toBe(true);
+  expect(changes).toEqual([true, false]);
 });
 
 it('pans from anywhere else, the pointer anywhere', () => {

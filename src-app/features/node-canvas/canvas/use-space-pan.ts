@@ -1,6 +1,7 @@
 /**
  * Space held pans the canvas. Who gets a Space:
- * - a button of the selected nodes' bar keeps it, wherever the pointer is;
+ * - a button of the selected nodes' bar, and a switch on a node that was reached with the keys, keep
+ *   it, wherever the pointer is. After a click on the switch Space pans;
  * - typing targets (inputs, text areas, selects, editable text) keep it, and so do open menus and
  *   popups (a menu item, a popover's controls: Space is theirs, wherever the pointer is);
  * - a control outside the canvas that has the focus (a toolbar button, a panel's tab) gets it
@@ -28,6 +29,10 @@ const POPUP = '[role="menu"], [role="dialog"], [role="alertdialog"], [role="list
 /** A press gives it no focus, so a button of it that has it was reached with the keys */
 const onSelectionBar = (target: EventTarget | null) =>
   target instanceof Element && target.closest(SELECTION_BAR) !== null;
+
+/** Reached with the keys, as the browser shows it; a click on it doesn't match */
+const onSwitch = (target: EventTarget | null) =>
+  target instanceof Element && target.matches('[role="switch"]:focus-visible');
 
 export function useSpacePan(
   containerRef: RefObject<HTMLElement | null>,
@@ -63,7 +68,8 @@ export function useSpacePan(
         (isField(e.target) ||
           inPopup(e.target) ||
           isOpenMenuTrigger(e.target) ||
-          onSelectionBar(e.target))
+          onSelectionBar(e.target) ||
+          onSwitch(e.target))
       )
         return;
       const control = controlOutside(e.target);

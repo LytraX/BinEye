@@ -329,7 +329,8 @@ the empty panel's text), as its rail's button did; closing leaves the focus on t
 and the pan (`node-canvas/canvas/use-space-pan.ts`, both tools): with the pointer over the canvas,
 Space held pans whatever control outside it has the focus (a toolbar button, a tab, a toggle just
 clicked), and that control hears neither key; with the pointer elsewhere, Space is the focused
-control's (the keys' way to the toggles). Typing targets and open menus and popovers keep Space. A
+control's (the keys' way to the toggles). Typing targets and open menus and popovers keep Space, and so
+does a switch on a node reached with the keys (`:focus-visible`), not one just clicked. A
 pan ends on Space's keyup wherever the focus went meanwhile, and when the window loses the keys.
 The row is compact so it fits the canvas's 240 px with both panels open: 8 px between its parts,
 the toggles 28 px wide, the "⋯" 32 px. Where the window's button is in it, the zoom hides on a canvas
