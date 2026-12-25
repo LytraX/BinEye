@@ -66,6 +66,12 @@ let adopted = false;
  * has: Windows' sharing violation, or the POSIX host's flock
  */
 const busy = new Map<string, string>();
+/** Files that can't be written, and the code the host refuses them with */
+const refused = new Map<string, string>();
+/** Files the host could only open for reading */
+const readOnly = new Set<string>();
+/** Paths on a full disk: they open, and nothing fits in them */
+const full = new Set<string>();
 const writes = jest.fn();
 
 /** WorkCopies.h's name, with the path itself for its hash (paths here are plain) */
@@ -104,8 +110,15 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
   const doc = str(req.doc);
   const docPath = str(req.docPath);
   switch (req.op) {
-    case 'page':
     case 'close':
+      if (req.discard) disk.files.delete(handles.get(str(req.file))?.path ?? '');
+      handles.delete(str(req.file));
+      return { ok: true };
+    case 'sameFile': {
+      const open = handles.get(str(req.file))?.path;
+      return { ok: true, same: open?.toLowerCase() === str(req.path).toLowerCase() };
+    }
+    case 'page':
     case 'approvalsCopy':
     case 'savePrune':
       return { ok: true };
@@ -113,6 +126,11 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
       const path = String(req.path);
       if (busy.has(path))
         return { ok: false, error: { code: 'open-failed', message: busy.get(path) } };
+      if (req.create && refused.has(path)) return refuse(refused.get(path) as string);
+      // A second open of a file that is open for writing, here or in another window
+      const held = [...handles.values()].some(h => h.path?.toLowerCase() === path.toLowerCase());
+      if (req.create && held)
+        return { ok: false, error: { code: 'open-failed', message: 'CreateFile failed (32)' } };
       if (req.create) disk.files.set(path, '');
       if (!disk.files.has(path)) return refuse('open-failed');
       return { ok: true, file: handle({ path }), size: 1, writable: true, path };
@@ -159,7 +177,7 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
         ok: true,
         file: handle({ path: note.path }),
         size: 1,
-        writable: true,
+        writable: !readOnly.has(note.path),
         path: note.path,
       };
     }
@@ -202,6 +220,8 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
           return Promise.resolve({ written: 1, fileSize: 1, entries: [], dead: 0 });
         },
         docCompact: (_from: string, into: string, file: string, spec: { manifest: string }) => {
+          if (full.has(target(file).path ?? ''))
+            return Promise.reject(new BmError('document', 'no room', { reason: 'diskFull' }));
           containers.set(into, file);
           writeOf(file, spec.manifest);
           return Promise.resolve({ written: 1, fileSize: 1, entries: [] });
@@ -216,7 +236,9 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   },
 }));
 
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { docErrorText } from './document-errors';
+import { relink } from './links';
 import { Documents, documents } from './document';
 import './open';
 import { startAgentConnection } from '@features/agents/agent-connection';
@@ -309,6 +331,9 @@ beforeEach(() => {
   containers.clear();
   adopted = false;
   busy.clear();
+  refused.clear();
+  full.clear();
+  readOnly.clear();
   hostStorage.removeItem(BM_SESSION_KEY);
   hostStorage.removeItem(VIEW_KEY);
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
@@ -655,6 +680,94 @@ describe('Save As: the working copy follows the new file', () => {
     expect(disk.notes.get(nameOf(DOC_ID, C))).toMatchObject({ doc: DOC_ID, path: C });
     // The id is kept (step 4: no re-id)
     expect(parseManifest(disk.files.get(C) ?? '').success && d.docId).toBe(DOC_ID);
+  });
+
+  const saveAsTo = async (d: Documents, path: string) => {
+    (globalThis as unknown as { showSaveDialog: unknown }).showSaveDialog = () =>
+      Promise.resolve({ success: true, path });
+    await d.saveAs();
+  };
+
+  it.each([
+    ['its name', A],
+    ['its name in other letters', A.toLowerCase()],
+  ])('the document’s own file, by %s, is saved', async (_, path) => {
+    aWithUnsavedWork();
+    session(A, true);
+    const d = await started();
+    await saveAsTo(d, path);
+    expect(useDocStore.getState()).toMatchObject({ path: A, dirty: false, message: null });
+    expect(textOf(disk.files.get(A))).toBe('A unsaved work');
+    expect(work(A)).toBeUndefined();
+    expect(ops.some(o => o.op === 'open' && o.create)).toBe(false);
+  });
+
+  it('a file another window has open is refused, and nothing changes', async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    const d = await started();
+    busy.set(C, 'open: Resource busy (another BinEye has it open)');
+    await expect(saveAsTo(d, C)).rejects.toThrow('Resource busy');
+    expect(useDocStore.getState()).toMatchObject({ path: A, dirty: true });
+    expect(textOf(disk.files.get(C))).toBe('A saved');
+  });
+
+  describe('that can’t be written says why, and nothing changes', () => {
+    const NEW = 'C:\\Shut\\New.bitsmixer.bineye';
+    let warn: jest.SpyInstance;
+    beforeEach(() => {
+      warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      aWithUnsavedWork();
+      session(A, true);
+    });
+    afterEach(() => warn.mockRestore());
+
+    const refusal = (d: Documents, path: string) =>
+      saveAsTo(d, path).then(
+        () => 'saved',
+        (error: unknown) => docErrorText(error)
+      );
+
+    it.each([
+      ['folder-read-only', 'This folder is read-only'],
+      ['file-read-only', 'This file is read-only'],
+      ['disk-full', 'The disk is full'],
+    ])('%s', async (code, words) => {
+      const d = await started();
+      refused.set(NEW, code);
+      expect(await refusal(d, NEW)).toBe(words);
+      expect(useDocStore.getState()).toMatchObject({ path: A, dirty: true, busy: null });
+      expect(textOf(work(A))).toBe('A unsaved work');
+      refused.clear();
+      expect(await refusal(d, NEW)).toBe('saved');
+      expect(useDocStore.getState()).toMatchObject({ path: NEW, dirty: false });
+    });
+
+    it('a disk that fills while it’s written: the unfinished file goes', async () => {
+      const d = await started();
+      full.add(NEW);
+      jest.mocked(relink).mockImplementationOnce(() => {
+        const [id, source] = Object.entries(useSourceStore.getState().sources)[0];
+        useSourceStore
+          .getState()
+          .patch(id, { ref: { ...source.ref, value: 'as seen from the new folder' } as never });
+      });
+      expect(await refusal(d, NEW)).toBe('The disk is full');
+      expect(disk.files.has(NEW)).toBe(false);
+      expect(shown()).toBe('A unsaved work');
+      expect(useDocStore.getState()).toMatchObject({ path: A, dirty: true, busy: null });
+      full.clear();
+      expect(await refusal(d, NEW)).toBe('saved');
+      expect(textOf(disk.files.get(NEW))).toBe('A unsaved work');
+    });
+
+    it('its own file, opened read-only: it isn’t emptied', async () => {
+      readOnly.add(A);
+      const d = await started();
+      expect(await refusal(d, A)).toBe('This file is read-only');
+      expect(ops.some(o => o.op === 'open' && o.create)).toBe(false);
+      expect(textOf(disk.files.get(A))).toBe('A saved');
+    });
   });
 });
 

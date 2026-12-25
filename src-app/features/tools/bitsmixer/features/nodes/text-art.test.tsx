@@ -25,6 +25,7 @@ beforeAll(() => registerOpTexts());
 jest.mock('@/bitsmixer/stores/ports', () => ({
   ...jest.requireActual<object>('@/bitsmixer/stores/ports'),
   missingInput: () => null,
+  wireIsEmpty: () => false,
 }));
 
 const utf8 = (s: string) => new TextEncoder().encode(s);

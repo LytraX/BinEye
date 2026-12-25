@@ -47,6 +47,8 @@ uint64_t fileLength(const File& f);
 bool truncateFile(const File& f, uint64_t size);
 // Its writes reach the disk (FlushFileBuffers, fsync; the web: the sync access handle's flush)
 bool flushFile(const File& f);
+// Whether this thread's last failed write, flush or truncate found no room left
+bool lastWriteFull();
 
 std::string tempDir();
 bool makeDir(const std::string& path);

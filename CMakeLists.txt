@@ -238,11 +238,13 @@ add_executable(BinEye
     src-bin/infrastructure/FileLock.cpp
     src-bin/infrastructure/FileSystemBindings.cpp
     src-bin/infrastructure/ExternalUrlBindings.cpp
+    src-bin/infrastructure/FileWrite.cpp
     src-bin/infrastructure/FrontPackageInfo.cpp
     src-bin/infrastructure/HostStorage.cpp
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/InstallKind.cpp
     src-bin/infrastructure/RecentFiles.cpp
+    src-bin/infrastructure/SaveName.cpp
     src-bin/infrastructure/Server.cpp
     src-bin/infrastructure/SessionEnd.cpp
     src-bin/infrastructure/SidebarRules.cpp
@@ -428,6 +430,20 @@ target_link_libraries(update-check-tests PRIVATE json-c::json-c)
 # (`--target same-secret-tests`), never shipped
 add_executable(same-secret-tests EXCLUDE_FROM_ALL
   src-bin/infrastructure/tests/same_secret_tests.cpp)
+
+# A whole file written, and why it couldn't be (FileWrite.h): built only when asked for
+# (`--target file-write-tests`), never shipped
+add_executable(file-write-tests EXCLUDE_FROM_ALL
+  src-bin/infrastructure/tests/file_write_tests.cpp
+  src-bin/infrastructure/FileWrite.cpp
+)
+
+# The names the save dialogs give (SaveName.h): built only when asked for
+# (`--target save-name-tests`), never shipped
+add_executable(save-name-tests EXCLUDE_FROM_ALL
+  src-bin/infrastructure/tests/save_name_tests.cpp
+  src-bin/infrastructure/SaveName.cpp
+)
 
 # BitsMixer's link approvals and their key rule: built only when asked for
 # (`--target bm-links-tests`), never shipped

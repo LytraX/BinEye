@@ -86,6 +86,7 @@ import type { TreeMonitorNode as TreeMonitorModel } from '@shared/tools/bitsmixe
 import { formatSize } from '@shared/utils/format-size';
 import { NodeActionButton } from '../node-action-button';
 import { nodeTitle } from '../node-look';
+import { useFailedTitle } from '../error-node-title';
 import { MonitorCopyButton, useMonitorCopy } from '../monitor-copy-button';
 import { formatName } from '@shared/tools/bitsmixer/record/record-facts';
 import { useSettled } from '../use-corner-resize';
@@ -133,9 +134,6 @@ function TreeMonitorViewImpl({
   const [slotComments, setSlotComments] = useState(false);
   const { edge, noInput, endNode, endPort, sourcePort } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
-  const sourceTitle = useSheetStore(s =>
-    source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
-  );
   // The first output's: the record's or the list's own reads say what another one gave
   const sourceError = useEngineStore(s =>
     endNode && !sourcePort ? s.results[endNode]?.error : undefined
@@ -495,13 +493,14 @@ function TreeMonitorViewImpl({
   // Parse YAML's Document: All (its root has no bytes of its own): every document is shown
   const rootItem = tree.root ? record.item(tree.root.item) : undefined;
   const allDocuments = !!rootItem && (rootItem.flags & FLAG.synthetic) !== 0;
+  const failedTitle = useFailedTitle(record.error ?? sourceError, source);
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.tree.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (record.error?.node && record.error.node !== endNode)
-    empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+    empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
   else if (record.error) empty = errorText(record.error);
-  else if (sourceError) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+  else if (sourceError) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
   else if (isListValue) {
     if (listFacts.state === 'error') empty = errorText(listFacts.error);
     else if (listFacts.state !== 'value') empty = t('tools.bitsmixer.nodes.tree.loading');

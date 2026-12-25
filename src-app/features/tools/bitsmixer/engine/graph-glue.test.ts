@@ -1,7 +1,7 @@
 import type { BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { ARCHIVE_DETECT_OP, lineUnit } from '@shared/tools/bitsmixer/projection/graph';
-import { applyEdit, diffGraphs, projectGraph as project } from './graph-glue';
+import { applyEdits, diffGraphs, projectGraph as project } from './graph-glue';
 import {
   archiveDetectId,
   isHiddenNode,
@@ -314,7 +314,7 @@ describe('diffGraphs', () => {
         { from: { node: 'r', port: 'out' }, to: { node: 'a', port: 'in' } },
       ],
     });
-    const applied = diffGraphs(prev, next).reduce(applyEdit, prev);
+    const applied = applyEdits(prev, diffGraphs(prev, next));
     expect(applied).toEqual(next);
   });
 });

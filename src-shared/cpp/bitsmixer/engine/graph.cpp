@@ -81,7 +81,7 @@ const Node* Graph::node(const NodeId& id) const {
 }
 
 void Graph::addNode(Node n) {
-    invalidate();
+    types_.clear();
     if (nodes_.count(n.id)) graphError(engine_errors::graphDuplicateNode, {{"node", n.id}});
     n.spec = nullptr;
     if (n.kind == Node::Kind::Op) {
@@ -110,6 +110,18 @@ void Graph::addExpanded(Node n) {
 void Graph::wireExpanded(const Wire& w) {
     indexed_ = false;
     wires_.push_back(w);
+}
+
+void Graph::stopExpanded(const PortRef& to) {
+    if (auto it = nodes_.find(to.node); it != nodes_.end()) it->second.noValue.push_back(to.port);
+}
+
+const std::string* Node::stoppedBy() const {
+    for (auto& to : noValue) {
+        const int input = spec ? spec->inputIndex(to) : -1;
+        if (input < 0 || !spec->inputs[static_cast<size_t>(input)].absentWhenFailed) return &to;
+    }
+    return nullptr;
 }
 
 const ChainDef* Graph::chain(const std::string& name) const {
@@ -368,8 +380,7 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
     return t;
 }
 
-void Graph::checkTypesFrom(const NodeId& start) const {
-    std::vector<NodeId> stack{start};
+void Graph::checkTypesFrom(std::vector<NodeId> stack) const {
     std::set<NodeId> seen;
     index();
     while (!stack.empty()) {
@@ -553,18 +564,45 @@ bool Graph::reaches(const NodeId& from, const NodeId& to) const {
     return false;
 }
 
-void Graph::connect(const Wire& w) {
+void Graph::checkLoops(const std::vector<Wire>& made) const {
+    index();
+    // Any loop goes through a new wire, so it's met from a new wire's target. One walk for them
+    // all: a node is `Open` until everything after it is walked
+    enum class State : uint8_t { Open, Done };
+    std::map<NodeId, State> seen;
+    auto loops = [&](const NodeId& start) {
+        std::vector<std::pair<NodeId, size_t>> path; // a node, and its next wire out
+        if (seen.emplace(start, State::Open).second) path.emplace_back(start, 0);
+        while (!path.empty()) {
+            auto& [id, next] = path.back();
+            auto out = out_.find(id);
+            if (out == out_.end() || next == out->second.size()) {
+                seen[id] = State::Done;
+                path.pop_back();
+                continue;
+            }
+            const NodeId& to = wires_[out->second[next++]].to.node;
+            auto [at, fresh] = seen.emplace(to, State::Open);
+            if (!fresh && at->second == State::Open) return true;
+            if (fresh) path.emplace_back(to, 0);
+        }
+        return false;
+    };
+    bool found = false;
+    for (auto& w : made) found = found || loops(w.to.node);
+    if (!found) return;
+    for (auto& w : made) {
+        if (reaches(w.to.node, w.from.node))
+            graphError(engine_errors::graphCycle, {{"node", w.from.node}});
+    }
+}
+
+void Graph::place(const Wire& w) {
     checkEnds(w);
     if (wireInto(w.to.node, w.to.port)) {
         graphError(engine_errors::graphPortTaken, {{"node", w.to.node}, {"port", w.to.port}});
     }
-    // Refused if the new wire closes a loop: its target already reaches its source
-    if (w.from.node == w.to.node || reaches(w.to.node, w.from.node)) {
-        graphError(engine_errors::graphCycle, {{"node", w.from.node}});
-    }
-    // The types, with the wire in place (the target's typing reads it), and every node after it:
-    // a list flowing on may reach an op that would give a list per item. The index takes the
-    // wire as it is, so a load of many wires isn't indexed again for each.
+    // The index takes the wire as it is, so many wires aren't indexed again for each
     wires_.push_back(w);
     if (indexed_) {
         size_t i = wires_.size() - 1;
@@ -572,6 +610,10 @@ void Graph::connect(const Wire& w) {
         out_[w.from.node].push_back(i);
         in_[w.to.node].push_back(i);
     }
+}
+
+void Graph::connect(const Wire& w) {
+    place(w);
     // A node's types follow from what's upstream of it: the wire changes its target's and those
     // of the nodes after it, and no other node's (a long run of ops loads without each wire
     // working out every type before it again)
@@ -589,9 +631,12 @@ void Graph::connect(const Wire& w) {
             for (size_t i : it->second) stack.push_back(wires_[i].to.node);
         }
     }
+    // With the wire in place (the target's typing reads it), and every node after it: a list
+    // flowing on may reach an op that would give a list per item
     try {
+        checkLoops({w});
         checkWire(w);
-        checkTypesFrom(w.to.node);
+        checkTypesFrom({w.to.node});
     } catch (...) {
         wires_.pop_back();
         invalidate();
@@ -686,26 +731,41 @@ void Graph::relink() {
 }
 
 void Graph::setChain(const std::string& name, std::shared_ptr<const ChainDef> def) {
+    Unchecked left;
+    putChain(name, std::move(def), left);
+    check(left);
+}
+
+void Graph::putChain(const std::string& name, std::shared_ptr<const ChainDef> def,
+                     Unchecked& left) {
     if (!def) graphError(engine_errors::chainUnknown, {{"chain", name}});
-    chains_[name] = def;
-    checkChain(*def);
-    // The definitions that use it are checked again at their interface with it
-    for (auto& [other, d] : chains_) {
-        if (other == name) continue;
-        bool uses = std::any_of(d->nodes.begin(), d->nodes.end(), [&](const auto& kv) {
-            return kv.second.kind == Node::Kind::Chain && kv.second.chain == name;
-        });
-        if (uses && !d->failure) checkChain(*d);
-    }
+    chains_[name] = std::move(def);
     relink();
-    for (auto& [id, n] : nodes_) {
-        if (n.kind != Node::Kind::Chain || n.chain != name) continue;
-        for (const Wire* w : wiresInto(id)) checkWire(*w);
-        for (auto& w : wires_) {
-            if (w.from.node == id) checkWire(w);
-        }
-        checkTypesFrom(id);
+    left.chains.insert(name);
+}
+
+void Graph::checkChains(const std::set<std::string>& set) const {
+    for (auto& name : set) {
+        if (const ChainDef* def = chain(name)) checkChain(*def);
     }
+    // The definitions that use them are checked again at their interface with them
+    for (auto& [other, d] : chains_) {
+        if (set.count(other) || d->failure) continue;
+        bool uses = std::any_of(d->nodes.begin(), d->nodes.end(), [&](const auto& kv) {
+            return kv.second.kind == Node::Kind::Chain && set.count(kv.second.chain);
+        });
+        if (uses) checkChain(*d);
+    }
+    std::vector<NodeId> instances;
+    for (auto& [id, n] : nodes_) {
+        if (n.kind == Node::Kind::Chain && set.count(n.chain)) instances.push_back(id);
+    }
+    if (instances.empty()) return;
+    const std::set<NodeId> theirs(instances.begin(), instances.end());
+    for (auto& w : wires_) {
+        if (theirs.count(w.from.node) || theirs.count(w.to.node)) checkWire(w);
+    }
+    checkTypesFrom(std::move(instances));
 }
 
 void Graph::loadChains(ChainMap chains) {
@@ -726,12 +786,45 @@ void Graph::loadChains(ChainMap chains) {
     relink();
 }
 
-Graph Graph::applied(const Edit& e) const {
+void Graph::check(const Unchecked& left) const {
+    // The wires a later edit didn't take out again
+    std::vector<Wire> wires;
+    for (auto& w : left.wires) {
+        const Wire* now = wireInto(w.to.node, w.to.port);
+        if (now && now->from == w.from) wires.push_back(w);
+    }
+    checkLoops(wires); // first: no type follows from a loop
+    if (!left.chains.empty()) checkChains(left.chains);
+    for (auto& id : left.instances) {
+        if (const Node* n = node(id)) checkInstance(*n, true);
+    }
+    std::vector<NodeId> nodes = left.nodes;
+    for (auto& w : wires) {
+        checkWire(w);
+        nodes.push_back(w.to.node);
+    }
+    checkTypesFrom(std::move(nodes));
+}
+
+Graph Graph::applied(const std::vector<Edit>& edits) const {
     Graph g = *this;
     g.invalidate();
+    Unchecked left;
+    for (auto& e : edits) g.apply(e, left);
+    // What the edits asked of the graph on the way says nothing of its types now
+    g.invalidate();
+    g.check(left);
+    return g;
+}
+
+void Graph::apply(const Edit& e, Unchecked& left) {
+    auto connectLater = [&](const Wire& w) {
+        place(w);
+        left.wires.push_back(w);
+    };
     auto target = [&]() -> Node& {
-        auto it = g.nodes_.find(e.nodeId);
-        if (it == g.nodes_.end()) graphError(engine_errors::graphUnknownNode, {{"node", e.nodeId}});
+        auto it = nodes_.find(e.nodeId);
+        if (it == nodes_.end()) graphError(engine_errors::graphUnknownNode, {{"node", e.nodeId}});
         return it->second;
     };
     switch (e.kind) {
@@ -742,24 +835,24 @@ Graph Graph::applied(const Edit& e) const {
         target().params.erase(e.param);
         break;
     case Edit::Kind::Connect:
-        g.connect(e.wire);
+        connectLater(e.wire);
         break;
     case Edit::Kind::Disconnect:
-        g.disconnect(e.wire.to);
+        disconnect(e.wire.to);
         break;
     case Edit::Kind::AddNode:
-        g.checkInstance(e.node, true);
-        g.addNode(e.node);
-        for (auto& w : e.wires) g.connect(w);
+        addNode(e.node);
+        left.instances.push_back(e.node.id);
+        for (auto& w : e.wires) connectLater(w);
         break;
     case Edit::Kind::RemoveNode:
-        g.removeNode(e.nodeId);
+        removeNode(e.nodeId);
         break;
     case Edit::Kind::SetBypass: {
         Node& n = target();
         n.bypass = e.flag;
-        g.checkBypass(n, true);
-        g.checkInstance(n, true);
+        checkBypass(n, true);
+        left.instances.push_back(n.id);
         break;
     }
     case Edit::Kind::SetLimits:
@@ -768,8 +861,8 @@ Graph Graph::applied(const Edit& e) const {
     case Edit::Kind::SetRepeat: {
         Node& n = target();
         n.repeat = e.repeat;
-        g.checkRepeat(n, true);
-        g.checkInstance(n, true);
+        checkRepeat(n, true);
+        left.instances.push_back(n.id);
         break;
     }
     case Edit::Kind::SetInput: {
@@ -778,28 +871,26 @@ Graph Graph::applied(const Edit& e) const {
             graphError(engine_errors::graphUnknownPort, {{"node", n.id}, {"port", kInputPort}});
         }
         n.value = e.input;
-        g.invalidate();
-        // Its type may have changed: the wires out of it, and what's after them, must still match
-        for (auto* w : g.readers(n.id, kInputPort)) g.checkWire(*w);
-        g.checkTypesFrom(n.id);
+        // Its type may have changed: what's after it must still match
+        left.nodes.push_back(n.id);
         break;
     }
     case Edit::Kind::SetChain:
-        g.setChain(e.chainName, e.chainDef);
+        putChain(e.chainName, e.chainDef, left);
         break;
     case Edit::Kind::DropChain:
         // Its instances give no value (chainUnknown) until they name another definition
-        if (!g.chains_.erase(e.chainName))
+        if (!chains_.erase(e.chainName))
             graphError(engine_errors::chainUnknown, {{"chain", e.chainName}});
-        g.relink();
+        relink();
         break;
     case Edit::Kind::SetNodeChain: {
         Node& n = target();
         if (n.kind != Node::Kind::Chain) {
             graphError(engine_errors::chainUnknown, {{"chain", e.chainName}, {"node", n.id}});
         }
-        auto it = g.chains_.find(e.chainName);
-        if (it == g.chains_.end())
+        auto it = chains_.find(e.chainName);
+        if (it == chains_.end())
             graphError(engine_errors::chainUnknown, {{"chain", e.chainName}, {"node", n.id}});
         n.chain = e.chainName;
         n.def = it->second->failure ? nullptr : it->second;
@@ -809,22 +900,20 @@ Graph Graph::applied(const Edit& e) const {
         }
         // Its wires are the ones the update keeps: every other wire into or out of it goes
         NodeId id = n.id;
-        g.wires_.erase(
-            std::remove_if(g.wires_.begin(), g.wires_.end(),
+        wires_.erase(
+            std::remove_if(wires_.begin(), wires_.end(),
                            [&](const Wire& w) { return w.from.node == id || w.to.node == id; }),
-            g.wires_.end());
-        g.invalidate();
+            wires_.end());
+        invalidate();
         for (auto& w : e.wires) {
             if (w.from.node != id && w.to.node != id)
                 graphError(engine_errors::graphUnknownPort, {{"node", id}, {"port", w.to.port}});
-            g.connect(w);
+            connectLater(w);
         }
-        g.checkTypesFrom(id);
+        left.nodes.push_back(id);
         break;
     }
     }
-    g.invalidate();
-    return g;
 }
 
 } // namespace bineye::bitsmixer

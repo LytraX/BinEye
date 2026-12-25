@@ -29,12 +29,17 @@ export interface CanvasFrames {
   canvas: ShownCanvas;
 }
 
-/** Opens the editor of a frame's title, under it. A press elsewhere takes the text, as Enter does */
+/**
+ * Opens the editor of a frame's title, under it, once the title is in view. A press elsewhere takes
+ * the text, as Enter does
+ */
 export function renameFrame(frames: CanvasFrames, id: string): void {
-  const title = frames.canvas.engine
+  const { engine } = frames.canvas;
+  const title = engine
     ?.getContainer()
     ?.querySelector<HTMLElement>(`[data-node-canvas-frame="${id}"] [data-node-canvas-frame-title]`);
-  if (!title) return;
+  if (!engine || !title) return;
+  engine.revealElement(title);
   openTitleEditor(title, {
     value: frames.list().find(frame => frame.id === id)?.title ?? '',
     placeholder: i18n.t('ui.frames.titleHere'),

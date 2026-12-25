@@ -93,6 +93,20 @@ export function framesOnSheet(canvasFrames: CanvasFrames, tool: () => FramedShee
       expect(place('f1')).toBeDefined();
     });
 
+    it('is moved into view with its title, when the title is above what shows', () => {
+      const { engine } = canvasFrames.canvas;
+      const above = jest
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockImplementation(function (this: HTMLElement) {
+          const top = this.matches('[data-node-canvas-frame-title]') ? -40 : 0;
+          return { left: 0, right: 0, width: 0, height: 0, top, bottom: top } as DOMRect;
+        });
+      const { x, y } = engine?.getViewport() ?? {};
+      frameTwo();
+      expect(engine?.getViewport()).toMatchObject({ x, y: Number(y) + 56 });
+      above.mockRestore();
+    });
+
     it('keeps a title over 200 characters in the editor, and one typed for a sheet left', () => {
       frameTwo('Two');
       pressKey('F2');

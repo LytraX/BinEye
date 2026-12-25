@@ -48,6 +48,7 @@ import { errorText } from '@shared/tools/bitsmixer/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useOutputState } from '@/bitsmixer/features/nodes/use-wired-source';
+import { useErrorNodeTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
@@ -321,6 +322,7 @@ export function DiffMonitorView({
   const problem = useEngineStore(s => s.problem);
   const upstreamA = useOutputState(a.source, a.port)?.error;
   const upstreamB = useOutputState(b.source, b.port)?.error;
+  const failedTitle = useErrorNodeTitle(upstreamA ?? upstreamB) || (upstreamA ? a : b).title;
   const [client, setClient] = useState<BmClient | null>(null);
   useEffect(() => {
     let gone = false;
@@ -860,7 +862,7 @@ export function DiffMonitorView({
   else if (lacking === DIFF_A || lacking === DIFF_B)
     empty = t(`${K}.noValue`, { side: sideName(lacking) });
   else if (upstreamA || upstreamB)
-    empty = t('tools.bitsmixer.strip.upstream', { node: upstreamA ? a.title : b.title });
+    empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
   else if (cancelled && !result) empty = t('tools.bitsmixer.strip.cancelled');
   else if (current?.error) empty = failureOf(current.error).text;
   else if (detected?.key === detectionKey && detected.error) empty = failureOf(detected.error).text;
@@ -873,7 +875,7 @@ export function DiffMonitorView({
     const upstream = upstreamA || upstreamB;
     if (upstream)
       failed = {
-        text: t('tools.bitsmixer.strip.upstream', { node: upstreamA ? a.title : b.title }),
+        text: t('tools.bitsmixer.strip.upstream', { node: failedTitle }),
         error: false,
       };
     else if (cancelled) failed = { text: t('tools.bitsmixer.strip.cancelled'), error: false };

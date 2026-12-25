@@ -430,27 +430,31 @@ nodes that read it.
   addition, with its wires again), parameters (`setParam`, `resetParam`) and inputs (`setInput`),
   wires in.
 
-`graph-sync.ts` sends them: `client.load` once (the first graph, often empty), then every change
-as edits, one at a time, in order. Another sheet shown (a tab, an Open) is a `load` again
-(`reload`): the edits of the graph before that still wait aren't sent. A change made while edits
-are under way is folded into the next diff, so a burst of typing sends the edits that still
-matter, not one per keystroke. It keeps `sent`, the graph the engine accepted. An edit the engine
-refuses (the sheet checks types and loops first, so it shouldn't) is logged, isn't sent again until
-the sheet changes, and leaves the rest going. A probe's refused edit waits for the probe's next
-version instead. An edit is a probe's when its node id is under `probePrefix`, when it sets a chain
-the sheet's graph of the batch doesn't have, or when it drops a chain only a probe contributed (the
-sync keeps those chains until neither the wanted graph nor the engine's has them); a drop the
-sheet's change made stays the sheet's however often it's refused. Moving a node changes nothing the
-engine has, so it sends nothing.
+`graph-sync.ts` sends them: `client.load` once (the first graph, often empty), then every change as
+its edits in one command (`client.editAll`, ENGINE.md's "Edits"): the engine checks and runs only
+the graph after the last of them, so a view never shows a value of one between two edits, and work
+the change only passes by goes on. Another sheet shown (a tab, an Open) is a `load` again
+(`reload`): the edits of the graph before that still wait aren't sent. A change made while edits are
+under way is folded into the next diff, so a burst of typing sends the edits that still matter, not
+one per keystroke. It keeps `sent`, the graph the engine accepted. A batch the engine refuses (the
+sheet checks types and loops first, so it shouldn't) is sent again edit by edit, so that a bad edit
+costs only itself; one refused before a later one was taken gets another try. An edit refused alone
+is logged, isn't sent again until the sheet changes, and then goes on its own after the batch, which
+it would have refused again. A probe's refused edit waits for the probe's next version instead. An
+edit is a probe's when its node id is under `probePrefix`, when it sets a chain the sheet's graph of
+the batch doesn't have, or when it drops a chain only a probe contributed (the sync keeps those
+chains until neither the wanted graph nor the engine's has them); a drop the sheet's change made
+stays the sheet's however often it's refused. Moving a node changes nothing the engine has, so it
+sends nothing.
 
 An edit stops the run of the one before it. Decode image's frames can be stepped through faster than they're
 made, and then none would be seen until the last: `frame-pace.ts` puts such an edit off (the sync's `hold`)
 until the frame under way is drawn, a second at most, and the frames asked for meanwhile are skipped.
 
-The client keeps the graph and the edits since for its replay. At every settle the sync's graph,
-which is the client's graph with those edits applied, takes their place (`checkpoint`), so the
-list holds only the edits since the last batch, not every value an Input had while it was typed
-into.
+The client keeps the graph and the edits since for its replay, those sent as one command again as
+one. At every settle the sync's graph, which is the client's graph with those edits applied, takes
+their place (`checkpoint`), so the list holds only the edits since the last batch, not every value
+an Input had while it was typed into.
 
 ### Chain instances
 
@@ -568,6 +572,11 @@ chain's hash. A built-in chain's are shown and can't be changed.
 **Keys** (`useSelectionKeys`, `node-canvas/canvas/selection-keys.ts`, the Words calculator's too; the
 sheet adds Alt+B, Ctrl+G and Enter around it):
 
+- **Ctrl+A** selects the sheet's nodes wherever the focus is, in a sidebar and on a checkbox too, and the keys
+  are the canvas's then: a control lets go of the focus, so Delete takes the nodes. In a field that takes text
+  it's the field's. With a menu, a list, a popover or a dialog open, and in the sidebar's own window, it does
+  nothing. The interface's text is never selected by it, in any window: `ui/no-text-select-all.ts` refuses the
+  key's own effect before anything else sees it.
 - **Delete** (on a Mac Backspace too) takes the selected nodes away, each as its own delete does, in
   one undo step (`removeNodes`), and doesn't ask. In a built-in chain's definition it's refused and
   the bar's line flashes once. It works only when the keys are the sheet's:
@@ -1317,7 +1326,8 @@ sheet then (`BaseNode`'s `portHover`, `ConnectionDot`'s `hover`):
   "An item of the list out." (Item at, First, Last on any list); past three targets "Hex view,
   Text view and 2 more";
 - a parameter: "Key: bytes or text. Not wired: the value typed here is used.", "Offset: a number.
-  Wired from Number: its value is used.";
+  Wired from Number: its value is used.", or, while the wire brings nothing, "Wired from File, which
+  has no value.";
 - a port among others on its side says its name first: "Passed: true or false out.", "a: bytes in.
   Wired from XOR."; a kept Check letter: "b: any value in. Not wired: its checks wait until
   something is wired here again.";
@@ -3075,9 +3085,11 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   | wrong kind       | the item doesn't fit the type (an integer past 1024 bits, past binary64) | no value                       |
   | several matches  | the path finds more than one                                             | no value, with _use the first_ |
 
-  **No value** is what an unwired input gives: `missingInput` (stores/ports.ts) counts a wire from a
-  pin with no value as missing, so the nodes after it say _no input_, wait, keep their parameters,
-  and ask again by themselves when the pin's value comes back (the runtime refreshes what the
+  **No value** is what an unwired input gives. Whether a wire brings a value is one question,
+  `wireEmpty` (`projection/ports.ts`; the page's `wireIsEmpty`, stores/ports.ts), asked for every port:
+  an op's inputs and parameters, a chain's ports, a view, a Check's letter, a Report's slot. A pin
+  with no value brings none, nor does a wire with a newer BinEye's converter, so the nodes after it
+  say _no input_, wait, and ask again by themselves when the pin's value comes back (the runtime refreshes what the
   monitor feeds when a pin's strip answers). The engine's graph never depends on it: it's made before
   a pin answers, so a Check's row after a pin is always in it, and says the pin's own error.
 
@@ -5303,8 +5315,11 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   The result strip shows the value going out (the input's), dimmed. The status icon says
   _Bypassed_ with _Turn on_ (above).
 - **The other outputs** (Query's `count`) say "no value while bypassed". Their wires aren't the
-  engine's (the glue leaves them out), and `missingInput` counts them as unplugged: what reads them
-  waits as for an unplugged input ("no input"). A bypassed node needs only the input it passes on
+  engine's (the glue leaves them out), and `wireEmpty` counts them as unplugged: what reads them
+  waits as for an unplugged input ("no input"). A wired parameter is asked the same way, and the
+  value typed on it isn't used: the strip names it, "no input: Key", as it does an input the node can
+  go without. A chain's output waits only on the ports it's made from (`emptyOutputs`, which follows
+  the engine's), and its strip names them; the others give their value. A bypassed node needs only the input it passes on
   (a bypassed Concat with `b` unwired still gives `a`).
 - **A document bypassing an op that can't be** opens as it is: the engine loads it and fails the
   node with `bypassNoPair`, the nodes after it say it failed, the rest runs, and its status offers
@@ -5546,8 +5561,7 @@ Every BinEye dialog, Words' and BitsMixer's (`utils/dialog-folders.ts`, installe
   dialog in the folder of the last file saved, each kept on its own in the settings
   (`bineye.dialogs.openFolder`, `bineye.dialogs.saveFolder` in the storage file, HOST.md), so they
   last across runs. The host's `showOpenDialog` and `showSaveDialog` take the folder as their last
-  argument: Windows' `IFileOpenDialog::SetFolder` and the save dialog's `lpstrInitialDir`, macOS's
-  `directoryURL`, GTK's `gtk_file_chooser_set_current_folder`. A folder that's gone is passed over:
+  argument: Windows' `IFileDialog::SetFolder`, macOS's `directoryURL`, GTK's `gtk_file_chooser_set_current_folder`. A folder that's gone is passed over:
   the OS's default, silently. A sheet that has a file is saved again (Save As) starting in its own
   folder.
   - **Why Windows didn't remember:** its own memory (`ComDlg32\LastVisitedPidlMRU`) is one folder

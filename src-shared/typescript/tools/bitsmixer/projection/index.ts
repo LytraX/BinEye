@@ -3,7 +3,7 @@ import { numberConstantText } from '../../../format/bitsmixer/chain-constants';
 import type { ChainDoc, ChainInputNodeDoc, SheetDoc } from '../../../format/bitsmixer/schema';
 import type { ChainRead } from '../../../format/bitsmixer/chains';
 import type { BmChain, BmInputValue, BmParam } from '../client/types';
-import type { BmSheet } from './sheet';
+import type { BmSheet, SheetChains } from './sheet';
 import { itemOf } from '../list-types';
 import { documentSheetReader } from './document-sheet';
 import { graphProjection } from './graph';
@@ -13,12 +13,31 @@ import { bytesToHex } from '../../../utils/hex';
 import { inlineBytes } from './inline-data';
 import type { OpLookup } from './ports';
 import type { PatchNames } from './diff';
+import { definitionOfProjection, keepDefinition } from './projected-definitions';
 
-const projectedDefinitions = new WeakMap<BmChain, { definition: ChainDoc; sheet: BmSheet }>();
+export { definitionOfProjection } from './projected-definitions';
 
-/** Canvas data for page-owned producers, kept outside the engine graph. */
-export function definitionOfProjection(chain: BmChain) {
-  return projectedDefinitions.get(chain);
+/** The definitions found inside others, by the read they were resolved with */
+const nestedProjections = new WeakMap<ChainRead, Map<string, BmChain>>();
+
+/** The graphs of the chains a definition's sheet holds, and of those inside them */
+function nestedChains(nodes: BmSheet['nodes'], chains: ChainRead, specOf: OpLookup): SheetChains {
+  let known = nestedProjections.get(chains);
+  if (!known) nestedProjections.set(chains, (known = new Map()));
+  const nested: SheetChains = { graph: {}, names: {} };
+  for (const node of nodes) {
+    if (node.kind !== 'chain' || node.definition.hash in nested.graph) continue;
+    const { definition } = node;
+    let graph = known.get(definition.hash);
+    if (!graph) {
+      graph = projectDefinition(definition, chains, specOf);
+      known.set(definition.hash, graph);
+    }
+    const inside = definitionOfProjection(graph)?.sheet.chains;
+    Object.assign(nested.graph, inside?.graph, { [definition.hash]: graph });
+    Object.assign(nested.names, inside?.names, { [definition.hash]: definition.card.name });
+  }
+  return nested;
 }
 
 /** The form for a scalar default. List defaults are projected as a producer in the body. */
@@ -97,7 +116,7 @@ export function projectDefinition(
 ): BmChain {
   const readSheet = documentSheetReader(specOf);
   const { projectGraph } = graphProjection(specOf);
-  const sheet = readSheet(
+  const read = readSheet(
     {
       ...definition.sheet,
       id: definition.id,
@@ -108,6 +127,7 @@ export function projectDefinition(
     chains,
     true
   );
+  const sheet: BmSheet = { ...read, chains: nestedChains(read.nodes, chains, specOf) };
   const inline = new Map(definition.sources.map(source => [source.id, source]));
   const outputs: BmChain['outputs'] = [];
   const graph = projectGraph(
@@ -162,6 +182,6 @@ export function projectDefinition(
     })),
     ...(definition.pair ? { pair: definition.pair } : {}),
   };
-  projectedDefinitions.set(chain, { definition, sheet });
+  keepDefinition(chain, { definition, sheet });
   return chain;
 }

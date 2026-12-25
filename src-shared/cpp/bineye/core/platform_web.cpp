@@ -247,6 +247,11 @@ std::optional<uint64_t> inputFileModified(const File&) {
     return std::nullopt; // the worker's File enforces its own snapshot on a read
 }
 
+// A worker's file doesn't say why a write of it failed
+bool lastWriteFull() {
+    return false;
+}
+
 bool writeAt(const File& f, uint64_t offset, const void* src, size_t n) {
     if (isWeb(f)) {
         int h = webHandle(f);

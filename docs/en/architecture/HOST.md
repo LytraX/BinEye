@@ -187,10 +187,10 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | --- | --- | --- | --- |
 | `showOpenDialog` | `filterName?`, `filterExtensions?` (`'*.words.bineye;*.bineye'`), `folder?` (where it starts), `many?` (several files) | `{ success, path? }`, with `many` `{ success, paths? }` | `user-cancelled`, `unsupported-platform` |
 | `showFolderDialog` | `folder?`: where it starts | `{ success, path? }`: a folder; Settings, Agents adds it | `user-cancelled`, `unsupported-platform` |
-| `showSaveDialog` | `suggestedName?`, `filterName?`, `filterExtensions?`, `defaultExt?` (no dot: `'words.bineye'`) | `{ success, path? }`; the dialog asks before replacing a file | `user-cancelled`, `unsupported-platform` |
+| `showSaveDialog` | `suggestedName?`, `filterName?`, `filterExtensions?`, `defaultExt?` (no dot: `'words.bineye'`) | `{ success, path? }`; its name ends in `defaultExt` unless another ending was typed, or an existing `.bineye` file was picked (`SaveName.h`), and the dialog asks before replacing that file | `user-cancelled`, `unsupported-platform` |
 | `readFile` | `path` | `{ success, data? }`: the bytes as a string, no newline translation | `invalid-arguments`, `file-not-found` (also any file that can't be opened), `file-read-failed` |
-| `writeFile` | `path`, `content` | `{ success }`: the string's bytes, binary mode (no newline translation) | `invalid-arguments`, `file-write-failed` |
-| `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success }` | `invalid-arguments` (also invalid base64), `file-write-failed` |
+| `writeFile` | `path`, `content` | `{ success }`: the string's bytes, binary mode (no newline translation) | `invalid-arguments`, `file-write-failed`, `file-read-only`, `folder-read-only`, `save-file-open`, `disk-full` |
+| `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success }` | `invalid-arguments` (also invalid base64), and those of `writeFile` |
 | `openExternalUrl` | `url` (`http://`, `https://` or `mailto:` only) | `null` | **rejects** `{ error }` on an invalid URL or a failure to open it; see [Opening an external URL](#opening-an-external-url) |
 | `writeStorage` | `json`: the whole storage object as a string, `since?`: the change stamp the file must still have | `{ success, data }`: the new stamp; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed`, `file-changed` (another stamp than `since`: nothing is written) |
 | `lookForFile` | `path` | `{ success, path? }`: the file is there, and where its path leads in the file system's own spelling. On a thread of its own: a network folder that sleeps holds up nothing | `file-not-found` (the system says that nothing is there), `file-read-failed` (it can't tell), `invalid-arguments` |
@@ -260,6 +260,8 @@ the two lists differ.
 | `file-not-found` | the file couldn't be opened for reading |
 | `file-read-failed` | reading failed after the file was opened |
 | `file-write-failed` | the file couldn't be written (or replaced) |
+| `file-read-only`, `folder-read-only`, `disk-full` | why it couldn't, where the system says it (`FileWrite.h`) |
+| `save-file-open` | another program holds the file open (Windows) |
 | `file-changed` | another window wrote the storage file since this one read it |
 | `unsupported-platform` | no dialog on this platform |
 | `offline`, `timeout`, `http`, `invalid` | why the update check has no version ([Updates](UPDATES.md#the-request)) |
@@ -534,7 +536,9 @@ the last one to write wins.
     after an unzoom the normal frame).
   - **Linux:** the read waits until the events at hand are handled (an idle callback), so a
     maximize's configure and its state change are read together, and it reads the window only
-    while it's mapped.
+    while it's mapped. On X11 also only once the window manager has told the frame's extents
+    (`_NET_FRAME_EXTENTS`), which comes a moment after the window; a window manager that hasn't
+    after 2 s never tells them, and GTK's own place is taken.
 
 **Checked against the monitors there are now** (`placeWindow`, the same on every platform, with
 unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
@@ -637,7 +641,10 @@ webview fork's `new_window_hook`).
   - **The page** asks once for each tool (`sidebarWindowWasOpen`), when it's first shown, and opens its
     window again with `quiet` in the address's fragment: such a window comes without the focus, behind
     the main one. A Wayland compositor gives a new window the focus and the front, so there the main
-    window asks for them back at once. One that was minimized comes back shown.
+    window asks for them back at once (`WindowFront::stayInFront`). GNOME grants that only with a
+    token that names the last click and comes from the window clicked, so the token is taken before
+    the new window shows. A click in the moment between leaves the new window in front. One that was
+    minimized comes back shown.
   - **A reload of the page** opens it again if it was open, from the app's memory, not the file.
   - After a crash it isn't opened.
 - **Show** (`raiseSidebarWindow`): restored when it's minimized, raised, and given the focus. The

@@ -28,6 +28,7 @@ import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { useOutputState } from '@/bitsmixer/features/nodes/use-wired-source';
+import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { IMAGE_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
@@ -39,7 +40,6 @@ import {
 import { formatSize } from '@shared/utils/format-size';
 import { hexPairs } from '@shared/utils/hex';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
-import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import {
@@ -100,10 +100,8 @@ function ImageMonitorViewImpl({
     type: wiredType,
   } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
-  const sourceTitle = useSheetStore(s =>
-    source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
-  );
   const wired = useOutputState(engineSource, sourcePort);
+  const failedTitle = useFailedTitle(wired?.error, source);
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
@@ -166,7 +164,7 @@ function ImageMonitorViewImpl({
     if (!source) return t('tools.bitsmixer.nodes.image.noInput');
     if (noInput) return t('tools.bitsmixer.strip.noInput');
     if (sourceCancelled) return t('tools.bitsmixer.strip.cancelled');
-    if (wired?.error) return t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+    if (wired?.error) return t('tools.bitsmixer.strip.upstream', { node: failedTitle });
     if (isListValue && listView.list.state === 'error') return errorText(listView.list.error);
     if (isListValue && listView.info?.count === 0) return t('tools.bitsmixer.list.noItems');
     return emptyText(data);

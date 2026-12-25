@@ -37,7 +37,7 @@ import {
   templatePortId,
   templateRules,
 } from '@shared/tools/bitsmixer/projection/template';
-import { missingInput, setBoundaryHasValue } from '@/bitsmixer/stores/ports';
+import { missingInput, setInstanceFacts, wireIsEmpty } from '@/bitsmixer/stores/ports';
 import { firstOutputPort, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { engineClient, isEngineOffline } from './engine-client';
 import { isVSCode } from '@utils/system';
@@ -55,6 +55,7 @@ import {
 import { engineEndOf, wireSource } from './graph-glue';
 import {
   chainInputHasValue,
+  chainPromotedEmpty,
   engineScope,
   positionCommitInProgress,
   setWireSource,
@@ -93,7 +94,7 @@ setChainTitleOfDiagnostic((id, definition) =>
 );
 // What a Chain input feeds inside an instance says "no input" when its port has neither a wire
 // nor a default
-setBoundaryHasValue(chainInputHasValue);
+setInstanceFacts({ boundary: chainInputHasValue, promoted: chainPromotedEmpty });
 
 /** Whether this hidden op is a Diff's patch with a wire from it */
 function patchWired(sheet: BmSheet, id: string): boolean {
@@ -282,7 +283,7 @@ class Runtime {
       return this.strips.has(id) || state === 'running' || state === 'waiting';
     });
     this.sync = new GraphSync(() => this.rawClient(), {
-      hold: (edit, sent) => pace.hold(edit, sent),
+      hold: (edits, sent) => pace.hold(edits, sent),
       synced: () => {
         const store = useEngineStore.getState();
         if (store.problem?.kind === 'load') store.setProblem(null);
@@ -878,7 +879,7 @@ class Runtime {
       token: string,
       finish: (rule: 'text' | 'base64') => void
     ) => {
-      if (missingInput(sheet, edge.from.node) !== null) return;
+      if (wireIsEmpty(sheet, edge.to)) return;
       const fromEnd = engineEndOf(sheet, edge.from);
       const input = sheet.nodes.find(source => source.id === fromEnd?.node);
       // Opening an empty Input's editor creates its source before the first bytes are committed.
@@ -985,10 +986,7 @@ class Runtime {
     // A converter's: its wire's start's
     const conv = converterReceiver(id);
     const sheetNow = currentSheet();
-    const convFrom = conv
-      ? sheetNow.edges.find(e => e.to.node === conv.node && e.to.port === conv.port)?.from.node
-      : undefined;
-    if (missingInput(sheetNow, convFrom ?? id) !== null) {
+    if (conv ? wireIsEmpty(sheetNow, conv) : missingInput(sheetNow, id) !== null) {
       this.strips.get(id)?.cancel();
       this.strips.delete(id);
       useEngineStore.getState().setResult(id, null);

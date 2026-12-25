@@ -16,4 +16,8 @@ bool isFront(void* window);
 /// icon jumps
 void askAttention(void* window);
 
+/// `front`, when it has the focus, keeps it while `opening`, created and not shown yet, comes up
+/// without it. Only Wayland needs it: the other systems can show a window without the focus
+void stayInFront(void* front, void* opening);
+
 } // namespace WindowFront

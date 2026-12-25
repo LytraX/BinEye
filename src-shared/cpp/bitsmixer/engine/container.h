@@ -64,6 +64,11 @@ private:
     std::string detail_;
 };
 
+// A write that failed just now, on this thread
+inline ContainerError writeError(const std::string& detail) {
+    return {plat::lastWriteFull() ? "diskFull" : "ioError", detail};
+}
+
 struct Entry {
     std::string name;
     uint64_t header = 0; // its local header's offset

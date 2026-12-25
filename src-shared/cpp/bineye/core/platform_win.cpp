@@ -100,6 +100,21 @@ bool readAt(const File& f, uint64_t offset, void* dst, size_t n) {
     return true;
 }
 
+static thread_local bool noRoom = false;
+
+static bool writeResult(bool ok) {
+    if (!ok) {
+        const DWORD error = GetLastError();
+        noRoom = error == ERROR_DISK_FULL || error == ERROR_HANDLE_DISK_FULL ||
+                 error == ERROR_DISK_QUOTA_EXCEEDED;
+    }
+    return ok;
+}
+
+bool lastWriteFull() {
+    return noRoom;
+}
+
 bool writeAt(const File& f, uint64_t offset, const void* src, size_t n) {
     auto* p = static_cast<const uint8_t*>(src);
     while (n) {
@@ -107,7 +122,7 @@ bool writeAt(const File& f, uint64_t offset, const void* src, size_t n) {
         o.Offset = static_cast<DWORD>(offset);
         o.OffsetHigh = static_cast<DWORD>(offset >> 32);
         DWORD part = n > (1u << 30) ? (1u << 30) : static_cast<DWORD>(n), put = 0;
-        if (!WriteFile(h(f), p, part, &put, &o) || put == 0) return false;
+        if (!WriteFile(h(f), p, part, &put, &o) || put == 0) return writeResult(false);
         p += put;
         offset += put;
         n -= put;
@@ -134,12 +149,12 @@ std::optional<uint64_t> inputFileModified(const File& f) {
 bool truncateFile(const File& f, uint64_t size) {
     FILE_END_OF_FILE_INFO info{};
     info.EndOfFile.QuadPart = static_cast<LONGLONG>(size);
-    return f.ok() &&
-           SetFileInformationByHandle(h(f), FileEndOfFileInfo, &info, sizeof info) != FALSE;
+    return f.ok() && writeResult(SetFileInformationByHandle(h(f), FileEndOfFileInfo, &info,
+                                                            sizeof info) != FALSE);
 }
 
 bool flushFile(const File& f) {
-    return f.ok() && FlushFileBuffers(h(f)) != FALSE;
+    return f.ok() && writeResult(FlushFileBuffers(h(f)) != FALSE);
 }
 
 std::string tempDir() {

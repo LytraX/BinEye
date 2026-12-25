@@ -245,6 +245,14 @@ export class SidebarTabs<Mode extends string = never> {
     this.readStored(sheet);
   }
 
+  /** The document shown is left for one that is still opening: no tabs until its sheet is shown */
+  leave(): void {
+    const { shown, panes } = this.state;
+    if (!shown) return;
+    this.session.set(keyOf(shown), panes);
+    this.put({ shown: null, panes: NO_PANES });
+  }
+
   /** The monitors there are changed (a delete, an undo, a load) */
   setLive(live: (id: string) => boolean): void {
     this.live = live;

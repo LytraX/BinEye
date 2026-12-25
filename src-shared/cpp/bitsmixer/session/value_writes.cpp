@@ -26,7 +26,7 @@ void writePiece(ValueWrite& w, std::vector<uint8_t>& buffer) {
         from = buffer.data();
     }
     if (!plat::writeAt(out, w.at + w.written, from, static_cast<size_t>(n)))
-        throw doc::ContainerError("ioError", "writing the file");
+        throw doc::writeError("writing the file");
     w.written += n;
 }
 
@@ -42,14 +42,13 @@ bool advance(ValueWrite& w, std::vector<uint8_t>& buffer) {
                 throw doc::ContainerError("writeGap", "valueWrite past the file's end");
             // What an earlier try of this stretch wrote may be longer than what it holds now
             if (w.at < length && !plat::truncateFile(out, w.at))
-                throw doc::ContainerError("ioError", "cutting the file");
+                throw doc::writeError("cutting the file");
         }
         if (w.written < w.window.size()) {
             writePiece(w, buffer);
             if (w.last || w.written < w.window.size()) return false;
         }
-        if (w.last && !plat::flushFile(out))
-            throw doc::ContainerError("ioError", "flushing the file");
+        if (w.last && !plat::flushFile(out)) throw doc::writeError("flushing the file");
     } catch (...) {
         w.failure = std::current_exception();
     }

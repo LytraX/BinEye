@@ -136,6 +136,13 @@
   &.wired {
     color: var(--joy-palette-text-secondary);
     cursor: default;
+
+    // "no value", as a parameter's row says it
+    &::placeholder {
+      font-family: var(--joy-fontFamily-body);
+      font-size: 0.75rem;
+      font-style: italic;
+    }
   }
 }
 

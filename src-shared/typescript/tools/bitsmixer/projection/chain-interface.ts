@@ -3,6 +3,7 @@ import type {
   ChainInputNodeDoc,
   ChainOutputNodeDoc,
 } from '../../../format/bitsmixer/schema';
+import type { BmChain } from '../client/types';
 import { paramShown, sizedParam, type OpParam } from '../op-spec';
 import { defaultParam } from './op-defaults';
 import type { OpLookup } from './ports';
@@ -27,6 +28,15 @@ export function chainPair(
   const [from] = inputs;
   const [to] = outputs;
   return from.valueType === to.valueType ? { from: from.port, to: to.port, declared: false } : null;
+}
+
+/** The same pair, of a definition in the engine's graph */
+export function enginePair(chain: BmChain): { from: string; to: string } | null {
+  const inputs = Object.values(chain.nodes).flatMap(n => (n.type === 'chainInput' ? [n] : []));
+  const from = chain.pair ? inputs.find(p => p.port === chain.pair?.from) : inputs[0];
+  const to = chain.pair ? chain.outputs.find(p => p.port === chain.pair?.to) : chain.outputs[0];
+  if (!chain.pair && (inputs.length !== 1 || chain.outputs.length !== 1)) return null;
+  return from && to && from.valueType === to.valueType ? { from: from.port, to: to.port } : null;
 }
 
 export function chainPorts(definition: ChainDoc) {

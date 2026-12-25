@@ -35,6 +35,7 @@ import {
 } from '@/bitsmixer/features/hex/hex-windows';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { useOutputState } from './use-wired-source';
+import { useFailedTitle } from './error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { firstOutputPort, outputTypeOf, portOf } from '@shared/tools/bitsmixer/edit/wires';
@@ -49,7 +50,6 @@ import { formatSize } from '@shared/utils/format-size';
 import { hexOffset, hexPairs } from '@shared/utils/hex';
 import { offsetDigits } from '@shared/tools/bitsmixer/byte-text';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
-import { nodeTitle } from './node-look';
 import { monitorHeader } from './monitor-header';
 import {
   copyRange,
@@ -106,9 +106,6 @@ function HexMonitorViewImpl({
   const readNode =
     isImage && engineSource ? imageOpId('pixels', engineSource, endPort) : engineSource;
   const source = edge?.from.node ?? null;
-  const sourceTitle = useSheetStore(s =>
-    source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
-  );
   // Where its value is in the engine: a Tree monitor's pin is a hidden op
   // A list: one item at a time, the stepper in the bar. Its port in the engine (Query's
   // Values isn't its first output)
@@ -150,6 +147,7 @@ function HexMonitorViewImpl({
   });
   // Another output's bytes or list say what it gave by their own reads: only a record's is asked
   const wired = useOutputState(isRecord || !sourcePort ? engineSource : null, sourcePort);
+  const failedTitle = useFailedTitle(wired?.error, source);
   const facts = useRecordFacts(
     isRecord && !noInput ? engineSource : null,
     isRecord,
@@ -300,7 +298,7 @@ function HexMonitorViewImpl({
   else if (isListValue && listView.info?.count === 0) empty = t('tools.bitsmixer.list.noItems');
   else if (!wired && (isRecord ? !facts : bytes === 0 && windows.shownSize === null))
     empty = t('tools.bitsmixer.nodes.hex.loading');
-  else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+  else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
 
   return (
     <div ref={bodyRef} className={styles.monitorBody} style={{ height: corner.height }}>

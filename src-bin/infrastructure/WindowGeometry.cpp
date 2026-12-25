@@ -776,6 +776,8 @@ struct Kept {
     WindowPlacement::Tracker tracker;
     guint pending = 0;
     guint reading = 0;
+    // When it was first read on the screen, 0 before
+    gint64 seenAt = 0;
 
     explicit Kept(const char* name) : role(name) {}
 };
@@ -841,6 +843,36 @@ static bool isTiled(GdkWindowState state) {
     return (state & tiled) != 0;
 }
 
+// The window manager tells a new window's frame a moment after it's on the screen, and a window that
+// opens maximized can be read before that. After this long it's one that never tells it
+constexpr gint64 kFrameWaitUs = 2 * G_USEC_PER_SEC;
+
+// The place of the frame's corner that the window manager gives `gtk_window_move`: the client's less
+// the frame's extents. False while they may still come (`settled` is false then). GTK's own
+// `gtk_window_get_position` reads them only where it finds the window manager's list of hints, else
+// it takes the parent window, which can hold a shadow too
+static bool framePosition(GtkWidget* window, GdkWindow* gdkWindow, bool settled, int& x, int& y) {
+    guchar* data = nullptr;
+    gint format = 0, length = 0;
+    const bool read =
+        gdk_property_get(gdkWindow, gdk_atom_intern_static_string("_NET_FRAME_EXTENTS"),
+                         gdk_atom_intern_static_string("CARDINAL"), 0, 4 * 4, FALSE, nullptr,
+                         &format, &length, &data);
+    // Left, right, top, bottom: each 32 bits, given as a long
+    const bool told = read && format == 32 && length == static_cast<gint>(4 * sizeof(long));
+    if (told) {
+        const auto* extents = reinterpret_cast<const long*>(data);
+        const int scale = gdk_window_get_scale_factor(gdkWindow);
+        gdk_window_get_origin(gdkWindow, &x, &y);
+        x -= static_cast<int>(extents[0]) / scale;
+        y -= static_cast<int>(extents[2]) / scale;
+    } else if (settled) {
+        gtk_window_get_position(GTK_WINDOW(window), &x, &y);
+    }
+    g_free(data);
+    return told || settled;
+}
+
 // The window as it is now, into the record. Only while it's mapped: GTK gives an unmapped
 // window's requested place and size, not the window's (a window being destroyed is unmapped
 // first)
@@ -860,7 +892,13 @@ static void observe(Kept& kept) {
     int x = 0, y = 0, width = 0, height = 0;
     gtk_window_get_size(GTK_WINDOW(window), &width, &height);
     if (!wayland) {
-        gtk_window_get_position(GTK_WINDOW(window), &x, &y);
+        const gint64 now = g_get_monotonic_time();
+        if (!kept.seenAt) {
+            kept.seenAt = now;
+        }
+        if (!framePosition(window, gdkWindow, now - kept.seenAt >= kFrameWaitUs, x, y)) {
+            return;
+        }
     }
     std::optional<Monitor> monitor;
     if (GdkDisplay* display = gtk_widget_get_display(window)) {
@@ -924,6 +962,7 @@ static void flush(Kept& kept) {
 }
 
 static void keep(Kept& kept, void* nativeWindow) {
+    kept.seenAt = 0;
     kept.window = static_cast<GtkWidget*>(nativeWindow);
     g_signal_connect(kept.window, "configure-event", G_CALLBACK(onWindowEvent), &kept);
     g_signal_connect(kept.window, "window-state-event", G_CALLBACK(onWindowEvent), &kept);

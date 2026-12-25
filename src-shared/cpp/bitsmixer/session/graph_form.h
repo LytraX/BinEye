@@ -17,6 +17,9 @@
 // - repeat: { "until": "fails" | "same" | "count", "max": n, "text": bool,
 //   "pass": "last" | n, "maxSize": bytes }, each optional (fails, 64, false, last, the default
 //   size limit); null or absent: off.
+// - noValue: [ "<port or param>" ] of an op or an instance, optional: the ports a wire comes into
+//   whose source gives no value and isn't in the graph. The node fails with inputMissing, unless
+//   the port is absentWhenFailed; an instance's port doesn't take its default.
 // - Edits: { "setParam": { node, param, value } }, { "resetParam": { node, param } },
 //   { "connect": { from, to } }, { "disconnect": { to } }, { "addNode": { id, ...node, wires } },
 //   { "removeNode": id }, { "setBypass": { node, bypass } }, { "setLimits": { node, limits } },

@@ -40,7 +40,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - *Move* and *Select* in the toolbar of a calculator sheet and of BitsMixer choose what a drag on the
   empty sheet does without Shift: *Move* moves the sheet, *Select* draws a box and selects the nodes it
   touches. The pointer shows which one it is.
-- Escape during a drag of nodes puts them back where they were.
+- Escape during a drag of nodes puts them back where they were, and a wire's drag is given up with it.
 - Titled frames around nodes, in a calculator sheet and in BitsMixer: select nodes and press *Frame*, and
   give it a title. A frame moves with everything in it, or alone with Alt, and has eight colours. It is
   in the exported pictures too, and agents can make frames. BinEye 4.3 opens such a document without showing the
@@ -101,6 +101,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 - *Move* and *Select* replace *Drag Lock* in the toolbar. Your choice is kept: on is *Move*, off is
   *Select*. In the settings it is *Drag moves the sheet*.
+- Ctrl+A, or Cmd+A on a Mac, selects all the nodes of a sheet. It selected the text of the whole window.
 - BitsMixer: a chain made from nodes that work on a list takes a single value too, when each of the
   nodes takes the list an item at a time. Chains you already have stay as they are.
 - BitsMixer: a Diff that stopped at its limit of changed lines has no patch to copy or save, as it
@@ -121,9 +122,24 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - `bineye-cli` with nothing after it shows its help on the standard output and ends with 0, not with 2
   on the error output, and `-h` is the same as `--help`. A script whose whole command comes from an
   empty variable no longer fails: write the command itself in the script, as in `bineye-cli run "$FILE"`.
+- `bineye-cli run` and the agent tools give no value, and `run` ends with 1, where a wire into a
+  parameter brings nothing: a file that is missing or may not be read, or a node this version doesn't
+  know. The operation ran with the value typed on the parameter, and `run` ended with 0.
 
 ### Fixed
 
+- BitsMixer: an operation no longer uses the value typed on a parameter while a wire comes into it and
+  brings nothing, as from a missing file. It gave a wrong result without a word, an XOR with the typed
+  key for one. The node now says "no input" with the parameter's name. The same goes for a chain, where
+  only the outputs that need the parameter or the input wait, and for what is inside a chain.
+- BitsMixer: a Check and a Report say that a wire brings no value where a newer version of BinEye put a
+  conversion on it that this one doesn't know. They used the value as it was before the conversion.
+- BitsMixer: a chain that runs for each item of a list or repeats no longer reads an output with nothing
+  in it, of a chain inside it, as empty bytes. Its other outputs still give their value.
+- BitsMixer: a list that brings nothing, as from a missing file, no longer stops the whole sheet. Every
+  view of it showed an error where an operation after the list takes only a list, such as Join.
+- BitsMixer: an operation after one that joins two values, such as an XOR after a Concat, no longer cuts
+  its result to the length of the first of them. It did when nothing had asked for the joined value yet.
 - BitsMixer: in the desktop app, saving over a file keeps the old one until the new one is complete.
   A save that is cancelled, or that fails, no longer leaves you without both. In a folder that
   allows no new files, such a save can still leave part of the data in the file.
@@ -154,10 +170,25 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: an output that fails while the node's others don't says why on the node, as JWT Decode's
   *Payload* does when it isn't JSON. It showed "working…" for good. The views, the Checks and Save to
   file go by the output they are wired to, no longer by the node's first one.
+- BitsMixer: opening another document while the monitor sidebar shows a view no longer stops the page with
+  "Something went wrong".
+- An exported picture on Linux keeps the wrapped lines of an Input under each other; they were drawn over each other.
+- *Save As* onto the document's own file saves it, instead of saying that another BinEye window has it open.
+- *Save As* always gives a document its whole ending, `.bitsmixer.bineye` or `.words.bineye`: a name typed over the one in the
+  dialog could be left with `.bineye` alone, or on macOS with none. Another ending typed on purpose is kept, and so is
+  the name of a `.bineye` file that you pick in the dialog. The question before a file is replaced is about the file that will
+  be written.
+- Saving into a read-only file or folder, into a file that another program holds open, or onto a full disk, says so.
+- On Linux with X11, BinEye's windows could open a little further left and higher at each start.
+- On Linux with Wayland, the monitor sidebar's window that opens again when BinEye starts stays behind the main one, without its focus, also when you clicked meanwhile.
+- An exported picture on macOS has the values, the encodings and the numbers of Words in the sheet's font, and cuts a long value where the sheet does.
 - BitsMixer: an input behind a Reroute says what the label on its wire makes of the value, such as the text of a
   record's JSON, as it does without the Reroute.
 - BitsMixer: the list that opens when a wire is dropped on the sheet draws a record's port with its own mark. It
   looked like a text's.
+- BitsMixer: an Image view and an Entropy view name the node that failed, not the one wired to them.
+- BitsMixer: a Query whose expression comes from a node that failed no longer shows that node's error as if
+  the expression were wrong.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22

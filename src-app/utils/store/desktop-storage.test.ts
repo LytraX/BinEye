@@ -3,15 +3,19 @@
  * coalesced writes, writes one at a time, flush, failed writes, and other windows' writes taken
  * in.
  */
-import type { HostStorageRead, WriteResult } from '@shared/host/bindings';
+import type { HostStorageRead, StorageWriteResult } from '@shared/host/bindings';
 import { createDesktopStorage } from './desktop-storage';
 
 /** A fake binding whose writes finish when the test says so */
 function fakeBinding() {
-  const writes: { json: string; finish: (result?: WriteResult) => void; fail: () => void }[] = [];
+  const writes: {
+    json: string;
+    finish: (result?: StorageWriteResult) => void;
+    fail: () => void;
+  }[] = [];
   const write = jest.fn(
     (json: string) =>
-      new Promise<WriteResult>((resolve, reject) => {
+      new Promise<StorageWriteResult>((resolve, reject) => {
         writes.push({
           json,
           finish: (result = { success: true }) => resolve(result),

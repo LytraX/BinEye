@@ -70,6 +70,16 @@ void readInstanceFields(Node& node, const json& n) {
     if (n.contains("limits")) node.limits = readLimits(n["limits"]);
 }
 
+void readNoValue(Node& node, const json& n) {
+    if (!n.contains("noValue")) return;
+    const json& ports = n["noValue"];
+    if (!ports.is_array()) throw FormError("noValue must be a list of ports");
+    for (auto& port : ports) {
+        if (!port.is_string()) throw FormError("noValue must be a list of ports");
+        node.noValue.push_back(port.get<std::string>());
+    }
+}
+
 // `inChain`: a node of a definition, where Chain inputs belong
 Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
               bool inChain = false) {
@@ -108,6 +118,7 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
         node.kind = Node::Kind::Chain;
         node.chain = str(n, "chain");
         readInstanceFields(node, n);
+        readNoValue(node, n);
         return node;
     }
     if (type == "input") {
@@ -139,6 +150,7 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
     }
     if (n.contains("repeat") && !n["repeat"].is_null()) node.repeat = readRepeat(n["repeat"]);
     if (n.contains("limits")) node.limits = readLimits(n["limits"]);
+    readNoValue(node, n);
     return node;
 }
 

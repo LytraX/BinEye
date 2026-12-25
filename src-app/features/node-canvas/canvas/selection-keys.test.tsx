@@ -1,9 +1,11 @@
 /** The keys of a sheet's selection, and above all where Delete doesn't take its nodes away */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { noTextSelectAll } from '@ui/no-text-select-all';
 import { Popover } from '@ui/popover/popover';
 import { TabStrip } from '@ui/tab-strip';
 import { isTyping } from '@utils/typing-target';
+import { useSidebarKeys } from '../monitor-sidebar/sidebar-keys';
 import { inField, useSelectionKeys } from './selection-keys';
 
 let mockOnMac = false;
@@ -20,6 +22,7 @@ const does = {
   rename: jest.fn(() => true),
   turn: jest.fn(() => true),
 };
+const selectAll = jest.fn();
 const closeTab = jest.fn();
 let selected: string[];
 let show: (more: { popover?: boolean; behind?: boolean }) => void;
@@ -29,7 +32,14 @@ function Page() {
   const [{ popover = false, behind = false }, setMore] = useState<Parameters<typeof show>[0]>({});
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   show = more => act(() => setMore(more));
-  useSelectionKeys(useMemo(() => ({ canvas, selection: () => ({ selected, ...does }) }), []));
+  const elsewhere = useSidebarKeys('monitors');
+  useEffect(noTextSelectAll, []);
+  useSelectionKeys(
+    useMemo(
+      () => ({ canvas, selection: () => ({ selected, ...does }), selectAll, elsewhere }),
+      [elsewhere]
+    )
+  );
   return (
     <main>
       <TabStrip
@@ -42,6 +52,10 @@ function Page() {
         label="Sheets"
       />
       <button ref={setAnchor}>Beside</button>
+      <div data-side-panel="monitors">
+        <button>Monitor</button>
+        <p>Its text</p>
+      </div>
       <div style={{ visibility: behind ? 'hidden' : undefined }}>
         <div ref={canvas} data-node-canvas-container data-testid="canvas">
           <div data-node-canvas-node="a" data-testid="node" tabIndex={-1}>
@@ -302,6 +316,72 @@ describe('Delete', () => {
     expect(does.remove).toHaveBeenCalledTimes(1);
     key('Backspace', { metaKey: true });
     expect(does.remove).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Ctrl+A', () => {
+  beforeEach(() => void render(<Page />));
+  const press = (options = { ctrlKey: true }) => key('a', options);
+
+  it('selects the sheet’s nodes, wherever the focus is, and never the page’s text', () => {
+    expect(press()).toBe(false);
+    for (const at of [canvas(), screen.getByText('In the node'), screen.getByText('Beside')]) {
+      click(at);
+      expect(press()).toBe(false);
+    }
+    expect(key('a', { metaKey: true })).toBe(false);
+    expect(selectAll).toHaveBeenCalledTimes(5);
+  });
+
+  it.each(['Text', 'Lines'])('stays with a field: %s', name => {
+    click(screen.getByLabelText(name));
+    expect(press()).toBe(true);
+    expect(selectAll).not.toHaveBeenCalled();
+  });
+
+  it.each(['Switch', 'Monitor', 'Its text'])('selects the nodes after a click on: %s', name => {
+    click(screen.queryByLabelText(name) ?? screen.getByText(name));
+    expect(press()).toBe(false);
+    expect(selectAll).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['In the node', 'Beside', 'MIN', 'Switch', 'View', 'Monitor', 'Its text', 'Two'])(
+    'gives Delete to the canvas, until the next press on a control: %s',
+    name => {
+      const control = () =>
+        screen.queryByRole('tab', { name }) ??
+        screen.queryByLabelText(name) ??
+        screen.getByText(name);
+      click(control());
+      press();
+      key('Delete');
+      expect(closeTab).not.toHaveBeenCalled();
+      expect(does.remove).toHaveBeenCalledTimes(1);
+      click(control());
+      key('Delete');
+      expect(does.remove).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('does nothing under what is open over the sheet, the page’s text not selected either', () => {
+    click(canvas());
+    show({ popover: true });
+    expect(press()).toBe(false);
+    expect(selectAll).not.toHaveBeenCalled();
+  });
+
+  it('selects nothing with another sheet shown', () => {
+    click(canvas());
+    show({ behind: true });
+    expect(press()).toBe(false);
+    expect(selectAll).not.toHaveBeenCalled();
+  });
+
+  it('changes no selection while a mouse button is held', () => {
+    fireEvent.pointerDown(canvas());
+    expect(press()).toBe(false);
+    fireEvent.pointerUp(canvas());
+    expect(selectAll).not.toHaveBeenCalled();
   });
 });
 

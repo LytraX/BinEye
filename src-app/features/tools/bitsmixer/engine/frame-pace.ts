@@ -35,8 +35,9 @@ export class FramePace {
   constructor(private readonly busy: (node: string) => boolean) {}
 
   /** Null: the edit goes to the engine now. Else ask again once this resolves */
-  hold(edit: BmEdit, graph: BmGraph): Promise<void> | null {
-    if (!('setParam' in edit)) return null;
+  hold(edits: readonly BmEdit[], graph: BmGraph): Promise<void> | null {
+    const [edit] = edits;
+    if (edits.length !== 1 || !('setParam' in edit)) return null;
     const { node, param } = edit.setParam;
     const op = graph.nodes[node];
     if (param !== 'frame' || op?.type !== 'op' || op.op !== DECODE_IMAGE) return null;

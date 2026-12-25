@@ -10,7 +10,7 @@ import { inRun, useEngineStore, type StripResult } from '@/bitsmixer/stores/engi
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { missingInput } from '@/bitsmixer/stores/ports';
+import { waitedInput } from '@/bitsmixer/stores/ports';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
 import { passingPair } from '@shared/tools/bitsmixer/edit/bypass';
 import { repeating } from '@shared/tools/bitsmixer/edit/repeat';
@@ -93,7 +93,7 @@ export function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   const since = useEngineStore(s => s.runningSince[nodeId]);
   const spilledBytes = useEngineStore(s => s.spilledBytes);
   const hideSpeedNotes = useSheetStore(s => s.hideSpeedNotes);
-  const missing = useSheetStore(s => missingInput(s, nodeId));
+  const missing = useSheetStore(s => waitedInput(s, nodeId));
   const chain = useSheetStore(s => {
     const n = s.nodes.find(x => x.id === nodeId);
     return n?.kind === 'chain' || (n?.kind === 'opaque' && n.raw.type === 'chain') ? n : null;

@@ -48,6 +48,7 @@ const mockClient = {
   generation: 1,
   load: () => Promise.resolve(1),
   edit: () => Promise.resolve(1),
+  editAll: () => Promise.resolve(1),
   cancelNode: () => Promise.resolve(),
   enforceCancels: () => undefined,
   cancelReads: () => undefined,
@@ -259,6 +260,28 @@ const seek = (() => {
   return { ...body, hash: hashChain(body) };
 })();
 
+/** A Chain input with a default into an XOR, whose key is the chain's too, and into a Reverse */
+const keyed = (() => {
+  const d = definition(
+    13,
+    [rev, { ...xy(), id: 'x', type: 'op', op: 'bits.logic.xor', params: { key: { hex: '01' } } }],
+    [edge('c1', 'rev'), edge('c1', 'x'), edge('x', 'c2')]
+  );
+  const body: ChainDoc = {
+    ...d,
+    params: [{ id: 'p1', name: 'Key', targets: [{ node: 'x', param: 'key' }] }],
+    sheet: {
+      ...d.sheet,
+      nodes: d.sheet.nodes.map(n =>
+        n.id === 'c1' ? { ...n, default: { form: 'hex', value: '0001' } } : n
+      ),
+    },
+  };
+  return { ...body, hash: hashChain(body) };
+})();
+/** Its own port gives the key of the one inside */
+const keyedHolder = definition(14, [instance(keyed, 'kk')], [edge('c1', 'kk', 'out', 'p1')]);
+
 beforeAll(async () => {
   const manifest = {
     tool: 'bitsmixer',
@@ -281,11 +304,13 @@ beforeAll(async () => {
           instance(seek, 'seek'),
           instance(pack, 'firstPack'),
           instance(pack, 'secondPack'),
+          instance(keyed, 'kd'),
+          instance(keyedHolder, 'kh'),
         ],
         edges: [edge('rev', 'js'), edge('js', 'tr')],
       },
     ],
-    chains: [outer, inner, defaults, holder, seek, pack],
+    chains: [outer, inner, defaults, holder, seek, pack, keyed, keyedHolder],
   } as unknown as ManifestDoc;
   const read = fromManifest(manifest);
   useChainsStore.getState().loadRead(chainsOf(manifest.chains));
@@ -678,7 +703,13 @@ it('drops parked inner cancellations after an upstream edit', async () => {
   goTo(0);
   const sheet = useSheetStore.getState();
   const input = { node: 'n5', port: 'i1' };
-  expect(sheet.connect({ node: 'rev', port: 'out' }, input)).toBe(true);
+  const number = sheet.addNode({ kind: 'input.number' }, xy());
+  const bytes = sheet.addNode({ kind: 'op', op: 'bridge.number.write' }, xy());
+  const wire = (from: string, to: typeof input) =>
+    expect(sheet.connect({ node: from, port: 'out' }, to)).toBe(true);
+  wire(number, { node: bytes, port: 'in' });
+  wire(bytes, { node: 'rev', port: 'in' });
+  wire('rev', input);
   openInstance('n5');
   openInstance('part');
   runtime.cancel('rev');
@@ -690,6 +721,7 @@ it('drops parked inner cancellations after an upstream edit', async () => {
   expect(useEngineStore.getState().cancelled.rev).toBeUndefined();
   goTo(0);
   useSheetStore.getState().disconnect(input);
+  for (const id of [number, bytes]) useSheetStore.getState().removeNode(id);
 });
 
 it('keeps an inner cancellation through text detection and clears it when its own input changes', async () => {
@@ -941,6 +973,35 @@ describe('an unwired Chain input inside an instance', () => {
     expect(nodeOfEnginePath(outside.slice(1))?.id).toBe('rev');
     expect(shownErrorNode('nd/', 'nd/r1')).toBe('r1');
     request.mockRestore();
+    goTo(0);
+  });
+});
+
+describe('an instance with a wire that brings nothing', () => {
+  it.each([
+    ['its input', 'kd', 'i1', ['kd'], { c1: true, x: 'in', rev: 'in' }],
+    ['its promoted Key', 'kd', 'p1', ['kd'], { c1: false, x: 'key', rev: null }],
+    ['the Key of the one inside', 'kh', 'i1', ['kh', 'kk'], { c1: false, x: 'key', rev: null }],
+  ])('opened: %s has neither the default nor the typed value', (_, node, port, path, wanted) => {
+    goTo(0);
+    const store = useSheetStore.getState();
+    const file = store.addNode({ kind: 'file' }, xy());
+    expect(store.connect({ node: file, port: 'out' }, { node, port })).toBe(true);
+    const read = () => {
+      goTo(0);
+      for (const id of path) expect(openInstance(id)).toBe(true);
+      const sheet = useSheetStore.getState();
+      return {
+        c1: JSON.stringify(chainInputSource('c1')) === '{"none":true}',
+        x: missingInput(sheet, 'x'),
+        rev: missingInput(sheet, 'rev'),
+      };
+    };
+    expect(read()).toEqual(wanted);
+    goTo(0);
+    useSheetStore.getState().removeNode(file);
+    // The holder's own input has no default: with no wire either, the key has nothing
+    expect(read()).toEqual({ c1: false, x: node === 'kh' ? 'key' : null, rev: null });
     goTo(0);
   });
 });

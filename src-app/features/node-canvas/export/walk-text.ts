@@ -3,6 +3,7 @@
  * around it show, an ellipsis, decorations, and the text of inputs and text areas, whose lines the
  * DOM doesn't give.
  */
+import { measureCharWidthRatio } from '@ui/controls/compact-number/shared/number-font';
 import { cssPx } from '@utils/graphics/css-px';
 import {
   anchorX,
@@ -60,6 +61,26 @@ export function fontMetrics(font: SceneFont): FontMetrics {
   return metrics;
 }
 
+/** What the page may draw `monospace` with where a picture doesn't */
+const PAGE_MONOSPACE = 'Menlo';
+
+/**
+ * The element's font stack, with the page's own `monospace` by its name where a canvas and a
+ * picture have another for it: WebKit on macOS gives the page Menlo, and them Courier
+ */
+function pageFamily(family: string): string {
+  if (!/^monospace\b/.test(family)) return family;
+  const page = measureCharWidthRatio('monospace', '400');
+  const context = measureContext({ family: 'monospace', size: 100, weight: 400, style: 'normal' });
+  if (page === undefined || !context) return family;
+  const isSame = (other: number | undefined) =>
+    other !== undefined && Math.abs(other - page) < 0.0005;
+  if (isSame(context.measureText('0').width / 100)) return family;
+  return isSame(measureCharWidthRatio(PAGE_MONOSPACE, '400'))
+    ? `${PAGE_MONOSPACE}, ${family}`
+    : family;
+}
+
 /** How a text is written: what its element's style says */
 export interface TextStyle {
   font: SceneFont;
@@ -73,7 +94,7 @@ const spacing = (value: string) => (value === 'normal' ? 0 : parseFloat(value) |
 export function textStyle(cs: CSSStyleDeclaration): TextStyle {
   return {
     font: {
-      family: cs.fontFamily,
+      family: pageFamily(cs.fontFamily),
       size: parseFloat(cs.fontSize) || 16,
       weight: parseInt(cs.fontWeight, 10) || 400,
       style: cs.fontStyle === 'normal' ? 'normal' : 'italic',
@@ -259,13 +280,28 @@ function firstWhere(low: number, high: number, is: (i: number) => boolean): numb
   return low;
 }
 
+/**
+ * The box of what a range shows. WebKitGTK gives a wrapped line's first character a box without a
+ * width at the end of the line before too, and `getBoundingClientRect` reaches over both lines.
+ */
+function shownBox(range: Range): DOMRect {
+  const boxes = Array.from(range.getClientRects());
+  const shown = boxes.filter(box => box.width > 0);
+  if (shown.length === 0 || shown.length === boxes.length) return range.getBoundingClientRect();
+  const left = Math.min(...shown.map(box => box.left));
+  const top = Math.min(...shown.map(box => box.top));
+  const right = Math.max(...shown.map(box => box.right));
+  const bottom = Math.max(...shown.map(box => box.bottom));
+  return new DOMRect(left, top, right - left, bottom - top);
+}
+
 /** The box of the first character shown from `i` on, `null` without one */
 function charBox(node: Text, range: Range, i: number, end: number): DOMRect | null {
   for (; i < end; i += stepAt(node.data, i)) {
     if (/\s/.test(node.data[i])) continue;
     range.setStart(node, i);
     range.setEnd(node, Math.min(end, i + stepAt(node.data, i)));
-    const box = range.getBoundingClientRect();
+    const box = shownBox(range);
     if (box.width > 0 || box.height > 0) return box;
   }
   return null;
@@ -338,7 +374,7 @@ function lineSpans(node: Text, range: Range, ctx: WalkContext, blank: RegExp): [
     if (!blank.test(text[i])) {
       range.setStart(node, i);
       range.setEnd(node, i + step);
-      const box = range.getBoundingClientRect();
+      const box = shownBox(range);
       if (box.width > 0 || box.height > 0) {
         if (lineTop === null || Math.abs(box.top - lineTop) > lineHeight / 2) {
           spans.push([i, i + step]);
@@ -395,7 +431,7 @@ export function pushText(
   const rectOf = (start: number, end: number) => {
     range.setStart(node, start);
     range.setEnd(node, end);
-    return ctx.toWorld(range.getBoundingClientRect());
+    return ctx.toWorld(shownBox(range));
   };
 
   for (const [from, to] of lineSpans(node, range, ctx, blank)) {
@@ -417,12 +453,12 @@ export function pushText(
           return part.x + part.width;
         };
         last = firstWhere(start, end, i => endsAt(i) > limit);
-        const boxes = rectOf(start, end - 1);
-        const boxesEnd = boxes.x + boxes.width;
-        if (last >= end - 2 && boxesEnd <= limit && rectOf(end - 1, end).width === 0) {
-          // WebKit's own cut, where the boxes end: up to the character that reaches it
-          const reaches = firstWhere(start, end, i => endsAt(i) >= boxesEnd - 0.01);
-          last = boxes.width > 0 ? Math.min(end, reaches + stepAt(node.data, reaches)) : start;
+        const hidden = rectOf(end - 1, end);
+        if (hidden.width === 0 && hidden.height > 0 && hidden.x <= limit) {
+          // WebKit's own cut, where it puts the boxes of what it hides: up to the character that
+          // reaches it. It rounds that one's box, which can so end over the limit
+          const reaches = firstWhere(start, end, i => endsAt(i) >= hidden.x - 0.01);
+          last = hidden.x > rect.x ? Math.min(end, reaches + stepAt(node.data, reaches)) : start;
         }
         shown = last > start ? rectOf(start, last) : { ...rect, width: 0 };
       }

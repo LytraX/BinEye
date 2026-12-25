@@ -1034,7 +1034,7 @@ never an edit). What a press and a key do to it is here, for every tool:
 | --- | --- |
 | `canvas/selection.ts` | `selectOnPress(event, store)` for the sheet's `onPointerDownCapture` (a header's drag stops the mouse's event, and a control can cancel the pointer's); `takeFocus(target)`, before it; `selectionWith` and `selectionLeft`, what the store keeps after a click and after nodes went; `selectionAfterStep`, what an undo and a redo select |
 | `canvas/node-surface.ts` | `isSurface(element, canvas)`: the canvas's or a node's own, not a control |
-| `canvas/selection-keys.ts` | `useSelectionKeys({ canvas, selection })`: Delete, Escape, F2 and Alt+R. `before` and `after` are for the tool's own keys, `covered` for what is open over its sheet |
+| `canvas/selection-keys.ts` | `useSelectionKeys({ canvas, selection, selectAll })`: Ctrl+A, Delete, Escape, F2 and Alt+R. That Ctrl+A selects no text of the page is `ui/no-text-select-all.ts`'s. `before` and `after` are for the tool's own keys, `elsewhere` for a panel beside the canvas with keys of its own, `covered` for what is open over the sheet |
 | `nodes/selected-outline.ts` | `selectedOutline(color)`: the outline of a selected node. An outline, not a border: it changes no size |
 | `canvas/use-node-drag.ts`, `canvas/use-selection-box.ts` | The drag of the selected nodes, and the box |
 | `nodes/selection-actions.tsx` | `SelectionAction`, one thing to do with the selected nodes: its words, its keys, and why it can't. The tool makes the list (`features/nodes/selection-actions.ts` in BitsMixer, `nodes/base/selection-actions.ts` in Words); `nodeSelectionItems` makes the menus' block of it |
@@ -1060,7 +1060,8 @@ never an edit). What a press and a key do to it is here, for every tool:
 - **A press on the canvas lets go of a focus held beside it** (a sheet tab, a side panel): the canvas
   cancels the browser's own focus move, and the next Delete would close the tab.
 - **Escape** during a drag puts the nodes back, selected as they were; during a box it brings back the
-  selection from before the press. Nothing else that Escape closes hears it. A drag that loses the
+  selection from before the press. During a wire's drag it gives the wire up: a new one isn't made, and
+  one picked up from its input stays on it. Nothing else that Escape closes hears it. A drag that loses the
   window's focus is dropped where it is. A node taken away meanwhile (an undo, an agent's edit) stays
   away, and the others move.
 - **Every node of a selection of several has the same block in its menu**, and the bar shows those of
@@ -1103,6 +1104,8 @@ tools have them from the same code:
   120 × 80.
 - **A frame is selected alone**, never with nodes: selecting a node lets go of it, and the other way
   round. Delete takes the frame and leaves what is in it; F2 or a double click on the bar renames it.
+- **Its title is in view when its editor opens**: where it's out of the visible sheet, the sheet pans only as
+  far as it takes (`engine.revealElement`).
 - **Its title** is typed in the nodes' name editor: Enter or a press elsewhere takes the text (`takesOnLeave`, of
   every editor of a name), and Escape leaves the title as it was. One over 200 characters is refused.
   The press takes it as it is let go, before its click: a longer name moves the tabs and buttons beside
@@ -1113,6 +1116,13 @@ tools have them from the same code:
   made or fitted and would cover the title's bar or an edge of a frame that holds all its nodes, that one
   grows to go around it with the same room, and so on outwards, in the same change (`grownFrames`). A drag or a
   resize by hand makes no other frame larger.
+- **Around some of another frame's nodes**, the new one leaves that frame's title free (`clearOf`): it goes
+  around the frame when it would hold it whole, else it starts above it and has no side in common with it. So
+  does a frame that grows for one in it (`grownFrames`).
+- **It grows over no node that isn't in it** for a title or a frame inside: neither into the frame nor under
+  its title (`freeOf`). Where the whole room would, an edge stays, and only a title's bar goes above the other
+  frame's; where that would too, the titles lie over each other. A node that a frame around the chosen nodes
+  alone touches already is left as it lies. The same goes for *Fit to its nodes*, *Arrange* and `grownFrames`.
 - **In its menu** the colours are one stop of Up and Down, and Left and Right move among them
   ([keys](#the-monitor-sidebar)).
 - **On a sheet that can't be changed** (a built-in chain's) a drag, a double click and F2 are refused as a

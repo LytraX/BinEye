@@ -11,7 +11,7 @@ import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
 import { reportMarkdown, reportPortId } from '../../tools/bitsmixer/projection/report-markdown';
 import { readReportView, reportViewId } from '../../tools/bitsmixer/projection/report-view-options';
-import type { ReportNode } from '../../tools/bitsmixer/projection/sheet';
+import type { BmEdge, ReportNode } from '../../tools/bitsmixer/projection/sheet';
 import { reportError } from '../../tools/bitsmixer/report/errors';
 import {
   colouredReportParts,
@@ -23,6 +23,7 @@ import { renderReport, type ReportValue } from '../../tools/bitsmixer/report/ren
 import {
   readReportSlot,
   REPORT_TEXT_MAX,
+  reportNoValue,
   reportReadError,
   type ReportFormatText,
   type ReportSlotSource,
@@ -144,7 +145,9 @@ async function pictureOf(value: BmInputValue | undefined, size: number): Promise
 export async function reportAnswer(
   sheet: ReadSheet,
   view: ReportNode,
-  sources: ReportSources
+  sources: ReportSources,
+  /** Whether a wire brings no value (`wireEmpty`) */
+  empty: (edge: BmEdge) => boolean
 ): Promise<ViewAnswer> {
   const client = headlessClient();
   const signal = NEVER_ABORTED;
@@ -154,8 +157,12 @@ export async function reportAnswer(
   for (const name of markdown.names) {
     const port = reportPortId(name);
     const edge = edgeTo(sheet.edges, { node: view.id, port });
-    const from = edge && wireSource(sheet, edge);
-    if (!edge || !from) continue;
+    if (!edge) continue;
+    const from = empty(edge) ? null : wireSource(sheet, edge);
+    if (!from) {
+      values.set(name, reportNoValue(name));
+      continue;
+    }
     const start = nodeIn(sheet.nodes, from.node);
     const reading: ReportSlotSource = {
       resultId: from.node,

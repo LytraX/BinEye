@@ -3630,7 +3630,8 @@ a wire's types are checked against what its source gives at that moment, and a n
 gives a list only once its list is wired in. A loaded graph's wires came sorted by their target
 (the page's order), so a run of ops such as a test per item then All (or a user's URL decode per
 item then Join, when Join's id sorted first) was refused with `graphTypeMismatch`. Both now connect
-a node's inputs before the wires out of it. Graph scenario `graphs/load-order.json`.
+a node's inputs before the wires out of it. Graph scenario `graphs/load-order.json`. Edits given as
+one are checked only at their end ("Edits" below), where the order doesn't matter to the types.
 
 **The proofs:**
 - the vectors: Size and Length on made texts with characters of every UTF-8 length; Equal on
@@ -8657,7 +8658,12 @@ Out: **Distance**, a number.
 - **Edits** (`Edit`): set or reset a parameter, connect or disconnect a wire, add or remove a node,
   toggle bypass, set a node's limits, set an input's value, set or clear its repeat (`setRepeat`);
   add, replace or drop a chain's definition, and give an instance another (`setChain`,
-  `dropChain`, `setNodeChain`, "Chains" below). Each makes a new generation.
+  `dropChain`, `setNodeChain`, "Chains" below). Several can be given as one
+  (`{ "cmd": "edit", "edits": [ … ] }`): they're applied in order to one copy of the graph, which is
+  then checked, expanded and run once, as one new generation. A node a wire goes to and a free port
+  are asked for as each edit is applied; loops, types, and an instance's repeat and bypass only at
+  the end, so the graph may be wrong between two of them. A refusal of any leaves the graph as it
+  was. Graph scenario `graphs/edits.json`.
 - **Chains** (below): the graph holds definitions by name and `chain` nodes that use them, checked
   at their interface as an op at its ports; the evaluator runs the graph expanded.
 - **The wires are indexed** by their target port and by their source and target nodes, built when
@@ -8759,10 +8765,10 @@ again.
 
 ### Generations, cancel, states and progress
 
-- **Every edit makes a new generation.** The keys are worked out again; work whose key isn't in the
-  new graph is stale, and is cancelled by its token (requests on it end as *stale*). Work whose key
-  is still there goes on: an edit downstream doesn't stop the run upstream. A fused run whose last
-  nodes changed keeps its first ones.
+- **Every edit makes a new generation**, and so do several given as one. The keys are worked out
+  again; work whose key isn't in the new graph is stale, and is cancelled by its token (requests on
+  it end as *stale*). Work whose key is still there goes on: an edit downstream doesn't stop the run
+  upstream. A fused run whose last nodes changed keeps its first ones.
 - **Cancel:** a ticket's `cancel()` cancels the work no other request needs. Ops check the token
   once per chunk, so a cancel lands within a chunk (14.5.2: under 50 ms).
 - **A paused prefix stays.** A run paused at its prefix (*partial*: what was asked for is made,
@@ -9084,12 +9090,21 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   matching the boundary port. A list default uses `defaultFrom: "node.port"` and reads a hidden
   `list.make.lines` op fed by a constant text input. An outer wire takes precedence over either
   default. A record can only be wired. `outputs` give each port's type and an optional inner
-  source. An unwired output omits `from` and gives no input.
+  source. An unwired output omits `from` and gives no value: what reads it fails (`noValue`, below).
   `params` are the promoted parameters, each with its targets (`node.param`). `pair` is Bypass's and
   Repeat's, given or inferred (one input and one output of the same type).
 - **An instance**: `type: chain`, its definition's name, its promoted values in `params` (by the
   promoted id), and the frame's `bypass`, `repeat` and `limits`. Its wires name its ports
   (`n5.i1`, `n5.o1`), and a wire into a wirable promoted parameter names its id (`n5.p1`).
+- **`noValue`**, of an op or an instance: the ports and parameters a wire comes into whose source
+  gives no value and isn't in the graph (a file that isn't there, a newer BinEye's node, a bypassed
+  node's other output). An op fails with `inputMissing` naming the first, and never runs with the
+  parameter typed on it. An `absentWhenFailed` input has its own rule. An instance takes neither its
+  Chain input's default nor its promoted value there, and what is asked for decides: only the outputs
+  made from that port fail, with the inner op that read it, inlined or run per item or per pass.
+  Run per item without any of its lists, it has no items and none of its outputs a value. A list that
+  isn't in the graph also changes the types after it: the page sends only the wires whose types hold
+  without it (`projectGraph`), as the engine refuses a whole graph for one that doesn't.
 - **Node ids have no `/`**: an inner node's id is a path (below). The form refuses one with words,
   as a definition without `nodes`, a type it doesn't know, a target that isn't `node.param`.
   An unreadable or invalid definition in a load gives its instances a reason and leaves the
@@ -9139,8 +9154,9 @@ the nesting. **An inner node's id is its path through the instances**: `n5/n2`, 
 inside a nested one. A graph without instances is run as it is.
 
 - **A Chain input dissolves** into the wire its port gets outside, or into its `default` (an input
-  node at the Chain input's path, `n5/i1`), or into nothing: its readers then have no input, as an
-  unwired port (`inputMissing`).
+  node at the Chain input's path, `n5/i1`), or into nothing: its readers then get it in their
+  `noValue`, a parameter too, and fail with `inputMissing`. A wire outside that brings nothing is
+  nothing, not the default.
 - **A Chain output is its inner source**: what reads `n5.o1` outside reads `n5/n2.out`, and a
   request on `n5` (its first output, or `port`) is one on that node.
 - **A promoted parameter** writes the instance's value into each target; unset, the inner node's
@@ -9219,7 +9235,11 @@ nodes in their wires' order as **steps**, each with the step the evaluator has f
 run whole or streamed, an op run per item on a list inside the item, a nested group node run per
 item or per pass, and Repeat on either (the op's rules, `RepeatRun`). A bypassed op or instance
 inside is its pair's slot; an opaque op, a refused instance or an op whose types don't hold is a
-slot that fails what reads it. Only the steps the outputs need run. Compiled once a generation per
+slot that fails what reads it. What reads a port with nothing in it (the instance's `noValue`, an
+unwired input, an inner instance's empty output) has no step either: its slot is `empty`, known
+before any item runs, and so is that of all it feeds. An output on an empty slot fails with
+`inputMissing` and leaves the others alone, where any other failure is the whole run's; a repeating
+instance needs both ends of its pair. Only the steps the outputs need run. Compiled once a generation per
 group node (`EvalCore::programs`).
 
 **The job** (`Job::Kind::Group`, `stepGroup`): every input read whole first; per item, a

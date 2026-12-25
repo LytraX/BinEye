@@ -30,6 +30,7 @@ import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { STRIP_BYTES } from '@/bitsmixer/engine/strip-sizes';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { wireIsEmpty } from '@/bitsmixer/stores/ports';
 import type { OpNode, ParamForm } from '@shared/tools/bitsmixer/projection/sheet';
 import { PromoteMenu, PromotedMark } from './promote-menu';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
@@ -94,6 +95,16 @@ interface ParamRowProps {
   pick?: { first: number; last: number | null };
 }
 
+/** A wired parameter whose wire brings nothing, or whose source failed */
+function NoValue() {
+  const { t } = useTranslation();
+  return (
+    <span className={styles.wiredState} data-bm-wired-state="empty">
+      {t('tools.bitsmixer.nodes.wired.noValue')}
+    </span>
+  );
+}
+
 /**
  * A bytes parameter wired from another node: the wired value's first bytes and size, read from the
  * wire's source result (`useWiredSource`: a pin's is its hidden op's). Text goes
@@ -124,6 +135,7 @@ function WiredBytes({
       );
     }
   }
+  if (result?.error) return <NoValue />;
   // The wired output's own bytes (another output than the source's first too)
   return (
     <BytesField
@@ -173,6 +185,7 @@ function WiredNumber({
       );
     }
   }
+  if (result?.error) return <NoValue />;
   if (wiredList) {
     return list.state === 'value' ? (
       <span className={styles.wiredState} data-bm-wired-list={list.facts.info.count}>
@@ -250,6 +263,7 @@ function WiredText({
       );
     }
   }
+  if (result?.error) return <NoValue />;
   if (wiredList) {
     return list.state === 'value' ? (
       <span className={styles.wiredState} data-bm-wired-list={list.facts.info.count}>
@@ -311,6 +325,13 @@ export const ParamRow = memo(function ParamRow({
   );
   const wired = wiredFrom !== null;
   const pick = picked ?? (opId === DECODE_IMAGE && param.id === 'frame' ? ANY_FRAME : undefined);
+  // A wire that brings nothing: the row says so, and a pin's says what is wrong with the pin
+  const nothing = useSheetStore(
+    s =>
+      wired &&
+      s.nodes.find(n => n.id === wiredFrom)?.kind !== 'monitor.tree' &&
+      wireIsEmpty(s, { node: nodeId, port: paramId })
+  );
   // A setting that would hide a wired parameter's row can't be chosen
   const off = wired || lockedBy !== null || onChain !== undefined;
   const action = (bytes?: { stored: string; typed: string | null }) => (
@@ -653,7 +674,7 @@ export const ParamRow = memo(function ParamRow({
           <HoverHint hint={() => t('tools.bitsmixer.nodes.hidesWired', { params: lockedBy })} />
         </span>
       ) : (
-        <span className={styles.control}>{control}</span>
+        <span className={styles.control}>{nothing ? <NoValue /> : control}</span>
       )}
     </div>
   );

@@ -375,6 +375,8 @@ export function BitsMixerSheet() {
       () => ({
         canvas: containerRef,
         selection,
+        selectAll: () =>
+          sheetFrames.selectNodes(useSheetStore.getState().nodes.map(node => node.id)),
         covered: popupOpen,
         before: selectionKey,
         after: chainKey,

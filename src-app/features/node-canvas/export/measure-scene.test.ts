@@ -14,9 +14,16 @@ jest.mock('./dev', () => ({
   },
 }));
 
+/** The width of a character in the page by its font, in em; a canvas here has `CHAR / 100` for any */
+let mockPageFonts: Record<string, number> = {};
+jest.mock('@ui/controls/compact-number/shared/number-font', () => ({
+  measureCharWidthRatio: (family: string) => mockPageFonts[family],
+}));
+
 beforeAll(stubLayout);
 beforeEach(() => {
   mockDev = true;
+  mockPageFonts = {};
 });
 afterEach(() => {
   jest.restoreAllMocks();
@@ -178,6 +185,17 @@ describe('an ellipsis', () => {
     expect(texts(scene)[3].x).toBe(50);
   });
 
+  it('keeps the last character that WebKit shows, whose box it rounds up over the limit', () => {
+    const scene = walked([
+      el(
+        'div',
+        { at: [0, 0, 99.6, 20], css: ELLIPSIS, cutAt: 89, roundedTo: 90 },
+        'a name too long'
+      ),
+    ]);
+    expect(written(scene)).toEqual(['a name to', '…']);
+  });
+
   it('is in the colour of the block, not of the text it cuts', () => {
     const scene = walked([
       el(
@@ -222,6 +240,26 @@ describe('text', () => {
     const css = { 'text-decoration-line': 'line-through' };
     const scene = walked([el('del', { at: [0, 0, 60, 20], css }, 'struck')]);
     expect(scene.map(p => p.type)).toEqual(['text', 'stroke']);
+  });
+});
+
+describe("the page's monospace", () => {
+  const family = (css: string) =>
+    texts(walked([el('p', { at: [0, 0, 60, 20], css: { 'font-family': css } }, '7b 22')]))[0].font
+      .family;
+
+  it('is named where a picture has another font for it, as in WebKit on macOS', () => {
+    mockPageFonts = { monospace: 0.602, Menlo: 0.602 };
+    expect(family('monospace')).toBe('Menlo, monospace');
+    expect(family('ui-monospace, monospace')).toBe('ui-monospace, monospace');
+    expect(family('Inter')).toBe('Inter');
+  });
+
+  it('stays as it is where the picture has the same, or its name is not known', () => {
+    mockPageFonts = { monospace: CHAR / 100, Menlo: CHAR / 100 };
+    expect(family('monospace')).toBe('monospace');
+    mockPageFonts = { monospace: 0.602, Menlo: 0.44 };
+    expect(family('monospace')).toBe('monospace');
   });
 });
 
@@ -274,6 +312,20 @@ describe('inputs and text areas', () => {
     ]);
     // The stand-in that laid it out is gone
     expect(document.body.children).toHaveLength(1);
+  });
+
+  it('keeps every wrapped line whole and on its own line where WebKitGTK gives two boxes', () => {
+    const area = el('textarea', { at: [0, 0, 100, 200], css: { 'white-space': 'pre-wrap' } });
+    area.value = 'abcdefghijKLMNOPQRSTuv\n\nxyz';
+    const lines = (webkitGtk: boolean) =>
+      texts(walked([area], undefined, webkitGtk)).map(p => [p.text, p.x, p.y]);
+    expect(lines(true)).toEqual([
+      ['abcdefghij', 0, 15],
+      ['KLMNOPQRST', 0, LINE + 15],
+      ['uv', 0, 2 * LINE + 15],
+      ['xyz', 0, 4 * LINE + 15],
+    ]);
+    expect(lines(false)).toEqual(lines(true));
   });
 
   it('shows the placeholder of an empty text area in its own colour', () => {

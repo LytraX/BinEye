@@ -186,8 +186,10 @@ public:
 
     // A new graph (checked: OpError if it's refused); returns its generation
     uint64_t load(const Graph& graph);
-    // An edit: a new generation, or OpError with the graph unchanged
-    uint64_t edit(const Edit& edit);
+    // Edits, in order, as one new generation, or OpError with the graph unchanged: what the graph
+    // is between two of them is never run, nor checked beyond what the next one needs of it
+    uint64_t edit(const std::vector<Edit>& edits);
+    uint64_t edit(const Edit& one) { return edit(std::vector<Edit>{one}); }
     uint64_t generation() const;
     // The graph as it was loaded and edited: its instances and their definitions
     Graph graph() const;

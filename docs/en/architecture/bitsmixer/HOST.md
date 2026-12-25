@@ -139,7 +139,8 @@ path only for what the user chose; the host checks every one.
 | `op` | What |
 | --- | --- |
 | `page` | a page starts: what the page before it held goes (below, "A page's start") |
-| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. With `create` and `target: "save"`, a save into a path the save dialog returned: a staging file beside it (`staged`; `replaces` says whether a file has the name already) or, where none may be made beside it, the new file itself (`created`), finished by `saveCommit` or `saveAbort` (below, "A save over a file"). `valueWrite` and `fileWrite` take only such a file. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened |
+| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. With `create` and `target: "save"`, a save into a path the save dialog returned: a staging file beside it (`staged`; `replaces` says whether a file has the name already) or, where none may be made beside it, the new file itself (`created`), finished by `saveCommit` or `saveAbort` (below, "A save over a file"). With `create` alone, *Save As*: the document's new file, which `close` with `discard` removes after a save that failed, unless a file was there before. `valueWrite` and `fileWrite` take only such a file. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened |
+| `sameFile` | whether a `path` the user chose is the file the host has open as `file`, by the file's identity, so another spelling or a link is the same file: *Save As* onto the document's own file is a Save |
 | `saveCommit`, `saveAbort` | a staged save (`file`), its Save to file node's or its dialog's: put in the chosen file's place, or removed |
 | `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
 | `base`, `head`, `close`, `stat` | the session's file, from the note of that file's working copy (`docPath`); its first bytes (the app's Open); closing an engine file; a link's size and time |
@@ -171,7 +172,7 @@ under a short name when the file's own leaves no room for the suffix. The two di
 - A save through the dialog to a new name, in a folder that allows no other new file, makes the chosen
   file itself (`created`): macOS and the Linux sandboxes can allow an app the name the user chose and
   nothing beside it. `saveCommit` leaves that file, `saveAbort` and a page's start remove it. When not
-  even that name may be made, the answer is `save-folder`.
+  even that name may be made, the answer is `folder-read-only`.
 - A save through the dialog first opens the file that's there for writing, and closes it. One that
   another program holds, or that's read-only, is refused then, not after its data was written.
 
@@ -198,7 +199,9 @@ would lose the permissions given to it alone.
 | --- | --- |
 | `being-read`, `being-written` | the sheet reads the file, or another save of this BinEye writes it |
 | `save-file-open` | another program has the file open |
-| `save-folder` | the folder allows no new file |
+| `save-folder` | the folder of a Save to file node allows no new file |
+| `folder-read-only`, `file-read-only` | the system denies a new file in the folder, or writing the one that's there |
+| `disk-full` | the system says the disk is full. The engine's own writes say it as `diskFull` ([DOCUMENT.md](DOCUMENT.md)) |
 | `save-destination` | the finished data couldn't be put into the file, which is as it was |
 | `save-stage-kept` | the chosen file is missing, or holds part of the data; the staged file is the only whole one: `values.path` |
 | `save-left` | `saveAbort` couldn't remove the unfinished file |
@@ -570,8 +573,8 @@ await client.status(['aes']);
   `op-error` and `refused` (with the engine's i18n `key`, `values` and `node`), `bad-command`,
   `unavailable`, `transport`.
 - **A restart.** When the engine goes, every pending request ends with `engine-gone`. The next call
-  first sends the new engine the last loaded graph and every edit since, in order, then emits
-  `restart`. A `started` event from an engine the client hasn't seen (another pid) does the same,
+  first sends the new engine the last loaded graph and every edit command since, in order, then
+  emits `restart`. A `started` event from an engine the client hasn't seen (another pid) does the same,
   unless a replay is under way: the worker's transport starts its engine as the replay's first
   command comes, and a second replay would follow.
 - **Files.** `openFile` takes a path on the desktop (one the user picked in the open dialog), and a

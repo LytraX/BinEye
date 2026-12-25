@@ -160,7 +160,7 @@ std::shared_ptr<Container> Container::open(plat::File file, std::shared_ptr<cons
 std::shared_ptr<Container> Container::create(plat::File file, std::shared_ptr<const void> owner,
                                              const ContainerLimits& limits) {
     std::shared_ptr<Container> c(new Container(file, std::move(owner), true, limits));
-    if (!plat::truncateFile(file, 0)) throw ContainerError("ioError", "emptying the new file");
+    if (!plat::truncateFile(file, 0)) throw writeError("emptying the new file");
     return c;
 }
 
@@ -260,7 +260,7 @@ void Container::load(OpenInfo* info) {
     oi.torn = size - committed;
     if (oi.torn && writable_) {
         if (!plat::truncateFile(file_, committed) || !plat::flushFile(file_)) {
-            throw ContainerError("ioError", "cutting off the torn tail");
+            throw writeError("cutting off the torn tail");
         }
         oi.truncated = true;
     }
@@ -444,8 +444,7 @@ SaveResult Container::writeSave(const plat::File& f, uint64_t at, const std::vec
     uint64_t pos = at;
     dir = keep;
     auto put = [&](const std::vector<uint8_t>& b) {
-        if (!plat::writeAt(f, pos, b.data(), b.size()))
-            throw ContainerError("ioError", "writing the file");
+        if (!plat::writeAt(f, pos, b.data(), b.size())) throw writeError("writing the file");
         pos += b.size();
         res.written += b.size();
     };
@@ -519,8 +518,7 @@ SaveResult Container::writeSave(const plat::File& f, uint64_t at, const std::vec
                 if (ne.mask) maskXor(*ne.mask, off, buf.data(), n);
             }
             crc = crc32Update(crc, buf.data(), n);
-            if (!plat::writeAt(f, pos, buf.data(), n))
-                throw ContainerError("ioError", "writing " + ne.name);
+            if (!plat::writeAt(f, pos, buf.data(), n)) throw writeError("writing " + ne.name);
             pos += n;
             res.written += n;
             off += n;
@@ -532,8 +530,7 @@ SaveResult Container::writeSave(const plat::File& f, uint64_t at, const std::vec
         uint32_t hc = en.crc;
         uint8_t c[4] = {static_cast<uint8_t>(hc), static_cast<uint8_t>(hc >> 8),
                         static_cast<uint8_t>(hc >> 16), static_cast<uint8_t>(hc >> 24)};
-        if (!plat::writeAt(f, headerPos + 14, c, 4))
-            throw ContainerError("ioError", "writing " + ne.name);
+        if (!plat::writeAt(f, headerPos + 14, c, 4)) throw writeError("writing " + ne.name);
         WrittenEntry w;
         w.name = ne.name;
         w.size = ne.size;
@@ -557,7 +554,7 @@ SaveResult Container::writeSave(const plat::File& f, uint64_t at, const std::vec
     writeEntry(manifest);
 
     // The data reaches the disk before the directory that names it
-    if (!plat::flushFile(f)) throw ContainerError("ioError", "flushing the entries");
+    if (!plat::flushFile(f)) throw writeError("flushing the entries");
 
     std::sort(dir.begin(), dir.end(),
               [](const Entry& a, const Entry& b) { return a.header < b.header; });
@@ -617,7 +614,7 @@ SaveResult Container::writeSave(const plat::File& f, uint64_t at, const std::vec
     tail.u16(0);
     cd.b.insert(cd.b.end(), tail.b.begin(), tail.b.end());
     put(cd.b);
-    if (!plat::flushFile(f)) throw ContainerError("ioError", "flushing the directory");
+    if (!plat::flushFile(f)) throw writeError("flushing the directory");
     end = pos;
     dirBytes = pos - cdOff;
     return res;
@@ -645,7 +642,7 @@ SaveResult Container::save(const SaveSpec& spec) {
     uint64_t end = 0, dirBytes = 0;
     SaveResult r = writeSave(file_, at, keep, spec, fresh, dir, end, dirBytes);
     if (plat::fileLength(file_) > end && !plat::truncateFile(file_, end))
-        throw ContainerError("ioError", "cutting the file to its end");
+        throw writeError("cutting the file to its end");
     {
         std::lock_guard<std::mutex> l(mu_);
         dir_ = std::move(dir);

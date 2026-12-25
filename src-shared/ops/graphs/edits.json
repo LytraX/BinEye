@@ -1,0 +1,797 @@
+{
+  "source": "made: edits given as one, each list done whole or not at all; the values are the inputs' letters reversed or in base64, worked out by hand",
+  "graph": {
+    "chains": {
+      "sha256:rev": {
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "n0": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "n0.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "n0.out",
+            "valueType": "bytes"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "in": {
+        "type": "input",
+        "value": {
+          "text": "abc"
+        }
+      },
+      "other": {
+        "type": "input",
+        "value": {
+          "text": "xyz"
+        }
+      },
+      "a": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1
+      },
+      "b": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1
+      },
+      "c": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1
+      },
+      "dec": {
+        "type": "op",
+        "op": "text.encoding.decode",
+        "opVersion": 1,
+        "params": {
+          "encoding": "utf-8"
+        }
+      },
+      "enc": {
+        "type": "op",
+        "op": "text.encoding.encode",
+        "opVersion": 1,
+        "params": {
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "in.out",
+        "to": "a.in"
+      },
+      {
+        "from": "a.out",
+        "to": "b.in"
+      },
+      {
+        "from": "dec.out",
+        "to": "enc.in"
+      },
+      {
+        "from": "in.out",
+        "to": "dec.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the graph before",
+      "request": {
+        "node": "b"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "616263"
+        },
+        "runs": {
+          "a": 1,
+          "b": 1
+        }
+      }
+    },
+    {
+      "name": "a and b change places: a loop until the first wire is gone",
+      "edits": [
+        {
+          "connect": {
+            "from": "b.out",
+            "to": "c.in"
+          }
+        },
+        {
+          "disconnect": {
+            "to": "b.in"
+          }
+        },
+        {
+          "disconnect": {
+            "to": "a.in"
+          }
+        },
+        {
+          "connect": {
+            "from": "in.out",
+            "to": "b.in"
+          }
+        },
+        {
+          "disconnect": {
+            "to": "c.in"
+          }
+        },
+        {
+          "connect": {
+            "from": "b.out",
+            "to": "a.in"
+          }
+        }
+      ]
+    },
+    {
+      "name": "each has its new input",
+      "request": {
+        "node": "a"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "616263"
+        }
+      }
+    },
+    {
+      "name": "a wire that closes a loop, which a later edit opens",
+      "edits": [
+        {
+          "connect": {
+            "from": "a.out",
+            "to": "c.in"
+          }
+        },
+        {
+          "disconnect": {
+            "to": "b.in"
+          }
+        },
+        {
+          "connect": {
+            "from": "c.out",
+            "to": "b.in"
+          }
+        },
+        {
+          "disconnect": {
+            "to": "a.in"
+          }
+        },
+        {
+          "connect": {
+            "from": "other.out",
+            "to": "a.in"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the value goes the other way round",
+      "request": {
+        "node": "b"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "7a7978"
+        }
+      }
+    },
+    {
+      "name": "a loop left at the end",
+      "edits": [
+        {
+          "disconnect": {
+            "to": "a.in"
+          }
+        },
+        {
+          "connect": {
+            "from": "b.out",
+            "to": "a.in"
+          }
+        }
+      ],
+      "expect": {
+        "refused": "engine.errors.graphCycle"
+      }
+    },
+    {
+      "name": "a type that doesn't fit in the end",
+      "edits": [
+        {
+          "disconnect": {
+            "to": "enc.in"
+          }
+        },
+        {
+          "connect": {
+            "from": "a.out",
+            "to": "enc.in"
+          }
+        }
+      ],
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "bytes into a text port on the way, text in the end",
+      "edits": [
+        {
+          "disconnect": {
+            "to": "enc.in"
+          }
+        },
+        {
+          "connect": {
+            "from": "a.out",
+            "to": "enc.in"
+          }
+        },
+        {
+          "disconnect": {
+            "to": "enc.in"
+          }
+        },
+        {
+          "connect": {
+            "from": "dec.out",
+            "to": "enc.in"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the text port has its text",
+      "request": {
+        "node": "enc"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "616263"
+        }
+      }
+    },
+    {
+      "name": "a bad edit in the middle",
+      "edits": [
+        {
+          "disconnect": {
+            "to": "b.in"
+          }
+        },
+        {
+          "setInput": {
+            "node": "other",
+            "value": {
+              "text": "lost"
+            }
+          }
+        },
+        {
+          "removeNode": "c"
+        },
+        {
+          "setParam": {
+            "node": "nobody",
+            "param": "p",
+            "value": 1
+          }
+        },
+        {
+          "connect": {
+            "from": "in.out",
+            "to": "b.in"
+          }
+        }
+      ],
+      "expect": {
+        "refused": "engine.errors.graphUnknownNode"
+      }
+    },
+    {
+      "name": "nothing of it is done",
+      "request": {
+        "node": "b"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "7a7978"
+        },
+        "runs": {
+          "a": 0,
+          "b": 0,
+          "c": 0
+        }
+      }
+    },
+    {
+      "name": "a port taken when the wire is made",
+      "edits": [
+        {
+          "connect": {
+            "from": "in.out",
+            "to": "b.in"
+          }
+        },
+        {
+          "disconnect": {
+            "to": "b.in"
+          }
+        }
+      ],
+      "expect": {
+        "refused": "engine.errors.graphPortTaken"
+      }
+    },
+    {
+      "name": "a node added twice",
+      "edits": [
+        {
+          "addNode": {
+            "id": "d",
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "wires": []
+          }
+        },
+        {
+          "addNode": {
+            "id": "d",
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "wires": []
+          }
+        }
+      ],
+      "expect": {
+        "refused": "engine.errors.graphDuplicateNode"
+      }
+    },
+    {
+      "name": "one of each kind, as one",
+      "edits": [
+        {
+          "setChain": {
+            "hash": "sha256:b64",
+            "chain": {
+              "nodes": {
+                "i1": {
+                  "type": "chainInput",
+                  "port": "i1",
+                  "valueType": "bytes"
+                },
+                "n0": {
+                  "type": "op",
+                  "op": "encode.base64.encode",
+                  "opVersion": 1
+                }
+              },
+              "wires": [
+                {
+                  "from": "i1.out",
+                  "to": "n0.in"
+                }
+              ],
+              "outputs": [
+                {
+                  "port": "o1",
+                  "from": "n0.out",
+                  "valueType": "bytes"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "setChain": {
+            "hash": "sha256:twice",
+            "chain": {
+              "nodes": {
+                "i1": {
+                  "type": "chainInput",
+                  "port": "i1",
+                  "valueType": "bytes"
+                },
+                "n0": {
+                  "type": "op",
+                  "op": "bytes.order.reverse",
+                  "opVersion": 1
+                },
+                "n1": {
+                  "type": "op",
+                  "op": "bytes.order.reverse",
+                  "opVersion": 1
+                }
+              },
+              "wires": [
+                {
+                  "from": "i1.out",
+                  "to": "n0.in"
+                },
+                {
+                  "from": "n0.out",
+                  "to": "n1.in"
+                }
+              ],
+              "outputs": [
+                {
+                  "port": "o1",
+                  "from": "n1.out",
+                  "valueType": "bytes"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "addNode": {
+            "id": "ch",
+            "type": "chain",
+            "chain": "sha256:rev",
+            "wires": [
+              {
+                "from": "other.out",
+                "to": "ch.i1"
+              }
+            ]
+          }
+        },
+        {
+          "setNodeChain": {
+            "node": "ch",
+            "chain": "sha256:b64",
+            "wires": [
+              {
+                "from": "c.out",
+                "to": "ch.i1"
+              }
+            ]
+          }
+        },
+        {
+          "dropChain": "sha256:rev"
+        },
+        {
+          "dropChain": "sha256:twice"
+        },
+        {
+          "removeNode": "b"
+        },
+        {
+          "setInput": {
+            "node": "in",
+            "value": {
+              "text": "hello"
+            }
+          }
+        },
+        {
+          "setParam": {
+            "node": "dec",
+            "param": "encoding",
+            "value": "utf-16le"
+          }
+        },
+        {
+          "resetParam": {
+            "node": "dec",
+            "param": "encoding"
+          }
+        },
+        {
+          "setBypass": {
+            "node": "a",
+            "bypass": true
+          }
+        },
+        {
+          "setRepeat": {
+            "node": "c",
+            "repeat": {
+              "until": "count",
+              "max": 3
+            }
+          }
+        },
+        {
+          "setLimits": {
+            "node": "c",
+            "limits": {
+              "maxInput": 1000
+            }
+          }
+        },
+        {
+          "disconnect": {
+            "to": "a.in"
+          }
+        },
+        {
+          "connect": {
+            "from": "in.out",
+            "to": "a.in"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the value of all of them",
+      "request": {
+        "node": "ch"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "623278735a57673d"
+        }
+      }
+    },
+    {
+      "name": "a parameter set and set back",
+      "request": {
+        "node": "enc"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "68656c6c6f"
+        }
+      }
+    },
+    {
+      "name": "the node taken away",
+      "request": {
+        "node": "b"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphUnknownNode",
+        "errorNode": "b"
+      }
+    },
+    {
+      "name": "a node in the place of another with its id, its readers wired again",
+      "edits": [
+        {
+          "removeNode": "c"
+        },
+        {
+          "addNode": {
+            "id": "c",
+            "type": "op",
+            "op": "text.encoding.encode",
+            "opVersion": 1,
+            "params": {
+              "encoding": "utf-8"
+            },
+            "wires": [
+              {
+                "from": "dec.out",
+                "to": "c.in"
+              }
+            ]
+          }
+        },
+        {
+          "connect": {
+            "from": "c.out",
+            "to": "ch.i1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "its new op runs",
+      "request": {
+        "node": "ch"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "614756736247383d"
+        }
+      }
+    },
+    {
+      "name": "a limit that refuses its input",
+      "edits": [
+        {
+          "setLimits": {
+            "node": "enc",
+            "limits": {
+              "maxInput": 2
+            }
+          }
+        },
+        {
+          "setInput": {
+            "node": "in",
+            "value": {
+              "text": "howdy"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the run is refused",
+      "request": {
+        "node": "enc"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.limitInput",
+        "errorNode": "enc"
+      }
+    },
+    {
+      "name": "the limit gone, with another edit",
+      "edits": [
+        {
+          "setLimits": {
+            "node": "enc",
+            "limits": {}
+          }
+        },
+        {
+          "setBypass": {
+            "node": "a",
+            "bypass": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "the refused run is forgotten",
+      "request": {
+        "node": "enc"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "686f776479"
+        }
+      }
+    },
+    {
+      "name": "repeat on an instance before its definition with a pair",
+      "edits": [
+        {
+          "setChain": {
+            "hash": "sha256:none",
+            "chain": {
+              "nodes": {
+                "i1": {
+                  "type": "chainInput",
+                  "port": "i1",
+                  "valueType": "bytes"
+                },
+                "i2": {
+                  "type": "chainInput",
+                  "port": "i2",
+                  "valueType": "bytes"
+                },
+                "n0": {
+                  "type": "op",
+                  "op": "bytes.order.reverse",
+                  "opVersion": 1
+                }
+              },
+              "wires": [
+                {
+                  "from": "i1.out",
+                  "to": "n0.in"
+                }
+              ],
+              "outputs": [
+                {
+                  "port": "o1",
+                  "from": "n0.out",
+                  "valueType": "bytes"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "addNode": {
+            "id": "two",
+            "type": "chain",
+            "chain": "sha256:none",
+            "wires": [
+              {
+                "from": "in.out",
+                "to": "two.i1"
+              }
+            ]
+          }
+        },
+        {
+          "setBypass": {
+            "node": "two",
+            "bypass": true
+          }
+        },
+        {
+          "setChain": {
+            "hash": "sha256:none",
+            "chain": {
+              "nodes": {
+                "i1": {
+                  "type": "chainInput",
+                  "port": "i1",
+                  "valueType": "bytes"
+                },
+                "n0": {
+                  "type": "op",
+                  "op": "bytes.order.reverse",
+                  "opVersion": 1
+                }
+              },
+              "wires": [
+                {
+                  "from": "i1.out",
+                  "to": "n0.in"
+                }
+              ],
+              "outputs": [
+                {
+                  "port": "o1",
+                  "from": "n0.out",
+                  "valueType": "bytes"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the instance passes its input on",
+      "request": {
+        "node": "two"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "686f776479"
+        }
+      }
+    }
+  ]
+}

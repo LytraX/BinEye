@@ -52,6 +52,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 jest.mock('@/bitsmixer/stores/ports', () => ({
   ...jest.requireActual<object>('@/bitsmixer/stores/ports'),
   missingInput: () => null,
+  wireIsEmpty: () => false,
 }));
 jest.mock('@/bitsmixer/features/document/links', () => {
   class SaveFailed extends Error {

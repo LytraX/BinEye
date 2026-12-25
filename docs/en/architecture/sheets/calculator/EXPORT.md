@@ -461,7 +461,10 @@ red dots and lines, labels and the title come from the DOM.
     when text needs them (Greek or Cyrillic sheet names).
   - Font stacks are written as computed (`Inter, -apple-system, …, sans-serif`;
     `monospace`). System fonts aren't embedded: the PNG is made on the same machine, so it matches
-    the screen.
+    the screen. In WebKit on macOS `monospace` is Menlo in a page, and Courier in a canvas and in an
+    SVG drawn as an image, so there the stack is written `Menlo, monospace`: the export asks the page
+    and a canvas for the width of `monospace`, and names Menlo when they differ and Menlo is the
+    page's.
   - In other viewers: browsers use the embedded Inter. Inkscape (and other editors) ignore
     `@font-face` and use an installed Inter or the next family in the stack. Text stays anchored to
     its alignment point, so a fallback changes widths, not positions.

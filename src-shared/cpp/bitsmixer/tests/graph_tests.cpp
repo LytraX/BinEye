@@ -18,6 +18,7 @@
 //                and pass: a node inside a chain instance run per item or repeating)
 //   "requests": [ ... ]              several at once; "expectEach" lists each one's expectations
 //   "edit": { <edit> }               graph_json.h; "expect": { "refused": key } if it must fail
+//   "edits": [ ... ]                 several as one; the same expectation
 //   "cancel": { "request": {...}, "afterMs": n }   cancelled after n ms of running
 // Expectations of a request (all optional):
 //   "outcome": "value" | "error" | "cancelled" | "stale"; "out": a value (text, hex, sha256);
@@ -399,13 +400,14 @@ private:
         using Names = std::set<std::string>;
         const Names ofTicket{"outcome", "out",   "list",        "lift",      "sameAs",    "size",
                              "length",  "error", "errorValues", "errorNode", "sizeRange", "cut"};
-        Names step{"name", "edit", "request", "requests", "cancel", "expect", "oracle"};
+        const bool edits = st.contains("edit") || st.contains("edits");
+        Names step{"name", "edit", "edits", "request", "requests", "cancel", "expect", "oracle"};
         Names ofStep{"status", "runs", "hits", "seeks", "fused", "repeat", "totalRuns"};
         if (st.contains("requests"))
             step.insert("expectEach");
-        else if (!st.contains("edit"))
+        else if (!edits)
             ofStep.insert(ofTicket.begin(), ofTicket.end());
-        if (st.contains("edit")) ofStep.insert("refused");
+        if (edits) ofStep.insert("refused");
         if (st.contains("cancel")) ofStep.insert("cancelMs");
         auto only = [&](const json& of, const Names& names) {
             for (const auto& [name, value] : of.items())
@@ -425,18 +427,28 @@ private:
         Counts before = snapshot(*ev_);
         json result = json::object();
         int actions = 0;
-        for (const char* k : {"edit", "request", "requests", "cancel"}) actions += st.contains(k);
+        for (const char* k : {"edit", "edits", "request", "requests", "cancel"})
+            actions += st.contains(k);
         t_.check(actions <= 1, label + ": a step does one thing, the others wouldn't run");
         checkNames(label, st, expect);
-        if (st.contains("edit")) {
+        if (st.contains("edit") || st.contains("edits")) {
+            const uint64_t generation = ev_->generation();
             try {
-                ev_->edit(readEdit(*store_, st["edit"]));
+                std::vector<Edit> edits;
+                if (st.contains("edit")) {
+                    edits.push_back(readEdit(*store_, st["edit"]));
+                } else {
+                    for (auto& e : st["edits"]) edits.push_back(readEdit(*store_, e));
+                }
+                ev_->edit(edits);
+                t_.check(ev_->generation() == generation + 1, label + ": one generation");
                 t_.check(!expect.contains("refused"), label + ": the edit should be refused");
             } catch (const OpError& e) {
                 std::string key = e.key("");
                 t_.check(key == expect.value("refused", std::string()),
                          label + ": the edit refused with " + key);
                 result["refused"] = key;
+                t_.check(ev_->generation() == generation, label + ": no generation when refused");
             }
             ev_->waitIdle(180000);
         } else if (st.contains("request") || st.contains("requests")) {
@@ -478,7 +490,8 @@ private:
             }
             result["requests"] = json::array({checkTicket(label, tk, expect)});
         } else {
-            throw std::runtime_error(label + ": a step needs request, requests, edit or cancel");
+            throw std::runtime_error(label +
+                                     ": a step needs request, requests, edit, edits or cancel");
         }
         json common = checkCommon(label, expect, before);
         for (auto& [k, v] : common.items()) result[k] = v;

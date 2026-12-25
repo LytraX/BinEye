@@ -398,7 +398,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     std::vector<ValueKey> liftMemoOrder; // oldest first
 
     // Group nodes' programs (group.h), compiled when first asked for in a generation
-    std::map<NodeId, std::shared_ptr<const GroupProgram>> programs;
+    mutable std::map<NodeId, std::shared_ptr<const GroupProgram>> programs;
 
     // A failure made by another node's run of the same value (equal keys are shared: two chain
     // instances on the same inputs): its inner path, under the node asking
@@ -472,7 +472,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 return false;
             }
             if (n->kind == Node::Kind::Input) return true;
-            if (keptChain(*n) && !n->bypass) return true; // a group node: its job makes it
+            if (keptChain(*n) && !n->bypass) {
+                // Its job makes it, unless nothing can
+                const auto* f = programOf(node)->emptyOutput(port);
+                if (f && why) *why = {f->key, f->values, f->node};
+                return !f;
+            }
             if (keptChain(*n)) {
                 // Bypassed: the pair's output is its input's value; the others give none
                 const ChainDef& d = *n->def;
@@ -532,7 +537,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     }
                     return false;
                 }
-                return true;
+                return hasValues(*n, why);
             }
             int from, to;
             if (!n->spec->bypassPair(from, to)) {
@@ -563,6 +568,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             port = portIndex(*graph.node(node), w->from.port);
         }
         return false;
+    }
+
+    // Whether every wire into the node brings a value the graph has a source for
+    static bool hasValues(const Node& n, Failure* why) {
+        const std::string* port = n.stoppedBy();
+        if (port && why) *why = {"engine.errors.inputMissing", {{"name", *port}}, n.id};
+        return !port;
     }
 
     // A chain instance kept as one node of the expanded graph: a group node or a bypassed one
@@ -713,6 +725,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return r;
     }
 
+    // The run of a chain's output that nothing can make (`emptyOutput`): failed, or null for others
+    RunPtr emptyRun(const Node& n, size_t port, const ValueKey& key) {
+        const auto* f = keptChain(n) ? programOf(n.id)->emptyOutput(port) : nullptr;
+        return f ? failedRun(key, n.id, {f->key, f->values, f->node}) : nullptr;
+    }
+
     RunPtr completeRun(const ValueKey& key, const NodeId& node, size_t port, Rope value) {
         auto r = std::make_shared<Run>();
         r->serial = nextRun++;
@@ -811,8 +829,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return static_cast<uint64_t>(out);
     }
 
+    using SizeBounds = std::map<std::pair<NodeId, size_t>, uint64_t>;
+
     // The bytes the node's output is bounded by, for an output budget in a fused run
-    uint64_t sizeBound(const NodeId& id, size_t port, int depth = 0) {
+    uint64_t sizeBound(const NodeId& id, size_t port) {
+        SizeBounds known; // an op with two inputs may meet a node by many ways
+        return sizeBound(id, port, 0, known);
+    }
+
+    uint64_t sizeBound(const NodeId& id, size_t port, int depth, SizeBounds& known) {
         if (auto s = staticSize(id, port)) return *s;
         if (depth > 64) return kAll;
         NodeId node = id;
@@ -822,16 +847,23 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (n.kind == Node::Kind::Input || n.kind == Node::Kind::Chain || n.spec->inputs.empty() ||
             repeating(n) || lifted(n))
             return kAll;
-        const Wire* w = graph.wireInto(node, n.spec->inputs[0].id);
-        if (!w) return kAll;
-        uint64_t in =
-            sizeBound(w->from.node, portIndex(*graph.node(w->from.node), w->from.port), depth + 1);
-        if (in == kAll) return kAll;
-        uint64_t bound = kAll;
-        int64_t os = n.spec->outputSize.forInput(in);
-        if (os >= 0) bound = static_cast<uint64_t>(os);
-        uint64_t budget = outputBudget(effectiveLimits(*n.spec, n.limits), in);
-        return std::min(bound, budget);
+        if (auto it = known.find({node, p}); it != known.end()) return it->second;
+        // A budget's ratio is of all the inputs together (prepareRun), a size's of the first
+        uint64_t first = kAll, all = 0;
+        for (size_t k = 0; k < n.spec->inputs.size(); ++k) {
+            const Wire* w = graph.wireInto(node, n.spec->inputs[k].id);
+            if (!w) continue;
+            uint64_t in = sizeBound(
+                w->from.node, portIndex(*graph.node(w->from.node), w->from.port), depth + 1, known);
+            if (k == 0) first = in;
+            all = in > kAll - all ? kAll : all + in;
+        }
+        uint64_t bound = outputBudget(effectiveLimits(*n.spec, n.limits), all);
+        if (first != kAll) {
+            int64_t os = n.spec->outputSize.forInput(first);
+            if (os >= 0) bound = std::min(bound, static_cast<uint64_t>(os));
+        }
+        return known[{node, p}] = bound;
     }
 
     // The number of readers of a node's output, through bypassed nodes
@@ -1186,7 +1218,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             for (size_t p = 0; p < n.def->outputs.size(); ++p) {
                 auto r = std::make_shared<Run>();
                 r->serial = nextRun++;
-                r->key = *valueKey(id, p);
+                r->key = outputKey(st->runKey, p);
                 r->node = id;
                 r->port = p;
                 st->outs.push_back(r);
@@ -1241,6 +1273,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         bool hits = true, all = true;
         for (size_t p = 0; p < outs; ++p) {
             ValueKey vk = outputKey(rk, p);
+            if (auto none = emptyRun(n, p, vk)) {
+                found[p] = none;
+                continue;
+            }
             if (auto it = runs.find(vk);
                 it != runs.end() && (!it->second->job || !it->second->job->cancel.cancelled())) {
                 found[p] = it->second;
@@ -1364,8 +1400,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 // A pass whose job gave it up (a cancel): planned again
                 if (givenUp(*rr.cur[to])) rr.cur = planPass(j);
                 head.main = rr.cur[to];
-                for (auto& r : rr.cur) {
-                    if (r->failed && !r->outputBudgetFailed)
+                const Node& n = *graph.node(head.node);
+                for (size_t p = 0; p < rr.cur.size(); ++p) {
+                    const RunPtr& r = rr.cur[p];
+                    if (r->failed && !r->outputBudgetFailed && !emptyRun(n, p, r->key))
                         return passFailed(j, relocated(r->failure, r->node, head.node));
                 }
                 // The size limit: a pass after the first past it isn't kept, and one being
@@ -1485,6 +1523,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         std::vector<RunPtr> outs;
         for (size_t p = 0; p < outCount(n); ++p) {
             ValueKey vk = outputKey(rk, p);
+            if (auto none = emptyRun(n, p, vk)) {
+                outs.push_back(none);
+                continue;
+            }
             Rope v;
             if (!cache.get(vk, v)) return std::nullopt;
             outs.push_back(completeRun(vk, head.node, p, std::move(v)));
@@ -1609,7 +1651,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // ---- chains run per item or repeating: the group job ---------------------------------------
 
     // A group node's program, compiled once a generation (its wires and its definition decide it)
-    std::shared_ptr<const GroupProgram> programOf(const NodeId& id) {
+    std::shared_ptr<const GroupProgram> programOf(const NodeId& id) const {
         auto it = programs.find(id);
         if (it != programs.end()) return it->second;
         auto p = compileGroup(graph, id, doc.chains(), id);
@@ -1849,7 +1891,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     static bool addGroupItem(const GroupProgram& prog, LiftJob& lj, size_t p, uint64_t at,
                              uint64_t length) {
         if (!lj.builders[p]) return false;
-        if (prog.outputs[p].second >= 0 &&
+        if (!prog.emptyOutput(p) &&
             !groupOutputFits(prog, at + length, lj.builders[p]->metadataSizeAfter(at, length))) {
             dropGroupOutput(lj, p);
             return false;
@@ -1891,8 +1933,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                                     size_t p) {
         const auto& out = st.outs[p];
         if (out->failed || out->complete) return true;
-        if (prog.outputs[p].second < 0) {
-            failRun(out, unwiredOutput(prog, st, p));
+        if (const auto* f = prog.emptyOutput(p)) {
+            failRun(out, {f->key, f->values, f->node});
         } else if (!lj.builders[p]) {
             out->outputBudgetFailed = true;
             failRun(out, groupOutputLimit(prog, st.node));
@@ -1971,11 +2013,6 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return stopAfterGroupBudget(j, lj.next);
     }
 
-    // An output the definition leaves unwired gives no value
-    Failure unwiredOutput(const GroupProgram& prog, const Stage& st, size_t p) {
-        return {"engine.errors.inputMissing", {{"name", prog.outputs.at(p).first}}, st.node};
-    }
-
     void beforeGroupFinish(const NodeId& node, bool probe, bool lifted) {
         decltype(hooks.groupFinish) hook;
         {
@@ -1995,7 +2032,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         std::vector<Rope> outs(lj.sinks.size());
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
             if (!lj.builders[p]) continue;
-            if (prog.outputs[p].second >= 0 &&
+            if (!prog.emptyOutput(p) &&
                 !groupOutputFits(prog, lj.sinks[p].written(), lj.builders[p]->metadataSize())) {
                 dropGroupOutput(lj, p);
                 continue;
@@ -2013,7 +2050,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (lj.memo) {
             for (size_t p = 0; p < st.outs.size(); ++p) {
                 const auto& r = st.outs[p];
-                if (prog.outputs[p].second < 0) {
+                if (prog.emptyOutput(p)) {
                     KeyHasher h;
                     h.add(std::string("bm.group.unwired")).add(r->key);
                     auto key = h.finish();
@@ -2054,8 +2091,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return StepResult::Finished;
         }
         for (size_t p = 0; p < st.outs.size(); ++p) {
-            if (prog.outputs.at(p).second < 0) {
-                failRun(st.outs[p], unwiredOutput(prog, st, p));
+            if (const auto* f = prog.emptyOutput(p)) {
+                failRun(st.outs[p], {f->key, f->values, f->node});
                 continue;
             }
             const Rope& v = r.outputs()[p];
@@ -2371,6 +2408,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return;
         }
         size_t port = *resolvedPort;
+        if (const auto* why = prog->probeEmpty(rq.node, port)) {
+            fail({why->key, why->values, why->node});
+            return;
+        }
         uint64_t item = rq.item ? rq.item - 1 : 0;
         uint64_t pass = repeating(gn) ? std::max<uint64_t>(rq.pass, 1) : 0;
         // The pass's run key, through the passes before it
@@ -4808,7 +4849,19 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         NodeStatus s;
         const Node* n = &nd;
         auto k = valueKey(id, 0);
-        if (!k) return s;
+        if (!k) {
+            Failure why;
+            NodeId from = id;
+            size_t port = 0;
+            const bool empty = keptChain(*n) ? !resolve(from, port, &why) : !hasValues(*n, &why);
+            if (!n->bypass && empty) {
+                s.state = NodeState::Error;
+                s.errorKey = why.key;
+                s.errorValues = why.values;
+                s.errorNode = why.node;
+            }
+            return s;
+        }
         if (n->kind == Node::Kind::Input) {
             s.state = n->value && n->value->pending ? NodeState::Waiting : NodeState::Done;
             if (n->value && n->value->reportGrouped) {
@@ -5165,35 +5218,46 @@ uint64_t Evaluator::load(const Graph& graph) {
     return core_->setGraph(std::move(x.graph));
 }
 
-uint64_t Evaluator::edit(const Edit& edit) {
+uint64_t Evaluator::edit(const std::vector<Edit>& edits) {
     std::lock_guard<std::mutex> l(core_->mu);
-    Graph g = core_->doc.applied(edit); // throws with the graph unchanged
+    auto& c = *core_;
+    Graph g = c.doc.applied(edits); // throws with the graph unchanged
     // Every instance expanded again: one generation, and an inner node whose recipe didn't
     // change keeps its key, so its value
     Expansion x = expand(g);
-    if (edit.kind == Edit::Kind::SetLimits) {
-        // maxInput isn't in the key (it never changes a value, only refuses one): forget the
-        // node's failed runs, which a limit may have decided; an instance's, its inner nodes'
-        auto& c = *core_;
-        std::vector<NodeId> nodes{edit.nodeId};
-        if (auto it = c.instances.find(edit.nodeId);
-            it != c.instances.end() && it->second.mode == ChainInstance::Mode::Inlined)
-            nodes = it->second.inner;
-        for (auto& id : nodes) {
-            const Node* n = c.graph.node(id);
-            if (!n || (!n->spec && !EvalCore::keptChain(*n))) continue;
-            for (size_t p = 0; p < EvalCore::outCount(*n); ++p) {
-                if (auto k = c.valueKey(id, p)) {
-                    auto it = c.runs.find(*k);
-                    if (it != c.runs.end() && (it->second->failed || it->second->cut))
-                        c.runs.erase(it);
+    // maxInput isn't in the key (it never changes a value, only refuses one): forget the failed
+    // runs of a node with new limits, which a limit may have decided; an instance's, its inner
+    // nodes'. A node that takes the place of one with its id may bring other limits too.
+    std::vector<NodeId> limited;
+    for (auto& e : edits) {
+        if (e.kind == Edit::Kind::SetLimits) limited.push_back(e.nodeId);
+        if (e.kind == Edit::Kind::AddNode && c.doc.node(e.node.id)) limited.push_back(e.node.id);
+    }
+    auto forget = [&] {
+        for (auto& limitedId : limited) {
+            std::vector<NodeId> nodes{limitedId};
+            if (auto it = c.instances.find(limitedId);
+                it != c.instances.end() && it->second.mode == ChainInstance::Mode::Inlined)
+                nodes = it->second.inner;
+            for (auto& id : nodes) {
+                const Node* n = c.graph.node(id);
+                if (!n || (!n->spec && !EvalCore::keptChain(*n))) continue;
+                for (size_t p = 0; p < EvalCore::outCount(*n); ++p) {
+                    if (auto k = c.valueKey(id, p)) {
+                        auto it = c.runs.find(*k);
+                        if (it != c.runs.end() && (it->second->failed || it->second->cut))
+                            c.runs.erase(it);
+                    }
                 }
             }
         }
-    }
-    core_->doc = std::move(g);
-    core_->instances = std::move(x.instances);
-    return core_->setGraph(std::move(x.graph));
+    };
+    forget();
+    c.doc = std::move(g);
+    c.instances = std::move(x.instances);
+    const uint64_t gen = c.setGraph(std::move(x.graph));
+    forget(); // and at the keys the other edits gave them
+    return gen;
 }
 
 uint64_t Evaluator::generation() const {

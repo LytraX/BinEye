@@ -35,6 +35,7 @@ import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/li
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import { useOutputState, usePortHead } from '@/bitsmixer/features/nodes/use-wired-source';
+import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -47,7 +48,6 @@ import {
 import { formatSize } from '@shared/utils/format-size';
 import { hexOffset } from '@shared/utils/hex';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
-import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import {
@@ -96,10 +96,8 @@ function EntropyMonitorViewImpl({
     type: wiredType,
   } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
-  const sourceTitle = useSheetStore(s =>
-    source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
-  );
   const wired = useOutputState(engineSource, sourcePort);
+  const failedTitle = useFailedTitle(wired?.error, source);
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
@@ -259,7 +257,7 @@ function EntropyMonitorViewImpl({
   if (!source) empty = t('tools.bitsmixer.nodes.entropy.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
-  else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+  else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
   else if (isListValue && listView.list.state === 'error') empty = errorText(listView.list.error);
   else if (listEmpty) empty = t('tools.bitsmixer.list.noItems');
   else if (error) empty = errorText(error);

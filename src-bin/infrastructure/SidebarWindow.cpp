@@ -60,8 +60,9 @@ void prepare(const std::string& appUrl, const std::string& title, unsigned int b
         window.activate = answer != Answer::OpenQuietly;
         WindowGeometry::prepareSidebar(tool, window);
         // A structured binding can't be captured in C++17
-        window.on_created = [whose = tool](void* native) {
+        window.on_created = [whose = tool, quiet = !window.activate](void* native) {
             windowOf(whose) = native;
+            if (quiet) WindowFront::stayInFront(mainWindow, native);
             IconManager::setIcon(native);
             WindowGeometry::installSidebar(whose, native);
         };
