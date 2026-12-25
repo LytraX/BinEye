@@ -45,6 +45,18 @@ export function switchedPixels(
   return new Uint8ClampedArray(buffer);
 }
 
+/**
+ * Pixels as a picture to draw, at once. In the page's memory (`willReadFrequently`): Chrome makes a
+ * canvas on the GPU smaller by another way than a bitmap, so edges moved when a channel was switched
+ */
+function pictureOf(pixels: ImageData): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = pixels.width;
+  canvas.height = pixels.height;
+  canvas.getContext('2d', { willReadFrequently: true })?.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
 /** A picture as it is, and with some of its channels off */
 export class ChannelPicture {
   private readonly made = new Map<ChannelSet, HTMLCanvasElement>();
@@ -60,20 +72,13 @@ export class ChannelPicture {
     const held = this.made.get(set);
     if (held) return held;
     const { width, height } = this.bitmap;
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    canvas
-      .getContext('2d')
-      ?.putImageData(
-        new ImageData(switchedPixels(this.rgba, width * height, set, this.plain), width, height),
-        0,
-        0
-      );
+    const picture = pictureOf(
+      new ImageData(switchedPixels(this.rgba, width * height, set, this.plain), width, height)
+    );
     for (const old of [...this.made.keys()].slice(0, this.made.size + 1 - KEPT))
       this.made.delete(old);
-    this.made.set(set, canvas);
-    return canvas;
+    this.made.set(set, picture);
+    return picture;
   }
 
   close() {
