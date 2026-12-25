@@ -371,7 +371,12 @@ canvas toolbar. Each sheet tab starts with a short vertical mark in BitsMixer's 
   frames ("Its 2 frames go with it."). Words uses the same
   dialog for sheets with content. An empty sheet closes at once. Closing the sheet shown shows
   the one before it (after it, when it was the first).
-- The last sheet can't be closed: it has no `×`. The tabs aren't reordered by drag (Words' aren't).
+- The last sheet can't be closed: it has no `×`.
+- A tab [dragged](../node-canvas/README.md#dragging-a-tab) to another place, or moved there by Ctrl+Shift+Left and
+  Right, puts the sheets in that order (`sheets-store.ts` `move`), here and in Words. It's a change of the document
+  and one undo step, *Reorder sheets*. The sheet shown stays shown. With a chain open, the sheet it's on isn't
+  among the tabs: the one moved is put beside the last tab it passed (`drawn-order.ts`), so the hidden sheet
+  is passed only when it was on the way.
 - Left and Right, Home and End move focus. Enter or Space activates the focused sheet, Delete
   closes it when allowed, and Shift+F10 or the menu key opens its context menu. A truncated title
   shows in full on hover or keyboard focus. The wheel and overlay scrollbar scroll the strip

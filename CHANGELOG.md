@@ -64,6 +64,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - The monitor sidebar's own window shows up to four monitors at once, in BitsMixer and in Words:
   *Split right* or *Split down* in a tab's menu gives the tab a pane of its own, with its own lock. Drag the
   line between two panes to resize them. The panes are there again the next time.
+- Tabs can be put in another order: drag them, or press Ctrl+Shift+Left or Right on the focused one. The
+  order of the sheets is saved in the document, in Words and in BitsMixer, and Undo takes it back. The tabs of the
+  monitor sidebar have theirs on this device.
+- In the monitor sidebar's own window, drag a tab to another pane, or to an edge of one to give it a pane
+  there. The place it would take is shown while you drag, and Escape leaves all as it was.
 - BitsMixer: *Edit in sidebar* and *Edit in window*, in the menu of an Input and of a List, open it in a tab of
   the monitor sidebar or of its window, with room for a long text. The node shows what you type there.
   BinEye in VS Code has *Edit in sidebar*.
