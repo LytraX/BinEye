@@ -266,6 +266,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   sheet is being worked out.
 - The scrollbars of BitsMixer's Hex, Text, Tree and Diff views keep the normal arrow, without the hand. The hand on
   Words' minimap closes while you drag it.
+- BitsMixer: in the desktop app, a node could stay without its value when a node after it was changed or
+  deleted at the moment it began to run.
 
 ## 4.3.0 – 2026-12-22
 

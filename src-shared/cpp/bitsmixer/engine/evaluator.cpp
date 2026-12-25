@@ -3394,6 +3394,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 abandon(j, 0, true);
                 return StepResult::Finished;
             }
+            // An edit between taking the job and this: a dropped stage's inputs may be gone
+            if (j.keep < j.stages.size()) truncate(j);
             // Inputs another job gave up are planned again: waiting on them would never end
             for (size_t i = 0; i < j.stages.size(); ++i) {
                 Stage& st = *j.stages[i];
@@ -4975,7 +4977,19 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         // would answer them as cancelled)
         std::vector<uint64_t> stale;
         for (auto& [id, r] : ticketRuns) {
-            if (!live.count(r->key) && !r->complete) stale.push_back(id);
+            if (r->complete) continue;
+            bool gone = !live.count(r->key);
+            // Another node with the same value may keep the run, when this one has another now
+            if (auto t = ticketOf(id); t && !gone) {
+                const NodeId& node = t->req.node;
+                if (graph.node(node)) {
+                    auto k = valueKey(node, portOf(t->req));
+                    gone = !k || *k != r->key;
+                } else {
+                    gone = groupOf(instances, node).empty();
+                }
+            }
+            if (gone) stale.push_back(id);
         }
         for (auto& j : jobs) {
             if (j->kind != Job::Kind::Seek || j->phase == Job::Phase::Finished) continue;
