@@ -1,0 +1,272 @@
+{
+  "source": "made: Template per item with a slot whose source fails, against the same slot without a wire, and with a slot whose list fails (worked out by hand from the slots' missing rules)",
+  "graph": {
+    "nodes": {
+      "one": {
+        "type": "input",
+        "value": {
+          "text": "zz"
+        }
+      },
+      "oneHex": {
+        "type": "op",
+        "op": "encode.hex.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "bad": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "zz"
+              },
+              {
+                "text": "61"
+              }
+            ]
+          }
+        }
+      },
+      "badHex": {
+        "type": "op",
+        "op": "encode.hex.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "names": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "m"
+              },
+              {
+                "text": "n"
+              }
+            ]
+          }
+        }
+      },
+      "needed": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "<${x}|${y}>",
+          "slots": "[{\"name\": \"x\", \"bytes\": \"detect\", \"missing\": \"fail\"}, {\"name\": \"y\", \"bytes\": \"detect\", \"missing\": \"empty\"}]"
+        }
+      },
+      "neededUnwired": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "<${x}|${y}>",
+          "slots": "[{\"name\": \"x\", \"bytes\": \"detect\", \"missing\": \"fail\"}, {\"name\": \"y\", \"bytes\": \"detect\", \"missing\": \"empty\"}]"
+        }
+      },
+      "empty": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "<${x}|${y}>",
+          "slots": "[{\"name\": \"x\", \"bytes\": \"detect\", \"missing\": \"empty\"}, {\"name\": \"y\", \"bytes\": \"detect\", \"missing\": \"empty\"}]"
+        }
+      },
+      "emptyUnwired": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "<${x}|${y}>",
+          "slots": "[{\"name\": \"x\", \"bytes\": \"detect\", \"missing\": \"empty\"}, {\"name\": \"y\", \"bytes\": \"detect\", \"missing\": \"empty\"}]"
+        }
+      },
+      "single": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "<${x}|${y}>",
+          "slots": "[{\"name\": \"x\", \"bytes\": \"detect\", \"missing\": \"empty\"}, {\"name\": \"y\", \"bytes\": \"detect\", \"missing\": \"empty\"}]"
+        }
+      },
+      "listFails": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "<${x}|${y}>",
+          "slots": "[{\"name\": \"x\", \"bytes\": \"detect\", \"missing\": \"empty\"}, {\"name\": \"y\", \"bytes\": \"detect\", \"missing\": \"empty\"}]"
+        }
+      },
+      "listFailsBeside": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "<${x}|${y}>",
+          "slots": "[{\"name\": \"x\", \"bytes\": \"detect\", \"missing\": \"fail\"}, {\"name\": \"y\", \"bytes\": \"detect\", \"missing\": \"empty\"}]"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "one.out",
+        "to": "oneHex.in"
+      },
+      {
+        "from": "bad.out",
+        "to": "badHex.in"
+      },
+      {
+        "from": "oneHex.out",
+        "to": "needed.slot1"
+      },
+      {
+        "from": "names.out",
+        "to": "needed.slot2"
+      },
+      {
+        "from": "names.out",
+        "to": "neededUnwired.slot2"
+      },
+      {
+        "from": "oneHex.out",
+        "to": "empty.slot1"
+      },
+      {
+        "from": "names.out",
+        "to": "empty.slot2"
+      },
+      {
+        "from": "names.out",
+        "to": "emptyUnwired.slot2"
+      },
+      {
+        "from": "badHex.out",
+        "to": "listFails.slot1"
+      },
+      {
+        "from": "badHex.out",
+        "to": "listFailsBeside.slot1"
+      },
+      {
+        "from": "names.out",
+        "to": "listFailsBeside.slot2"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "a needed slot without a wire, per item",
+      "request": {
+        "node": "neededUnwired"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "text.template.fill.errors.slotMissing",
+        "errorNode": "neededUnwired",
+        "errorValues": {
+          "slot": "${x}",
+          "item": "1",
+          "items": "2"
+        }
+      }
+    },
+    {
+      "name": "a needed slot whose source fails, per item",
+      "request": {
+        "node": "needed"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "text.template.fill.errors.slotMissing",
+        "errorNode": "needed",
+        "errorValues": {
+          "slot": "${x}",
+          "item": "1",
+          "items": "2"
+        }
+      }
+    },
+    {
+      "name": "an optional slot without a wire, per item",
+      "request": {
+        "node": "emptyUnwired"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "text",
+          "items": [
+            {
+              "text": "<|m>"
+            },
+            {
+              "text": "<|n>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an optional slot whose source fails, per item",
+      "request": {
+        "node": "empty"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "text",
+          "items": [
+            {
+              "text": "<|m>"
+            },
+            {
+              "text": "<|n>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "run once, nothing wired",
+      "request": {
+        "node": "single"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "<|>"
+        }
+      }
+    },
+    {
+      "name": "a slot's list fails: its reason, not a value of a run without it",
+      "request": {
+        "node": "listFails"
+      },
+      "expect": {
+        "outcome": "error",
+        "errorNode": "badHex"
+      }
+    },
+    {
+      "name": "a slot's list fails beside a good one",
+      "request": {
+        "node": "listFailsBeside"
+      },
+      "expect": {
+        "outcome": "error",
+        "errorNode": "badHex"
+      }
+    }
+  ]
+}

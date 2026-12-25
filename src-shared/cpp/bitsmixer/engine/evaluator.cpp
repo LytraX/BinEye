@@ -177,6 +177,8 @@ struct Stage {
     std::vector<ValueType> inTypes; // each input's type in one run
     // The wired parameters that take a list whole (Typing::listParams)
     std::vector<std::string> listParams;
+    // The ports a run per item reads its items from
+    std::vector<std::string> liftedPorts;
 };
 
 // A repeating node's passes: its job runs one pass after another, each a job of its
@@ -1339,6 +1341,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         job->lift = std::make_unique<LiftJob>();
         prepareLift(*job->lift, n);
         auto st = makeStage(id);
+        st->liftedPorts = job->lift->ports;
         for (auto& r : st->outs) {
             r->job = job;
             runs[r->key] = r;
@@ -1519,6 +1522,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         st->outTypes = stageTypes(n);
         st->inTypes = graph.typing(n).inputs;
         st->listParams = graph.typing(n).listParams;
+        if (job->lift) st->liftedPorts = job->lift->ports;
         std::vector<RunPtr> outs;
         for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
             auto r = std::make_shared<Run>();
@@ -3068,7 +3072,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         KeyHasher h;
         h.add(std::string("bm.bycontent"))
             .add(opRunKey(s, store.hasher().algo(), st.params, inputs, st.limits,
-                          {st.inTypes, st.outTypes, {}, st.listParams}));
+                          {st.inTypes, st.outTypes, st.liftedPorts, st.listParams}));
         return h.finish();
     }
 
@@ -3373,8 +3377,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                                  : std::string();
     }
 
-    // An optional input whose source fails arrives absent (the spec's absentWhenFailed)
+    // An optional input whose source fails arrives absent (the spec's absentWhenFailed). Not the
+    // list of a run per item: without it there are no items.
     static bool absentWhenFailed(const Stage& st, const std::string& port) {
+        if (among(st.liftedPorts, port)) return false;
         for (const PortSpec& p : st.spec->inputs) {
             if (p.id == port) return p.absentWhenFailed;
         }
@@ -3643,10 +3649,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 in.key = marker;
             } else if (st.main && st.mainIndex >= 0 &&
                        s.inputs[static_cast<size_t>(st.mainIndex)].id == port) {
-                in.present = true;
+                in.present = !st.main->failed;
                 in.key = st.main->key;
             } else if (auto it = st.sides.find(port); it != st.sides.end()) {
-                in.present = true;
+                in.present = !it->second->failed; // as beginItem gives it
                 in.key = it->second->key;
             }
             inputs.push_back(in);
@@ -3838,9 +3844,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         uint64_t i = lj.next;
         RunInputs given;
         for (auto& [port, r] : st.sides) {
-            if (!isLiftedPort(lj, port)) given[port] = r->produced;
+            if (!isLiftedPort(lj, port) && !r->failed) given[port] = r->produced;
         }
-        if (st.main && st.mainIndex >= 0) {
+        if (st.main && st.mainIndex >= 0 && !st.main->failed) {
             const std::string& id = st.spec->inputs[static_cast<size_t>(st.mainIndex)].id;
             if (!isLiftedPort(lj, id)) given[id] = st.main->produced;
         }
