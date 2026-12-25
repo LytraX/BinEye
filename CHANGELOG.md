@@ -134,6 +134,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   view of it showed an error where an operation after the list takes only a list, such as Join.
 - BitsMixer: an operation after one that joins two values, such as an XOR after a Concat, no longer cuts
   its result to the length of the first of them. It did when nothing had asked for the joined value yet.
+- BitsMixer: an edit undone at once no longer leaves a view, a count or a note waiting for its value for
+  good, such as an Entropy view at "Measuring…".
+- BitsMixer: an edit on a sheet of about 200 nodes, such as an undo, no longer leaves some of them
+  without their new result.
 - BitsMixer: a node that gets no value shows the current reason. When the node before it began
   to fail for another one, it kept showing the first.
 - BitsMixer: in the desktop app, saving over a file keeps the old one until the new one is complete.

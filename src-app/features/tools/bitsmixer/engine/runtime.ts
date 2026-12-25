@@ -119,6 +119,8 @@ class Runtime {
   /** The shown sheet's inner nodes' statuses are asked while one is under way, again after */
   private innerStatusBusy = false;
   private innerStatusAgain = false;
+  /** Strips' answers waiting for the next turn (`inTurn`); null when none came just now */
+  private answers: (() => void)[] | null = null;
   private strips = new Map<string, BmRequest>();
   /** Engine restarts since the last result: two in a row and the sheet says so */
   private goneStreak = 0;
@@ -944,6 +946,29 @@ class Runtime {
     }
   }
 
+  /**
+   * One strip's answer at once, those close behind it together. A store's change is a render of its
+   * own in each task, and React takes more than 50 of them in a row, each with its effects' updates
+   * still to render, for an endless loop: it throws, and the views after that hear of nothing
+   */
+  private inTurn(answer: () => void): void {
+    if (this.answers) {
+      this.answers.push(answer);
+      return;
+    }
+    const next = () => {
+      const waiting = this.answers ?? [];
+      this.answers = waiting.length ? [] : null;
+      if (!waiting.length) return;
+      // A microtask each: one that throws costs only itself, and React renders after the last
+      for (const run of waiting) queueMicrotask(run);
+      setTimeout(next, 0);
+    };
+    this.answers = [];
+    setTimeout(next, 0);
+    answer();
+  }
+
   refreshStrip(id: string): void {
     const client = this.client;
     if (!client || useEngineStore.getState().cancelled[id]) return;
@@ -1005,43 +1030,46 @@ class Runtime {
             .then(({ checkLinksAfterRun }) => checkLinksAfterRun())
             .catch(error => console.warn('BitsMixer: linked file check failed', error));
         }
-        if (this.strips.get(id) !== r) return;
-        this.strips.delete(id);
-        if (isVSCode && missingInput(currentSheet(), id) !== null) return;
-        this.goneStreak = 0;
-        const store = useEngineStore.getState();
-        if (store.problem?.kind === 'failing') store.setProblem(null);
-        // The value finished before this reply came (its status said done first): its size is
-        // known now, so ask once more
-        const state = store.status[id]?.state;
-        if (w.size === null && (state === 'done' || state === 'cut') && !this.sizeAsked.has(id)) {
-          this.sizeAsked.add(id);
-          setTimeout(() => this.refreshStrip(id), 0);
-        }
-        // A complete value: the node's run is over, whatever status came last or never came
-        if (w.size !== null && (w.state === 'done' || w.state === 'cut')) {
-          store.endRuns([id], w.state);
-        }
-        store.setResult(id, {
-          head: w.bytes.slice(0, HEAD_BYTES),
-          size: w.size,
-          known: w.bytes.byteLength,
-          state: w.state,
-          cut: w.cut,
-          ...(w.repeat ? { repeat: w.repeat } : {}),
-          ...(w.lift ? { lift: w.lift } : {}),
-          ...(w.formats ? { formats: w.formats } : {}),
-          // The same key and content as the strip shown: setResult keeps that one
-          ...(key !== undefined ? { key } : {}),
+        this.inTurn(() => {
+          if (this.strips.get(id) !== r) return;
+          this.strips.delete(id);
+          if (isVSCode && missingInput(currentSheet(), id) !== null) return;
+          this.goneStreak = 0;
+          const store = useEngineStore.getState();
+          if (store.problem?.kind === 'failing') store.setProblem(null);
+          // The value finished before this reply came (its status said done first): its size is
+          // known now, so ask once more
+          const state = store.status[id]?.state;
+          if (w.size === null && (state === 'done' || state === 'cut') && !this.sizeAsked.has(id)) {
+            this.sizeAsked.add(id);
+            setTimeout(() => this.refreshStrip(id), 0);
+          }
+          // A complete value: the node's run is over, whatever status came last or never came
+          if (w.size !== null && (w.state === 'done' || w.state === 'cut')) {
+            store.endRuns([id], w.state);
+          }
+          store.setResult(id, {
+            head: w.bytes.slice(0, HEAD_BYTES),
+            size: w.size,
+            known: w.bytes.byteLength,
+            state: w.state,
+            cut: w.cut,
+            ...(w.repeat ? { repeat: w.repeat } : {}),
+            ...(w.lift ? { lift: w.lift } : {}),
+            ...(w.formats ? { formats: w.formats } : {}),
+            // The same key and content as the strip shown: setResult keeps that one
+            ...(key !== undefined ? { key } : {}),
+          });
+          if (isPinNode(id)) this.detectTreeBytes();
+          this.pinAnswered(id);
         });
-        if (isPinNode(id)) this.detectTreeBytes();
-        this.pinAnswered(id);
       },
-      (error: unknown) => {
-        if (this.strips.get(id) !== r) return;
-        this.strips.delete(id);
-        this.onStripError(id, error);
-      }
+      (error: unknown) =>
+        this.inTurn(() => {
+          if (this.strips.get(id) !== r) return;
+          this.strips.delete(id);
+          this.onStripError(id, error);
+        })
     );
   }
 

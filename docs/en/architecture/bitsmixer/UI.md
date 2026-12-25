@@ -1215,7 +1215,8 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   at priority 1 (below what a monitor shows), from which the strip takes the first 16 bytes and the
   size (or "≥ 64 KiB" while the value is a prefix). An unchanged node is a cache hit. A strip whose
   value finishes later (a streaming prefix the full run of a whole op behind it completed) is asked
-  once more, for its size.
+  once more, for its size. The first answer is shown at once, and those close behind it together
+  (`inTurn`): the page renders a few times for a sheet of hundreds of nodes, not once per answer.
 - **An edit elsewhere never touches a node's shown value**. Adding or deleting
   a node, or changing another branch, changes nothing on a node whose inputs didn't change: no
   blank, no "running", no re-layout, nothing asked again. Each sync gives every engine node a

@@ -421,7 +421,10 @@ test.each([false, true])('marks both links to a failed snapshot (first deleted: 
 const innerHash = () =>
   (useChainsStore.getState().versions.find(v => v.id === inner.id) as ChainDoc).hash;
 
+/** Every promise that can settle, a task that strips' answers can wait for, and what it settles */
 const ticks = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  await new Promise(r => setTimeout(r, 0));
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 
@@ -1247,6 +1250,43 @@ it('a value changed and changed back at once is read again, its first read being
   expect(reads.length).toBeGreaterThan(1);
   unmount();
   for (const spy of [request, edit, strips]) spy.mockRestore();
+});
+
+it('strips answered one task after another change the page a few times, not once each', async () => {
+  goTo(0);
+  await ticks();
+  const answers: (() => void)[] = [];
+  const request = jest.spyOn(mockClient, 'request').mockImplementation(((node: string) => ({
+    result: new Promise(ok => {
+      const bytes = new TextEncoder().encode(node);
+      answers.push(() => ok({ bytes, size: bytes.length, state: 'done' }));
+    }),
+    cancel: () => undefined,
+  })) as never);
+  const ids = useSheetStore.getState().nodes.map(n => n.id);
+  for (let k = 0; k < 60; k++) runtime.refreshStrip(ids[k % ids.length]);
+  const last = answers.slice(-ids.length);
+  /** Whether the page hears of a change in this task for the first time */
+  let renders = 0;
+  let due = false;
+  const off = useEngineStore.subscribe((s, before) => {
+    if (s.results === before.results || due) return;
+    due = true;
+    renders++;
+    queueMicrotask(() => queueMicrotask(() => (due = false)));
+  });
+  for (const answer of last) {
+    answer();
+    // Each answer is a message of the engine's worker: its promises settle before the next one
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  }
+  await ticks();
+  off();
+  expect(last.length).toBeGreaterThan(3);
+  expect(renders).toBeLessThan(4);
+  const { results } = useEngineStore.getState();
+  for (const id of ids) if (results[id]) expect(results[id].size).toBe(id.length);
+  request.mockRestore();
 });
 
 describe('an engine started again, which counts its generations anew', () => {
