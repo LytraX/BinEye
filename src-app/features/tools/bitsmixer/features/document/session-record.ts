@@ -4,7 +4,7 @@
  * Apart from `document.ts` so the launch's decision (`start-route.ts`) reads it without loading
  * the document's code.
  */
-import { hostStorage, type KeyValueStorage } from '@utils/store/host-storage';
+import { desktop, hostStorage, type KeyValueStorage } from '@utils/store/host-storage';
 import { makeSessionPlace } from '@utils/store/session-place';
 
 export const BM_SESSION_KEY = 'bineye.bitsmixer.session';
@@ -70,3 +70,27 @@ export function bmSessionHasDocument(record: BmSessionRecord | null): boolean {
 export function bmSessionIsUnsaved(record: BmSessionRecord | null): boolean {
   return bmSessionHasDocument(record) && record?.dirty !== false;
 }
+
+/**
+ * Before the desktop writes a record over the stored one: unsaved work with no file has nothing else
+ * that leads to it, so its record is kept for a later start, unless its document is one of `except`.
+ * Gives that document's id
+ */
+export function leaveOtherRecord(except: (string | null)[]): string | null {
+  desktop?.refresh();
+  const stored = bmPlace.read();
+  const there = parseRecord(stored);
+  if (stored === null || !there || except.includes(there.docId)) return null;
+  if (there.path || !bmSessionIsUnsaved(there)) return null;
+  bmPlace.leave(there.docId, stored);
+  return there.docId;
+}
+
+/** Whether a stored record, any window's, names the document */
+export const isInSessions = (docId: string): boolean =>
+  hostStorage
+    .keys()
+    .some(
+      key =>
+        key.startsWith(BM_SESSION_KEY) && parseRecord(hostStorage.getItem(key))?.docId === docId
+    );

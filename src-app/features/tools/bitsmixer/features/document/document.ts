@@ -64,7 +64,12 @@ import {
   recordHistoryArchive,
   sweepHistoryArchives,
 } from './history-archives';
-import { bmPlace, readBmSession, type BmSessionRecord } from './session-record';
+import {
+  bmPlace,
+  isInSessions,
+  readBmSession,
+  type BmSessionRecord,
+} from './session-record';
 import { applySessionView, captureSessionView, type SessionViewFile } from './session-view';
 import { isVSCode } from '@utils/system';
 import { runPageCommand } from '@/bitsmixer/stores/page-commands';
@@ -400,57 +405,42 @@ export class Documents {
 
   // ---- start, and changes ----------------------------------------------------------------------
 
-  /** The desktop: the history archives an earlier window left, and this one's at its end */
-  private sweepArchives(): void {
-    if (this.host !== 'desktop') return;
-    window.addEventListener('pagehide', () => {
-      void this.releaseHistoryArchive().catch(() => undefined);
-    });
-    void (async () => {
-      const client = await this.client();
-      await sweepHistoryArchives(
-        hostStorage,
-        {
-          locate: async id => {
-            try {
-              const found = await docFile(globalThis, {
-                op: 'work',
-                doc: id,
-                docPath: '',
-                create: false,
-              });
-              return String(found.file);
-            } catch (error) {
-              if (error instanceof BmError && error.reason === 'not-found') return null;
-              throw error;
-            }
-          },
-          free: async file => {
-            try {
-              const held = await client.openFile(file, { writable: true });
-              await client.closeFile(held.file);
-              return true;
-            } catch {
-              return false;
-            }
-          },
-          remove: async id => {
-            await docFile(globalThis, { op: 'workRemove', doc: id, docPath: '', keepMeta: false });
-          },
+  /** The desktop: the history archives that windows which ended left */
+  private async sweepArchives(): Promise<void> {
+    const of = (id: string) => ({ doc: id, docPath: '' });
+    await sweepHistoryArchives(
+      hostStorage,
+      {
+        state: async id => {
+          try {
+            const { file } = await docFile(globalThis, { op: 'work', ...of(id), create: false });
+            await (await this.client()).closeFile(String(file));
+            return 'free';
+          } catch (error) {
+            if (error instanceof BmError && error.reason === 'not-found') return 'gone';
+            if (isInUse(error)) return 'held';
+            throw error;
+          }
         },
-        this.historyArchive?.owner
-      );
-    })().catch(error => console.warn('bitsmixer: the history archive sweep', error));
+        remove: async id => {
+          await docFile(globalThis, { op: 'workRemove', ...of(id), keepMeta: false });
+        },
+      },
+      // A document's working copy has the same kind of name
+      id => id === this.historyArchive?.owner || isInSessions(id)
+    );
   }
 
   /** At the tool's first mount: the session's document again, or a new one */
   start(): void {
     if (this.started || this.retired) return;
     this.started = true;
-    this.sweepArchives();
     // One document per page: an older one in this page retires
     claimPage(this);
     if (this.host === 'desktop') {
+      window.addEventListener('pagehide', () => {
+        void this.releaseHistoryArchive().catch(() => undefined);
+      });
       this.unregisterClose = registerBeforeClose(async () => {
         flushShownSheet();
         await this.flush(true);
@@ -559,6 +549,11 @@ export class Documents {
         markLoad('doc-restored');
         markToolPainted();
       }
+      // After `page`, which closes what a page before this one held
+      if (this.host === 'desktop')
+        void this.sweepArchives().catch(error =>
+          console.warn('bitsmixer: the history archive sweep', error)
+        );
     });
   }
 
