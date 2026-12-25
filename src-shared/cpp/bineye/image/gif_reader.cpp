@@ -1,5 +1,6 @@
 // Reads a GIF (GIF87a and GIF89a): its blocks are media/gif_blocks.h's, a frame's pixels are
 // indexes packed with a table of strings that both sides build as they go (LZW, appendix F).
+#include "image/picture.h"
 #include "image/picture_state.h"
 #include "media/gif_blocks.h"
 

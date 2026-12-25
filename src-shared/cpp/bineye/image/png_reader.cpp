@@ -1,3 +1,4 @@
+#include "image/picture.h"
 #include "image/png_reader.h"
 
 #include "image/picture_state.h"

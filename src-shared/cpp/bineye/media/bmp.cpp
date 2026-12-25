@@ -2,6 +2,7 @@
 // BITMAPINFOHEADER, BITMAPV4HEADER and BITMAPV5HEADER, with the 52- and 56-byte headers that add
 // the masks and the OS/2 2.x header's common part): every header version's fields as it states
 // them, the colour space of V4 and V5, an embedded or linked profile's range. No pixel read.
+#include "media/internal.h"
 #include "media/bmp_header.h"
 
 #include <algorithm>

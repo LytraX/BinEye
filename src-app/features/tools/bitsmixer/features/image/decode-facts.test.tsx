@@ -211,9 +211,7 @@ it('says what a BMP has that its pixels don’t show', () => {
   const facts: DecodeFacts = { frames: 1, first: 1, colours: 16, fourth: true, skipped: 1200 };
   render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
   expect(screen.getByText('The fourth byte of each pixel isn’t used')).toBeInTheDocument();
-  expect(
-    screen.getByText('1,200 left-out pixels have colour 0')
-  ).toBeInTheDocument();
+  expect(screen.getByText('1,200 left-out pixels have colour 0')).toBeInTheDocument();
 });
 
 it('says when Keep damaged has nothing to keep', () => {
@@ -238,10 +236,9 @@ it('has two lines for every frame, and for one that is refused', () => {
     '33.33 ms · 1/30 s · 256 colours',
     '60 × 60 at 99, 105',
   ]);
-  expect(lines({ ...frame(7), ...place, delay: 80, delayOf: 1000, colours: 64, own: true })).toEqual([
-    '80 ms · own palette, 64 colours',
-    '60 × 60 at 99, 105',
-  ]);
+  expect(
+    lines({ ...frame(7), ...place, delay: 80, delayOf: 1000, colours: 64, own: true })
+  ).toEqual(['80 ms · own palette, 64 colours', '60 × 60 at 99, 105']);
   const { delay: _, delayOf: __, ...outside } = frame(0);
   expect(lines({ ...outside, ...place })).toEqual(['Not in the animation', '60 × 60 at 99, 105']);
   expect(lines(null)).toEqual(['', '']);
