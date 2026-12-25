@@ -2,52 +2,32 @@
 // colour table's size, every frame's descriptor, the graphic control extensions, NETSCAPE2.0's loop
 // count, the comment extensions. A frame's LZW data is skipped by its sub-blocks' lengths, never
 // decoded: one byte read per sub-block.
-#include "media/internal.h"
+#include "media/gif_blocks.h"
 
 #include <algorithm>
 
 namespace bineye::media {
-namespace {
-
-// Skips sub-blocks from `at`: returns past the terminator, or UINT64_MAX when the file ends first.
-// `collect`: their bytes (a comment, an application extension's data), up to `max`
-uint64_t subBlocks(Ctx& c, uint64_t at, std::string* collect, size_t max, uint64_t& blocks) {
-    blocks = 0;
-    for (;;) {
-        uint8_t n;
-        if (!c.in.read(at, 1, &n)) return UINT64_MAX;
-        if (n == 0) return at + 1;
-        if (!c.in.has(at + 1, n)) return UINT64_MAX;
-        if (collect && collect->size() < max) {
-            size_t take = std::min<size_t>(n, max - collect->size());
-            *collect += c.in.str(at + 1, take);
-        }
-        at += 1 + uint64_t{n};
-        if ((++blocks & 0xFFFF) == 0 && c.opt.checkCancel) c.opt.checkCancel();
-    }
-}
-
-} // namespace
 
 void parseGif(Ctx& c) {
     Bytes& in = c.in;
     const uint64_t size = in.size();
-    uint8_t h[13];
-    if (!in.read(0, 13, h)) throw MediaError("gifShort");
+    GifScreen screen;
+    if (!in.read(0, GifScreen::kSize, screen.head)) throw MediaError("gifShort");
+    const uint8_t* h = screen.head;
     auto& d = c.details();
-    d.string("version", std::string(reinterpret_cast<char*>(h + 3), 3));
+    d.string("version", std::string(reinterpret_cast<const char*>(h + 3), 3));
     c.node("header", 0, 6);
     c.node("logical screen descriptor", 6, 7);
     c.image.hasWidth = c.image.hasHeight = true;
-    c.image.width = le16(h + 6);
-    c.image.height = le16(h + 8);
-    uint8_t packed = h[10];
+    c.image.width = screen.width();
+    c.image.height = screen.height();
+    uint8_t packed = screen.packed();
     bool gct = packed & 0x80;
     d.number("colorResolution", ((packed >> 4) & 7) + 1);
     d.boolean("globalColorTable", gct);
     uint64_t at = 13;
     if (gct) {
-        uint64_t entries = uint64_t{2} << (packed & 7);
+        uint64_t entries = screen.colours();
         d.number("globalColors", entries);
         d.boolean("globalColorTableSorted", (packed & 0x08) != 0);
         d.number("backgroundColorIndex", h[11]);
@@ -61,16 +41,21 @@ void parseGif(Ctx& c) {
     if (h[12]) d.number("pixelAspectRatio", h[12]);
     uint64_t frames = 0;
     bool trailer = false;
-    // The graphic control extension that applies to the next frame
-    bool gce = false;
-    uint64_t delay = 0;
-    int disposal = 0, transparent = -1;
+    GifControl control;
+    GifBlock block;
+    const auto most = [](uint8_t label) -> size_t {
+        if (label == 0xFE) return kMaxComment + 1;
+        return label == 0xFF || label == 0xF9 ? GifControl::kData : 0;
+    };
+    const auto tick = [&] {
+        if (c.opt.checkCancel) c.opt.checkCancel();
+    };
     std::unique_ptr<record::TreeBuilder> framesB;
     while (at < size) {
-        uint8_t b;
-        in.read(at, 1, &b);
+        const GifStep step = gifBlock(in, at, block, most, tick);
+        const uint64_t end = block.end;
         c.count();
-        if (b == 0x3B) {
+        if (step == GifStep::Trailer) {
             c.node("trailer", at, 1);
             trailer = true;
             if (at + 1 < size)
@@ -78,31 +63,21 @@ void parseGif(Ctx& c) {
                       {size - at - 1, at + 1});
             break;
         }
-        if (b == 0x21) {
-            uint8_t lab;
-            if (!in.read(at + 1, 1, &lab)) {
+        if (block.first == 0x21) {
+            if (step == GifStep::CutHead) {
                 c.say("truncated", at, "The GIF ends inside an extension, at {}", {at});
                 break;
             }
-            uint64_t blocks = 0;
-            std::string data;
-            bool keep = lab == 0xFE || lab == 0xFF || lab == 0xF9;
-            uint64_t end = subBlocks(c, at + 2, keep ? &data : nullptr,
-                                     lab == 0xFE ? kMaxComment + 1 : 512, blocks);
-            if (end == UINT64_MAX) {
+            if (step == GifStep::Cut) {
                 c.say("truncated", at, "The GIF ends inside the extension at {}", {at});
                 c.node("extension", at, size - at);
                 break;
             }
+            const uint8_t lab = block.label;
+            const std::string& data = block.data;
+            control.take(block);
             if (lab == 0xF9) {
                 c.node("graphic control extension", at, end - at);
-                if (data.size() >= 4) {
-                    const auto* p = reinterpret_cast<const uint8_t*>(data.data());
-                    gce = true;
-                    disposal = (p[0] >> 2) & 7;
-                    delay = le16(p + 1);
-                    transparent = (p[0] & 1) ? p[3] : -1;
-                }
             } else if (lab == 0xFE) {
                 c.node("comment extension", at, end - at);
                 auto& cm = c.comments();
@@ -151,43 +126,35 @@ void parseGif(Ctx& c) {
             at = end;
             continue;
         }
-        if (b == 0x2C) {
-            uint8_t f[10];
-            if (!in.read(at, 10, f)) {
+        if (block.first == 0x2C) {
+            if (step == GifStep::CutHead) {
                 c.say("truncated", at, "The GIF ends inside an image descriptor, at {}", {at});
                 break;
             }
-            uint64_t p = at + 10;
-            bool lct = f[9] & 0x80;
-            uint64_t lctEntries = lct ? uint64_t{2} << (f[9] & 7) : 0;
-            p += lctEntries * 3;
-            uint64_t blocks = 0;
-            uint64_t end = p < size ? subBlocks(c, p + 1, nullptr, 0, blocks) : UINT64_MAX;
-            bool cut = end == UINT64_MAX;
-            uint64_t stop = cut ? size : end;
-            c.node("frame " + std::to_string(frames), at, stop - at);
+            const bool cut = step == GifStep::Cut;
+            c.node("frame " + std::to_string(frames), at, end - at);
             if (!framesB) {
                 framesB = std::make_unique<record::TreeBuilder>(c.rec);
                 framesB->beginDetached("frames", true);
             }
             auto& fb = *framesB;
-            fb.objectAt(at, stop - at);
-            fb.number("left", le16(f + 1));
-            fb.number("top", le16(f + 3));
-            fb.number("width", le16(f + 5));
-            fb.number("height", le16(f + 7));
-            fb.boolean("interlaced", (f[9] & 0x40) != 0);
-            if (lct) fb.number("localColors", lctEntries);
-            if (gce) {
-                fb.number("delay", delay);
-                fb.number("disposal", static_cast<uint64_t>(disposal));
-                if (transparent >= 0)
-                    fb.number("transparentIndex", static_cast<uint64_t>(transparent));
+            fb.objectAt(at, end - at);
+            fb.number("left", block.left());
+            fb.number("top", block.top());
+            fb.number("width", block.width());
+            fb.number("height", block.height());
+            fb.boolean("interlaced", block.interlaced());
+            if (block.colours()) fb.number("localColors", block.colours());
+            if (control.there) {
+                fb.number("delay", control.delay);
+                fb.number("disposal", uint64_t{control.disposal});
+                if (control.transparent >= 0)
+                    fb.number("transparentIndex", static_cast<uint64_t>(control.transparent));
             }
             fb.number("offset", at);
-            fb.number("size", stop - at);
+            fb.number("size", end - at);
             fb.end();
-            gce = false;
+            control = {};
             ++frames;
             if (cut) {
                 c.say("truncated", at, "The GIF ends inside frame {}'s data, which starts at {}",
@@ -198,7 +165,7 @@ void parseGif(Ctx& c) {
             continue;
         }
         c.say("block", at, "A block was due at {}, and the byte there is {}: the rest isn't read",
-              {at, spacedHex(&b, 1)});
+              {at, spacedHex(&block.first, 1)});
         break;
     }
     if (!trailer && at >= size)
