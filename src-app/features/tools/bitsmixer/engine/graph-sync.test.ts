@@ -207,6 +207,29 @@ describe('GraphSync', () => {
     expect(ops).toEqual(['b']);
   });
 
+  it('says that the engine has a change also when what was wanted meanwhile leaves nothing to send', async () => {
+    const { client, sent } = fakeClient();
+    const seen: (string | undefined)[] = [];
+    const sync: GraphSync = new GraphSync(() => Promise.resolve(client), {
+      synced: () => void seen.push((sync.engineGraph?.nodes.n1 as { op?: string } | undefined)?.op),
+    });
+    // Each time: changed, and while that is sent changed back and changed again
+    const again = async (op: string, back: string) => {
+      const before = sent.length;
+      sync.update(graph({ n1: op }));
+      await Promise.resolve();
+      await Promise.resolve();
+      sync.update(graph({ n1: back }));
+      sync.update(graph({ n1: op }));
+      await settle();
+      expect(sent).toHaveLength(before + 1);
+    };
+    await again('a', 'z');
+    expect(seen).toEqual(['a']);
+    await again('b', 'a');
+    expect(seen).toEqual(['a', 'b']);
+  });
+
   it('another sheet is a load of its graph, never edits from the one before', async () => {
     const { client, sent } = fakeClient();
     const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
