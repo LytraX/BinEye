@@ -521,6 +521,16 @@ describe('a lock', () => {
     expect(strips(tabs)).toEqual(['!b', 'c >a']);
   });
 
+  it('holds a tab put in a new order before the sheet’s pins are read', async () => {
+    pins = { s1: ['b..lock', 'c'] };
+    const tabs = start();
+    tabs.show(sheet('s1'), live);
+    tabs.follow('a');
+    tabs.place('a', 1, 0);
+    await settle();
+    expect(strips(tabs)).toEqual(['b c !a', '']);
+  });
+
   it('goes with its tab moved before the sheet’s pins are read', async () => {
     pins = { s1: ['a', 'b..lock', 'c'] };
     places = { s1: { a: 1, b: 1, c: 2 } };

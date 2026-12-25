@@ -83,6 +83,18 @@ describe('a sheet moved by its keys', () => {
     expect(drawn()).toEqual(['1', '2', '3', '4']);
   });
 
+  it('isn’t dragged on once another document is there, with sheets of the same ids', () => {
+    render(<SheetStrip />);
+    const at = { button: 0, buttons: 1, clientY: 5 };
+    const [first] = screen.getAllByRole('tab');
+    fireEvent.mouseDown(first, { ...at, clientX: 5 });
+    fireEvent.mouseMove(first, { ...at, clientX: 60 });
+    const ghost = () => document.querySelector('[data-tab-ghost]');
+    expect(ghost()).not.toBeNull();
+    act(() => useSheetsStore.getState().loadAll(['1', '2', '3', '4'].map(sheet), '2'));
+    expect(ghost()).toBeNull();
+  });
+
   it('goes beside the tab it passed, while the open chain’s sheet has no tab', () => {
     act(() => {
       const op = { kind: 'op', op: 'encode.base64.encode' } as const;

@@ -32,7 +32,7 @@ const gestures = {
   },
 };
 
-function openSheets(linkCount = 0) {
+function sheetsDocument(linkCount = 0) {
   const document = parseFixture('feature-calculator/document.words.bineye');
   document.sheets = [
     { ...createNumberSheet('value', 'Number with a value'), int: 1n },
@@ -44,7 +44,11 @@ function openSheets(linkCount = 0) {
       nodes: [{ id: 'link', type: 'number' as const, x: 0, y: 0, refId: 'zero' }],
     })),
   ];
-  openDocument(document);
+  return document;
+}
+
+function openSheets(linkCount = 0) {
+  openDocument(sheetsDocument(linkCount));
   render(
     <>
       <Surface />
@@ -154,4 +158,16 @@ it('moves a sheet by its tab’s keys, and an undo puts it back', () => {
     applyHistory('undo');
   });
   expect(order()).toEqual(first);
+});
+
+it('ends a sheet’s drag when another document is opened, with sheets of the same ids', () => {
+  openSheets();
+  const at = { button: 0, buttons: 1, clientY: 5 };
+  const [first] = screen.getAllByRole('tab');
+  fireEvent.mouseDown(first, { ...at, clientX: 5 });
+  fireEvent.mouseMove(first, { ...at, clientX: 60 });
+  const ghost = () => document.querySelector('[data-tab-ghost]');
+  expect(ghost()).not.toBeNull();
+  act(() => openDocument(sheetsDocument()));
+  expect(ghost()).toBeNull();
 });
