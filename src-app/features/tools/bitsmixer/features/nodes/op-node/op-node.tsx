@@ -31,7 +31,8 @@ import { DetectedNote } from '../detected-note';
 import { ArchiveNote } from '../archive-note';
 import { hasFrames, useDecodeFacts } from '@/bitsmixer/features/image/decode-facts';
 import { DecodeView } from '@/bitsmixer/features/image/decode-view';
-import { DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
+import { ChannelsNote } from '@/bitsmixer/features/image/channels-note';
+import { CHANNELS_OP, DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
 import { TemplateField } from '../template-editor';
 import {
   nodeSpec,
@@ -300,6 +301,7 @@ function OpBody({
         )}
         {rows.options.map(row)}
         {isDecode && <DecodeView nodeId={node.id} opId={spec.id} state={decoded} />}
+        {spec.id === CHANNELS_OP && <ChannelsNote nodeId={node.id} params={shownParams} />}
       </div>
       {isQuery ? (
         <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} bypassed={pair !== null} />

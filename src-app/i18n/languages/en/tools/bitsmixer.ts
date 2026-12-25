@@ -760,6 +760,11 @@ export default {
       copyAgain: 'Click Copy image again when the window has focus.',
       resize: 'Drag to resize',
     },
+    // Channels: what the picture becomes when it can't hold the change as it is
+    channels: {
+      palette: '{{from}}, through its palette: {{to}}',
+      grey: '{{from}}, with a colour off: {{to}}',
+    },
     // Decode image: an animation's frame, and what the file says that its pixels don't show
     decode: {
       outside: 'Not in the animation',

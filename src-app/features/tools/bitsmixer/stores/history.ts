@@ -759,6 +759,21 @@ export function finishHistoryPlacement(id: string, place: () => void): void {
   if (!amended) place();
 }
 
+/**
+ * A change that takes the place of the one just made on the node (the second click of a slow double
+ * click): in that change's step when it is the top one. False when it isn't, and nothing is changed
+ */
+export function againHistoryStep(id: string, action: string, change: () => void): boolean {
+  const tab = useSheetsStore.getState().activeId;
+  return core.amend(
+    step => step.to.tab === tab && step.name.action === action && step.nodes.includes(id),
+    () => {
+      change();
+      settle();
+    }
+  );
+}
+
 useSheetStore.subscribe((state, previous) => {
   if (
     state.nodes !== previous.nodes ||
