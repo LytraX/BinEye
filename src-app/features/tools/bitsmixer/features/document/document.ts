@@ -924,8 +924,12 @@ export class Documents {
     if (!c) return;
     try {
       const client = await this.client();
-      await client.docClose(c.doc, leaving);
-      if (c.file !== keepFile) await client.closeFile(c.file);
+      try {
+        await client.docClose(c.doc, leaving);
+      } finally {
+        // Left open, the browser would refuse the file to every later open of this page
+        if (c.file !== keepFile) await client.closeFile(c.file);
+      }
     } catch (error) {
       console.warn('bitsmixer: closing a container', error);
     }
