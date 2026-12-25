@@ -200,11 +200,16 @@ REDUCE_LISTS = [
     [5e-324, 0.0], [5e-324, 5e-324, 0.0], [1, 2, 3, 4], [4, 1, 3, 2], [math.inf, 1], [math.inf, -math.inf, 1],
     [1, 2, -7, 2 ** 64 - 1, 0.5], [7, 7, 7], list(range(1, 101)),
 ]
+# Integers that share a binary64
+CLOSE_LISTS = [
+    [2 ** 54 + 2, 2 ** 54, 2 ** 54 + 3, 2 ** 54 + 5], [-(2 ** 54) - 2, -(2 ** 54), -(2 ** 54) - 3, -(2 ** 54) - 5],
+    [2 ** 60 + 1, 2.0 ** 60, 2 ** 60 - 1, 2 ** 60 + 2, 2 ** 60], [1 << 1023, (1 << 1023) + 1, math.inf],
+]
 
 
 def reduce_rule_cases():
     out = []
-    for xs in REDUCE_LISTS:
+    for xs in REDUCE_LISTS + CLOSE_LISTS:
         label = repr(xs) if len(xs) < 20 else "1 to %d" % len(xs)
         for by in ("min", "max"):
             best = xs[0]

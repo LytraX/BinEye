@@ -2333,6 +2333,31 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
         t.check(ops > 150, "the ops that need an input: " + std::to_string(ops));
     });
 
+    // An allocation that is refused is said as a limit, not as a fault of the engine's
+    item("evaluator/no-memory", [&] {
+        struct NoMemory : GeneratedSource {
+            NoMemory() : GeneratedSource("counter", 1000, 0) {}
+            bool readAt(uint64_t, uint8_t*, size_t) const override { throw std::bad_alloc(); }
+        };
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(1);
+        Evaluator ev(store, exec);
+        Graph g;
+        addInput(g, "in", InputValue::source(store, std::make_shared<NoMemory>(), "no memory"));
+        addOp(g, "op", "encode.base58.encode");
+        g.connect({{"in", "out"}, {"op", "in"}});
+        ev.load(g);
+        Request rq;
+        rq.node = "op";
+        TicketPtr tk = ev.request(rq);
+        while (!tk->done() && exec.pump(64)) {
+        }
+        const NodeStatus s = tk->status();
+        t.check(tk->outcome() == Ticket::Outcome::Error &&
+                    s.errorKey == "engine.errors.limitNoMemory" && s.errorNode == "op",
+                "no memory: " + s.errorKey + " at " + s.errorNode);
+    });
+
     // The failures the engine makes without an OpError cap their values as an OpError does: an
     // unknown op's id (the evaluator's own failure) and an unknown chain's name (a chain's
     // refusal), 300 characters each

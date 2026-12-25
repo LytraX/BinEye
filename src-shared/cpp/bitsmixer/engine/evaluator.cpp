@@ -935,7 +935,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             repeating(n) || lifted(n))
             return kAll;
         if (auto it = known.find({node, p}); it != known.end()) return it->second;
-        // A budget's ratio is of all the inputs together (prepareRun), a size's of the first
+        // A budget's ratio is of all the inputs together (prepareRun), a size's of the first, and
+        // it is the first output's
         uint64_t first = kAll, all = 0;
         for (size_t k = 0; k < n.spec->inputs.size(); ++k) {
             const Wire* w = graph.wireInto(node, n.spec->inputs[k].id);
@@ -3066,6 +3067,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         } catch (const SourceReadError& e) {
             // Around the ops: a Repeat's rules read each pass's value
             endWith({e, "", head});
+        } catch (const std::bad_alloc&) {
+            endWith({"engine.errors.limitNoMemory", {}, head});
         } catch (...) {
             // A bug in the engine (an op's typed errors are handled in step): end the job
             endWith({"engine.errors.ioError", {{"what", "the engine"}}, head});

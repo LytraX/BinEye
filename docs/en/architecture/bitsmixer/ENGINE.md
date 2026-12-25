@@ -203,6 +203,8 @@ The store's rules:
   - A thread that holds the store's or the value pool's lock can't evict (`NoEviction`), and an
     eviction that runs out of memory itself ends without one: it never throws to the library, and
     never ends the engine.
+  - **With nothing left to evict** the node fails with `limitNoMemory`, whatever C++ code asked
+    (`std::bad_alloc`, evaluator item `evaluator/no-memory`).
 - **A small value holds only what it uses:** a chunk is made at its full size, as the output's size
   isn't known. A value that ends in its first chunk, at most a quarter full, is copied into a buffer
   of its own size (`ChunkWriter::fit`), so one of a few bytes holds 4 KiB. A long run's short chunks
@@ -3509,7 +3511,8 @@ before, on every machine.
     (IEEE's minimum and maximum), the first, as it is;
   - Average, Median: binary64, the exact mean rounded once (the finite values summed in fixed
     point, 2^-1074 a unit, 2304 bits; divided by the count; rounded to nearest, ties to even);
-    a Median of an even count is the exact mean of the middle two; a NaN gives the quiet NaN; +∞
+    a Median of an even count is the exact mean of the middle two, found over 16 bytes an item
+    (its binary64 and its place; integers past 2^53 that share one are read again); a NaN gives the quiet NaN; +∞
     with −∞ in the average gives the positive NaN;
   - Standard deviation and Variance, each of the whole population (÷ n) or of a sample (÷ n − 1):
     binary64, from the exact sum and the exact sum of squares, so (n·Σx² − (Σx)²) / n·d is exact and

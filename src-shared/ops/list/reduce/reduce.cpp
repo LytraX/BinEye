@@ -10,6 +10,7 @@
 // Sum, Product, AND, OR and XOR are checked against Words' code (math-oracle.test.ts), the others
 // against Python's fractions and statistics (math-rules-oracle.py).
 #include "bm_ops_gen.h"
+#include "core/op_memory.h"
 #include "engine/item_order.h"
 #include "engine/list.h"
 #include "engine/op.h"
@@ -78,7 +79,7 @@ private:
             size_t n = fold::readItem(*list_, at_, buf);
             spent += n + 16;
             if (!fold_) {
-                add(fold::numberOf(buf, n));
+                add(fold::numberOf(buf, n), at_);
             } else if (!fold_->add(buf, n)) {
                 throw InputError(spec::errors::notInteger, {{"position", std::to_string(at_ + 1)}});
             }
@@ -99,10 +100,12 @@ private:
         return true;
     }
 
-    void add(const Num& n) {
+    void add(const Num& n, uint64_t index) {
         total_.add(n);
         if (by_ == spec::By::median) {
-            items_.push_back(n);
+            if (order_.empty()) order_.reserve(list_->count());
+            order_.push_back({asDouble(toFloat(n)), index});
+            exact_ = exact_ && (n.kind == number::Kind::Float || small(n.i));
         } else if (n.kind != number::Kind::Float) {
             squares_.addInteger(n.i);
         } else if (total_.finite()) {
@@ -129,15 +132,38 @@ private:
 
     Num median() {
         if (total_.hasNaN()) return total_.nan();
-        std::stable_sort(items_.begin(), items_.end(),
-                         [](const Num& a, const Num& b) { return sortOrder(a, b) < 0; });
-        size_t mid = items_.size() / 2;
-        if (items_.size() % 2) return floatNum(toFloat(items_[mid]));
+        // Integers past 2^53 can share a binary64 and differ
+        auto before = [this](const Entry& a, const Entry& b) {
+            if (a.value != b.value) return a.value < b.value;
+            if (!exact_) {
+                if (int o = sortOrder(item(a.index), item(b.index))) return o < 0;
+            }
+            return a.index < b.index;
+        };
+        auto mid = order_.begin() + static_cast<std::ptrdiff_t>(order_.size() / 2);
+        std::nth_element(order_.begin(), mid, order_.end(), before);
+        if (order_.size() % 2) return floatNum(toFloat(item(mid->index)));
         fold::Total middle;
-        middle.add(items_[mid - 1]);
-        middle.add(items_[mid]);
+        middle.add(item(std::max_element(order_.begin(), mid, before)->index));
+        middle.add(item(mid->index));
         return middle.mean(2);
     }
+
+    static bool small(const wide::Int& i) {
+        return wide::bitLength(wide::isNegative(i) ? wide::negate(i) : i) <= 53;
+    }
+
+    Num item(uint64_t index) const {
+        uint8_t buf[fold::kNumberBytes];
+        return fold::numberOf(buf, fold::readItem(*list_, index, buf));
+    }
+
+    // An item as a binary64, which keeps its order, and its place in the list: a Num each is ten
+    // times that, too much for a long list on the web
+    struct Entry {
+        double value;
+        uint64_t index;
+    };
 
     std::unique_ptr<list::Reader> list_;
     spec::By by_ = spec::By::sum;
@@ -145,7 +171,8 @@ private:
     std::optional<fold::Fold> fold_;
     fold::Total total_;
     fold::ExactSquares squares_;
-    std::vector<Num> items_;
+    OpVector<Entry> order_;
+    bool exact_ = true; // each item is its binary64
     std::unique_ptr<order::ItemKeys> keys_;
     std::unordered_set<std::string> seen_;
 };
