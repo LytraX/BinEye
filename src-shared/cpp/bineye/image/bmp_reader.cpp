@@ -240,7 +240,7 @@ public:
     bool step(uint64_t bytes, RunTaker& taker) override {
         for (uint64_t done = 0; !over_ && done < bytes; done += 32) {
             uint8_t code[2];
-            if (!in_.read(at_, 2, code)) {
+            if (!read(at_, 2, code)) {
                 finish();
                 break;
             }
@@ -253,7 +253,7 @@ public:
             } else if (code[1] > 2) {
                 const uint32_t n = code[1], size = l_.bits == 8 ? n : (n + 1) / 2;
                 uint8_t packed[256];
-                if (!in_.read(at_, size, packed)) {
+                if (!read(at_, size, packed)) {
                     at_ = in_.size();
                     finish();
                     break;
@@ -264,7 +264,7 @@ public:
                 give(taker, n, from);
             } else if (code[1] == 2) {
                 uint8_t by[2];
-                if (!in_.read(at_, 2, by)) {
+                if (!read(at_, 2, by)) {
                     at_ = in_.size();
                     finish();
                     break;
@@ -297,6 +297,19 @@ private:
         return i % 2 ? both & 15 : static_cast<uint8_t>(both >> 4);
     }
     uint32_t row() const { return l_.height - 1 - line_; }
+
+    // A few bytes at a time, from a piece of the file read at once
+    bool read(uint64_t at, size_t n, uint8_t* to) {
+        if (at < held_ || at + n > held_ + room_.size()) {
+            const uint64_t size = in_.size();
+            if (at > size || n > size - at) return false;
+            room_.resize(static_cast<size_t>(std::min<uint64_t>(kRoom, size - at)));
+            held_ = at;
+            in_.read(at, room_.size(), room_.data());
+        }
+        std::memcpy(to, room_.data() + (at - held_), n);
+        return true;
+    }
 
     void past(uint64_t from) {
         const std::string at = offsetText(from);
@@ -331,6 +344,8 @@ private:
     uint64_t given_ = 0;
     uint32_t inRow_ = 0;
     uint8_t run_[256] = {};
+    OpVector<uint8_t> room_;
+    uint64_t held_ = 0; // where in the file room_ is
 };
 
 class BmpFile final : public PictureFile {
