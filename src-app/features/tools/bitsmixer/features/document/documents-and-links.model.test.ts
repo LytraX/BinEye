@@ -244,7 +244,7 @@ async function run(seed: number, steps: number): Promise<void> {
   /** Each step: what it does, and what the model holds when it's done */
   const kinds: Record<string, () => [string, () => Promise<unknown>, () => Model]> = {
     type() {
-      const text = rng.pick(typedTexts());
+      const text = rng.pick(typedTexts().filter(typed => typed !== model.held.typed));
       return [
         `type ${text.length}`,
         () => Promise.resolve(setTyped(TYPED, hexOfText(text), 'text')),
@@ -343,11 +343,9 @@ async function run(seed: number, steps: number): Promise<void> {
     if (link.state === 'ready') {
       expect(link.value).not.toBeNull();
       const last = newest.get(doc.docId);
-      if (!known.has(knownKey(held.link)) && last) {
-        // Found by its contents
-        expect(readValue(LINK)).toBe(held.link);
+      // Found by its contents: in the last file, or in one of a pick whose end failed
+      if (!known.has(knownKey(held.link)) && last && disk.get(last)?.text === held.link)
         knows(held.link, last);
-      }
       // The File it reads may be of before a change on disk: not readable, and never another's
       let text: string | null = null;
       try {
@@ -369,8 +367,9 @@ async function run(seed: number, steps: number): Promise<void> {
 
   /** What a focus tells of the link: the same contents are the link's whatever their time */
   const checkFocus = (before: string) => {
-    const path = known.get(knownKey(model.held.link));
-    if (!path || !['ready', 'missing', 'changed'].includes(before)) return;
+    const key = knownKey(model.held.link);
+    const path = known.get(key);
+    if (!path || unsure.has(key) || !['ready', 'missing', 'changed'].includes(before)) return;
     const now = disk.get(path);
     const state = !now ? 'missing' : now.text === model.held.link ? 'ready' : 'changed';
     expect(source(LINK).state).toBe(state);
