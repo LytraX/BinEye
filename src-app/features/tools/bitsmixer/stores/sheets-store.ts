@@ -234,7 +234,6 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
     const from = tabs.findIndex(t => t.id === id);
     const to = Math.max(0, Math.min(index, tabs.length - 1));
     if (from < 0 || from === to) return;
-    nameHistoryEdit('reorderTab');
     const moved = tabs.filter(t => t.id !== id);
     moved.splice(to, 0, tabs[from]);
     set({ tabs: moved });

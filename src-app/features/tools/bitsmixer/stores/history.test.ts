@@ -871,8 +871,10 @@ it('a sheet moved is one step, the sheet shown stays, and the same place is none
   resetHistory();
   const order = () => allSheets().map(({ id }) => id);
   const first = order();
+  const kept = tabs().tabs;
   for (const [id, index] of [
     ['a', 0],
+    ['a', -1],
     [last, 9],
     ['none', 1],
   ] as const) {
@@ -880,6 +882,7 @@ it('a sheet moved is one step, the sheet shown stays, and the same place is none
     flushHistory();
   }
   expect(useHistoryStore.getState().undo).toBeUndefined();
+  expect(tabs().tabs).toBe(kept);
   tabs().move('a', 9);
   flushHistory();
   const moved = [first[1], last, 'a'];
