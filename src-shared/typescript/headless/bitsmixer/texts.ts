@@ -44,7 +44,9 @@ function sentenceOf(
   if (hasText(key)) return say(key, values);
   if (!hasText(errorKey(key))) return say('cli.output.failed', { message: values.message ?? key });
   setChainTitleOfDiagnostic((id, definition) => chainDiagnosticTitle(sheet, id, definition));
-  setWireEndOfDiagnostic((end, at) => wireEndText(sheet, end, at, one => titleOf(one, refOf)));
+  setWireEndOfDiagnostic((end, at, definition) =>
+    wireEndText(sheet, end, at, one => titleOf(one, refOf), definition)
+  );
   const said = { key, values, node: path ?? error.node };
   if (node?.kind === 'chain') return chainErrorText(sheet, node.id, said);
   const op =

@@ -232,6 +232,9 @@ struct Expander {
         if (def->failure) {
             f.state = Facts::State::Done;
             f.failure = def->failure;
+            // Its wire's ends are ids of its own, which an instance further out can have too
+            if (std::string(f.failure->error.name) == engine_errors::graphTypeMismatch.name)
+                f.failure->values.push_back({"in", name});
             return f;
         }
         r.ids.insert(def->id);

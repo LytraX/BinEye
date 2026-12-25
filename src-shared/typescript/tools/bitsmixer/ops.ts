@@ -141,9 +141,16 @@ export function setChainTitleOfDiagnostic(resolve: typeof chainTitleOfDiagnostic
   chainTitleOfDiagnostic = resolve;
 }
 
-let wireEndOfDiagnostic: (end: string, node?: string) => string | undefined = () => undefined;
+let wireEndOfDiagnostic: (
+  end: string,
+  node?: string,
+  definition?: string
+) => string | undefined = () => undefined;
 
-/** How an error's words name an end of a wire, by the engine's `node.port` and the error's node */
+/**
+ * How an error's words name an end of a wire, by the engine's `node.port`, the error's node and the
+ * definition the wire is in, when it's an inner one
+ */
 export function setWireEndOfDiagnostic(resolve: typeof wireEndOfDiagnostic): void {
   wireEndOfDiagnostic = resolve;
 }
@@ -176,7 +183,8 @@ export function errorText(
   }
   if (error.key === 'engine.errors.graphTypeMismatch') {
     for (const end of ['from', 'to'] as const)
-      values[end] = wireEndOfDiagnostic(values[end], error.node) ?? values[end];
+      values[end] =
+        wireEndOfDiagnostic(values[end], error.node, diagnosticDefinition) ?? values[end];
     for (const type of ['fromType', 'toType'] as const)
       values[type] = i18n.t(`tools.bitsmixer.sheet.carries.${values[type]}`, {
         defaultValue: values[type],

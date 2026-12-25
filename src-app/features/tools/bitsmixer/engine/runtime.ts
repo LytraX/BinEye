@@ -94,10 +94,10 @@ setWireSource(wireSource);
 setChainTitleOfDiagnostic((id, definition) =>
   chainDiagnosticTitle(engineScope().sheet, id, definition)
 );
-setWireEndOfDiagnostic((end, node) => {
+setWireEndOfDiagnostic((end, node, definition) => {
   const { sheet, prefix } = engineScope();
   const at = node === undefined ? undefined : enginePath(prefix, node);
-  return wireEndText(sheet, end, at, nodeTitle);
+  return wireEndText(sheet, end, at, nodeTitle, definition);
 });
 // What a Chain input feeds inside an instance says "no input" when its port has neither a wire
 // nor a default
