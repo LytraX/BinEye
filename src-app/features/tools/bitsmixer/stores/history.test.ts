@@ -18,6 +18,7 @@ import {
   finishHistoryTyping,
   flushHistory,
   HISTORY_BYTES,
+  historyActionLabel,
   historyDirty,
   historyOnlyBytes,
   historySnapshot,
@@ -292,7 +293,9 @@ it('restores tab order, closed sources, and untouched array references', () => {
     extra = tabs().add();
   });
   roundTrip(() => tabs().rename(extra, 'Second'));
-  roundTrip(() => useSheetsStore.setState({ tabs: tabs().tabs.slice().reverse() }));
+  roundTrip(() => tabs().move(extra, 0));
+  const { name } = useHistoryStore.getState().undo ?? {};
+  expect(name && historyActionLabel(name)).toBe('Reorder sheets');
   const root = historySnapshot().sheets.a;
   roundTrip(() => {
     add({ kind: 'monitor.hex' });
@@ -447,7 +450,7 @@ it('keeps the save point and clears the redo branch after a new edit', () => {
   expect(historyDirty()).toBe(true);
 });
 
-it('round trips the newest 200 of 500 seeded changes across tabs and a definition', () => {
+it('round trips the newest 200 of 500 seeded changes across tabs, their order and a definition', () => {
   const inside = add({ kind: 'op', op: 'encode.base64.encode' });
   expect(collapse([inside])).toBe(true);
   goTo(0);
@@ -460,7 +463,11 @@ it('round trips the newest 200 of 500 seeded changes across tabs and a definitio
   let seed = 24301;
   for (let i = 0; i < 500; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    if (seed % 3 === 0) {
+    if (seed % 7 === 0) {
+      flushHistory();
+      tabs().move(side, tabs().tabs[0].id === side ? 1 : 0);
+      flushHistory();
+    } else if (seed % 3 === 0) {
       tabs().select(side);
       flushHistory();
       sheet().moveNode(other, i + 1, seed % 100);
@@ -889,4 +896,34 @@ describe('the bytes the history keeps', () => {
     flushHistory();
     expect(historyOnlyBytes()).toBe(1000 + 32);
   });
+});
+
+it('a sheet moved is one step, the sheet shown stays, and the same place is none', () => {
+  tabs().add();
+  const last = tabs().add();
+  tabs().select('a');
+  resetHistory();
+  const order = () => allSheets().map(({ id }) => id);
+  const first = order();
+  const kept = tabs().tabs;
+  for (const [id, index] of [
+    ['a', 0],
+    ['a', -1],
+    [last, 9],
+    ['none', 1],
+  ] as const) {
+    tabs().move(id, index);
+    flushHistory();
+  }
+  expect(useHistoryStore.getState().undo).toBeUndefined();
+  expect(tabs().tabs).toBe(kept);
+  tabs().move('a', 9);
+  flushHistory();
+  const moved = [first[1], last, 'a'];
+  expect([order(), tabs().activeId]).toEqual([moved, 'a']);
+  expect(applyHistory('undo')).toBe(true);
+  expect([order(), tabs().activeId]).toEqual([first, 'a']);
+  expect(applyHistory('undo')).toBe(false);
+  expect(applyHistory('redo')).toBe(true);
+  expect(order()).toEqual(moved);
 });

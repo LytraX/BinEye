@@ -3,6 +3,10 @@
  * four in a row or a column, each a strip with its active tab's view and its lock.
  * - **The sizes** are the style sheet's, from the panes' shares and their least size, so a window
  *   being resized is laid out with it. The splitter between two panes changes the shares.
+ * - **A tab dragged** over the panes goes to another one, or to a new one at an edge (pane-drop.tsx).
+ * - **In the page** the panes stand in the order they were made, and the style sheet's `order` puts them
+ *   where they are seen: an element put elsewhere in the page loses its scroll and its focus. Tab goes
+ *   through them as they are seen where the browser has `reading-flow`.
  * - **The pane in use** is the last one clicked or focused. While there's another, the tabs of the
  *   rest are quieter.
  */
@@ -23,6 +27,7 @@ import { LuX } from 'react-icons/lu';
 import { Splitter } from '@ui/controls/splitter';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
+import type { TabDropZone } from '@ui/tab-strip';
 import { ownerWindowOf } from '@ui/owner-window';
 import { useOpenTabs, useSidebarParts, type MonitorSidebarParts } from './monitor-sidebar';
 import {
@@ -34,6 +39,7 @@ import {
   resizedLayout,
   type PaneLayout,
 } from './panes';
+import { usePaneDrop } from './pane-drop';
 import { useSidebar } from './sidebar-store';
 import styles from './monitor-sidebar.module.scss';
 
@@ -56,8 +62,11 @@ export function MonitorSidebarColumn<Mode extends string>({
   const size = useSize(box);
   useOpenTabs(parts);
   useFocusOfGone(box, layout, inUse);
+  const { zone, overlay } = usePaneDrop(box, tabs);
   const { panes, stacked } = layout;
   const sizes = paneSizes(layout, stacked ? size.height : size.width);
+  /** A pane made later has a higher number, so one that's there is never put elsewhere */
+  const asMade = panes.map((pane, at) => ({ pane, at })).sort((a, b) => a.pane.id - b.pane.id);
   /** Why there can't be another pane in a direction */
   const refusal = (down: boolean) => {
     if (panes.length === PANES_MAX) return t('ui.monitorSidebar.panes.most', { count: PANES_MAX });
@@ -71,18 +80,19 @@ export function MonitorSidebarColumn<Mode extends string>({
         className={cc([styles.panes, stacked && styles.stacked])}
         style={{ '--panes': panes.length } as CSSProperties}
       >
-        {panes.map((pane, at) => (
+        {asMade.map(({ pane, at }) => (
           <div
             key={pane.id}
-            className={styles.pane}
+            className={cc([styles.pane, at > 0 && styles.after])}
             // Times a hundred: shares that add up to less than one wouldn't fill the window
-            style={{ flexGrow: pane.share * 100 }}
+            style={{ order: at, flexGrow: pane.share * 100 }}
             data-monitor-sidebar-pane={pane.id}
             data-in-use={pane.id === inUse || undefined}
           >
             <SidebarPane
               {...parts}
               pane={pane.id}
+              dropZone={zone}
               first={at === 0}
               last={at === panes.length - 1}
               cantSplitRight={refusal(false)}
@@ -102,6 +112,7 @@ export function MonitorSidebarColumn<Mode extends string>({
             )}
           </div>
         ))}
+        {overlay}
       </div>
       {children}
     </div>
@@ -110,6 +121,7 @@ export function MonitorSidebarColumn<Mode extends string>({
 
 interface SidebarPaneProps {
   pane: number;
+  dropZone: TabDropZone;
   first: boolean;
   last: boolean;
   cantSplitRight?: string;
@@ -119,6 +131,7 @@ interface SidebarPaneProps {
 /** Memoized: a drag of the splitter draws the panes' views only as their own boxes change */
 const SidebarPane = memo(function SidebarPane<Mode extends string>({
   pane,
+  dropZone,
   first,
   last,
   cantSplitRight,
@@ -142,6 +155,7 @@ const SidebarPane = memo(function SidebarPane<Mode extends string>({
   );
   const { header, body, menu } = useSidebarParts(parts, {
     pane,
+    dropZone,
     paneItems(id, close) {
       const then = (act: () => void) => () => {
         close();

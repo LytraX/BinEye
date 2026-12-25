@@ -12,7 +12,7 @@ import {
   type FramePlace,
 } from '@shared/domain/frames';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
-import { isDragFrom, preventSelectionStart, type PointerSession } from '../canvas/pointer-session';
+import { isDragFrom, preventSelectionStart, type PointerSession } from '@ui/pointer-session';
 import type { NodeDragProps, NodeMove } from '../canvas/use-node-drag';
 import type { CanvasFrames } from './canvas-frames';
 
