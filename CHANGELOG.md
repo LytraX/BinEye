@@ -285,7 +285,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   tool you go back to.
 - Space presses a control on a node that Tab or an arrow key brought the focus to, as Enter does: it
   opens the list of an Input's encodings, for one. After a click it still moves the sheet, and it
-  never presses what deletes a node.
+  never presses a node's ×.
 - BitsMixer: after a quick undo, a parser's row could show the size of its tree in bytes, without its
   format and its number of items, until the next change.
 

@@ -156,9 +156,9 @@ describe('a control of a node', () => {
     expect(pans(control)).toBe(true);
   });
 
-  it.each(['Remove it', 'Delete them'])('gets none where it removes nodes: %s', name => {
+  it('gets none on a node’s ×', () => {
     setUp();
-    const button = screen.getByText(name);
+    const button = screen.getByText('Remove it');
     go('Tab', button);
     expect(pans(button)).toBe(true);
     // Nor with the pointer elsewhere
@@ -166,9 +166,9 @@ describe('a control of a node', () => {
     expect(pans(button)).toBe(true);
   });
 
-  it('gets it in the selected nodes’ bar, but for Delete', () => {
+  it.each(['Frame', 'Delete them'])('gets it in the selected nodes’ bar: %s', name => {
     setUp();
-    expect(pans(screen.getByText('Frame'))).toBe(false);
+    expect(pans(screen.getByText(name))).toBe(false);
   });
 });
 

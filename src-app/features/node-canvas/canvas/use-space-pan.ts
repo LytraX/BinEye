@@ -1,8 +1,8 @@
 /**
  * Space held pans the canvas. Who gets a Space:
- * - what removes a node (its ×, the selected nodes' Delete) never gets it: Space pans, or somebody who
- *   goes on with Tab and then moves the sheet would lose the node. Enter presses it;
- * - another button of the selected nodes' bar keeps it, wherever the pointer is;
+ * - a node's × never gets it: Space pans, or somebody who goes on with Tab and then moves the sheet
+ *   would lose the node. Enter presses it;
+ * - a button of the selected nodes' bar keeps it, wherever the pointer is;
  * - typing targets (inputs, text areas, selects, editable text) keep it, and so do open menus and
  *   popups (a menu item, a popover's controls: Space is theirs, wherever the pointer is);
  * - a node's control gets it when a key moved the focus since the last press of the pointer: Tab, or
@@ -89,7 +89,8 @@ export function useSpacePan(
         (isField(e.target) ||
           inPopup(e.target) ||
           isOpenMenuTrigger(e.target) ||
-          (!removes(e.target) && (onSelectionBar(e.target) || (byKeys && controlInside(e.target)))))
+          onSelectionBar(e.target) ||
+          (byKeys && controlInside(e.target) && !removes(e.target)))
       )
         return;
       const control = controlOutside(e.target);

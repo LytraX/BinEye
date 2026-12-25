@@ -600,7 +600,7 @@ export function barOfSeveral(sheet: () => SheetOfThree, words: readonly string[]
 
     it('its buttons are the keys’ too: Space is theirs, and Delete does nothing there', () => {
       selectTwo();
-      act(() => barButton('clear').focus());
+      act(() => barButton('delete').focus());
       fireEvent.pointerOver(document.querySelector('[data-node-canvas-container]') as Element);
       // The browser presses a button with Space unless its key was taken
       expect(pressKey(' ', { code: 'Space' })).toBe(true);
@@ -608,16 +608,6 @@ export function barOfSeveral(sheet: () => SheetOfThree, words: readonly string[]
       expect(ids()).toHaveLength(3);
       pressKey('Escape');
       expect(sheet().selected()).toEqual([]);
-    });
-
-    it('Space pans on its Delete too, so it never takes the nodes away', () => {
-      selectTwo();
-      act(() => barButton('delete').focus());
-      fireEvent.pointerOver(document.querySelector('[data-node-canvas-container]') as Element);
-      expect(pressKey(' ', { code: 'Space' })).toBe(false);
-      fireEvent.keyUp(window, { key: ' ', code: 'Space' });
-      expect(ids()).toHaveLength(3);
-      expect(selected()).toHaveLength(2);
     });
 
     it('Delete takes the selected nodes away in one step, and × lets them go', () => {

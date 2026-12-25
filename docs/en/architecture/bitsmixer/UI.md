@@ -330,9 +330,9 @@ Space held pans whatever control outside it has the focus (a toolbar button, a t
 clicked), and that control hears neither key; with the pointer elsewhere, Space is the focused
 control's (the keys' way to the toggles). Typing targets and open menus and popovers keep Space. A
 node's control gets Space when a key moved the focus since the last press of the pointer (Tab, or an
-arrow between a control's parts); after a click on it, Space pans. What removes a node never gets it
-(`REMOVES`, `node-surface.ts`: the node's ×, _Delete_ of the selected nodes' bar): Space pans there
-too, so typing a value, Tab and Space to move the sheet lose no node; Enter presses it. A
+arrow between a control's parts); after a click on it, Space pans. A node's × never gets it
+(`REMOVES`, `node-surface.ts`): Space pans there too, so typing a value, Tab and Space to move the
+sheet lose no node; Enter presses it. A
 pan ends on Space's keyup wherever the focus went meanwhile, and when the window loses the keys.
 The row is compact so it fits the canvas's 240 px with both panels open: 8 px between its parts,
 the toggles 28 px wide, the "⋯" 32 px. Where the window's button is in it, the zoom hides on a canvas
