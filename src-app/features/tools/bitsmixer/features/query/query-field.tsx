@@ -117,8 +117,7 @@ export function queryRoot(format: number | null): string {
 }
 
 /** Whether an error is the Query's own, not one of a node before it */
-const isOwnError = ({ node }: BmErrorInfo, nodeId: string): boolean =>
-  !node || node === nodeId;
+const isOwnError = ({ node }: BmErrorInfo, nodeId: string): boolean => !node || node === nodeId;
 
 export interface QueryFieldProps {
   nodeId: string;

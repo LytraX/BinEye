@@ -278,8 +278,7 @@ function HexMonitorViewImpl({
     if (size !== null) setFirstRow(clampFirstRow(Infinity, rows, rowCount(size, rowBytes)));
   };
 
-  const listError =
-    isListValue && listView.list.state === 'error' ? listView.list.error : null;
+  const listError = isListValue && listView.list.state === 'error' ? listView.list.error : null;
   const inputError = useInputErrorText(windows.error ?? listError, engineSource);
 
   let sizeText = '';
