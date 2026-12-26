@@ -32,7 +32,7 @@ Security problems don't go in an issue: [SECURITY.md](SECURITY.md).
   made: [ENGINE.md, How to add an op](docs/en/architecture/bitsmixer/ENGINE.md#how-to-add-an-op).
 - **Adding or changing an op or a node** touches its documentation, examples and guides too. All of it
   is in one list: [Adding, changing and removing](docs/en/architecture/LIFECYCLE.md).
-- **No new dependency without an issue** that agrees on it first.
+- **No new dependency without the maintainer's yes:** open an issue first, and the maintainer decides.
 
 The maintainer may change a pull request before merging it, or close it when it doesn't fit
 BinEye, with a short reason.

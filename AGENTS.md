@@ -20,9 +20,9 @@ pull request checks; [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
   repeats the code, no task numbers, no history of fixes ([Development, Comments](docs/en/setup/development.md#comments)).
 - **No organization is named as the reason for anything**, in code, comments, docs or texts. A
   standard is cited plainly (RFC 8259, FIPS 197).
-- **No new dependency without an issue** that agreed on it first; its license must be on the list
-  in `scripts/bitsmixer/check-licenses.mjs`, and `node scripts/third-party-notices.mjs` updates the
-  notices.
+- **No new dependency without the maintainer's yes:** contributors open an issue first, and the
+  maintainer decides. Its license must be on the list in `scripts/bitsmixer/check-licenses.mjs`,
+  and `node scripts/third-party-notices.mjs` updates the notices.
 - **Texts people read go through i18n** (`src-app/i18n/`), never written in a component:
   [The code's structure, In every file](docs/en/architecture/STRUCTURE.md#in-every-file).
 - **Code goes where the structure says**, and a helper that exists is used rather than written
