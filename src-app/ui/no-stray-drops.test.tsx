@@ -4,12 +4,13 @@ import { noStrayDrops } from './no-stray-drops';
 /** Whether the browser may do its own with a drop, which opens what is dropped */
 function opens(at: Element, ...types: string[]): boolean {
   const dataTransfer = { types, dropEffect: 'copy' };
-  const over = createEvent.dragOver(at, { dataTransfer });
-  fireEvent(at, over);
-  const drop = createEvent.drop(at, { dataTransfer });
-  fireEvent(at, drop);
-  expect(over.defaultPrevented).toBe(drop.defaultPrevented);
-  return !drop.defaultPrevented;
+  const events = [createEvent.dragEnter, createEvent.dragOver, createEvent.drop].map(create => {
+    const event = create(at, { dataTransfer });
+    fireEvent(at, event);
+    return event.defaultPrevented;
+  });
+  expect(new Set(events).size).toBe(1);
+  return !events[0];
 }
 
 let stop: () => void;
@@ -29,6 +30,15 @@ it('opens no file and no address, and leaves a field the text dragged into it', 
   expect(opens(field, 'Files')).toBe(false);
   expect(opens(field, 'text/uri-list', 'text/plain')).toBe(true);
   expect(opens(words, 'text/plain')).toBe(true);
+});
+
+it('leaves the answer to where a drag came in to what takes a drop', () => {
+  render(<p>Words</p>);
+  const dataTransfer = { types: ['Files'], dropEffect: 'copy' };
+  fireEvent.dragEnter(screen.getByText('Words'), { dataTransfer });
+  expect(dataTransfer.dropEffect).toBe('copy');
+  fireEvent.dragOver(screen.getByText('Words'), { dataTransfer });
+  expect(dataTransfer.dropEffect).toBe('none');
 });
 
 it('leaves a drop that something takes as it is', () => {

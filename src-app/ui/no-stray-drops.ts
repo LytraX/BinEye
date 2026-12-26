@@ -16,13 +16,14 @@ export function noStrayDrops(): () => void {
       if (!types.includes('Files') && !(types.includes('text/uri-list') && !isTyping(target)))
         return;
       e.preventDefault();
-      data.dropEffect = 'none';
+      if (e.type !== 'dragenter') data.dropEffect = 'none';
     };
-    win.addEventListener('dragover', refuse);
-    win.addEventListener('drop', refuse);
+    // `dragenter` is all WebKitGTK sends before the release when the hand stops on what it came over:
+    // left alone, the file is opened; answered with `none`, no `drop` follows, where one is taken too
+    const events = ['dragenter', 'dragover', 'drop'] as const;
+    for (const type of events) win.addEventListener(type, refuse);
     return () => {
-      win.removeEventListener('dragover', refuse);
-      win.removeEventListener('drop', refuse);
+      for (const type of events) win.removeEventListener(type, refuse);
     };
   });
 }
