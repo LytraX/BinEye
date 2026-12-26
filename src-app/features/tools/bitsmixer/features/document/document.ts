@@ -1929,7 +1929,6 @@ export class Documents {
       this.dropWaiting();
       await this.reset(createManifest(), true, null, true);
       bmPlace.write(record);
-      bmPlace.forgetLeft(docId);
       await this.restore();
     });
   }

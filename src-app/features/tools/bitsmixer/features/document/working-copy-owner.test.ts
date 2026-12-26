@@ -1021,6 +1021,7 @@ describe('an untitled document with unsaved work, when a file takes its place un
     await userOpens(d, C);
     await d.openWaiting(DOC_ID);
     expect(shown()).toBe('untitled work');
+    expect(bmPlace.left().size).toBe(0);
     expect(useDocStore.getState()).toMatchObject({ path: null, dirty: true, message: null });
     await nextStart();
     expect(shown()).toBe('untitled work');
