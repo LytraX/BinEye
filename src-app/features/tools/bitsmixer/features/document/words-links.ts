@@ -97,6 +97,14 @@ const inDocumentFolder = () => {
   return !!path && folder !== null && parentDir(path) === folder;
 };
 
+/** Where a link leads from the folder its document was opened in; `found`: where its file was */
+function placeOf(path: WordsLink['path'], found?: string): string | undefined {
+  const { relative, absolute, platform: of } = path ?? {};
+  const platform = platformName();
+  const full = of && of !== platform ? undefined : absolute;
+  return found ?? (full || (relative && folder ? join(folder, relative, platform) : undefined));
+}
+
 async function read(key: string): Promise<void> {
   const document = useLinkedValues.getState().documents[key];
   if (!document) return;
@@ -105,6 +113,9 @@ async function read(key: string): Promise<void> {
   const turn = (reads.get(key) ?? 0) + 1;
   reads.set(key, turn);
   const { relative, ...path } = link.path ?? {};
+  // After a Save As into another folder the relative path would lead to another file
+  const isHere = inDocumentFolder();
+  const known = isHere ? before?.path : placeOf(link.path, before?.path ?? document.path);
   let next: LinkedDocument;
   try {
     const reply = await ask('resolve', {
@@ -113,9 +124,8 @@ async function read(key: string): Promise<void> {
         name: link.name,
         path: {
           ...path,
-          ...(before ? { absolute: before.path, platform: platformName() } : {}),
-          // After a Save As into another folder it would lead to another file
-          ...(relative && inDocumentFolder() ? { relative } : {}),
+          ...(known ? { absolute: known, platform: platformName() } : {}),
+          ...(relative && isHere ? { relative } : {}),
         },
       },
     });
@@ -286,9 +296,7 @@ export function withNumbersNow(sheets: DocSheet[], docPath: string | null): DocS
   const savedPath: SavedPath = (path, found) => {
     // Never looked for, or not there: from this folder the link leads where it did
     if (!found && to === folder) return path;
-    const { relative, absolute, platform: of } = path ?? {};
-    const full = of && of !== platform ? null : absolute;
-    const at = found ?? (full || (relative && folder && join(folder, relative, platform)));
+    const at = placeOf(path, found);
     if (!at) return path && { ...path, relative: undefined };
     const from = to && relativePath(to, at, platform === 'windows');
     return { ...path, relative: from || undefined, absolute: at, platform };

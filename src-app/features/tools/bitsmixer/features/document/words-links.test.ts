@@ -245,6 +245,9 @@ describe('a document with a Number linked to Words', () => {
     await open();
     const path = await savedElsewhere();
     expect([path?.relative, path?.absolute]).toEqual([undefined, WORDS]);
+    disk.files.set(WORDS, words({ key: 48 }));
+    await allowDocument(key());
+    expect([state(), shown()]).toEqual(['ready', '48']);
   });
 
   it('nor one that is missing, by its full path or by the folder it was saved in', async () => {

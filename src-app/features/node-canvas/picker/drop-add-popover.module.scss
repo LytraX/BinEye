@@ -84,10 +84,21 @@
   text-overflow: ellipsis;
 }
 
-// Gives its room before the text beside it, which tells rows and headings apart
-.detail.long,
-.groupIn {
-  flex: 0 1000 auto;
+// The text that tells headings and rows apart keeps its width, and the one beside it gives its own.
+// A shrink factor for both would cut a pixel's part of it, which is already an ellipsis
+.group .name {
+  flex: none;
+  max-width: calc(100% - 40px);
+}
+
+.title.whole {
+  flex: none;
+  max-width: calc(100% - 96px);
+}
+
+.detail.long {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .row {
