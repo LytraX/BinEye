@@ -196,7 +196,8 @@ function TreeViewComponent({
       return;
     }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && letterOf(e) === 'c') {
-      if (selectedRow !== null && row && item && anchor) onCopy?.(row, item, targetOf(anchor));
+      if (selectedRow === null) return;
+      if (row && item) onCopy?.(row, item, targetOf(anchor));
       e.preventDefault();
       e.stopPropagation();
       return;
@@ -278,6 +279,7 @@ function TreeViewComponent({
       className={styles.root}
       style={{ width, height }}
       tabIndex={0}
+      data-part-selected={selectedRow === null ? undefined : ''}
       title={undefined}
       onKeyDown={onKeyDown}
       onBlur={() => setKeyFocus(false)}

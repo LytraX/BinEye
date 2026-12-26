@@ -12,9 +12,9 @@ import { isElement } from '@ui/owner-window';
 import { isTyping } from '@utils/typing-target';
 import { putCopied } from './copied-content';
 import type { CopyingSheet } from './copy-nodes';
-import { CANVAS_NODE, CONTROL } from './node-surface';
+import { CANVAS_NODE, CONTROL, PART_SELECTED } from './node-surface';
 import { followPasteCommand, type Taken } from './paste-command';
-import { BUTTONS, isShown, sheetCovered, takeKeys } from './selection-keys';
+import { BUTTONS, isShown, KEYS_TAKEN, sheetCovered, takeKeys } from './selection-keys';
 
 /**
  * Controls that only do something when they are pressed. Any other may hold a text or a value (a
@@ -28,9 +28,13 @@ const PRESSED_ONLY = [
 
 const MODIFIERS = ['Control', 'Meta', 'Shift', 'Alt', 'AltGraph'];
 
-/** Whether a paste is the sheet's with the user at `place`, by the focus or the last press */
-function leavesPaste(place: Element | null, canvas: HTMLElement): boolean {
+/**
+ * Whether a paste is the sheet's with the user at `place`, by the focus or the last press. With
+ * nodes selected it is in a view too: a press in a node's view selects the node
+ */
+function leavesPaste(place: Element | null, canvas: HTMLElement, isSelected: boolean): boolean {
   if (isTyping(place)) return false;
+  if (isSelected) return true;
   const control = place?.closest(`${CONTROL}, ${CANVAS_NODE}`);
   return !control || control.contains(canvas) || control.matches(`${CANVAS_NODE}, ${PRESSED_ONLY}`);
 }
@@ -80,6 +84,9 @@ export function useSheetClipboard(
       pressed = false;
       away = true;
     };
+    const onKeysTaken = () => {
+      last = canvas.current;
+    };
     const onMove = ({ clientX: x, clientY: y }: PointerEvent) => {
       pointer.current = { x, y };
     };
@@ -93,12 +100,15 @@ export function useSheetClipboard(
      */
     const fieldLeft = (field: Element, element: HTMLElement): boolean =>
       !element.contains(field) && !!last?.isConnected && element.contains(last);
+    const isInField = (element: HTMLElement): boolean => {
+      const focused = document.activeElement;
+      return !!focused && isTyping(focused) && !fieldLeft(focused, element);
+    };
+    const place = () => (last?.isConnected && !isTyping(last) ? last : document.activeElement);
     const isSheets = (): boolean => {
       const element = canvas.current;
       if (!element || pressed || !isShown(element) || sheetCovered()) return false;
-      const focused = document.activeElement;
-      if (focused && isTyping(focused) && !fieldLeft(focused, element)) return false;
-      return leavesPaste(last?.isConnected && !isTyping(last) ? last : focused, element);
+      return !isInField(element) && leavesPaste(place(), element, !!copying?.any());
     };
     const onKeyDown = (e: KeyboardEvent) => {
       const { target, key } = e;
@@ -107,11 +117,13 @@ export function useSheetClipboard(
         // The key held down would paste thirty times a second
         if (e.repeat && isSheets()) e.preventDefault();
       } else if (isShortcut(e, 'selection.duplicate')) {
-        if (!copying || !isSheets()) return;
-        const ids = copying.selected('duplicate');
-        if (!ids.length) return;
+        const element = canvas.current;
+        if (!copying?.any() || !element || !isShown(element) || isInField(element)) return;
+        // A browser's bookmark otherwise, also where nothing can be duplicated now
         e.preventDefault();
-        if (!e.repeat) copying.duplicate(ids);
+        if (e.repeat || !isSheets()) return;
+        const ids = copying.selected('duplicate');
+        if (ids.length) copying.duplicate(ids);
       } else if (isElement(target) && isTyping(target) && !MODIFIERS.includes(key)) last = target;
     };
     const take = (data: DataTransfer, at: Point | null): Taken => {
@@ -139,7 +151,8 @@ export function useSheetClipboard(
     };
 
     /** A text selected in a view, or anywhere on the page, is what the user copies */
-    const isNodes = () => document.getSelection()?.type !== 'Range' && isSheets();
+    const isNodes = () =>
+      document.getSelection()?.type !== 'Range' && !place()?.closest(PART_SELECTED) && isSheets();
     const onBeforeCopy = (e: Event) => {
       if (copying && isNodes()) e.preventDefault();
     };
@@ -153,6 +166,8 @@ export function useSheetClipboard(
       if (how === 'cut') copying.remove(ids);
     };
 
+    const surface = canvas.current;
+    surface?.addEventListener(KEYS_TAKEN, onKeysTaken);
     const root = document.documentElement;
     window.addEventListener('pointerdown', onPress, true);
     window.addEventListener('pointerup', onRelease, true);
@@ -170,6 +185,7 @@ export function useSheetClipboard(
     window.addEventListener('cut', onCopy);
     return () => {
       command.stop();
+      surface?.removeEventListener(KEYS_TAKEN, onKeysTaken);
       window.removeEventListener('pointerdown', onPress, true);
       window.removeEventListener('pointerup', onRelease, true);
       window.removeEventListener('pointercancel', onRelease, true);

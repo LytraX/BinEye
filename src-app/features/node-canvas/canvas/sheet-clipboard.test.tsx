@@ -6,6 +6,7 @@ import { useClipboardKind } from '@ui/clipboard-kind';
 import { Popover } from '@ui/popover/popover';
 import { TabStrip } from '@ui/tab-strip';
 import { pasteOnSheet } from './paste-command';
+import { takeKeys } from './selection-keys';
 import { useSheetClipboard } from './sheet-clipboard';
 import { setUpPage } from './several-nodes-test-utils';
 
@@ -19,6 +20,15 @@ jest.mock('@utils/system', () => ({
   },
 }));
 
+/** The nodes selected, and what is done with them */
+let selected: string[] = [];
+const copying = {
+  any: () => selected.length > 0,
+  selected: () => selected,
+  copy: jest.fn(() => 'the nodes'),
+  remove: jest.fn(),
+  duplicate: jest.fn(),
+};
 const onPaste = jest.fn<boolean | Promise<boolean>, [DataTransfer, unknown]>(() => true);
 let sheet = 1;
 const current = () => sheet;
@@ -29,7 +39,7 @@ function Page() {
   const [{ popover = false, behind = false }, setMore] = useState<Parameters<typeof show>[0]>({});
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   show = more => act(() => setMore(more));
-  useSheetClipboard(canvas, onPaste, current);
+  useSheetClipboard(canvas, onPaste, current, copying);
   return (
     <main>
       <TabStrip
@@ -106,6 +116,8 @@ function takesBefore() {
 beforeAll(setUpPage);
 afterAll(() => jest.restoreAllMocks());
 beforeEach(() => {
+  selected = [];
+  jest.clearAllMocks();
   // jsdom lays nothing out
   document.elementFromPoint = (x: number) => (x < 100 ? canvas() : document.body);
   render(<Page />);
@@ -148,6 +160,54 @@ it.each(['Text', 'Lines', 'Rich', 'Choice', 'Search', 'Left editor', 'View', 'Sh
     expect(paste()).toBe(true);
   }
 );
+
+describe('with nodes selected', () => {
+  beforeEach(() => void (selected = ['a']));
+  const focused = () => document.activeElement ?? document.body;
+  const clipboardData = { setData: () => undefined };
+  /** Whether each was taken from the page */
+  const keys = () => ({
+    copy: !fireEvent.copy(focused(), { clipboardData }),
+    cut: !fireEvent.cut(focused(), { clipboardData }),
+    duplicate: !fireEvent.keyDown(focused(), { key: 'd', code: 'KeyD', ctrlKey: true }),
+    paste: paste(),
+  });
+  const ALL = { copy: true, cut: true, duplicate: true, paste: true };
+  const NONE = { copy: false, cut: false, duplicate: false, paste: false };
+
+  it.each(['View', 'Shown value', 'Left editor'])('all four are the sheet’s in: %s', label => {
+    click(screen.getByLabelText(label));
+    expect(keys()).toEqual(ALL);
+    expect(copying.copy.mock.calls).toEqual([[['a']], [['a']]]);
+    expect(copying.remove.mock.calls).toEqual([[['a']]]);
+    expect(copying.duplicate.mock.calls).toEqual([[['a']]]);
+  });
+
+  it.each(['Text', 'Lines', 'Search'])('a field keeps them: %s', label => {
+    click(screen.getByLabelText(label));
+    expect(keys()).toEqual(NONE);
+  });
+
+  it('what is selected in a view is what the user copies, until the sheet is gone to', () => {
+    const view = screen.getByLabelText('View');
+    view.setAttribute('data-part-selected', '');
+    click(view);
+    expect(keys()).toEqual({ ...ALL, copy: false, cut: false });
+    act(() => void takeKeys(canvas()));
+    expect(keys()).toEqual(ALL);
+    click(view);
+    click(screen.getByTestId('node'));
+    expect(keys()).toEqual(ALL);
+  });
+
+  it('Ctrl+D never reaches the browser, also where nothing is duplicated', () => {
+    show({ popover: true });
+    expect(keys()).toEqual({ ...NONE, duplicate: true });
+    expect(copying.duplicate).not.toHaveBeenCalled();
+    show({ behind: true });
+    expect(keys()).toEqual(NONE);
+  });
+});
 
 it('is the sheet’s after a press on it that left the focus in the operations’ search', () => {
   const search = screen.getByLabelText<HTMLInputElement>('Search');

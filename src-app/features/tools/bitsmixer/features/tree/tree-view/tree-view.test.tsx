@@ -20,7 +20,7 @@ const item: RecordItem = {
   attrs: 0,
 };
 
-function show(top: number) {
+function show(top: number, selected: number[] | null = [0]) {
   const record: RecordView = {
     trailer: null,
     item: () => item,
@@ -40,7 +40,7 @@ function show(top: number) {
     root: openNode(0, 100, 1),
     record,
     top,
-    selected: [0],
+    selected,
     width: 340,
     height: 100,
     onSelect: jest.fn(),
@@ -71,6 +71,16 @@ it('opens and copies the selected item after its row scrolls out of view', () =>
     expect.anything(),
     expect.objectContaining({ anchor: tree })
   );
+});
+
+it('leaves Ctrl+C to the sheet while no row is selected, and is marked while one is', () => {
+  const none = show(0, null);
+  expect(fireEvent.keyDown(none.tree, { key: 'c', ctrlKey: true })).toBe(true);
+  expect(none.props.onCopy).not.toHaveBeenCalled();
+  expect(none.tree).not.toHaveAttribute('data-part-selected');
+  const one = show(0);
+  expect(fireEvent.keyDown(one.tree, { key: 'c', ctrlKey: true })).toBe(false);
+  expect(one.tree).toHaveAttribute('data-part-selected');
 });
 
 it('navigates and copies from a pin button inside the Tree', () => {
