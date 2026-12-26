@@ -13,7 +13,7 @@
   min-height: 0;
   box-sizing: border-box;
   background-color: var(--joy-palette-background-surface);
-  border-right: 1px solid var(--joy-palette-neutral-800);
+  border-right: 1px solid var(--joy-colour-app-line-part);
   user-select: none;
 }
 
@@ -89,7 +89,7 @@
   padding: 0 8px 0 28px;
   text-overflow: ellipsis;
   border-radius: 6px;
-  border: 1px solid var(--joy-palette-neutral-700);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
   background-color: var(--joy-palette-background-level1);
   color: var(--joy-palette-text-primary);
   font: inherit;
@@ -102,7 +102,7 @@
   }
 
   &:focus {
-    border-color: var(--joy-palette-primary-400);
+    border-color: var(--joy-colour-app-accent-line);
   }
 }
 
@@ -300,7 +300,7 @@
   width: 13px;
   height: 13px;
   margin: 0 -3px 0 -6px;
-  color: #94a3b8;
+  color: var(--joy-colour-app-text-muted);
 }
 
 .titles {
@@ -337,8 +337,8 @@
   padding: 4px 10px;
   border-radius: 6px;
   background-color: var(--joy-palette-background-level2);
-  border: 1px solid var(--joy-palette-neutral-600);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--joy-colour-app-line-strong);
+  box-shadow: 0 4px 12px var(--joy-colour-app-shadow-drag);
   color: var(--joy-palette-text-primary);
   font-size: 0.8125rem;
   pointer-events: none;
@@ -358,7 +358,7 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   cursor: pointer;
   font-size: 12px;
   visibility: hidden;
@@ -366,8 +366,8 @@
 
 .pin {
   &:hover {
-    color: #fbbf24;
-    background-color: rgba(251, 191, 36, 0.12);
+    color: var(--joy-colour-app-pin-on);
+    background-color: var(--joy-colour-app-pin-hoverGround);
   }
 }
 
@@ -382,7 +382,7 @@
 
 // A pinned row's mark: the pin filled, in amber
 .pinnedIcon {
-  color: #fbbf24;
+  color: var(--joy-colour-app-pin-on);
   fill: currentColor;
   fill-opacity: 0.35;
 }
@@ -391,7 +391,7 @@
 .divider {
   height: 1px;
   margin: 4px 8px;
-  background-color: var(--joy-palette-neutral-800);
+  background-color: var(--joy-colour-app-line-part);
 }
 
 // A group's title with a tool's own buttons at its end

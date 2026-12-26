@@ -11,15 +11,15 @@ $height: 30px;
   gap: 10px;
   padding: 0 8px 0 16px;
   box-sizing: border-box;
-  border-bottom: 1px solid var(--joy-palette-neutral-800);
+  border-bottom: 1px solid var(--joy-colour-app-line-part);
   flex: none;
 }
 
 // A chip of information (a size, a width)
 @mixin chip {
   flex: none;
-  background-color: var(--joy-palette-neutral-800);
-  color: var(--joy-palette-neutral-300);
+  background-color: var(--joy-palette-background-level1);
+  color: var(--joy-palette-text-secondary);
   font-size: 0.7rem;
   padding: 0 6px;
   border-radius: 6px;
@@ -45,7 +45,7 @@ $height: 30px;
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   font-size: 14px;
   cursor: pointer;
 
@@ -77,10 +77,10 @@ $height: 30px;
   gap: 4px;
   min-height: 20px;
   padding: 0 8px;
-  border: 1px solid var(--joy-palette-neutral-700);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
   border-radius: var(--joy-radius-sm);
   background: transparent;
-  color: var(--joy-palette-neutral-300);
+  color: var(--joy-palette-text-secondary);
   font: inherit;
   font-size: 0.7rem;
   line-height: 1;
@@ -94,7 +94,7 @@ $height: 30px;
   }
 
   &:focus-visible {
-    outline: 1px solid var(--joy-palette-primary-400);
+    outline: 1px solid var(--joy-colour-app-accent-line);
     outline-offset: 2px;
   }
 
