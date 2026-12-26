@@ -92,7 +92,7 @@ interface ParamRowProps {
   onChain?: 'value' | 'wired';
   /**
    * A stepper that picks one of what the value has (Decode image's Frame), drawn "‹ 7 / 48 ›"; its
-   * `last` is null while it isn't known
+   * `last` is null while it isn't known, and below `first` when the value has none
    */
   pick?: { first: number; last: number | null };
 }
@@ -427,14 +427,16 @@ export const ParamRow = memo(function ParamRow({
       break;
     case 'stepper': {
       const min = pick?.first ?? Number(param.min ?? 0);
-      const top = pick?.last ?? Number(param.max ?? 64);
+      const none = !!pick && pick.last !== null && pick.last < pick.first;
+      const last = none ? null : pick?.last;
+      const top = last ?? Number(param.max ?? 64);
       // A pick among what the op found: its range ends at the count, while one is known
       const max = count !== null && count >= min && count < top ? count : top;
       // Wired, the wire's number, not the stepper's own
       control = wired ? (
         <span className={styles.stepper}>
           <WiredNumber nodeId={nodeId} port={paramId} />
-          {pick && pick.last !== null && <span className={styles.range}>/ {pick.last}</span>}
+          {typeof last === 'number' && <span className={styles.range}>/ {last}</span>}
         </span>
       ) : (
         <span className={styles.stepper}>
@@ -450,7 +452,8 @@ export const ParamRow = memo(function ParamRow({
             min={min}
             typeable
             label={label}
-            of={pick?.last}
+            of={last}
+            still={none}
             onAmount={n => setParam(n)}
           />
         </span>

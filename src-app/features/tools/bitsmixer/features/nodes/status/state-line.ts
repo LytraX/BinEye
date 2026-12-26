@@ -16,7 +16,7 @@ import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { secondsLeft, type ParamDraft, type StatusState } from './status-model';
 import { caseText } from '@/bitsmixer/features/library/chain-row';
 import { waitedPortName } from '../port-hover';
-import { asTr } from '@shared/tools/bitsmixer/tr';
+import { asTr, type Tr } from '@shared/tools/bitsmixer/tr';
 
 /** A draft's line: the parameter, its problem, and what the output uses (an alphabet by name) */
 function draftLine(
@@ -47,6 +47,21 @@ function timeText(t: (key: TranslationKey, v?: Record<string, unknown>) => strin
   return s < 90
     ? t('tools.bitsmixer.status.seconds', { n: s })
     : t('tools.bitsmixer.status.minutes', { n: Math.round(s / 60) });
+}
+
+/** How far an op that searches is: "Searching: 43%", then "Trying possible code 37 of 210" */
+export function searchLine(
+  t: Tr,
+  { done = 0, total = 0, search }: Pick<StatusState, 'done' | 'total' | 'search'>
+): string {
+  return search && search.at > 0
+    ? t('tools.bitsmixer.status.trying', {
+        at: search.at.toLocaleString('en-US'),
+        of: search.of.toLocaleString('en-US'),
+      })
+    : t('tools.bitsmixer.status.searching', {
+        percent: total > 0 ? Math.floor((Math.min(done, total) / total) * 100) : 0,
+      });
 }
 
 /** One state's line in the popover (and the running ring's hover text) */
@@ -116,6 +131,7 @@ export function stateLine(
           items: total.toLocaleString('en-US'),
         })}`;
       }
+      if (state.search) return `${title}: ${searchLine(tr, state)}`;
       const left = secondsLeft(done, total, elapsedMs);
       const values = { node: title, done: formatSize(done), total: formatSize(total) };
       return left === null

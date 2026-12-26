@@ -1127,7 +1127,7 @@ async function fuzzOne(id, seconds) {
   } else if (id === IMAGE_TARGET) {
     // 24 bytes of choices and a body (tests/fuzz_image.cpp): every pixel format once as it should
     // be, once with a byte of its trailer broken. Then PNGs, GIFs and BMPs: the vectors' own, and
-    // those the choices make of each kind, still and animated
+    // those the choices make of each kind, still and animated; and pictures of QR codes
     fs.mkdirSync(fresh, { recursive: true });
     let k = 0;
     for (let format = 0; format < 12; format++) {
@@ -1173,6 +1173,20 @@ async function fuzzOne(id, seconds) {
       for (let bits = 0; bits < 7; bits++)
         for (const how of [0, 1, 2, 3])
           decode(27, [size, 8, 7, 5, bits, how, 40, size + bits], body);
+    // Read QR's vectors that are small enough, as pixels: the value without its 64 bytes at the end
+    const qr = path.join(REPO, 'src-shared', 'ops', 'image', 'qr-read', 'vectors');
+    for (const name of fs.readdirSync(qr).filter(f => f.endsWith('.json'))) {
+      const { cases } = JSON.parse(fs.readFileSync(path.join(qr, name), 'utf8'));
+      for (const c of cases) {
+        const value = Buffer.from(c.in.in.base64 ?? '', 'base64');
+        const pixels = value.length - 64;
+        if (pixels < 1 || pixels + 24 > maxLen) continue;
+        const [format, width] = [value[pixels + 6], value.readUInt32LE(pixels + 8) - 1];
+        if (format !== 1 && format !== 12) continue;
+        const own = [0, format, width & 255, width >> 8, k & 255, k % 40];
+        decode(32, own, value.subarray(0, pixels));
+      }
+    }
     seeds = k;
   } else if (id === LIST_TARGET) {
     // A mode byte (lines or a separator, keep empty, a limit), a separator, Join's, an op's index

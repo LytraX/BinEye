@@ -771,6 +771,19 @@ export default {
       palette: '{{from}}, through its palette: {{to}}',
       grey: '{{from}}, with a colour off: {{to}}',
     },
+    // Read QR: why its text is in this encoding
+    qr: {
+      why: {
+        stated: 'The code states this encoding',
+        utf8: 'The code states no encoding, and its bytes are valid UTF-8',
+        latin1: 'The code states no encoding, and its bytes aren’t valid UTF-8',
+        mode: 'The code’s Kanji or Hanzi are written in this encoding',
+      },
+      /** After why, where only a part of the code is Kanji or Hanzi */
+      ownPart: 'Its Kanji or Hanzi have an encoding of their own',
+      wrong_one: '{{n}} place in it isn’t valid and shows as �',
+      wrong_other: '{{n}} places in it aren’t valid and show as �',
+    },
     // Decode image: an animation's frame, and what the file says that its pixels don't show
     decode: {
       outside: 'Not in the animation',
@@ -1842,6 +1855,8 @@ export default {
     running: '{{node}}: {{done}} of {{total}}',
     runningLeft: '{{node}}: {{done}} of {{total}}, about {{time}} left',
     runningUnknown: '{{node}}: working',
+    searching: 'Searching: {{percent}}%',
+    trying: 'Trying possible code {{at}} of {{of}}',
     cancel: 'Cancel',
     cancelHint: 'Click to cancel',
     inputError: '{{message}}',

@@ -91,6 +91,7 @@ struct LiftStatus {
 struct NodeStatus {
     NodeState state = NodeState::Idle;
     uint64_t done = 0, total = 0; // progress: bytes of its input done, of the total (0: unknown)
+    Progress::Search search;      // the op searches: the progress is a share of the work
     NodeId waitingOn;
     std::string errorKey;
     std::vector<ErrorValue> errorValues;

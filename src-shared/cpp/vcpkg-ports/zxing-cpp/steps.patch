@@ -1,0 +1,1555 @@
+diff --git a/core/CMakeLists.txt b/core/CMakeLists.txt
+index b06ac9a..2d678de 100644
+--- a/core/CMakeLists.txt
++++ b/core/CMakeLists.txt
+@@ -1,3 +1,4 @@
++# Changed by BinEye: Steps.h
+ cmake_minimum_required(VERSION 3.16)
+ 
+ project (ZXing VERSION "3.2.2")
+@@ -180,6 +181,7 @@ if (ZXING_READERS)
+         src/ResultPoint.cpp
+         src/StructuredAppend.h
+         src/StdGenerator.h
++        src/Steps.h
+         src/StdPrint.h
+         src/StdScope.h
+         src/TextDecoder.h
+diff --git a/core/src/Barcode.cpp b/core/src/Barcode.cpp
+index b270ecc..fb5c5d6 100644
+--- a/core/src/Barcode.cpp
++++ b/core/src/Barcode.cpp
+@@ -3,6 +3,7 @@
+ * Copyright 2016 ZXing authors
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: encodings()
+ 
+ #include "Barcode.h"
+ 
+@@ -87,6 +88,21 @@ bool Barcode::hasECI() const
+ 	return d->content.hasECI;
+ }
+ 
++std::vector<Barcode::Encoding> Barcode::encodings() const
++{
++	const auto& content = d->content;
++	std::vector<Encoding> res;
++	if (content.encodings.empty() || content.encodings.front().pos != 0)
++		res.push_back({0, content.hasECI ? ToInt(ECI::ISO8859_1) : -1});
++	for (auto [eci, pos] : content.encodings) {
++		if (!res.empty() && res.back().start == pos)
++			res.pop_back(); // it holds for nothing
++		if (pos < Size(content.bytes) && (res.empty() || res.back().eci != ToInt(eci)))
++			res.push_back({pos, ToInt(eci)});
++	}
++	return res;
++}
++
+ int Barcode::orientation() const
+ {
+ 	return rotation();
+diff --git a/core/src/Barcode.h b/core/src/Barcode.h
+index fc3c145..13c5cd2 100644
+--- a/core/src/Barcode.h
++++ b/core/src/Barcode.h
+@@ -4,6 +4,7 @@
+ * Copyright 2020 Axel Waggershauser
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: encodings()
+ 
+ #pragma once
+ 
+@@ -76,6 +77,7 @@ class Barcode
+ 
+ 	friend Barcode MergeStructuredAppendSequence(const Barcodes&);
+ 	friend Barcodes ReadBarcodes(const ImageView&, const ReaderOptions&);
++	friend class BarcodeSearch;
+ 	friend Barcode CreateBarcode(const void*, int, int, const CreatorOptions&);
+ 	friend Image WriteBarcodeToImage(const Barcode&, const WriterOptions&);
+ 	friend std::string WriteBarcodeToSVG(const Barcode&, const WriterOptions&);
+@@ -117,6 +119,16 @@ public:
+ 	/// Returns whether or not an ECI tag was found.
+ 	bool hasECI() const;
+ 
++	/// From where on in bytes() which encoding holds
++	struct Encoding
++	{
++		int start;
++		int eci; ///< the ECI number that the symbol states or that its mode implies; -1: it says nothing
++	};
++
++	/// Returns the encodings of bytes(), in the order of their starts.
++	std::vector<Encoding> encodings() const;
++
+ 	/// Returns the position of the barcode in the image as a quadrilateral of 4 points (topLeft, topRight, bottomRight,
+ 	/// bottomLeft).
+ 	const Position& position() const;
+diff --git a/core/src/BarcodeData.h b/core/src/BarcodeData.h
+index bce2c15..53ea00b 100644
+--- a/core/src/BarcodeData.h
++++ b/core/src/BarcodeData.h
+@@ -2,6 +2,7 @@
+  * Copyright 2026 Axel Waggershauser
+  */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: empty QR codes
+ 
+ #pragma once
+ 
+@@ -53,7 +54,11 @@ struct BarcodeData
+ 
+ 	bool operator==(const BarcodeData& other) const;
+ 
+-	inline bool isValid() const { return format != BarcodeFormat::None && !content.bytes.empty() && !error; }
++	/// A QR code (not a Micro QR code, whose error correction is too weak for it) may hold nothing
++	inline bool isValid() const
++	{
++		return format != BarcodeFormat::None && (!content.bytes.empty() || format == BarcodeFormat::QRCode) && !error;
++	}
+ 
+ 	inline int rotation() const { return narrow_cast<int>(std::lround(position.rotation() * 180 / std::numbers::pi)); }
+ };
+diff --git a/core/src/BinaryBitmap.cpp b/core/src/BinaryBitmap.cpp
+index a3ffa0a..8589cc4 100644
+--- a/core/src/BinaryBitmap.cpp
++++ b/core/src/BinaryBitmap.cpp
+@@ -2,11 +2,16 @@
+ * Copyright 2020 Axel Waggershauser
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps
+ 
+ #include "BinaryBitmap.h"
+ 
+ #include "BitMatrix.h"
+ 
++#include <algorithm>
++#include <utility>
++#include <vector>
++
+ namespace ZXing {
+ 
+ struct BinaryBitmap::Cache
+@@ -64,6 +69,18 @@ const BitMatrix* BinaryBitmap::getBitMatrix(bool transposed) const
+ 	return _cache->matrix.get();
+ }
+ 
++Steps BinaryBitmap::getBlackMatrixInSteps(std::shared_ptr<const BitMatrix>& res) const
++{
++	res = getBlackMatrix();
++	co_yield {width() * height(), width() * height()};
++}
++
++Steps BinaryBitmap::prepare()
++{
++	for (auto&& step : getBlackMatrixInSteps(_cache->matrix))
++		co_yield std::move(step);
++}
++
+ void BinaryBitmap::invert()
+ {
+ 	if (_cache->matrix)
+@@ -75,6 +92,22 @@ void BinaryBitmap::invert()
+ 	_inverted = !_inverted;
+ }
+ 
++Steps BinaryBitmap::invertInSteps()
++{
++	int work = 0;
++	for (auto& matrix : {_cache->matrix, _cache->transposed}) {
++		for (int y = 0; matrix && y < matrix->height(); ++y) {
++			for (auto& i : const_cast<BitMatrix&>(*matrix).row(y))
++				i = !i * BitMatrix::SET_V;
++			if ((work += matrix->width()) >= STEP_PIXELS) {
++				co_yield {work, work};
++				work = 0;
++			}
++		}
++	}
++	_inverted = !_inverted;
++}
++
+ template <typename F>
+ void SumFilter(const BitMatrix& in, BitMatrix& out, F func)
+ {
+@@ -93,6 +126,53 @@ void SumFilter(const BitMatrix& in, BitMatrix& out, F func)
+ 	}
+ }
+ 
++/// close() with a few rows of its own instead of a second matrix. What is outside the image changes nothing inside it.
++Steps BinaryBitmap::closeInSteps()
++{
++	const int w = _buffer.width(), h = _buffer.height();
++	if (w < 3 || h < 3)
++		co_return;
++
++	if (_cache->matrix) {
++		auto& matrix = *const_cast<BitMatrix*>(_cache->matrix.get());
++		const std::vector<uint8_t> outside(w, BitMatrix::SET_V);
++		std::vector<uint8_t> above(w, BitMatrix::SET_V), here(w), below(w), column(w + 2);
++
++		auto dilate = [&](int y, std::vector<uint8_t>& out) {
++			const uint8_t* b = matrix.row(y).begin();
++			const uint8_t* a = y > 0 ? matrix.row(y - 1).begin() : b;
++			const uint8_t* c = y < h - 1 ? matrix.row(y + 1).begin() : b;
++			column.front() = column.back() = BitMatrix::UNSET_V;
++			for (int x = 0; x < w; ++x)
++				column[x + 1] = a[x] | b[x] | c[x];
++			for (int x = 0; x < w; ++x)
++				out[x] = column[x] | column[x + 1] | column[x + 2];
++		};
++
++		dilate(0, here);
++		int work = 0;
++		for (int y = 0; y < h; ++y) {
++			if (y < h - 1)
++				dilate(y + 1, below); // before row y is written, which it looks at
++			const uint8_t *a = above.data(), *b = here.data(), *c = y < h - 1 ? below.data() : outside.data();
++			uint8_t* out = matrix.row(y).begin();
++			column.front() = column.back() = BitMatrix::SET_V;
++			for (int x = 0; x < w; ++x)
++				column[x + 1] = a[x] & b[x] & c[x];
++			for (int x = 0; x < w; ++x)
++				out[x] = column[x] & column[x + 1] & column[x + 2];
++			std::swap(above, here);
++			std::swap(here, below);
++			if ((work += w) >= STEP_PIXELS) {
++				co_yield {work, work};
++				work = 0;
++			}
++		}
++	}
++	_cache->transposed.reset();
++	_closed = true;
++}
++
+ void BinaryBitmap::close()
+ {
+ 	if (_buffer.width() < 3 || _buffer.height() < 3)
+diff --git a/core/src/BinaryBitmap.h b/core/src/BinaryBitmap.h
+index e8889c3..9a10fb0 100644
+--- a/core/src/BinaryBitmap.h
++++ b/core/src/BinaryBitmap.h
+@@ -4,10 +4,12 @@
+ * Copyright 2021 Axel Waggershauser
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps
+ 
+ #pragma once
+ 
+ #include "ImageView.h"
++#include "Steps.h"
+ 
+ #include <cstdint>
+ #include <memory>
+@@ -39,6 +41,7 @@ protected:
+ 	* @return The 2D array of bits for the image, nullptr on error.
+ 	*/
+ 	virtual std::shared_ptr<const BitMatrix> getBlackMatrix() const = 0;
++	virtual Steps getBlackMatrixInSteps(std::shared_ptr<const BitMatrix>& res) const;
+ 
+ 	BitMatrix binarize(uint8_t threshold) const;
+ 
+@@ -56,10 +59,15 @@ public:
+ 
+ 	const BitMatrix* getBitMatrix(bool transposed = false) const;
+ 
++	/// Makes the bit matrix in steps; getBitMatrix gives it afterwards
++	Steps prepare();
++
+ 	void invert();
++	Steps invertInSteps();
+ 	bool inverted() const { return _inverted; }
+ 
+ 	void close();
++	Steps closeInSteps();
+ 	bool closed() const { return _closed; }
+ };
+ 
+diff --git a/core/src/DecoderResult.h b/core/src/DecoderResult.h
+index f7cb5d2..5e17aef 100644
+--- a/core/src/DecoderResult.h
++++ b/core/src/DecoderResult.h
+@@ -3,6 +3,7 @@
+ * Copyright 2016 ZXing authors
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: isRead()
+ 
+ #pragma once
+ 
+@@ -51,6 +52,9 @@ public:
+ 		return (!_content.bytes.empty() && !_error) || (includeErrors && !!_error);
+ 	}
+ 
++	/// Read without an error, though there may be nothing in it
++	bool isRead() const { return !_error; }
++
+ 	const Content& content() const & { return _content; }
+ 	Content&& content() && { return std::move(_content); }
+ 
+diff --git a/core/src/GlobalHistogramBinarizer.cpp b/core/src/GlobalHistogramBinarizer.cpp
+index d57bc28..82026e6 100644
+--- a/core/src/GlobalHistogramBinarizer.cpp
++++ b/core/src/GlobalHistogramBinarizer.cpp
+@@ -3,6 +3,7 @@
+ * Copyright 2016 ZXing authors
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps
+ 
+ #include "GlobalHistogramBinarizer.h"
+ 
+@@ -171,6 +172,14 @@ bool GlobalHistogramBinarizer::getPatternRow(int row, int rotation, PatternRow&
+ // Does not sharpen the data, as this call is intended to only be used by 2D Readers.
+ std::shared_ptr<const BitMatrix>
+ GlobalHistogramBinarizer::getBlackMatrix() const
++{
++	std::shared_ptr<const BitMatrix> res;
++	for ([[maybe_unused]] auto&& step : getBlackMatrixInSteps(res))
++		;
++	return res;
++}
++
++Steps GlobalHistogramBinarizer::getBlackMatrixInSteps(std::shared_ptr<const BitMatrix>& res) const
+ {
+ 	// Quickly calculates the histogram by sampling four rows from the image. This proved to be
+ 	// more robust on the blackbox tests than sampling a diagonal as we used to do.
+@@ -187,11 +196,28 @@ GlobalHistogramBinarizer::getBlackMatrix() const
+ 
+ 	int blackPoint = EstimateBlackPoint(localBuckets);
+ 	if (blackPoint <= 0)
+-		return {};
+-
+-
+-
+-	return std::make_shared<const BitMatrix>(binarize(blackPoint));
++		co_return;
++
++	auto matrix = std::make_shared<BitMatrix>(width(), height());
++	int work = 0;
++	for (int y = 0; y < height(); ++y) {
++		// the same formats as with binarize(), which this does row by row
++		auto src = _buffer.data(0, y) + GreenIndex(_buffer.format());
++		const int stride = _buffer.pixStride();
++		auto dst = matrix->row(y).begin();
++		if (stride == 1) {
++			for (int x = 0; x < width(); ++x)
++				dst[x] = (src[x] <= blackPoint) * BitMatrix::SET_V;
++		} else {
++			for (int x = 0; x < width(); ++x)
++				dst[x] = (src[x * stride] <= blackPoint) * BitMatrix::SET_V;
++		}
++		if ((work += width()) >= STEP_PIXELS) {
++			co_yield {work, work};
++			work = 0;
++		}
++	}
++	res = std::move(matrix);
+ }
+ 
+ } // ZXing
+diff --git a/core/src/GlobalHistogramBinarizer.h b/core/src/GlobalHistogramBinarizer.h
+index 8a0bcfa..fbf3f50 100644
+--- a/core/src/GlobalHistogramBinarizer.h
++++ b/core/src/GlobalHistogramBinarizer.h
+@@ -3,6 +3,7 @@
+ * Copyright 2016 ZXing authors
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps
+ 
+ #pragma once
+ 
+@@ -29,6 +30,7 @@ public:
+ 
+ 	bool getPatternRow(int row, int rotation, PatternRow &res) const override;
+ 	std::shared_ptr<const BitMatrix> getBlackMatrix() const override;
++	Steps getBlackMatrixInSteps(std::shared_ptr<const BitMatrix>& res) const override;
+ };
+ 
+ } // ZXing
+diff --git a/core/src/HybridBinarizer.cpp b/core/src/HybridBinarizer.cpp
+index ad68303..efc7fa9 100644
+--- a/core/src/HybridBinarizer.cpp
++++ b/core/src/HybridBinarizer.cpp
+@@ -3,6 +3,7 @@
+ * Copyright 2016 ZXing authors
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps
+ 
+ #include "HybridBinarizer.h"
+ 
+@@ -190,12 +191,13 @@ static std::shared_ptr<BitMatrix> CalculateMatrix(const uint8_t* __restrict lumi
+ 
+ // Subdivide the image in blocks of BLOCK_SIZE and calculate one threshold value per block as
+ // (max - min > MIN_DYNAMIC_RANGE) ? (max + min) / 2 : 0
+-static Matrix<T_t> BlockThresholds(const ImageView iv)
++static Steps BlockThresholds(const ImageView iv, Matrix<T_t>& thresholds)
+ {
+ 	int subWidth = (iv.width() + BLOCK_SIZE - 1) / BLOCK_SIZE;   // ceil(width/BS)
+ 	int subHeight = (iv.height() + BLOCK_SIZE - 1) / BLOCK_SIZE; // ceil(height/BS)
+ 
+-	Matrix<T_t> thresholds(subWidth, subHeight);
++	thresholds = Matrix<T_t>(subWidth, subHeight);
++	int work = 0;
+ 
+ #if defined(__AVX__) || defined(__ARM_NEON)
+ 	std::vector<uint8_t> mins(iv.width()), maxs(iv.width()); // min/max per column within the current row of blocks
+@@ -223,6 +225,10 @@ static Matrix<T_t> BlockThresholds(const ImageView iv)
+ 
+ 			thresholds(x, y) = (max - min > MIN_DYNAMIC_RANGE) ? (int(max) + min) / 2 : 0;
+ 		}
++		if ((work += iv.width() * BLOCK_SIZE) >= STEP_PIXELS) {
++			co_yield {work, work};
++			work = 0;
++		}
+ 	}
+ #else
+ 	for (int y = 0; y < subHeight; y++) {
+@@ -239,15 +245,19 @@ static Matrix<T_t> BlockThresholds(const ImageView iv)
+ 
+ 			thresholds(x, y) = (max - min > MIN_DYNAMIC_RANGE) ? (int(max) + min) / 2 : 0;
+ 		}
++		if ((work += iv.width() * BLOCK_SIZE) >= STEP_PIXELS) {
++			co_yield {work, work};
++			work = 0;
++		}
+ 	}
+ #endif
+-	return thresholds;
+ }
+ 
+ // Apply gaussian-like smoothing filter over all non-zero thresholds and fill any remaining gaps with nearest neighbor
+-static Matrix<T_t> SmoothThresholds(Matrix<T_t>&& in)
++static Steps SmoothThresholds(const Matrix<T_t>& in, Matrix<T_t>& out)
+ {
+-	Matrix<T_t> out(in.width(), in.height());
++	out = Matrix<T_t>(in.width(), in.height());
++	int work = 0;
+ 
+ 	constexpr int R = WINDOW_SIZE / BLOCK_SIZE / 2;
+ #if 1
+@@ -263,6 +273,10 @@ static Matrix<T_t> SmoothThresholds(Matrix<T_t>&& in)
+ 			sums(x + 1, y + 1) = sums(x + 1, y) + rowSum;
+ 			counts(x + 1, y + 1) = counts(x + 1, y) + rowCount;
+ 		}
++		if ((work += w * BLOCK_SIZE / 2) >= STEP_PIXELS) {
++			co_yield {work, work};
++			work = 0;
++		}
+ 	}
+ 	auto window = [](const Matrix<int>& table, int left, int top) {
+ 		int x0 = left - R, x1 = left + R + 1, y0 = top - R, y1 = top + R + 1;
+@@ -279,6 +293,10 @@ static Matrix<T_t> SmoothThresholds(Matrix<T_t>&& in)
+ 			int n = (t > 0) * 2 + window(counts, left, top);
+ 			*dst++ = n > 0 ? sum / n : 0;
+ 		}
++		if ((work += w * BLOCK_SIZE / 2) >= STEP_PIXELS) {
++			co_yield {work, work};
++			work = 0;
++		}
+ 	}
+ #else
+ 	for (int y = 0; y < in.height(); y++) {
+@@ -314,12 +332,12 @@ static Matrix<T_t> SmoothThresholds(Matrix<T_t>&& in)
+ 	}
+ 	std::fill(last + 1, out.end(), *(std::max(last, out.begin())));
+ 
+-	return out;
+ }
+ 
+-static std::shared_ptr<BitMatrix> ThresholdImage(const ImageView iv, const Matrix<T_t>& thresholds)
++static Steps ThresholdImage(const ImageView iv, const Matrix<T_t>& thresholds, std::shared_ptr<const BitMatrix>& res)
+ {
+ 	auto matrix = std::make_shared<BitMatrix>(iv.width(), iv.height());
++	int work = 0;
+ 
+ #ifdef PRINT_DEBUG
+ 	Matrix<uint8_t> out(iv.width(), iv.height());
+@@ -343,6 +361,10 @@ static std::shared_ptr<BitMatrix> ThresholdImage(const ImageView iv, const Matri
+ 			for (int x = 0; x < iv.width(); ++x)
+ 				dst[x] = src[x] <= thr[x] ? BitMatrix::SET_V : BitMatrix::UNSET_V;
+ 		}
++		if ((work += iv.width() * BLOCK_SIZE) >= STEP_PIXELS) {
++			co_yield {work, work};
++			work = 0;
++		}
+ 	}
+ #else
+ 	for (int y = 0; y < thresholds.height(); y++) {
+@@ -351,6 +373,10 @@ static std::shared_ptr<BitMatrix> ThresholdImage(const ImageView iv, const Matri
+ 			int xoffset = std::min(x * BLOCK_SIZE, iv.width() - BLOCK_SIZE);
+ 			ThresholdBlock(iv.data(), xoffset, yoffset, thresholds(x, y), iv.rowStride(), *matrix);
+ 		}
++		if ((work += iv.width() * BLOCK_SIZE) >= STEP_PIXELS) {
++			co_yield {work, work};
++			work = 0;
++		}
+ 	}
+ #endif
+ 
+@@ -367,7 +393,7 @@ static std::shared_ptr<BitMatrix> ThresholdImage(const ImageView iv, const Matri
+ 	file.write(reinterpret_cast<const char*>(out.data()), out.size());
+ #endif
+ 
+-	return matrix;
++	res = std::move(matrix);
+ }
+ 
+ #endif
+@@ -376,10 +402,10 @@ std::shared_ptr<const BitMatrix> HybridBinarizer::getBlackMatrix() const
+ {
+ 	if (width() >= WINDOW_SIZE && height() >= WINDOW_SIZE) {
+ #ifdef USE_NEW_ALGORITHM
+-		auto thrs = SmoothThresholds(BlockThresholds(_buffer));
+-		if (std::ranges::max(thrs) == 0)
+-			return GlobalHistogramBinarizer::getBlackMatrix();
+-		return ThresholdImage(_buffer, thrs);
++		std::shared_ptr<const BitMatrix> res;
++		for ([[maybe_unused]] auto&& step : getBlackMatrixInSteps(res))
++			;
++		return res;
+ #else
+ 		const uint8_t* luminances = _buffer.data();
+ 		int subWidth = (width() + BLOCK_SIZE - 1) / BLOCK_SIZE;   // ceil(width/BS)
+@@ -394,4 +420,26 @@ std::shared_ptr<const BitMatrix> HybridBinarizer::getBlackMatrix() const
+ 	}
+ }
+ 
++Steps HybridBinarizer::getBlackMatrixInSteps(std::shared_ptr<const BitMatrix>& res) const
++{
++	if (width() < WINDOW_SIZE || height() < WINDOW_SIZE) {
++		for (auto&& step : GlobalHistogramBinarizer::getBlackMatrixInSteps(res))
++			co_yield std::move(step);
++		co_return;
++	}
++	Matrix<T_t> thrs;
++	for (auto&& step : BlockThresholds(_buffer, thrs))
++		co_yield std::move(step);
++	Matrix<T_t> blocks = std::move(thrs);
++	for (auto&& step : SmoothThresholds(blocks, thrs))
++		co_yield std::move(step);
++	if (std::ranges::max(thrs) == 0) {
++		for (auto&& step : GlobalHistogramBinarizer::getBlackMatrixInSteps(res))
++			co_yield std::move(step);
++		co_return;
++	}
++	for (auto&& step : ThresholdImage(_buffer, thrs, res))
++		co_yield std::move(step);
++}
++
+ } // namespace ZXing
+diff --git a/core/src/HybridBinarizer.h b/core/src/HybridBinarizer.h
+index 3175fa6..2a7bef1 100644
+--- a/core/src/HybridBinarizer.h
++++ b/core/src/HybridBinarizer.h
+@@ -3,6 +3,7 @@
+ * Copyright 2016 ZXing authors
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps
+ 
+ #pragma once
+ 
+@@ -35,6 +36,7 @@ public:
+ 
+ 	bool getPatternRow(int row, int rotation, PatternRow &res) const override;
+ 	std::shared_ptr<const BitMatrix> getBlackMatrix() const override;
++	Steps getBlackMatrixInSteps(std::shared_ptr<const BitMatrix>& res) const override;
+ };
+ 
+ } // ZXing
+diff --git a/core/src/JSON.h b/core/src/JSON.h
+index 52cd69a..4a03f51 100644
+--- a/core/src/JSON.h
++++ b/core/src/JSON.h
+@@ -2,6 +2,7 @@
+ * Copyright 2025 Axel Waggershauser
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: without std::format
+ 
+ #pragma once
+ 
+@@ -24,11 +25,8 @@ template<typename T>
+ inline std::string JsonProp(std::string_view key, const T& val, const T& ignore = {})
+ {
+ 	#define ZX_JSON_KEY_VAL(...) StrCat("\"", key, "\":", __VA_ARGS__, ',')
+-#if !defined(__cpp_lib_to_chars) || !defined(__cpp_lib_format) // not available on older macOS / gcc 12
+-	#define ZX_JSON_FMT_FLOAT(val) (std::to_string(int(val)) + '.' + ToString(int(val * 100) % 100, 2))
+-#else
+-	#define ZX_JSON_FMT_FLOAT(val) std::format("{:.2f}", val)
+-#endif
++	// The same digits with every standard library, and none of std::format's size
++	#define ZX_JSON_FMT_FLOAT(val) (std::to_string(int(val * 100 + 0.5) / 100) + '.' + ToString(int(val * 100 + 0.5) % 100, 2))
+ 
+ 	if constexpr (std::is_same_v<T, bool>)
+ 		return val != ignore ? ZX_JSON_KEY_VAL(val ? "true" : "false") : "";
+diff --git a/core/src/LocalGrid.cpp b/core/src/LocalGrid.cpp
+index 604b3ae..d08a7bd 100644
+--- a/core/src/LocalGrid.cpp
++++ b/core/src/LocalGrid.cpp
+@@ -1,5 +1,6 @@
+ // Copyright 2026 Axel Waggershauser
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: a transform without a size
+ 
+ #include "LocalGrid.h"
+ 
+@@ -9,6 +10,7 @@
+ #include "ZXConfig.h"
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <optional>
+ #include <ranges>
+ #include <span>
+@@ -239,6 +241,9 @@ bool LocalGrid::adjustOriginAndStep(Axis axis, int first, int last, const std::s
+ 	auto& step = axis == Axis::X ? stepX : stepY;
+ 	auto dir = bresenhamDirection(step);
+ 	auto modSize = length(step) / length(dir); // mod size in terms of steps in the given direction
++	// A transform without a size, or with none that fits the image, has no grid to adjust to
++	if (!(modSize > 0 && modSize < 0x10000))
++		return false;
+ 	int limit = int(8 * modSize);
+ 	log_t(" %s: origin (%.1f %.1f) step (%.1f %.1f) (%.1f): ", axis == Axis::X ? "X" : "Y", origin.x * 5, origin.y * 5, step.x,
+ 		  step.y, modSize);
+@@ -288,7 +293,12 @@ LocalGrid& LocalGrid::at(PointI p, PointI offset)
+ 	// move the origin to a point on the grid that is closest to the initial origin
+ 	double det = cross(stepX, stepY);
+ 	auto delta = initialOrigin - origin;
+-	PointI iDelta(std::lround(cross(delta, stepY) / det), std::lround(cross(stepX, delta) / det));
++	const double iX = cross(delta, stepY) / det, iY = cross(stepX, delta) / det;
++	if (!(std::abs(iX) < 0x10000 && std::abs(iY) < 0x10000)) {
++		origin = initialOrigin;
++		return *this;
++	}
++	PointI iDelta(std::lround(iX), std::lround(iY));
+ 	double bestDist = INFINITY;
+ 	PointI bestP;
+ 	for (auto d : Spiral(1)){
+diff --git a/core/src/MultiFormatReader.cpp b/core/src/MultiFormatReader.cpp
+index 4c3f80e..d115e25 100644
+--- a/core/src/MultiFormatReader.cpp
++++ b/core/src/MultiFormatReader.cpp
+@@ -3,6 +3,7 @@
+ * Copyright 2016 ZXing authors
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps
+ 
+ #include "MultiFormatReader.h"
+ 
+@@ -81,11 +82,19 @@ MultiFormatReader::~MultiFormatReader() = default;
+ Barcodes MultiFormatReader::read(const BinaryBitmap& image, int maxSymbols) const
+ {
+ 	Barcodes res;
++	for ([[maybe_unused]] auto&& step : readInSteps(image, maxSymbols, res))
++		;
++	return res;
++}
+ 
++Steps MultiFormatReader::readInSteps(const BinaryBitmap& image, int maxSymbols, Barcodes& res) const
++{
+ 	for (const auto& reader : _readers) {
+ 		if (image.inverted() && !reader->supportsInversion)
+ 			continue;
+-		auto r = reader->read(image, maxSymbols);
++		BarcodesData r;
++		for (auto&& step : reader->readInSteps(image, maxSymbols, r))
++			co_yield std::move(step);
+ 		if (!_opts.returnErrors())
+ 			std::erase_if(r, [](auto&& s) { return !s.isValid(); });
+ 		maxSymbols -= Size(r);
+@@ -95,13 +104,11 @@ Barcodes MultiFormatReader::read(const BinaryBitmap& image, int maxSymbols) cons
+ 	}
+ 
+ 	// sort barcodes based on their position on the image
+-	std::sort(res.begin(), res.end(), [](const Barcode& l, const Barcode& r) {
++	std::stable_sort(res.begin(), res.end(), [](const Barcode& l, const Barcode& r) {
+ 		auto lp = l.position().topLeft();
+ 		auto rp = r.position().topLeft();
+ 		return lp.y < rp.y || (lp.y == rp.y && lp.x < rp.x);
+ 	});
+-
+-	return res;
+ }
+ 
+ } // ZXing
+diff --git a/core/src/MultiFormatReader.h b/core/src/MultiFormatReader.h
+index 54309d4..2c09cfa 100644
+--- a/core/src/MultiFormatReader.h
++++ b/core/src/MultiFormatReader.h
+@@ -3,10 +3,12 @@
+ * Copyright 2016 ZXing authors
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps
+ 
+ #pragma once
+ 
+ #include "Barcode.h"
++#include "Steps.h"
+ 
+ #include <vector>
+ #include <memory>
+@@ -25,6 +27,7 @@ public:
+ 	~MultiFormatReader();
+ 
+ 	Barcodes read(const BinaryBitmap& image, int maxSymbols = 0xFF) const;
++	Steps readInSteps(const BinaryBitmap& image, int maxSymbols, Barcodes& res) const;
+ 
+ private:
+ 	std::vector<std::unique_ptr<Reader>> _readers;
+diff --git a/core/src/Point.h b/core/src/Point.h
+index 23e6e86..39287cf 100644
+--- a/core/src/Point.h
++++ b/core/src/Point.h
+@@ -2,12 +2,14 @@
+ * Copyright 2020 Axel Waggershauser
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: a point outside of int
+ 
+ #pragma once
+ 
+ #include <algorithm>
+ #include <cmath>
+ #include <string>
++#include <type_traits>
+ 
+ namespace ZXing {
+ 
+@@ -26,7 +28,7 @@ struct PointT
+ 	constexpr PointT(T xx, T yy) : x(xx), y(yy) {}
+ 
+ 	template <typename U>
+-	constexpr explicit PointT(const PointT<U>& p) : x(static_cast<T>(p.x)), y(static_cast<T>(p.y))
++	constexpr explicit PointT(const PointT<U>& p) : x(to(p.x)), y(to(p.y))
+ 	{}
+ 
+ 	template <typename U>
+@@ -36,6 +38,20 @@ struct PointT
+ 		y += b.y;
+ 		return *this;
+ 	}
++
++private:
++	/// A coordinate that no int holds, or that is no number, is one far outside of every image: what the
++	/// language leaves open there differs from one processor to the next. Sums of a few still are ints.
++	template <typename U>
++	static constexpr T to(U v)
++	{
++		if constexpr (std::is_floating_point_v<U> && std::is_same_v<T, int>) {
++			constexpr U far = 1 << 28;
++			return static_cast<T>(v > -far ? (v < far ? v : far) : -far);
++		} else {
++			return static_cast<T>(v);
++		}
++	}
+ };
+ 
+ using PointI = PointT<int>;
+diff --git a/core/src/ReadBarcode.cpp b/core/src/ReadBarcode.cpp
+index 3f4c59d..db3a1bc 100644
+--- a/core/src/ReadBarcode.cpp
++++ b/core/src/ReadBarcode.cpp
+@@ -2,26 +2,29 @@
+ * Copyright 2019 Axel Waggershauser
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: BarcodeSearch
+ 
+ #include "ReadBarcode.h"
+ #include "ReaderOptions.h"
+ #include "BarcodeData.h"
+ #include "Version.h"
+ 
+-#include <utility>
+-
+-
+ #ifdef ZXING_READERS
+ #include "GlobalHistogramBinarizer.h"
+ #include "HybridBinarizer.h"
+ #include "MultiFormatReader.h"
+ #include "Pattern.h"
++#include "Steps.h"
+ #include "ThresholdBinarizer.h"
+ #endif
+ 
++#include <algorithm>
+ #include <climits>
++#include <cstdint>
+ #include <memory>
++#include <optional>
+ #include <stdexcept>
++#include <utility>
+ 
+ #ifdef PRINT_DEBUG
+ #include "BitMatrixIO.h"
+@@ -152,7 +155,7 @@ class LumImagePyramid
+ 	std::vector<LumImage> buffers;
+ 
+ 	template<int N>
+-	void addLayer()
++	Steps addLayer()
+ 	{
+ 		auto siv = layers.back();
+ 		buffers.emplace_back(siv.width() / N, siv.height() / N);
+@@ -160,7 +163,8 @@ class LumImagePyramid
+ 		auto& div = buffers.back();
+ 		auto* d   = div.data();
+ 
+-		for (int dy = 0; dy < div.height(); ++dy)
++		int work = 0;
++		for (int dy = 0; dy < div.height(); ++dy) {
+ 			for (int dx = 0; dx < div.width(); ++dx) {
+ 				int sum = (N * N) / 2;
+ 				for (int ty = 0; ty < N; ++ty)
+@@ -168,23 +172,29 @@ class LumImagePyramid
+ 						sum += *siv.data(dx * N + tx, dy * N + ty);
+ 				*d++ = sum / (N * N);
+ 			}
++			if ((work += div.width() * N * N) >= STEP_PIXELS) {
++				co_yield {work, work};
++				work = 0;
++			}
++		}
++		co_yield {work, work};
+ 	}
+ 
+-	void addLayer(int factor)
++	Steps addLayer(int factor)
+ 	{
+ 		// help the compiler's auto-vectorizer by hard-coding the scale factor
+ 		switch (factor) {
+-		case 2: addLayer<2>(); break;
+-		case 3: addLayer<3>(); break;
+-		case 4: addLayer<4>(); break;
+-		default: throw std::invalid_argument("Invalid ReaderOptions::downscaleFactor"); break;
++		case 2: return addLayer<2>();
++		case 3: return addLayer<3>();
++		case 4: return addLayer<4>();
++		default: throw std::invalid_argument("Invalid ReaderOptions::downscaleFactor");
+ 		}
+ 	}
+ 
+ public:
+ 	std::vector<ImageView> layers;
+ 
+-	LumImagePyramid(const ImageView& iv, int threshold, int factor)
++	Steps build(ImageView iv, int threshold, int factor)
+ 	{
+ 		if (factor < 2)
+ 			throw std::invalid_argument("Invalid ReaderOptions::downscaleFactor");
+@@ -193,7 +203,8 @@ public:
+ 		// TODO: if only matrix codes were considered, then using std::min would be sufficient (see #425)
+ 		while (threshold > 0 && std::max(layers.back().width(), layers.back().height()) > threshold &&
+ 			   std::min(layers.back().width(), layers.back().height()) >= factor)
+-			addLayer(factor);
++			for (auto&& step : addLayer(factor))
++				co_yield std::move(step);
+ #if 0
+ 		// Reversing the layers means we'd start with the smallest. that can make sense if we are only looking for a
+ 		// single symbol. If we start with the higher resolution, we get better (high res) position information.
+@@ -245,7 +256,49 @@ Barcode ReadBarcode(const ImageView& _iv, const ReaderOptions& opts)
+ 	return FirstOrDefault(ReadBarcodes(_iv, ReaderOptions(opts).maxNumberOfSymbols(1)));
+ }
+ 
+-Barcodes ReadBarcodes(const ImageView& _iv, const ReaderOptions& opts)
++struct BarcodeSearch::Impl
++{
++	ReaderOptions opts;
++	Barcodes res;
++	Progress progress;
++	std::optional<Steps> steps;
++	std::optional<decltype(std::declval<Steps&>().begin())> next;
++
++	/// The passes over one layer, as so many times its pixels: looking for finder patterns takes every third row
++	static int64_t RowsToPrepare(int64_t w, int64_t h) { return 3 * w * h; }
++	static int64_t RowsToFlip(int64_t w, int64_t h) { return w * h; }
++	static int64_t RowsToRead(int64_t w, int64_t h) { return w * (h / 3); }
++
++	static int64_t Total(ImageView iv, const ReaderOptions& opts);
++
++	/// Steps whose rows add up to what was planned, whichever way they went
++	static Steps Planned(Steps steps, int64_t rows)
++	{
++		for (auto&& step : steps) {
++			step.rows = narrow_cast<int>(std::min<int64_t>(step.rows, rows));
++			rows -= step.rows;
++			co_yield std::move(step);
++		}
++		while (rows > 0) {
++			int n = narrow_cast<int>(std::min<int64_t>(rows, 1 << 30));
++			rows -= n;
++			co_yield {0, n};
++		}
++	}
++
++	/// denoiseIfNothing: the image with small gaps closed only when nothing was found without
++	static Steps Read(ImageView iv, const ReaderOptions& opts, bool denoiseIfNothing, Barcodes& res);
++};
++
++Barcodes ReadBarcodes(const ImageView& iv, const ReaderOptions& opts)
++{
++	Barcodes res;
++	for ([[maybe_unused]] auto&& step : BarcodeSearch::Impl::Read(iv, opts, false, res))
++		;
++	return res;
++}
++
++Steps BarcodeSearch::Impl::Read(ImageView _iv, const ReaderOptions& opts, bool denoiseIfNothing, Barcodes& res)
+ {
+ 	if (sizeof(PatternType) < 4 && (_iv.width() > 0xffff || _iv.height() > 0xffff))
+ 		throw std::invalid_argument("Maximum image width/height is 65535");
+@@ -258,10 +311,10 @@ Barcodes ReadBarcodes(const ImageView& _iv, const ReaderOptions& opts)
+ 	MultiFormatReader reader(opts);
+ 
+ 	if (opts.isPure()) {
+-		auto res = reader.read(*CreateBitmap(opts.binarizer(), iv), 1);
++		res = reader.read(*CreateBitmap(opts.binarizer(), iv), 1);
+ 		if (!res.empty())
+ 			res.front().setReaderOptions(opts);
+-		return res;
++		co_return;
+ 	}
+ 
+ 	std::unique_ptr<MultiFormatReader> closedReader;
+@@ -272,41 +325,55 @@ Barcodes ReadBarcodes(const ImageView& _iv, const ReaderOptions& opts)
+ 		closedOptions.formats(opts.formats().empty() ? formatsBenefittingFromClosing : formatsBenefittingFromClosing & opts.formats());
+ 		closedReader = std::make_unique<MultiFormatReader>(closedOptions);
+ 	}
+-	LumImagePyramid pyramid(iv, opts.downscaleThreshold() * opts.tryDownscale(), opts.downscaleFactor());
++	LumImagePyramid pyramid;
++	for (auto&& step : pyramid.build(iv, opts.downscaleThreshold() * opts.tryDownscale(), opts.downscaleFactor())) // its rows are exact
++		co_yield std::move(step);
+ 
+-	Barcodes res;
+ 	int maxSymbols = opts.maxNumberOfSymbols() ? opts.maxNumberOfSymbols() : INT_MAX;
+-	for (auto&& iv : pyramid.layers) {
+-		auto bitmap = CreateBitmap(opts.binarizer(), iv);
++	const bool twoRounds = closedReader && denoiseIfNothing;
++	for (int round = 0; round <= (twoRounds && res.empty() ? 1 : 0); ++round) {
++		for (auto&& iv : pyramid.layers) {
++			const bool canClose = closedReader && iv.height() >= 3;
++			if (round && !canClose)
++				continue;
++			auto bitmap = CreateBitmap(opts.binarizer(), iv);
++			for (auto&& step : Planned(bitmap->prepare(), RowsToPrepare(iv.width(), iv.height())))
++				co_yield std::move(step);
+ #ifdef PRINT_DEBUG_
+-		static int l = 0;
+-		SaveAsPBM(*bitmap->getBitMatrix(), "layer-" + std::to_string(l++) + ".pnm");
++			static int l = 0;
++			SaveAsPBM(*bitmap->getBitMatrix(), "layer-" + std::to_string(l++) + ".pnm");
+ #endif
+-		for (int close = 0; close <= (closedReader && iv.height() >= 3 ? 1 : 0); ++close) {
+-			if (close) {
+-				// if we already inverted the image in the first round, we need to undo that first
+-				if (bitmap->inverted())
+-					bitmap->invert();
+-				bitmap->close();
+-			}
++			for (int close = round; close <= (canClose && (round || !twoRounds) ? 1 : 0); ++close) {
++				if (close) {
++					// if we already inverted the image in the first round, we need to undo that first
++					if (bitmap->inverted())
++						bitmap->invert();
++					for (auto&& step : Planned(bitmap->closeInSteps(), RowsToFlip(iv.width(), iv.height())))
++						co_yield std::move(step);
++				}
+ 
+-			// TODO: check if closing after invert would be beneficial
+-			for (int invert = 0; invert <= static_cast<int>(opts.tryInvert() && !close); ++invert) {
+-				if (invert)
+-					bitmap->invert();
+-				auto rs = (close ? *closedReader : reader).read(*bitmap, maxSymbols);
+-				for (auto& r : rs) {
+-					if (iv.width() != _iv.width())
+-						r.d->position = Scale(r.position(), _iv.width() / iv.width());
+-					if (!Contains(res, r)) {
+-						r.setReaderOptions(opts);
+-						r.d->isInverted = bitmap->inverted();
+-						res.push_back(std::move(r));
+-						--maxSymbols;
++				// TODO: check if closing after invert would be beneficial
++				for (int invert = 0; invert <= static_cast<int>(opts.tryInvert() && !close); ++invert) {
++					if (invert) {
++						for (auto&& step : Planned(bitmap->invertInSteps(), RowsToFlip(iv.width(), iv.height())))
++							co_yield std::move(step);
+ 					}
++					Barcodes rs;
++					for (auto&& step : Planned((close ? *closedReader : reader).readInSteps(*bitmap, maxSymbols, rs), RowsToRead(iv.width(), iv.height())))
++						co_yield std::move(step);
++					for (auto& r : rs) {
++						if (iv.width() != _iv.width())
++							r.d->position = Scale(r.position(), _iv.width() / iv.width());
++						if (!Contains(res, r)) {
++							r.setReaderOptions(opts);
++							r.d->isInverted = bitmap->inverted();
++							res.push_back(std::move(r));
++							--maxSymbols;
++						}
++					}
++					if (maxSymbols <= 0)
++						co_return;
+ 				}
+-				if (maxSymbols <= 0)
+-					return res;
+ 			}
+ 		}
+ 	}
+@@ -320,8 +387,66 @@ Barcodes ReadBarcodes(const ImageView& _iv, const ReaderOptions& opts)
+ 
+ 		std::erase_if(res, [](auto&& r) { return r.format() == BarcodeFormat::None; });
+ 	}
++}
+ 
+-	return res;
++int64_t BarcodeSearch::Impl::Total(ImageView iv, const ReaderOptions& opts)
++{
++	const int threshold = opts.downscaleThreshold() * opts.tryDownscale(), factor = opts.downscaleFactor();
++	int64_t res = 0;
++	for (int w = iv.width(), h = iv.height();;) {
++		res += RowsToPrepare(w, h) + RowsToRead(w, h);
++		if (opts.tryInvert())
++			res += RowsToFlip(w, h) + RowsToRead(w, h);
++		if (opts.tryDenoise() && h >= 3)
++			res += RowsToPrepare(w, h) + RowsToFlip(w, h) + RowsToRead(w, h);
++		if (factor < 2 || threshold <= 0 || std::max(w, h) <= threshold || std::min(w, h) < factor)
++			return res;
++		w /= factor;
++		h /= factor;
++		res += int64_t(w) * factor * h * factor;
++	}
++}
++
++BarcodeSearch::BarcodeSearch(ImageView image, const ReaderOptions& options) : d(std::make_unique<Impl>())
++{
++	d->opts = options;
++	d->progress.total = Impl::Total(image, options);
++	d->steps.emplace(Impl::Read(image, d->opts, true, d->res));
++}
++
++BarcodeSearch::~BarcodeSearch() = default;
++
++bool BarcodeSearch::step(int64_t pixels)
++{
++	while (d->steps) {
++		if (d->next)
++			++*d->next;
++		else
++			d->next.emplace(d->steps->begin());
++		if (*d->next == d->steps->end()) {
++			d->next.reset();
++			d->steps.reset();
++			d->progress.tried = d->progress.toTry = 0;
++			break;
++		}
++		const Step step = **d->next;
++		d->progress.done += step.rows;
++		d->progress.tried = step.tried;
++		d->progress.toTry = step.toTry;
++		if ((pixels -= step.work) <= 0)
++			return false;
++	}
++	return true;
++}
++
++const BarcodeSearch::Progress& BarcodeSearch::progress() const
++{
++	return d->progress;
++}
++
++Barcodes BarcodeSearch::take()
++{
++	return std::move(d->res);
+ }
+ 
+ #else // ZXING_READERS
+diff --git a/core/src/ReadBarcode.h b/core/src/ReadBarcode.h
+index 45fe97f..727114f 100644
+--- a/core/src/ReadBarcode.h
++++ b/core/src/ReadBarcode.h
+@@ -2,6 +2,7 @@
+ * Copyright 2019 Axel Waggershauser
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: BarcodeSearch
+ 
+ #pragma once
+ 
+@@ -9,6 +10,9 @@
+ #include "ImageView.h"
+ #include "Barcode.h"
+ 
++#include <cstdint>
++#include <memory>
++
+ namespace ZXing {
+ 
+ /**
+@@ -29,5 +33,38 @@ Barcode ReadBarcode(const ImageView& image, const ReaderOptions& options = {});
+  */
+ Barcodes ReadBarcodes(const ImageView& image, const ReaderOptions& options = {});
+ 
+-} // ZXing
++/**
++ * ReadBarcodes in steps, for a caller that has other things to do meanwhile.
++ *
++ * With tryDenoise, the image is searched again with small gaps closed only when nothing was found without.
++ */
++class BarcodeSearch
++{
++public:
++	struct Progress
++	{
++		int64_t done = 0, total = 0; ///< of the passes over the image, in pixels
++		int tried = 0, toTry = 0;    ///< the possible symbol being read now, from 1, of how many; 0, 0: none is
++	};
++
++	/// @param image  has to outlive the search
++	explicit BarcodeSearch(ImageView image, const ReaderOptions& options = {});
++	/// Stops the search if it did not end
++	~BarcodeSearch();
+ 
++	/// Does about as much as looking at so many pixels takes, or one step if that is more. Returns true once the search ended.
++	bool step(int64_t pixels);
++
++	const Progress& progress() const;
++
++	/// What was found, once the search ended
++	Barcodes take();
++
++private:
++	struct Impl;
++	std::unique_ptr<Impl> d;
++
++	friend Barcodes ReadBarcodes(const ImageView&, const ReaderOptions&);
++};
++
++} // ZXing
+diff --git a/core/src/Reader.h b/core/src/Reader.h
+index ffd1be8..bab1a29 100644
+--- a/core/src/Reader.h
++++ b/core/src/Reader.h
+@@ -3,11 +3,13 @@
+ * Copyright 2016 ZXing authors
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps
+ 
+ #pragma once
+ 
+ #include "ReaderOptions.h"
+ #include "BarcodeData.h"
++#include "Steps.h"
+ 
+ namespace ZXing {
+ 
+@@ -27,6 +29,13 @@ public:
+ 	virtual ~Reader() = default;
+ 
+ 	virtual BarcodesData read(const BinaryBitmap& image, int maxSymbols) const = 0;
++
++	/// The same in steps; a reader without its own is one step
++	virtual Steps readInSteps(const BinaryBitmap& image, int maxSymbols, BarcodesData& res) const
++	{
++		res = read(image, maxSymbols);
++		co_yield +STEP_PIXELS;
++	}
+ };
+ 
+ } // ZXing
+diff --git a/core/src/Steps.h b/core/src/Steps.h
+new file mode 100644
+index 0000000..205999f
+--- /dev/null
++++ b/core/src/Steps.h
+@@ -0,0 +1,26 @@
++// SPDX-License-Identifier: Apache-2.0
++// Added by BinEye
++
++#pragma once
++
++#include "StdGenerator.h"
++
++namespace ZXing {
++
++/// What was done since the last step
++struct Step
++{
++	Step(int work, int rows = 0, int tried = 0, int toTry = 0) : work(work), rows(rows), tried(tried), toTry(toTry) {}
++
++	int work;  ///< about as much as looking at this many pixels
++	int rows;  ///< how many pixels of the passes over the whole image, whose number is known beforehand
++	int tried; ///< which possible symbol is read next, from 1
++	int toTry; ///< of how many; 0: none is being read
++};
++
++using Steps = std::generator<Step>;
++
++/// A step every so many pixels
++constexpr int STEP_PIXELS = 1 << 16;
++
++} // ZXing
+diff --git a/core/src/qrcode/QRBitMatrixParser.cpp b/core/src/qrcode/QRBitMatrixParser.cpp
+index 2679892..378d1f0 100644
+--- a/core/src/qrcode/QRBitMatrixParser.cpp
++++ b/core/src/qrcode/QRBitMatrixParser.cpp
+@@ -4,6 +4,7 @@
+ * Copyright 2023 gitlost
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: a Micro QR's codeword of 4 bits
+ 
+ #include "QRBitMatrixParser.h"
+ 
+@@ -231,7 +232,8 @@ static ByteArray ReadMQRCodewords(const BitMatrix& bitMatrix, const QRCode::Vers
+ 					++bitsRead;
+ 					// If we've made a whole byte, save it off; save early if 2x2 data block.
+ 					if (bitsRead == 8 || (bitsRead == 4 && hasD4mBlock && Size(result) == d4mBlockIndex - 1)) {
+-						result.push_back(std::exchange(currentByte, 0));
++						// the 4 bits are the upper half of their codeword: error correction counts zeros after them
++						result.push_back(std::exchange(currentByte, 0) << (8 - bitsRead));
+ 						bitsRead = 0;
+ 					}
+ 				}
+diff --git a/core/src/qrcode/QRDecoder.cpp b/core/src/qrcode/QRDecoder.cpp
+index f4aa3c0..d6158a6 100644
+--- a/core/src/qrcode/QRDecoder.cpp
++++ b/core/src/qrcode/QRDecoder.cpp
+@@ -3,6 +3,7 @@
+ * Copyright 2016 ZXing authors
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: Micro QR M1's error correction codewords only detect
+ 
+ #include "QRDecoder.h"
+ 
+@@ -350,7 +351,8 @@ DecoderResult Decode(const BitMatrix& bits)
+ 		int numDataCodewords = dataBlock.numDataCodewords();
+ 		auto blockUEC = ReedSolomonDecode(RSField::QRCode, codewordBytes, Size(codewordBytes) - numDataCodewords);
+ 
+-		if (!blockUEC)
++		// M1's two are for detecting alone (ISO/IEC 18004): correcting with them gives other digits
++		if (!blockUEC || (version.isMicro() && version.versionNumber() == 1 && *blockUEC < 1))
+ 			error = ChecksumError();
+ 
+ 		uec = std::min(uec, blockUEC.value_or(0.0));
+diff --git a/core/src/qrcode/QRDetector.cpp b/core/src/qrcode/QRDetector.cpp
+index db68c28..5902e4f 100644
+--- a/core/src/qrcode/QRDetector.cpp
++++ b/core/src/qrcode/QRDetector.cpp
+@@ -5,6 +5,7 @@
+ * Copyright 2023 gitlost
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps, and more sets of finder patterns
+ 
+ #include "QRDetector.h"
+ 
+@@ -50,7 +51,7 @@ PatternView FindPattern(const PatternView& view)
+ 	});
+ }
+ 
+-std::vector<ConcentricPattern> FindFinderPatterns(const BitMatrix& image, bool tryHarder)
++Steps FindFinderPatternsInSteps(const BitMatrix& image, bool tryHarder, FinderPatterns& res)
+ {
+ 	constexpr int MIN_SKIP         = 3;           // 1 pixel/module times 3 modules/center
+ 	constexpr int MAX_MODULES_FAST = 20 * 4 + 17; // support up to version 20 for mobile clients
+@@ -64,8 +65,8 @@ std::vector<ConcentricPattern> FindFinderPatterns(const BitMatrix& image, bool t
+ 	if (skip < MIN_SKIP || tryHarder)
+ 		skip = MIN_SKIP;
+ 
+-	std::vector<ConcentricPattern> res;
+ 	[[maybe_unused]] int N = 0;
++	int work = 0, rows = 0;
+ 	PatternRow row;
+ 
+ 	for (int y = skip - 1; y < height; y += skip) {
+@@ -74,6 +75,8 @@ std::vector<ConcentricPattern> FindFinderPatterns(const BitMatrix& image, bool t
+ 
+ 		while (next = FindPattern(next), next.isValid()) {
+ 			PointF p(next.pixelsInFront() + next[0] + next[1] + next[2] / 2.0, y + 0.5);
++			// following a pattern and comparing it with those found takes about as long as so many pixels
++			work += 512 + Size(res) + 4 * next.sum();
+ 
+ 			// make sure p is not 'inside' an already found pattern area
+ 			if (FindIf(res, [p](const auto& old) { return distance(p, old) < old.size / 2; }) == res.end()) {
+@@ -91,12 +94,19 @@ std::vector<ConcentricPattern> FindFinderPatterns(const BitMatrix& image, bool t
+ 			next.skipPair();
+ 			next.skipPair();
+ 			next.extend();
++			if (work >= STEP_PIXELS) {
++				co_yield {work, rows};
++				work = rows = 0;
++			}
++		}
++		rows += image.width();
++		if ((work += image.width()) >= STEP_PIXELS) {
++			co_yield {work, rows};
++			work = rows = 0;
+ 		}
+ 	}
+ 
+ 	log_l("FPs: FindPattern: %d, LocateConcentric: %d", N, Size(res));
+-
+-	return res;
+ }
+ 
+ /**
+@@ -104,9 +114,9 @@ std::vector<ConcentricPattern> FindFinderPatterns(const BitMatrix& image, bool t
+  * @param patterns list of ConcentricPattern objects, i.e. found finder pattern squares
+  * @return list of plausible finder pattern sets, sorted by decreasing plausibility
+  */
+-FinderPatternSets GenerateFinderPatternSets(FinderPatterns& patterns)
++Steps GenerateFinderPatternSetsInSteps(FinderPatterns& patterns, FinderPatternSets& res)
+ {
+-	std::sort(patterns.begin(), patterns.end(), [](const auto& a, const auto& b) { return a.size > b.size; });
++	std::stable_sort(patterns.begin(), patterns.end(), [](const auto& a, const auto& b) { return a.size > b.size; });
+ 
+ 	struct {
+ 		int rejSize = 0;
+@@ -133,7 +143,8 @@ FinderPatternSets GenerateFinderPatternSets(FinderPatterns& patterns)
+ 
+ #if 1
+ 	if (Size(patterns) < 3)
+-		return {};
++		co_return;
++	int work = 0;
+ 
+ 	// Bin finder patterns into spatial bins to reduce the number of candidates to compare with geometry heuristics below.
+ 	// For each finder pattern, we only compare it to patterns in bins that are not further away than the largest symbol (177 modules)
+@@ -168,14 +179,18 @@ FinderPatternSets GenerateFinderPatternSets(FinderPatterns& patterns)
+ 		const auto* c0 = &patterns[i];
+ 		double maxDistToC = c0->size / 7.0 * maxModuleCount;
+ 		auto cBin = bin(*c0);
+-		int binRadius = std::ceil(maxDistToC / binSize);
++		int binRadius = std::min<double>(std::ceil(maxDistToC / binSize), std::max(bins.width(), bins.height()));
+ 		candidates.clear();
+ 
+ 		for (auto d : Spiral(binRadius)) {
++			if (work >= STEP_PIXELS)
++				co_yield std::exchange(work, 0);
+ 			auto b = cBin + d;
++			work += 4;
+ 			if (b.x < 0 || b.x >= bins.width() || b.y < 0 || b.y >= bins.height())
+ 				continue;
+ 
++			work += 2 * Size(bins(b));
+ 			for (int idx : bins(b)) {
+ 				if (idx <= i)
+ 					continue;
+@@ -195,6 +210,9 @@ FinderPatternSets GenerateFinderPatternSets(FinderPatterns& patterns)
+ 		}
+ 
+ 		for (int u = 0; u < Size(candidates) - 1; ++u) {
++			work += 32 * (Size(candidates) - u);
++			if (work >= STEP_PIXELS)
++				co_yield std::exchange(work, 0);
+ 			for (int v = u + 1; v < Size(candidates); ++v) {
+ 				stats.candidates++;
+ 				int j = candidates[u];
+@@ -280,7 +298,7 @@ FinderPatternSets GenerateFinderPatternSets(FinderPatterns& patterns)
+ 
+ 				// arbitrarily limit the number of potential sets
+ 				// (this has performance implications while limiting the maximal number of detected symbols)
+-				const size_t setSizeLimit = 256;
++				const size_t setSizeLimit = 8192;
+ 				if (sets.size() < setSizeLimit || sets.crbegin()->first > score) {
+ 					// Use cross product to figure out whether A and C are correct or flipped.
+ 					// This asks whether BC x BA has a positive z component, which is the arrangement
+@@ -301,14 +319,11 @@ FinderPatternSets GenerateFinderPatternSets(FinderPatterns& patterns)
+ 		  stats.rejSize, stats.nearFPs, stats.candidates, stats.rejLegRatio, stats.rejModCount, stats.rejAngle, stats.accepted);
+ 
+ 	// convert from multimap to vector
+-	FinderPatternSets res;
+ 	res.reserve(sets.size());
+ 	for (auto& [d, s] : sets)
+ 		res.push_back(s);
+ 
+ 	log_l("FPSets: %d", Size(res));
+-
+-	return res;
+ }
+ 
+ static double EstimateModuleSize(const BitMatrix& image, ConcentricPattern a, ConcentricPattern b)
+diff --git a/core/src/qrcode/QRDetector.h b/core/src/qrcode/QRDetector.h
+index 891414b..1e2b9a8 100644
+--- a/core/src/qrcode/QRDetector.h
++++ b/core/src/qrcode/QRDetector.h
+@@ -4,12 +4,14 @@
+ * Copyright 2021 Axel Waggershauser
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps
+ 
+ #pragma once
+ 
+ #include "ConcentricFinder.h"
+ #include "DetectorResult.h"
+ #include "StdGenerator.h"
++#include "Steps.h"
+ 
+ #include <vector>
+ 
+@@ -28,8 +30,8 @@ struct FinderPatternSet
+ using FinderPatterns = std::vector<ConcentricPattern>;
+ using FinderPatternSets = std::vector<FinderPatternSet>;
+ 
+-FinderPatterns FindFinderPatterns(const BitMatrix& image, bool tryHarder);
+-FinderPatternSets GenerateFinderPatternSets(FinderPatterns& patterns);
++Steps FindFinderPatternsInSteps(const BitMatrix& image, bool tryHarder, FinderPatterns& res);
++Steps GenerateFinderPatternSetsInSteps(FinderPatterns& patterns, FinderPatternSets& res);
+ 
+ using DetectorResults = std::generator<DetectorResult>;
+ 
+diff --git a/core/src/qrcode/QRReader.cpp b/core/src/qrcode/QRReader.cpp
+index 9bfa090..cfaa077 100644
+--- a/core/src/qrcode/QRReader.cpp
++++ b/core/src/qrcode/QRReader.cpp
+@@ -4,6 +4,7 @@
+ * Copyright 2022 Axel Waggershauser
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps
+ 
+ #include "QRReader.h"
+ 
+@@ -43,22 +44,35 @@ static BarcodeData readPure(const BitMatrix* binImg, const ReaderOptions& _opts)
+ }
+ 
+ BarcodesData Reader::read(const BinaryBitmap& image, int maxSymbols) const
++{
++	BarcodesData res;
++	for ([[maybe_unused]] auto&& step : readInSteps(image, maxSymbols, res))
++		;
++	return res;
++}
++
++Steps Reader::readInSteps(const BinaryBitmap& image, int maxSymbols, BarcodesData& res) const
+ {
+ 	auto binImg = image.getBitMatrix();
+ 	if (binImg == nullptr)
+-		return {};
++		co_return;
+ 
+ #ifdef PRINT_DEBUG
+ 	LogMatrixWriter lmw(log, *binImg, 5, "qr-log.pnm");
+ #endif
+ 
+-	if (_opts.isPure())
+-		return ToVector(readPure(binImg, _opts));
++	if (_opts.isPure()) {
++		res = ToVector(readPure(binImg, _opts));
++		co_return;
++	}
+ 
+-	auto allFPs = FindFinderPatterns(*binImg, _opts.tryHarder());
++	std::vector<ConcentricPattern> allFPs;
++	for (auto&& step : FindFinderPatternsInSteps(*binImg, _opts.tryHarder(), allFPs))
++		co_yield std::move(step);
+ 
+ 	std::vector<ConcentricPattern> usedFPs;
+-	BarcodesData res;
++	int work = 0, tried = 0;
++	int toTry = Size(allFPs) * (_opts.hasFormat(BarcodeFormat::MicroQRCode) + _opts.hasFormat(BarcodeFormat::RMQRCode));
+ 
+ 	auto decodeResult = [&](DetectorResults&& detectorResults, BarcodeFormat format, auto&& accept) {
+ 		bool foundValid = false;
+@@ -66,9 +80,10 @@ BarcodesData Reader::read(const BinaryBitmap& image, int maxSymbols) const
+ 			auto decoderResult = Decode(detectorResult.bits());
+ 			if (!accept(decoderResult))
+ 				continue;
+-			if (decoderResult.isValid())
++			const bool isEmpty = format == BarcodeFormat::QRCode && decoderResult.isRead() && decoderResult.content().empty();
++			if (decoderResult.isValid() || isEmpty)
+ 				foundValid = true;
+-			if (decoderResult.isValid(_opts.returnErrors())) {
++			if (decoderResult.isValid(_opts.returnErrors()) || isEmpty) {
+ 				res.emplace_back(MatrixBarcode(std::move(decoderResult), std::move(detectorResult), format));
+ 				if (res.back().isValid() || (maxSymbols && Size(res) == maxSymbols))
+ 					break;
+@@ -78,10 +93,18 @@ BarcodesData Reader::read(const BinaryBitmap& image, int maxSymbols) const
+ 	};
+ 
+ 	if (_opts.hasFormat(BarcodeFormat::QRCodeModel1 | BarcodeFormat::QRCodeModel2)) {
+-		auto allFPSets = GenerateFinderPatternSets(allFPs);
++		FinderPatternSets allFPSets;
++		for (auto&& step : GenerateFinderPatternSetsInSteps(allFPs, allFPSets))
++			co_yield std::move(step);
++		toTry += Size(allFPSets);
+ 		for (const auto& fpSet : allFPSets) {
++			++tried;
++			work += 4 * Size(usedFPs);
++			if (work >= STEP_PIXELS)
++				co_yield {std::exchange(work, 0), 0, tried, toTry};
+ 			if (Contains(usedFPs, fpSet.bl) || Contains(usedFPs, fpSet.tl) || Contains(usedFPs, fpSet.tr))
+ 				continue;
++			co_yield {STEP_PIXELS * 8, 0, tried, toTry}; // reading one takes about as long
+ 
+ 			log(fpSet.bl, fpSet.tl);
+ 			log(fpSet.tl, fpSet.tr);
+@@ -103,8 +126,13 @@ BarcodesData Reader::read(const BinaryBitmap& image, int maxSymbols) const
+ 
+ 	if (_opts.hasFormat(BarcodeFormat::MicroQRCode) && !(maxSymbols && Size(res) == maxSymbols)) {
+ 		for (const auto& fp : allFPs) {
++			++tried;
++			work += 2 * Size(usedFPs);
++			if (work >= STEP_PIXELS)
++				co_yield {std::exchange(work, 0), 0, tried, toTry};
+ 			if (Contains(usedFPs, fp))
+ 				continue;
++			co_yield {STEP_PIXELS, 0, tried, toTry};
+ 
+ 			if (decodeResult(SampleMQR(*binImg, fp), BarcodeFormat::MicroQRCode, [](const auto&) { return true; }))
+ 				usedFPs.push_back(fp);
+@@ -116,8 +144,13 @@ BarcodesData Reader::read(const BinaryBitmap& image, int maxSymbols) const
+ 
+ 	if (_opts.hasFormat(BarcodeFormat::RMQRCode) && !(maxSymbols && Size(res) == maxSymbols)) {
+ 		for (const auto& fp : allFPs) {
++			++tried;
++			work += 2 * Size(usedFPs);
++			if (work >= STEP_PIXELS)
++				co_yield {std::exchange(work, 0), 0, tried, toTry};
+ 			if (Contains(usedFPs, fp))
+ 				continue;
++			co_yield {STEP_PIXELS, 0, tried, toTry};
+ 
+ 			if (decodeResult(SampleRMQR(*binImg, fp), BarcodeFormat::RMQRCode, [](const auto&) { return true; }))
+ 				usedFPs.push_back(fp);
+@@ -127,7 +160,6 @@ BarcodesData Reader::read(const BinaryBitmap& image, int maxSymbols) const
+ 		}
+ 	}
+ 
+-	return res;
+ }
+ 
+ } // namespace ZXing::QRCode
+diff --git a/core/src/qrcode/QRReader.h b/core/src/qrcode/QRReader.h
+index c435781..94ce981 100644
+--- a/core/src/qrcode/QRReader.h
++++ b/core/src/qrcode/QRReader.h
+@@ -3,6 +3,7 @@
+ * Copyright 2016 ZXing authors
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: in steps
+ 
+ #pragma once
+ 
+@@ -16,6 +17,7 @@ public:
+ 	using ZXing::Reader::Reader;
+ 
+ 	BarcodesData read(const BinaryBitmap& image, int maxSymbols) const override;
++	Steps readInSteps(const BinaryBitmap& image, int maxSymbols, BarcodesData& res) const override;
+ };
+ 
+ } // namespace ZXing::QRCode
