@@ -7,8 +7,8 @@
  *
  * Text is selected from a field and from any text that isn't `none`, also from close beside it on its
  * line. On a sheet and in the sidebar the rest of the room between the texts selects nothing, except
- * in what has `data-selects-text`: a text to read, whose margins belong to it. `user-select: text` can't say that: in WebKit it's the value of
- * all that says nothing.
+ * in what has `data-selects-text`: a text to read, whose margins belong to it. `user-select: text`
+ * can't say that: in WebKit it's the value of all that says nothing.
  */
 import { everyWindow, isElement, ownerWindowOf } from '@ui/owner-window';
 import { isField } from '@utils/typing-target';
