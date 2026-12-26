@@ -9,8 +9,10 @@ struct RefuseNew {
     // Refuses what is as large as this while `tight` is set
     static thread_local size_t from;
     static thread_local bool tight;
-    // The nth from now on this thread fails, whatever gives way: 0 for none. Counts down
+    // The nth from now on this thread fails, whatever gives way, and those right after it until
+    // `times` have: 0 for none. Counts down
     static thread_local unsigned long long nth;
+    static thread_local unsigned times;
     // How many there were since it was set to 0
     static thread_local unsigned long long count;
 };

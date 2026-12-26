@@ -93,23 +93,23 @@ void ValuePool::hold(const ValueKey& key) {
 }
 
 void ValuePool::release(const ValueKey& key) {
-    std::list<Entry> gone;
+    Entry gone;
     Lock l(*this);
     auto it = index_.find(key);
     if (it == index_.end() || it->second->holds == 0) return;
-    if (--it->second->holds == 0 && it->second->orphan) dropEntry(it->second, gone);
+    if (--it->second->holds == 0 && it->second->orphan) gone = take(it->second);
 }
 
 void ValuePool::erase(const ValueKey& key) {
-    std::list<Entry> gone;
+    Entry gone;
     Lock l(*this);
     auto it = index_.find(key);
     if (it == index_.end()) return;
-    dropEntry(it->second, gone);
+    gone = take(it->second);
 }
 
 bool ValuePool::forget(const ValueKey& key) {
-    std::list<Entry> gone;
+    Entry gone;
     Lock l(*this);
     auto it = index_.find(key);
     if (it == index_.end()) return true;
@@ -117,23 +117,29 @@ bool ValuePool::forget(const ValueKey& key) {
         it->second->orphan = true;
         return false;
     }
-    dropEntry(it->second, gone);
+    gone = take(it->second);
     return true;
 }
 
-void ValuePool::dropEntry(std::list<Entry>::iterator it, std::list<Entry>& gone) {
-    for (const std::string& source : it->sources) {
+void ValuePool::unlist(const Entry& entry) noexcept {
+    for (const std::string& source : entry.sources) {
         const auto under = bySource_.find(source);
         if (under == bySource_.end()) continue;
-        under->second.erase(it->key);
+        under->second.erase(entry.key);
         if (under->second.empty()) bySource_.erase(under);
     }
-    index_.erase(it->key);
-    gone.splice(gone.begin(), lru_, it);
+    index_.erase(entry.key);
+}
+
+ValuePool::Entry ValuePool::take(std::list<Entry>::iterator it) noexcept {
+    unlist(*it);
+    Entry gone = std::move(*it);
+    lru_.erase(it);
+    return gone;
 }
 
 void ValuePool::tag(const ValueKey& key, const std::vector<std::string>& sources) {
-    std::list<Entry> gone;
+    Entry gone;
     Lock l(*this);
     const auto it = index_.find(key);
     if (it == index_.end()) return;
@@ -147,7 +153,7 @@ void ValuePool::tag(const ValueKey& key, const std::vector<std::string>& sources
             if (const auto under = bySource_.find(source); under != bySource_.end())
                 under->second.erase(key);
         }
-        dropEntry(it->second, gone);
+        gone = take(it->second);
     }
 }
 
@@ -167,7 +173,8 @@ size_t ValuePool::dropSource(const std::string& identity) {
         if (at->holds > 0) {
             at->orphan = true;
         } else {
-            dropEntry(at, gone);
+            unlist(*at);
+            gone.splice(gone.begin(), lru_, at);
         }
     }
     for (auto at = bySource_.begin(); at != bySource_.end();)
@@ -204,23 +211,19 @@ uint64_t ValuePool::droppable() {
 }
 
 bool ValuePool::relieve(uint64_t bytes) {
-    std::list<Entry> gone; // destroyed after the lock is released: their chunks free themselves
-    {
+    bool any = false;
+    for (uint64_t freed = 0; freed < bytes; any = true) {
+        Entry gone;
         Lock l(*this);
         // The least recently used first: from the back
-        uint64_t freed = 0;
-        for (auto it = lru_.end(); it != lru_.begin() && freed < bytes;) {
-            const auto last = std::prev(it);
-            if (last->holds > 0) {
-                it = last;
-                continue;
-            }
-            freed += std::max(last->value.size(), kTakes);
-            dropEntry(last, gone);
-            dropped_++;
-        }
+        auto it = lru_.rbegin();
+        while (it != lru_.rend() && it->holds > 0) ++it;
+        if (it == lru_.rend()) break;
+        freed += std::max(it->value.size(), kTakes);
+        gone = take(std::prev(it.base()));
+        dropped_++;
     }
-    return !gone.empty();
+    return any;
 }
 
 } // namespace bineye::bitsmixer

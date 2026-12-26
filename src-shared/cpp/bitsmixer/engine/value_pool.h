@@ -63,15 +63,16 @@ public:
     // `needed` says are
     template <class Needed>
     void trim(size_t most, Needed needed) {
-        std::list<Entry> gone;
-        Lock l(*this);
         // A look at a few a call, or a pool of needed values would be walked at every put
-        for (int looks = 0; lru_.size() > most && looks < 64; ++looks) {
+        for (int looks = 0; looks < 64; ++looks) {
+            Entry gone;
+            Lock l(*this);
+            if (lru_.size() <= most) return;
             const auto last = std::prev(lru_.end());
             if (last->holds > 0 || needed(last->key)) {
                 lru_.splice(lru_.begin(), lru_, last);
             } else {
-                dropEntry(last, gone);
+                gone = take(last);
                 dropped_++;
             }
         }
@@ -100,8 +101,12 @@ private:
     };
     static bool readable(const Entry& entry);
     void place(const ValueKey& key, const Rope& value, const ValueKey& run);
-    // Unlocked: drops one entry into `gone`, and from bySource_
-    void dropEntry(std::list<Entry>::iterator it, std::list<Entry>& gone);
+    // Under the lock: one entry out of index_ and bySource_
+    void unlist(const Entry& entry) noexcept;
+    // Under the lock: takes one entry out. The caller destroys it once the lock is released, as its
+    // chunks free themselves. One at a time and not in a list, whose constructor allocates in some
+    // standard libraries: dropping takes no memory
+    Entry take(std::list<Entry>::iterator it) noexcept;
     Store& store_;
     std::mutex mutex_;
     // An allocation that fails under the pool's lock can't evict: eviction drops values here

@@ -425,7 +425,7 @@ void Session::request(uint64_t rid, const Request& rq, uint64_t tag) {
     TicketPtr t = eval_->request(rq);
     {
         std::lock_guard<std::mutex> l(mu_);
-        pending_[rid] = Pending{std::move(t), tag, rq.node, nullptr};
+        pending_[rid] = Pending{std::move(t), tag, rq.node, nullptr, false};
     }
     std::lock_guard<std::mutex> l(listenerMu_);
     if (listener_) listener_();
@@ -551,11 +551,16 @@ size_t Session::cancelNode(const std::string& node) {
 }
 
 std::vector<Completion> Session::takeCompletions() {
-    startWrites();
     std::vector<Completion> out;
+    out.reserve(pendingCount());
+    takeCompletions(out);
+    return out;
+}
+
+void Session::takeCompletions(std::vector<Completion>& out) {
+    startWrites();
     std::lock_guard<std::mutex> l(mu_);
-    out.reserve(pending_.size()); // a completion taken off the list is never lost for want of room
-    for (auto it = pending_.begin(); it != pending_.end();) {
+    for (auto it = pending_.begin(); it != pending_.end() && out.size() < out.capacity();) {
         const TicketPtr& t = it->second.ticket;
         const ValueWrite* w = it->second.write.get();
         auto outcome = t ? t->outcome() : Ticket::Outcome::Value;
@@ -592,12 +597,11 @@ std::vector<Completion> Session::takeCompletions() {
             c.window = Rope();
             c.status = NodeStatus();
             c.status.state = NodeState::Error;
-            c.status.errorKey = "engine.errors.limitNoMemory";
+            c.status.errorKey = std::move(it->second.noMemory);
         }
         out.push_back(std::move(c));
         it = pending_.erase(it);
     }
-    return out;
 }
 
 size_t Session::pendingCount() const {

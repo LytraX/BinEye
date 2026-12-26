@@ -213,8 +213,12 @@ The store's rules:
     with `limitNoMemory`, and what the exception left half done is put right (`settle`): a run that
     ended before its requests were answered answers them, a run planned without its job fails, a job
     whose wait is over goes on. Otherwise the engine would be busy for good with nothing to run. A
-    value there's no memory to keep isn't kept (`ValuePool::put`). `evaluator/new-fails` lets every
-    allocation of the slices fail once, one a run.
+    value there's no memory to keep isn't kept (`ValuePool::put`).
+  - **Saying so takes no memory**, as the next allocation may fail as well: a run and a request have
+    room for that error's name from their start (`failForMemory`, `refuseForMemory`), and a
+    request's end, a destructor, marks what's still needed on the runs themselves (`needed`).
+    `evaluator/new-fails` lets every seventh allocation of a sheet fail, alone and with the one
+    after it, one a run (`BM_NEW_FAILS_EVERY=1`: each of them).
   - **With nothing left to evict** the node fails with `limitNoMemory`, whatever C++ code asked
     (`std::bad_alloc`, evaluator item `evaluator/no-memory`).
 - **A small value holds only what it uses:** a chunk is made at its full size, as the output's size

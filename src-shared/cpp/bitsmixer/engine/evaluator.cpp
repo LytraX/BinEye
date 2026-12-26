@@ -102,6 +102,24 @@ struct Run {
     std::shared_ptr<Job> job;
     std::vector<std::weak_ptr<Job>> waiters;
     std::vector<uint64_t> tickets;
+    // For needed(): the look that found it needed, and the next one that look goes on from
+    uint64_t neededBy = 0;
+    Run* nextNeeded = nullptr;
+
+    Run() { failure.key.reserve(kNoMemoryError.size()); }
+    // Under mu, in the handler of a failed allocation: takes no memory
+    void failForMemory() noexcept {
+        produced = Rope();
+        heldBack = Rope();
+        failure.key = kNoMemoryError;
+        failure.values.clear();
+        failure.node.clear();
+        failure.ran.clear();
+        failure.origin.reset();
+        failure.closed = false;
+        failed = true;
+        job.reset();
+    }
 };
 using RunPtr = std::shared_ptr<Run>;
 
@@ -319,8 +337,8 @@ struct GroupJob {
     uint64_t pass = 0;               // from 1; 0 for none
     std::optional<ValueKey> passKey; // the pass's input's value key (pass > 1)
     RunPtr passInput;
-    bool waitedRepeat = false;
-    RunPtr passAgain; // the pass before, worked out again
+    RunPtr waitedRepeat; // the node's own, once waited for
+    RunPtr passAgain;    // the pass before, worked out again
 };
 
 struct Job {
@@ -405,6 +423,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     std::unordered_map<ValueKey, RunPtr, ValueKeyHash> runs; // in progress, or failed
     std::unordered_map<ValueKey, bool, ValueKeyHash> cancelledKeys;
+    uint64_t looks = 0; // needed()
     // Values whose seekable whole op declined a window (readWindow false: Extract file's
     // compressed entry): their windows come from a run, not a seek
     std::unordered_map<ValueKey, bool, ValueKeyHash> declinedSeeks;
@@ -2579,8 +2598,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return StepResult::Waiting;
         };
         if (!gj.waitedRepeat) {
-            gj.waitedRepeat = true;
-            RunPtr node = plan(st.node, 0);
+            const RunPtr node = gj.waitedRepeat = plan(st.node, 0);
             if (!node->complete && !node->failed) return waitFor(node);
             return probePassInput(j);
         }
@@ -2595,6 +2613,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             gj.passAgain = passAgain(st.node, gj.pass - 1);
             if (gj.passAgain->complete || gj.passAgain->failed) return probePassInput(j);
             return waitFor(gj.passAgain);
+        }
+        if (gj.waitedRepeat->failed && gj.waitedRepeat->failure.key == kNoMemoryError) {
+            // It may have that pass: how many it ran isn't known
+            failFrom(j, 0, gj.waitedRepeat->failure, true);
+            return StepResult::Finished;
         }
         failFrom(j, 0,
                  {"engine.errors.chainNoPass",
@@ -3048,37 +3071,41 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return true;
     }
 
-    // The runs live tickets still need, through the jobs that make them
-    std::set<const Run*> needed() {
-        std::set<const Run*> out;
-        std::vector<RunPtr> stack;
-        for (auto& [id, r] : ticketRuns) stack.push_back(r);
+    // Marks the runs live tickets still need, through the jobs that make them: `neededBy` is
+    // what it returns. A ticket's end asks for it, and a destructor can't fail: it takes no memory
+    uint64_t needed() {
+        const uint64_t look = ++looks;
+        Run* next = nullptr;
+        const auto need = [&](const RunPtr& r) {
+            if (!r || r->neededBy == look) return;
+            r->neededBy = look;
+            r->nextNeeded = next;
+            next = r.get();
+        };
+        for (auto& [id, r] : ticketRuns) need(r);
         for (auto& j : jobs) {
             if (j->kind == Job::Kind::Seek && tickets.count(j->ticket)) {
                 for (auto& st : j->stages) {
-                    for (auto& [_, s] : st->sides) stack.push_back(s);
+                    for (auto& [_, s] : st->sides) need(s);
                 }
             }
         }
-        while (!stack.empty()) {
-            RunPtr r = stack.back();
-            stack.pop_back();
-            if (!r || !out.insert(r.get()).second) continue;
-            if (auto j = r->job) {
-                for (auto& st : j->stages) {
-                    if (st->main) stack.push_back(st->main);
-                    for (auto& [_, s] : st->sides) stack.push_back(s);
-                }
-                // A probe's pass before isn't one of its inputs until it's there
-                if (j->group && j->group->probe) stack.push_back(j->waitingOn);
+        while (next) {
+            const Run* r = std::exchange(next, next->nextNeeded);
+            if (!r->job) continue;
+            for (auto& st : r->job->stages) {
+                need(st->main);
+                for (auto& [_, s] : st->sides) need(s);
             }
+            // A probe's pass before isn't one of its inputs until it's there
+            if (r->job->group && r->job->group->probe) need(r->job->waitingOn);
         }
-        return out;
+        return look;
     }
 
     // Cancels the jobs nothing needs any more
     void dropUnneeded() {
-        auto need = needed();
+        const uint64_t look = needed();
         for (auto& j : jobs) {
             if (j->phase == Job::Phase::Finished) continue;
             // A paused prefix run (its wants met, nothing running) stays: its key is still in the
@@ -3100,7 +3127,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 wanted = tickets.count(j->ticket) != 0;
             } else {
                 for (auto& st : j->stages) {
-                    for (auto& r : st->outs) wanted = wanted || need.count(r.get());
+                    for (auto& r : st->outs) wanted = wanted || r->neededBy == look;
                 }
             }
             if (!wanted) cancelJob(j);
@@ -3130,7 +3157,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         bool current = it != runs.end() && it->second == r;
         if (current) runs.erase(it);
         // A newer run of the key (planned after this job's cancel) goes on: not cancelled
-        if (cancelled && (current || it == runs.end())) cancelledKeys[r->key] = true;
+        if (cancelled && (current || it == runs.end())) {
+            try {
+                cancelledKeys[r->key] = true;
+            } catch (const std::bad_alloc&) {
+                // The node's state says idle and not cancelled; a ticket's end can't fail
+            }
+        }
         wakeWaiters(*r);
         failTickets(*r, nullptr, cancelled);
     }
@@ -3191,9 +3224,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         // A cancelled job's step goes on to its next check, and what it reads may be gone by then:
         // its failure isn't the value's. Those waiting on the run plan it again (refresh).
         if (r->job && r->job->cancel.cancelled()) return giveUp(r, true);
+        Failure said = f; // before the run says it failed, or a copy cut short would be its reason
+        setOrigin(said, *r);
         r->failed = true;
-        r->failure = f;
-        setOrigin(r->failure, *r);
+        r->failure = std::move(said);
         r->job.reset();
         // The failure stays in the table for later requests, unless a newer run of the key (planned
         // after this job's cancel) is going on
@@ -3205,8 +3239,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         else if (!it->second->job || it->second->job->cancel.cancelled())
             it->second = r;
         wakeWaiters(*r);
-        const Failure said = r->failure;
-        failTickets(*r, &said, false);
+        failTickets(*r, &r->failure, false);
     }
 
     // A stage's key by its inputs' contents, when all its inputs are finished
@@ -3269,18 +3302,32 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     void failTicket(TicketState& t, Run& r, Failure f) {
         setOrigin(f, r);
-        t.outcome = Ticket::Outcome::Error;
-        t.status.state = NodeState::Error;
         t.status.errorKey = f.key;
         t.status.errorValues = f.values;
         t.status.errorNode = failedNode(f, t.req.node);
         if (auto facts = factsFor(r)) t.status.repeat = *facts;
         if (auto facts = liftFactsFor(r)) t.status.lift = *facts;
+        // Last: until all of it is there the ticket is pending, for settle() to answer
+        t.status.state = NodeState::Error;
+        t.outcome = Ticket::Outcome::Error;
+    }
+
+    // In the handler of a failed allocation: takes no memory
+    void refuseForMemory(uint64_t id, TicketState& t) noexcept {
+        t.window = Rope();
+        t.formatValue = Rope();
+        t.format.reset();
+        t.pins.clear();
+        t.status.errorKey = kNoMemoryError;
+        t.status.errorValues.clear();
+        t.status.errorNode.clear();
+        t.status.state = NodeState::Error;
+        t.outcome = Ticket::Outcome::Error;
+        closeTicket(id);
     }
 
     void failTickets(Run& r, const Failure* f, bool cancelled) {
-        auto ids = r.tickets;
-        r.tickets.clear();
+        const auto ids = std::exchange(r.tickets, {});
         for (auto id : ids) {
             auto t = ticketOf(id);
             if (!t || t->outcome != Ticket::Outcome::Pending) continue;
@@ -3333,7 +3380,6 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             t->format = r.formats;
             t->formatValue = r.produced;
         }
-        t->outcome = Ticket::Outcome::Value;
         t->status.state =
             r.cut ? NodeState::Cut : (r.complete ? NodeState::Done : NodeState::Partial);
         t->status.cutLimit = r.cutLimit;
@@ -3343,6 +3389,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (auto f = liftFactsFor(r)) t->status.lift = *f;
         }
         if (t->req.pin) {
+            t->pins.clear();
             try {
                 for (size_t k = 0; k < t->window.pieceCount(); ++k) {
                     t->pins.emplace_back(t->window.piece(k).chunk);
@@ -3362,27 +3409,25 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 t->heldKey = r.key;
             }
         }
+        // Last: until all of it is there the ticket is pending, for settle() to answer
+        t->outcome = Ticket::Outcome::Value;
         closeTicket(id);
         notifyAll();
     }
 
     // ---- running ------------------------------------------------------------------------------
 
-    // Under mu. What an exception (no memory) left half done, where nothing else would go on: a run
-    // planned without its job, one that ended without telling who waits for it. The engine would
-    // be busy for good with nothing to run.
-    void settle() {
-        const Failure noMemory("engine.errors.limitNoMemory", {}, {});
+    // Under mu, in the handler of a failed allocation: takes no memory of its own. What the
+    // exception left half done, where nothing else would go on: a run planned without its job, a
+    // request nobody would answer. The engine would be busy for good with nothing to run.
+    void settle() noexcept {
         for (auto it = runs.begin(); it != runs.end();) {
             const RunPtr r = it->second;
             const bool ended = r->complete || r->failed;
             if (!ended && !r->input &&
                 (!r->job || std::find(jobs.begin(), jobs.end(), r->job) == jobs.end())) {
                 r->job.reset();
-                if (!r->tickets.empty()) {
-                    r->failed = true;
-                    r->failure = noMemory;
-                }
+                if (!r->tickets.empty()) r->failForMemory();
                 it = runs.erase(it);
             } else {
                 it = r->complete && r->cutLimit != "time" ? runs.erase(it) : std::next(it);
@@ -3393,29 +3438,36 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             j->phase = Job::Phase::Ready;
             j->waitingOn.reset();
         }
-        const auto unanswered = [&](const std::pair<const uint64_t, RunPtr>& asked) {
-            const auto t = ticketOf(asked.first);
-            return t && t->outcome == Ticket::Outcome::Pending &&
-                   (asked.second->complete || asked.second->failed);
+        const auto seeks = [&](uint64_t ticket) {
+            return std::any_of(jobs.begin(), jobs.end(), [&](const JobPtr& j) {
+                return j->kind == Job::Kind::Seek && j->ticket == ticket &&
+                       j->phase != Job::Phase::Finished;
+            });
         };
-        for (auto it = ticketRuns.begin(); it != ticketRuns.end();) {
-            if (!unanswered(*it)) {
-                ++it;
+        for (auto& [id, t] : tickets) {
+            if (t->outcome != Ticket::Outcome::Pending) continue;
+            const auto on = ticketRuns.find(id);
+            if (on == ticketRuns.end() ? seeks(id) : !on->second->complete && !on->second->failed)
                 continue;
-            }
-            const uint64_t id = it->first;
             try {
                 deliver(id);
             } catch (const std::bad_alloc&) {
-                const auto t = ticketOf(id);
-                t->window = Rope();
-                t->outcome = Ticket::Outcome::Error;
-                t->status.state = NodeState::Error;
-                t->status.errorKey = noMemory.key;
-                closeTicket(id);
+                // Answered below
             }
-            it = ticketRuns.begin(); // answering one can close others
+            if (t->outcome == Ticket::Outcome::Pending) refuseForMemory(id, *t);
         }
+        notifyAll();
+    }
+
+    // Under mu, in the handler of a failed allocation: the job ends, its unfinished outputs failed
+    void endForMemory(Job& j) noexcept {
+        for (auto& st : j.stages) {
+            for (auto& r : st->outs) {
+                if (!r->complete && !r->failed) r->failForMemory();
+            }
+        }
+        j.phase = Job::Phase::Finished;
+        settle();
     }
 
     // What the job waits for came, ended or was given up
@@ -3425,11 +3477,53 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 (j.waitingMain && j.waitingOn->produced.size() > j.fed) || givenUp(*j.waitingOn));
     }
 
+    // Under mu: what the job does next, by how its slice ended
+    void sliceEnded(Job& j, StepResult res) {
+        if (j.cancel.cancelled() && res != StepResult::Finished) {
+            abandon(j, 0, true);
+            res = StepResult::Finished;
+        }
+        if (j.keep < j.stages.size() && res != StepResult::Finished) {
+            truncate(j);
+            res = StepResult::Ready;
+        }
+        switch (res) {
+        case StepResult::Ready:
+            if (j.lift && j.lift->begun) {
+                const LiftJob& lj = *j.lift;
+                auto& status = j.lift->status;
+                status.on = true;
+                status.items = lj.count;
+                status.done = lj.next;
+                status.reused = lj.reused;
+                status.skipped = lj.skipped;
+                if (status.skippedList.size() != lj.skippedList.size())
+                    status.skippedList = lj.skippedList;
+            }
+            j.phase = Job::Phase::Ready;
+            break;
+        case StepResult::Waiting:
+            // What it waits for may have come meanwhile
+            if (waitIsOver(j)) {
+                j.phase = Job::Phase::Ready;
+                j.waitingOn.reset();
+            } else {
+                j.phase = Job::Phase::Waiting;
+            }
+            break;
+        case StepResult::Suspended:
+            j.phase = wantsMet(j) ? Job::Phase::Suspended : Job::Phase::Ready;
+            break;
+        case StepResult::Finished:
+            j.phase = Job::Phase::Finished;
+            break;
+        }
+    }
+
     size_t runSlice(size_t maxChunks) override {
         JobPtr job;
         EvaluatorHooks hooked;
         std::vector<NodeId> nodes;
-        NodeId head;
         OpMemoryScope memory(
             store); // for the engine's own allocations too, an ending's most of all
         {
@@ -3443,86 +3537,55 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 }
             }
             if (!job) return 0;
-            if (!job->stages.empty()) head = job->stages.front()->node;
-            job->phase = Job::Phase::Running;
-            ++running;
             if (hooks.sliceStart || hooks.sliceEnd) {
                 hooked = hooks;
                 for (auto& st : job->stages) nodes.push_back(st->node);
             }
+            job->phase = Job::Phase::Running;
+            ++running;
         }
         if (hooked.sliceStart) hooked.sliceStart(nodes);
         size_t used = 0;
         StepResult res = StepResult::Finished;
-        auto endWith = [&](const Failure& f) {
+        // An exception of the engine's own, around the ops: the job ends with `why`, which takes
+        // memory to say, or for want of it
+        auto endWith = [&](auto why) {
             std::lock_guard<std::mutex> l(mu);
-            for (auto& st : job->stages) {
-                for (auto& r : st->outs) {
-                    if (r->complete || r->failed) continue;
-                    try {
-                        failRun(r, f);
-                    } catch (const std::bad_alloc&) {
-                        r->failed = true;
-                        r->job.reset();
+            res = StepResult::Finished;
+            try {
+                const Failure f = why(job->stages.empty() ? NodeId() : job->stages.front()->node);
+                for (auto& st : job->stages) {
+                    for (auto& r : st->outs) {
+                        if (!r->complete && !r->failed) failRun(r, f);
                     }
                 }
+            } catch (const std::bad_alloc&) {
+                // What isn't failed yet is below
             }
-            settle();
-            res = StepResult::Finished;
+            endForMemory(*job);
         };
         try {
             res = step(*job, std::max<size_t>(maxChunks, 1), used);
         } catch (const SourceReadError& e) {
-            // Around the ops: a Repeat's rules read each pass's value
-            endWith({e, "", head});
+            // A Repeat's rules read each pass's value
+            endWith([&](const NodeId& head) { return Failure(e, "", head); });
         } catch (const std::bad_alloc&) {
-            endWith({"engine.errors.limitNoMemory", {}, head});
+            endWith(
+                [](const NodeId& head) { return Failure(std::string(kNoMemoryError), {}, head); });
         } catch (...) {
             // A bug in the engine (an op's typed errors are handled in step): end the job
-            endWith({"engine.errors.ioError", {{"what", "the engine"}}, head});
+            endWith([](const NodeId& head) {
+                return Failure("engine.errors.ioError", {{"what", "the engine"}}, head);
+            });
         }
         if (hooked.sliceEnd) hooked.sliceEnd(nodes);
         {
             std::lock_guard<std::mutex> l(mu);
             --running;
-            if (job->cancel.cancelled() && res != StepResult::Finished) {
-                abandon(*job, 0, true);
-                res = StepResult::Finished;
-            }
-            if (job->keep < job->stages.size() && res != StepResult::Finished) {
-                truncate(*job);
-                res = StepResult::Ready;
-            }
-            switch (res) {
-            case StepResult::Ready:
-                if (job->lift && job->lift->begun) {
-                    const LiftJob& lj = *job->lift;
-                    auto& status = job->lift->status;
-                    status.on = true;
-                    status.items = lj.count;
-                    status.done = lj.next;
-                    status.reused = lj.reused;
-                    status.skipped = lj.skipped;
-                    if (status.skippedList.size() != lj.skippedList.size())
-                        status.skippedList = lj.skippedList;
-                }
-                job->phase = Job::Phase::Ready;
-                break;
-            case StepResult::Waiting:
-                // What it waits for may have come meanwhile
-                if (waitIsOver(*job)) {
-                    job->phase = Job::Phase::Ready;
-                    job->waitingOn.reset();
-                } else {
-                    job->phase = Job::Phase::Waiting;
-                }
-                break;
-            case StepResult::Suspended:
-                job->phase = wantsMet(*job) ? Job::Phase::Suspended : Job::Phase::Ready;
-                break;
-            case StepResult::Finished:
-                job->phase = Job::Phase::Finished;
-                break;
+            try {
+                sliceEnded(*job, res);
+            } catch (const std::bad_alloc&) {
+                endForMemory(*job);
             }
             reapJobs();
             sweepFacts();
@@ -4938,11 +5001,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 t->outcome = Ticket::Outcome::Cancelled;
                 t->status.state = NodeState::Cancelled;
             } else if (failure) {
-                t->outcome = Ticket::Outcome::Error;
-                t->status.state = NodeState::Error;
                 t->status.errorKey = failure->key;
                 t->status.errorValues = failure->values;
                 t->status.errorNode = failure->node;
+                t->status.state = NodeState::Error;
+                t->outcome = Ticket::Outcome::Error;
             } else {
                 t->window = window;
                 if (exactSize < 0) {
@@ -4960,13 +5023,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     t->format = std::make_shared<FormatMemo>(false);
                     t->formatValue = window;
                 }
-                t->outcome = Ticket::Outcome::Value;
-                t->status.state = NodeState::Done;
                 if (t->req.pin) {
                     for (size_t k = 0; k < window.pieceCount(); ++k) {
                         t->pins.emplace_back(window.piece(k).chunk);
                     }
                 }
+                t->status.state = NodeState::Done;
+                t->outcome = Ticket::Outcome::Value;
             }
             closeTicket(j.ticket);
             notifyAll();

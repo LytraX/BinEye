@@ -110,6 +110,9 @@ public:
     size_t cancelNode(const std::string& node);
     // The requests finished since the last call
     std::vector<Completion> takeCompletions();
+    // The same into `out`, as many as it has room for: a finished request is never lost for want of
+    // memory, nor left waiting for it
+    void takeCompletions(std::vector<Completion>& out);
     size_t pendingCount() const;
     // Called when completions may be ready, or the evaluator's state changed; under a lock, from
     // any thread: it must only signal
@@ -210,6 +213,8 @@ private:
         NodeId node; // the node it asked for (an instance's id stays the instance's)
         std::shared_ptr<ValueWrite> write;
         bool writing = false; // the writer has it
+        // Room for the error that says a request's answer couldn't be built
+        std::string noMemory = std::string(kNoMemoryError);
     };
     static void cancelPending(const Pending& p);
     mutable std::mutex mu_;

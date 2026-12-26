@@ -2367,85 +2367,144 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                 "the passes go on: " + c.status.errorKey);
     });
 
-    // An allocation that fails anywhere in a slice ends what it was for, and every request has an
-    // answer: nothing waits for good, and the next request works
+    // Each allocation of the engine fails once, and then twice in a row, one a run: every request
+    // is answered, nothing stays busy and no chunk is left. The hashes are from Node's crypto
     item("evaluator/new-fails", [&] {
         const auto graph = json::parse(R"({"cmd":"load","graph":{
-            "chains":{"def":{
+            "chains":{"each":{
                 "nodes":{"i":{"type":"chainInput","port":"i1","valueType":"bytes"},
-                         "h":{"type":"op","op":"hash.sha2.digest"}},
+                         "h":{"type":"op","op":"hash.sha2.digest",
+                              "repeat":{"until":"count","max":3}}},
                 "wires":[{"from":"i.out","to":"h.in"}],
                 "outputs":[{"port":"o1","from":"h.out","valueType":"bytes"}]}},
-            "nodes":{"in":{"type":"input","value":{"hex":"616263"}},
+            "nodes":{"in":{"type":"input","value":{"text":"abc,de"}},
                      "h":{"type":"op","op":"hash.sha2.digest","repeat":{"until":"count","max":4}},
                      "x":{"type":"op","op":"encode.hex.encode"},
-                     "g":{"type":"chain","chain":"def","repeat":{"until":"count","max":3}},
+                     "s":{"type":"op","op":"list.split.split",
+                          "params":{"by":"separator","separator":{"hex":"2c"}}},
+                     "g":{"type":"chain","chain":"each"},
+                     "j":{"type":"op","op":"list.join.join","params":{"separator":{"hex":""}}},
+                     "p":{"type":"chain","chain":"each","repeat":{"until":"count","max":3}},
                      "z":{"type":"op","op":"encode.hex.encode"}},
             "wires":[{"from":"in.out","to":"h.in"},{"from":"h.out","to":"x.in"},
-                     {"from":"in.out","to":"g.i1"},{"from":"in.out","to":"z.in"}]}})");
-        const std::map<uint64_t, std::string> right = {
-            {1, "ebea187d3d64ec287600c6be94f0db8ab5b5ff8382b6ac4a45218e6e5b327c7f"},
-            {2, "f2a778f1a6ed3d5bc59a5d79104c598f3f07093f240ca4e91333fb09ed4f36da"},
-            {3, "f2a778f1a6ed3d5bc59a5d79104c598f3f07093f240ca4e91333fb09ed4f36da"}};
-        int unanswered = 0, wrong = 0, stuck = 0, errors = 0;
+                     {"from":"in.out","to":"s.in"},{"from":"s.out","to":"g.i1"},
+                     {"from":"g.o1","to":"j.in"},{"from":"in.out","to":"p.i1"},
+                     {"from":"in.out","to":"z.in"}]}})");
+        struct View {
+            const char* node;
+            uint64_t item, pass;
+            std::string right; // hex
+        };
+        const View views[] = {
+            {"x", 0, 0,
+             "6535653331623165386462366437363336363534393931376461653433643833393936376639386239653"
+             "7343963383961666665376461656639393936393363"},
+            {"j", 0, 0,
+             "f2a778f1a6ed3d5bc59a5d79104c598f3f07093f240ca4e91333fb09ed4f36da8c7add7603ffe6586ede2"
+             "6fd7d27b8a1a3500c166352e9f0f1980f9a9950bbe1"},
+            {"g/h", 2, 0, "8c7add7603ffe6586ede26fd7d27b8a1a3500c166352e9f0f1980f9a9950bbe1"},
+            {"p/h", 0, 2, "1a7a28dcb37ee71cf5faaf1080e953ba1e1c5b148feec4e3a710aa29eb596bd3"}};
+        constexpr uint64_t kViews = std::size(views);
+        int unanswered = 0, wrong = 0, busy = 0, stuck = 0, kept = 0, errors = 0;
         std::string first;
-        // Allocation `at` fails (0: none); how many the slices make
-        const auto run = [&](unsigned long long at) {
+        // `times` allocations in a row fail from the one at `at` on (0: none). How many there are
+        const auto run = [&](unsigned long long at, unsigned times) {
             SessionConfig cfg;
             cfg.store = unitStore(64u << 20, 1u << 20, spillRoot);
             cfg.store.spill = false;
             cfg.sliced = true;
             Session s(cfg);
             s.command(graph);
-            Request rq;
-            rq.node = "x";
-            s.request(1, rq, 0);
-            rq.node = "g";
-            s.request(2, rq, 0);
-            rq.node = "g/h";
-            rq.pass = 3;
-            s.request(3, rq, 0);
+            const auto note = [&](int& count, const char* what) {
+                if (count++ == 0)
+                    first += std::string(" ") + what + " at " + std::to_string(at) + "x" +
+                             std::to_string(times);
+            };
             std::map<uint64_t, Completion> got;
-            unsigned long long made = 0;
+            const auto collect = [&](std::vector<Completion>& done) {
+                for (auto& c : done) got[c.rid] = std::move(c);
+                done.clear();
+            };
+            std::vector<Completion> done;
+            done.reserve(8);
+            size_t refused = 0;
+            RefuseNew::count = 0;
+            RefuseNew::times = times;
             RefuseNew::nth = at;
-            for (size_t used = 1; used && got.size() < 3;) {
-                RefuseNew::count = 0;
+            for (uint64_t id = 1; id <= kViews; ++id) {
+                Request rq;
+                rq.node = views[id - 1].node;
+                rq.item = views[id - 1].item;
+                rq.pass = views[id - 1].pass;
+                rq.pin = id == 1;
+                try {
+                    s.request(id, rq, 0);
+                } catch (const std::bad_alloc&) {
+                    ++refused; // whoever asked was told
+                }
+            }
+            for (size_t used = 1; used && got.size() + refused < kViews;) {
+                bool out = false;
                 try {
                     used = s.pump(1);
+                    s.takeCompletions(done);
                 } catch (const std::bad_alloc&) {
-                    first = "out of a slice, allocation " + std::to_string(at);
+                    out = true;
                 }
-                made += RefuseNew::count;
                 const auto left = std::exchange(RefuseNew::nth, 0);
-                for (auto& c : s.takeCompletions()) got[c.rid] = std::move(c);
+                const auto made = RefuseNew::count;
+                if (out) note(unanswered, "out of the engine");
+                collect(done);
+                RefuseNew::count = made;
                 RefuseNew::nth = left;
             }
+            const auto made = RefuseNew::count;
             RefuseNew::nth = 0;
-            for (const auto& [rid, value] : right) {
-                const auto c = got.find(rid);
-                if (c == got.end()) {
-                    ++unanswered;
-                    first = "no answer, allocation " + std::to_string(at);
-                } else if (c->second.outcome != Ticket::Outcome::Value) {
+            s.takeCompletions(done);
+            collect(done);
+            if (got.size() + refused < kViews) note(unanswered, "no answer");
+            for (const auto& [id, c] : got) {
+                if (c.outcome == Ticket::Outcome::Error) {
                     ++errors;
-                } else if ((rid == 1 ? textOf(c->second.window) : hexValue(c->second.window)) !=
-                           value) {
-                    ++wrong;
+                    if (c.status.errorKey != kNoMemoryError) note(wrong, c.status.errorKey.c_str());
+                } else if (c.outcome != Ticket::Outcome::Value ||
+                           hexValue(c.window) != views[id - 1].right) {
+                    note(wrong, "a wrong value");
                 }
             }
-            const auto c = ask(s, "z");
-            if (textOf(c.window) != "616263") ++stuck;
+            if (s.pendingCount() || !s.evaluator().idle()) note(busy, "busy");
+            if (textOf(ask(s, "z").window) != "6162632c6465") note(stuck, "a small node after it");
+            got.clear();
+            s.command(json::parse(R"({"cmd":"load","graph":{"nodes":{},"wires":[]}})"));
+            s.evaluator().cache().pool().relieve(UINT64_MAX);
+            if (s.store().stats().chunksLive) note(kept, "a chunk left");
             return made;
         };
-        const auto all = run(0);
-        t.check(all > 100 && unanswered + wrong + stuck + errors == 0, "none fails");
-        for (unsigned long long at = 1; at <= all; ++at) run(at);
+        const auto all = run(0, 0);
+        t.check(all > 1000 && unanswered + wrong + busy + stuck + kept + errors == 0,
+                "none fails:" + first);
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996) // getenv: only read here, on the test's own thread
+#endif
+        const char* every = std::getenv("BM_NEW_FAILS_EVERY");
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
+        const unsigned long long step = every ? std::strtoull(every, nullptr, 10) : 7;
+        int runs = 0;
+        for (unsigned times = 1; times <= 2; ++times) {
+            for (unsigned long long at = times; at <= all; at += step, ++runs) run(at, times);
+        }
+        std::printf("%d runs, one in %llu of %llu allocations, %d errors\n", runs, step, all,
+                    errors);
         t.check(unanswered == 0,
-                "requests without an answer: " + std::to_string(unanswered) + " " + first);
-        t.check(wrong == 0, "wrong values: " + std::to_string(wrong));
-        t.check(stuck == 0, "a small node after it: " + std::to_string(stuck));
-        t.check(errors > 0,
-                "of " + std::to_string(all) + " allocations, errors for " + std::to_string(errors));
+                "requests without an answer: " + std::to_string(unanswered) + first);
+        t.check(wrong == 0, "wrong: " + std::to_string(wrong) + first);
+        t.check(busy == 0, "busy with nothing to run: " + std::to_string(busy) + first);
+        t.check(stuck == 0, "a small node after it: " + std::to_string(stuck) + first);
+        t.check(kept == 0, "chunks left: " + std::to_string(kept) + first);
+        t.check(errors > 0, "errors for want of memory");
     });
 
     // The time limit: a streaming op's prefix is kept, cut at "time". It isn't cached (it depends
