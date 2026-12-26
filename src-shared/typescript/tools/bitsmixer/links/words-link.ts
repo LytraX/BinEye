@@ -35,5 +35,11 @@ export function withLinkedNumber(
   { text, bits, signed }: LinkedNumber,
   link: WordsLink
 ): LinkedNumberNode {
-  return { ...node, text, bits, signed, widthChosen: true, link: { ...link, value: text } };
+  // A link this BinEye doesn't know was kept, and would be written over this one
+  const { link: _unknown, ...extra } = node.extra ?? {};
+  return {
+    ...node,
+    ...(node.extra && { extra }),
+    ...{ text, bits, signed, widthChosen: true, link: { ...link, value: text } },
+  };
 }

@@ -13,6 +13,7 @@ import type { ChainRead } from '../../../format/bitsmixer/chains';
 import { readFrames } from '../../../format/common/frames';
 import { readJunctionDirections } from '../../../format/common/junction';
 import { converterRules } from './converters';
+import { isHeldInteger } from './number-input';
 import { readRepeat } from './repeat-form';
 import { ALL_CHANNELS, isChannelSet } from '../../../domain/channels';
 import { extraOf } from '../../../format/common/extra-fields';
@@ -286,8 +287,9 @@ function fieldsFromDoc(n: NodeDoc, chains?: ChainRead, definition = false): BmUi
         bits: n.bits,
         signed: n.signed,
         ...(n.widthChosen && { widthChosen: true }),
-        // The number was changed by a BinEye that doesn't know links: it stands, and the link is over
-        ...(link && link.value === n.text ? { link } : {}),
+        // Another number was typed where links aren't known, or it's none that Words gives: it
+        // stands, and the link is over
+        ...(link && link.value === n.text && isHeldInteger(n) ? { link } : {}),
         ...(extra ? { extra } : {}),
       };
     }

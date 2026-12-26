@@ -50,6 +50,44 @@ describe('a Number’s link to Words in a document', () => {
     expect(nodeToDoc(node)).toEqual(number({ link: other }));
   });
 
+  it.each([...['1.5', '1e3', 'abc', '', ' ', '--5', '300', '-1', '0x120', 'NaN', '1'.repeat(400)]])(
+    'is over where the Number has the text “%s”, which Words never gives',
+    text => {
+      const node = read({ text, link: { ...link, value: text } });
+      expect(isLinkedNumber(node)).toBe(false);
+      expect(node.text).toBe(text);
+    }
+  );
+
+  it('stays with the widest numbers', () => {
+    for (const [text, signed] of [
+      [(2n ** 1024n - 1n).toString(), false],
+      [(-(2n ** 1023n)).toString(), true],
+    ] as const)
+      expect(read({ text, signed, bits: 1024, link: { ...link, value: text } }).link).toBeDefined();
+  });
+
+  it.each([
+    ...([
+      ['name', 5],
+      ['name', undefined],
+      ['sheet', null],
+      ['node', 7],
+      ['port', {}],
+    ] as const),
+    ...([
+      ['label', []],
+      ['value', 32],
+      ['path', 'C:\\x'],
+      ['path', { absolute: 5 }],
+    ] as const),
+  ])('whose %s is %p is kept, and its Number is an ordinary one', (field, wrong) => {
+    const other = { ...link, [field]: wrong };
+    const node = read({ link: other });
+    expect(isLinkedNumber(node)).toBe(false);
+    expect(nodeToDoc(node)).toEqual(number({ link: other }));
+  });
+
   it('is none in a chain’s definition, where it’s kept', () => {
     const node = nodeFromDoc(number(), undefined, true);
     expect(isLinkedNumber(node)).toBe(false);
@@ -68,6 +106,12 @@ describe('a linked Number', () => {
     const [own] = numberUnlinked([node], 'n1', { text: '-300', bits: 16, signed: true });
     expect(own).toMatchObject({ text: '-300', bits: 16, signed: true, widthChosen: true });
     expect('link' in own).toBe(false);
+  });
+
+  it('has no link left of a kind this BinEye doesn’t know', () => {
+    const unknown = read({ link: { kind: 'sheet', name: 'x' }, note: 1 });
+    const [node] = numberLinked([unknown], 'n1', { text: '7', bits: 8, signed: false }, at);
+    expect(nodeToDoc(node)).toMatchObject({ link: { kind: 'words', value: '7' }, note: 1 });
   });
 
   it('is changed in Words alone: an edit of the document is refused', () => {

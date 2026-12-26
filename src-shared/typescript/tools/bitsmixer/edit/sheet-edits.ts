@@ -247,7 +247,6 @@ export function numberLinked(
   );
 }
 
-/** A linked Number made an ordinary one again, with this value */
 export function numberUnlinked(nodes: BmUiNode[], id: string, value: LinkedNumber): BmUiNode[] {
   return mapNode(nodes, id, n => {
     if (!isLinkedNumber(n)) return n;
