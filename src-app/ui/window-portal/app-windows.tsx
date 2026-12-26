@@ -15,6 +15,6 @@ export function showAppWindow(key: string, content: ReactNode): void {
 }
 
 export function AppWindows() {
-  const windows = useWindows();
+  const windows = useWindows(state => state);
   return Object.entries(windows).map(([key, content]) => <Fragment key={key}>{content}</Fragment>);
 }

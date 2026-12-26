@@ -65,7 +65,7 @@ export const CalculatorSidebar = memo(function CalculatorSidebar() {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
   const settings = useWordsSettingsStore(s => s.sheets.calculator.picker);
-  const searchAsk = useSearchAsks();
+  const searchAsk = useSearchAsks(ask => ask);
   const entries = useMemo(() => calculatorEntries(t), [t]);
   const groups = useMemo(() => calculatorGroups(t), [t]);
   const [ask, setAsk] = useState<LinkAsk | null>(null);
