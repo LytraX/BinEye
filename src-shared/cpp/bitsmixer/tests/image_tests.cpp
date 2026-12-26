@@ -4,6 +4,7 @@
 #include "check.h"
 #include "core/crc32.h"
 #include "core/errors.h"
+#include "core/op_memory.h"
 #include "core/store.h"
 #include "engine/graph.h"
 #include "engine/run.h"
@@ -378,6 +379,16 @@ void noRoom(Tally& t, Store& store) {
     jpegScan(jpeg, {{1, 2, 3}, 0, 0, 0, 0}, {1});
     said = refusal(jpeg);
     t.check(said == "memory", "a progressive JPEG of 3,000 x 3,000 in 48 MiB: " + said);
+
+    // The room is there, in gaps of a MiB at most
+    setOpMemoryCeiling(0, 1u << 20);
+    Bytes gaps = jpegHead({1600, 1200, 2, {0x22, 0x11, 0x11}});
+    // Its 45,000 blocks are the four bits that say no difference
+    jpegScan(gaps, {{1, 2, 3}, 0, 0, 0, 0}, Bytes(22500));
+    gaps.insert(gaps.end(), {0xFF, 0xD9});
+    said = refusal(gaps);
+    setOpMemoryCeiling(0);
+    t.check(said.empty(), "a progressive JPEG of 1,600 x 1,200 with the memory in gaps: " + said);
 
     // Out of memory before the picture's size is read
     struct NoMemory : CountedFile {

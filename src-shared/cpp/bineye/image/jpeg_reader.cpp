@@ -26,6 +26,9 @@ constexpr uint64_t kSegment = 1024;
 // file that was recovered. Few would do harm too, as they are codes, and a whole scan never ends in
 // two: its last byte is filled up with ones
 constexpr uint64_t kZeros = 2;
+// The coefficients are kept so many blocks a piece, 512 KiB: the web's memory seldom has room for
+// 150 MB in a row, however much of it is free
+constexpr size_t kPiece = 4096;
 
 struct Component {
     uint8_t id = 0, h = 1, v = 1, steps = 0; // its sampling, and which table its steps are in
@@ -126,13 +129,15 @@ public:
             p.sent.fill(kNever);
         }
         if (!f.several) return;
-        const auto n = static_cast<size_t>(f.coefficients());
-        store_.reset(static_cast<int16_t*>(opAlloc(n * sizeof(int16_t))));
-        if (!store_) throw std::bad_alloc();
-        int16_t* from = store_.get();
+        size_t blocks = 0;
         for (uint32_t i = 0; i < f.count; ++i) {
-            parts_[i].blocks = from;
-            from += size_t{64} * parts_[i].across * parts_[i].down;
+            parts_[i].first = blocks;
+            blocks += size_t{parts_[i].across} * parts_[i].down;
+        }
+        for (size_t done = 0; done < blocks; done += kPiece) {
+            const size_t n = std::min(kPiece, blocks - done) * 64 * sizeof(int16_t);
+            kept_.emplace_back(static_cast<int16_t*>(opAlloc(n)));
+            if (!kept_.back()) throw std::bad_alloc();
         }
     }
 
@@ -182,8 +187,8 @@ private:
         uint8_t* ring = nullptr; // its last rows of samples, `rows` of them, one after another
         size_t stride = 0;
         uint32_t rows = 0;
-        uint32_t made = 0; // the rows of samples there are
-        int16_t* blocks = nullptr;
+        uint32_t made = 0;                // the rows of samples there are
+        size_t first = 0;                 // its first block among those kept
         bool seen = false;                // in a scan
         bool fresh = false;               // this scan is its first
         std::array<uint16_t, 64> by = {}; // the steps, in rows of eight, as its first scan has them
@@ -192,9 +197,6 @@ private:
         jpeg::Coder coder;
         bool complete() const {
             return std::all_of(sent.begin(), sent.end(), [](int8_t low) { return !low; });
-        }
-        int16_t* block(uint32_t x, uint32_t y) const {
-            return blocks + (size_t{y} * across + x) * 64;
         }
     };
     struct Steps {
@@ -408,10 +410,15 @@ private:
         return done;
     }
 
+    int16_t* kept(const Part& p, uint32_t x, uint32_t y) const {
+        const size_t n = p.first + size_t{y} * p.across + x;
+        return kept_[n / kPiece].get() + n % kPiece * 64;
+    }
+
     // A block of a scan, at its place among its component's
     bool block(Part& p, uint32_t x, uint32_t y) {
         const bool outside = x >= p.across || y >= p.down;
-        int16_t* b = f_.several && !outside ? p.block(x, y) : spare_;
+        int16_t* b = f_.several && !outside ? kept(p, x, y) : spare_;
         if (p.fresh || outside) std::memset(b, 0, 64 * sizeof *b);
         if (!f_.progressive) {
             if (!jpeg::readBlock(bits_, p.coder, b)) return false;
@@ -564,7 +571,7 @@ private:
         Part& p = parts_[part_];
         const uint32_t y = group_ * p.v + line_;
         if (y < p.down)
-            for (uint32_t x = 0; x < p.across; ++x) samples(p, p.block(x, y), x, y);
+            for (uint32_t x = 0; x < p.across; ++x) samples(p, kept(p, x, y), x, y);
         if (++line_ == p.v) {
             line_ = 0;
             if (++part_ == f_.count) {
@@ -622,7 +629,7 @@ private:
     media::Bytes in_;
     jpeg::Bits bits_;
     std::array<Part, kMostParts> parts_;
-    std::unique_ptr<int16_t, FreeRoom> store_; // every component's coefficients
+    std::vector<std::unique_ptr<int16_t, FreeRoom>> kept_; // the coefficients, in pieces
     std::array<Steps, kTables> steps_;
     jpeg::Huffman codes_[2][kTables]; // DC's and AC's
     bool codesSent_ = false;

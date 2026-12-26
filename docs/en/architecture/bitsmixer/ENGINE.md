@@ -2740,8 +2740,8 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
   that mask that a 16-bit pixel doesn't have counts for nothing.
 - **The limits come first:** 100 megapixels is checked before anything is allocated. An interlaced
   picture and a drawn frame need the whole picture at once, taken from the store, and a JPEG in several
-  scans its coefficients, two bytes for each sample; without the room for it the file is refused with what
-  it needs (`memory`).
+  scans its coefficients, two bytes for each sample, in pieces of 512 KiB; without the room for it the
+  file is refused with what it needs (`memory`).
 - **A damaged file is refused** with the place: the row and the offset where they're known, a wrong CRC
   with its chunk's name. A row's damage lies before the offset said: how far the reader had got. Each
   inflate call takes the same bytes however the file lies in memory, so that offset is the same in every
