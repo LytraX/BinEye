@@ -11,6 +11,7 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import type * as DesktopClient from '@shared/tools/bitsmixer/client/desktop';
 import type * as DesktopHost from './desktop-host-test-utils';
 import {
+  approve,
   busy,
   contentWith,
   disk,
@@ -116,6 +117,7 @@ it('unsaved work has its own copy of what it takes from one', async () => {
   );
 
   const d = await start();
+  approve(FILE);
   await d.openPath(FILE);
   useSheetStore.getState().removeNode('n1');
   flushHistory();

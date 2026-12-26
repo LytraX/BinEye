@@ -52,6 +52,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 }));
 
 import {
+  approve,
   busy,
   calls,
   client,
@@ -61,6 +62,7 @@ import {
   full,
   nameOf,
   ops,
+  picked,
   readOnly,
   refused,
   resetDesktopHost,
@@ -149,6 +151,12 @@ function session(path: string | null, dirty: boolean): void {
     BM_SESSION_KEY,
     JSON.stringify({ docId: DOC_ID, name: 'x', path, dirty, work: dirty })
   );
+}
+
+/** With a dialog or on the command line: only then may the host open the path */
+function userOpens(d: Documents, ...asked: Parameters<Documents['openPath']>): Promise<void> {
+  approve(asked[0]);
+  return d.openPath(...asked);
 }
 
 async function started(): Promise<Documents> {
@@ -256,7 +264,7 @@ describe('settled viewport writes', () => {
   it('keeps the session view when the command line names the file just restored', async () => {
     await cleanWithKeptView();
     const d = await started();
-    await d.openPath(A, false, { atStartup: true });
+    await userOpens(d, A, false, { atStartup: true });
 
     expect(useSheetStore.getState().viewport).toEqual({ x: 320, y: 140, zoom: 1.5 });
     expect(useDocStore.getState()).toMatchObject({ dirty: false, viewChanged: true });
@@ -363,7 +371,7 @@ describe('settled viewport writes', () => {
   it.each(['New', 'Open'] as const)('drops the view on %s', async action => {
     const d = await cleanWithKeptView();
     if (action === 'New') await d.newDocument();
-    else await d.openPath(A, true);
+    else await userOpens(d, A, true);
 
     expect(hostStorage.getItem(VIEW_KEY)).toBeNull();
     expect(useSheetStore.getState().viewport).toEqual({ x: 0, y: 0, zoom: 1 });
@@ -393,12 +401,12 @@ describe("a copy of a file never touches the original's working copy", () => {
     expect(useDocStore.getState().path).toBe(B);
     expect(shown()).toBe('A saved');
     expect(useDocStore.getState().dirty).toBe(false);
-    await d2.openPath(B);
+    await userOpens(d2, B);
     expect(shown()).toBe('A saved');
     expect(work(A)).toBe(withInput('A unsaved work'));
     expect(removes()).not.toContain(A);
     // A opened again: its changes are there
-    await d2.openPath(A, true);
+    await userOpens(d2, A, true);
     expect(useDocStore.getState().path).toBe(A);
     expect(shown()).toBe('A unsaved work');
     expect(useDocStore.getState().dirty).toBe(true);
@@ -410,7 +418,7 @@ describe("a copy of a file never touches the original's working copy", () => {
     session(A, true);
     const d = await started();
     expect(shown()).toBe('A unsaved work');
-    await d.openPath(B, true);
+    await userOpens(d, B, true);
     expect(shown()).toBe('A saved');
     // The user discarded A's changes: A's working copy goes, by A's name
     expect(work(A)).toBeUndefined();
@@ -421,11 +429,11 @@ describe("a copy of a file never touches the original's working copy", () => {
     aWithUnsavedWork();
     session(A, true);
     const d = await started();
-    await d.openPath(C);
+    await userOpens(d, C);
     expect(useDocStore.getState().path).toBe(C);
     expect(work(A)).toBe(withInput('A unsaved work'));
     expect(removes()).toEqual([]);
-    await d.openPath(A, true);
+    await userOpens(d, A, true);
     expect(shown()).toBe('A unsaved work');
   });
 });
@@ -446,7 +454,7 @@ describe('the open document’s own file opened again', () => {
     aWithUnsavedWork();
     session(A, true);
     const d = await started();
-    await d.openPath(A, true);
+    await userOpens(d, A, true);
     expect(shown()).toBe('A saved');
     expect(work(A)).toBeUndefined();
     expect(useDocStore.getState()).toMatchObject({ path: A, dirty: false, message: null });
@@ -460,7 +468,7 @@ describe('the open document’s own file opened again', () => {
     aWithUnsavedWork();
     session(A, true);
     const d = await started();
-    await d.openPath(A);
+    await userOpens(d, A);
     expect(shown()).toBe('A unsaved work');
     expect(useDocStore.getState()).toMatchObject({ path: A, dirty: true, busy: null });
     await edit(d, 'A more');
@@ -482,7 +490,7 @@ describe('the open document’s own file opened again', () => {
       session(A, true);
       const d = await started();
       Object.assign(calls, { made: 0, at });
-      const failed = await (path ? d.openPath(path, asked) : d.newDocument()).then(
+      const failed = await (path ? userOpens(d, path, asked) : d.newDocument()).then(
         () => false,
         () => true
       );
@@ -578,8 +586,7 @@ describe('Save As: the working copy follows the new file', () => {
     aWithUnsavedWork();
     session(A, true);
     const d = await started();
-    (globalThis as unknown as { showSaveDialog: unknown }).showSaveDialog = () =>
-      Promise.resolve({ success: true, path: C });
+    (globalThis as unknown as { showSaveDialog: unknown }).showSaveDialog = () => picked(C);
     await d.saveAs();
     expect(useDocStore.getState().path).toBe(C);
     expect(textOf(disk.files.get(C))).toBe('A unsaved work');
@@ -593,8 +600,7 @@ describe('Save As: the working copy follows the new file', () => {
   });
 
   const saveAsTo = async (d: Documents, path: string) => {
-    (globalThis as unknown as { showSaveDialog: unknown }).showSaveDialog = () =>
-      Promise.resolve({ success: true, path });
+    (globalThis as unknown as { showSaveDialog: unknown }).showSaveDialog = () => picked(path);
     await d.saveAs();
   };
 
@@ -630,8 +636,8 @@ describe('Save As: the working copy follows the new file', () => {
       const next = await started();
       expect(shown()).toBe('A unsaved work');
       expect(useDocStore.getState()).toMatchObject({ path: B, dirty: false });
-      await next.openPath(C, true);
-      await next.openPath(B, true);
+      await userOpens(next, C, true);
+      await userOpens(next, B, true);
       expect(shown()).toBe('A unsaved work');
       expect(useDocStore.getState().dirty).toBe(false);
     });
@@ -846,8 +852,7 @@ describe('an embedded source that no node uses', () => {
     }
     type('three');
     d.changed();
-    (globalThis as unknown as { showSaveDialog: unknown }).showSaveDialog = () =>
-      Promise.resolve({ success: true, path: C });
+    (globalThis as unknown as { showSaveDialog: unknown }).showSaveDialog = () => picked(C);
     await d.saveAs();
     expect(textOf(disk.files.get(C))).toBe('three');
     // Kept for the undo steps, in a container of its own
@@ -877,12 +882,12 @@ describe('unsaved changes that can’t be read now', () => {
     read.mockImplementation((doc, file) =>
       doc.startsWith('work') ? Promise.reject(unreadable) : docOpen(doc, file)
     );
-    const refused = await d.openPath(A, true).catch((error: unknown) => error);
+    const refused = await userOpens(d, A, true).catch((error: unknown) => error);
     expect(refused).toMatchObject({ reason: unreadable, isNewer: false });
     expect(docErrorText(refused)).toBe('The unsaved changes can’t be read');
     read.mockRestore();
     expect(useDocStore.getState()).toMatchObject({ path: C, dirty: false });
-    await d.openPath(A, true);
+    await userOpens(d, A, true);
     expect(shown()).toBe('A unsaved work');
   });
 
@@ -926,9 +931,9 @@ describe('unsaved changes that can’t be read now', () => {
     expect(work(A)).toBeUndefined();
 
     disk.work.set(nameOf(DOC_ID, B), withInput('B unsaved work'));
-    await expect(d.openPath(B, true)).rejects.toBeInstanceOf(KeptUnread);
+    await expect(userOpens(d, B, true)).rejects.toBeInstanceOf(KeptUnread);
     expect(work(B)).toBe(withInput('B unsaved work'));
-    await d.openPath(B, true, { withoutKept: true });
+    await userOpens(d, B, true, { withoutKept: true });
     expect(shown()).toBe('A saved');
     expect(work(B)).toBeUndefined();
     read.mockRestore();
@@ -951,7 +956,7 @@ describe('unsaved changes of a newer format version are never replaced', () => {
     disk.work.set(nameOf(DOC_ID, A), newer);
     session(C, false);
     const d = await started();
-    const refused = await d.openPath(A).catch((error: unknown) => error);
+    const refused = await userOpens(d, A).catch((error: unknown) => error);
     expect(refused).toMatchObject({ isNewer: true });
     expect(docErrorText(refused)).toContain('newer version of BinEye');
     session(A, true);
@@ -992,7 +997,7 @@ describe('an untitled document with unsaved work, when a file takes its place un
 
   it('says that it’s kept, and a later start shows it', async () => {
     const d = await untitled();
-    await d.openPath(C, false, { atStartup: true });
+    await userOpens(d, C, false, { atStartup: true });
     expect(shown()).toBe('C saved');
     expect(useDocStore.getState().message).toEqual({
       kind: 'info',
@@ -1002,8 +1007,9 @@ describe('an untitled document with unsaved work, when a file takes its place un
     expect(shown()).toBe('untitled work');
     expect(useDocStore.getState()).toMatchObject({ path: null, dirty: true });
     // Until it's saved
+    approve(B);
     await again.saveTo(B);
-    await again.openPath(C);
+    await userOpens(again, C);
     expect(useDocStore.getState().message).toBeNull();
     await nextStart();
     expect(shown()).toBe('C saved');
@@ -1011,7 +1017,7 @@ describe('an untitled document with unsaved work, when a file takes its place un
 
   it('waits while the last document has unsaved changes', async () => {
     const d = await untitled();
-    await d.openPath(C);
+    await userOpens(d, C);
     const record = JSON.parse(hostStorage.getItem(BM_SESSION_KEY) ?? '{}') as object;
     hostStorage.setItem(BM_SESSION_KEY, JSON.stringify({ ...record, dirty: true, work: true }));
     const again = await nextStart();
@@ -1033,7 +1039,7 @@ describe('an untitled document with unsaved work, when a file takes its place un
     const d = await untitled();
     bmPlace.leave(DOC_ID, hostStorage.getItem(BM_SESSION_KEY) ?? '');
     await d.newDocument();
-    await d.openPath(C);
+    await userOpens(d, C);
     await nextStart();
     expect(shown()).toBe('C saved');
   });
@@ -1049,7 +1055,7 @@ describe('an untitled document with unsaved work, when a file takes its place un
     const d = await started();
     read.mockRestore();
     expect(useDocStore.getState().reopen?.reason).toBe('keptUnread');
-    await d.openPath(C);
+    await userOpens(d, C);
     expect(useDocStore.getState().message?.kind).toBe('info');
     await nextStart();
     expect(shown()).toBe('untitled work');
@@ -1062,7 +1068,7 @@ describe('an untitled document with unsaved work, when a file takes its place un
     disk.work.set(DOC_ID, '');
     const d = await started();
     expect(shown()).toBeNull();
-    await d.openPath(C);
+    await userOpens(d, C);
     await nextStart();
     expect(shown()).toBe('C saved');
     warn.mockRestore();
@@ -1206,7 +1212,7 @@ describe('an Open refused because the file is held', () => {
     const d = await started();
     busy.set(B, refusal);
     // The toolbar's Open shows its refusal in words (doc-bar.tsx)
-    const text = await d.openPath(B, true).then(
+    const text = await userOpens(d, B, true).then(
       () => null,
       (error: unknown) => docErrorText(error)
     );
@@ -1222,10 +1228,12 @@ describe('an Open refused because the file is held', () => {
     disk.files.set(B, withInput('B saved'));
     session(A, false);
     const d = await started();
-    await expect(d.openPath(B, false, { isFree: () => false })).rejects.toBeInstanceOf(PlaceTaken);
+    await expect(userOpens(d, B, false, { isFree: () => false })).rejects.toBeInstanceOf(
+      PlaceTaken
+    );
     expect(useDocStore.getState()).toMatchObject({ path: A, busy: null });
     expect(shown()).toBe('A saved');
-    await d.openPath(B, true);
+    await userOpens(d, B, true);
     expect(shown()).toBe('B saved');
   });
 
@@ -1238,7 +1246,7 @@ describe('an Open refused because the file is held', () => {
     session(C, false);
     const d = await started();
     busy.set(nameOf(DOC_ID, A), refusal);
-    await d.openPath(A, true);
+    await userOpens(d, A, true);
     expect(useDocStore.getState().path).toBe(A);
     expect(shown()).toBe('A saved');
     expect(useDocStore.getState().message?.text).toBe(

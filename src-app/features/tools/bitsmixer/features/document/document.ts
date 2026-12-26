@@ -1914,8 +1914,13 @@ export class Documents {
 
   /** The session's file without its unsaved changes, which can't be read; the user was asked */
   async openWithoutKept(): Promise<void> {
-    const path = this.reopenSession?.path;
-    if (path) await this.openPath(path, true, { withoutKept: true });
+    const session = this.reopenSession;
+    if (!session?.path) return;
+    // The host opens a file of an earlier start's only once it was asked for by the document's note
+    await docFile(globalThis, { op: 'base', doc: session.docId, docPath: session.path }).catch(
+      (error: unknown) => console.warn('bitsmixer: the file of the last session', error)
+    );
+    await this.openPath(session.path, true, { withoutKept: true });
   }
 
   /**
