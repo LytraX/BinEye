@@ -47,8 +47,9 @@ constexpr double kC1 = 1.387039845322148, kC2 = 1.306562964876377, kC3 = 1.17587
                  kC5 = 0.785694958387102, kC6 = 0.541196100146197, kC7 = 0.275899379282943;
 
 // One pass of the eight-point transform of Loeffler, Ligtenberg and Moschytz ("Practical fast 1-D
-// DCT algorithms with 11 multiplications", 1989), in the form with 12. Each constant is rounded to
-// 13 bits by itself, as they are multiplied: with others the last bit of a sample can differ
+// DCT algorithms with 11 multiplications", 1989), in the form with 12, arranged as in libjpeg's
+// jidctint.c. Each constant is rounded to 13 bits by itself, as they are multiplied: with others
+// the last bit of a sample can differ
 template <int kShift>
 void pass(Lane* x) {
     // The even half
