@@ -11,6 +11,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import type { ListItem } from '@shared/tools/bitsmixer/list-types';
 import type { PinType, TreePin } from '@shared/tools/bitsmixer/projection/sheet';
 import { numberWidth } from '../pin-model';
 import styles from '../pins.module.scss';
@@ -35,7 +36,7 @@ const TYPES: readonly PinType[] = [
  * node's edge never cuts it. The current type is marked; Up and Down move, Enter
  * picks, Escape closes (the focus back on the chip); a press outside closes it.
  */
-export function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: string }) {
+export function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item?: ListItem }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -100,7 +101,7 @@ export function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item
     return (
       <span className={styles.typeWrap} onMouseDown={e => e.stopPropagation()}>
         <span className={styles.type} data-bm-pin-type={pin.id} data-bm-pin-type-fixed>
-          {width ?? t(`tools.bitsmixer.nodes.tree.pins.types.${item as PinType}`)}
+          {width ?? t(`tools.bitsmixer.nodes.tree.pins.types.${item}`)}
           <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.itemTypeHint')} />
         </span>
       </span>
