@@ -618,7 +618,11 @@ class Runtime {
    */
   async ensureClient(): Promise<BmClient> {
     const client = await this.rawClient();
-    this.scoped ??= scopedClient(client, () => this.scope.prefix);
+    this.scoped ??= scopedClient(
+      client,
+      () => this.scope.prefix,
+      node => this.valueNamed(node)
+    );
     return this.scoped;
   }
 
@@ -636,6 +640,7 @@ class Runtime {
   /** Another sheet is shown: the strips asked for the one before are cancelled, its results go */
   private forgetNodes(): void {
     this.passedKeys.clear();
+    this.keyed.clear();
     for (const r of this.strips.values()) r.cancel();
     this.strips.clear();
     this.treeDetections.clear();
@@ -755,6 +760,41 @@ class Runtime {
   engineInput(id: string): BmInputValue | null {
     const n = this.engineNodes()?.[id];
     return n && n.type === 'input' ? n.value : null;
+  }
+
+  /**
+   * Each shown input node's value under the key the engine store has for the node, and its name in
+   * the sync (`inputTaken`)
+   */
+  private keyed = new Map<string, { key: string; value: BmInputValue; taken: string | null }>();
+
+  /** The value an input node has under this key (`EngineState.keys`): a window's, asked under it */
+  inputUnder(id: string, key: string | undefined): BmInputValue | null {
+    const known = this.keyed.get(id);
+    return known !== undefined && known.key === key ? known.value : null;
+  }
+
+  /**
+   * Whether what is asked of an engine node now is of the value its key names: an input node's
+   * value can be on its way to the engine, or taken by it and not in the store yet. The name of
+   * that value; null when it isn't known, undefined for a node whose value the sync doesn't name
+   */
+  private valueNamed(node: string): string | null | undefined {
+    const { prefix } = this.scope;
+    const known = node.startsWith(prefix) ? this.keyed.get(node.slice(prefix.length)) : undefined;
+    if (!known) return undefined;
+    const taken = this.sync?.inputTaken(node) ?? null;
+    return taken === known.taken ? taken : null;
+  }
+
+  private keyInputs(keys: Record<string, string>): void {
+    this.keyed.clear();
+    for (const [id, node] of Object.entries(this.engineNodes() ?? {})) {
+      const key = keys[id];
+      if (node.type !== 'input' || key === undefined) continue;
+      const taken = this.sync?.inputTaken(this.scope.prefix + id) ?? null;
+      this.keyed.set(id, { key, value: node.value, taken });
+    }
   }
 
   /** An engine node's parameters as the engine has them (the last sync), or null */
@@ -893,10 +933,16 @@ class Runtime {
       // Changed and changed back between two syncs: the page has to see the key in between, or a
       // read that went stale meanwhile isn't asked again. React renders it in a microtask before
       // this one
+      this.keyInputs(keys);
+      for (const [id] of back) {
+        const known = this.keyed.get(id);
+        if (known) this.keyed.set(id, { ...known, key: '', taken: null });
+      }
       store.setKeys({ ...keys, ...Object.fromEntries(back) });
       queueMicrotask(() => this.refreshAll());
       return;
     }
+    this.keyInputs(keys);
     store.setKeys(keys);
     if (this.client) useEngineStore.getState().setSynced(this.client.generation);
     this.detectTreeBytes();

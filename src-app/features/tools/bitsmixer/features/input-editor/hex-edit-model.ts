@@ -55,7 +55,10 @@ function dropSelection(s: EditState, b: PatchedBytes): EditState {
   return { ...s, caret: sel.start, nibble: 0, anchor: null };
 }
 
-/** A hex digit typed in the hex column */
+/**
+ * A hex digit typed in the hex column. It keeps the other half of the byte under it, so over a byte
+ * that isn't here yet (a large value's window on its way) it changes nothing
+ */
 export function typeNibble(s0: EditState, b: PatchedBytes, digit: number): EditState {
   let s = s0;
   if (selection(s)) {
@@ -70,13 +73,15 @@ export function typeNibble(s0: EditState, b: PatchedBytes, digit: number): EditS
     if (s.insert || at >= b.length) {
       b.replace(at, 0, Uint8Array.of(digit << 4));
     } else {
-      const old = b.byteAt(at) ?? 0;
+      const old = b.byteAt(at);
+      if (old === undefined) return s0;
       b.replace(at, 1, Uint8Array.of((digit << 4) | (old & 0x0f)));
     }
     return { ...s, nibble: 1 };
   }
   // The low digit of the byte at the caret (typed, or there already)
-  const old = b.byteAt(at) ?? 0;
+  const old = b.byteAt(at);
+  if (old === undefined) return s0;
   b.replace(at, 1, Uint8Array.of((old & 0xf0) | digit));
   return { ...s, caret: at + 1, nibble: 0 };
 }

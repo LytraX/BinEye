@@ -121,6 +121,11 @@ export class GraphSync {
   private loadInFlight = false;
   /** A batch the engine took that no `synced` told of, as another change was wanted by then */
   private unsaid = false;
+  /** How often the engine took a value for an input node, and the graphs and definitions it took */
+  private readonly valuesTaken = new Map<string, number>();
+  private graphsTaken = 0;
+  /** The edits sent and not answered yet: the engine has the values before them, or theirs */
+  private sending: readonly BmEdit[] = [];
   /** Ends the wait of an edit that was put off */
   private wake: (() => void) | null = null;
 
@@ -183,6 +188,17 @@ export class GraphSync {
     return value !== undefined && same(value);
   }
 
+  /**
+   * Names the value the engine has for an input node: the same name, the same value. Null while an
+   * edit that sets it is on its way, as the engine may have either value then
+   */
+  inputTaken(node: string): string | null {
+    if (this.loadInFlight) return null;
+    for (const edit of this.sending)
+      if ('setChain' in edit || inputOf(edit)?.node === node) return null;
+    return `${this.graphsTaken}:${this.valuesTaken.get(node) ?? 0}`;
+  }
+
   /** The probe nodes with an edit the engine refused, kept while the same edit is wanted */
   refusedProbeNodes(): Set<string> {
     const out = new Set<string>();
@@ -196,6 +212,11 @@ export class GraphSync {
   /** Notes the edits the engine took */
   private took(edits: BmEdit[]): void {
     if (this.sent) this.sent = applyEdits(this.sent, edits);
+    for (const edit of edits) {
+      if ('setChain' in edit) this.graphsTaken++;
+      const input = inputOf(edit);
+      if (input) this.valuesTaken.set(input.node, (this.valuesTaken.get(input.node) ?? 0) + 1);
+    }
     if (this.reloadWanted) return;
     for (const edit of edits) {
       const input = inputOf(edit);
@@ -214,13 +235,16 @@ export class GraphSync {
       for (const edit of list) {
         // Another graph to load: the rest of these edits are of the old one
         if (this.reloadWanted) break;
+        this.sending = [edit];
         try {
           await client.edit(edit);
+          this.took([edit]);
         } catch (error) {
           waiting.push({ edit, error: refusal(error) });
           continue;
+        } finally {
+          this.sending = [];
         }
-        this.took([edit]);
         // What was refused before this one may only have waited for it
         again.push(...waiting.map(w => w.edit));
         waiting = [];
@@ -271,6 +295,7 @@ export class GraphSync {
           }
           this.failedLoad = null;
           this.sent = load;
+          this.graphsTaken++;
           // The load set every input: what was refused before is the engine's no longer
           this.refusedInputs.clear();
           // The probes come as edits next: the graph is synced once, after them
@@ -293,8 +318,9 @@ export class GraphSync {
         const edits = wanted.filter(e => !this.refusedProbe.has(JSON.stringify(e)));
         if (edits.length === 0) {
           if (this.wanted === target) {
-            if (this.loadUnsynced) {
+            if (this.loadUnsynced || this.unsaid) {
               this.loadUnsynced = false;
+              this.unsaid = false;
               this.listener.synced(client.generation);
             }
             this.listener.settled?.();
@@ -317,12 +343,15 @@ export class GraphSync {
         const batch = edits.filter(e => !this.refusedSheet.has(JSON.stringify(e)));
         let one = edits;
         if (batch.length > 1) {
+          this.sending = batch;
           try {
             await client.editAll(batch);
             this.took(batch);
             one = edits.filter(e => this.refusedSheet.has(JSON.stringify(e)));
           } catch (error) {
             refusal(error);
+          } finally {
+            this.sending = [];
           }
         }
         const refused = await this.sendEach(client, one);

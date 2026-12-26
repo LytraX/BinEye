@@ -2410,14 +2410,20 @@ List’s items aren’t in the document: type new ones"; typing gives it a new s
     (DOCUMENT.md, "The patch"). An edit is a few bytes sent, never the value written again. The
     document's own write (300 ms later) puts the manifest in the working copy, so a crash loses
     at most those 300 ms, as for any change.
-  - **The windows are of the value the engine has:** the patch it last accepted, applied. So the
-    editor reads a base byte at its place in that value (`baseStretches`, `valueOffsetOf`, from
-    the engine's own copy of the node's value, `runtime.engineInput`). It takes a new patch's
-    places only once the windows were read again after the engine took it (the windows' `epoch`).
-    Meanwhile it keeps the base bytes it has read, 4 KiB blocks up to 1 MiB: an entry never
-    changes, so a commit shows no stale or missing bytes. A paste past 1 MiB, which the engine
-    refuses, keeps the engine on the value it had, and the editor's places with it, until the
-    fold.
+  - **The windows are of one value, named by their `key`** (the node's value key when they were
+    asked): the patch the engine last accepted, applied over its entry. `runtime.inputUnder` gives
+    the value of a key, and the editor reads a base byte at its place in that value
+    (`baseStretches`, `valueOffsetOf`), only when that value is over the editor's own base (or is
+    the one a fold has just written into it). After another file, an undo or another document, the
+    engine and its windows are of the old value for a while: the new rows stay empty until their
+    own windows come. The editor keeps the base bytes it has read, 4 KiB blocks up to 1 MiB: an
+    entry never changes, so a commit shows no missing bytes. A paste past 1 MiB, which the engine
+    refuses, keeps the engine on the value it had, and the editor's places with it, until the fold.
+  - **A window is of the value its key names.** While a new value is on its way to the engine, the
+    page can't know which of the two an answer is of, so that answer counts as stale and is asked
+    again (`GraphSync.inputTaken`, `scoped-client.ts`).
+  - **A hex digit typed over a byte that isn't here yet changes nothing:** the byte's other half is
+    unknown, and it is saved with the digit.
   - **The fold** (DOCUMENT.md): past 4 KiB of edits (or 1024 pieces), and at every Save, the
     document has the engine write the patched value into a new entry, and the source names it
     with no patch. The editor's commit waiting on its delay goes first (`onInputFlush`); the

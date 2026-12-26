@@ -3,6 +3,7 @@
  * errors, whatever instance the sheet is open from.
  */
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmRequestOptions } from '@shared/tools/bitsmixer/client/types';
 import { stepOptions } from '@/bitsmixer/stores/chain-step';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -50,9 +51,17 @@ export function engineEnd(prefix: string, node: string, port: string | undefined
 
 /**
  * A client whose node ids are the shown sheet's: inside a definition opened from an instance,
- * each is the engine's under the instance's path (its prefix and the id)
+ * each is the engine's under the instance's path (its prefix and the id).
+ *
+ * `valueNamed` names the value an engine node has (`GraphSync.inputTaken`): what the engine answers
+ * around an edit of the node may be of the value before it or after it, whatever the asker took it
+ * for. Such an answer is stale, as the engine says itself of one it knows of, and is asked again.
  */
-export function scopedClient(client: BmClient, prefix: () => string): BmClient {
+export function scopedClient(
+  client: BmClient,
+  prefix: () => string,
+  valueNamed: (node: string) => string | null | undefined = () => undefined
+): BmClient {
   // Under an instance run per item or repeating: the item and pass the stepper shows
   const ask = <O>(node: string, port: string | undefined, options: O) => {
     const end = engineEnd(prefix(), node, port);
@@ -69,7 +78,14 @@ export function scopedClient(client: BmClient, prefix: () => string): BmClient {
           options: BmRequestOptions = {}
         ) => {
           const shown = ask(node, port, options);
-          return target.request(shown.node, shown.port, offset, length, shown.options);
+          const asked = valueNamed(shown.node);
+          const r = target.request(shown.node, shown.port, offset, length, shown.options);
+          if (asked === undefined) return r;
+          const result = r.result.then(w => {
+            if (asked !== null && valueNamed(shown.node) === asked) return w;
+            throw new BmError('stale', 'the value changed while it was read');
+          });
+          return { ...r, result };
         };
       if (prop === 'writeValue')
         return (

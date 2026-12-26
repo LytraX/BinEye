@@ -134,10 +134,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Fixed
 
-- BitsMixer: Inputs under each other no longer end the window with "Something went wrong". Their
-  heights, and those of Lists, could change at every moment without end, also while nobody touched the
-  sheet. That kept the computer busy, made some of them lower than their room, and at times stopped the
-  window, again after each *Reload*.
+- BitsMixer: an Input with more than 1 MiB shows the new file when another one is loaded into it, and
+  after an undo. It could go on showing rows of the file before, and a digit typed there saved half a
+  byte of that file.
+- BitsMixer: Inputs or Lists under each other no longer change their heights without end. This kept the
+  computer busy, and with Inputs it could end the window with "Something went wrong", again after each
+  *Reload*.
 - BitsMixer: Parse media gave the delay that a GIF has for a plain text to the frame after the text.
 - BitsMixer: an operation no longer uses the value typed on a parameter while a wire comes into it and
   brings nothing, as from a missing file. It gave a wrong result without a word, an XOR with the typed

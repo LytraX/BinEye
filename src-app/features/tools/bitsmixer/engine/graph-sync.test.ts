@@ -207,6 +207,55 @@ describe('GraphSync', () => {
     expect(ops).toEqual(['b']);
   });
 
+  it('says a batch is synced when what was wanted meanwhile came to nothing', async () => {
+    const { client, sent } = fakeClient();
+    const synced = jest.fn();
+    const sync = new GraphSync(() => Promise.resolve(client), { synced });
+    sync.update(graph({ n1: 'a' }));
+    await settle();
+    sync.update(graph({ n1: 'b' }));
+    await Promise.resolve();
+    // The same graph again, as another object, while the batch is on its way
+    sync.update(graph({ n1: 'b' }));
+    await settle();
+    expect(sent.map(s => s.cmd)).toEqual(['load', 'edit']);
+    expect(synced.mock.calls).toEqual([[1], [2]]);
+  });
+
+  it('names an input’s value: another for each it takes, none while one is on its way', async () => {
+    const { client } = fakeClient();
+    const input = (hex: string, other = 'a'): BmGraph => ({
+      nodes: { i: { type: 'input', value: { hex } }, n: node(other) },
+      wires: [],
+    });
+    const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });
+    /** The names while the sync runs, each once */
+    const names = async () => {
+      const seen: (string | null)[] = [];
+      for (let k = 0; k < 40; k++) {
+        const name = sync.inputTaken('i');
+        if (!seen.length || seen[seen.length - 1] !== name) seen.push(name);
+        await Promise.resolve();
+      }
+      return seen;
+    };
+    sync.update(input('01'));
+    const load = await names();
+    const first = sync.inputTaken('i');
+    expect(load.slice(-2)).toEqual([null, first]);
+    // Another node's change leaves the name
+    sync.update(input('01', 'b'));
+    expect(await names()).toEqual([first]);
+    sync.update(input('02', 'b'));
+    const second = await names();
+    expect(second).toEqual([first, null, expect.any(String)]);
+    expect(second[2]).not.toBe(first);
+    // The value of before again is still another name: what was asked under the first may be late
+    sync.update(input('01', 'b'));
+    await settle();
+    expect([first, second[2]]).not.toContain(sync.inputTaken('i'));
+  });
+
   it('another sheet is a load of its graph, never edits from the one before', async () => {
     const { client, sent } = fakeClient();
     const sync = new GraphSync(() => Promise.resolve(client), { synced: jest.fn() });

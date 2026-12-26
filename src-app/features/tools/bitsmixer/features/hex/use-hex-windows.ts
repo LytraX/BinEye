@@ -19,6 +19,7 @@ import { BmError, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
+import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { useOutputRead } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { MAX_OFFSET, planWindows, ShownWindows, WINDOW_BYTES, type HexView } from './hex-windows';
@@ -31,8 +32,11 @@ const KEEP_WINDOWS = 64;
 export const STALE_MS = 1000;
 
 export interface HexWindows {
-  /** A window's bytes, when it's here: only ever of the value the engine has now (for reads) */
-  window(index: number): Uint8Array | undefined;
+  /**
+   * A window's bytes, when it's here: only ever of the value the engine has now (for reads). With
+   * `key`, only of the value of that key
+   */
+  window(index: number, key?: string): Uint8Array | undefined;
   /** What to draw: the window of the value now, else the one drawn before it (a stale layer) */
   shownWindow(index: number): Uint8Array | undefined;
   /** The extent and size to draw: the value's, or the one drawn before while it isn't known */
@@ -52,9 +56,11 @@ export interface HexWindows {
   /** Changes whenever a window arrives: the view redraws on it */
   version: number;
   /**
-   * Changes when the windows are forgotten (a new value synced): those after it are of the value
-   * the engine has now (an Input's editor maps its edits onto them by it)
+   * The value key of the value the windows are of: it follows the node's own a drawing later, once
+   * the windows of the value before are forgotten
    */
+  key: string | undefined;
+  /** Changes when the windows are forgotten: a new value synced, or another node's */
   epoch: number;
 }
 
@@ -118,7 +124,7 @@ export function useHexWindows(
   useEffect(() => {
     const same = sourceNode !== null && lastSource.current === sourceNode;
     lastSource.current = sourceNode;
-    store.current.newValue(same, foundRef.current);
+    store.current.newValue(same, foundRef.current, valueKey);
     if (staleTimer.current) clearTimeout(staleTimer.current);
     staleTimer.current = null;
     if (store.current.staleLayer) {
@@ -223,6 +229,11 @@ export function useHexWindows(
     void runtime.ensureClient().then(client => {
       // Asked before the engine was there, and since then another source is shown
       if (gone) return;
+      // The node's value changed since this drawing: a window asked now is the new one's
+      if (windowValueKey(useEngineStore.getState().keys, sourceNode, output) !== valueKey) {
+        setRetry(n => n + 1);
+        return;
+      }
       for (const i of wanted) {
         if (lru.current.has(i) || pending.current.has(i)) continue;
         const visible = plan.visible.includes(i);
@@ -342,7 +353,11 @@ export function useHexWindows(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceNode, size, slice?.length, port]);
 
-  const window = useCallback((index: number) => store.current.window(index), []);
+  const window = useCallback(
+    (index: number, key?: string) =>
+      key === undefined || key === store.current.key ? store.current.window(index) : undefined,
+    []
+  );
   const shownWindow = useCallback((index: number) => store.current.shown(index), []);
   const staleLayer = store.current.staleLayer;
   const shownSize = size ?? staleLayer?.size ?? null;
@@ -360,6 +375,7 @@ export function useHexWindows(
     findingEnd,
     end,
     version,
+    key: store.current.key,
     epoch,
   };
 }
