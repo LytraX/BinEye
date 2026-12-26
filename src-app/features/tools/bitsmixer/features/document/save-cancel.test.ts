@@ -7,9 +7,11 @@ import { hostStorage } from '@utils/store/host-storage';
 import { flushHistory } from '@/bitsmixer/stores/history';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { compaction, containerOf, contentWith } from './container-test-utils';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { setTyped } from '@/bitsmixer/features/input-editor/set-typed';
+import { compaction, containerOf, contentWith, hexOfText } from './container-test-utils';
 import type * as DesktopHost from './desktop-host-test-utils';
-import { alone, client, disk, handles, resetDesktopHost } from './desktop-host-test-utils';
+import { alone, approve, client, disk, handles, resetDesktopHost } from './desktop-host-test-utils';
 import { Documents } from './document';
 import { docErrorText } from './document-errors';
 import { SHOW_PROGRESS_MS } from './document-limits';
@@ -39,6 +41,7 @@ beforeEach(async () => {
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
   disk.files.set(FILE, contentWith(serializeManifest(createManifest()), new Map()));
   disk.files.set(OTHER, 'what it held');
+  approve(FILE, OTHER);
   doc = new Documents();
   doc.start();
   await doc.flush();
@@ -134,6 +137,42 @@ it.each([true, false])('the window is closed meanwhile, cancelled: %s', async ca
   expect(closeAsks).not.toHaveBeenCalled();
   delete (window as Partial<Window>).bineye;
   Reflect.deleteProperty(window, 'closeAsks');
+});
+
+describe('what is typed while it runs stays', () => {
+  const source = () => {
+    const input = useSheetStore.getState().nodes.find(({ kind }) => kind === 'input');
+    return (input as unknown as { source: string }).source;
+  };
+  const type = (text: string) => {
+    setTyped(source(), hexOfText(text), 'text');
+    flushHistory();
+  };
+  const shown = () => {
+    const { ref, value } = useSourceStore.getState().sources[source()];
+    return [(ref as { value?: string }).value, value];
+  };
+
+  it.each(['cancelled', 'failed', 'whole'])('%s', async end => {
+    type('before');
+    await doc.flush();
+    takesLong();
+    compaction.during = () => {
+      type('before and after');
+      if (end === 'cancelled') progress()?.cancel?.();
+      if (end === 'failed') throw new Error('this one fails');
+    };
+    await (end === 'failed'
+      ? expect(doc.saveAs()).rejects.toThrow('this one fails')
+      : doc.saveAs());
+    compaction.during = null;
+    const now = ['before and after', { hex: hexOfText('before and after') }];
+    expect(shown()).toEqual(now);
+    await doc.save();
+    const { manifest } = containerOf(disk.files.get(end === 'whole' ? OTHER : FILE) ?? '');
+    expect(manifest).toMatch(/"value": ?"before and after"/);
+    expect(shown()).toEqual(now);
+  });
 });
 
 it('shows no Cancel while the host puts the file in its place', async () => {

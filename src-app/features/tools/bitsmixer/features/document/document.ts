@@ -50,6 +50,7 @@ import {
   resolveManifestChains,
   serializeManifest,
   type EmbeddedSourceDoc,
+  type LinkedFileDoc,
   type ManifestDoc,
   type SourceDoc,
 } from '@shared/format/bitsmixer';
@@ -2612,25 +2613,37 @@ export class Documents {
     }
     const { sources } = useSourceStore.getState();
     const { base } = this;
+    const relinked = new Map<string, SourceDoc>();
     try {
-      await this.compactInto(path, from);
+      await this.compactInto(path, from, relinked);
     } catch (error) {
-      if (this.base === base) {
-        this.withoutEdits(() => {
-          for (const [id, source] of Object.entries(useSourceStore.getState().sources)) {
-            if (!sources[id] || sources[id].ref === source.ref) continue;
-            // A copy: the steps already lead from the old reference to this one, and back to the
-            // same one would be a circle
-            useSourceStore.getState().patch(id, { ref: { ...sources[id].ref } });
-            rewriteHistorySource(source.ref, useSourceStore.getState().sources[id]);
-          }
-        });
-      }
+      if (this.base === base) this.relinkBack(relinked, sources);
       if (!(error instanceof SaveFailed)) throw error;
       if (error.partial === 'kept' && !error.left)
         throw new PartWritten(error.reason, baseName(path));
       throw error.reason;
     }
+  }
+
+  /**
+   * A save didn't get into its file: the links it made relative to that one's folder (`made`) are as
+   * they were `before`. What was changed since keeps its change
+   */
+  private relinkBack(made: Map<string, SourceDoc>, before: Record<string, SourceRuntime>): void {
+    const pathOf = (ref: SourceDoc) => (ref as Partial<LinkedFileDoc>).path;
+    this.withoutEdits(() => {
+      for (const [id, ref] of made) {
+        const now = useSourceStore.getState().sources[id];
+        const old = before[id].ref;
+        if (!now || (now.ref !== ref && (!pathOf(ref) || pathOf(now.ref) !== pathOf(ref))))
+          continue;
+        // A copy: the steps already lead from the old reference to this one, and back to the
+        // same one would be a circle
+        const back = now.ref === ref ? { ...old } : { ...now.ref, path: pathOf(old) };
+        useSourceStore.getState().patch(id, { ref: back as SourceDoc });
+        rewriteHistorySource(now.ref, useSourceStore.getState().sources[id]);
+      }
+    });
   }
 
   /** Changes of the stores that aren't the user's */
@@ -2643,15 +2656,24 @@ export class Documents {
     }
   }
 
-  /** Into a file beside the chosen one, which replaces it when whole; then opened from there */
-  private async compactInto(path: string, from: Container): Promise<void> {
+  /**
+   * Into a file beside the chosen one, which replaces it when whole; then opened from there.
+   * `relinked` gets the links that are led to the new folder before
+   */
+  private async compactInto(
+    path: string,
+    from: Container,
+    relinked: Map<string, SourceDoc>
+  ): Promise<void> {
     const client = await this.client();
     // Links relative to the new folder, before the manifest is written (2.2)
     this.withoutEdits(() => {
       const sources = useSourceStore.getState().sources;
       relink(path);
       for (const [id, source] of Object.entries(useSourceStore.getState().sources)) {
-        if (sources[id]) rewriteHistorySource(sources[id].ref, source);
+        if (!sources[id] || sources[id].ref === source.ref) continue;
+        relinked.set(id, source.ref);
+        rewriteHistorySource(sources[id].ref, source);
       }
     });
     const checkpoint = historySnapshot();
