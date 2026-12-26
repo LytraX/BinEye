@@ -352,8 +352,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   after the Report. They stayed cancelled until *Run*.
 - BitsMixer: a cancelled Decode image, or a cancelled conversion on a wire to an image, stays cancelled until *Run*
   or a change. It went on by itself when something else read it, as its own notes, a Channels or a Read QR do.
-- BitsMixer: a Check of a cancelled node says that it's cancelled, and so do a Tree view and its pins. They said
-  "Checking" and "Reading…". A Check's *failures* could stay "…" after the node had its value.
+- BitsMixer: a Check of a cancelled node says that it's cancelled, and so do a Tree view, its pins and a Report's
+  slot. They said "Checking", "Reading…" and "Waiting…". A Check's *failures* could stay "…" after the node had its
+  value.
 - BitsMixer: a Text view on *Automatic* counts the lines again when a new value is in another encoding. It kept the
   number of lines, and the numbers beside them, of the encoding before.
 - BitsMixer: a Template that runs for each item of a list says that a slot has nothing when the operation wired into

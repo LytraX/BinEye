@@ -50,12 +50,16 @@ interface Scope {
   grouped?: boolean;
 }
 
+type Waiting = Extract<ReportValue, { kind: 'waiting' }>;
+
 interface Cell {
   key: string;
   value: ReportValue;
   read: (client: BmClient, signal: AbortSignal) => Promise<ReportValue>;
   source?: string;
-  pendingValue?: ReportValue;
+  pendingValue?: Waiting;
+  /** What stands in the value's place while what it reads is cancelled */
+  stoppedValue?: Waiting;
   cancelled?: boolean;
   firstMissing?: number;
   controller?: AbortController;
@@ -83,7 +87,7 @@ interface ReportSnapshot {
   views: ReportValues;
 }
 
-const waiting: ReportValue = { kind: 'waiting' };
+const waiting: Waiting = { kind: 'waiting' };
 const empty: ReportSnapshot = { values: new Map(), images: new Map(), views: new Map() };
 const utf8 = new TextEncoder();
 const IDLE = 150;
@@ -158,26 +162,22 @@ function address(
   return start ? address(start.scope, start.node, start.port) : { scope, node, port };
 }
 
-function pictureMap(entry: Entry, bySource = false): ReportValues {
+type Shown = (cell: Cell) => ReportValue;
+
+const pendingOrValue: Shown = cell =>
+  cell.value === waiting ? (cell.pendingValue ?? waiting) : cell.value;
+
+function pictureMap(entry: Entry, bySource = false, shown = pendingOrValue): ReportValues {
   return new Map(
     entry.node.images.flatMap(image => {
       const read = entry.images.get(image.url);
-      return read ? [[bySource ? image.source : image.url, read.value] as const] : [];
+      return read ? [[bySource ? image.source : image.url, shown(read)] as const] : [];
     })
   );
 }
 
-function slotMap(entry: Entry): ReportValues {
-  return valueMap(entry.cells);
-}
-
-function valueMap(cells: Map<string, Cell>): ReportValues {
-  return new Map(
-    [...cells].map(([name, cell]) => [
-      name,
-      cell.value === waiting ? (cell.pendingValue ?? waiting) : cell.value,
-    ])
-  );
+function valueMap(cells: Map<string, Cell>, shown = pendingOrValue): ReportValues {
+  return new Map([...cells].map(([name, cell]) => [name, shown(cell)]));
 }
 
 function allCells(entry: Pick<Entry, 'cells' | 'images' | 'views'>): Cell[] {
@@ -543,6 +543,11 @@ export class ReportRuntime {
     return within(entry.path) || (!!cell.source && within(cell.source));
   }
 
+  private stopped(entry: Entry, cell: Cell): boolean {
+    const stops = this.stops.get(this.context) ?? [];
+    return !!cell.cancelled || [...stops].some(path => this.matches(entry, cell, path));
+  }
+
   cancel(paths: readonly string[]): void {
     const stops = this.stops.get(this.context) ?? new Set<string>();
     this.stops.set(this.context, stops);
@@ -554,6 +559,7 @@ export class ReportRuntime {
         cell.controller = undefined;
       }
     }
+    this.publishSnapshots();
   }
 
   run(paths?: readonly string[]): void {
@@ -565,6 +571,7 @@ export class ReportRuntime {
         if (!paths || paths.some(path => this.matches(entry, cell, path))) cell.cancelled = false;
       }
     }
+    this.publishSnapshots();
     this.synced();
   }
 
@@ -603,13 +610,7 @@ export class ReportRuntime {
     // A cell is of the graph as it's wanted: before the engine has that one, what it gives can be
     // of the graph before. `synced` reads it then
     if (!this.settled()) return;
-    if (
-      cell.value !== waiting ||
-      cell.controller ||
-      cell.cancelled ||
-      [...(this.stops.get(this.context) ?? [])].some(path => this.matches(entry, cell, path))
-    )
-      return;
+    if (cell.value !== waiting || cell.controller || this.stopped(entry, cell)) return;
     const controller = new AbortController();
     const { signal } = controller;
     cell.controller = controller;
@@ -640,6 +641,7 @@ export class ReportRuntime {
         if (error instanceof BmError && error.code === 'cancelled') {
           cell.controller = undefined;
           cell.cancelled = true;
+          this.publishSnapshots();
         } else if (
           error instanceof BmError &&
           (error.code === 'stale' || error.code === 'engine-gone')
@@ -672,7 +674,7 @@ export class ReportRuntime {
         const render = () =>
           renderReport(
             entry.node,
-            slotMap(entry),
+            valueMap(entry.cells),
             pictureMap(entry, true),
             undefined,
             valueMap(entry.views)
@@ -712,9 +714,13 @@ export class ReportRuntime {
         if (!path.startsWith(this.shownPrefix)) continue;
         const id = path.slice(this.shownPrefix.length);
         if (id.includes('/')) continue;
-        const values = slotMap(entry);
-        const images = pictureMap(entry);
-        const views = valueMap(entry.views);
+        const shown: Shown = cell =>
+          cell.value === waiting && this.stopped(entry, cell)
+            ? (cell.stoppedValue ??= { ...waiting, ...cell.pendingValue, cancelled: true })
+            : pendingOrValue(cell);
+        const values = valueMap(entry.cells, shown);
+        const images = pictureMap(entry, false, shown);
+        const views = valueMap(entry.views, shown);
         const old = previous.get(id);
         const same = (left: ReportValues, right: ReportValues) =>
           left.size === right.size && [...left].every(([key, value]) => right.get(key) === value);
