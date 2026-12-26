@@ -9,7 +9,7 @@
  *   (offset and length in the parsed value), and Copy the path.
  * - **The stale layer**, as the other monitors have: a new value keeps the old rows until it's read.
  */
-import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
+import { isList, listItemOf } from '@shared/tools/bitsmixer/list-types';
 import { ListTree } from '@/bitsmixer/features/lists/list-tree';
 import { readListCopy } from '@/bitsmixer/features/lists/list-copy';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -144,7 +144,7 @@ function TreeMonitorViewImpl({
   const isListValue = useSheetStore(s => (edge ? isList(outputTypeOf(s, edge.from)) : false));
   // Its items' type: a pin on a list's row gives one item of it
   const listItem = useSheetStore(s =>
-    edge ? (itemOf(outputTypeOf(s, edge.from)) ?? undefined) : undefined
+    edge ? (listItemOf(outputTypeOf(s, edge.from)) ?? undefined) : undefined
   );
   const listPort = useSheetStore(s => {
     if (!edge || !endNode) return undefined;

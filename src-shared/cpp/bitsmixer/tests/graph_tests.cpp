@@ -43,6 +43,7 @@
 #include "engine/op_spec.h"
 #include "engine/patch.h"
 #include "graph_json.h"
+#include "refuse_new.h"
 #include "session/session.h"
 #include "vectors.h"
 
@@ -2124,6 +2125,392 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                     "the passes stopped early: " + std::to_string(ev.totals().runs) + " runs");
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+    // A great many passes: what the engine holds afterwards doesn't grow with their number, and a
+    // pass that isn't kept is worked out again, up to that one. The hashes are from Node's crypto:
+    // SHA-256 over 256 bytes of 0xab, then over its own output
+    const auto hexValue = [](const Rope& v) {
+        const auto b = readRope(v);
+        return hexOf(b.data(), b.size());
+    };
+    const auto ask = [](Session& s, const char* node, uint64_t pass = 0) {
+        Request rq;
+        rq.node = node;
+        rq.pass = pass;
+        s.request(1, rq, 0);
+        while (s.pendingCount() && s.pump(8)) {
+        }
+        auto done = s.takeCompletions();
+        return done.empty() ? Completion{} : std::move(done.front());
+    };
+    std::string bytes256;
+    for (int i = 0; i < 256; ++i) bytes256 += "ab";
+    const std::string kPass5000 =
+        "a4aef4c62cb66fc686e27f5fb6be262d3d748fb5bd47611b7c471e092508b852";
+    item("evaluator/repeat-many", [&] {
+        SessionConfig cfg;
+        cfg.store = unitStore(64u << 20, kSideChunk, spillRoot);
+        cfg.sliced = true;
+        Session s(cfg);
+        const std::string repeat = R"({"until":"count","max":200000,"pass":)";
+        s.command(json::parse(R"({"cmd":"load","graph":{"nodes":{
+            "in":{"type":"input","value":{"hex":")" +
+                              bytes256 +
+                              R"("}},
+            "h":{"type":"op","op":"hash.sha2.digest","repeat":)" +
+                              repeat + R"("last"}}},"wires":[{"from":"in.out","to":"h.in"}]}})"));
+        auto& ev = s.evaluator();
+        const auto held = [&] {
+            return "values " + std::to_string(ev.cache().count()) + ", chunks " +
+                   std::to_string(s.store().stats().chunksLive);
+        };
+        const auto give = [&](const std::string& pass) {
+            s.command(json::parse(R"({"cmd":"edit","edit":{"setRepeat":{"node":"h","repeat":)" +
+                                  repeat + pass + "}}}}"));
+            return ask(s, "h");
+        };
+        auto c = ask(s, "h");
+        t.check(hexValue(c.window) ==
+                        "35a31569f3cb4ff9201bc429af2051a8c755ef8c2ae44fb0ccc465664da9c387" &&
+                    c.status.repeat.last == 200000 && c.status.repeat.stop == "count",
+                "200,000 passes of SHA-256: " + c.status.errorKey);
+        t.check(ev.cache().count() < 5000 && s.store().stats().chunksLive < 5000,
+                "what's held after 200,000 passes: " + held());
+        uint64_t runs = ev.totals().runs;
+        c = give("199500");
+        t.check(ev.totals().runs == runs && c.status.repeat.output == 199500,
+                "one of the latest passes is kept");
+        c = give("5000");
+        t.check(hexValue(c.window) == kPass5000 && c.status.repeat.output == 5000 &&
+                    c.status.repeat.passes == 200000 && c.status.repeat.last == 200000 &&
+                    c.status.repeat.stop == "count",
+                "a pass that isn't kept: " + hexValue(c.window));
+        t.check(ev.totals().runs - runs > 0 && ev.totals().runs - runs < 5000,
+                "the passes ran again up to it: " + std::to_string(ev.totals().runs - runs));
+        t.check(ev.cache().count() < 8000, "held after it: " + held());
+        runs = ev.totals().runs;
+        c = give("5001");
+        t.check(hexValue(c.window) ==
+                        "aae0d8079c8397055adf9a1c12878ed69392edee491cc6e6286fc30d988f6b36" &&
+                    ev.totals().runs == runs + 1,
+                "the pass after a kept one is one run: " + std::to_string(ev.totals().runs - runs));
+    });
+
+    // Typing above a Repeat: every letter is a run of its own, and what's kept of the earlier
+    // ones is bounded. The hashes are from Node's crypto
+    item("evaluator/repeat-typed", [&] {
+        SessionConfig cfg;
+        cfg.store = unitStore(64u << 20, kSideChunk, spillRoot);
+        cfg.sliced = true;
+        Session s(cfg);
+        s.command(json::parse(R"({"cmd":"load","graph":{"nodes":{
+            "in":{"type":"input","value":{"text":""}},
+            "h":{"type":"op","op":"hash.sha2.digest","repeat":{"until":"count","max":2048}},
+            "few":{"type":"op","op":"hash.sha2.digest","repeat":{"until":"count","max":3}},
+            "other":{"type":"input","value":{"hex":"616263"}},
+            "x":{"type":"op","op":"encode.hex.encode"}},
+            "wires":[{"from":"in.out","to":"h.in"},{"from":"in.out","to":"few.in"},
+                     {"from":"other.out","to":"x.in"}]}})"));
+        auto& ev = s.evaluator();
+        const auto type = [&](const std::string& text) {
+            s.command(
+                json{{"cmd", "edit"},
+                     {"edit", {{"setInput", {{"node", "in"}, {"value", {{"text", text}}}}}}}});
+        };
+        ask(s, "x");
+        const uint64_t aside = ev.counters("x").runs;
+        std::string text;
+        Completion c;
+        for (char letter = 'a'; letter <= 'l'; ++letter) {
+            text += letter;
+            type(text);
+            c = ask(s, "h");
+        }
+        t.check(hexValue(c.window) ==
+                    "0abd17fcf946dde47821953c9af5919523832488f7bafef4fee4388a62fb1d66",
+                "2,048 passes after twelve letters: " + c.status.errorKey);
+        t.check(ev.cache().count() < 17000,
+                "values held after twelve letters: " + std::to_string(ev.cache().count()));
+        c = ask(s, "x");
+        t.check(textOf(c.window) == "616263" && ev.counters("x").runs == aside,
+                "a node beside it keeps its value");
+        type("a");
+        c = ask(s, "h");
+        t.check(hexValue(c.window) ==
+                        "b4972ee882c4ea4646ce9e624e3d616fa5fbe99ff048e2c5e52744d085cf22c7" &&
+                    c.status.repeat.last == 2048,
+                "the first letter's value again");
+        // What's known of a run lives as long as its value does
+        for (int i = 0; i < 400; ++i) {
+            type("n" + std::to_string(i));
+            ask(s, "few");
+        }
+        int without = 0;
+        const uint64_t runs = ev.totals().runs;
+        for (int i = 0; i < 400; ++i) {
+            type("n" + std::to_string(i));
+            if (ask(s, "few").status.repeat.passes != 3) ++without;
+        }
+        t.check(without == 0 && ev.totals().runs == runs,
+                "values from the cache without their passes: " + std::to_string(without));
+    });
+
+    // The same for a node inside a repeated chain: its value in a pass whose input isn't kept
+    item("evaluator/repeat-many-chain", [&] {
+        SessionConfig cfg;
+        cfg.store = unitStore(64u << 20, kSideChunk, spillRoot);
+        cfg.sliced = true;
+        Session s(cfg);
+        s.command(json::parse(R"({"cmd":"load","graph":{
+            "chains":{"def":{
+                "nodes":{"i":{"type":"chainInput","port":"i1","valueType":"bytes"},
+                         "h":{"type":"op","op":"hash.sha2.digest"}},
+                "wires":[{"from":"i.out","to":"h.in"}],
+                "outputs":[{"port":"o1","from":"h.out","valueType":"bytes"}]}},
+            "nodes":{"in":{"type":"input","value":{"hex":")" +
+                              bytes256 + R"("}},
+                     "g":{"type":"chain","chain":"def","repeat":{"until":"count","max":20000}}},
+            "wires":[{"from":"in.out","to":"g.i1"}]}})"));
+        auto c = ask(s, "g/h", 5000);
+        t.check(hexValue(c.window) == kPass5000, "pass 5,000 of 20,000: " + c.status.errorKey);
+        t.check(s.evaluator().cache().count() < 6000,
+                "values held: " + std::to_string(s.evaluator().cache().count()));
+        c = ask(s, "g/h", 20001);
+        t.check(!c.window.empty(), "the pass after the last reads the last one's value");
+        c = ask(s, "g/h", 20002);
+        t.check(c.status.errorKey == "engine.errors.chainNoPass", "a pass the run doesn't have");
+
+        // An edit elsewhere and another request's end leave the passes going
+        Request rq;
+        rq.node = "g/h";
+        rq.pass = 4000;
+        s.request(1, rq, 0);
+        s.pump(2000);
+        const uint64_t before = s.evaluator().totals().runs;
+        s.command(json::parse(R"({"cmd":"edit","edit":{"addNode":{"id":"z",
+            "type":"op","op":"encode.hex.encode","wires":[{"from":"in.out","to":"z.in"}]}}})"));
+        rq.node = "z";
+        rq.pass = 0;
+        s.request(2, rq, 0);
+        s.cancel(2);
+        while (s.pendingCount() && s.pump(8)) {
+        }
+        bool got = false;
+        for (auto& done : s.takeCompletions())
+            got = got || (done.rid == 1 && done.outcome == Ticket::Outcome::Value);
+        t.check(got && s.evaluator().totals().runs - before < 4000,
+                "the pass has its value in one run: " +
+                    std::to_string(s.evaluator().totals().runs - before));
+    });
+
+    // The memory has no piece left for a chunk while many small values are kept, as in the web
+    // worker once they are between its free pieces: they give way, during the passes and after
+    // work that failed
+    for (const bool spill : {true, false}) {
+        item(std::string("evaluator/no-piece") + (spill ? "" : "-memory"), [&, spill] {
+            SessionConfig cfg;
+            cfg.store = unitStore(64u << 20, 1u << 20, spillRoot);
+            cfg.store.spill = spill;
+            cfg.sliced = true;
+            Store* store = nullptr;
+            bool full = false;
+            cfg.store.noPiece = [&](size_t n) {
+                return n >= (1u << 20) && (full || (store && store->stats().chunksLive > 300));
+            };
+            Session s(cfg);
+            store = &s.store();
+            s.command(json::parse(R"({"cmd":"load","graph":{"nodes":{
+                "in":{"type":"input","value":{"hex":"616263"}},
+                "h":{"type":"op","op":"hash.sha2.digest","repeat":{"until":"count","max":900}},
+                "x":{"type":"op","op":"encode.hex.encode"},
+                "y":{"type":"op","op":"encode.base64.encode"}},
+                "wires":[{"from":"in.out","to":"h.in"},{"from":"in.out","to":"x.in"},
+                         {"from":"in.out","to":"y.in"}]}})"));
+            auto c = ask(s, "h");
+            t.check(c.outcome == Ticket::Outcome::Value && c.status.repeat.last == 900,
+                    "the passes go on: " + c.status.errorKey);
+            c = ask(s, "x");
+            t.check(textOf(c.window) == "616263", "a small node after it: " + c.status.errorKey);
+            full = true;
+            c = ask(s, "y");
+            t.check(c.status.errorKey == "engine.errors.outOfMemory", "no memory at all");
+            full = false;
+            s.command(json::parse(R"({"cmd":"edit","edit":{"addNode":{"id":"z","type":"op",
+                "op":"bytes.order.reverse","wires":[{"from":"in.out","to":"z.in"}]}}})"));
+            c = ask(s, "z");
+            t.check(textOf(c.window) == "cba", "a small node once there is: " + c.status.errorKey);
+        });
+    }
+
+    // Dropping values needs no memory: with no large piece left, small arrays fail as well
+    item("evaluator/no-piece-small", [&] {
+        SessionConfig cfg;
+        cfg.store = unitStore(64u << 20, 1u << 20, spillRoot);
+        cfg.sliced = true;
+        Store* store = nullptr;
+        cfg.store.noPiece = [&](size_t n) {
+            RefuseNew::tight = n >= (1u << 20) && store && store->stats().chunksLive > 800;
+            return RefuseNew::tight;
+        };
+        Session s(cfg);
+        store = &s.store();
+        s.command(json::parse(R"({"cmd":"load","graph":{"nodes":{
+            "in":{"type":"input","value":{"hex":"616263"}},
+            "h":{"type":"op","op":"hash.sha2.digest","repeat":{"until":"count","max":2000}}},
+            "wires":[{"from":"in.out","to":"h.in"}]}})"));
+        RefuseNew::from = 4096;
+        auto c = ask(s, "h");
+        RefuseNew::from = SIZE_MAX;
+        RefuseNew::tight = false;
+        t.check(c.outcome == Ticket::Outcome::Value && c.status.repeat.last == 2000,
+                "the passes go on: " + c.status.errorKey);
+    });
+
+    // Each allocation of the engine fails once, and then twice in a row, one a run: every request
+    // is answered, nothing stays busy and no chunk is left. The hashes are from Node's crypto
+    item("evaluator/new-fails", [&] {
+        const auto graph = json::parse(R"({"cmd":"load","graph":{
+            "chains":{"each":{
+                "nodes":{"i":{"type":"chainInput","port":"i1","valueType":"bytes"},
+                         "h":{"type":"op","op":"hash.sha2.digest",
+                              "repeat":{"until":"count","max":3}}},
+                "wires":[{"from":"i.out","to":"h.in"}],
+                "outputs":[{"port":"o1","from":"h.out","valueType":"bytes"}]}},
+            "nodes":{"in":{"type":"input","value":{"text":"abc,de"}},
+                     "h":{"type":"op","op":"hash.sha2.digest","repeat":{"until":"count","max":4}},
+                     "x":{"type":"op","op":"encode.hex.encode"},
+                     "s":{"type":"op","op":"list.split.split",
+                          "params":{"by":"separator","separator":{"hex":"2c"}}},
+                     "g":{"type":"chain","chain":"each"},
+                     "j":{"type":"op","op":"list.join.join","params":{"separator":{"hex":""}}},
+                     "p":{"type":"chain","chain":"each","repeat":{"until":"count","max":3}},
+                     "z":{"type":"op","op":"encode.hex.encode"}},
+            "wires":[{"from":"in.out","to":"h.in"},{"from":"h.out","to":"x.in"},
+                     {"from":"in.out","to":"s.in"},{"from":"s.out","to":"g.i1"},
+                     {"from":"g.o1","to":"j.in"},{"from":"in.out","to":"p.i1"},
+                     {"from":"in.out","to":"z.in"}]}})");
+        struct View {
+            const char* node;
+            uint64_t item, pass;
+            std::string right; // hex
+        };
+        const View views[] = {
+            {"x", 0, 0,
+             "6535653331623165386462366437363336363534393931376461653433643833393936376639386239653"
+             "7343963383961666665376461656639393936393363"},
+            {"j", 0, 0,
+             "f2a778f1a6ed3d5bc59a5d79104c598f3f07093f240ca4e91333fb09ed4f36da8c7add7603ffe6586ede2"
+             "6fd7d27b8a1a3500c166352e9f0f1980f9a9950bbe1"},
+            {"g/h", 2, 0, "8c7add7603ffe6586ede26fd7d27b8a1a3500c166352e9f0f1980f9a9950bbe1"},
+            {"p/h", 0, 2, "1a7a28dcb37ee71cf5faaf1080e953ba1e1c5b148feec4e3a710aa29eb596bd3"}};
+        constexpr uint64_t kViews = std::size(views);
+        int unanswered = 0, wrong = 0, busy = 0, stuck = 0, kept = 0, errors = 0;
+        std::string first;
+        // `times` allocations in a row fail from the one at `at` on (0: none). How many there are
+        const auto run = [&](unsigned long long at, unsigned times) {
+            SessionConfig cfg;
+            cfg.store = unitStore(64u << 20, 1u << 20, spillRoot);
+            cfg.store.spill = false;
+            cfg.sliced = true;
+            Session s(cfg);
+            s.command(graph);
+            const auto note = [&](int& count, const char* what) {
+                if (count++ == 0)
+                    first += std::string(" ") + what + " at " + std::to_string(at) + "x" +
+                             std::to_string(times);
+            };
+            std::map<uint64_t, Completion> got;
+            const auto collect = [&](std::vector<Completion>& done) {
+                for (auto& c : done) got[c.rid] = std::move(c);
+                done.clear();
+            };
+            std::vector<Completion> done;
+            done.reserve(8);
+            size_t refused = 0;
+            RefuseNew::count = 0;
+            RefuseNew::times = times;
+            RefuseNew::nth = at;
+            for (uint64_t id = 1; id <= kViews; ++id) {
+                Request rq;
+                rq.node = views[id - 1].node;
+                rq.item = views[id - 1].item;
+                rq.pass = views[id - 1].pass;
+                rq.pin = id == 1;
+                try {
+                    s.request(id, rq, 0);
+                } catch (const std::bad_alloc&) {
+                    ++refused; // whoever asked was told
+                }
+            }
+            for (size_t used = 1; used && got.size() + refused < kViews;) {
+                bool out = false;
+                try {
+                    used = s.pump(1);
+                    s.takeCompletions(done);
+                } catch (const std::bad_alloc&) {
+                    out = true;
+                }
+                const auto left = std::exchange(RefuseNew::nth, 0);
+                const auto made = RefuseNew::count;
+                if (out) note(unanswered, "out of the engine");
+                collect(done);
+                RefuseNew::count = made;
+                RefuseNew::nth = left;
+            }
+            const auto made = RefuseNew::count;
+            RefuseNew::nth = 0;
+            s.takeCompletions(done);
+            collect(done);
+            if (got.size() + refused < kViews) note(unanswered, "no answer");
+            for (const auto& [id, c] : got) {
+                if (c.outcome == Ticket::Outcome::Error) {
+                    ++errors;
+                    if (c.status.errorKey != kNoMemoryError) note(wrong, c.status.errorKey.c_str());
+                } else if (c.outcome != Ticket::Outcome::Value ||
+                           hexValue(c.window) != views[id - 1].right) {
+                    note(wrong, "a wrong value");
+                }
+            }
+            if (s.pendingCount() || !s.evaluator().idle()) note(busy, "busy");
+            if (textOf(ask(s, "z").window) != "6162632c6465") note(stuck, "a small node after it");
+            got.clear();
+            s.command(json::parse(R"({"cmd":"load","graph":{"nodes":{},"wires":[]}})"));
+            s.evaluator().cache().pool().relieve(UINT64_MAX);
+            if (s.store().stats().chunksLive) {
+                note(kept, "a chunk left");
+                // Said here: the store ends the program over it
+                std::fprintf(stderr, "new-fails:%s\n", first.c_str());
+            }
+            return made;
+        };
+        const auto all = run(0, 0);
+        t.check(all > 1000 && unanswered + wrong + busy + stuck + kept + errors == 0,
+                "none fails:" + first);
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996) // getenv: only read here, on the test's own thread
+#endif
+        const char* every = std::getenv("BM_NEW_FAILS_EVERY");
+        const char* row = std::getenv("BM_NEW_FAILS_ROW");
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
+        const unsigned long long step = every ? std::strtoull(every, nullptr, 10) : 7;
+        const unsigned least = row ? static_cast<unsigned>(std::strtoul(row, nullptr, 10)) : 1;
+        int runs = 0;
+        for (unsigned times = least; times <= (row ? least : 2); ++times) {
+            for (unsigned long long at = times; at <= all; at += step, ++runs) run(at, times);
+        }
+        std::printf("%d runs, one in %llu of %llu allocations, %d errors\n", runs, step, all,
+                    errors);
+        t.check(unanswered == 0,
+                "requests without an answer: " + std::to_string(unanswered) + first);
+        t.check(wrong == 0, "wrong: " + std::to_string(wrong) + first);
+        t.check(busy == 0, "busy with nothing to run: " + std::to_string(busy) + first);
+        t.check(stuck == 0, "a small node after it: " + std::to_string(stuck) + first);
+        t.check(kept == 0, "chunks left: " + std::to_string(kept) + first);
+        t.check(errors > 0, "errors for want of memory");
     });
 
     // The time limit: a streaming op's prefix is kept, cut at "time". It isn't cached (it depends

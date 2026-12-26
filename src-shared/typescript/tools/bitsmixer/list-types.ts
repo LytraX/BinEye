@@ -25,6 +25,7 @@ export interface PortLike {
 }
 
 export const LIST_ITEMS = ['bytes', 'text', 'number', 'bool'] as const;
+export type ListItem = (typeof LIST_ITEMS)[number];
 
 /** `list<text>` */
 export function listOf(item: string): string {
@@ -35,6 +36,11 @@ export function listOf(item: string): string {
 export function itemOf(type: string): string | null {
   const m = /^list<(\w+)>$/.exec(type);
   return m ? m[1] : null;
+}
+
+/** The same for the items that a list can have: null for another word in its place too */
+export function listItemOf(type: string): ListItem | null {
+  return LIST_ITEMS.find(item => listOf(item) === type) ?? null;
 }
 
 export function isList(type: string): boolean {

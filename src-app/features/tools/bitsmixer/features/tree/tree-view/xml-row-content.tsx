@@ -48,7 +48,8 @@ export function XmlRowContent({
   const preview = implied ? `<${keyOf(item, record) ?? ''}>` : xmlPreviewOf(item, bytes);
   const leaf = html ? htmlChildText(item, record) : xmlLeafText(item, bytes);
   const foreign = html && item.kind === 'element' ? htmlNamespace(item.style) : 0;
-  const quiet = item.kind === 'comment' || item.kind === 'pi' || item.kind === 'doctype';
+  const quiet =
+    item.kind === 'comment' || item.kind === 'pi' || item.kind === 'doctype' ? item.kind : null;
   const name = item.kind === 'attribute' ? keyOf(item, record) : null;
   return (
     <>
@@ -118,11 +119,7 @@ export function XmlRowContent({
                       : styles.string
             }
             focused={focused}
-            note={
-              quiet
-                ? t(`tools.bitsmixer.nodes.tree.xml.${item.kind as 'comment' | 'pi' | 'doctype'}`)
-                : undefined
-            }
+            note={quiet ? t(`tools.bitsmixer.nodes.tree.xml.${quiet}`) : undefined}
             kind={item.kind}
           >
             {preview ?? '…'}

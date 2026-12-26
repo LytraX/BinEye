@@ -239,7 +239,12 @@ today, without the browser's reason.
 - **A failed `memory.grow` is the node's error or a worker restart, never a broken page.** malloc
   returns null at the maximum, a chunk allocation that fails is the node's
   `engine.errors.outOfMemory` (the self-test fills the memory and checks it), and anything that
-  aborts is a trap: the worker says `fatal` and the page starts another.
+  aborts is a trap: the worker says `fatal` and the page starts another. The engine's replies for a
+  failed allocation are fixed texts (`worker_main.cpp`), as there may be no memory to build one, and
+  a call has 128 KiB of its own to end with (`giveReserve`): the JSON library allocates in its
+  destructors, which would end the engine. OpenSSL is the exception: when its first use finds no
+  memory at all, no hash works until the worker starts again, or it calls itself until the stack
+  is full, which is a trap.
 
 ## The chain library
 

@@ -158,6 +158,7 @@ Set by the init scripts, in this order, on every document:
 | `otherWindows` | `HostStorage.cpp` | a function: the ids of the other BinEyes that run now, or `null` when that isn't known |
 | `beforeClose` | the app (`before-close.ts`) | called by the host when the window is asked to close; see [Closing](#closing) |
 | `openFile` | the app (`services/host-open-file.tsx`) | called by the host to open a document the OS handed over on macOS; see [Opening a document](#opening-a-document) |
+| `clipboard` | the app (`ui/clipboard-kind.ts`) | called by the host with the kind of what is on the clipboard, when that changes; see [Paste](#paste) |
 | `agents` | the app (`features/agents/agent-connection.ts`) | called by the host with what an agent's server asks, and with the agents connected; see [Agents](#agents) |
 
 `storage`, `storageUnreadable` and `readStorage` are only set in the app's own top-level document (not in frames or
@@ -204,12 +205,14 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `agentsAnswer` | `id`, `json`, `files?` | `{ success }`: the page's answer to a question. `files`: the engine's ids of the files the answer names, whose paths the host adds for the server | – |
 | `agentsStop` | `session` | `{ success }`: ends an agent's session in every window | – |
 | `agentsSetup` | – | `{ success, program, translocated }`: [the program in an agent's setup](#the-program-in-an-agents-setup) | – |
+| `clipboardKind` | – | `{ success, kind }`: what kind the clipboard has now, never its content; see [Paste](#paste) | – |
+| `pasteClipboard` | – | `{ success }`: a paste started in the page, as Ctrl+V starts one; `false` when it couldn't be | – |
 | `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
 | `closeAsks` | – | `null`. The page asks the user about the close, or a save has to end first; see [Closing](#closing) | – |
 
 Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cpp`,
-`HostStorage.cpp`, `RecentFiles.cpp`, `SidebarWindow.cpp`, `UpdateCheck.cpp`, `agents/AgentHost.cpp` and
-`WindowClose.cpp`.
+`HostStorage.cpp`, `RecentFiles.cpp`, `SidebarWindow.cpp`, `PasteBindings.cpp`, `UpdateCheck.cpp`,
+`agents/AgentHost.cpp` and `WindowClose.cpp`.
 
 The app uses the file bindings through `FileSystemAdapter` (`src-app/utils/filesystem.ts`) and
 the storage through `hostStorage` (`src-app/utils/store/host-storage.ts`).
@@ -287,6 +290,36 @@ failed write then leaves incomplete. A device or a pipe is written as it is.
 
 On Windows a program that has the file open without letting others delete it keeps BinEye from replacing
 it: `save-file-open`.
+
+### Paste
+
+BitsMixer's *Paste* (the toolbar, the quick add) says what would come, and is off when nothing would
+([Files dropped and pasted](bitsmixer/UI.md#files-dropped-and-pasted)). A page can't see that without asking
+the user for the clipboard's content, so the host tells it the **kind**: `files`, `picture`, `text`,
+`both` (a picture and text), `none` (nothing a sheet takes), or `unknown`, which counts as on. The content
+is never read for it. A program can leave an empty text there (`Set-Clipboard -Value $null` of PowerShell 7), which
+counts as `text` until a paste brings nothing: the page then has *Paste* off until the host tells it of the next
+copy, so it's told of each, of the same kind too.
+
+| | How the host hears of a change | What it looks at | How it starts a paste |
+| --- | --- | --- | --- |
+| Windows (`PasteWin.cpp`) | `AddClipboardFormatListener`, on a window of its own that is never shown. A program that copies empties the clipboard first and adds its formats one after the other, so 50 ms pass before it looks | `IsClipboardFormatAvailable`, which doesn't open the clipboard | The editing command `paste`, with a key event of the DevTools protocol. `execCommand('paste')` does nothing in WebView2 |
+| Linux (`PasteGtk.cpp`) | The clipboard's `owner-change` | Its targets, which the program that has the clipboard gives. One that hangs doesn't: after a second the kind is `unknown` | `WEBKIT_EDITING_COMMAND_PASTE` |
+| macOS (`PasteMac.mm`) | The system tells nobody: the pasteboard's `changeCount` is compared when the app comes to the front, and each second while it's there | The names of its types. Asking for the data of one could bring up the system's question to the user | `paste:`, as the Edit menu sends it |
+
+The page then gets a real `paste` event, with files and their paths, through the same code as after Ctrl+V.
+Only the answer to the last question counts (`PasteKind.h`; its test is the target `paste-kind-tests`): one that
+comes late is about a clipboard that has changed since.
+
+With `pasteClipboard` a script of the page can read the clipboard without a press of the user. Only BinEye's
+own code runs in the page, and that has to stay so.
+
+In a browser the page listens to `clipboardchange` (Chrome and Edge), which names text, HTML and PNG only.
+The press reads the clipboard with `navigator.clipboard.read()`, for which the browser asks the user once, and
+which never gives files. VS Code's webview has the same event, and its *Paste* is `execCommand('paste')`, which
+works there. On Linux nobody listens in VS Code, so *Paste* is always on: with a listener, a clipboard that
+changes its owner a few times within milliseconds leaves the webview without an answer to the next paste,
+Ctrl+V too.
 
 ### The storage file
 

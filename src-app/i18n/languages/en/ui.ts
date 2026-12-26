@@ -88,6 +88,18 @@ export default {
     redoStep: 'Redo {{step}}',
     hint: '{{label}} ({{keys}})',
   },
+  // The Paste command of a node sheet: its words say what is on the clipboard, when that's known
+  // (features/node-canvas/canvas/paste-command.ts)
+  paste: {
+    any: 'Paste',
+    files: 'Paste files',
+    picture: 'Paste picture',
+    text: 'Paste text',
+    hint: '{{label}} ({{keys}})',
+    nothing: 'Nothing on the clipboard can be pasted here',
+    byKeys: 'Press {{keys}} to paste',
+    maybeFiles: 'Nothing to paste. If you copied files, press {{keys}}',
+  },
   sheetTabs: {
     label: 'Sheets',
     close: 'Close sheet',

@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ListItem } from '@shared/tools/bitsmixer/list-types';
 import type { TreePin } from '@shared/tools/bitsmixer/projection/sheet';
 import styles from '../pins.module.scss';
 import { PinRow } from './pin-row';
@@ -29,7 +30,7 @@ export function PinsSection({
   /** An XML tree: its pins' paths are XPath */
   xml?: boolean;
   /** A Tree view on a list: its pins are items of this type */
-  item?: string;
+  item?: ListItem;
 }) {
   const { t } = useTranslation();
   if (pins.length === 0) {

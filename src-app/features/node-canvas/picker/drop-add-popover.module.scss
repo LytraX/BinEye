@@ -108,6 +108,32 @@
   white-space: nowrap;
 }
 
+// A command of the sheet, a line under it: what follows are the nodes to add
+.command {
+  position: relative;
+  margin-bottom: 9px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -5px;
+    height: 1px;
+    background: var(--menu-border);
+  }
+}
+
+.keys {
+  margin-left: auto;
+  flex: none;
+  color: var(--menu-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+
+  .active > & {
+    color: inherit;
+  }
+}
+
 // The entry's mark (its port signature, or the Reroute's two dots and their wire) at the row's
 // right edge, as wide as its marks, so that a long title keeps the rest of the row
 .glyphs {
