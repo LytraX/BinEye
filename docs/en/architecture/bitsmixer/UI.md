@@ -3670,6 +3670,32 @@ says what each does. Their hovers say a character is a code point and that no lo
   The document keeps the
   number's text, width, reading and whether the width was chosen. The strip shows the resulting
   number from `projection/number-input.ts`.
+- **A Number linked to Words** (DOCUMENT.md, `link`): _Link to Words…_ in its menu, on the desktop and outside a
+  chain, opens the list of values (`words-value-picker.tsx`): the sheets of the Words documents this one is
+  linked to, each value with its number and width, then _Another file…_. With no such document the file dialog
+  opens at once. A value that isn't a whole number of 8 to 1024 bits is listed disabled, with the reason. The
+  search goes by the names first, then by the sheet, the file and the number.
+  - The node keeps its size and its ports. Its first row says _From Words_ and the value's name, and the
+    number under it is read-only, with the width and the reading it has in Words.
+  - **What a link gives now is one module's to say**, `stores/linked-values.ts` (`linkAnswer`): the node, the
+    engine's graph and a save all ask it. The number the node stores isn't touched by one that arrives, so
+    there is no undo step and no unsaved mark; the change offers Save, as looking around does.
+    `features/document/words-links.ts` reads the documents: at the open, when the window gets the focus, and
+    once for all the Numbers of one document.
+  - **Its mark** in the header, and the popover it opens, are a linked file's (`status/link-model.ts`):
+
+    | The link's document | The Number | Mark and actions |
+    | --- | --- | --- |
+    | is read | the value of now | none; from its name: _Pick another…_, _Break link_ |
+    | gives no whole number there (a division by zero, a float, one bit) | _No value_, and what it feeds waits | a dot; _Pick another…_, _Break link_ |
+    | no longer has that sheet or node | the last value | a broken link; _Pick another…_, _Break link_ |
+    | isn't where it was | the last value | a broken link; _Locate…_, _Break link_ |
+    | isn't allowed for this document yet | the last value, and nothing is read | a shield; _Allow_, _Don't read_ |
+    | can't be read, or isn't a Words document | the last value | a warning; _Retry_, _Break link_, _Locate…_ where it helps |
+
+  - _Locate…_ leads every Number linked to that document to the chosen one, in one undo step. _Break link_
+    leaves an ordinary Number with the last value.
+  - A linked Number in a selection that becomes a chain stays outside, as a File does, and feeds the chain.
 - **The List input** (`features/nodes/list-input-node.tsx`, kind `input.list`): _Items_ (a select:
   Text, Numbers, Bools, Bytes (hex)); for numbers the reader's _Decimal mark_, _Group separator_ and
   _As_; then a field of lines, one item a line. The lines are a `data` source's text, written as an
