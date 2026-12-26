@@ -888,14 +888,11 @@ bool EngineHost::rememberSaveDestination(const std::string& doc, const std::stri
 // system says, else "open-failed"
 static const char* saveRefusal(const std::string& path, long code) {
 #ifdef _WIN32
-    const bool full = code == ERROR_DISK_FULL || code == ERROR_HANDLE_DISK_FULL ||
-                      code == ERROR_DISK_QUOTA_EXCEEDED;
     const bool denied = code == ERROR_ACCESS_DENIED || code == ERROR_WRITE_PROTECT;
 #else
-    const bool full = code == ENOSPC || code == EDQUOT;
     const bool denied = code == EACCES || code == EPERM || code == EROFS;
 #endif
-    if (full) return "disk-full";
+    if (AtomicFile::isDiskFull(code)) return "disk-full";
     if (!denied) return "open-failed";
     std::error_code ec;
     const auto status = fs::status(u8path(path), ec);

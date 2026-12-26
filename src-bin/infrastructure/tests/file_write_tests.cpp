@@ -16,6 +16,11 @@
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <sys/acl.h>
+#include <sys/attr.h>
+#endif
+#include <sys/xattr.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -126,6 +131,173 @@ static void failedWrites(const fs::path& dir) {
     AtomicFile::setReplaceFileHook(nullptr);
 #else
     letGo();
+#endif
+}
+
+#ifndef _WIN32
+static bool tag(const fs::path& path, const std::string& value) {
+#ifdef __APPLE__
+    return ::setxattr(path.c_str(), "user.tag", value.data(), value.size(), 0, 0) == 0;
+#else
+    return ::setxattr(path.c_str(), "user.tag", value.data(), value.size(), 0) == 0;
+#endif
+}
+
+static std::string tagOf(const fs::path& path) {
+    char value[64];
+#ifdef __APPLE__
+    const auto size = ::getxattr(path.c_str(), "user.tag", value, sizeof value, 0, 0);
+#else
+    const auto size = ::getxattr(path.c_str(), "user.tag", value, sizeof value);
+#endif
+    return size < 0 ? "none" : std::string(value, static_cast<size_t>(size));
+}
+
+/** A group of this user's that isn't the file's, or the file's */
+static gid_t otherGroup(gid_t group) {
+    gid_t all[64];
+    const int count = ::getgroups(64, all);
+    for (int i = 0; i < count; ++i)
+        if (all[i] != group) return all[i];
+    return group;
+}
+
+#ifdef __APPLE__
+static std::string accessOf(const fs::path& path) {
+    acl_t list = ::acl_get_link_np(path.c_str(), ACL_TYPE_EXTENDED);
+    if (!list) return {};
+    char* text = ::acl_to_text(list, nullptr);
+    std::string all = text ? text : "";
+    ::acl_free(text);
+    ::acl_free(list);
+    return all;
+}
+
+/** For everybody, as `ls -le` shows it; empty: none */
+static bool giveAccess(const fs::path& path, const std::string& may) {
+    const auto text = "!#acl 1\n" + (may.empty() ? ""
+                                                 : "group:ABCDEFAB-CDEF-ABCD-EFAB-CDEF0000000C:"
+                                                   "everyone:12:" +
+                                                       may + "\n");
+    acl_t list = may.empty() ? ::acl_init(0) : ::acl_from_text(text.c_str());
+    const bool given = list && ::acl_set_file(path.c_str(), ACL_TYPE_EXTENDED, list) == 0;
+    ::acl_free(list);
+    return given;
+}
+#else
+/** Its owner reads and writes, `user` and everybody the mask lets read; as `setfacl` writes it */
+static bool giveAccess(const fs::path& path, uint32_t user, const char* list) {
+    std::string bytes("\2\0\0\0", 4);
+    const auto entry = [&](uint16_t kind, uint16_t may, uint32_t id) {
+        bytes.append(reinterpret_cast<const char*>(&kind), 2);
+        bytes.append(reinterpret_cast<const char*>(&may), 2);
+        bytes.append(reinterpret_cast<const char*>(&id), 4);
+    };
+    entry(0x01, 6, ~0u);
+    entry(0x02, 4, user);
+    entry(0x04, 4, ~0u);
+    entry(0x10, 4, ~0u);
+    entry(0x20, 0, ~0u);
+    return ::setxattr(path.c_str(), list, bytes.data(), bytes.size(), 0) == 0;
+}
+
+static std::string accessOf(const fs::path& path) {
+    char value[256];
+    const auto size = ::getxattr(path.c_str(), "system.posix_acl_access", value, sizeof value);
+    return size < 0 ? "" : std::string(value, static_cast<size_t>(size));
+}
+#endif
+#endif
+
+/** What belongs to a file is still there after a save */
+static void belongings(const fs::path& dir) {
+    fs::create_directories(dir);
+    const auto file = dir / "sheet.words.bineye";
+    const auto other = dir / "other name";
+    fileAt(file, kOld);
+    fs::create_hard_link(file, other);
+    check("a second name", writeWhole(file, kLarge) == Result::done && slurp(file) == kLarge &&
+                               slurp(other) == kLarge && holdsOnly(dir, 2));
+    fs::remove(other);
+
+#ifdef _WIN32
+    const auto stream = fs::path(file.native() + L":note");
+    fileAt(stream, "mine");
+    check("a second stream",
+          writeWhole(file, "x") == Result::done && slurp(file) == "x" && slurp(stream) == "mine");
+#else
+    struct stat before{}, after{};
+    const auto same = [&] {
+        return ::stat(file.c_str(), &after) == 0 && before.st_uid == after.st_uid &&
+               before.st_gid == after.st_gid && before.st_mode == after.st_mode;
+    };
+    const bool tagged = tag(file, "red");
+    if (!tagged) std::printf("not tried, the folder has no attributes\n");
+    ::stat(file.c_str(), &before);
+    const auto usual = before.st_gid;
+    const auto group = otherGroup(usual);
+    if (group == usual) std::printf("not tried, this user has one group\n");
+    check("another group is given", ::chown(file.c_str(), static_cast<uid_t>(-1), group) == 0);
+    ::chmod(file.c_str(), 0640);
+    ::stat(file.c_str(), &before);
+    check("the owner, the group and the mode stay",
+          writeWhole(file, "x") == Result::done && same());
+    check("it was replaced", before.st_ino != after.st_ino);
+    check("an attribute stays", !tagged || tagOf(file) == "red");
+
+    before = after;
+    AtomicFile::setOwnersRefused(true);
+    check("a group that can't be given stays", writeWhole(file, "y") == Result::done && same() &&
+                                                   slurp(file) == "y" && holdsOnly(dir, 1));
+    check("a group that can't be given: into the file itself",
+          group == usual || before.st_ino == after.st_ino);
+    AtomicFile::setOwnersRefused(false);
+
+    AtomicFile::setModesRefused(true);
+    check("a place without modes", writeWhole(file, "z") == Result::done && slurp(file) == "z" &&
+                                       (!tagged || tagOf(file) == "red") && holdsOnly(dir, 1));
+    check("a place without modes: a new file", writeWhole(dir / "new", "z") == Result::done &&
+                                                   slurp(dir / "new") == "z" && holdsOnly(dir, 2));
+    AtomicFile::setModesRefused(false);
+    fs::remove(dir / "new");
+
+#ifdef __APPLE__
+    ::chflags(file.c_str(), UF_HIDDEN);
+    attrlist birth{};
+    birth.bitmapcount = ATTR_BIT_MAP_COUNT;
+    birth.commonattr = ATTR_CMN_CRTIME;
+    timespec born{1577959200, 0};
+    ::setattrlist(file.c_str(), &birth, &born, sizeof born, 0);
+    // The second one keeps the file from being replaced, and a staged one from being removed
+    for (const std::string may : {"allow:read", "deny:delete"}) {
+        check("an access list is given", giveAccess(file, may));
+        ::stat(file.c_str(), &before);
+        const auto access = accessOf(file);
+        check("the access list stays",
+              writeWhole(file, may) == Result::done && same() && accessOf(file) == access);
+        check("the access list stays: the bytes", slurp(file) == may && holdsOnly(dir, 1));
+        check("the access list stays: replaced where it can be",
+              (before.st_ino == after.st_ino) == (may == "deny:delete"));
+        check("the creation time and the flags stay",
+              after.st_birthtimespec.tv_sec == born.tv_sec && (after.st_flags & UF_HIDDEN));
+        check("the modification time is now", after.st_mtimespec.tv_sec + 60 > ::time(nullptr));
+    }
+    const bool listed = giveAccess(file, "") && giveAccess(dir, "allow,file_inherit:read");
+#else
+    const bool listed = giveAccess(file, 12345, "system.posix_acl_access");
+    ::stat(file.c_str(), &before);
+    const auto access = accessOf(file);
+    check("the access list stays",
+          writeWhole(file, "x") == Result::done && same() && accessOf(file) == access);
+    if (listed) giveAccess(dir, 12345, "system.posix_acl_default");
+    ::removexattr(file.c_str(), "system.posix_acl_access");
+#endif
+    if (!listed) std::printf("not tried, the folder has no access lists\n");
+    fileAt(dir / "new", "x");
+    check("the folder gives its files a list", !listed || !accessOf(dir / "new").empty());
+    fs::remove(dir / "new");
+    check("a list that the folder gives isn't taken over",
+          writeWhole(file, "x") == Result::done && accessOf(file).empty());
 #endif
 }
 
@@ -255,6 +427,7 @@ int main() {
     check("nothing staged is left", holdsOnly(dir, 1));
     failedWrites(dir / "failed");
     otherPlaces(dir / "other");
+    belongings(dir / "belongings");
 
     fs::remove_all(dir);
     std::printf(failures ? "%d failed\n" : "file-write-tests: all right\n", failures);

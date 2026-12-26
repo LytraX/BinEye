@@ -57,13 +57,11 @@ Said saidBy(const std::error_code& error) {
 
 bool isFull(const Said& last) {
 #ifdef _WIN32
-    if (last.code == ERROR_DISK_FULL || last.code == ERROR_HANDLE_DISK_FULL ||
-        last.code == ERROR_DISK_QUOTA_EXCEEDED)
-        return true;
+    // The runtime says it with no code of Windows' when a write took fewer bytes
+    return AtomicFile::isDiskFull(static_cast<long>(last.code)) || last.error == ENOSPC;
 #else
-    if (last.error == EDQUOT) return true;
+    return AtomicFile::isDiskFull(last.error);
 #endif
-    return last.error == ENOSPC;
 }
 
 Result reasonOf(const fs::path& path, const Said& last) {

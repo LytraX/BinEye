@@ -189,7 +189,7 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `showFolderDialog` | `folder?`: where it starts | `{ success, path? }`: a folder; Settings, Agents adds it | `user-cancelled`, `unsupported-platform` |
 | `showSaveDialog` | `suggestedName?`, `filterName?`, `filterExtensions?`, `defaultExt?` (no dot: `'words.bineye'`) | `{ success, path? }`; its name ends in `defaultExt` unless another ending was typed, or an existing `.bineye` file was picked (`SaveName.h`), and the dialog asks before replacing that file | `user-cancelled`, `unsupported-platform` |
 | `readFile` | `path` | `{ success, data? }`: the bytes as a string, no newline translation | `invalid-arguments`, `file-not-found` (also any file that can't be opened), `file-read-failed` |
-| `writeFile` | `path`, `content` | `{ success, path? }`: the string's bytes, binary mode (no newline translation), whole or not at all; see [Writing a file](#writing-a-file) | `invalid-arguments`, `file-write-failed`, `file-read-only`, `folder-read-only`, `save-file-open`, `disk-full`, `save-stage-kept` (with `path`) |
+| `writeFile` | `path`, `content` | `{ success, path? }`: the string's bytes, binary mode (no newline translation); what a failed write leaves: see [Writing a file](#writing-a-file) | `invalid-arguments`, `file-write-failed`, `file-read-only`, `folder-read-only`, `save-file-open`, `disk-full`, `save-stage-kept` (with `path`) |
 | `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success, path? }`, as `writeFile` | `invalid-arguments` (also invalid base64), and those of `writeFile` |
 | `openExternalUrl` | `url` (`http://`, `https://` or `mailto:` only) | `null` | **rejects** `{ error }` on an invalid URL or a failure to open it; see [Opening an external URL](#opening-an-external-url) |
 | `writeStorage` | `json`: the whole storage object as a string, `since?`: the change stamp the file must still have | `{ success, data }`: the new stamp; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed`, `file-changed` (another stamp than `since`: nothing is written) |
@@ -277,9 +277,9 @@ parts (`AtomicFile.h`):
 1. A symbolic link is followed: the file it leads to is written, and the link stays one.
 2. The file that's there is opened for writing and closed, so one that is read-only or held is refused
    before anything is written.
-3. The bytes go into a new file beside it, onto the disk, and that file takes its place, with the old one's
-   mode or its Windows permissions and attributes.
-4. A file that can be written but not replaced gets the bytes copied in. A copy that stops midway keeps the
+3. The bytes go into a new file beside it, onto the disk, and that file takes its place, with what belongs
+   to the old one: its owner, its rights, its attributes and tags.
+4. A file that can be written but not replaced, or that would lose some of that or its other names, gets the bytes copied in. A copy that stops midway keeps the
    new file and says where it is (`save-stage-kept`).
 
 Only in a folder that allows no other file are the bytes written straight into the chosen one, which a

@@ -28,11 +28,15 @@ struct StagingFile {
 std::filesystem::path destination(const std::filesystem::path& chosen, std::error_code& error);
 StagingFile reserve(const std::filesystem::path& target, std::error_code& error);
 bool stagingDenied(const std::error_code& error);
+// Whether the system's error `code` says that the disk, or what the user may have of it, is full
+bool isDiskFull(long code);
 // The bytes into a staged file, and onto the disk. A failure leaves the file for the caller to
 // remove
 bool fillStaged(const StagingFile& temp, std::string_view bytes, std::error_code& error);
-// `accessDenied` and `unsupported`: the target is as it was, but it can't be replaced; `kept`: the
-// staged file is the only whole one
+// The staged file takes the target's place, with what belongs to it: its owner, mode, access list,
+// attributes and, where it can be set, its creation time. `accessDenied` and `unsupported`: the
+// target is as it was, but it can't be replaced, or would lose some of that or its other names
+// (hard links); `kept`: the staged file is the only whole one
 enum class ReplaceResult { replaced, locked, accessDenied, unsupported, kept, failed };
 ReplaceResult replaceStaged(const StagingFile& temp, const std::filesystem::path& target,
                             std::string* error);
@@ -50,6 +54,11 @@ void sweepAbandoned(const std::filesystem::path& target);
 using ReplaceFileHook = unsigned long (*)(const std::filesystem::path&,
                                           const std::filesystem::path&);
 void setReplaceFileHook(ReplaceFileHook hook);
+#else
+// True: no mode can be set, as on a network folder that has none
+void setModesRefused(bool refused);
+// True: a file can't be given to another owner or group
+void setOwnersRefused(bool refused);
 #endif
 // Before each piece `copyStaged` writes, with the bytes written so far: false fails the write
 void setCopyHook(std::function<bool(uint64_t)> hook);

@@ -210,10 +210,13 @@ would lose the permissions given to it alone.
 An error with `values.left` names an unfinished file that couldn't be removed, and the message says
 where it is.
 
-Successful replacement keeps the POSIX mode or the Windows ACL and attributes.
-The replacement takes the staged file's owner and group. POSIX ACLs and extended attributes,
-including macOS tags, are lost. A new POSIX file receives the usual mode from `0666` and the process
-umask. Replacing one hard link splits it from the others, which retain the old file.
+A replacement keeps what belongs to the file: on Windows its access list, attributes, streams and
+creation time; on POSIX its owner, group, mode, access list and extended attributes (macOS tags and
+comments among them), and on macOS its flags and creation time. When one of them can't be given to the
+new file, such as somebody else's file or a group the user isn't in, or when the file has other names
+(hard links), the bytes are copied into the file itself, as above. A creation time that can't be set is
+no reason for that, nor is a mode in a folder that has none, such as a WebDAV one that gvfs mounts.
+A new POSIX file receives the usual mode from `0666` and the process umask.
 If a Windows replacement leaves the destination missing, the host attempts to move the complete
 staged file into place. When that fails, the host keeps the staged file and shows its path.
 An abort or page reload removes uncommitted staging. A crash can leave a staged file for the next

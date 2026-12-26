@@ -9,6 +9,7 @@
 #include <cstring>
 #include <memory>
 #include <random>
+#include <vector>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -21,6 +22,14 @@
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <copyfile.h>
+#include <sys/acl.h>
+#include <sys/attr.h>
+#include <sys/time.h>
+#else
+#include <sys/xattr.h>
+#endif
 #endif
 
 namespace AtomicFile {
@@ -91,6 +100,9 @@ std::function<bool(uint64_t)> fillHook;
 std::atomic<bool> denyStaging{false};
 #ifdef _WIN32
 std::atomic<ReplaceFileHook> replaceFileHook{nullptr};
+#else
+std::atomic<bool> refuseModes{false};
+std::atomic<bool> refuseOwners{false};
 #endif
 #endif
 
@@ -158,9 +170,150 @@ ReplaceResult windowsReplaceError(DWORD code) {
     if (code == ERROR_ACCESS_DENIED) return ReplaceResult::accessDenied;
     return ReplaceResult::unsupported;
 }
+
+// Another name of the same file would go on naming the old bytes. A file system that can't say
+// counts as one with a single name
+bool hasOtherNames(const fs::path& target) {
+    const auto file = CreateFileW(target.c_str(), FILE_READ_ATTRIBUTES,
+                                  FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                  OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    BY_HANDLE_FILE_INFORMATION info{};
+    const bool more = GetFileInformationByHandle(file, &info) && info.nNumberOfLinks > 1;
+    CloseHandle(file);
+    return more;
+}
+#else
+
+// Network folders mounted by another program (gvfs, WebDAV) and FAT have no modes to set. False
+// only for a failure that is none of that
+bool setMode(int fd, mode_t mode) {
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+    if (refuseModes) {
+        errno = ENOTSUP;
+        return true;
+    }
+#endif
+    return ::fchmod(fd, mode) == 0 || errno == ENOTSUP || errno == EOPNOTSUPP || errno == ENOSYS ||
+           errno == EPERM;
+}
+
+bool setOwner(int fd, uid_t owner, gid_t group) {
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+    if (refuseOwners) return false;
+#endif
+    return ::fchown(fd, owner, group) == 0;
+}
+
+#ifdef __APPLE__
+
+// The access list and the attributes, tags and comments among them, of `from`. The old file's own
+// times and flags aren't copied with them: its modification time would come along
+bool keepAttributes(int from, int to, const struct stat& old) {
+    if (::fcopyfile(from, to, nullptr, COPYFILE_XATTR) != 0) return false;
+    acl_t list = ::acl_get_fd_np(from, ACL_TYPE_EXTENDED);
+    acl_t made = ::acl_get_fd_np(to, ACL_TYPE_EXTENDED);
+    bool ok = true;
+    // One that the folder gives its new files goes too, if the old file has none
+    if (list || made) {
+        if (!list) list = ::acl_init(0);
+        ok = list && ::acl_set_fd_np(to, list, ACL_TYPE_EXTENDED) == 0;
+    }
+    if (list) ::acl_free(list);
+    if (made) ::acl_free(made);
+    attrlist birth{};
+    birth.bitmapcount = ATTR_BIT_MAP_COUNT;
+    birth.commonattr = ATTR_CMN_CRTIME;
+    auto born = old.st_birthtimespec;
+    ::fsetattrlist(to, &birth, &born, sizeof born, 0);
+    struct stat now{};
+    if (!ok || ::fstat(to, &now) != 0) return false;
+    // The system sets this one itself, for a file whose bytes are in an attribute
+    const auto settable =
+        static_cast<unsigned>(UF_SETTABLE) & ~static_cast<unsigned>(UF_COMPRESSED);
+    const auto flags = (now.st_flags & ~settable) | (old.st_flags & settable);
+    return flags == now.st_flags || ::fchflags(to, flags) == 0;
+}
+
+// Gives the staged file up again to whoever copies it or removes it, which an access list may deny
+void dropAttributes(int fd) {
+    if (acl_t none = ::acl_init(0)) {
+        ::acl_set_fd_np(fd, none, ACL_TYPE_EXTENDED);
+        ::acl_free(none);
+    }
+    ::fchflags(fd, 0);
+}
+
+#else
+
+// The names, each with its value: false when the file system has some and doesn't tell them
+bool attributesOf(int fd, std::vector<std::pair<std::string, std::string> >& all) {
+    const auto none = [] { return errno == ENOTSUP || errno == ENOSYS; };
+    const auto size = ::flistxattr(fd, nullptr, 0);
+    if (size <= 0) return size == 0 || none();
+    std::string names(static_cast<size_t>(size), '\0');
+    const auto got = ::flistxattr(fd, names.data(), names.size());
+    if (got < 0) return false;
+    names.resize(static_cast<size_t>(got));
+    for (size_t at = 0; at < names.size(); at += std::strlen(names.c_str() + at) + 1) {
+        const std::string name = names.c_str() + at;
+        const auto length = ::fgetxattr(fd, name.c_str(), nullptr, 0);
+        if (length < 0) return false;
+        std::string value(static_cast<size_t>(length), '\0');
+        if (length > 0 && ::fgetxattr(fd, name.c_str(), value.data(), value.size()) != length)
+            return false;
+        all.emplace_back(name, std::move(value));
+    }
+    return true;
+}
+
+// The extended attributes of `from`, the POSIX access list among them
+bool keepAttributes(int from, int to, const struct stat&) {
+    std::vector<std::pair<std::string, std::string> > old, made;
+    if (!attributesOf(from, old) || !attributesOf(to, made)) return false;
+    for (const auto& it : old)
+        if (std::find(made.begin(), made.end(), it) == made.end() &&
+            ::fsetxattr(to, it.first.c_str(), it.second.data(), it.second.size(), 0) != 0)
+            return false;
+    // The folder may give its new files an access list that the old file doesn't have
+    for (const auto& it : made)
+        if (std::none_of(old.begin(), old.end(),
+                         [&](const auto& o) { return o.first == it.first; }) &&
+            ::fremovexattr(to, it.first.c_str()) != 0)
+            return false;
+    return true;
+}
+
+void dropAttributes(int) {}
+#endif
+
+// What belongs to the file `from` and not to its bytes, given to `to`, which takes its place. False
+// when some of it can't be: the bytes then go into the old file itself, which keeps it all
+bool keepWhatBelongs(int from, int to) {
+    struct stat old{}, now{};
+    if (::fstat(from, &old) != 0 || ::fstat(to, &now) != 0) return false;
+    // Another name of the same file would go on naming the old bytes
+    if (old.st_nlink > 1) return false;
+    if ((old.st_uid != now.st_uid || old.st_gid != now.st_gid) &&
+        !setOwner(to, old.st_uid, old.st_gid))
+        return false;
+    // Before the mode, which may deny the owner to write them
+    if (!keepAttributes(from, to, old)) return false;
+    return setMode(to, old.st_mode & 07777) && ::fstat(to, &now) == 0 &&
+           (now.st_mode & 07777) == (old.st_mode & 07777);
+}
 #endif
 
 } // namespace
+
+bool isDiskFull(long code) {
+#ifdef _WIN32
+    return code == ERROR_DISK_FULL || code == ERROR_HANDLE_DISK_FULL ||
+           code == ERROR_DISK_QUOTA_EXCEEDED;
+#else
+    return code == ENOSPC || code == EDQUOT;
+#endif
+}
 
 bool isTemp(std::string_view name) {
     return name.size() > 4 && name.substr(name.size() - 4) == ".tmp";
@@ -170,6 +323,13 @@ bool isTemp(std::string_view name) {
 #ifdef _WIN32
 void setReplaceFileHook(ReplaceFileHook hook) {
     replaceFileHook.store(hook);
+}
+#else
+void setModesRefused(bool refused) {
+    refuseModes = refused;
+}
+void setOwnersRefused(bool refused) {
+    refuseOwners = refused;
 }
 #endif
 void setCopyHook(std::function<bool(uint64_t)> hook) {
@@ -245,7 +405,7 @@ static StagingFile reserveNamed(const fs::path& target, bool brief, std::error_c
             ::open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, exists ? 0600 : 0666);
         if (fd >= 0) {
             struct stat made{};
-            const bool ok = ::fstat(fd, &made) == 0 && ::fchmod(fd, 0600) == 0;
+            const bool ok = ::fstat(fd, &made) == 0 && setMode(fd, 0600);
             if (!ok) error.assign(errno, std::generic_category());
             ::close(fd);
             if (ok) {
@@ -317,6 +477,10 @@ ReplaceResult replaceStaged(const StagingFile& temp, const fs::path& target, std
     }
 #ifdef _WIN32
     if (!missingFile(status, ec)) {
+        if (hasOtherNames(target)) {
+            fail(error, "the destination has other names");
+            return ReplaceResult::unsupported;
+        }
         const auto code = replaceWindowsFile(temp.path, target);
         if (code == ERROR_SUCCESS) return ReplaceResult::replaced;
         const auto after = fs::symlink_status(target, ec);
@@ -349,14 +513,20 @@ ReplaceResult replaceStaged(const StagingFile& temp, const fs::path& target, std
         fail(error, std::string("open: ") + std::strerror(errno));
         return ReplaceResult::failed;
     }
-    const int modeError = ::fchmod(fd, static_cast<mode_t>(temp.mode)) == 0 ? 0 : errno;
-    ::close(fd);
-    if (modeError) {
-        fail(error, std::string("mode: ") + std::strerror(modeError));
-        return ReplaceResult::unsupported;
-    }
+    const int old = ::open(target.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    const bool missing = old < 0 && errno == ENOENT;
+    const bool kept = missing ? setMode(fd, static_cast<mode_t>(temp.mode))
+                              : old >= 0 && keepWhatBelongs(old, fd);
+    if (!kept) fail(error, "a new file can't have all that belongs to the destination");
     int code = 0;
-    if (replace(temp.path, target, error, &code)) return ReplaceResult::replaced;
+    const bool replaced = kept && replace(temp.path, target, error, &code);
+    if (!replaced) {
+        dropAttributes(fd);
+        setMode(fd, 0600);
+    }
+    if (old >= 0) ::close(old);
+    ::close(fd);
+    if (replaced) return ReplaceResult::replaced;
     return code == EACCES || code == EPERM ? ReplaceResult::accessDenied
                                            : ReplaceResult::unsupported;
 #endif
@@ -401,8 +571,7 @@ public:
         room.AllocationSize.QuadPart = static_cast<LONGLONG>(size);
         if (SetFileInformationByHandle(to, FileAllocationInfo, &room, sizeof room)) return true;
         failed();
-        return code != ERROR_DISK_FULL && code != ERROR_HANDLE_DISK_FULL &&
-               code != ERROR_DISK_QUOTA_EXCEEDED;
+        return !isDiskFull(static_cast<long>(code));
     }
     // The bytes read, 0 at the end, -1 when it failed
     long long read(char* data, size_t size) {
@@ -454,8 +623,6 @@ private:
         return ReplaceResult::locked;
     }
     bool openStaged(const fs::path& temp) {
-        // It may have the target's mode by now, which needn't let its owner read
-        ::chmod(temp.c_str(), 0600);
         from = ::open(temp.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
         return from >= 0 || failed();
     }
@@ -471,7 +638,7 @@ private:
 #ifdef __linux__
         if (::fallocate(to, FALLOC_FL_KEEP_SIZE, 0, static_cast<off_t>(size)) == 0) return true;
         failed();
-        return code != ENOSPC && code != EDQUOT;
+        return !isDiskFull(code);
 #else
         return true;
 #endif
