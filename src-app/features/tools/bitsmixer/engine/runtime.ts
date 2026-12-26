@@ -293,6 +293,9 @@ class Runtime {
   start(): void {
     if (this.started) return;
     this.started = true;
+    useEngineStore.subscribe(({ cancelled }, before) => {
+      if (cancelled !== before.cancelled) this.asks.cancels(cancelled);
+    });
     const reports = (this.reports = new ReportRuntime(
       () => this.rawClient(),
       () => this.reportsChanged?.(),
@@ -639,6 +642,7 @@ class Runtime {
 
   /** Another sheet is shown: the strips asked for the one before are cancelled, its results go */
   private forgetNodes(): void {
+    this.asks.leaves();
     this.asks.pageHas(null);
     for (const r of this.strips.values()) r.cancel();
     this.strips.clear();
@@ -706,11 +710,13 @@ class Runtime {
       this.mergeStatus(e.nodes, e.generation);
       for (const [id, s] of Object.entries(e.nodes)) {
         const result = useEngineStore.getState().results[id];
-        // A value whose size wasn't known has finished: ask its strip again for the size
+        // A value whose size wasn't known has finished: ask its strip again for the size. A
+        // cancelled one's has been asked for just now
         if (
           (s.state === 'done' || s.state === 'cut') &&
           before[id]?.state !== s.state &&
-          result?.size === null
+          result?.size === null &&
+          result.state !== 'cancelled'
         ) {
           this.refreshStrip(id);
         }
@@ -848,7 +854,8 @@ class Runtime {
           if (
             (st.state === 'done' || st.state === 'cut') &&
             before[id]?.state !== st.state &&
-            result?.size === null
+            result?.size === null &&
+            result.state !== 'cancelled'
           )
             this.refreshStrip(id);
         }
@@ -1244,8 +1251,7 @@ class Runtime {
     useEngineStore.getState().endRuns(ids, 'cancelled');
     for (const n of ids) {
       this.strips.get(n)?.cancel();
-      // Whatever else reads a hidden node (a Check's failures): one read left asking would keep
-      // the cancelled work needed, and its end would take the cancellation back
+      // What reads a hidden node past the shown sheet's client, as a report does
       if (isHiddenNode(n)) this.client?.cancelReads(this.scope.prefix + n);
       // Inside an instance, every shown node's requests are its path's
       if (this.scope.prefix || this.engineNodes()?.[n]?.type === 'chain') {

@@ -81,3 +81,58 @@ it('sends nothing for a node whose key the page is without for the moment', asyn
   asks.ask('b', 'b', undefined, send);
   expect(send).toHaveBeenCalledTimes(1);
 });
+
+describe('of a node that the user cancelled', () => {
+  it('what is out for it is withdrawn, and asked again once it isn’t cancelled', async () => {
+    const asks = inStep();
+    const [first, second, other] = [asked(), asked(), asked()];
+    const send = jest.fn().mockReturnValueOnce(first.send()).mockReturnValueOnce(second.send());
+    const { result } = asks.ask('a', 'a', undefined, send);
+    void asks.ask('b', 'b', undefined, other.send);
+    asks.cancels({ a: true });
+    expect(first.cancel).toHaveBeenCalled();
+    expect(other.cancel).not.toHaveBeenCalled();
+    // An answer that was on its way isn't taken
+    first.answer();
+    asks.cancels({ a: true, b: true });
+    expect(send).toHaveBeenCalledTimes(1);
+    asks.cancels({});
+    expect(send).toHaveBeenCalledTimes(2);
+    let given = false;
+    void result.then(() => (given = true));
+    await new Promise(r => setTimeout(r));
+    expect(given).toBe(false);
+    second.answer();
+    await expect(result).resolves.toBe(window);
+  });
+
+  it('nothing is asked meanwhile: a reader that comes waits, or gives up', async () => {
+    const asks = inStep();
+    asks.cancels({ a: true });
+    const waits = asked(),
+      givesUp = asked();
+    const kept = asks.ask('a', 'a', undefined, waits.send);
+    const left = asks.ask('a', 'a', undefined, givesUp.send);
+    expect(waits.send).not.toHaveBeenCalled();
+    left.cancel();
+    await expect(left.result).rejects.toMatchObject({ code: 'cancelled' });
+    asks.cancels({});
+    expect(givesUp.send).not.toHaveBeenCalled();
+    waits.answer();
+    await expect(kept.result).resolves.toBe(window);
+  });
+
+  it('a waiting one ends with an edit of its value, and with the sheet', async () => {
+    const asks = inStep();
+    asks.cancels({ a: true, b: true });
+    const edited = asks.ask('a', 'a', undefined, asked().send);
+    const { send } = asked();
+    const left = asks.ask('b', 'b', undefined, send);
+    asks.engineGets(graph('02'));
+    await expect(edited.result).rejects.toMatchObject({ code: 'stale' });
+    asks.leaves();
+    asks.cancels({});
+    await expect(left.result).rejects.toMatchObject({ code: 'cancelled' });
+    expect(send).not.toHaveBeenCalled();
+  });
+});
