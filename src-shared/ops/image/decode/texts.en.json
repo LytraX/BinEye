@@ -46,7 +46,7 @@
     }
   },
   "errors": {
-    "otherKind": "Decode image reads PNG, GIF and BMP, not {{kind}}",
+    "otherKind": "Can't read {{kind}}, only PNG, GIF and BMP",
     "notPicture": "This isn't a PNG, a GIF or a BMP",
     "memory": "There isn't enough memory for this picture: it needs {{needed}} at once",
     "memoryAtAll": "There isn't enough memory for this picture",

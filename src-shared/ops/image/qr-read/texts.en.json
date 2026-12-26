@@ -38,14 +38,14 @@
     }
   },
   "errors": {
-    "none": "No QR code in this picture ({{width}} × {{height}})",
+    "none": "No QR code found ({{width}} × {{height}})",
     "oneCode": "The picture has only one QR code",
-    "noCode": "The picture has {{count}} QR codes",
-    "unknownEncoding": "The code says its text is in encoding {{number}}, which Read QR doesn't know",
-    "notText": "The code says it holds bytes, not text",
-    "tooLong": "{{width}} × {{height}} is too large to search: a side can have {{max}} pixels",
-    "memory": "There isn't enough memory to search this picture: it needs {{needed}} at once",
-    "memoryAtAll": "There isn't enough memory to search this picture"
+    "noCode": "Codes go from 1 to {{count}}",
+    "unknownEncoding": "Encoding {{number}} isn't known",
+    "notText": "The code holds bytes, not text",
+    "tooLong": "At most {{max}} pixels a side, not {{width}} × {{height}}",
+    "memory": "Not enough memory: the search needs {{needed}}",
+    "memoryAtAll": "Not enough memory for the search"
   },
   "examples": {
     "link": "A small code with a link",
