@@ -27,9 +27,10 @@ async function pixels(image, size) {
   return { data: larger, width, height };
 }
 
-/** The colour of what differs, on what is the same in grey */
+/** The colours of what looks different and of what differs by a shade, on what is the same in grey */
 const DIFFERENT = [255, 0, 160];
-/** What is new in a picture moves its other colours a little: up to this much isn't shown */
+const SLIGHT = [90, 130, 210];
+/** What is new in a picture moves its other colours a little: up to this much is a shade */
 const SHADE = 12;
 const GAP = 24;
 
@@ -51,8 +52,10 @@ export async function compare(before, after) {
     const [x, y] = [(i / 3) % size.width, Math.floor(i / 3 / size.width)];
     const inBoth = x < Math.min(a.width, b.width) && y < Math.min(a.height, b.height);
     const alike = [0, 1, 2].every(c => Math.abs(old.data[i + c] - now.data[i + c]) <= SHADE);
-    if (inBoth && alike) {
+    if (inBoth && old.data.compare(now.data, i, i + 3, i, i + 3) === 0) {
       shown.fill((old.data[i] + old.data[i + 1] + old.data[i + 2]) / 12, i, i + 3);
+    } else if (inBoth && alike) {
+      shown.set(SLIGHT, i);
     } else {
       different++;
       shown.set(DIFFERENT, i);

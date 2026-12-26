@@ -9,9 +9,8 @@
 // folder serves already, in the place of one started here.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { basename, dirname, join } from 'node:path';
-import { DEFAULT_CHROME } from '../e2e/cdp.mjs';
+import { DEFAULT_CHROME, freePort, NotThere } from '../e2e/cdp.mjs';
 import { REPO } from '../utils/repo.mjs';
 import { compare, encode } from './pictures/compare.mjs';
 import { documentFile, GUIDES, MODES, pictureFile } from './pictures/files.mjs';
@@ -43,18 +42,10 @@ function readArguments(argv) {
   return options;
 }
 
-const freePort = () =>
-  new Promise((resolve, reject) => {
-    const server = createServer().once('error', reject);
-    server.listen(0, 'localhost', () => {
-      const { port } = server.address();
-      server.close(() => resolve(port));
-    });
-  });
-
 /** The app as this folder's sources make it, on a port of its own */
 async function serveApp() {
-  const port = await freePort();
+  // Where Vite listens
+  const port = await freePort('localhost');
   process.env.BINEYE_DEV_PORT = String(port);
   const vite = await import('vite');
   const server = await vite.createServer({
@@ -107,7 +98,13 @@ async function settle(file, taken, write) {
   return { state: 'changed', words: `${much}${size}: ${shown}` };
 }
 
-const options = readArguments(process.argv.slice(2));
+let options;
+try {
+  options = readArguments(process.argv.slice(2));
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
 // The app's config finds its files from here
 process.chdir(REPO);
 rmSync(join(REPO, TAKEN), { recursive: true, force: true });
@@ -125,15 +122,18 @@ const closeAll = () =>
     await closeStage();
     await server?.close();
   })());
-for (const signal of ['SIGINT', 'SIGTERM'])
-  process.once(signal, () => void closeAll().finally(() => process.exit(130)));
+// A signal that comes again while it closes ends nothing earlier. SIGHUP: the terminal was closed
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+  process.on(signal, () => void closeAll().finally(() => process.exit(130)));
 
+let gone;
 const counts = { same: 0, changed: 0, new: 0, failed: 0 };
 try {
   if (!options.url) server = await serveApp();
   const url = options.url ?? server.url;
   const pictures = options.names.flatMap(name => MODES.map(mode => ({ name, mode })));
-  for (const { name, mode } of pictures) {
+  for (const picture of pictures) {
+    const { name, mode } = picture;
     const file = pictureFile(name, mode);
     const result = await (async () => {
       const document = documentFile(name);
@@ -145,9 +145,15 @@ try {
     })().catch(async error => {
       // The next scene doesn't go on from what this one left
       await closeStage();
+      if (error instanceof NotThere) gone = error;
       return { state: 'failed', words: error.message.split('\n')[0] };
     });
     if (closing) break;
+    if (gone) {
+      const left = pictures.slice(pictures.indexOf(picture)).length;
+      console.error(`${gone.message}. Not taken: ${left}, from ${name} on`);
+      break;
+    }
     counts[result.state]++;
     const said = file.slice(GUIDES.length + 1, -'.png'.length);
     console.log(`${result.state.padEnd(8)} ${said}${result.words ? `  ${result.words}` : ''}`);
@@ -156,5 +162,5 @@ try {
   await closeAll();
 }
 const some = Object.entries(counts).filter(([, count]) => count);
-console.log(some.map(([state, count]) => `${count} ${state}`).join(', '));
-process.exitCode = counts.failed ? 1 : 0;
+if (some.length) console.log(some.map(([state, count]) => `${count} ${state}`).join(', '));
+process.exitCode = counts.failed || gone ? 1 : 0;

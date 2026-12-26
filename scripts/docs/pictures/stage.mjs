@@ -101,11 +101,15 @@ function sceneHelpers() {
   function waitsFor() {
     if (document.fonts.status !== 'loaded') return 'the fonts';
     if (location.pathname !== '/tools/bitsmixer') return null;
-    const { runtime, useDocStore, useEngineStore } = window.__bitsmixer;
+    const { runtime, useDocStore, useEngineStore, useSourceStore } = window.__bitsmixer;
     const { problem } = useEngineStore.getState();
     if (problem) throw new Error(`the engine: ${problem.message ?? problem.kind}`);
     const { message, busy } = useDocStore.getState();
     if (message?.kind === 'error') throw new Error(message.text);
+    const files = Object.values(useSourceStore.getState().sources);
+    if (files.some(({ state }) => state === 'resolving')) return 'a file';
+    const unread = files.find(({ state }) => state !== 'ready');
+    if (unread) throw new Error(`a file wasn't read: ${unread.ref.name ?? unread.ref.id}`);
     return runtime.working || busy ? 'the engine' : null;
   }
 
@@ -263,7 +267,7 @@ async function take(page, { document, scene, mode, url }) {
   // The database can go once the page that uses it has gone
   await page.send('Page.navigate', { url: 'about:blank' });
   await page.send('Storage.clearDataForOrigin', { origin: url, storageTypes: 'indexeddb' });
-  await loadApp(page, { url, ...TOOLS[tool] });
+  await loadApp(page, { url, patience: LONGEST, ...TOOLS[tool] });
   await page.evaluate(`(${sceneHelpers})()`);
   await page.evaluate(`__scene.still(${JSON.stringify(STILL)})`);
 
@@ -273,7 +277,9 @@ async function take(page, { document, scene, mode, url }) {
   else await app.call('openBitsMixer', bytes, basename(document));
   await sleep(500);
   if (scene.sheet) await app.press('[data-sheet-tab]', { says: scene.sheet });
-  if ((await app.call('nodes')).length) await app.place(MARGIN + 8, MARGIN + 8);
+  // The picture's edge lies clear of the toolbar's and the window's
+  const start = (scene.margin ?? MARGIN) + 8;
+  if ((await app.call('nodes')).length) await app.place(start, start);
   await takeStill(page);
   await scene.steps?.(app);
 

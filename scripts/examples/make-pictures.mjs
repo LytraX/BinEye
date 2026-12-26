@@ -57,7 +57,8 @@ async function cut({ png, scale, bounds }, part, size) {
 }
 
 const page = await openApp(options);
-let total = 0;
+/** Written once all are taken: a dev server that watches the folder reloads the app at each one */
+const pictures = [];
 try {
   for (const { id, info } of readExamples(options.only)) {
     const size = info.featured ? WIDE : CARD;
@@ -75,11 +76,12 @@ try {
       continue;
     }
     const picture = await cut(sheet, info.picture, size);
-    writeFileSync(join(LIBRARY, id, 'picture.png'), picture);
-    total += picture.length;
+    pictures.push({ file: join(LIBRARY, id, 'picture.png'), picture });
     console.log(`${id}: ${picture.length} bytes`);
   }
 } finally {
   await page.close();
+  for (const { file, picture } of pictures) writeFileSync(file, picture);
 }
+const total = pictures.reduce((sum, { picture }) => sum + picture.length, 0);
 if (total > 0) console.log(`${total} bytes`);
