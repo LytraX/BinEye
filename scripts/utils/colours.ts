@@ -24,19 +24,35 @@ const NAMED =
     / /g,
     '|'
   );
-/** A colour written out: `#rrggbb` and its short forms, or a colour function of numbers */
+/**
+ * A colour written out: `#rrggbb` and its short forms, or a colour function of numbers. In a
+ * template its last numbers may be the code's (`rgba(0, 0, 0, ${alpha})`), so the bracket may be
+ * missing.
+ */
 const WRITTEN =
-  /(?<![\w&#])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*-?\.?\d[^)]*\)/gi;
+  /(?<![\w&#])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])|(?<![\w-])(?:(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*-?\.?\d|color\(\s*[a-z][\w-]*\s+-?\.?\d)[^)]*(?:\)|$)/gi;
+/** `#123` in a sentence is a number: a short form counts alone, or in what looks like CSS */
+const SHORT = /^#[\da-f]{3,4}$/i;
+const CSS_TEXT = /\d(?:px|r?em|%)|\b(?:solid|dashed|dotted)\b|gradient\(/;
 const NAME = new RegExp(`(?<![\\w.$#@&:/-])(?:${NAMED})(?![\\w(:-])`, 'gi');
 /** One of Joy's own shades by its number, or its white and black: they don't follow the mode */
 const SHADE =
   /--joy-palette-(?:(?:primary|neutral|danger|success|warning)-\d+|common-(?:white|black))\b|^(?:primary|neutral|danger|success|warning)\.\d+$|^common\.(?:white|black)$/g;
+/** The same by the theme's object: `theme.vars.palette.neutral[500]` */
+const PALETTE = /\bpalette\.(?:primary|neutral|danger|success|warning)$/;
 const ROLE = /--joy-colour-([\w-]+)/g;
 /** What a string is given to, when it's a colour; a name counts there, and alone (`'white'`) */
-const COLOUR_NAME = /colou?r$|^(?:background|bg|fill|stroke|border|outline|boxShadow)$/i;
+const COLOUR_NAME = /colou?r$|^(?:bg|fill|stroke|fillStyle|strokeStyle)$/i;
+/** What takes a colour among other things: a name counts anywhere in it (`'1px solid red'`) */
+const SHORTHAND =
+  /^(?:background(?:Image)?|border(?:Top|Right|Bottom|Left|Inline|Block)?|outline|boxShadow|textShadow)$/;
+/** The properties of a stylesheet that hold names of the page's own, or text */
+const OWN_NAMES =
+  /^(?:grid(?:-[\w-]+)?|animation(?:-name)?|content|font-family|view-transition-name)$/;
 
-/** What a link's `#add` is given to */
+/** What a link's `#add` is given to, and what looks for an element by it */
 const LINK_NAME = /^(?:href|to|id|hash)$/;
+const SELECTS = /(?:^|\.)(?:querySelector(?:All)?|closest|matches)$/;
 
 class Findings {
   readonly findings: ColourFinding[] = [];
@@ -62,9 +78,14 @@ class Findings {
     else this.add('unknown', path, offset);
   }
 
-  /** The colours in a value or a string; `named`: the names (`white`) are colours in it too */
-  read(text: string, offset: number, named: boolean) {
-    for (const match of text.matchAll(WRITTEN)) this.add('literal', match[0], offset + match.index);
+  /**
+   * The colours in a value or a string; `named`: the names (`white`) are colours in it too;
+   * `prose`: it may be a sentence
+   */
+  read(text: string, offset: number, named: boolean, prose = false) {
+    const sentence = prose && /\s/.test(text.trim()) && !CSS_TEXT.test(text);
+    for (const match of text.matchAll(WRITTEN))
+      if (!sentence || !SHORT.test(match[0])) this.add('literal', match[0], offset + match.index);
     for (const match of text.matchAll(SHADE)) this.add('shade', match[0], offset + match.index);
     if (named)
       for (const match of text.matchAll(NAME)) this.add('literal', match[0], offset + match.index);
@@ -87,7 +108,8 @@ function stylesheetColours(text: string, found: Findings) {
     if (code[index + statement.length] === '{' && !rule) continue;
     const colon = rule ? 0 : statement.indexOf(':');
     if (colon < 0) continue;
-    found.read(statement.slice(colon), index + colon, true);
+    const named = rule || !OWN_NAMES.test(statement.slice(0, colon).trim());
+    found.read(statement.slice(colon), index + colon, named);
   }
 }
 
@@ -124,22 +146,31 @@ function codeColours(text: string, file: string, found: Findings) {
   const visit = (node: ts.Node) => {
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
       const name = givenTo(node);
-      const named = /^\w+$/.test(node.text) && COLOUR_NAME.test(name);
-      if (!LINK_NAME.test(name)) found.read(node.text, node.getStart(), named);
+      const named = SHORTHAND.test(name) || (/^\w+$/.test(node.text) && COLOUR_NAME.test(name));
+      if (!LINK_NAME.test(name) && !isSelector(node))
+        found.read(node.text, node.getStart(), named, !named);
       if (isRoleArgument(node)) found.role(node.text, node.getStart());
       else if (isPath.test(node.text) && found.known.has(node.text)) found.roles.add(node.text);
     } else if (ts.isTemplateExpression(node)) {
       for (const part of [node.head, ...node.templateSpans.map(span => span.literal)])
-        found.read(part.text, part.getStart(), false);
+        found.read(part.text, part.getStart(), SHORTHAND.test(givenTo(node)));
       const start = node.head.text;
       if (isPath.test(start) && start.endsWith('.')) {
         if (isRoleArgument(node)) found.role(start, node.getStart());
         else if ([...found.known].some(role => role.startsWith(start))) found.roles.add(start);
       }
+    } else if (ts.isElementAccessExpression(node)) {
+      if (ts.isNumericLiteral(node.argumentExpression) && PALETTE.test(node.expression.getText()))
+        found.add('shade', node.getText(), node.getStart());
     }
     ts.forEachChild(node, visit);
   };
   visit(source);
+}
+
+/** `querySelector('#add')`: an element's id */
+function isSelector({ parent }: ts.Node): boolean {
+  return ts.isCallExpression(parent) && SELECTS.test(parent.expression.getText());
 }
 
 /** `themeColor('…')` and `themeCssColor('…')`: what they're given is a role, or a mistake */
