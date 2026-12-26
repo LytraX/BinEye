@@ -34,6 +34,8 @@ export interface SessionPlace {
   share: () => void;
   /** Keeps unsaved work that has no other place for a later start; `id`: the document's */
   leave: (id: string, stored: string) => void;
+  /** What was left and still waits, by its id */
+  left: () => Map<string, string>;
   /** What was left by this id is saved or dropped by now */
   forgetLeft: (id: string) => void;
   /** A start of the user's: takes in what was left, an agent's window's when that window is gone */
@@ -76,13 +78,16 @@ export function makeSessionPlace(of: PlaceOf): SessionPlace {
   const share = (): void => {
     const own = hostStorage.getItem(key);
     if (freshWindow === null || own === null || !isFree()) return;
-    if (!isMine(hostStorage.getItem(of.key)) && !of.hasDocument(own)) return;
-    // One that runs may have taken in what stands there, and writes it again only when it changes
-    if (!isAlone()) return;
+    // One that runs may have taken in what stands there, and writes it again only when it changes.
+    // This window's own work there is followed all the same: it may be saved or discarded by now
+    if (!isMine(hostStorage.getItem(of.key)) && (!of.hasDocument(own) || !isAlone())) return;
     hostStorage.setItem(of.key, own);
     move(besideKey, beside);
     shared = own;
   };
+
+  const idsOf = (prefix: string) =>
+    hostStorage.keys().flatMap(k => (k.startsWith(prefix) ? [k.slice(prefix.length)] : []));
 
   const place: SessionPlace = {
     key,
@@ -109,9 +114,6 @@ export function makeSessionPlace(of: PlaceOf): SessionPlace {
         hostStorage.removeItem(from);
         hostStorage.removeItem(besideFrom);
       };
-      const idsOf = (prefix: string) =>
-        hostStorage.keys().flatMap(k => (k.startsWith(prefix) ? [k.slice(prefix.length)] : []));
-
       for (const id of idsOf(leftKey(of.key, ''))) take(leftKey(of.key, id), leftKey(beside, id));
       const agents = idsOf(ownKey(of.key, ''));
       const running = agents.length ? window.bineye?.otherWindows?.() : null;
@@ -120,6 +122,10 @@ export function makeSessionPlace(of: PlaceOf): SessionPlace {
         if (!running.includes(id)) take(ownKey(of.key, id), ownKey(beside, id));
     },
     leave: (id, stored) => hostStorage.setItem(leftKey(of.key, id), stored),
+    left: () =>
+      new Map(
+        idsOf(leftKey(of.key, '')).map(id => [id, hostStorage.getItem(leftKey(of.key, id)) ?? ''])
+      ),
     forgetLeft(id) {
       // Another window may have left it
       desktop?.refresh();

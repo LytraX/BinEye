@@ -3,59 +3,18 @@
  * of either window is there again at a later start, whichever wrote or closed last.
  */
 import '@i18n';
-import { createEmptyDocument } from '@shared/format/words';
 import { parseSession, SESSION_KEY } from '@shared/format/session';
+import { endWindows, Windows } from './windows-test-utils';
 
-let file: Record<string, string>;
-let running: string[];
-
-/** A window's start over the storage file as it is now */
-async function start(id: string) {
-  jest.resetModules();
-  const bineye: Window['bineye'] = {
-    backend: { implementation: 'cpp', msPackageName: null, installKind: null },
-    args: { error: null, filePath: null },
-    storage: { ...file },
-    otherWindows: () => running.filter(one => one !== id),
-    readStorage: () => ({ status: 'changed', storage: { ...file }, stamp: 'now' }),
-  };
-  const writeStorage = (json: string) => {
-    file = JSON.parse(json) as Record<string, string>;
-    return Promise.resolve({ success: true });
-  };
-  Object.assign(window, { bineye, writeStorage });
-  const words = await import('@/words/stores');
-  running.push(id);
-  return {
-    open: (name: string, unsaved: boolean) => {
-      words.openDocument(createEmptyDocument(), { name }, { unsaved });
-      return words.flushSession();
-    },
-    edit: () => {
-      words.addSheet('number');
-      return words.flushSession();
-    },
-    shown: () => words.useViewStateStore.getState().file?.name ?? null,
-    async close() {
-      Object.assign(window, { bineye });
-      await bineye.beforeClose?.();
-      running = running.filter(one => one !== id);
-    },
-  };
-}
+let windows: Windows;
+const start = (id: string, fresh = false) => windows.start(id, fresh);
 const stored = () => {
-  const read = parseSession(file[SESSION_KEY]);
+  const read = parseSession(windows.file[SESSION_KEY]);
   return read.success ? read.session.view.file?.name : null;
 };
 
-beforeEach(() => {
-  file = {};
-  running = [];
-});
-afterEach(() => {
-  delete (window as Partial<Window>).bineye;
-  delete window.writeStorage;
-});
+beforeEach(() => (windows = new Windows()));
+afterEach(endWindows);
 
 it('unsaved work comes back though another window opened a file after it', async () => {
   const one = await start('one');
@@ -90,15 +49,51 @@ it('what a window only showed of another’s isn’t kept twice', async () => {
   await one.edit();
   await one.close();
   await two.close();
-  expect(Object.keys(file).filter(key => key.startsWith(SESSION_KEY))).toEqual([SESSION_KEY]);
+  expect(Object.keys(windows.file).filter(key => key.startsWith(SESSION_KEY))).toEqual([
+    SESSION_KEY,
+  ]);
 });
 
 it('a window alone closes with its session as it wrote it', async () => {
   const one = await start('one');
   await one.open('work', true);
-  const before = { ...file };
+  const before = { ...windows.file };
   await one.close();
   const again = await start('again');
   await again.close();
-  expect(file).toEqual(before);
+  expect(windows.file).toEqual(before);
+});
+
+it('an idle window doesn’t put back what another one finished and saved', async () => {
+  const before = await start('before');
+  await before.open('work', true);
+  await before.edit();
+  await before.close();
+  const idle = await start('idle');
+  const two = await start('two');
+  expect(two.unsaved()).toBe(true);
+  await two.edit();
+  await two.save();
+  await two.close();
+  await idle.look();
+  await idle.close();
+  const later = await start('later');
+  expect([later.content(), later.unsaved()]).toEqual([two.content(), false]);
+});
+
+it.each([
+  ['a window that only shows it', false],
+  ['an agent’s window', true],
+])('a file opened from the desktop beside %s leaves the work for later', async (_, isAgent) => {
+  const one = await start('one');
+  await one.open('work', true);
+  const two = isAgent ? null : await start('two');
+  await one.close();
+  if (isAgent) await start('agent', true);
+  const three = await start('three');
+  await three.openHanded('file');
+  await two?.close();
+  windows.running = ['three'];
+  await three.close();
+  expect((await start('later')).shown()).toBe('work');
 });

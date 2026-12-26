@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavigateFunction, useNavigate } from 'react-router';
 import { isVSCode } from '@utils/system';
 import { AlertProps } from '@mui/joy';
+import { disownSession } from '@/words/stores';
 import { useVscodeHostStore } from '@services/vscode/host';
 import { openFileFromPath } from '@services/host-open-file';
 import { TOOL_ROUTES } from '@shared/domain/tools';
@@ -119,9 +120,12 @@ export function useIndexControllerHandler() {
     // location, and a re-run while this index is still mounted is the same visit.
     decidesRef.current ??= launchDecision === null;
     const decides = decidesRef.current;
-    // What was restored here may be open in another window, which keeps it at its close
-    const confirm = async () =>
-      !!window.bineye?.otherWindows?.()?.length || confirmRef.current('words');
+    // What was restored here may be open in another window. Nothing is asked then, and it stays kept
+    const confirm = async () => {
+      if (!window.bineye?.otherWindows?.()?.length) return confirmRef.current('words');
+      disownSession();
+      return true;
+    };
     launchDecision ??=
       launchPath === '/' ? decideLaunch(navigate, confirm) : Promise.resolve({ kind: 'index' });
 

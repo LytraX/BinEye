@@ -158,7 +158,8 @@ session (`isFreshStart`). It keeps its own under `<key>.agent.<window id>`, so a
 this window had. `src-app/utils/store/session-place.ts` does this for both tools:
 
 - **The shared place**, which the next start reads, gets this window's session too, but only while no
-  other BinEye runs and nobody else's unsaved work stands there.
+  other BinEye runs and nobody else's unsaved work stands there. What this window wrote there follows it
+  even beside others, so work that it saved or discarded doesn't come back.
 - **At its close** the window asks (_Save_, _Don't save_, _Cancel_) when a document in it is unsaved and
   the shared place can't have it, or another BinEye runs (`leave-window.ts`,
   [HOST.md](HOST.md#closing)). Then only unsaved work that
@@ -176,9 +177,13 @@ leaves it under `<key>.left.<id>` (`leave`), and `takeLeft` brings it back by th
   document is saved, discarded or shown again. A document with a file needs none, as its changes come back
   with its file.
 - **Words** keeps the whole document in its session, so a file handed over asks first (`openFileFromPath`), at
-  a start too. It doesn't ask beside another BinEye window, which may have that document open. A
+  a start too. It doesn't ask beside another BinEye window, which may have that document open: what is
+  unsaved is left first. So is another window's unsaved work whenever a window writes its own session over it
+  (`makeRoom`), and what a window left of its own work goes as that work goes on. A
   window that closes with unsaved work puts it in the shared place again when another window's session took
-  that, or leaves it when that one is unsaved as well (`keepUnsavedSession`).
+  that, or leaves it when that one is unsaved as well (`keepUnsavedSession`). It does so only for what was
+  changed or opened in it: what it only restored may be saved or discarded elsewhere by now, so looking
+  around in it isn't written either.
 
 **The last tool** (`src-app/features/index-controller/`). A launch at `/` on the
 desktop or the installed web app, without a file, reopens the tool the user last had open

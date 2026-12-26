@@ -20,6 +20,7 @@ import {
 } from '@shared/format/session';
 import { showSnack } from '@shared/ui/snack';
 import {
+  desktop,
   hostStorage,
   hostStorageUnreadable,
   keepUnreadable,
@@ -45,11 +46,19 @@ export const wordsPlace = makeSessionPlace({
     return !!view?.file && !isUntouched(view);
   },
   // One that can't be read stays until it's kept aside (`readSession`)
-  isUnsaved(stored) {
-    const session = viewOf(stored);
-    return !session || (session.view.isUnsaved && session.document.sheets.length > 0);
-  },
+  isUnsaved: isUnsavedSession,
 });
+
+function isUnsavedSession(stored: string): boolean {
+  const session = viewOf(stored);
+  return !session || (session.view.isUnsaved && session.document.sheets.length > 0);
+}
+
+/** Unsaved work with no other place, for a later start: once, whichever window leaves it */
+function leave(stored: string): void {
+  if ([...wordsPlace.left().values()].includes(stored)) return;
+  wordsPlace.leave(`${new Date().toISOString()}.${crypto.randomUUID()}`, stored);
+}
 
 /** Why the previous session wasn't restored */
 export type SessionRestoreNotice = 'unreadable' | 'newerVersion';
@@ -156,8 +165,37 @@ let mine: string | null = null;
 
 /** Write the current session */
 export function writeSession(storage: KeyValueStorage = hostStorage): void {
-  mine = serializeSession(sessionFromStores());
+  const session = serializeSession(sessionFromStores());
+  if (desktop && freshWindow === null) makeRoom(session);
+  mine = session;
   wordsPlace.write(mine, storage);
+}
+
+/**
+ * Before this window's session takes the shared place: what another window has unsaved there is left
+ * for a later start. What was left of this window's own work goes, as `session` is what became of it
+ */
+function makeRoom(session: string): void {
+  desktop?.refresh();
+  for (const [id, stored] of wordsPlace.left())
+    if (stored === mine && stored !== session) wordsPlace.forgetLeft(id);
+  const there = wordsPlace.read();
+  if (there !== null && there !== mine && there !== session && isUnsavedSession(there))
+    leave(there);
+}
+
+/** Whether another window has put its own session in the place of this one's */
+export function isReplaced(): boolean {
+  desktop?.refresh();
+  return wordsPlace.read() !== mine;
+}
+
+/**
+ * What was restored here isn't this window's work: a file takes its place with nothing asked. The next
+ * write leaves it for a later start
+ */
+export function disownSession(): void {
+  mine = null;
 }
 
 /**
@@ -172,7 +210,7 @@ export function keepUnsavedSession(): void {
   const session = sessionFromStores();
   if (!session.view.isUnsaved || !session.document.sheets.length) return;
   if (isFree) writeSession();
-  else wordsPlace.leave(new Date().toISOString(), serializeSession(session));
+  else leave(serializeSession(session));
 }
 
 /** The session of an app with no sheets */

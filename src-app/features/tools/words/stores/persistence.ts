@@ -35,6 +35,8 @@ import { useViewChangesStore } from './view-changes-store';
 import { flushHistory, onStepClosed, resetHistory } from './history';
 import { flushPendingViews, onBeforeSessionFlush } from './pending-views';
 import {
+  disownSession,
+  isReplaced,
   keepCrashedSession,
   keepUnsavedSession,
   restoreSession,
@@ -52,10 +54,19 @@ const sessionWrite = debounce(() => {
   if (sessionStopped) return;
   if (isVSCode) {
     writeVscodeView();
-  } else {
+  } else if (!isStale()) {
     writeSession();
   }
 }, SESSION_WRITE_DELAY);
+
+/**
+ * Whether what this window shows is unsaved work it only restored, which another one may have too: a
+ * look around here would put it in the place of what became of it there
+ */
+const isStale = (): boolean =>
+  onlyRestored &&
+  useViewStateStore.getState().isUnsaved &&
+  (!!window.bineye?.otherWindows?.()?.length || isReplaced());
 
 /** Set while a load replaces the document */
 let loading = false;
@@ -74,7 +85,7 @@ export function runAsLoad(load: () => void): void {
   }
 }
 
-export { onBeforeSessionFlush };
+export { disownSession, onBeforeSessionFlush };
 
 /**
  * Write a pending session now, after the pending writes registered with `onBeforeSessionFlush`,
@@ -132,14 +143,17 @@ if (isVSCode) {
   restoreSession();
 }
 
-/** What was restored may be open in another window: only its owner keeps it at a close */
-let isShared = !!window.bineye?.otherWindows?.()?.length;
+/**
+ * What was restored may be open in another window, or finished there since: only a window that changed
+ * it, or opened something itself, keeps what it has at its close
+ */
+let onlyRestored = true;
 
 useDocumentStore.subscribe((state, previous) => {
   if (!documentChanged(state, previous)) return;
 
   sessionWrite();
-  if (loading || !isViewOnlyChange(state, previous)) isShared = false;
+  if (loading || !isViewOnlyChange(state, previous)) onlyRestored = false;
 
   if (loading) return;
   // Looking around (a pan, a zoom) is kept, but isn't an edit: Save is offered for it, no more
@@ -175,7 +189,7 @@ if (typeof document !== 'undefined') {
   if (isCppBackend) {
     registerBeforeClose(() => {
       sessionWrite.flush();
-      if (!sessionStopped && !isShared) keepUnsavedSession();
+      if (!sessionStopped && !onlyRestored) keepUnsavedSession();
       return flushSession();
     });
   }
