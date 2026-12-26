@@ -1,5 +1,6 @@
 /** A document's values as a list and a link read them: their names, their addresses, their numbers */
 import '@i18n';
+import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
 import { parseDocument } from '@shared/format/words';
 import { documentValues, wholeNumber } from './document-values';
 
@@ -123,16 +124,20 @@ describe("a Words document's values", () => {
     expect(said(doc.at({ sheet: 'calc', node: 'm' }))).toEqual(['-1', 8, true]);
   });
 
-  it('leave out what only shows another value: a Reroute and a Number Link', () => {
+  it('list no Reroute and no Number Link, but give their values to a link made before', () => {
     const doc = values(
       [
         { ...at, id: 'link', type: 'number', refId: 'sheet' },
         { ...at, id: 'bend', type: 'reroute' },
+        number('n', '0x7', 8),
       ],
-      [],
+      [wire('n', 'bend', JUNCTION_IN)],
       [numberSheet]
     );
-    expect(doc.list()[1].values).toEqual([]);
+    expect(doc.list()[1].values.map(({ node }) => node)).toEqual(['n']);
+    const given = (node: string, port: string) => said(doc.at({ sheet: 'calc', node, port }));
+    expect(given('link', 'output')).toEqual(['-1', 8, true]);
+    expect(given('bend', JUNCTION_OUT)).toEqual(['7', 8, false]);
   });
 
   it('are whole numbers from 8 to 1024 bits, and say what they are otherwise', () => {

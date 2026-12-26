@@ -1,6 +1,6 @@
 import { detectImageType, headerDimensions, overLimit, type ImageType } from '../image-model';
 import { REPORT_IMAGE_MAX } from '@shared/tools/bitsmixer/projection/node-sources';
-import { bytesToBase64 } from '../../../utils/base64';
+import { base64ToBytes, bytesToBase64 } from '../../../utils/base64';
 
 export { REPORT_IMAGE_MAX };
 const mime: Record<ImageType, string> = {
@@ -47,7 +47,7 @@ function normalizeData(value: string): string | null {
   if (!match) return null;
   try {
     const bytes = match[2]
-      ? Uint8Array.from(atob(match[3]), char => char.charCodeAt(0))
+      ? base64ToBytes(match[3])
       : new TextEncoder().encode(decodeURIComponent(match[3]));
     const image = reportImageData(bytes);
     if (!image) return null;

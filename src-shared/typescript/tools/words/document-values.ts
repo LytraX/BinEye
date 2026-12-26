@@ -14,6 +14,7 @@ import {
   type ComputedValue,
   type PortValues,
 } from '@shared/tools/words/node-values';
+import { sameItems } from '@shared/utils/same-items';
 
 export interface ValueAddress {
   sheet: string;
@@ -57,8 +58,9 @@ interface Computed {
 /** By a sheet's nodes: an open document is read again at every change, mostly of another sheet */
 const computed = new WeakMap<CalculatorSheetV2['nodes'], Computed>();
 
-const sameItems = <T>(a: readonly T[], b: readonly T[]) =>
-  a.length === b.length && a.every((item, i) => item === b[i]);
+/** A Reroute's value is its source's, a Number Link's its number sheet's: both are listed there */
+const isAnothers = (node: CalculatorNode) =>
+  isKind(node, 'reroute') || isReferencedNumberNode(node);
 
 /** A document's values, each sheet's computed only when it's asked for */
 export function documentValues(sheets: readonly SheetV2[]) {
@@ -79,8 +81,7 @@ export function documentValues(sheets: readonly SheetV2[]) {
 
   function valuesOf(sheet: CalculatorSheetV2, node: CalculatorNode): DocumentValue[] {
     const model = modelOf(node);
-    // A Reroute's value is its source's, a Number Link's its number sheet's: both are listed
-    if (!model || isKind(node, 'reroute') || isReferencedNumberNode(node)) return [];
+    if (!model) return [];
     const name = givenName(node);
     const title = unnamedTitle(node);
     const at = { sheet: sheet.id, node: node.id };
@@ -90,12 +91,15 @@ export function documentValues(sheets: readonly SheetV2[]) {
     // A mapper's output is the node's own value again
     const ports = model
       .ports(node)
-      .filter(({ type, dataType }) => type === 'transmitter' && dataType === 'number');
-    return ports.map(({ id }) => ({
+      .filter(
+        ({ type, dataType }) =>
+          type === 'transmitter' && (dataType === 'number' || isKind(node, 'reroute'))
+      );
+    return ports.map(({ id }, k) => ({
       ...at,
       port: id,
       ...named,
-      ...(id === 'output' ? {} : { label: `${named.label}: ${id}` }),
+      ...(k === 0 ? {} : { label: `${named.label}: ${id}` }),
       value: portsOf(sheet, node.id)?.get(id) ?? null,
     }));
   }
@@ -108,9 +112,12 @@ export function documentValues(sheets: readonly SheetV2[]) {
         values:
           sheet.type === 'number'
             ? [{ sheet: sheet.id, label: sheet.displayName, value: sheetNumber(sheet) }]
-            : nodesOf(sheet).flatMap(node => valuesOf(sheet, node)),
+            : nodesOf(sheet)
+                .filter(node => !isAnothers(node))
+                .flatMap(node => valuesOf(sheet, node)),
       }));
     },
+    hasSheet: (id: string) => sheets.some(sheet => sheet.id === id),
     /** One value by its address; undefined when the document has no such sheet, node or output */
     at({ sheet: sheetId, node: nodeId, port }: ValueAddress): DocumentValue | undefined {
       const sheet = sheets.find(({ id }) => id === sheetId);
