@@ -33,7 +33,7 @@
       "id": "code",
       "type": "int",
       "default": 1,
-      "min": 1,
+      "min": -9007199254740991,
       "max": 9007199254740991,
       "control": "stepper",
       "port": { "type": "number" }

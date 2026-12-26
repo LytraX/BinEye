@@ -623,7 +623,8 @@ def case(name, image, codes, code=None, **more):
     out = {"count": {"hex": struct.pack("<BBHB", 0, 0, 8, len(codes)).hex()},
            "all": {"list": {"type": "bytes", "items": [hexed(c.bytes) for c in codes]}},
            "details": {"jsonSubset": details}}
-    chosen = codes[(code or 1) - 1:][:1]
+    number = 1 if code is None else code
+    chosen = codes[number - 1:][:1] if number > 0 else []
     if chosen:
         out["data"] = hexed(chosen[0].bytes)
         if chosen[0].fault is None:
@@ -638,7 +639,7 @@ def case(name, image, codes, code=None, **more):
                 else error("oneCode") if len(codes) == 1 else error("noCode", count=len(codes)))
         out |= {"data": gone, "text": gone}
     PICTURES[name] = image
-    return {"name": name, "params": {"code": code} if code else {},
+    return {"name": name, "params": {} if code is None else {"code": code},
             "in": {"in": image.short or {"base64": base64.b64encode(image.value).decode()}},
             "types": {"in": "image"}, "out": out}
 
@@ -803,6 +804,8 @@ def picture_cases():
     for which in (None, 2, 3, 4):
         add(f"four codes: {names[(which or 1) - 1]}", grey1(sheet), codes, which)
     add("four codes: the fifth", grey1(sheet), codes, 5)
+    for code in (0, -1, -9007199254740991):
+        add(f"four codes: number {code}", grey1(sheet), codes, code)
     two = [Code("left"), Code("right")]
     row = blank(130, 60)
     for c, x in zip(two, (0, 65)):
@@ -812,6 +815,7 @@ def picture_cases():
                                             65, 0)), [two[0], two[0]])
     add("one code: the second", grey1(ink(two[0])), [two[0]], 2)
     add("one code: the largest number", grey1(ink(two[0])), [two[0]], 9007199254740991)
+    add("one code: number 0", grey1(ink(two[0])), [two[0]], 0)
 
     # Pixel formats
     c = Code("QR")
@@ -836,6 +840,7 @@ def picture_cases():
 
     # Nothing to find
     add("a white picture", grey1(blank(200, 100)), [])
+    add("a white picture: number 0", grey1(blank(200, 100)), [], 0)
     add("one pixel", grey8([[0]]), [])
     at = numbers(1)
     add("only noise", grey8([[next(at) % 256 for _ in range(120)] for _ in range(90)]), [])

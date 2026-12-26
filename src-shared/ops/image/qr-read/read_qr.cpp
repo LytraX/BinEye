@@ -471,13 +471,13 @@ private:
         ctx.out(spec::outputs::count).write(count.value.data(), count.value.size());
         details(ctx);
 
-        const auto n = static_cast<uint64_t>(p_.code);
         std::string facts = "{\"count\":" + std::to_string(codes_.size());
-        if (n > codes_.size()) {
+        if (p_.code < 1 || static_cast<uint64_t>(p_.code) > codes_.size()) {
             const InputError e = missing();
             ctx.failOutput(spec::outputs::data, e);
             ctx.failOutput(spec::outputs::text, e);
         } else {
+            const auto n = static_cast<uint64_t>(p_.code);
             const Code& code = codes_[static_cast<size_t>(n - 1)];
             ctx.out(spec::outputs::data).write(code.bytes.data(), code.bytes.size());
             chosen(ctx, code, n, facts);
