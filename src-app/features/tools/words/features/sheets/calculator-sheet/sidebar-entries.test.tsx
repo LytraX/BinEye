@@ -6,6 +6,7 @@ import { render } from '@testing-library/react';
 import { i18n, type TranslationKey } from '@i18n';
 import { BitOperation, BitOperations } from '@shared/domain/blocks';
 import { themeCssColor } from '@shared/theme/theme';
+import type { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
 import { searchSidebarEntries } from '@shared/utils/sidebar-search';
 import { kindOf } from '@shared/tools/words/node-types/models';
 import { nodeAccentColor } from '@shared/tools/words/node-types/node-colors';
@@ -296,7 +297,8 @@ describe('the ports', () => {
 });
 
 describe('the colours', () => {
-  const category = (name: string) => themeCssColor(`tools.bitsmixer.categories.${name}`);
+  const category = (name: 'input' | 'monitor' | (typeof CATEGORIES)[number]) =>
+    themeCssColor(`tools.bitsmixer.categories.${name}`);
 
   it.each<[string, string]>([
     ['Numbers', category('input')],

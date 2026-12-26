@@ -123,7 +123,8 @@ export function drawImageView(
   ctx: DrawingContext,
   { width, height, picture, place, scale, part }: ImageDrawing
 ) {
-  const color = (k: string) => drawnColor(themeCssColor(`tools.bitsmixer.image.${k}`));
+  const color = (k: 'checkerLight' | 'checkerDark' | 'edge') =>
+    drawnColor(themeCssColor(`tools.bitsmixer.image.${k}`));
   // The visible part of the picture's rectangle
   const vx = Math.max(0, place.x);
   const vy = Math.max(0, place.y);

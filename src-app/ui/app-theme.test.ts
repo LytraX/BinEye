@@ -1,14 +1,15 @@
 import colors from '@config/theme/colors.json';
-import { themeColor, themeCssColor, themeValue } from '@shared/theme/theme';
+import { themeColor, themeCssColor, themeValue, type ThemeRole } from '@shared/theme/theme';
+import { allOps } from '@shared/tools/bitsmixer/ops';
 import { appTheme } from './app-theme';
 
 type Entry = { dark?: string; light?: string } & Record<string, unknown>;
 
-function paths(table: Entry, at: string[] = []): string[] {
+function paths(table: Entry, at: string[] = []): ThemeRole[] {
   return Object.entries(table).flatMap(([name, entry]) => {
     const colour = entry as Entry;
     return typeof colour.dark === 'string'
-      ? [[...at, name].join('.')]
+      ? [[...at, name].join('.') as ThemeRole]
       : paths(colour, [...at, name]);
   });
 }
@@ -31,6 +32,20 @@ describe("the app's colours", () => {
       expect(themeColor(path, 'dark')).not.toBe('');
       expect(themeColor(path, 'light')).not.toBe('');
     }
+  });
+
+  it('have #fff in the light mode where no value is chosen yet', () => {
+    const chosen = JSON.stringify(colors).split('"light"').length - 1;
+    const shown = all.map(path => themeColor(path, 'light'));
+    expect(shown.filter(value => value !== '#fff')).toHaveLength(chosen);
+    expect(themeColor('tools.bitsmixer.sheet.accent', 'light')).not.toBe('#fff');
+  });
+
+  it('have one for the category of every operation', () => {
+    const missing = allOps().filter(
+      ({ category }) => !all.includes(`tools.bitsmixer.categories.${category}`)
+    );
+    expect(missing.map(({ id }) => id)).toEqual([]);
   });
 
   it('are found again from their variable', () => {

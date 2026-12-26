@@ -30,7 +30,7 @@ export const REPORT_CODE_CLASSES = {
 export type ReportCodeColour = keyof typeof REPORT_CODE_CLASSES;
 
 const codeColours = Object.keys(REPORT_CODE_CLASSES) as ReportCodeColour[];
-const codeColour = (colour: ReportCodeColour) => 'tools.bitsmixer.report.code.' + colour;
+const codeColour = (colour: ReportCodeColour) => `tools.bitsmixer.report.code.${colour}` as const;
 
 /** The preview's code colours, following the app's theme */
 export const reportCodeTheme: Record<string, string> = Object.fromEntries(

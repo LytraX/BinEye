@@ -2,6 +2,24 @@ import colors from '@config/theme/colors.json';
 
 export type ThemeMode = 'light' | 'dark';
 
+type RolesOf<Table, Above extends string = ''> = {
+  [Name in keyof Table & string]: Table[Name] extends { dark: string }
+    ? `${Above}${Name}`
+    : RolesOf<Table[Name], `${Above}${Name}.`>;
+}[keyof Table & string];
+
+/** A colour of the table, by its path (`app.text.soft`): a name the table lacks is a type error */
+export type ThemeRole = RolesOf<typeof colors>;
+
+/** What a role without a `light` value has in the light mode: nobody has chosen one yet */
+const OPEN = '#fff';
+
+/** A table's entry in one mode; undefined where it's a group of others */
+function valueOf(entry: Record<string, unknown>, mode: ThemeMode): string | undefined {
+  if (typeof entry.dark !== 'string') return undefined;
+  return mode === 'light' && typeof entry.light !== 'string' ? OPEN : (entry[mode] as string);
+}
+
 /** The colours' key in the app's theme, which begins the name of each one's CSS variable */
 export const COLOUR_KEY = 'colour';
 const VARIABLE = `--joy-${COLOUR_KEY}-`;
@@ -20,30 +38,30 @@ export function themeColours(mode: ThemeMode, table: Record<string, unknown> = c
   const colours: ThemeColours = {};
   for (const [name, entry] of Object.entries(table)) {
     if (!isRecord(entry)) continue;
-    const value = entry[mode];
-    colours[name] = typeof value === 'string' ? value : themeColours(mode, entry);
+    colours[name] = valueOf(entry, mode) ?? themeColours(mode, entry);
   }
   return colours;
 }
 
 /** A colour's value in one mode. For what is shown in the app: `themeCssColor` */
-export function themeColor(path: string, mode: ThemeMode): string {
+export function themeColor(path: ThemeRole, mode: ThemeMode): string {
   const node = path
     .split('.')
     .reduce<unknown>((obj, part) => (isRecord(obj) ? obj[part] : undefined), colors);
-  const value = isRecord(node) ? node[mode] : undefined;
-  if (typeof value === 'string' && value) return value;
+  const value = isRecord(node) ? valueOf(node, mode) : undefined;
+  if (value) return value;
   console.warn(`Theme color not found for path: ${path} and mode: ${mode}`);
   return '';
 }
 
 /** A colour of the table for CSS: it follows the app's mode by itself, so a constant can hold it */
-export function themeCssColor(path: string): string {
+export function themeCssColor(path: ThemeRole): string {
   return `var(${VARIABLE}${path.replace(/\./g, '-')})`;
 }
 
 /** The value of what `themeCssColor` gave, for what can't read a variable; another colour as it is */
 export function themeValue(cssColor: string, mode: ThemeMode): string {
   if (!cssColor.startsWith(`var(${VARIABLE}`)) return cssColor;
-  return themeColor(cssColor.slice(`var(${VARIABLE}`.length, -1).replace(/-/g, '.'), mode);
+  const path = cssColor.slice(`var(${VARIABLE}`.length, -1).replace(/-/g, '.');
+  return themeColor(path as ThemeRole, mode);
 }
