@@ -61,7 +61,7 @@ const clipboard = () => ({
 const textOnIt = () => copiedText(clipboard());
 const putText = (text: string) => {
   held = new Map();
-  act(() => putCopied(clipboard() as never, text, 1));
+  act(() => putCopied(clipboard(), text, 1));
 };
 
 /** The files that the engine opened, and their bytes */

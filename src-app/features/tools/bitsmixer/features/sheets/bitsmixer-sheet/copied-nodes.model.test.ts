@@ -69,7 +69,7 @@ const settle = async () => {
 /** On the clipboard and back, as `copy` and `paste` events have it */
 function carried(text: string): string {
   const types = new Map<string, string>();
-  putCopied({ setData: (type: string, value: string) => types.set(type, value) } as never, text, 1);
+  putCopied({ setData: (type: string, value: string) => types.set(type, value) }, text, 1);
   return copiedText({ getData: type => types.get(type) ?? '' }) ?? '';
 }
 const paste = async (text: string) => {

@@ -1129,6 +1129,9 @@ files, and a third keeps it from spreading:
     was";
   - the working copy: "…: changes aren’t kept until it has one, and the last file stays as it was".
   - With more than one: "Input on sheet “Sheet 2” and 3 more have lost their values: …".
+  - An entry that nothing open has any more (a fault too) doesn't stop a save, or nothing could be saved:
+    the file is written, and the toolbar says "…: the file was saved without it". One that wasn't in the
+    file when it was opened is said by its node alone.
 - **A document opened with such a node** (a file saved before the guard) opens as it is. Those nodes
   are recorded at the open (`absentAtOpen`) and written back as they were read, so the rest of the
   document can still be saved; any other node that loses its source stops the write. The node says
@@ -1271,8 +1274,8 @@ flush this record synchronously through `pagehide`.
   "Unsaved work that another document takes the place of"). A document that was open when the page stopped, and
   that the user started BinEye without, waits in the same way until the user opens it (the same page, "Start
   with an empty session").
-- **What undo still needs of a saved document** (the desktop): an entry that a save left out goes into a
-  container of its own in the `work` folder, named by an id of its own and with no note. It goes with its
+- **What undo and the last copied nodes still need of a saved document** (the desktop and VS Code): an
+  entry that a save left out goes into a container of its own in the `work` folder, named by an id of its own and with no note. It goes with its
   document. A window that ended without removing it leaves it, so each is recorded
   (`bineye.bitsmixer.historyArchives`), and a start removes those recorded that no window has open and no
   session names (`history-archives.ts`). Unsaved work never needs one: what it takes from there is

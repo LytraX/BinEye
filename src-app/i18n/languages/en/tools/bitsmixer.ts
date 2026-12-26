@@ -2215,6 +2215,9 @@ export default {
       work: '{{node}} on sheet “{{sheet}}” has lost its value: changes aren’t kept until it has one, and the last file stays as it was',
       workMore:
         '{{node}} on sheet “{{sheet}}” and {{count}} more have lost their values: changes aren’t kept until they have one, and the last file stays as it was',
+      saved: '{{node}} on sheet “{{sheet}}” has lost its value: the file was saved without it',
+      savedMore:
+        '{{node}} on sheet “{{sheet}}” and {{count}} more have lost their values: the file was saved without them',
     },
     reading: 'Reading the file in: {{done}} of {{total}}',
     // VS Code (VSCODE.md): a restored backup whose file changed underneath
@@ -2361,6 +2364,7 @@ export default {
     nodesTooLarge:
       'The copied nodes hold {{size}}. More than {{max}} can only be pasted in the document they were copied from',
     nodesNotAdded: 'The nodes weren’t added: another sheet was opened first',
+    nodesGone: 'The data of the copied nodes isn’t there any more, so none were pasted',
     portsInChains: 'Chain inputs and outputs can only be pasted in a chain',
     copiedHere: 'Copied for this window only. Copy again to paste in another one',
     resetZoom: 'Reset Zoom',

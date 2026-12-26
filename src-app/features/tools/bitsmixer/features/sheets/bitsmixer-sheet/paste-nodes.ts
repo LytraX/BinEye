@@ -59,6 +59,8 @@ interface CopiesFrom extends Partial<TakenNodes> {
   document: ManifestDoc;
   /** The bytes that came with them, by the entries' names */
   entries?: CopiedNodes['entries'];
+  /** What this window put on the clipboard, for a value that its document hasn't got any more */
+  text?: string;
   /** They are of the document that is open, and it still has all their values */
   isHere: boolean;
 }
@@ -68,7 +70,7 @@ export async function pasteNodes(text: string, cornerOf: (size: Size) => Point):
   if (shownReadOnly()) return refuse();
   const own = ownCopy(text);
   if (own?.place.load === placeNow().load)
-    return addCopies({ ...own, isHere: true }, 'paste', cornerOf);
+    return addCopies({ ...own, text, isHere: true }, 'paste', cornerOf);
 
   const read = readCopiedNodes(text, { isEffectOp: op => specOf(op)?.purity === 'effect' });
   if ('error' in read) {
@@ -109,7 +111,8 @@ export async function addCopies(
     }
   } catch (error) {
     await dropAll(made);
-    return sayFailed([error]);
+    if (!(error instanceof ValueGone)) return sayFailed([error]);
+    return void showSnack(i18n.t('tools.bitsmixer.sheet.nodesGone'), { variant: 'warning' });
   }
   if (useSheetStore.getState().loads !== loads) {
     showSnack(i18n.t('tools.bitsmixer.sheet.nodesNotAdded'), { variant: 'warning' });
@@ -205,7 +208,7 @@ async function sourceCopy(ref: SourceDoc, from: CopiesFrom): Promise<MadeSource 
   const known = from.sources?.get(ref.id);
   if (isOpen()) return inChain(ref, known, from);
   if (isLinked(ref)) return linkCopy(ref, known, from);
-  if (from.isHere && known) return sameValue(known);
+  if (from.isHere && known) return sameValue(ref, known, from.text);
   if (isEmbedded(ref)) return embeddedCopy(ref, from.entries?.get(ref.entry));
   return inDocument({ ...ref, id: useSourceStore.getState().newId() });
 }
@@ -215,14 +218,24 @@ const inDocument = (ref: SourceDoc): MadeSource => ({
   source: documents.runtimeOf(ref),
 });
 
+class ValueGone extends Error {}
+
 /** The document has the value: the copy names the same entry */
-function sameValue(known: SourceRuntime): MadeSource {
+async function sameValue(
+  ref: SourceDoc,
+  known: SourceRuntime,
+  text: string | undefined
+): Promise<MadeSource> {
   const id = useSourceStore.getState().newId();
   const made = inDocument({ ...rewrittenRef(known.ref), id });
+  if (made.source.value || !known.value) return made;
   // Not written into the working copy yet
-  return made.source.value || !known.value
-    ? made
-    : { id, source: { ...known, ref: made.source.ref } };
+  if (!('entry' in known.value)) return { id, source: { ...known, ref: made.source.ref } };
+  const read = readCopiedNodes(text ?? '');
+  const bytes = isEmbedded(ref) && 'entries' in read && read.entries.get(ref.entry);
+  const copy = bytes && (await embeddedCopy(ref, bytes));
+  if (copy) return copy;
+  throw new ValueGone();
 }
 
 /** A chain's constants are in its definition */

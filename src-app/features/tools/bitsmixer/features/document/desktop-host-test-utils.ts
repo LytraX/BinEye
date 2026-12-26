@@ -272,7 +272,10 @@ const isFull = (file: string) => full.has((target(file).path ?? '').replace('.pa
 const noRoom = () => new BmError('document', 'no room', { reason: 'diskFull' });
 export const client = {
   ...documents.client,
-  openFile: (path: string) => {
+  openFile: async (chosen: string | File) => {
+    // A pasted file is given by its bytes, and a dropped or linked one by its path
+    const path = typeof chosen === 'string' ? chosen : `given ${nextHandle}`;
+    if (typeof chosen !== 'string') disk.files.set(path, await chosen.text());
     const link = disk.files.get(path);
     if (link === undefined) return Promise.reject(new Error('CreateFile failed (2)'));
     return Promise.resolve({ file: handle({ path, link }), size: link.length });

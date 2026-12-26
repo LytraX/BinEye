@@ -126,7 +126,13 @@ import {
   typingWaits,
 } from '@/bitsmixer/stores/open-chain';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
-import { LostValueError, lostChainValues, lostValues, sourcesNamed } from './lost-values';
+import {
+  LostValueError,
+  lostChainValues,
+  lostValues,
+  lostValueText,
+  sourcesNamed,
+} from './lost-values';
 import { UNTITLED, useDocStore, type DocState } from '@/bitsmixer/stores/doc-store';
 import {
   inUseKey,
@@ -165,6 +171,7 @@ import {
 } from './document-limits';
 import { foldDue } from './patch-fold';
 import { newDocumentWaits, PlaceTaken } from '@features/tools/bitsmixer/open-request';
+import { copiedEntries } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-nodes';
 import { flushInputs, onInputFlush } from './input-flush';
 import type { EntryPlace } from '@shared/mcp/app/messages';
 import { randomSeed } from './random-seed';
@@ -916,13 +923,13 @@ export class Documents {
       const read = fromManifest(shown);
       const sources: Record<string, SourceRuntime> = {};
       for (const ref of read.sources) sources[ref.id] = this.runtimeOf(ref);
-      // Nodes that name a source the manifest doesn't hold: they say so, and
-      // are written as read
+      // Nodes that name a source the manifest doesn't hold, or one whose entry isn't in the file:
+      // they say so, and are written as read
       this.absentAtOpen = new Set(
         read.sheets
           .flatMap(sh => sourcesNamed(sh.nodes))
           .map(n => n.source)
-          .filter(id => !sources[id])
+          .filter(id => !sources[id] || sources[id].detail === 'entryMissing')
       );
       useSourceStore.getState().replaceAll(sources);
       useChainsStore.getState().loadRead(read.chains);
@@ -2412,6 +2419,7 @@ export class Documents {
     if (this.host === 'web') return;
     const live = new Set(manifest.sources.filter(isEmbedded).map(source => source.entry));
     const retained = historyEntries();
+    for (const entry of copiedEntries()) retained.add(entry);
     // A source that no node uses is in the page, and the next step made names it
     for (const { ref } of Object.values(useSourceStore.getState().sources))
       if (isEmbedded(ref)) retained.add(ref.entry);
@@ -2468,9 +2476,26 @@ export class Documents {
   }
 
   private recordSave(snapshot: HistorySnapshot): boolean {
+    this.sayUnsaved();
     markHistorySaved(snapshot);
     flushHistory();
     return historyDirty();
+  }
+
+  /**
+   * The nodes whose value isn't in the file just written, since its entry is in nothing that is open
+   * any more. The rest is saved: refusing it would keep the user from saving anything
+   */
+  private sayUnsaved(): void {
+    const { sources } = useSourceStore.getState();
+    const written = Object.values(sources).flatMap(({ ref }) =>
+      isEmbedded(ref) && !this.homes.has(ref.entry) ? [] : ref.id
+    );
+    const lost = lostValues(allSheets(), new Set(written), this.absentAtOpen);
+    if (lost.length)
+      useDocStore
+        .getState()
+        .set({ message: { kind: 'error', text: lostValueText(lost, 'saved') } });
   }
 
   /** Resolves once a save under way has ended, whether it wrote the file or not */

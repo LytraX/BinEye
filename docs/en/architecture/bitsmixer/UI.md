@@ -5763,7 +5763,8 @@ on the clipboard: [Copied nodes](../formats/CLIPBOARD.md).
 - The chains that the nodes use, as a document brings them: a version that is there is taken once, another version
   of the same chain comes beside it. Never more than the nodes need.
 - The values kept in the document. In the document they were copied in the copy's source names the same entry, so
-  nothing is written twice; elsewhere the bytes come from the clipboard, up to _Embed added files up to_ for all
+  nothing is written twice, and a save keeps that entry for as long as it's the last copy. Where the document
+  has lost it all the same, the clipboard's bytes are taken, or the paste is refused. Elsewhere the bytes come from the clipboard, up to _Embed added files up to_ for all
   together. Nodes with more are refused there in one sentence.
 - A link stays a link. The document it comes into looks for the file and has its own approvals: the clipboard
   approves nothing. Its path from the other document's folder is left out, as it could be another file here. In a

@@ -15,7 +15,7 @@ const ATTRIBUTE = 'data-bineye-nodes';
 const ESCAPES: Record<string, string> = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' };
 
 /** `count`: how many nodes the text has */
-export function putCopied(data: DataTransfer, text: string, count: number): void {
+export function putCopied(data: Pick<DataTransfer, 'setData'>, text: string, count: number): void {
   const value = text.replace(/[&"<>]/g, c => ESCAPES[c]);
   data.setData(MARK, '1');
   data.setData('text/html', `<span ${ATTRIBUTE}="${value}"></span>`);
