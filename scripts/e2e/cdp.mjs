@@ -68,9 +68,9 @@ async function json(url, init) {
 
 /**
  * A browser to run in: Chrome launched with a scratch profile (deleted by `close`), or the one
- * listening on `port`, in a new tab (closed by `close`).
+ * listening on `port`, in a new tab (closed by `close`). `flags`: more of Chrome's own switches.
  */
-export async function openBrowser({ port, chrome = DEFAULT_CHROME, headless = false }) {
+export async function openBrowser({ port, chrome = DEFAULT_CHROME, headless = false, flags = [] }) {
   if (port) {
     const base = `http://127.0.0.1:${port}`;
     const tab = await json(`${base}/json/new?about:blank`, { method: 'PUT' });
@@ -96,6 +96,7 @@ export async function openBrowser({ port, chrome = DEFAULT_CHROME, headless = fa
     '--disable-renderer-backgrounding',
     '--disable-background-timer-throttling',
     ...(headless ? ['--headless=new'] : []),
+    ...flags,
     'about:blank',
   ];
   const child = spawn(chrome, args, { stdio: 'ignore' });
@@ -402,6 +403,31 @@ function pageHelpers() {
   };
 }
 
+/** In the page: the store that the Words helpers use has loaded */
+const WORDS_LOADED = `performance.getEntriesByType('resource')
+  .some(e => e.name.includes('/stores/sheet-actions.ts'))`;
+
+/**
+ * Load a route of the app in the browser's page and install the page helpers. `loaded`: true in the
+ * page once what the route shows is there
+ */
+export async function loadApp(
+  page,
+  { url = DEFAULT_URL, route = '/tools/words', loaded = WORDS_LOADED } = {}
+) {
+  await page.send('Page.navigate', { url: url + route });
+  let ready = false;
+  for (let i = 0; i < 100 && !ready; i++) {
+    await sleep(200);
+    ready = await page
+      .evaluate(`document.readyState === 'complete' && ${loaded}`)
+      .catch(() => false);
+  }
+  if (!ready) throw new Error(`The app did not load from ${url} (is the dev server running?)`);
+  await page.evaluate(`window.__e2eRoot = ${JSON.stringify(ROOT.replace(/\\/g, '/'))}`);
+  await page.evaluate(`(${pageHelpers.toString()})(); __e2e.init()`);
+}
+
 /**
  * Open the app in the browser's page at a fixed viewport, with the page helpers installed. Returns
  * the page client; `close` closes it and the browser (or the tab).
@@ -416,20 +442,7 @@ export async function openApp({ url = DEFAULT_URL, ...browserOptions }) {
       deviceScaleFactor: 1,
       mobile: false,
     });
-    await page.send('Page.navigate', { url: `${url}/tools/words` });
-    let ready = false;
-    for (let i = 0; i < 100 && !ready; i++) {
-      await sleep(200);
-      ready = await page
-        .evaluate(
-          `document.readyState === 'complete' && performance.getEntriesByType('resource')` +
-            `.some(e => e.name.includes('/stores/sheet-actions.ts'))`
-        )
-        .catch(() => false);
-    }
-    if (!ready) throw new Error(`The app did not load from ${url} (is the dev server running?)`);
-    await page.evaluate(`window.__e2eRoot = ${JSON.stringify(ROOT.replace(/\\/g, '/'))}`);
-    await page.evaluate(`(${pageHelpers.toString()})(); __e2e.init()`);
+    await loadApp(page, { url });
   } catch (e) {
     page?.close();
     await browser.close();
