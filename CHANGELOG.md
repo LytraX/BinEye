@@ -337,6 +337,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - On a Mac the hand is closed while you drag the sheet or its minimap.
 - After a drag of the minimap's rectangle with the middle or the right button, the next click on the
   minimap counts.
+- On a Mac the small buttons of an Input's and a view's bar show which one has the keyboard's focus.
 
 ## 4.3.0 – 2026-12-22
 
