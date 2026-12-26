@@ -83,10 +83,15 @@ export async function pasteNodes(text: string, cornerOf: (size: Size) => Point):
   }
   const { document, entries, size } = read;
   if (!document) {
-    const sizes = { size: formatSize(size), max: formatSize(inputFileLimit()) };
-    return void showSnack(i18n.t('tools.bitsmixer.sheet.nodesTooLarge', sizes), {
-      variant: 'warning',
-    });
+    const max = inputFileLimit();
+    const said =
+      size > max
+        ? i18n.t('tools.bitsmixer.sheet.nodesTooLarge', {
+            size: formatSize(size),
+            max: formatSize(max),
+          })
+        : i18n.t('tools.bitsmixer.sheet.nodesNotHere');
+    return void showSnack(said, { variant: 'warning' });
   }
   return addCopies({ ...own, document, entries, isHere: false }, 'paste', cornerOf);
 }
@@ -106,8 +111,7 @@ export async function addCopies(
   const made = new Map<string, MadeSource>();
   try {
     for (const ref of from.document.sources) {
-      const source = await sourceCopy(ref, from);
-      if (source) made.set(ref.id, source);
+      made.set(ref.id, await sourceCopy(ref, from));
     }
   } catch (error) {
     await dropAll(made);
@@ -203,13 +207,13 @@ interface MadeSource extends TakenFile {
   isTaken?: boolean;
 }
 
-/** A source of the copies' own; null when its bytes didn't come */
-async function sourceCopy(ref: SourceDoc, from: CopiesFrom): Promise<MadeSource | null> {
+/** A source of the copies' own */
+async function sourceCopy(ref: SourceDoc, from: CopiesFrom): Promise<MadeSource> {
   const known = from.sources?.get(ref.id);
   if (isOpen()) return inChain(ref, known, from);
   if (isLinked(ref)) return linkCopy(ref, known, from);
-  if (from.isHere && known) return sameValue(ref, known, from.text);
-  if (isEmbedded(ref)) return embeddedCopy(ref, from.entries?.get(ref.entry));
+  if (from.isHere && known) return sameValue(ref, known, from);
+  if (isEmbedded(ref)) return embeddedCopy(ref, bytesThatCame(ref, from));
   return inDocument({ ...ref, id: useSourceStore.getState().newId() });
 }
 
@@ -220,44 +224,45 @@ const inDocument = (ref: SourceDoc): MadeSource => ({
 
 class ValueGone extends Error {}
 
+function bytesThatCame(ref: EmbeddedSourceDoc, { entries, text }: CopiesFrom): Uint8Array {
+  const came = entries ? { entries } : readCopiedNodes(text ?? '');
+  const bytes = 'entries' in came ? came.entries.get(ref.entry) : undefined;
+  if (!bytes) throw new ValueGone();
+  return bytes;
+}
+
 /** The document has the value: the copy names the same entry */
 async function sameValue(
   ref: SourceDoc,
   known: SourceRuntime,
-  text: string | undefined
+  from: CopiesFrom
 ): Promise<MadeSource> {
   const id = useSourceStore.getState().newId();
   const made = inDocument({ ...rewrittenRef(known.ref), id });
   if (made.source.value || !known.value) return made;
   // Not written into the working copy yet
-  if (!('entry' in known.value)) return { id, source: { ...known, ref: made.source.ref } };
-  const read = readCopiedNodes(text ?? '');
-  const bytes = isEmbedded(ref) && 'entries' in read && read.entries.get(ref.entry);
-  const copy = bytes && (await embeddedCopy(ref, bytes));
-  if (copy) return copy;
-  throw new ValueGone();
+  if (!isEmbedded(ref) || !('entry' in known.value))
+    return { id, source: { ...known, ref: made.source.ref } };
+  return embeddedCopy(ref, bytesThatCame(ref, from));
 }
 
 /** A chain's constants are in its definition */
 async function inChain(
   ref: SourceDoc,
   known: SourceRuntime | undefined,
-  { entries, isHere }: CopiesFrom
+  from: CopiesFrom
 ): Promise<MadeSource> {
   const id = useSourceStore.getState().newId();
   if (!isEmbedded(ref)) return inDocument({ ...ref, id });
-  const bytes =
-    entries?.get(ref.entry) ??
-    (isHere && known && (await captureSource(await runtime.ensureClient(), known, ref.size)));
+  const client = await runtime.ensureClient();
+  const now =
+    from.isHere && known && (await captureSource(client, known, ref.size).catch(() => null));
+  const captured = now || bytesThatCame(ref, from);
   const held = known ? heldSource(known) : {};
-  return inDocument({ ...chainSource({ ...held, ref, ...(bytes && { captured: bytes }) }), id });
+  return inDocument({ ...chainSource({ ...held, ref, captured }), id });
 }
 
-async function embeddedCopy(
-  ref: EmbeddedSourceDoc,
-  bytes: Uint8Array | undefined
-): Promise<MadeSource | null> {
-  if (!bytes) return null;
+async function embeddedCopy(ref: EmbeddedSourceDoc, bytes: Uint8Array): Promise<MadeSource> {
   const name = ref.name ?? '';
   const file = new File([Uint8Array.from(bytes)], name);
   const taken = await takeFile('file', { source: file, name }, { withoutOrigin: true, keep: true });

@@ -37,13 +37,14 @@ JSON, in ASCII alone (other letters as `\u…`), written and read by `format/bit
 | --- | --- |
 | `version` | The format's version. One more when an older BinEye would paste something else than what was copied |
 | `id` | This copy's own, a random UUID |
-| `size` | The bytes of all values kept in the document |
+| `size` | The bytes of all values kept in the document, one that several nodes share once |
 | `document` | A manifest ([DOCUMENT.md](../bitsmixer/DOCUMENT.md)) of one sheet with the copied nodes, the wires between them, the frames, their sources, and the chains they use. `null` when only the window the nodes were copied in can paste them |
 | `entries` | The bytes of the sources that are entries of the document, in base64, by the entries' names. They're the whole value: the edits in a source's `patch` are in them already, under an entry name of the source's own, as the copies of one value share its entry |
 
 **`document` is `null`** when the values are together larger than *Embed added files up to*, and
 for the moment in which the page still reads the bytes: a browser takes the clipboard's content only in the
-copy's own event, so a second text with the bytes follows once they're read.
+copy's own event, so a second text with the bytes follows once they're read. It never does when one of them
+can't be read: the user is told that the nodes were copied for this window only.
 
 ## Reading
 
@@ -51,8 +52,8 @@ Anyone can put such a text on the clipboard, so it's read as strictly as a file 
 manifest by the document's own reader, with its limits, and
 
 - a newer `version`, or a node or manifest from a newer BinEye that a file wouldn't open with, is said;
-- a text that isn't whole, no sheet or more than one, no nodes, and entries whose length isn't their source's
-  are *damaged*;
+- a text that isn't whole, no sheet or more than one, no nodes, a source without its entry, and entries whose length
+  isn't their source's are *damaged*;
 - a chain is taken when its hash is right, as in a file;
 - a link has no approval: the document it's pasted in looks for the file by its own rules.
 

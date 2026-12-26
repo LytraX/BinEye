@@ -1,5 +1,5 @@
 import type { NodeRects } from '@shared/domain/frames';
-import { hashChain, type ChainDoc, type ManifestDoc } from '@shared/format/bitsmixer';
+import { hashChain, isEmbedded, type ChainDoc, type ManifestDoc } from '@shared/format/bitsmixer';
 import { chainsOf } from '@shared/format/bitsmixer/chains';
 import {
   COPIED_NODES_VERSION,
@@ -43,9 +43,10 @@ function copyOf(document: ManifestDoc, ids: readonly string[], sheetAt = 0): Man
 
 /** Through the clipboard's text and back */
 function carried(document: ManifestDoc): ManifestDoc {
-  const read = readCopiedNodes(
-    writeCopiedNodes({ id: 'copy-1', document, entries: new Map(), size: 0 })
+  const entries = new Map(
+    document.sources.filter(isEmbedded).map(s => [s.entry, new Uint8Array(s.size)])
   );
+  const read = readCopiedNodes(writeCopiedNodes({ id: 'copy-1', document, entries, size: 0 }));
   if ('error' in read || !read.document) throw new Error(JSON.stringify(read));
   return read.document;
 }

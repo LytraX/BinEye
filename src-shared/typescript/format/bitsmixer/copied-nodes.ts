@@ -94,10 +94,9 @@ export function readCopiedNodes(
   const bytes = new Map<string, Uint8Array>();
   const given = new Map(Object.entries(content.data.entries));
   for (const source of manifest.sources) {
-    // One without its bytes is as one whose entry is gone from its file
-    const value = isEmbedded(source) ? given.get(source.entry) : undefined;
-    if (!isEmbedded(source) || value === undefined) continue;
-    const own = base64ToBytes(value);
+    if (!isEmbedded(source)) continue;
+    const value = given.get(source.entry);
+    const own = value === undefined ? null : base64ToBytes(value);
     if (own?.length !== source.size)
       return {
         error: { code: 'invalidValue', where: `source ${source.id}`, message: 'its bytes' },

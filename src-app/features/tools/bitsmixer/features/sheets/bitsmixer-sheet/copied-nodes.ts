@@ -105,7 +105,8 @@ function copy(ids: readonly string[]): string {
   const own = keepCopy(nodes);
   const id = crypto.randomUUID();
   const { document, sources } = nodes;
-  const values = embeddedOf(document);
+  // The copies of one value share its entry
+  const values = [...new Map(embeddedOf(document).map(s => [s.entry, s])).values()];
   const size = values.reduce((sum, source) => sum + source.size, 0);
   const written = (entries: Map<string, Uint8Array> | null) => {
     const given = entries ? { document, entries } : { document: null, entries: new Map() };
@@ -129,7 +130,8 @@ function copy(ids: readonly string[]): string {
     })
   ).then(() => {
     if (lastCopy() !== own || !isStillOwnCopy()) return;
-    if (!writeCopied(written(entries), ids.length))
+    const isWhole = entries.size === values.length;
+    if (!isWhole || !writeCopied(written(entries), ids.length))
       showSnack(i18n.t('tools.bitsmixer.sheet.copiedHere'));
   });
   return written(null);

@@ -2363,6 +2363,8 @@ export default {
     nodesDamaged: 'The copied nodes are damaged, so none were pasted',
     nodesTooLarge:
       'The copied nodes hold {{size}}. More than {{max}} can only be pasted in the document they were copied from',
+    nodesNotHere:
+      'The data of the copied nodes isn’t on the clipboard yet. Paste again, or copy them again',
     nodesNotAdded: 'The nodes weren’t added: another sheet was opened first',
     nodesGone: 'The data of the copied nodes isn’t there any more, so none were pasted',
     portsInChains: 'Chain inputs and outputs can only be pasted in a chain',

@@ -360,15 +360,45 @@ describe('with values', () => {
     expect(said()).toEqual([expect.stringMatching(/^The copied nodes hold 20 MiB\. More than /)]);
   });
 
-  it('one that can’t be read is said to be for this window alone', async () => {
-    readable = false;
+  it.each([
+    ['can’t be read', () => (readable = false)],
+    ['the browser doesn’t let the page put there', () => (refuses = true)],
+  ])('one that %s is said to be for this window alone', async (_, set) => {
+    set();
     select(embedded(3000));
-    refuses = true;
     await press('copy');
     openAnother();
     await press('paste');
     expect(sheet().nodes).toEqual([]);
-    expect(said()[0]).toBe('Copied for this window only. Copy again to paste in another one');
+    expect(said()).toEqual([
+      'Copied for this window only. Copy again to paste in another one',
+      'The data of the copied nodes isn’t on the clipboard yet. Paste again, or copy them again',
+    ]);
+  });
+
+  it('one whose bytes aren’t in the text is damaged, never an empty node', async () => {
+    select(embedded(3000));
+    await press('copy');
+    openAnother();
+    putText(JSON.stringify({ ...JSON.parse(textOnIt() ?? ''), entries: {} }));
+    await press('paste');
+    expect(sheet().nodes).toEqual([]);
+    expect(said()).toEqual(['The copied nodes are damaged, so none were pasted']);
+  });
+
+  it('one that several nodes share counts once in their size', async () => {
+    useBmSettings.getState().setEmbedAddedMaxBytes(4000);
+    const id = embedded(3000);
+    select(id);
+    pressKey('d', { ctrlKey: true });
+    await settle();
+    select(id, ...sheet().selected);
+    await press('copy');
+    expect(JSON.parse(textOnIt() ?? '')).toMatchObject({ size: 3000 });
+    openAnother();
+    await press('paste');
+    expect(sheet().nodes).toHaveLength(2);
+    expect(said()).toEqual([]);
   });
 
   it('edits of a large one that aren’t in its entry yet come with it, once', async () => {
