@@ -413,6 +413,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   half of it.
 - On a Mac with Safari older than 17.5, as macOS before 14.5 can have, the sheets' tabs and *Welcome* show their
   accent colours, and the preview of a Report the colours of its code. They were missing there.
+- BitsMixer: a node with several outputs no longer shows an error of the value before beside the new
+  result while it's worked out, such as "needs more memory" on a picture's *Palette*.
 
 ## 4.3.0 – 2026-12-22
 

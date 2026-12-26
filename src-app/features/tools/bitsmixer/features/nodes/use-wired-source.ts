@@ -17,6 +17,7 @@ import { engineScope } from '@/bitsmixer/stores/open-chain';
 import type { FormatDetection } from '@shared/format/detection/types';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
+import { useIsLate } from './use-is-late';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   isNamedChainOutput,
@@ -57,12 +58,12 @@ export function usePortHeadResult(
     return state === 'done' || state === 'cut';
   });
   const cancelled = useEngineStore(s => (node ? s.cancelled[node] === true : false));
-  const [value, setValue] = useState<PortHeadResult | null>(null);
+  const [read, setRead] = useState<{ of: string | undefined; result: PortHeadResult } | null>(null);
   /** Bumped to ask again: the engine restarted, or an edit made the read stale */
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!node || port === null) {
-      setValue(null);
+      setRead(null);
       return;
     }
     // A cancelled node is asked for nothing until Run; what was read of it stays shown
@@ -79,14 +80,13 @@ export function usePortHeadResult(
         });
         const w = await request.result;
         if (!gone) {
-          setValue({
-            value: {
-              head: w.bytes.slice(0, HEAD_BYTES),
-              size: w.size,
-              known: w.bytes.byteLength,
-              ...(w.formats ? { formats: w.formats } : {}),
-            },
-          });
+          const value = {
+            head: w.bytes.slice(0, HEAD_BYTES),
+            size: w.size,
+            known: w.bytes.byteLength,
+            ...(w.formats ? { formats: w.formats } : {}),
+          };
+          setRead({ of: valueKey, result: { value } });
         }
       } catch (error) {
         if (gone) return;
@@ -94,17 +94,15 @@ export function usePortHeadResult(
           timer = setTimeout(() => setRetry(n => n + 1), error.code === 'stale' ? 20 : 100);
           return;
         }
-        setValue(
-          error instanceof BmError && (error.code === 'op-error' || error.code === 'refused')
-            ? {
-                error: {
-                  key: error.key ?? 'engine.errors.ioError',
-                  values: error.values ?? {},
-                  node: shownErrorNode(engineScope().prefix, error.node),
-                },
-              }
-            : null
-        );
+        const own =
+          error instanceof BmError && (error.code === 'op-error' || error.code === 'refused');
+        if (!own) return setRead(null);
+        const said = {
+          key: error.key ?? 'engine.errors.ioError',
+          values: error.values ?? {},
+          node: shownErrorNode(engineScope().prefix, error.node),
+        };
+        setRead({ of: valueKey, result: { error: said } });
       }
     });
     return () => {
@@ -115,7 +113,10 @@ export function usePortHeadResult(
       if (useEngineStore.getState().cancelled[node]) request?.cancel();
     };
   }, [node, port, valueKey, format, complete, cancelled, retry]);
-  return value;
+  // The last value stays until the next comes. Its error doesn't: the node's first output shows the
+  // next value from its first bytes on, and the error would stand beside it for all of the run
+  const late = useIsLate(valueKey, read?.of === valueKey);
+  return read?.result.error && late ? null : (read?.result ?? null);
 }
 
 export function usePortHead(

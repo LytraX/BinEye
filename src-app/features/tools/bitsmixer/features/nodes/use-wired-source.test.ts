@@ -69,3 +69,28 @@ it('asks again when a Cancel elsewhere replaced the engine, and keeps what it sh
   await act(() => Promise.resolve(third.answer(new Uint8Array([2]))));
   expect(result.current?.value?.head).toEqual(new Uint8Array([2]));
 });
+
+it('drops the last value’s error when the next takes long, and keeps it for a moment', async () => {
+  const [first, second, third] = [pending(), pending(), pending()];
+  mockRequest.mockReturnValueOnce(first).mockReturnValueOnce(second).mockReturnValueOnce(third);
+  const setKey = (key: string) => act(() => useEngineStore.getState().setKeys({ image: key }));
+  const refusal = () => new BmError('op-error', '', { key: 'memory', values: {} });
+  setKey('a');
+  const { result } = renderHook(() => usePortHeadResult('image', 'palette'));
+  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
+  await act(() => Promise.resolve(first.refuse(refusal())));
+  expect(result.current?.error?.key).toBe('memory');
+
+  setKey('b');
+  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(2));
+  expect(result.current?.error?.key).toBe('memory');
+  await waitFor(() => expect(result.current).toBeNull());
+  await act(() => Promise.resolve(second.answer(new Uint8Array([1]))));
+  expect(result.current?.value?.head).toEqual(new Uint8Array([1]));
+
+  // A value stays however long the next takes
+  setKey('c');
+  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(3));
+  await act(() => new Promise(resolve => setTimeout(resolve, 400)));
+  expect(result.current?.value?.head).toEqual(new Uint8Array([1]));
+});
