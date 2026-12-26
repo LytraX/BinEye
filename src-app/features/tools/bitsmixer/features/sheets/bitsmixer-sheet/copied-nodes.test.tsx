@@ -68,6 +68,7 @@ const putText = (text: string) => {
 const files = new Map<string, Uint8Array>();
 let opened = 0;
 let readable = true;
+let reading = Promise.resolve();
 let refuses = false;
 const client = {
   async openFile(file: File) {
@@ -77,10 +78,11 @@ const client = {
     return { file: id, size: bytes.length, writable: false };
   },
   closeFile: (file: string) => Promise.resolve(void files.delete(file)),
-  readInputBytes: ({ file }: { file: string }, at: number, length: number) =>
-    readable
-      ? Promise.resolve(files.get(file)?.subarray(at, at + length) ?? new Uint8Array(0))
-      : Promise.reject(new Error('it is gone')),
+  async readInputBytes({ file }: { file: string }, at: number, length: number) {
+    await reading;
+    if (!readable) throw new Error('it is gone');
+    return files.get(file)?.subarray(at, at + length) ?? new Uint8Array(0);
+  },
 } as unknown as BmClient;
 
 const settle = async () => {
@@ -158,8 +160,18 @@ function openAnother(): void {
   });
 }
 
+const system = new EventTarget();
+/** Another program's copy, as the browser tells it */
+function copyElsewhere(text: string): void {
+  held = new Map([['text/plain', text]]);
+  act(() => {
+    system.dispatchEvent(Object.assign(new Event('clipboardchange'), { types: ['text/plain'] }));
+  });
+}
+
 beforeAll(() => {
   setUpPage();
+  Object.defineProperty(navigator, 'clipboard', { value: system, configurable: true });
   registerOpTexts();
   document.elementFromPoint = () => document.querySelector('[data-node-canvas-container]');
   jest.spyOn(runtime, 'ensureClient').mockResolvedValue(client);
@@ -170,6 +182,7 @@ beforeEach(() => {
   files.clear();
   readable = true;
   refuses = false;
+  reading = Promise.resolve();
   // A copy without the keys
   document.execCommand = jest.fn((name: string) => {
     if (refuses) return false;
@@ -248,6 +261,16 @@ describe('with the keys', () => {
     await press('copy');
     act(() => void useSheetsStore.getState().select('b'));
     await settle();
+    await press('paste');
+    const [a, b] = sheet().selected;
+    expect(wires()).toEqual([`${a}>${b}`]);
+  });
+
+  it('nor in one whose nodes have the same ids', async () => {
+    await press('copy');
+    act(() => void useSheetsStore.getState().select('b'));
+    await settle();
+    expect(add({ kind: 'input' })).toBe(input);
     await press('paste');
     const [a, b] = sheet().selected;
     expect(wires()).toEqual([`${a}>${b}`]);
@@ -374,6 +397,36 @@ describe('with values', () => {
       'Copied for this window only. Copy again to paste in another one',
       'The data of the copied nodes isn’t on the clipboard yet. Paste again, or copy them again',
     ]);
+  });
+
+  it('one read meanwhile isn’t put over what another program copied', async () => {
+    let go: () => void = () => undefined;
+    reading = new Promise(done => (go = done));
+    select(embedded(3000));
+    await press('copy');
+    copyElsewhere('theirs');
+    go();
+    await settle();
+    expect([...held]).toEqual([['text/plain', 'theirs']]);
+  });
+
+  it('aren’t added to a document opened while they were read', async () => {
+    select(embedded(3000));
+    await press('copy');
+    openAnother();
+    const kept = files.size;
+    const text = textOnIt() ?? '';
+    const openFile = jest.spyOn(client, 'openFile');
+    openFile.mockImplementationOnce(async file => {
+      openAnother();
+      return client.openFile(file);
+    });
+    putText(text);
+    await press('paste');
+    openFile.mockRestore();
+    expect([sheet().nodes, sourceIds()]).toEqual([[], []]);
+    expect(files.size).toBe(kept);
+    expect(said()).toHaveLength(1);
   });
 
   it('one whose bytes aren’t in the text is damaged, never an empty node', async () => {

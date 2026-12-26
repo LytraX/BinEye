@@ -44,6 +44,8 @@ export const full = new Set<string>();
 export const alone = new Set<string>();
 /** Paths on a drive that is gone */
 export const away = new Set<string>();
+/** Documents that may read no linked file: the user hasn't allowed theirs yet */
+export const asking = new Set<string>();
 export const writes = jest.fn();
 /**
  * The paths the user gave since BinEye started: with a dialog, on the command line, or through a
@@ -146,10 +148,12 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
       const path = str(req.path);
       return { ok: true, exists: disk.files.has(path), ...statOf(path) };
     }
-    // Every path is an approved one here
+    // Every path is an approved one here, but for the documents that ask
     case 'resolve': {
       const { path } = req.ref as { path: { absolute?: string } };
       if (!path.absolute) return { ok: true, state: 'unsupported-here', why: 'noPath' };
+      if (asking.has(docPath))
+        return { ok: true, state: 'awaiting-approval', path: path.absolute, real: path.absolute };
       const link = disk.files.get(path.absolute);
       if (link === undefined) return { ok: true, state: 'missing', tried: [path.absolute] };
       const file = handle({ path: path.absolute, link });
@@ -302,7 +306,7 @@ export const runtime = { ensureClient: () => Promise.resolve(engine) };
 /** Another computer: nothing is kept and nothing is open */
 export function resetDesktopHost(): void {
   for (const kept of [...Object.values(disk), handles, staged, documents.containers]) kept.clear();
-  for (const said of [busy, refused, full, readOnly, alone, away, approved]) said.clear();
+  for (const said of [busy, refused, full, readOnly, alone, away, asking, approved]) said.clear();
   ops.length = 0;
   writes.mockClear();
   adopted = false;

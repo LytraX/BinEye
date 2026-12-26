@@ -5,7 +5,12 @@
  */
 import '@i18n';
 import type { DialogResult } from '@shared/host/bindings';
-import { createManifest, isEmbedded, serializeManifest } from '@shared/format/bitsmixer';
+import {
+  createManifest,
+  isEmbedded,
+  serializeManifest,
+  type SourceDoc,
+} from '@shared/format/bitsmixer';
 import type * as DesktopClient from '@shared/tools/bitsmixer/client/desktop';
 import { refWithPatch, valueWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import { copiedText, putCopied } from '@features/node-canvas/canvas/copied-content';
@@ -22,6 +27,7 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import type * as DesktopHost from './desktop-host-test-utils';
 import {
   approve,
+  asking,
   containerOf,
   contentWith,
   disk,
@@ -30,6 +36,7 @@ import {
   resetDesktopHost,
 } from './desktop-host-test-utils';
 import * as documentModule from './document';
+import { linkedRuntime, resolveAll } from './links';
 import { BM_SESSION_KEY } from './session-record';
 
 jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
@@ -227,6 +234,40 @@ it.each(Array.from({ length: 24 }, (_, i) => i + 1))('each value stays, seed %i'
     }
     expect([at, texts().filter(([, text]) => text === null)]).toEqual([at, []]);
   }
+});
+
+it('a link is one that its new document has to allow, by its place from there', async () => {
+  await begin();
+  const linked = 'C:\\Cases\\in.bin';
+  const elsewhere = 'C:\\Else\\C.bitsmixer.bineye';
+  disk.files.set(linked, 'linked');
+  disk.files.set(elsewhere, contentWith(serializeManifest(createManifest()), new Map()));
+  approve(elsewhere);
+  asking.add(elsewhere);
+  const ref: SourceDoc = {
+    id: 'link',
+    kind: 'file',
+    kindVersion: 1,
+    mode: 'linked',
+    name: 'in.bin',
+    fingerprint: { size: 6 },
+    path: { relative: 'in.bin', absolute: linked, platform: 'windows' },
+  };
+  const id = sheet().addNode({ kind: 'file' }, { x: 0, y: 0 });
+  useSourceStore.getState().put(ref.id, linkedRuntime(ref));
+  sheet().setSource(id, ref.id);
+  await resolveAll();
+  expect(useSourceStore.getState().sources.link).toMatchObject({ state: 'ready' });
+  copy([id]);
+  await doc.openPath(elsewhere);
+  await paste();
+  const [made] = Object.values(useSourceStore.getState().sources);
+  expect(made).toMatchObject({
+    state: 'awaiting-approval',
+    value: null,
+    ref: { path: { relative: '../Cases/in.bin', absolute: linked } },
+  });
+  expect(made.file).toBeUndefined();
 });
 
 describe('a value that only the clipboard still has', () => {
