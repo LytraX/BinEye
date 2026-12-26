@@ -9,7 +9,7 @@
 namespace bineye::bitsmixer::test {
 
 inline void putLe(std::vector<uint8_t>& out, uint64_t v, int bytes) {
-    for (int i = 0; i < bytes; ++i) out.push_back(static_cast<uint8_t>(v >> (8 * i)));
+    for (int i = 0; i < bytes; ++i) out.push_back(static_cast<uint8_t>(i < 8 ? v >> (8 * i) : 0));
 }
 
 struct GifFrame {

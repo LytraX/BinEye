@@ -56,7 +56,7 @@ struct Said {
     uint64_t afterEnd = 0; // the bytes after the file's end
     uint64_t skipped = 0;  // the pixels the file has no value for
     uint32_t pictures = 0; // the others in the file
-    bool coarse = false;   // the file has no end to its detail
+    bool coarse = false;   // scans that would make it finer never came
     uint32_t spare = 0;    // which byte of a pixel nothing uses (from 1), if it isn't always 0
 };
 
