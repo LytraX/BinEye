@@ -450,7 +450,13 @@ function step(direction: 'undo' | 'redo') {
 async function pass(ms: number, most = 24) {
   for (let left = ms; left > 0; ) {
     const part = Math.min(left, 1 + upTo(most));
-    await act(() => jest.advanceTimersByTimeAsync(part));
+    await act(async () => {
+      // `advanceTimersByTimeAsync` waits on the computer's own timer at each step, 15 ms on Windows
+      for (let ms = 0; ms < part; ms++) {
+        jest.advanceTimersByTime(1);
+        for (let k = 0; k < 20; k++) await Promise.resolve();
+      }
+    });
     left -= part;
   }
 }
@@ -522,12 +528,15 @@ it.each([
 /** More of them for a longer look: INPUT_WINDOWS_SEEDS, from INPUT_WINDOWS_FIRST */
 const SEEDS = Number(process.env.INPUT_WINDOWS_SEEDS ?? 6);
 const FIRST = Number(process.env.INPUT_WINDOWS_FIRST ?? 1);
+/** A seed that never comes to rest fails by its name */
+const SEED_MS = 20_000;
 
 it.each(Array.from({ length: SEEDS }, (_, i) => FIRST + i))(
   'shows the value’s bytes or none yet, however late its windows come (seed %i)',
   async seed => {
     await run(seed, 40);
-  }
+  },
+  SEED_MS
 );
 
 it('went through every change', () => {
