@@ -494,25 +494,30 @@ function pumpFor(ms: number): void {
 /** Answers the requests that finished: each window copied out and transferred */
 function deliver(): void {
   const m = mod as EngineModule;
-  const done = JSON.parse(m.UTF8ToString(m._bm_take())) as Json[];
-  for (const r of done) {
-    const rid = Number(r.rid);
-    const write = r.write === true;
-    delete r.rid;
-    delete r.write;
-    if (write || r.outcome !== 'value') {
-      reply(rid, r);
-      continue;
-    }
-    const n = m._bm_window_copy(rid);
-    if (n < 0) {
-      reply(rid, parse(m.UTF8ToString(m._bm_last())));
-      continue;
-    }
-    const ptr = m._bm_window_ptr();
-    const bytes = m.HEAPU8.slice(ptr, ptr + n);
-    reply(rid, { ...r, length: n }, bytes.buffer);
+  for (;;) {
+    const done = JSON.parse(m.UTF8ToString(m._bm_take())) as Json[];
+    if (!done.length) return;
+    for (const r of done) answer(m, r);
   }
+}
+
+function answer(m: EngineModule, r: Json): void {
+  const rid = Number(r.rid);
+  const write = r.write === true;
+  delete r.rid;
+  delete r.write;
+  if (write || r.outcome !== 'value') {
+    reply(rid, r);
+    return;
+  }
+  const n = m._bm_window_copy(rid);
+  if (n < 0) {
+    reply(rid, parse(m.UTF8ToString(m._bm_last())));
+    return;
+  }
+  const ptr = m._bm_window_ptr();
+  const bytes = m.HEAPU8.slice(ptr, ptr + n);
+  reply(rid, { ...r, length: n }, bytes.buffer);
 }
 
 // ---- messages ---------------------------------------------------------------------------------
