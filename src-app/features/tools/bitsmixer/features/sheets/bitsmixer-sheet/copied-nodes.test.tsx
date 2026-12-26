@@ -310,8 +310,10 @@ describe('with the keys', () => {
   });
 });
 
+const menuItem = (name: RegExp) => screen.getByRole('menuitem', { name });
+const choose = (name: RegExp) => fireEvent.click(menuItem(name));
+
 describe('from the menu', () => {
-  const choose = (name: RegExp) => fireEvent.click(screen.getByRole('menuitem', { name }));
   it.each([
     ['one', 1],
     ['several', 2],
@@ -719,6 +721,10 @@ it('a frame comes with its nodes when all of them do, with its title', async () 
 });
 
 describe('a selected frame', () => {
+  const titleOf = (id: string) =>
+    document.querySelector(
+      `[data-node-canvas-frame="${id}"] [data-node-canvas-frame-title]`
+    ) as HTMLElement;
   const frame = (x: number) =>
     act(() => void sheet().addFrame({ x, y: -60, width: 1200, height: 500 }));
 
@@ -728,15 +734,15 @@ describe('a selected frame', () => {
     connect(a, b);
     frame(-40);
     const [{ id }] = sheet().frames;
-    const choose = () => act(() => sheet().selectFrame(id));
+    const selectIt = () => act(() => sheet().selectFrame(id));
     act(() => flushHistory());
-    choose();
+    selectIt();
     expect(selectedNodes(sheet())).toEqual([a, b]);
     pressKey('d', { ctrlKey: true });
     await settle();
     expect([sheet().nodes.length, sheet().frames.length]).toEqual([5, 2]);
     act(() => void applyHistory('undo'));
-    choose();
+    selectIt();
     expect(await press('cut')).toBe(true);
     expect([sheet().nodes.map(n => n.id), sheet().frames]).toEqual([[input], []]);
     await press('paste');
@@ -744,9 +750,41 @@ describe('a selected frame', () => {
     expect(wires()).toHaveLength(2);
   });
 
+  it('has the same in its menu, whatever is selected', async () => {
+    add(REVERSE);
+    add(REVERSE, 400);
+    const other = add(REVERSE, 3000);
+    frame(-40);
+    const [{ id }] = sheet().frames;
+    act(() => sheet().changeFrame(id, 'renameFrame', { title: 'Both of them' }));
+    const open = () => {
+      select(other);
+      rightClick(titleOf(id));
+    };
+    const count = () => [sheet().nodes.length, sheet().frames.length];
+    open();
+    choose(/^Copy/);
+    await settle();
+    expect(textOnIt()).toContain('bytes.order.reverse');
+    expect(count()).toEqual([3, 1]);
+    open();
+    choose(/^Duplicate/);
+    await settle();
+    expect(count()).toEqual([5, 2]);
+    act(() => void applyHistory('undo'));
+    open();
+    choose(/^Cut/);
+    await settle();
+    expect(count()).toEqual([1, 0]);
+    expect(textOnIt()).toContain('Both of them');
+  });
+
   it('with nothing in it there is nothing to copy', async () => {
     add(REVERSE);
     frame(5000);
+    rightClick(titleOf(sheet().frames[0].id));
+    for (const name of [/^Copy/, /^Cut/, /^Duplicate/])
+      expect(menuItem(name)).toHaveAttribute('aria-disabled', 'true');
     expect(sheet().selectedFrame).not.toBeNull();
     expect(selectedNodes(sheet())).toEqual([]);
     expect(await press('copy')).toBe(false);

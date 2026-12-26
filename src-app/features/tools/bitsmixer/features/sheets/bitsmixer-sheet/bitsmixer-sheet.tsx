@@ -755,6 +755,7 @@ export function BitsMixerSheet() {
         edges={edges}
         renderNode={renderNode}
         frames={sheetFrames}
+        copying={sheetCopies}
         edgeColor={() => LINE}
         edgeLabel={edgeLabel}
         background={BACKGROUND}
