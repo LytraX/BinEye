@@ -2140,6 +2140,7 @@ export default {
     withoutKept: 'Open {{name}} without its unsaved changes? They will be lost.',
     openWithout: 'Open without them',
     untitledKept: 'Your unsaved sheet is kept: BinEye opens it again at a later start',
+    openKept: 'Open it now',
     // A Save over a file that another program has replaced
     changedOutside: {
       title: 'File changed',

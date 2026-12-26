@@ -1264,8 +1264,9 @@ flush this record synchronously through `pagehide`.
   event) asks nothing, so on the desktop the document left keeps its working copy. When it is the open
   document's own file, that stays as it is while it has changes, and is read again when it has none.
   An untitled document has no file that leads back to its working copy, so its session record is kept: the
-  toolbar says so, and a later start shows it, once the last document has no unsaved changes
-  ([State management](../STATE_MANAGEMENT.md), "Unsaved work that another document takes the place of").
+  toolbar says so, with _Open it now_, which asks as Open does (`openWaiting`). Else a later start shows it,
+  once the last document has no unsaved changes ([State management](../STATE_MANAGEMENT.md),
+  "Unsaved work that another document takes the place of").
 - **What undo still needs of a saved document** (the desktop): an entry that a save left out goes into a
   container of its own in the `work` folder, named by an id of its own and with no note. It goes with its
   document. A window that ended without removing it leaves it, so each is recorded

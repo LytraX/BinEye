@@ -46,6 +46,17 @@ export function useConfirmLeave(): () => Promise<boolean> {
   };
 }
 
+/** What a button does; a failure is said under the row */
+const run = (fn: () => Promise<void>) => () => {
+  void fn().catch(error => {
+    useDocStore.getState().set({
+      busy: null,
+      progress: null,
+      message: { kind: 'error', text: docErrorText(error) },
+    });
+  });
+};
+
 export function DocBar() {
   // VS Code owns the document commands. Job progress and messages appear in place as needed.
   return documents.host === 'vscode' ? <VscodeLines /> : <DocRow />;
@@ -56,6 +67,8 @@ function useLines() {
   const { t } = useTranslation();
   const progress = useDocStore(s => s.progress);
   const message = useDocStore(s => s.message);
+  const waiting = message?.waiting;
+  const confirmLeave = useConfirmLeave();
   const libraryFailed = useLibraryStore(s => s.failed);
   const [dismissed, dismiss] = useState<string>();
   const libraryWarning = libraryFailed !== null && libraryFailed !== dismissed;
@@ -75,6 +88,16 @@ function useLines() {
         <FileToolbarMessage
           kind={message.kind === 'error' ? 'error' : 'info'}
           text={message.text}
+          action={
+            waiting === undefined
+              ? undefined
+              : {
+                  label: t('tools.bitsmixer.document.openKept'),
+                  onClick: run(async () => {
+                    if (await confirmLeave()) await documents.openWaiting(waiting);
+                  }),
+                }
+          }
           onClose={() => useDocStore.getState().set({ message: null })}
           data={{ 'data-bm-doc-message': '' }}
         />
@@ -155,16 +178,6 @@ function DocRow() {
     });
   };
   const web = documents.host === 'web';
-
-  const run = (fn: () => Promise<void>) => () => {
-    void fn().catch(error => {
-      useDocStore.getState().set({
-        busy: null,
-        progress: null,
-        message: { kind: 'error', text: docErrorText(error) },
-      });
-    });
-  };
 
   const close = useCloseDocument({
     settled: () => documents.settled(),

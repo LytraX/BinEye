@@ -33,7 +33,12 @@ export interface DocState {
   /** The last write to the working copy or the file: bytes and milliseconds (the task's checks) */
   lastWrite: { to: 'work' | 'file'; bytes: number; ms: number } | null;
   /** A failure to show (an Open refused, a save that failed) */
-  message: { text: string; kind: 'error' | 'info' } | null;
+  message: {
+    text: string;
+    kind: 'error' | 'info';
+    /** The untitled document it's about, kept for later: the message offers to open it */
+    waiting?: string;
+  } | null;
   /**
    * The session's document couldn't be reopened at start (its file, or its working copy). The session's
    * record and its working copy stay until the user decides

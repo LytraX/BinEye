@@ -1002,6 +1002,7 @@ describe('an untitled document with unsaved work, when a file takes its place un
     expect(useDocStore.getState().message).toEqual({
       kind: 'info',
       text: 'Your unsaved sheet is kept: BinEye opens it again at a later start',
+      waiting: DOC_ID,
     });
     const again = await nextStart();
     expect(shown()).toBe('untitled work');
@@ -1013,6 +1014,21 @@ describe('an untitled document with unsaved work, when a file takes its place un
     expect(useDocStore.getState().message).toBeNull();
     await nextStart();
     expect(shown()).toBe('C saved');
+  });
+
+  it('opens when the user asks for it, once', async () => {
+    const d = await untitled();
+    await userOpens(d, C);
+    await d.openWaiting(DOC_ID);
+    expect(shown()).toBe('untitled work');
+    expect(useDocStore.getState()).toMatchObject({ path: null, dirty: true, message: null });
+    await nextStart();
+    expect(shown()).toBe('untitled work');
+    await d.openWaiting(DOC_ID);
+    expect(shown()).toBe('untitled work');
+    expect(useDocStore.getState().message?.text).toBe(
+      'This document is open in another BinEye window'
+    );
   });
 
   it('waits while the last document has unsaved changes', async () => {

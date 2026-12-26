@@ -86,6 +86,12 @@ export function leaveOtherRecord(except: (string | null)[]): string | null {
   return there.docId;
 }
 
+/** The record that waits for a later start, unless one has taken it in by now */
+export function waitingRecord(docId: string): string | null {
+  desktop?.refresh();
+  return bmPlace.left().get(docId) ?? null;
+}
+
 /** Whether a stored record, any window's, names the document */
 export const isInSessions = (docId: string): boolean =>
   hostStorage

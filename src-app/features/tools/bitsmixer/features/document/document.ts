@@ -70,6 +70,7 @@ import {
   isInSessions,
   leaveOtherRecord,
   readBmSession,
+  waitingRecord,
   type BmSessionRecord,
 } from './session-record';
 import { applySessionView, captureSessionView, type SessionViewFile } from './session-view';
@@ -1916,6 +1917,23 @@ export class Documents {
     });
   }
 
+  /** The untitled document kept for a later start, now; the user gave up the open one's changes */
+  openWaiting(docId: string): Promise<void> {
+    return this.run(async () => {
+      const record = waitingRecord(docId);
+      // Another window has it by now
+      if (record === null) {
+        const text = i18n.t('tools.bitsmixer.document.failed.inUse');
+        return useDocStore.getState().set({ message: { kind: 'error', text } });
+      }
+      this.dropWaiting();
+      await this.reset(createManifest(), true, null, true);
+      bmPlace.write(record);
+      bmPlace.forgetLeft(docId);
+      await this.restore();
+    });
+  }
+
   /** The session's file without its unsaved changes, which can't be read; the user was asked */
   async openWithoutKept(): Promise<void> {
     const session = this.reopenSession;
@@ -2213,7 +2231,11 @@ export class Documents {
         const kept = this.writeSession(wasAsked ? before : null);
         if (kept === before && useDocStore.getState().message === null)
           useDocStore.getState().set({
-            message: { kind: 'info', text: i18n.t('tools.bitsmixer.document.untitledKept') },
+            message: {
+              kind: 'info',
+              text: i18n.t('tools.bitsmixer.document.untitledKept'),
+              waiting: kept,
+            },
           });
         noteRecent('bitsmixer', path);
       } finally {
