@@ -5,6 +5,7 @@ import CssBaseline from '@mui/joy/CssBaseline';
 import { CssVarsProvider } from '@mui/joy/styles';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { useAppKeyboardShortcuts } from '@ui/use-menu-shortcuts';
+import { noStrayDrops } from '@ui/no-stray-drops';
 import { noTextSelectAll } from '@ui/no-text-select-all';
 import { EditPopper } from '@ui/edit-popper';
 import { AppWindows } from '@ui/window-portal/app-windows';
@@ -41,6 +42,7 @@ function Router({ children }: { children: ReactNode }) {
 export function App() {
   useAppKeyboardShortcuts();
   useEffect(noTextSelectAll, []);
+  useEffect(noStrayDrops, []);
 
   // The session is read when the stores load, before the snackbar exists
   useEffect(showSessionRestoreNotice, []);
