@@ -20,7 +20,7 @@ const wire = (from: string, to: string, port: string, fromPort = 'output') => ({
   to: { node: to, port },
 });
 
-function values(nodes: object[], edges: object[] = [], sheets: object[] = []) {
+function sheetsOf(nodes: object[], edges: object[] = [], sheets: object[] = []) {
   const text = JSON.stringify({
     tool: 'words',
     version: 2,
@@ -34,8 +34,9 @@ function values(nodes: object[], edges: object[] = [], sheets: object[] = []) {
   });
   const parsed = parseDocument(text);
   if (!parsed.success) throw new Error(JSON.stringify(parsed.error));
-  return documentValues(parsed.document.sheets);
+  return parsed.document.sheets;
 }
+const values = (...given: Parameters<typeof sheetsOf>) => documentValues(sheetsOf(...given));
 
 const numberSheet = {
   ...{ id: 'sheet', displayName: 'Rounds', type: 'number', int: '0xff', intResolution: 8 },
@@ -138,6 +139,23 @@ describe("a Words document's values", () => {
     const given = (node: string, port: string) => said(doc.at({ sheet: 'calc', node, port }));
     expect(given('link', 'output')).toEqual(['-1', 8, true]);
     expect(given('bend', JUNCTION_OUT)).toEqual(['7', 8, false]);
+  });
+
+  it('are worked out again when only a number sheet that they read has changed', () => {
+    const sheets = sheetsOf(
+      [
+        { ...at, id: 'link', type: 'number', refId: 'sheet' },
+        number('two', '0x2', 8),
+        operation('sum', 'add'),
+      ],
+      [wire('link', 'sum', 'input-a'), wire('two', 'sum', 'input-b')],
+      [{ ...numberSheet, int: '0x5', signMap: {} }]
+    );
+    const sum = (of: typeof sheets) =>
+      said(documentValues(of).at({ sheet: 'calc', node: 'sum', port: 'output' }));
+    expect(sum(sheets)).toEqual(['7', 8, false]);
+    const [rounds, calculator] = sheets;
+    expect(sum([{ ...rounds, int: 6n } as typeof rounds, calculator])).toEqual(['8', 8, false]);
   });
 
   it('are whole numbers from 8 to 1024 bits, and say what they are otherwise', () => {

@@ -65,7 +65,7 @@ const NUMBERS = { 'sheet-1': ['n1', 'n2', 'n3'], 'sheet-2': ['n4', 'n5'] };
 type Sheet = keyof typeof NUMBERS;
 const at = { x: 0, y: 0 };
 
-/** Two numbers and a number sheet that a node of the calculator shows, divided by one another */
+/** Two numbers, divided by one another, and a number sheet that a node of the calculator adds one to */
 function wordsDocument(rng: Rng): string {
   const number = (id: string): NodeV2 => ({
     ...{ ...at, id, type: 'number', refId: null, int: BigInt(rng.int(200)) },
@@ -78,7 +78,7 @@ function wordsDocument(rng: Rng): string {
     ...[number('a'), number('b')],
     { ...at, id: 'q', type: 'operation', operation: 'div' },
     { ...at, id: 'l', type: 'number', refId: 'ns' },
-    { ...at, id: 'r', type: 'operation', operation: 'div' },
+    { ...at, id: 'r', type: 'operation', operation: 'add' },
   ];
   const edges = [
     ...[wire('a', 'q', 'input-a'), wire('b', 'q', 'input-b')],
@@ -111,7 +111,9 @@ function valueIn(sheets: readonly SheetV2[], at: string, id?: string): string | 
       const value = wire && valueIn(sheets, at, wire.from.node);
       return value === undefined || value === 'gone' ? null : value;
     });
-    return a === null || b === null || b === '0' ? null : (BigInt(a) / BigInt(b)).toString();
+    if (a === null || b === null) return null;
+    if (node.operation === 'add') return (BigInt(a) + BigInt(b)).toString();
+    return b === '0' ? null : (BigInt(a) / BigInt(b)).toString();
   }
   const { refId, int } = node as NumberNodeV2 & { int?: bigint };
   if (refId === null) return String(int);
@@ -395,14 +397,15 @@ const steps: Record<string, (rng: Rng, model: Model) => Promise<void>> = {
     await steps.save(rng, model);
     await openPlan(rng.pick(PLANS), model);
   },
-  /** Two changes, each with the focus in between: the answers cross */
+  /** Changes one after another, each with the focus in between: the answers cross */
   async outside(rng) {
-    const path = rng.pick(FILES);
-    write(path, rng.int(4) ? wordsDocument(rng) : null);
-    const first = checkLinkedDocuments();
-    await jest.advanceTimersByTimeAsync(rng.int(LATEST_MS));
-    write(rng.int(2) ? path : rng.pick(FILES), wordsDocument(rng));
-    await done(Promise.all([first, checkLinkedDocuments()]));
+    const checks: Promise<void>[] = [];
+    for (let i = 0; i < 4; i++) {
+      for (const path of FILES) if (rng.int(3)) write(path, rng.int(6) ? wordsDocument(rng) : null);
+      checks.push(checkLinkedDocuments());
+      await jest.advanceTimersByTimeAsync(rng.int(LATEST_MS));
+    }
+    await done(Promise.all([...checks, checkLinkedDocuments()]));
   },
 };
 

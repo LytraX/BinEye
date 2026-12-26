@@ -292,6 +292,30 @@ describe('a document with a Number linked to Words', () => {
     expect(isWritten).toBe(false);
   });
 
+  it('takes the newest reading, also when an older one comes after it', async () => {
+    disk.files.set(WORDS, words({ key: 48 }));
+    await open();
+    type Host = (req: Record<string, unknown>) => Promise<unknown>;
+    const host = globalThis as unknown as { __bmDocFile: Host };
+    const prompt = host.__bmDocFile;
+    let release: () => void = () => undefined;
+    const later = new Promise<void>(resolve => (release = resolve));
+    host.__bmDocFile = async req => {
+      const reply = await prompt(req);
+      if (req.read) {
+        host.__bmDocFile = prompt;
+        await later;
+      }
+      return reply;
+    };
+    const older = wordsNow(words({ key: 49 }));
+    await settle();
+    await wordsNow(words({ key: 50 }));
+    release();
+    await older;
+    expect(shown()).toBe('50');
+  });
+
   it('reads one document once for all its Numbers', async () => {
     disk.files.set(WORDS, words({ key: 48, other: 5 }));
     const nodes = [
@@ -377,6 +401,18 @@ describe('the user’s actions on a link', () => {
     expect(node('n2').link?.name).toBe('old keys.bineye');
     applyHistory('undo');
     expect([state('n1'), state('n2')]).toEqual(['missing', 'missing']);
+  });
+
+  it('locate it in a file without the value: the number it showed last stays', async () => {
+    await open();
+    await wordsNow(words({ key: 51 }));
+    await wordsNow(null);
+    const elsewhere = 'F:\\Backup\\old keys.bineye';
+    disk.files.set(elsewhere, words({ another: 77 }));
+    open1(elsewhere);
+    await locateDocument(key());
+    await settle();
+    expect([shown(), state()]).toEqual(['51', 'gone']);
   });
 
   it('refuse a file that isn’t a Words document', async () => {
