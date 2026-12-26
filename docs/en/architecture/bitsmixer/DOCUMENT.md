@@ -362,6 +362,8 @@ the app rounds and clamps. An op's `params` are the op's (below).
   - `label`: the value's name when the document was saved, for a reader that can't open the other one;
   - `value`: the `text` as the link gave it. **Where `text` differs, the number was typed** by a program that
     doesn't know links: the typed number stands, and the link is dropped;
+  - while Words has that document open in the same window, the values are the ones there, saved or not. Nothing
+    is written into the Words document from here;
   - the value is a whole number of 8 to 1024 bits, and `bits` and `signed` are its own;
   - **a writer** puts the value of now into `text`, `bits`, `signed` and `value` on every save, and leaves
     the last ones there while the link gives none. An arriving value alone is no change of the document;

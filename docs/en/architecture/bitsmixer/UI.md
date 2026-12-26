@@ -3671,9 +3671,10 @@ says what each does. Their hovers say a character is a code point and that no lo
   number's text, width, reading and whether the width was chosen. The strip shows the resulting
   number from `projection/number-input.ts`.
 - **A Number linked to Words** (DOCUMENT.md, `link`): _Link to Words…_ in its menu, on the desktop and outside a
-  chain, opens the list of values (`words-value-picker.tsx`): the sheets of the Words documents this one is
-  linked to, each value with its number and width, then _Another file…_. With no such document the file dialog
-  opens at once. A value that isn't a whole number of 8 to 1024 bits is listed disabled, with the reason. The
+  chain, opens the list of values (`words-value-picker.tsx`): the sheets of the document open in Words first,
+  then of the Words documents this one is linked to, each value with its number and width, then _Another
+  file…_. With no such document the file dialog opens at once. One that was never saved can't be linked to:
+  its row says to save it first. A value that isn't a whole number of 8 to 1024 bits is listed disabled, with the reason. The
   search goes by the names first, then by the sheet, the file and the number.
   - The node keeps its size and its ports. Its first row says _From Words_ and the value's name, and the
     number under it is read-only, with the width and the reading it has in Words.
@@ -3682,13 +3683,20 @@ says what each does. Their hovers say a character is a code point and that no lo
     there is no undo step and no unsaved mark; the change offers Save, as looking around does.
     `features/document/words-links.ts` reads the documents: at the open, when the window gets the focus, and
     once for all the Numbers of one document.
+  - **While Words has the document open in the same window, its values there count**, saved or not, and the
+    file's again once it's closed. Words gives them through one small interface, `features/tools/open-words.ts`
+    (`words/open-values.ts` fills it), and it's the same document when its file is: the host says where both
+    paths lead. A link that isn't allowed yet takes nothing from there either. Words' document changes at every
+    step of a drag, so BitsMixer follows 100 ms after the last change, and at least twice a second meanwhile.
+  - _Open in Words_, in the popover and the node's menu, shows the value's sheet and node. It opens the document
+    first when Words has another one, whose unsaved changes are asked about.
   - **Its mark** in the header, and the popover it opens, are a linked file's (`status/link-model.ts`):
 
     | The link's document | The Number | Mark and actions |
     | --- | --- | --- |
-    | is read | the value of now | none; from its name: _Pick another…_, _Break link_ |
-    | gives no whole number there (a division by zero, a float, one bit) | _No value_, and what it feeds waits | a dot; _Pick another…_, _Break link_ |
-    | no longer has that sheet or node | the last value | a broken link; _Pick another…_, _Break link_ |
+    | is read, or open in Words | the value of now | none; from its name: _Open in Words_, _Pick another…_, _Break link_ |
+    | gives no whole number there (a division by zero, a float, one bit) | _No value_, and what it feeds waits | a dot; _Open in Words_, _Pick another…_, _Break link_ |
+    | no longer has that sheet or node | the last value | a broken link; _Open in Words_, _Pick another…_, _Break link_ |
     | isn't where it was | the last value | a broken link; _Locate…_, _Break link_ |
     | isn't allowed for this document yet | the last value, and nothing is read | a shield; _Allow_, _Don't read_ |
     | can't be read, or isn't a Words document | the last value | a warning; _Retry_, _Break link_, _Locate…_ where it helps |

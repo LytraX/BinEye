@@ -72,9 +72,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: *Edit in sidebar* and *Edit in window*, in the menu of an Input and of a List, open it in a tab of
   the monitor sidebar or of its window, with room for a long text. The node shows what you type there.
   BinEye in VS Code has *Edit in sidebar*.
-- BitsMixer: a Number can show a value of a Words document: *Link to Words…* in its menu lists the values of a
-  saved document. When the document changes, the Number has the new value, and it keeps the last one
-  when the document isn't there. *Break link* makes it an ordinary Number again. In BinEye for Windows,
+- BitsMixer: a Number can show a value of a Words document: *Link to Words…* in its menu lists the values of the
+  document open in Words, or of a file. The Number follows what you change in Words, before you save it too, and
+  keeps the last value when the document isn't there. *Open in Words* goes to where the value is changed,
+  and *Break link* makes it an ordinary Number again. In BinEye for Windows,
   macOS and Linux; elsewhere, and in BinEye 4.3, such a Number shows the last value.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
