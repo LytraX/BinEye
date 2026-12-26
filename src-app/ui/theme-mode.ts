@@ -57,7 +57,7 @@ export function onThemeMode(listener: () => void): () => void {
 
 /** The mode that's shown, in a component: it renders again when the mode changes */
 export function useThemeMode(): ThemeMode {
-  return useSnapshot(onThemeMode, themeMode);
+  return useSnapshot(onThemeMode, themeMode, () => 'dark');
 }
 
 /** `drawnColors` of a table that never changes, in a component: new ones when the mode changes */

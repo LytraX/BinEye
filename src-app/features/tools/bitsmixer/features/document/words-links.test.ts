@@ -10,6 +10,9 @@ import type { NumberInputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { hostStorage } from '@utils/store/host-storage';
 import { applyHistory, flushHistory, useHistoryStore } from '@/bitsmixer/stores/history';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { provideOpenWords } from '@features/tools/open-words';
+import { parseDocument } from '@shared/format/words';
+import { documentValues } from '@shared/tools/words/document-values';
 import { linkAnswer, shownNumber, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type * as DesktopHost from './desktop-host-test-utils';
@@ -250,6 +253,15 @@ describe('a document with a Number linked to Words', () => {
     expect([state(), shown()]).toEqual(['ready', '48']);
   });
 
+  it('leads to the file that waits for Allow, and not to where its full path once led', async () => {
+    notAllowed.add(WORDS);
+    const path = { relative: 'keys.words.bineye', absolute: 'C:\\Old\\keys.words.bineye' };
+    disk.files.set(DOC, plan([numberDoc('n1', { link: { ...link(), path } })]));
+    await open();
+    expect(state()).toBe('awaiting-approval');
+    expect((await savedElsewhere())?.absolute).toBe(WORDS);
+  });
+
   it('nor one that is missing, by its full path or by the folder it was saved in', async () => {
     disk.files.delete(WORDS);
     const full = { ...link(), path: { relative: 'keys.words.bineye', absolute: WORDS } };
@@ -280,6 +292,25 @@ describe('a document with a Number linked to Words', () => {
     expect(savedNode(mapped).link?.path).toMatchObject({
       ...{ relative: 'keys.words.bineye', absolute: onDrive },
     });
+  });
+
+  it('follows what is typed in Words, which has the file open by another way to it', async () => {
+    const [mapped, onDrive] = ['W:\\plan.bitsmixer.bineye', 'W:\\keys.words.bineye'];
+    const share = '\\\\nas\\cases\\keys.words.bineye';
+    disk.files.set(mapped, plan());
+    disk.files.set(share, words({ key: 32 }));
+    leadsTo.set(onDrive, share);
+    const typed = parseDocument(words({ key: 99 }));
+    if (!typed.success) throw new Error('the test document');
+    const values = documentValues(typed.document.sheets);
+    const inWords = { name: 'keys.words.bineye', path: share, values, show: () => true };
+    provideOpenWords({ read: () => inWords, subscribe: () => undefined });
+    try {
+      await open(mapped);
+      expect([state(), shown()]).toEqual(['ready', '99']);
+    } finally {
+      provideOpenWords({ read: () => null, subscribe: () => undefined });
+    }
   });
 
   it('offers Save again when a value arrives while the document is saved', async () => {
