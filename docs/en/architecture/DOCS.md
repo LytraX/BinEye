@@ -227,10 +227,46 @@ without a heading: the check can't know theirs.
 
 ### A guide's picture
 
-Capture it in the app, at a device scale of 2 (in Chrome's developer tools, the device toolbar's
-*DPR*). Every node or row in it is whole, with an even margin around them all, and the nodes stand
-close together: the page is at most 820 px wide, and a wide picture is hard to read there. It shows at
-half its pixels, so it stays sharp when a press opens it larger.
+Every node or row in it is whole, with an even margin around them all, and the nodes stand close
+together: the page is at most 820 px wide, and a wide picture is hard to read there. It's taken at a
+device scale of 2 and shows at half its pixels, so it stays sharp when a press opens it larger.
+
+A script takes every picture, from its **scene**: a document that BinEye opens, and a few lines in
+`scripts/docs/pictures/scenes.mjs` with what is done after that and which part of the page to take. It
+needs Chrome Beta and the web engine in `build/bm-wasm`, and starts the dev server and the browser itself:
+
+```sh
+npm run docs:pictures                       # all of them, in about three minutes
+npm run docs:pictures -- chains diff        # these two
+npm run docs:pictures -- --write            # the changed and the new ones go into the guides
+```
+
+It says of each picture whether it's the same, changed or new. For a changed one it says how much, and
+where the old one, the new one and their difference are, one under the other (`build/docs-pictures`).
+Look at them before you write them: a picture has to fit the steps beside it. A picture that couldn't
+be taken is listed with the reason, the others are still taken, and the script ends with 1.
+
+**To add one:**
+
+1. Make the document in BinEye and save it as
+   `scripts/docs/pictures/<section>/<name>.bitsmixer.bineye` or `.words.bineye`. The picture gets the
+   same name. Keep it small, and have it hold all it can: the nodes' places and sizes, the values, the
+   settings.
+2. Add `'<section>/<name>': {}` to `scenes.mjs`. That takes all nodes of the first sheet. The top of
+   the file lists what else a scene can say, for a menu that is open or a row that is selected.
+3. `npm run docs:pictures -- <name> --write`, and look at the PNG.
+4. Put `<Picture src="<name>.png" caption="…" />` in the guide. `npm run check-docs` fails for a
+   picture without a scene, and for a scene that no page shows.
+
+Each scene starts the app anew, without animations, a caret or a pointer over it, and is taken once the
+engine is at rest and nothing on the page moves, so the pictures come out the same each time on one
+computer. Fonts are drawn differently on another one: **CI doesn't compare them**, and a run on another
+system than Windows shows every picture as changed.
+
+The pictures are of the dark mode only. The mode is already a part of a scene's run: `MODES` in
+`scripts/docs/pictures/files.mjs` lists the modes, and `pictureFile` beside it names the files. With
+`light` in the list, each scene also gives `<name>.light.png`; what is left then is that `<Picture>`
+shows the one of the page's mode.
 
 ## Adding a component
 
@@ -259,7 +295,7 @@ builder in `REFERENCES` (`src-shared/typescript/docs/site.ts`).
 
 | What | Where |
 | --- | --- |
-| The guides' limits; every op and example named exists; every link leads to a page, and to a heading of it (`https://` links aren't opened); every public op has a page; every node, operation and bits sheet operation has a page or a row, a description and an example; every shortcut has its row with its words; every page has a text form; an error's value with a name of three letters or fewer has words | `npm run check-docs` (in `npm run check`), and the build |
+| The guides' limits; every op and example named exists; every link leads to a page, and to a heading of it (`https://` links aren't opened); every public op has a page; every node, operation and bits sheet operation has a page or a row, a description and an example; every shortcut has its row with its words; every page has a text form; every picture has its scene, and every scene its page; an error's value with a name of three letters or fewer has words | `npm run check-docs` (in `npm run check`), and the build |
 | A link to a heading of a Markdown page, between the pages of `docs/en` or from the sources (`docs/en/architecture/HOST.md#bindings`, or the page's name alone), finds the page and the heading | `npm run check-docs` too (`scripts/docs/check-anchors.ts`) |
 | Every page draws in the app; every example's document is one BitsMixer reads | `docs-pages.test.tsx` |
 | Every page has a static one, with its title and all the words of its text form | `npm run build:pages`, after `npm run build` |
@@ -270,9 +306,10 @@ builder in `REFERENCES` (`src-shared/typescript/docs/site.ts`).
 | The command-line and agent guides' examples give the results shown | `node scripts/cli/check-guides.mjs --program <bineye-cli> --work <new folder>` |
 | *Documentation* in a node's menu opens a page that exists, for every op, node kind and calculator entry | `node-menu-pages.test.ts` |
 | The addresses, the contents, the search | `docs-view.test.tsx`, `search.test.ts`, `address.test.ts` |
+| The guides' pictures show the app as it is | `npm run docs:pictures`, by hand: [A guide's picture](#a-guides-picture). CI has other fonts, so it can't compare them |
 | Every example of BitsMixer, opened from its page, gives the results it says; a view in a node's example shows what is drawn | `node scripts/docs/check-examples.mjs`: in Chrome Beta, by hand, with the dev server up |
 
 `node scripts/docs/affected.mjs` lists what a changed op or node may make untrue in the guides and the
 examples ([LIFECYCLE.md](LIFECYCLE.md#changing-or-fixing-one)).
 
-Run the last check when an example, the drawing's layout or the way an example opens changes.
+Run the last one when an example, the drawing's layout or the way an example opens changes.
