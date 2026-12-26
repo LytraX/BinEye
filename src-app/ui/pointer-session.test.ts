@@ -42,6 +42,14 @@ it.each([
   expect(cover()).toBeNull();
 });
 
+it('keeps the wheel from zooming the page during a drag', () => {
+  start();
+  move(20);
+  // `fireEvent` answers whether the browser may still act
+  expect(fireEvent.wheel(cover() as HTMLElement, { deltaY: 100, ctrlKey: true })).toBe(false);
+  fireEvent.mouseUp(document.body);
+});
+
 it('follows the button that was pressed', () => {
   const onEnd = start({ button: 1 });
   move(20, 4);

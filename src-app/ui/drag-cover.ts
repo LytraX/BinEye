@@ -17,6 +17,8 @@ export function dragCover(el: Element, cursor: string): HTMLElement {
   const cover = doc.createElement('div');
   cover.dataset.dragCover = '';
   Object.assign(cover.style, { position: 'fixed', inset: '0', zIndex: layers.dragCover, cursor });
+  // The sheet under it doesn't hear the wheel, and with Ctrl the browser would zoom the page
+  cover.addEventListener('wheel', e => e.preventDefault(), { passive: false });
   doc.body.append(cover);
   return cover;
 }
