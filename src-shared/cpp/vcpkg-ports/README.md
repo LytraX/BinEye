@@ -154,7 +154,7 @@ archive, held by its SHA-512 in `portfile.cmake`.
 
 ### The patch
 
-`steps.patch` changes 20 files and adds one, `core/src/Steps.h`; each says "Changed by BinEye" or
+`steps.patch` changes 23 files and adds one, `core/src/Steps.h`; each says "Changed by BinEye" or
 "Added by BinEye" at its top, as the Apache License asks. What it does:
 
 - **The search runs in steps.** `BarcodeSearch` (`ReadBarcode.h`) is `ReadBarcodes` that comes back
@@ -169,6 +169,9 @@ archive, held by its SHA-512 in `portfile.cmake`.
   result, and the numbers in a code's extra facts written without `std::format`, which some of our
   compilers don't have. `portfile.cmake` turns off the joining of a product and a sum
   (`-ffp-contract=off`), which moves a code's corners by a pixel on ARM.
+- **No number too large for an `int`.** Finder patterns that can't belong together can give a transform
+  whose points are no numbers. Turning those into whole ones is undefined in C++, and each kind of
+  processor does something else (`Point.h`, `LocalGrid.cpp`).
 
 ### What of the archive is left out
 

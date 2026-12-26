@@ -590,6 +590,49 @@ index 52cd69a..4a03f51 100644
  
  	if constexpr (std::is_same_v<T, bool>)
  		return val != ignore ? ZX_JSON_KEY_VAL(val ? "true" : "false") : "";
+diff --git a/core/src/LocalGrid.cpp b/core/src/LocalGrid.cpp
+index 604b3ae..d08a7bd 100644
+--- a/core/src/LocalGrid.cpp
++++ b/core/src/LocalGrid.cpp
+@@ -1,5 +1,6 @@
+ // Copyright 2026 Axel Waggershauser
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: a transform without a size
+ 
+ #include "LocalGrid.h"
+ 
+@@ -9,6 +10,7 @@
+ #include "ZXConfig.h"
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <optional>
+ #include <ranges>
+ #include <span>
+@@ -239,6 +241,9 @@ bool LocalGrid::adjustOriginAndStep(Axis axis, int first, int last, const std::s
+ 	auto& step = axis == Axis::X ? stepX : stepY;
+ 	auto dir = bresenhamDirection(step);
+ 	auto modSize = length(step) / length(dir); // mod size in terms of steps in the given direction
++	// A transform without a size, or with none that fits the image, has no grid to adjust to
++	if (!(modSize > 0 && modSize < 0x10000))
++		return false;
+ 	int limit = int(8 * modSize);
+ 	log_t(" %s: origin (%.1f %.1f) step (%.1f %.1f) (%.1f): ", axis == Axis::X ? "X" : "Y", origin.x * 5, origin.y * 5, step.x,
+ 		  step.y, modSize);
+@@ -288,7 +293,12 @@ LocalGrid& LocalGrid::at(PointI p, PointI offset)
+ 	// move the origin to a point on the grid that is closest to the initial origin
+ 	double det = cross(stepX, stepY);
+ 	auto delta = initialOrigin - origin;
+-	PointI iDelta(std::lround(cross(delta, stepY) / det), std::lround(cross(stepX, delta) / det));
++	const double iX = cross(delta, stepY) / det, iY = cross(stepX, delta) / det;
++	if (!(std::abs(iX) < 0x10000 && std::abs(iY) < 0x10000)) {
++		origin = initialOrigin;
++		return *this;
++	}
++	PointI iDelta(std::lround(iX), std::lround(iY));
+ 	double bestDist = INFINITY;
+ 	PointI bestP;
+ 	for (auto d : Spiral(1)){
 diff --git a/core/src/MultiFormatReader.cpp b/core/src/MultiFormatReader.cpp
 index 4c3f80e..d115e25 100644
 --- a/core/src/MultiFormatReader.cpp
@@ -663,6 +706,55 @@ index 54309d4..2c09cfa 100644
  
  private:
  	std::vector<std::unique_ptr<Reader>> _readers;
+diff --git a/core/src/Point.h b/core/src/Point.h
+index 23e6e86..39287cf 100644
+--- a/core/src/Point.h
++++ b/core/src/Point.h
+@@ -2,12 +2,14 @@
+ * Copyright 2020 Axel Waggershauser
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: a point outside of int
+ 
+ #pragma once
+ 
+ #include <algorithm>
+ #include <cmath>
+ #include <string>
++#include <type_traits>
+ 
+ namespace ZXing {
+ 
+@@ -26,7 +28,7 @@ struct PointT
+ 	constexpr PointT(T xx, T yy) : x(xx), y(yy) {}
+ 
+ 	template <typename U>
+-	constexpr explicit PointT(const PointT<U>& p) : x(static_cast<T>(p.x)), y(static_cast<T>(p.y))
++	constexpr explicit PointT(const PointT<U>& p) : x(to(p.x)), y(to(p.y))
+ 	{}
+ 
+ 	template <typename U>
+@@ -36,6 +38,20 @@ struct PointT
+ 		y += b.y;
+ 		return *this;
+ 	}
++
++private:
++	/// A coordinate that no int holds, or that is no number, is one far outside of every image: what the
++	/// language leaves open there differs from one processor to the next. Sums of a few still are ints.
++	template <typename U>
++	static constexpr T to(U v)
++	{
++		if constexpr (std::is_floating_point_v<U> && std::is_same_v<T, int>) {
++			constexpr U far = 1 << 28;
++			return static_cast<T>(v > -far ? (v < far ? v : far) : -far);
++		} else {
++			return static_cast<T>(v);
++		}
++	}
+ };
+ 
+ using PointI = PointT<int>;
 diff --git a/core/src/ReadBarcode.cpp b/core/src/ReadBarcode.cpp
 index 3f4c59d..db3a1bc 100644
 --- a/core/src/ReadBarcode.cpp
