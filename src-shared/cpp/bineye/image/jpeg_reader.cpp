@@ -23,8 +23,9 @@ constexpr uint32_t kMostFactor = 4, kMostBlocks = 10, kTables = 4, kMostParts = 
 // What a segment that isn't a picture's data costs in a step
 constexpr uint64_t kSegment = 1024;
 // So many zeros at the file's end are none of its data: a download that broke off has them, or a
-// file that was recovered. Few would do harm too, as they are codes, and a whole scan never ends in
-// two: its last byte is filled up with ones
+// file that was recovered. Few would do harm too, as they are codes. A whole scan can end in two when
+// its picture's last part is even and the tables are its own: that matters only without the end mark,
+// and loses rows then, but never gives a wrong one
 constexpr uint64_t kZeros = 2;
 // The coefficients are kept so many blocks a piece, 512 KiB: the web's memory seldom has room for
 // 150 MB in a row, however much of it is free
@@ -134,6 +135,7 @@ public:
             parts_[i].first = blocks;
             blocks += size_t{parts_[i].across} * parts_[i].down;
         }
+        kept_.reserve((blocks + kPiece - 1) / kPiece); // or a piece is lost when the list can't grow
         for (size_t done = 0; done < blocks; done += kPiece) {
             const size_t n = std::min(kPiece, blocks - done) * 64 * sizeof(int16_t);
             kept_.emplace_back(static_cast<int16_t*>(opAlloc(n)));

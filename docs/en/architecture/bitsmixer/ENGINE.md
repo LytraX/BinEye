@@ -2790,8 +2790,9 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
     and those that a scan has too many of, are counted with the ones left over. A baseline file without any
     Huffman table takes the ones that the standard prints (Annex K), as the frames of motion JPEG need.
   - *Two or more zeros at the file's end are none of its data*: a download that broke off has them. They are
-    codes too, so without this the rows after the break would look read. The last byte of a whole scan is
-    filled up with ones, so it never ends in two.
+    codes too, so without this the rows after the break would look read. A whole scan seldom ends in two or
+    more, when the last part of its picture is even and it has Huffman tables of its own. Only if its end mark
+    is missing too, it's taken for a cut file then: rows are lost, none is wrong.
   - *Without its end mark* a file is read when each bit of the picture came, and the node says so (`noEnd`).
     Else it was cut and is refused.
   - *Keep damaged* gives a row of a file in one scan when every sample it is made of has come: the row of the
