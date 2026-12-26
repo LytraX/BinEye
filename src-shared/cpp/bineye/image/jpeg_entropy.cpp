@@ -102,6 +102,13 @@ uint64_t Bits::used() const {
     return at_ + p;
 }
 
+int Bits::pass() {
+    const int n = have_ / 8;
+    held_ = n < 8 ? held_ << (8 * n) : 0;
+    have_ -= 8 * n;
+    return n;
+}
+
 bool Bits::toStop() {
     if (have_ < 8) refill();
     return stopped_ && have_ < 8;

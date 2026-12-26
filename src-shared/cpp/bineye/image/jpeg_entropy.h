@@ -34,7 +34,8 @@ public:
         skip(n);
         return v;
     }
-    int have() const { return have_; }
+    // The whole bytes there are, unread: how many
+    int pass();
     bool overrun() const { return have_ < 0; }
 
     // The first byte that no taken bit is of

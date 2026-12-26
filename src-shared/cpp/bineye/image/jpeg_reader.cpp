@@ -399,10 +399,7 @@ private:
             for (int k = band_.first; k <= band_.last; ++k)
                 p->sent[static_cast<size_t>(k)] = static_cast<int8_t>(band_.low);
         // What's left before the next marker belongs to nothing
-        while (!bits_.toStop()) {
-            extra_ += static_cast<uint64_t>(bits_.have() / 8);
-            bits_.skip(bits_.have() / 8 * 8);
-        }
+        while (!bits_.toStop()) extra_ += static_cast<uint64_t>(bits_.pass());
         at_ = bits_.stop();
         if (bits_.atEnd()) throw Fault{"fileEnds", {{"offset", offsetText(in_.size())}}};
     }
