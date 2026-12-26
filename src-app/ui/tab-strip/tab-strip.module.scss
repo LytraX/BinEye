@@ -194,10 +194,10 @@
   position: fixed;
   top: 0;
   left: 0;
-  border: 1px solid var(--joy-palette-neutral-600);
+  border: 1px solid var(--joy-colour-app-line-strong);
   border-radius: 6px;
   background-color: var(--joy-palette-background-level2);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 4px 12px var(--joy-colour-app-shadow-drag);
   color: var(--joy-palette-text-primary);
   pointer-events: none;
 }
@@ -207,7 +207,7 @@
   position: fixed;
   width: 2px;
   border-radius: 1px;
-  background-color: var(--joy-palette-primary-400);
+  background-color: var(--joy-colour-app-accent-line);
   pointer-events: none;
 }
 

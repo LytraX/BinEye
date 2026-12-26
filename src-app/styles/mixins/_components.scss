@@ -2,7 +2,7 @@
   appearance: none;
   width: var(--thumb-width);
   height: var(--thumb-height);
-  background-color: #ffffffb2;
+  background-color: var(--joy-colour-app-slider-thumb);
   position: relative;
   transform: translateY(var(--thumb-y-offset));
   clip-path: polygon(

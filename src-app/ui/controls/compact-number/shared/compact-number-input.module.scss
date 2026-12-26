@@ -35,7 +35,7 @@
 
 .input {
   @include edge.frame-editing;
-  color: #f59e0b;
+  color: var(--joy-colour-app-field-editText);
   outline: none;
   resize: none;
   height: auto;
@@ -54,7 +54,7 @@
   }
 
   &.inputError {
-    color: #ef4444;
+    color: var(--joy-colour-app-field-invalidText);
     @include edge.frame-error;
   }
 
@@ -64,7 +64,7 @@
 }
 
 .view {
-  color: #f8fafc;
+  color: var(--joy-colour-app-text-value);
   cursor: text;
   user-select: none;
   @include edge.frame-rest;
@@ -86,7 +86,7 @@
 
   // A value its owner doesn't take (a parameter out of range): drawn as an invalid edit is
   &.viewInvalid {
-    color: #ef4444;
+    color: var(--joy-colour-app-field-invalidText);
     @include edge.frame-error;
   }
 
@@ -103,7 +103,7 @@
 // The bits sheet's `≈` after a float shown rounded (its exact value is the hover): muted, in the
 // chips' quiet tone, and lighter than the bold value so it reads as a mark, not a digit
 .approx {
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   font-weight: normal;
   padding-inline-start: 0.25ch;
   cursor: help;
@@ -173,12 +173,12 @@
 // the text being typed isn't a size
 .container .sizeChip {
   text-transform: none;
-  color: var(--joy-palette-neutral-300);
+  color: var(--joy-palette-text-secondary);
   white-space: nowrap;
 }
 
 .container .sizeChipRefused {
-  color: #ef4444;
+  color: var(--joy-colour-app-field-invalidText);
 }
 
 // A pill with a size chip, or the field's action, stays on one line, wider than the field if it

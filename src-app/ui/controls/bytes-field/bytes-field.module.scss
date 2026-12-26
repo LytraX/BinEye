@@ -25,5 +25,5 @@
 // The length the parameter doesn't take (AES's key of 15 bytes): the error red of the calculator's
 // invalid ports
 .invalid {
-  color: #f87171;
+  color: var(--joy-colour-app-status-error);
 }

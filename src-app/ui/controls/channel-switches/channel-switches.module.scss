@@ -10,7 +10,7 @@
 }
 
 .marked {
-  border-color: var(--joy-palette-warning-400);
+  border-color: var(--joy-colour-app-status-warningLine);
 }
 
 .switch {
@@ -74,17 +74,17 @@
 }
 
 .r {
-  --accent: #ef6a6a;
+  --accent: var(--joy-colour-app-channels-red);
 }
 
 .g {
-  --accent: #4fbf74;
+  --accent: var(--joy-colour-app-channels-green);
 }
 
 .b {
-  --accent: #6b9cf7;
+  --accent: var(--joy-colour-app-channels-blue);
 }
 
 .a {
-  --accent: var(--joy-palette-neutral-400);
+  --accent: var(--joy-colour-app-channels-alpha);
 }

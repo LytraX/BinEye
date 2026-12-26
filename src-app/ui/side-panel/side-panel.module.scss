@@ -11,7 +11,7 @@ $panel-border: 1px;
   min-height: 0;
   box-sizing: border-box;
   background-color: var(--joy-palette-background-surface);
-  border-left: $panel-border solid var(--joy-palette-neutral-800);
+  border-left: $panel-border solid var(--joy-colour-app-line-part);
 }
 
 .header {
