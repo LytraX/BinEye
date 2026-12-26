@@ -97,3 +97,16 @@ it.each([
   await three.close();
   expect((await start('later')).shown()).toBe('work');
 });
+
+it('work of an agent’s window that is saved while another window runs doesn’t come back', async () => {
+  const agent = await start('agent', true);
+  await agent.open('work', true);
+  const two = await start('two');
+  expect(two.shown()).toBe('work');
+  await agent.edit();
+  await agent.save();
+  await agent.close();
+  await two.close();
+  const later = await start('later');
+  expect([later.content(), later.unsaved()]).toEqual([agent.content(), false]);
+});
