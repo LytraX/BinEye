@@ -51,7 +51,7 @@ export function useFailuresCount(check: string): string | null {
       clearTimeout(timer);
     };
   }, [id, key, value, cancelled, retry]);
-  return n && n.key === key && n.value === value ? n.text : null;
+  return n && !cancelled && n.key === key && n.value === value ? n.text : null;
 }
 
 /** Whether two strip results say the same: their state, size, error and first bytes */

@@ -3,10 +3,11 @@
  * marked `data-bm-bar-fold` leave the bar when it can't hold everything with the information at its
  * full width, so the picture's words keep their room; their actions stay in a menu. Those marked
  * `1` (the Image view's Zoom out and Zoom in) go first, then, when that isn't enough, those marked
- * `2` (its Fit and 1:1, beside an image's channels). Measured, never guessed: the bar's width (a
- * `ResizeObserver`), its items' widths and gaps, the information's full text width (`scrollWidth`,
- * as it may be cut), and the folded tools' width as last shown. A bar in the sidebar may hide its
- * information (`data-bar-hidden`, bar-fit.ts): that's a bar too narrow, so it folds.
+ * `2` (its Fit and 1:1, beside an image's channels or a file's Show pixels). Measured, never
+ * guessed: the bar's width (a `ResizeObserver`), its items' widths and gaps, the information's full
+ * text width (`scrollWidth`, as it may be cut), and the folded tools' width as last shown. A bar in
+ * the sidebar may hide its information (`data-bar-hidden`, bar-fit.ts): that's a bar too narrow, so
+ * it folds.
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssPx } from '@utils/graphics/css-px';

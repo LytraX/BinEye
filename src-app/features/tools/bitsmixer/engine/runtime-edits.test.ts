@@ -76,10 +76,11 @@ it('a Report goes on after a Cancel when what it reads is changed, and so does w
     ]
   );
   const { result } = renderHook(() => useRuntimeReport('report', sheet().loads));
-  const slot = () => result.current.values.get('a');
-  await waitFor(() =>
-    expect(slot()).toMatchObject({ decoded: (fresh() as { bytes: string }).bytes })
-  );
+  const slot = () => {
+    const value = result.current.values.get('a');
+    return value && 'bytes' in value ? text(value.bytes) : undefined;
+  };
+  await waitFor(() => expect({ bytes: slot() }).toEqual(fresh()));
   await settled();
   runtime.cancel('a');
   const cancelled = () => useEngineStore.getState().cancelled;
@@ -87,7 +88,5 @@ it('a Report goes on after a Cancel when what it reads is changed, and so does w
   sheet().setParam('a', 'key', { hex: '02' });
   // At once: a status that comes later can end a Cancel too, but needn't come
   expect(cancelled()).toEqual({});
-  await waitFor(() =>
-    expect(slot()).toMatchObject({ decoded: (fresh() as { bytes: string }).bytes })
-  );
+  await waitFor(() => expect({ bytes: slot() }).toEqual(fresh()));
 });

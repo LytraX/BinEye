@@ -3,7 +3,7 @@
  * a node spinning for ever, and the ones that must still keep it busy.
  */
 import type { BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
-import { inRun, RUN_GRACE_MS, useEngineStore } from './engine-store';
+import { inRun, RUN_GRACE_MS, useEngineStore, type StripResult } from './engine-store';
 
 const running: BmNodeStatus = { state: 'running' };
 const done: BmNodeStatus = { state: 'done' };
@@ -97,6 +97,24 @@ describe('a run ends whatever order the messages come in', () => {
     s.endRuns(['a'], 'cancelled');
     expect(useEngineStore.getState().status.a).toEqual(error);
   });
+  it('keeps a node cancelled whose value was made again, until its error or Run', () => {
+    const store = useEngineStore.getState();
+    store.reset();
+    const cancelled = (key: string, state: 'done' | 'error') => {
+      store.setKeys({ a: 'now' });
+      store.setResult('a', { head: new Uint8Array(0), size: 1, state: 'done', key } as StripResult);
+      store.mergeStatus({ a: { state: 'running' } }, 1);
+      store.setCancelled(['a'], true);
+      store.endRuns(['a'], 'cancelled');
+      store.mergeStatus({ a: { state } }, 1);
+      return useEngineStore.getState().cancelled.a === true;
+    };
+    expect(cancelled('now', 'done')).toBe(true);
+    store.setCancelled(['a'], false);
+    expect(cancelled('before', 'done')).toBe(false);
+    expect(cancelled('now', 'error')).toBe(false);
+  });
+
   it('keeps a done status after cancel and ignores a late running status', () => {
     const store = useEngineStore.getState();
     store.mergeStatus({ a: running }, 1);

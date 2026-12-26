@@ -696,7 +696,7 @@ int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::string opsDir, only, report, spillRoot, detectReport, detectFile, benchText, mojibakeFile;
     std::string benchFormats, benchHash, benchCipher, benchCompress, benchArchive, benchCheck,
-        benchImage, benchMedia;
+        benchImage, benchPictures, benchMedia;
     std::string benchDiff, benchDiffCase;
     uint64_t benchTree = 0;
     uint64_t benchTemplate = 0;
@@ -760,6 +760,8 @@ int main(int argc, char** argv) {
             benchCompress = argv[++i];
         else if (a == "--bench-image" && i + 1 < argc)
             benchImage = argv[++i];
+        else if (a == "--bench-pictures" && i + 1 < argc)
+            benchPictures = argv[++i];
         else if (a == "--bench-archive" && i + 1 < argc)
             benchArchive = argv[++i];
         else if (a == "--bench-media" && i + 1 < argc)
@@ -859,7 +861,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (!benchImage.empty()) {
-        runImageBench(benchImage);
+        runImageBench(benchImage, benchPictures);
         return 0;
     }
     if (!benchCheck.empty()) {

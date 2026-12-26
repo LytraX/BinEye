@@ -63,7 +63,8 @@ it("cancels a Check monitor's hidden rows with it, and Run frees them all", asyn
   useEngineStore.getState().reset();
   useSheetStore.setState({ nodes: [], edges: [] });
   const sheet = () => useSheetStore.getState();
-  const op = sheet().addNode({ kind: 'op', op: 'hash.sha2.digest' }, { x: 0, y: 0 });
+  // An op with a value of its own: a row on nothing isn't checked, and reads nothing
+  const op = sheet().addNode({ kind: 'op', op: 'generate.fill.pattern' }, { x: 0, y: 0 });
   const check = sheet().addNode({ kind: 'monitor.check' }, { x: 400, y: 0 });
   sheet().connect({ node: op, port: 'out' }, { node: check, port: 'a' });
   sheet().addCheckRow(check, newRow(['a'], { type: () => 'bytes' }));

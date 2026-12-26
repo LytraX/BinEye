@@ -212,6 +212,8 @@ private:
             needed_ += size;
             if (size > SIZE_MAX / 2 || needed_ > ctx.memoryAvailable()) throw noMemory();
             board_.resize(static_cast<size_t>(size));
+        } else if (needed_ > ctx.memoryAvailable()) {
+            throw noMemory();
         }
         phase_ = base_ ? Phase::Base : Phase::Rows;
         if (!base_) nextFrame(ctx);
@@ -534,6 +536,9 @@ private:
         text("unused", said.unused);
         if (said.spare) put("spare", said.spare);
         if (said.skipped) put("skipped", said.skipped);
+        if (said.pictures) put("pictures", said.pictures);
+        if (said.coarse) flag("coarse");
+        if (said.noEnd) flag("noEnd");
         const auto& damage = damage_ ? damage_ : file_->damage();
         if (damage) {
             put("rows", whole_);

@@ -6,6 +6,8 @@
 // PNGs Decode image reads are the ones Encode image just made, the BMPs have the same pixels, and
 // the animations, a PNG and a GIF, have 500 frames, each a half as wide and high as the canvas and
 // over what's there. Read QR runs in the web worker's steps too, and its longest one is kept.
+// With `--bench-pictures <dir>` it's Decode image on that folder's files instead: jpeg-oracle.py
+// --bench writes JPEGs of both sizes, as libjpeg writes them.
 #include "check.h"
 #include "core/crc32.h"
 #include "engine/op_spec.h"
@@ -21,7 +23,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -210,7 +214,7 @@ image::RowReader code(Store& store) {
 
 } // namespace
 
-void runImageBench(const std::string& path) {
+void runImageBench(const std::string& path, const std::string& folder) {
     StoreConfig c;
     c.memoryBudget = 1ull << 30;
     c.spillLimit = 0;
@@ -242,6 +246,44 @@ void runImageBench(const std::string& path) {
                            {"bytes", out.size()}});
         return out;
     };
+    // As the web worker runs one: the longest step is how long nothing else gets a turn
+    const auto inSteps = [&](const std::string& label, const char* op, const Rope& in) {
+        RunOptions o;
+        o.stepBytes = 256u << 10;
+        double longest = 0;
+        uint64_t steps = 0;
+        const auto start = Clock::now();
+        auto last = start;
+        o.afterStep = [&] {
+            const auto now = Clock::now();
+            longest =
+                std::max(longest, std::chrono::duration<double, std::milli>(now - last).count());
+            last = now;
+            ++steps;
+        };
+        RunResult r = runOp(store, *findOp(op), {}, {{"in", in}}, o);
+        const double ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+        std::printf("%-54s %9.1f ms, longest step %6.1f ms of %llu\n", label.c_str(), ms, longest,
+                    static_cast<unsigned long long>(steps));
+        std::fflush(stdout);
+        results.push_back(
+            {{"case", label}, {"op", op}, {"ms", ms}, {"longest", longest}, {"steps", steps}});
+        return r;
+    };
+    const auto write = [&] { std::ofstream(path, std::ios::binary) << results.dump(1) << "\n"; };
+    if (!folder.empty()) {
+        std::vector<std::filesystem::path> files;
+        for (const auto& f : std::filesystem::directory_iterator(folder)) files.push_back(f.path());
+        std::sort(files.begin(), files.end());
+        for (const auto& f : files) {
+            std::ifstream in(f, std::ios::binary);
+            const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(in), {}};
+            const std::string label = f.filename().string();
+            time(label, "image.file.decode", rope(bytes), {});
+            inSteps(label + ", in steps", "image.file.decode", rope(bytes));
+        }
+        return write();
+    }
     for (const auto& [w, h] : {std::pair<uint32_t, uint32_t>{4032, 3024}, {8192, 6144}}) {
         for (bool isPhoto : {true, false}) {
             auto px = isPhoto ? photo(w, h) : screen(w, h);
@@ -327,36 +369,12 @@ void runImageBench(const std::string& path) {
         for (const auto& [what, picture] : pictures) {
             const std::string label =
                 std::to_string(uint64_t{w} * h / 1'000'000) + " MP, " + what + ", in steps";
-            const Rope in = rope(picture);
-            RunOptions o;
-            o.stepBytes = 256u << 10;
-            double longest = 0;
-            uint64_t steps = 0;
-            auto last = Clock::now();
-            const auto start = last;
-            o.afterStep = [&] {
-                const auto now = Clock::now();
-                longest = std::max(longest,
-                                   std::chrono::duration<double, std::milli>(now - last).count());
-                last = now;
-                ++steps;
-            };
-            const Rope all =
-                runOp(store, *findOp("image.qr.read"), {}, {{"in", in}}, o).outputs.at(2);
-            const double ms =
-                std::chrono::duration<double, std::milli>(Clock::now() - start).count();
-            const auto found = static_cast<unsigned long long>(list::Reader(all).count());
-            std::printf("%-54s %9.1f ms, longest step %6.1f ms of %llu, %llu found\n",
-                        label.c_str(), ms, longest, static_cast<unsigned long long>(steps), found);
-            std::fflush(stdout);
-            results.push_back({{"case", label},
-                               {"op", "image.qr.read"},
-                               {"ms", ms},
-                               {"longest", longest},
-                               {"steps", steps}});
+            const Rope all = inSteps(label, "image.qr.read", rope(picture)).outputs.at(2);
+            std::printf("%54s %llu found\n", "",
+                        static_cast<unsigned long long>(list::Reader(all).count()));
         }
     }
-    std::ofstream(path, std::ios::binary) << results.dump(1) << "\n";
+    write();
 }
 
 } // namespace bineye::bitsmixer::test

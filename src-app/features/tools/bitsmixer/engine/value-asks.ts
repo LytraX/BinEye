@@ -6,6 +6,8 @@
  * with it. The engine's graph changes only by what the sync sends, so the page knows every graph
  * a request can meet: a request counts while the node's key is the page's in all of them, and ends
  * as `stale` with the first where it isn't.
+ *
+ * What is asked of a node that the user cancelled waits until it isn't cancelled any more.
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmGraph, BmRequest } from '@shared/tools/bitsmixer/client/types';
@@ -23,13 +25,19 @@ class KeyedGraph {
 }
 
 interface Ask {
-  /** As the shown sheet names it */
-  shown: string;
+  /** As the shown sheet names it; null once nobody waits: its asker gave up, or the sheet is another */
+  shown: string | null;
   /** The engine's own names */
   node: string;
   port: string | undefined;
   key: string | undefined;
+  /** Ends it as stale */
   end(): void;
+  /** Withdraws the engine's request, and sends one again */
+  hold(): void;
+  go(): void;
+  /** Nobody waits for it: ends it as cancelled when no request is out */
+  leave(): void;
 }
 
 const NONE = new KeyedGraph(null);
@@ -43,6 +51,7 @@ export class ValueAsks {
   /** The last graph sent to the engine, taken or not */
   private engine = NONE;
   private readonly open = new Set<Ask>();
+  private cancelled: Readonly<Record<string, true>> = {};
   /** The shown nodes with a request that ended as stale since `pageHas` */
   readonly ended = new Set<string>();
 
@@ -62,7 +71,7 @@ export class ValueAsks {
 
   private stale(ask: Ask): void {
     this.open.delete(ask);
-    this.ended.add(ask.shown);
+    if (ask.shown !== null) this.ended.add(ask.shown);
     ask.end();
   }
 
@@ -76,24 +85,79 @@ export class ValueAsks {
       result.catch(() => undefined);
       return { id: nextId--, result, cancel: () => undefined };
     }
-    const request = send();
+    // Null while it waits: no request is out for it
+    let request: BmRequest | null = null;
+    let id: number | null = null;
     let ask!: Ask;
+    let fail!: (error: BmError) => void;
     const result = new Promise<Awaited<BmRequest['result']>>((resolve, reject) => {
+      const withdraw = () => {
+        const sent = request;
+        request = null;
+        sent?.cancel();
+      };
+      fail = error => {
+        this.open.delete(ask);
+        reject(error);
+        withdraw();
+      };
       ask = {
         shown,
         node,
         port,
         key,
-        end: () => {
-          reject(staleError());
-          request.cancel();
+        end: () => fail(staleError()),
+        hold: withdraw,
+        leave: () => {
+          ask.shown = null;
+          if (!request) fail(cancelledError());
+        },
+        go: () => {
+          if (request) return;
+          const sent = send();
+          request = sent;
+          id ??= sent.id;
+          // One that was withdrawn has nothing to say
+          sent.result
+            .finally(() => request === sent && this.open.delete(ask))
+            .then(
+              w => request === sent && resolve(w),
+              e => request === sent && reject(e as Error)
+            );
         },
       };
-      request.result.then(resolve, reject).finally(() => this.open.delete(ask));
     });
     this.open.add(ask);
-    return { id: request.id, result, cancel: () => request.cancel() };
+    if (!this.cancelled[shown]) ask.go();
+    return {
+      id: id ?? nextId--,
+      result,
+      cancel: () => {
+        ask.leave();
+        request?.cancel();
+      },
+    };
+  }
+
+  /**
+   * The nodes the user cancelled. Whoever asks for something of them waits: one read left asking
+   * would keep the work needed, and its end would take the cancellation back
+   */
+  cancels(cancelled: Readonly<Record<string, true>>): void {
+    this.cancelled = cancelled;
+    for (const ask of [...this.open]) {
+      if (ask.shown === null) continue;
+      if (cancelled[ask.shown]) ask.hold();
+      else ask.go();
+    }
+  }
+
+  /** Another sheet is shown, whose nodes can have the same names */
+  leaves(): void {
+    this.cancelled = {};
+    for (const ask of [...this.open]) ask.leave();
   }
 }
 
 const staleError = () => new BmError('stale', 'the value is another one now');
+const cancelledError = () => new BmError('cancelled', 'the request was cancelled');

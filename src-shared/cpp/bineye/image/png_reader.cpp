@@ -36,23 +36,6 @@ uint32_t every(uint32_t size, uint32_t first, uint32_t step) {
     return size > first ? (size - first - 1) / step + 1 : 0;
 }
 
-// The Orientation of an Exif block's first directory; 0 when it has none
-int orientationOf(const std::string& exif) {
-    const auto* p = reinterpret_cast<const uint8_t*>(exif.data());
-    const size_t n = exif.size();
-    if (n < 8 || (p[0] != 'I' && p[0] != 'M') || p[1] != p[0]) return 0;
-    const bool le = p[0] == 'I';
-    auto u16 = [&](size_t at) { return le ? media::le16(p + at) : be16(p + at); };
-    const uint32_t first = le ? media::le32(p + 4) : be32(p + 4);
-    if (first > n - 2) return 0;
-    const size_t count = u16(first);
-    for (size_t i = 0; i < count && first + 2 + (i + 1) * 12 <= n; ++i) {
-        const size_t at = first + 2 + i * 12;
-        if (u16(at) == 0x0112 && u16(at + 2) == 3) return u16(at + 8);
-    }
-    return 0;
-}
-
 uint8_t paeth(int a, int b, int c) {
     const int pa = b > c ? b - c : c - b;
     const int pb = a > c ? a - c : c - a;
@@ -235,7 +218,7 @@ void PngFile::chunk(const PngChunk& c) {
     } else if (c.is("gAMA") && n == 4) {
         if (!srgb_ && said_.profile.empty()) said_.gamma = media::exactDecimal(be32(p), 100000);
     } else if (c.is("eXIf")) {
-        said_.orientation = orientationOf(body);
+        said_.orientation = exifOrientation(body);
     } else if (c.head[4] < 'a' && !c.is("fcTL") && !c.is("fdAT")) {
         stop(chunkFault("unknownChunk", c));
     }

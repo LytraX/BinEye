@@ -10,31 +10,30 @@
 import { useEffect, useState } from 'react';
 import { cleanup, render } from '@testing-library/react';
 import '@i18n';
-import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
-import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
+import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
 import { BmClient } from '@shared/tools/bitsmixer/client/client';
-import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import { fromManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { useHexWindows, type HexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { useNodeStates } from '@/bitsmixer/features/nodes/status/use-node-states';
-import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
+import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
 import { engineScope, goTo, openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { Rng } from '@/bitsmixer/stores/rng-test-utils';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
-import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { BAD_KEY, ModelTransport, NO_INPUT, valueIn, WEAK_KEY } from './engine-model-test-utils';
 import {
-  BAD_KEY,
-  ModelTransport,
-  NO_INPUT,
-  valueIn,
-  WEAK_KEY,
-  type Route,
-} from './engine-model-test-utils';
+  at,
+  chain,
+  op,
+  openManifest,
+  ROUTES,
+  settled,
+  wait,
+  wire,
+  xor,
+} from './model-sheet-test-utils';
 import { runtime } from './runtime';
 import { scopeGraph } from './scope-graph';
 
@@ -59,59 +58,6 @@ jest.mock('./engine-client', () => ({
 jest.mock('@/bitsmixer/features/document/document', () => ({
   documents: { host: 'web', docId: 'test-doc' },
 }));
-
-const at = { x: 0, y: 0 };
-const wire = (from: string, to: string) => {
-  const end = (text: string) => ({ node: text.split('.')[0], port: text.split('.')[1] });
-  return { from: end(from), to: end(to) };
-};
-const op = (id: string, name: string, params: Record<string, BmParam> = {}) => ({
-  ...{ id, type: 'op', ...at, op: name, opVersion: 1, params, forms: {} },
-});
-const xor = (id: string, key: string) => op(id, 'bits.logic.xor', { key: { hex: key } });
-
-const chain = (() => {
-  const doc = {
-    id: `ch-${'a'.repeat(32)}`,
-    hash: '',
-    defVersion: 1,
-    history: [],
-    card: { name: 'Chain', description: '', aliases: [], category: 'chain', colour: null },
-    inputs: [{ port: 'i1', node: 'ci' }],
-    outputs: [{ port: 'o1', node: 'co' }],
-    params: [],
-    pair: null,
-    sheet: {
-      nodes: [
-        {
-          type: 'chainInput',
-          id: 'ci',
-          port: 'i1',
-          valueType: 'bytes',
-          order: 0,
-          name: 'i',
-          ...at,
-        },
-        xor('a0', '01'),
-        xor('a1', '02'),
-        {
-          type: 'chainOutput',
-          id: 'co',
-          port: 'o1',
-          valueType: 'bytes',
-          order: 1,
-          name: 'o',
-          ...at,
-        },
-      ],
-      edges: [wire('ci.out', 'a0.in'), wire('a0.out', 'a1.in'), wire('a1.out', 'co.in')],
-    },
-    sources: [],
-    view: { zoom: 1, pan: at },
-  } as unknown as ChainDoc;
-  doc.hash = hashChain(doc);
-  return doc;
-})();
 
 /** Two equal rows: three XORs, then a digest; a DES; a chain */
 const sheet = (id: string, key: string) => ({
@@ -151,20 +97,7 @@ const manifest = (key: string) =>
     chains: [chain],
   }) as unknown as ManifestDoc;
 
-function open(key: string): void {
-  const doc = manifest(key);
-  const read = fromManifest(doc);
-  useSourceStore.setState({ sources: {} });
-  useSourceStore.getState().put('text', {
-    ref: doc.sources[0],
-    state: 'ready',
-    value: { text: 'x' },
-    size: 1,
-  });
-  useChainsStore.getState().loadRead(chainsOf(doc.chains));
-  useSheetsStore.getState().loadAll(read.sheets, 'sheet-1');
-  resetHistory();
-}
+const open = (key: string) => openManifest(manifest(key));
 
 const VIEWED = ['a0', 'a1', 'a2', 'ah', 'b2', 'des', 'ch'];
 const shown: Record<
@@ -286,31 +219,6 @@ const WEIGHTS = [
   ] as const),
 ] as const;
 
-const ROUTES: Route[] = [
-  { delay: 0, beside: false, stall: 0, work: 0 },
-  { delay: 4, beside: false, stall: 0, work: 8 },
-  { delay: 4, beside: true, stall: 0, work: 8 },
-  { delay: 40, beside: false, stall: 400, work: 60 },
-  { delay: 40, beside: true, stall: 400, work: 60 },
-];
-
-/** The clock goes on a millisecond at a time, and all that a timer leads to is done before the next */
-async function wait(ms: number): Promise<void> {
-  for (let k = 0; k < ms; k++) {
-    jest.advanceTimersByTime(1);
-    for (let turn = 0; turn < 30; turn++) await Promise.resolve();
-  }
-}
-
-/** Long after the last message: what asks again by itself has done it too */
-async function settled(): Promise<void> {
-  for (let quiet = 0, k = 0; quiet < 3 && k < 400; k++) {
-    await wait(50);
-    quiet = mockTransport.quiet && !runtime.working ? quiet + 1 : 0;
-  }
-  await wait(1200);
-}
-
 /** What is wrong on the sheet, each a line */
 function wrong(): string[] {
   const { prefix } = engineScope();
@@ -378,7 +286,7 @@ it('shows what its graph gives once all has come', async () => {
     mockTransport.rng = new Rng(seed * 7919);
     mockTransport.route = ROUTES[seed % ROUTES.length];
     open('01');
-    if (rng.int(4)) await settled();
+    if (rng.int(4)) await settled(mockTransport);
     const said: string[] = [];
     for (let k = 0; k < EVENTS; k++) {
       const name = rng.weighted(WEIGHTS);
@@ -388,7 +296,7 @@ it('shows what its graph gives once all has come', async () => {
       if (what !== null) said.push(`${name} ${what}`.trim() + `, ${pause}`);
       if (pause) await wait(pause);
     }
-    await settled();
+    await settled(mockTransport);
     const bad = [...mixed.splice(0), ...wrong()];
     if (bad.length)
       failed.push(`seed ${seed} (${said.join('; ')}):\n  ${bad.slice(0, 6).join('\n  ')}`);

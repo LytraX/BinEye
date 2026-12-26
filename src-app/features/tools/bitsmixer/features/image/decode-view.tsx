@@ -88,6 +88,9 @@ function FrameLines({ facts }: { facts: DecodeFacts | null }) {
   );
 }
 
+/** Its colours are what values mean where no profile is given: nothing is left to apply */
+const SRGB = /^sRGB(?!.*linear)/i;
+
 interface DecodeNotesProps {
   opId: string;
   /** The picture's, null when it's refused */
@@ -103,10 +106,10 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
   const K = 'tools.bitsmixer.nodes.decode' as const;
   const notApplied = file
     ? [
-        file.profile,
+        file.profile !== undefined && !SRGB.test(file.profile) && file.profile,
         file.gamma !== undefined && t(`${K}.gamma`, { gamma: file.gamma }),
         file.hdr !== undefined && t(`${K}.hdr`, { kind: file.hdr }),
-        file.orientation !== undefined && t(`${K}.orientation`, { n: file.orientation }),
+        file.orientation !== undefined && t(`${K}.orientation.${file.orientation}`),
       ].filter(Boolean)
     : [];
   return (
@@ -137,7 +140,7 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
       )}
       {file?.spare !== undefined && (
         <div className={cc([styles.line, styles.quiet])} data-bm-decode-spare>
-          {t(`${K}.spare.${file.spare as 1 | 2 | 3 | 4}`)}
+          {t(`${K}.spare.${file.spare}`)}
         </div>
       )}
       {facts?.skipped !== undefined && (
@@ -146,6 +149,21 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
             count: facts.skipped,
             pixels: facts.skipped.toLocaleString(i18n.language),
           })}
+        </div>
+      )}
+      {facts?.coarse && (
+        <div className={cc([styles.line, styles.quiet])} data-bm-decode-coarse>
+          {t(`${K}.coarse`)}
+        </div>
+      )}
+      {facts?.noEnd && (
+        <div className={cc([styles.line, styles.quiet])} data-bm-decode-no-end>
+          {t(`${K}.noEnd`)}
+        </div>
+      )}
+      {file?.pictures !== undefined && (
+        <div className={cc([styles.line, styles.quiet])} data-bm-decode-pictures>
+          {t(`${K}.pictures`, { count: file.pictures })}
         </div>
       )}
     </>

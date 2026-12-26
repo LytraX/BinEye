@@ -202,6 +202,28 @@ describe('the Diff monitor’s node', () => {
     expect(screen.queryAllByRole('menuitemcheckbox')).toHaveLength(0);
   });
 
+  it('says … for its mode only while it is being found, not beside Cancelled', () => {
+    const id = addDiff();
+    const { update } = renderDiff(id);
+    // Bytes on both sides: Auto detects whether they're text
+    for (const side of ['a', 'b']) {
+      const sheet = useSheetStore.getState();
+      const from = sheet.addNode({ kind: 'op', op: 'text.encoding.encode' }, { x: 0, y: 0 });
+      const input = sheet.addNode({ kind: 'input' }, { x: 0, y: 0 });
+      act(() => {
+        sheet.connect({ node: input, port: 'out' }, { node: from, port: 'in' });
+        sheet.connect({ node: from, port: 'out' }, { node: id, port: side });
+      });
+    }
+    update();
+    const chip = () => document.querySelector('[data-bm-check-chip="diff-mode"]')?.textContent;
+    expect(chip()).toBe('…');
+    act(() => useEngineStore.getState().setCancelled([id], true));
+    expect(document.querySelector('[data-bm-diff-monitor]')?.textContent).not.toContain('…');
+    act(() => useEngineStore.getState().setCancelled([id], false));
+    expect(chip()).toBe('…');
+  });
+
   it('says Cancelled when it or a side’s source is cancelled, and stops saying it on Run', () => {
     const id = addDiff();
     const { update } = renderDiff(id);

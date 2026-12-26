@@ -28,7 +28,7 @@ constexpr size_t kCounted = 64u << 10;
 thread_local Store* current = nullptr;
 thread_local int blocked = 0;
 thread_local bool evicting = false;
-std::atomic<uint64_t> ceiling{0};
+std::atomic<uint64_t> ceiling{0}, largestBlock{0};
 std::new_handler previousHandler = nullptr;
 
 // Runs `f`, which may evict. A small allocation of the eviction's own that fails ends it, and
@@ -100,13 +100,18 @@ bool overCeiling(size_t n) {
     return most && current && current->used() + current->opUsed() + n > most;
 }
 
+bool tooLarge(size_t n) {
+    const uint64_t most = largestBlock.load(std::memory_order_relaxed);
+    return most && n > most;
+}
+
 template <class Get>
 void* take(size_t n, Get get) noexcept {
     Store* store = n >= kCounted && !blocked ? current : nullptr;
     if (store && !withEviction([&] { return store->takeForOp(n); })) return nullptr;
     void* p = nullptr;
     do {
-        p = overCeiling(store ? 0 : n) ? nullptr : get();
+        p = overCeiling(store ? 0 : n) || tooLarge(n) ? nullptr : get();
     } while (!p && evict(kMargin));
     if (store && p && !enter(p, {store, n})) {
         std::free(p);
@@ -190,8 +195,9 @@ void forgetOpMemory(Store& store) noexcept {
         if (h.store == &store) h.store = nullptr;
 }
 
-void setOpMemoryCeiling(uint64_t bytes) {
+void setOpMemoryCeiling(uint64_t bytes, uint64_t largest) {
     ceiling.store(bytes);
+    largestBlock.store(largest);
 }
 
 } // namespace bineye
