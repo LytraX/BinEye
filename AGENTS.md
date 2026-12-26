@@ -25,8 +25,6 @@ pull request checks; [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
   notices.
 - **Texts people read go through i18n** (`src-app/i18n/`), never written in a component:
   [The code's structure, In every file](docs/en/architecture/STRUCTURE.md#in-every-file).
-- **A colour is a role of the app's table**, with its dark and its light value, never written in a
-  stylesheet or a component: [Colours](docs/en/architecture/COLOURS.md).
 - **Code goes where the structure says**, and a helper that exists is used rather than written
   again: [The code's structure](docs/en/architecture/STRUCTURE.md).
 - **A change to what BinEye saves** keeps the format tests passing:
