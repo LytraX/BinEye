@@ -8,24 +8,19 @@
   // box-shadow: var(--joy-shadow-md);
 
   .notistack-MuiContent-success {
-    background-color: var(--joy-palette-success-500);
-    color: var(--joy-palette-success-50);
-  }
-
-  .notistack-MuiContent-error {
-    background-color: var(--joy-palette-warning-500);
-    color: var(--joy-palette-warning-50);
+    background-color: var(--joy-colour-app-snackbar-successGround);
+    color: var(--joy-colour-app-snackbar-successText);
   }
 
   .notistack-MuiContent-warning {
-    background-color: #c4c05c;
-    border: 2px solid #c48a36;
-    color: var(--joy-palette-neutral-900);
+    background-color: var(--joy-colour-app-snackbar-warningGround);
+    border: 2px solid var(--joy-colour-app-snackbar-warningLine);
+    color: var(--joy-colour-app-snackbar-text);
   }
 
   .notistack-MuiContent-error {
-    background-color: #e26969;
-    border: 2px solid #c43636;
-    color: var(--joy-palette-neutral-900);
+    background-color: var(--joy-colour-app-snackbar-errorGround);
+    border: 2px solid var(--joy-colour-app-snackbar-errorLine);
+    color: var(--joy-colour-app-snackbar-text);
   }
 }

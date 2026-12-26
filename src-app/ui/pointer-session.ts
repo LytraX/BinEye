@@ -3,7 +3,9 @@
  * selection box) and a drag of a tab
  */
 import type React from 'react';
+import type { Point } from '@shared/domain/geometry';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
+import { coverForDrag } from './drag-cover';
 
 /** A press that can be a click or a drag is a drag once it moved further than this, in CSS px */
 const DRAG_THRESHOLD = 4;
@@ -13,6 +15,12 @@ type Client = Pick<MouseEvent, 'clientX' | 'clientY'>;
 export const isDragFrom = (start: Client, now: Client): boolean =>
   Math.hypot(now.clientX - start.clientX, now.clientY - start.clientY) > DRAG_THRESHOLD;
 
+/** Whether an element is drawn at a point of its window */
+export function isIn({ x, y }: Point, el: Element | null | undefined): boolean {
+  const box = el?.getBoundingClientRect();
+  return !!box && x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+}
+
 /** What a session does with the pointer */
 export interface PointerSession {
   onMove: (e: MouseEvent) => void;
@@ -20,10 +28,21 @@ export interface PointerSession {
   onEnd: (event: Event) => void;
   /** Escape: true when the gesture is given up, and no `onEnd` comes */
   onEscape?: () => boolean;
+  /**
+   * Where the press was, for a drag with a closed hand. From its first move on, the hand is a
+   * cover's over the whole page: WebKit keeps the cursor of the press for an element that gets
+   * another one meanwhile. The page gets no click of such a drag. The cover is gone before `onEnd`
+   */
+  closedHand?: Client;
+  /** The button pressed, when it can be another than the primary one */
+  button?: number;
 }
 
+/** A button's bit in `MouseEvent.buttons` */
+const heldBit = (button = 0) => [1, 4, 2][button] ?? 1;
+
 /**
- * Track the pointer on `win` until the primary button is released; returns a function that
+ * Track the pointer on `win` until the button is released; returns a function that
  * cancels tracking. Also ends when the release can't be seen directly (a native drag took over, or
  * the window lost focus), so a session can never stay stuck. `onOver` is called at every end.
  */
@@ -32,15 +51,18 @@ export function trackPointer(
   onOver: () => void,
   win: Window = window
 ): () => void {
+  let uncover: (() => void) | undefined;
   const end = (event: Event) => {
     cancel();
     session.onEnd(event);
   };
   const handleMove = (e: MouseEvent) => {
-    if ((e.buttons & 1) === 0) {
+    if ((e.buttons & heldBit(session.button)) === 0) {
       end(e);
       return;
     }
+    if (!uncover && session.closedHand && isDragFrom(session.closedHand, e))
+      uncover = coverForDrag(win.document.body, 'grabbing');
     session.onMove(e);
   };
   const handleKey = (e: KeyboardEvent) => {
@@ -56,6 +78,7 @@ export function trackPointer(
     win.removeEventListener('dragstart', end);
     win.removeEventListener('blur', end);
     win.removeEventListener('keydown', handleKey, true);
+    uncover?.();
     onOver();
   };
   win.addEventListener('mousemove', handleMove);

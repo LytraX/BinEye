@@ -9,7 +9,7 @@
   overflow: hidden;
   padding: 2px 8px;
   border-radius: 6px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--joy-colour-tools-bitsmixer-chainBar-text);
   font-size: 0.8125rem;
   white-space: nowrap;
 }
@@ -34,5 +34,5 @@
 }
 
 .refused {
-  color: #fbbf24;
+  color: var(--joy-colour-app-status-warning);
 }

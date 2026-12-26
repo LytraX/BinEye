@@ -1,4 +1,4 @@
-import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { HintOverlay } from '@ui/controls/hint-tooltip';
 import { drawRoundedRect } from '@utils/graphics/canvas';
@@ -6,7 +6,8 @@ import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { BitIntResolution } from '@shared/domain/blocks';
-import { BitGridColorsContext } from './bit-grid-colors';
+import { themeCssColor } from '@shared/theme/theme';
+import { drawnColor, useDrawnColors } from '@ui/theme-mode';
 import { cellEdges, estimatedTileCount, gridTiles, gridTotalWidth } from './bit-grid-tiles';
 import { observeGridSize } from './grid-size-observer';
 import styles from './bits.module.scss';
@@ -28,8 +29,8 @@ export interface BitsLabel {
   texts?: readonly BitsLabelText[];
   /** The hover text over the label, made when it shows */
   hint?: () => string;
-  bgcolor: string; // background color (CSS color string)
-  fgcolor: string; // foreground color (CSS color string)
+  bgcolor: string; // background color (a theme's, or a plain CSS color)
+  fgcolor: string; // foreground color, as the background's
 }
 
 /** The space a label's text keeps from its edges (CSS px, both sides together) */
@@ -94,8 +95,16 @@ export interface BitsColors {
   selectedColor: string;
   borderColor: string;
   fontColor: string;
-  bitBgColor: string;
+  /** The number on a set bit */
+  setTextColor: string;
 }
+
+const COLORS: BitsColors = {
+  selectedColor: themeCssColor('app.bits.set'),
+  borderColor: themeCssColor('tools.words.line'),
+  fontColor: themeCssColor('app.bits.text'),
+  setTextColor: themeCssColor('app.bits.setText'),
+};
 
 /**
  * Pure drawing function — works with both CanvasRenderingContext2D and SvgContext2D. With `part`
@@ -114,7 +123,7 @@ export function drawBits(
   labels?: BitsLabel[],
   part?: { from: number; to: number }
 ): void {
-  const { selectedColor, borderColor, fontColor, bitBgColor } = colors;
+  const { selectedColor, borderColor, fontColor, setTextColor } = colors;
 
   const baseFontSize = 9;
   const fontFamily = 'system-ui, sans-serif';
@@ -146,9 +155,6 @@ export function drawBits(
     if (isSet) {
       ctx.fillStyle = selectedColor;
       ctx.fill();
-    } else if (bitBgColor !== 'transparent') {
-      ctx.fillStyle = bitBgColor;
-      ctx.fill();
     }
 
     ctx.strokeStyle = borderColor;
@@ -161,7 +167,7 @@ export function drawBits(
 
     ctx.save();
     ctx.globalAlpha = bitsAlpha;
-    ctx.fillStyle = isSet ? '#000' : fontColor;
+    ctx.fillStyle = isSet ? setTextColor : fontColor;
     ctx.font = `${isSet ? 'bold ' : ''}${baseFontSize}px ${fontFamily}`;
     const rotate = labelNum >= 100;
 
@@ -208,7 +214,7 @@ export function drawBits(
     // Background
     ctx.save();
     ctx.globalAlpha = labelAlpha;
-    ctx.fillStyle = lbl.bgcolor;
+    ctx.fillStyle = drawnColor(lbl.bgcolor);
     drawRoundedRect(ctx, x + 0, 1, width - 1, baseLabelsHeight - 2, 3);
     ctx.fill();
 
@@ -220,7 +226,7 @@ export function drawBits(
     // Text
     ctx.save();
     ctx.globalAlpha = labelAlpha;
-    ctx.fillStyle = lbl.fgcolor;
+    ctx.fillStyle = drawnColor(lbl.fgcolor);
     ctx.textBaseline = 'middle';
     drawLabelText(
       ctx,
@@ -238,23 +244,13 @@ interface BitsProps {
   bits: BitIntResolution;
   intValue: bigint;
   focused: boolean;
-  /** The block's set-bit colour */
-  selectedColor: string;
   /** The block's minimum width (CSS px): the canvases the grid mounts with are counted from it */
   minWidth: number;
   labels?: BitsLabel[];
   onBitPress?: (bitIndex: number) => void;
 }
 
-function BitsComponent({
-  bits,
-  intValue,
-  focused,
-  selectedColor,
-  minWidth,
-  labels,
-  onBitPress,
-}: BitsProps) {
+function BitsComponent({ bits, intValue, focused, minWidth, labels, onBitPress }: BitsProps) {
   // The grid's canvases, left to right: several when it is wider than one canvas renders sharp
   const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
   const tilesRef = useRef<HTMLSpanElement | null>(null);
@@ -263,7 +259,7 @@ function BitsComponent({
   // The container's border-box width, from the shared ResizeObserver (null until laid out)
   const boxWidthRef = useRef<number | null>(null);
   const canvasScale = useCanvasScale();
-  const readColors = useContext(BitGridColorsContext);
+  const colors = useDrawnColors(COLORS);
   const [tileCount, setTileCount] = useState(() => estimatedTileCount(minWidth, bits, canvasScale));
 
   const BaseCellHeight = bits >= 100 ? 24 : 16;
@@ -290,7 +286,6 @@ function BitsComponent({
       return;
     }
 
-    const colors: BitsColors = { selectedColor, ...readColors(container) };
     const height = cellHeight + BaseLabelsHeight;
 
     tiles.forEach(({ from, to }, t) => {
@@ -347,8 +342,7 @@ function BitsComponent({
     BaseCellHeight,
     BaseLabelsHeight,
     focused,
-    selectedColor,
-    readColors,
+    colors,
     labels,
     intValue,
     canvasScale,

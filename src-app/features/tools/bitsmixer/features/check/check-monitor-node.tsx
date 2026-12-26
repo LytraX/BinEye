@@ -19,7 +19,6 @@ import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button
 import { LuPlus } from 'react-icons/lu';
 import { useRowDrag } from '@features/node-canvas/geometry/use-row-drag';
 import { useRequestedRow } from '@/bitsmixer/stores/row-selection';
-import { themeColor } from '@shared/theme/theme';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { checkGraphsOf } from '@/bitsmixer/engine/graph-glue';
@@ -55,12 +54,6 @@ import { ofRow, type RowInfo } from '@shared/tools/bitsmixer/check/row-result';
 import { newRow } from './operands';
 
 const K = 'tools.bitsmixer.nodes.check';
-/** The rows' icons in the theme's colours */
-const THEME = {
-  '--bm-check-passed': themeColor('tools.bitsmixer.check.passed'),
-  '--bm-check-failed': themeColor('tools.bitsmixer.check.failed'),
-  '--bm-check-grey': themeColor('tools.bitsmixer.check.notChecked'),
-};
 const BAR_HEIGHT = 28;
 
 // ---- the node ------------------------------------------------------------------------------------
@@ -268,7 +261,7 @@ export function CheckMonitorView({
     <div
       ref={bodyRef}
       className={cc([nodeStyles.monitorBody, styles.body])}
-      style={{ height: corner.height, ...THEME } as React.CSSProperties}
+      style={{ height: corner.height }}
       data-bm-check-monitor={node.id}
       tabIndex={0}
       onKeyDown={onKeyDown}

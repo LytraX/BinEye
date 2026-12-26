@@ -2,9 +2,9 @@
 // rows on top (their ports on the left), the bar with the count, the rows (one grid), the outputs
 // (their ports on the right). The pickers are the Tree view's pin type chip, in the rows' tones.
 .body {
-  --bm-check-passed: #4ade80;
-  --bm-check-failed: #f87171;
-  --bm-check-grey: #94a3b8;
+  --bm-check-passed: var(--joy-colour-tools-bitsmixer-check-passed);
+  --bm-check-failed: var(--joy-colour-tools-bitsmixer-check-failed);
+  --bm-check-grey: var(--joy-colour-tools-bitsmixer-check-notChecked);
   cursor: default;
   outline: none;
 }
@@ -26,14 +26,14 @@
   column-gap: 8px;
   padding: 0 12px 0 14px;
   font-size: 0.75rem;
-  color: var(--joy-palette-neutral-200);
+  color: var(--joy-colour-app-text-soft);
   min-width: 0;
 }
 
 .letter {
   font-family: var(--font-family-monospace, monospace);
   font-weight: 600;
-  color: var(--joy-palette-neutral-100);
+  color: var(--joy-palette-text-primary);
 }
 
 .inputSource {
@@ -58,7 +58,7 @@
   white-space: nowrap;
   font-family: var(--font-family-monospace, monospace);
   font-size: 0.7rem;
-  color: var(--joy-palette-neutral-300);
+  color: var(--joy-palette-text-secondary);
 }
 
 .inputHint {
@@ -73,22 +73,22 @@
 }
 
 .inputEmpty .letter {
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
 }
 
 // A letter a row keeps while its wire is gone: quiet, its hollow port says it waits
 .inputKept .letter {
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
 }
 
 // ---- the bar ----
 .bar {
-  border-top: 1px solid var(--joy-palette-neutral-800);
+  border-top: 1px solid var(--joy-colour-app-line-part);
 }
 
 .summary {
   font-size: 0.75rem;
-  color: var(--joy-palette-neutral-200);
+  color: var(--joy-colour-app-text-soft);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -130,7 +130,7 @@
   position: relative;
   isolation: isolate;
   font-size: 0.75rem;
-  color: var(--joy-palette-neutral-200);
+  color: var(--joy-colour-app-text-soft);
 
   &::before {
     content: '';
@@ -143,7 +143,7 @@
 
   // The rows' tones, as the Tree view's and the list tree's
   &:hover::before {
-    background-color: rgba(148, 163, 184, 0.08);
+    background-color: var(--joy-colour-app-row-hover);
   }
 
   &:hover .more {
@@ -162,13 +162,13 @@
   align-items: center;
   justify-content: center;
   font-size: 0.75rem;
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
   cursor: grab;
   opacity: 0;
   transition: opacity 0.1s;
 
   &:hover {
-    color: var(--joy-palette-neutral-200);
+    color: var(--joy-colour-app-text-soft);
   }
 }
 
@@ -194,14 +194,14 @@
   height: 2px;
   margin-top: -1px;
   border-radius: 1px;
-  background-color: var(--joy-palette-primary-400);
+  background-color: var(--joy-colour-app-accent-line);
   pointer-events: none;
   z-index: 2;
 }
 
 .rowSelected::before,
 .rowSelected:hover::before {
-  background-color: rgba(96, 165, 250, 0.16);
+  background-color: var(--joy-colour-app-row-selected);
 }
 
 // The chips' line: a subgrid of the block, so the columns line up in every row
@@ -263,7 +263,7 @@
   line-height: 14px;
   font-size: 0.6875rem;
   font-weight: 600;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -277,9 +277,9 @@
   font: inherit;
   font-size: 0.6875rem;
   font-weight: 600;
-  color: var(--joy-palette-neutral-100);
-  background: var(--joy-palette-neutral-900);
-  border: 1px solid #60a5fa;
+  color: var(--joy-palette-text-primary);
+  background: var(--joy-palette-background-surface);
+  border: 1px solid var(--joy-colour-tools-bitsmixer-edit-line);
   border-radius: 4px;
   padding: 0 6px;
   outline: none;
@@ -299,11 +299,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
 }
 
 .line_failed {
-  color: color-mix(in srgb, var(--bm-check-failed) 80%, var(--joy-palette-neutral-200));
+  color: color-mix(in srgb, var(--bm-check-failed) 80%, var(--joy-colour-app-text-soft));
 }
 
 .more {
@@ -317,7 +317,7 @@
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   font-size: 14px;
   cursor: pointer;
   opacity: 0;
@@ -325,8 +325,8 @@
   &:hover,
   &:focus-visible {
     opacity: 1;
-    background-color: var(--joy-palette-neutral-800);
-    color: var(--joy-palette-neutral-100);
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
   }
 }
 
@@ -357,18 +357,18 @@
   padding: 0 6px;
   border: 1px solid transparent;
   border-radius: 6px;
-  background-color: var(--joy-palette-neutral-800);
-  color: var(--joy-palette-neutral-200);
+  background-color: var(--joy-palette-background-level1);
+  color: var(--joy-colour-app-text-soft);
   font: inherit;
   font-size: 0.72rem;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background-color: var(--joy-palette-neutral-700);
+    background-color: var(--joy-palette-neutral-plainActiveBg);
   }
 
   &:focus-visible {
-    outline: 1px solid #60a5fa;
+    outline: 1px solid var(--joy-colour-tools-bitsmixer-check-focus);
   }
 }
 
@@ -380,29 +380,29 @@
 }
 
 .chipOpen {
-  background-color: var(--joy-palette-neutral-700);
+  background-color: var(--joy-palette-neutral-plainActiveBg);
 }
 
 // What: the letter and its part, in the path field's blue monospace
 .chip_what {
   font-family: var(--font-family-monospace, monospace);
-  color: #93c5fd;
+  color: var(--joy-colour-tools-bitsmixer-path-text);
   background-color: transparent;
-  border-color: var(--joy-palette-neutral-700);
+  border-color: var(--joy-palette-neutral-outlinedBorder);
 }
 
 // The test: its sign or words, plain
 .chip_test {
-  color: var(--joy-palette-neutral-100);
+  color: var(--joy-palette-text-primary);
   font-weight: 600;
 }
 
 // A value: the monospace of the hex view
 .chip_value {
   font-family: var(--font-family-monospace, monospace);
-  color: var(--joy-palette-neutral-100);
+  color: var(--joy-palette-text-primary);
   background-color: transparent;
-  border-color: var(--joy-palette-neutral-700);
+  border-color: var(--joy-palette-neutral-outlinedBorder);
 }
 
 .chip_quiet {
@@ -415,18 +415,18 @@
 .chip_bad {
   font-family: var(--font-family-monospace, monospace);
   background-color: transparent;
-  border-color: #b45309;
-  color: #fbbf24;
+  border-color: var(--joy-colour-tools-bitsmixer-check-doubtLine);
+  color: var(--joy-colour-app-status-warning);
 }
 
 // A row's kind (the Tree's): the test's words, at the row's weight
 .chip_kind {
-  color: var(--joy-palette-neutral-100);
+  color: var(--joy-palette-text-primary);
 }
 
 // An edit box's helper on its edge (the edge's item): open, its text lit as on hover
 .edgeChipOpen {
-  color: var(--joy-palette-neutral-200);
+  color: var(--joy-colour-app-text-soft);
 }
 
 .tolerance {
@@ -485,7 +485,7 @@
 }
 
 .menuEditor {
-  border-top: 1px solid var(--joy-palette-neutral-800);
+  border-top: 1px solid var(--joy-colour-app-line-part);
   margin-top: 4px;
   padding: 8px 10px 6px;
 
@@ -541,7 +541,7 @@
 // of the corner handle
 .outputs {
   flex: none;
-  border-top: 1px solid var(--joy-palette-neutral-800);
+  border-top: 1px solid var(--joy-colour-app-line-part);
   padding: 10px 0;
 }
 
@@ -563,7 +563,7 @@
   min-width: 3em;
   text-align: right;
   font-family: var(--font-family-monospace, monospace);
-  color: var(--joy-palette-neutral-100);
+  color: var(--joy-palette-text-primary);
 }
 
 // A row's Ignore case: the checkbox, with its hover over it

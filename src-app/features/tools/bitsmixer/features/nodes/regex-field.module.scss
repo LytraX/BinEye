@@ -39,12 +39,12 @@
 .input {
   position: relative;
   background: transparent;
-  color: #fcd34d;
-  caret-color: #fbbf24;
+  color: var(--joy-colour-tools-bitsmixer-marks-pattern);
+  caret-color: var(--joy-colour-app-field-caret);
   outline: none;
 
   &[aria-invalid='true'] {
-    color: #fca5a5;
+    color: var(--joy-colour-app-status-errorPale);
   }
 
   &::placeholder {
@@ -63,15 +63,15 @@
 
 // The refused character: a red wavy underline (a space past the end)
 .mark {
-  text-decoration: underline wavy #ef4444;
+  text-decoration: underline wavy var(--joy-colour-tools-bitsmixer-marks-refusedLine);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
-  background-color: rgba(239, 68, 68, 0.18);
+  background-color: var(--joy-colour-tools-bitsmixer-marks-refusedGround);
   border-radius: 2px;
 }
 
 .status {
-  color: #f87171;
+  color: var(--joy-colour-app-status-error);
   font-size: 0.72rem;
   line-height: 1.3;
   white-space: normal;
@@ -99,7 +99,7 @@
   &:hover,
   &.templatesButtonOpen {
     color: var(--joy-palette-text-primary);
-    background-color: rgba(148, 163, 184, 0.12);
+    background-color: var(--joy-colour-app-field-buttonHover);
   }
 
   &:focus-visible {
@@ -121,9 +121,9 @@
   overflow-y: auto;
   padding: 4px;
   border-radius: 8px;
-  border: 1px solid var(--joy-palette-neutral-700);
-  background-color: var(--joy-palette-neutral-900);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
+  background-color: var(--joy-palette-background-surface);
+  box-shadow: 0 6px 24px var(--joy-colour-app-shadow-popover);
   color: var(--joy-palette-text-primary);
   font-size: 0.8rem;
   outline: none;
@@ -154,7 +154,7 @@
 }
 
 .optionActive {
-  background-color: var(--joy-palette-neutral-800);
+  background-color: var(--joy-palette-neutral-plainHoverBg);
 }
 
 .optionTitle {
@@ -168,7 +168,7 @@
   white-space: nowrap;
   font-family: monospace;
   font-size: 0.72rem;
-  color: #fcd34d;
+  color: var(--joy-colour-tools-bitsmixer-marks-pattern);
 }
 
 .optionFlags {

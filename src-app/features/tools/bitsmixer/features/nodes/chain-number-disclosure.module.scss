@@ -8,14 +8,14 @@
   width: 23px;
   height: 23px;
   padding: 0;
-  border: 1px solid var(--joy-palette-neutral-700);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
   border-radius: 4px;
-  color: var(--joy-palette-neutral-300);
-  background: var(--joy-palette-neutral-900);
+  color: var(--joy-palette-text-secondary);
+  background: var(--joy-palette-background-surface);
   cursor: pointer;
 
   &:hover {
-    color: var(--joy-palette-neutral-100);
-    background: var(--joy-palette-neutral-800);
+    color: var(--joy-palette-text-primary);
+    background: var(--joy-palette-neutral-plainHoverBg);
   }
 }

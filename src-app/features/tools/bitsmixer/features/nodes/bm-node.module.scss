@@ -53,7 +53,7 @@
   min-height: 28px;
   padding: 2px 16px;
   box-sizing: border-box;
-  border-top: 1px solid var(--joy-palette-neutral-800);
+  border-top: 1px solid var(--joy-colour-app-line-part);
 
   // An output's row on a node of several: its name where the strips' names are, its words in the
   // strips' size
@@ -74,6 +74,7 @@
 .inputLabel,
 .paramLabel {
   position: relative;
+  user-select: none;
   flex: none;
   color: var(--joy-palette-text-primary);
   font-size: 0.875rem;
@@ -85,6 +86,7 @@
 }
 
 .inputType {
+  user-select: none;
   color: var(--joy-palette-text-tertiary);
   font-size: 0.75rem;
   white-space: nowrap;
@@ -219,7 +221,7 @@
   min-height: 42px;
   padding: 10px 16px;
   box-sizing: border-box;
-  border-top: 1px solid var(--joy-palette-neutral-800);
+  border-top: 1px solid var(--joy-colour-app-line-part);
   font-size: 0.75rem;
   // The node's width, never its own: what the strip says changes as the engine works (a size, the
   // first bytes, "waiting for …"), and the node mustn't change width with it (the header's rule)
@@ -244,8 +246,8 @@
 // The size: the compact number's chip (compact-number-input.module.scss .info)
 .stripSize {
   flex: none;
-  background-color: var(--joy-palette-neutral-800);
-  color: var(--joy-palette-neutral-300);
+  background-color: var(--joy-palette-background-level1);
+  color: var(--joy-palette-text-secondary);
   font-size: 0.7rem;
   padding: 0 6px;
   border-radius: 6px;
@@ -257,7 +259,7 @@
 .stripText {
   font-family: monospace;
   font-size: 0.78rem;
-  color: #f8fafc;
+  color: var(--joy-colour-app-text-value);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -289,7 +291,7 @@
 .wiredSize {
   padding-left: 6px;
   margin-left: 6px;
-  border-left: 1px solid var(--joy-palette-neutral-700);
+  border-left: 1px solid var(--joy-palette-neutral-outlinedBorder);
 }
 
 // A number or a bool in a Hex or Text view: while its value is read, the view's quiet words
@@ -353,7 +355,7 @@
 // Parse HTML's parse errors: a quiet note, its list on hover
 .stripNote {
   flex: none;
-  color: var(--joy-palette-warning-300);
+  color: var(--joy-palette-warning-plainColor);
   font-style: italic;
   white-space: nowrap;
   cursor: default;
@@ -372,9 +374,9 @@
   overflow-y: auto;
   padding: 4px;
   border-radius: 8px;
-  border: 1px solid var(--joy-palette-neutral-700);
-  background-color: var(--joy-palette-neutral-900);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
+  background-color: var(--joy-palette-background-surface);
+  box-shadow: 0 6px 24px var(--joy-colour-app-shadow-popover);
   color: var(--joy-palette-text-primary);
   font-size: 0.75rem;
 }
@@ -406,12 +408,12 @@
   cursor: pointer;
 
   &:hover {
-    background-color: var(--joy-palette-neutral-800);
+    background-color: var(--joy-palette-neutral-plainHoverBg);
   }
 
   code {
     font-size: 0.74rem;
-    color: var(--joy-palette-warning-200);
+    color: var(--joy-palette-warning-outlinedColor);
   }
 }
 
@@ -430,7 +432,7 @@
 }
 
 .stripError {
-  color: #f87171;
+  color: var(--joy-colour-app-status-error);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -512,14 +514,14 @@
   display: block;
   resize: vertical;
   min-height: 60px;
-  border: 1px solid var(--bm-node-line, #3f4a5c);
+  border: 1px solid var(--joy-colour-tools-bitsmixer-nodes-fieldLine);
   border-radius: 4px;
   background: transparent;
   color: inherit;
   outline: none;
 
   &:focus {
-    border-color: #64748b;
+    border-color: var(--joy-colour-tools-bitsmixer-nodes-fieldFocusLine);
   }
 }
 
@@ -542,7 +544,7 @@
   // The height given is the lines' room: the line above comes on top of it
   box-sizing: content-box;
   margin: 0;
-  border-top: 1px solid var(--joy-palette-neutral-800);
+  border-top: 1px solid var(--joy-colour-app-line-part);
 
   .listFieldText,
   .listFieldMarks {
@@ -563,12 +565,12 @@
     }
 
     &:hover {
-      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.2);
+      box-shadow: inset 0 0 0 1px var(--joy-colour-app-field-quietHover);
     }
 
     &:focus,
     &:focus:hover {
-      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.55);
+      box-shadow: inset 0 0 0 1px var(--joy-colour-app-field-editRing);
     }
   }
 }
@@ -587,11 +589,11 @@
 
 // A row other than the strip under the sized field: a line under it as well
 .listFieldLineUnder {
-  border-bottom: 1px solid var(--joy-palette-neutral-800);
+  border-bottom: 1px solid var(--joy-colour-app-line-part);
 }
 
 .listFieldBad {
-  text-decoration: underline wavy #f87171;
+  text-decoration: underline wavy var(--joy-colour-app-status-error);
   text-underline-offset: 3px;
   text-decoration-skip-ink: none;
 }
@@ -645,7 +647,7 @@
 
 .fileFailure {
   padding: 2px 16px 4px;
-  color: #f87171;
+  color: var(--joy-colour-app-status-error);
   font-size: 0.75rem;
   max-width: 300px;
 }
@@ -707,8 +709,8 @@
   flex: none;
   appearance: none;
   border: none;
-  background-color: var(--joy-palette-neutral-800);
-  color: var(--joy-palette-neutral-300);
+  background-color: var(--joy-palette-background-level1);
+  color: var(--joy-palette-text-secondary);
   font: inherit;
   font-size: 0.7rem;
   padding: 0 6px;
@@ -718,8 +720,8 @@
   cursor: pointer;
 
   &:hover {
-    background-color: var(--joy-palette-neutral-700);
-    color: var(--joy-palette-neutral-100);
+    background-color: var(--joy-palette-neutral-plainActiveBg);
+    color: var(--joy-palette-text-primary);
   }
 
   [data-bar-tight] & {
@@ -776,7 +778,7 @@
   text-align: right;
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   white-space: nowrap;
 }
 
@@ -835,8 +837,8 @@
     max-width: calc(100% - 32px);
     padding: 8px 14px;
     border-radius: 6px;
-    background: rgba(15, 23, 42, 0.88);
-    color: #f8fafc;
+    background: var(--joy-colour-tools-bitsmixer-image-noteGround);
+    color: var(--joy-colour-app-text-value);
     font-size: 0.8125rem;
     line-height: 1.5;
     text-align: center;
@@ -857,7 +859,7 @@
   text-align: center;
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
-  color: var(--joy-palette-neutral-300);
+  color: var(--joy-palette-text-secondary);
   white-space: nowrap;
 }
 
@@ -916,15 +918,15 @@
     linear-gradient(
       135deg,
       transparent 50%,
-      var(--joy-palette-neutral-500) 50%,
-      var(--joy-palette-neutral-500) 58%,
+      var(--joy-colour-app-line-grip) 50%,
+      var(--joy-colour-app-line-grip) 58%,
       transparent 58%
     ),
     linear-gradient(
       135deg,
       transparent 70%,
-      var(--joy-palette-neutral-500) 70%,
-      var(--joy-palette-neutral-500) 78%,
+      var(--joy-colour-app-line-grip) 70%,
+      var(--joy-colour-app-line-grip) 78%,
       transparent 78%
     );
   opacity: 0.7;
@@ -1016,13 +1018,13 @@
 }
 
 .portConstantNote {
-  color: var(--node-muted-color, #94a3b8);
+  color: var(--joy-colour-app-text-muted);
   font-size: 11px;
   padding-bottom: 4px;
 }
 
 .stripSource {
-  color: var(--node-muted-color, #94a3b8);
+  color: var(--joy-colour-app-text-muted);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -1063,12 +1065,12 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--joy-palette-neutral-800);
+    background: var(--joy-palette-neutral-plainHoverBg);
     color: var(--joy-palette-text-primary);
   }
 
   &:focus-visible {
-    outline: 1px solid var(--joy-palette-primary-400);
+    outline: 1px solid var(--joy-colour-app-accent-line);
   }
 }
 
@@ -1079,7 +1081,7 @@
   min-height: 42px;
   padding: 10px 16px;
   box-sizing: border-box;
-  border-top: 1px solid var(--joy-palette-neutral-800);
+  border-top: 1px solid var(--joy-colour-app-line-part);
   color: var(--joy-palette-text-tertiary);
   font-size: 0.75rem;
 }
@@ -1135,7 +1137,7 @@
 // What an edit's side effect did to the node's wires (a slot taken away), until the next edit
 .wireNotice {
   padding: 2px 16px;
-  color: var(--app-secondary-text-color, #b3b0be);
+  color: var(--joy-colour-app-text-label);
   font-size: 11px;
 }
 
@@ -1158,8 +1160,8 @@
 // Its text's pieces, drawn under the transparent text: a slot in the accent of a value going in,
 // an escape quieter than the text, a slot the syntax refuses in the error red
 .templateSlot {
-  color: #7dd3fc;
-  background-color: rgba(56, 189, 248, 0.12);
+  color: var(--joy-colour-tools-bitsmixer-marks-slot);
+  background-color: var(--joy-colour-tools-bitsmixer-marks-slotGround);
   border-radius: 2px;
 }
 
@@ -1168,10 +1170,10 @@
 }
 
 .templateProblem {
-  color: #f87171;
-  background-color: rgba(239, 68, 68, 0.14);
+  color: var(--joy-colour-app-status-error);
+  background-color: var(--joy-colour-tools-bitsmixer-marks-templateGround);
   border-radius: 2px;
-  text-decoration: underline wavy rgba(248, 113, 113, 0.8);
+  text-decoration: underline wavy var(--joy-colour-tools-bitsmixer-marks-templateLine);
   text-underline-offset: 2px;
 }
 

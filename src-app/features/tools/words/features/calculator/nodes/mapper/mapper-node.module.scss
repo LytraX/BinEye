@@ -1,4 +1,3 @@
-
 .valueContainer {
   margin: 16px;
 }
@@ -14,7 +13,7 @@
 .valueDisplayEmpty {
   font-size: 24px;
   font-weight: bold;
-  color: #f8fafc;
+  color: var(--joy-colour-app-text-value);
   font-family: monospace;
   pointer-events: none;
 }

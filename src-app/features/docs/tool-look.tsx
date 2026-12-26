@@ -8,7 +8,7 @@ import { LuComponent, LuHash, LuLink, LuListTree, LuToggleLeft } from 'react-ico
 import type { Tool } from '@shared/domain/tools';
 import type { DrawnNode, DrawnPort } from '@shared/docs/drawing';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import type { ExampleKind } from '@features/examples';
 import type { PortGlyph, PortSubtype } from '@shared/domain/ports';
 import { INPUT_ICONS } from '@/bitsmixer/features/nodes/input-icons';
@@ -50,11 +50,11 @@ const WORDS_ICONS: Readonly<Record<string, typeof LuHash>> = {
 
 export const TOOL_LOOKS: Record<Tool, ToolLook> = {
   bitsmixer: {
-    sheet: themeColor('tools.bitsmixer.sheet.background'),
-    ground: themeColor('tools.bitsmixer.nodes.background'),
-    wire: themeColor('tools.bitsmixer.nodes.line'),
+    sheet: themeCssColor('tools.bitsmixer.sheet.background'),
+    ground: themeCssColor('tools.bitsmixer.nodes.background'),
+    wire: themeCssColor('tools.bitsmixer.nodes.line'),
     headerText: ({ category }) =>
-      themeColor(`tools.bitsmixer.nodes.${category === 'monitor' ? 'monitorText' : 'text'}`),
+      themeCssColor(`tools.bitsmixer.nodes.${category === 'monitor' ? 'monitorText' : 'text'}`),
     icon: ({ kind, icon, value, outputs }, className) => {
       if (icon === '') return null;
       if (icon && isMonitorKind(icon)) return <MonitorIcon kind={icon} className={className} />;
@@ -79,9 +79,9 @@ export const TOOL_LOOKS: Record<Tool, ToolLook> = {
     openLabel: 'docs.openExample.bitsmixer',
   },
   words: {
-    sheet: themeColor('tools.words.sheets.calculator.background'),
-    ground: themeColor('tools.words.sheets.calculator.nodes.background'),
-    wire: themeColor('tools.words.sheets.calculator.lines.normal'),
+    sheet: themeCssColor('tools.words.sheets.calculator.background'),
+    ground: themeCssColor('tools.words.sheets.calculator.nodes.background'),
+    wire: themeCssColor('tools.words.sheets.calculator.lines.normal'),
     headerText: ({ category }) => nodeHeaderTextColor(wordsColorToken(category) ?? 'number'),
     icon: ({ icon }, className) => {
       const Icon = icon === undefined ? undefined : WORDS_ICONS[icon];

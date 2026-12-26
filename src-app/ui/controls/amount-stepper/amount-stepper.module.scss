@@ -28,7 +28,7 @@
 
 /* An amount outside the range, stored or typed: the error red */
 .amountOutside {
-  color: #ef4444;
+  color: var(--joy-colour-app-field-invalidText);
 }
 
 /* The typeable number (BitsMixer's parameter rows): the edge field's look, a frame only on hover

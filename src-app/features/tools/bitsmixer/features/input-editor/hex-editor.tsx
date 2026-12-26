@@ -10,7 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { encodingOf, type EncodingId } from '@shared/tools/bitsmixer/encodings/encodings';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
-import { coverForDrag } from '@ui/drag-cover';
+import { dragScrollbar } from '@ui/scrollbar-drag';
+import { useThemeMode } from '@ui/theme-mode';
 import { ownerWindowOf } from '@ui/owner-window';
 import { onOwnWheel } from '@ui/own-wheel';
 import {
@@ -105,6 +106,7 @@ function HexEditorComponent({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const scale = useCanvasScale();
+  const mode = useThemeMode();
   const [edit, setEdit] = useState<EditState>(INITIAL_EDIT);
   const editRef = useRef(edit);
   editRef.current = edit;
@@ -189,6 +191,7 @@ function HexEditorComponent({
     canvasWidth,
     height,
     scale,
+    mode,
     shownFirst,
     rows,
     layout,
@@ -456,35 +459,17 @@ function HexEditorComponent({
   }, []);
 
   const thumb = thumbOf({ firstRow: shownFirst, rows }, totalRows, fieldHeight);
-  const onThumbDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const startY = e.clientY;
-    const startTop = thumb.top;
-    const win = ownerWindowOf(e.currentTarget);
-    const zoom = (rootRef.current?.getBoundingClientRect().height ?? fieldHeight) / fieldHeight;
-    const uncover = coverForDrag(e.currentTarget, 'default');
-    const moveFn = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return end();
-      const top = startTop + (ev.clientY - startY) / zoom;
-      setFirstRow(rowForThumb(top, { firstRow: shownFirst, rows }, totalRows, fieldHeight));
-    };
-    const end = () => {
-      uncover();
-      win.removeEventListener('mousemove', moveFn);
-      win.removeEventListener('mouseup', end);
-    };
-    win.addEventListener('mousemove', moveFn);
-    win.addEventListener('mouseup', end);
-  };
   const onTrackDown = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const rect = e.currentTarget.getBoundingClientRect();
-    const y = ((e.clientY - rect.top) / rect.height) * fieldHeight;
-    setFirstRow(
-      rowForThumb(y - thumb.height / 2, { firstRow: shownFirst, rows }, totalRows, fieldHeight)
-    );
+    dragScrollbar(e, {
+      track: e.currentTarget,
+      length: fieldHeight,
+      start: thumb.top,
+      size: thumb.height,
+      onMove: top =>
+        setFirstRow(rowForThumb(top, { firstRow: shownFirst, rows }, totalRows, fieldHeight)),
+    });
   };
 
   return (
@@ -510,7 +495,6 @@ function HexEditorComponent({
           data-node-control
           className={styles.thumb}
           style={{ top: thumb.top, height: thumb.height }}
-          onMouseDown={onThumbDown}
         />
       </div>
       <textarea

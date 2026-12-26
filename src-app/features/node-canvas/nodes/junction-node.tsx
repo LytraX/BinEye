@@ -17,6 +17,7 @@ import { documentationItem } from './documentation-item';
 import type { CanvasNode } from './types';
 import { normalizeAngle } from '@shared/format/common/junction';
 import styles from './junction-node.module.scss';
+import { themeCssColor } from '@shared/theme/theme';
 
 export interface JunctionDotProps {
   node: CanvasNode & JunctionDirections;
@@ -183,7 +184,7 @@ export function JunctionDot({
           width: `${JUNCTION_SIZE}px`,
           height: `${JUNCTION_SIZE}px`,
           ...(selected
-            ? selectedOutline(selectedColor ?? 'var(--node-accent-color, #64748b)', '50%')
+            ? selectedOutline(selectedColor ?? themeCssColor('nodeCanvas.junction.line'), '50%')
             : {}),
         } as React.CSSProperties
       }

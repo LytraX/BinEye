@@ -14,8 +14,9 @@
 import React, { memo, useEffect, useLayoutEffect, useRef } from 'react';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { drawnColors, useThemeMode } from '@ui/theme-mode';
 import { HEX_COLORS, HEX_FONT, xAsciiOf, xHexOf } from '@/bitsmixer/features/hex/hex-render';
 import { ROW_HEIGHT } from '@shared/tools/bitsmixer/hex-layout';
 import { type HexLayout } from '@shared/tools/bitsmixer/hex-layout';
@@ -24,9 +25,8 @@ import { asciiOf } from '@shared/tools/bitsmixer/byte-text';
 import { hexOffset, hexPairs } from '@shared/utils/hex';
 import styles from '@/bitsmixer/features/hex/hex-view.module.scss';
 import type { ByteRow, LineCell, LineRow, Marks } from './diff-model';
-import { coverForDrag } from '@ui/drag-cover';
-import { ownerWindowOf } from '@ui/owner-window';
 import { onOwnWheel } from '@ui/own-wheel';
+import { dragScrollbar } from '@ui/scrollbar-drag';
 
 export const SCROLLBAR_WIDTH = 10;
 const PAD_TOP = 3;
@@ -39,14 +39,16 @@ export const DIFF_COLORS = {
   rule: HEX_COLORS.rule,
   pending: HEX_COLORS.pending,
   control: HEX_COLORS.pending,
-  removed: themeColor('tools.bitsmixer.diff.removed'),
-  removedGround: themeColor('tools.bitsmixer.diff.removedGround'),
-  removedMark: themeColor('tools.bitsmixer.diff.removedMark'),
-  added: themeColor('tools.bitsmixer.diff.added'),
-  addedGround: themeColor('tools.bitsmixer.diff.addedGround'),
-  addedMark: themeColor('tools.bitsmixer.diff.addedMark'),
-  fold: themeColor('tools.bitsmixer.diff.fold'),
-  foldGround: themeColor('tools.bitsmixer.diff.foldGround'),
+  zero: HEX_COLORS.zero,
+  ascii: HEX_COLORS.ascii,
+  removed: themeCssColor('tools.bitsmixer.diff.removed'),
+  removedGround: themeCssColor('tools.bitsmixer.diff.removedGround'),
+  removedMark: themeCssColor('tools.bitsmixer.diff.removedMark'),
+  added: themeCssColor('tools.bitsmixer.diff.added'),
+  addedGround: themeCssColor('tools.bitsmixer.diff.addedGround'),
+  addedMark: themeCssColor('tools.bitsmixer.diff.addedMark'),
+  fold: themeCssColor('tools.bitsmixer.diff.fold'),
+  foldGround: themeCssColor('tools.bitsmixer.diff.foldGround'),
 };
 
 /** A line as the view draws it: its cells, and its marked characters in a pair */
@@ -139,6 +141,7 @@ export function drawDiffRows(
     bytes,
   }: DiffDrawing
 ): DrawnDiffRow[] {
+  const C = drawnColors(DIFF_COLORS);
   ctx.font = HEX_FONT;
   ctx.textBaseline = 'middle';
   const drawn: DrawnDiffRow[] = [];
@@ -146,8 +149,8 @@ export function drawDiffRows(
     ctx.fillStyle = color;
     ctx.fillRect(0, y, canvasWidth, ROW_HEIGHT);
   };
-  const note = (text: string, y: number, mid: number, color = DIFF_COLORS.fold) => {
-    ground(DIFF_COLORS.foldGround, y);
+  const note = (text: string, y: number, mid: number, color = C.fold) => {
+    ground(C.foldGround, y);
     ctx.fillStyle = color;
     ctx.fillText(text, textX, mid);
   };
@@ -165,17 +168,17 @@ export function drawDiffRows(
       }
       if (row.kind === 'stop') {
         const text = words.stopped(row.a + 1, row.b + 1);
-        note(text, y, mid, DIFF_COLORS.text);
+        note(text, y, mid, C.text);
         drawn.push({ kind: 'stop', a: row.a, b: row.b, text, marked: '' });
         continue;
       }
       const a = row.kind === 'add' ? null : row.a;
       const b = row.kind === 'del' ? null : row.b;
       if (row.kind !== 'same') {
-        ground(row.kind === 'del' ? DIFF_COLORS.removedGround : DIFF_COLORS.addedGround, y);
+        ground(row.kind === 'del' ? C.removedGround : C.addedGround, y);
       }
       // The gutter: A's number, B's, and the sign
-      ctx.fillStyle = DIFF_COLORS.number;
+      ctx.fillStyle = C.number;
       const d = lines.digits;
       if (a !== null) {
         const t = String(a + 1);
@@ -187,7 +190,7 @@ export function drawDiffRows(
       }
       const sign = row.kind === 'del' ? '−' : row.kind === 'add' ? '+' : '';
       if (sign) {
-        ctx.fillStyle = row.kind === 'del' ? DIFF_COLORS.removed : DIFF_COLORS.added;
+        ctx.fillStyle = row.kind === 'del' ? C.removed : C.added;
         ctx.fillText(sign, PAD_X * 2 + (d * 2 + 1) * cw, mid);
       }
       const side = row.kind === 'add' ? 'b' : 'a';
@@ -197,19 +200,19 @@ export function drawDiffRows(
       let text = '';
       let marked = '';
       if (!line) {
-        ctx.fillStyle = DIFF_COLORS.pending;
+        ctx.fillStyle = C.pending;
         ctx.fillText('··', textX, mid);
       } else if (typeof line === 'string') {
         // The line couldn't be read: its failure in its place
         text = line;
-        ctx.fillStyle = DIFF_COLORS.removed;
+        ctx.fillStyle = C.removed;
         ctx.fillText(line, textX, mid);
       } else {
         ctx.save();
         ctx.beginPath();
         ctx.rect(textX, y, canvasWidth - textX, ROW_HEIGHT);
         ctx.clip();
-        const markColor = row.kind === 'del' ? DIFF_COLORS.removedMark : DIFF_COLORS.addedMark;
+        const markColor = row.kind === 'del' ? C.removedMark : C.addedMark;
         let m = 0;
         line.cells.forEach((c, k) => {
           const x = textX + (c.col - left) * cw;
@@ -223,14 +226,14 @@ export function drawDiffRows(
             ctx.fillRect(x, y + 1, c.width * cw, ROW_HEIGHT - 2);
           }
           if (!c.text) return;
-          ctx.fillStyle = c.control || c.bad ? DIFF_COLORS.control : DIFF_COLORS.text;
-          if (c.bad) ctx.fillStyle = DIFF_COLORS.removed;
+          ctx.fillStyle = c.control || c.bad ? C.control : C.text;
+          if (c.bad) ctx.fillStyle = C.removed;
           ctx.fillText(c.text, x, mid);
         });
         if (line.cut) {
           const lastCell = line.cells[line.cells.length - 1];
           const x = textX + ((lastCell ? lastCell.col + lastCell.width : 0) - left) * cw;
-          ctx.fillStyle = DIFF_COLORS.pending;
+          ctx.fillStyle = C.pending;
           ctx.fillText('…', x, mid);
         }
         ctx.restore();
@@ -249,7 +252,7 @@ export function drawDiffRows(
       }
       if (row.kind === 'note') {
         const text = row.note === 'longer' ? words.longer : words.cut;
-        note(text, y, mid, DIFF_COLORS.text);
+        note(text, y, mid, C.text);
         drawn.push({ kind: 'note', a: null, b: null, text, marked: '' });
         continue;
       }
@@ -262,22 +265,22 @@ export function drawDiffRows(
       // The other side's bytes, once read: no byte is marked before both sides are
       const other = typeof otherRead === 'string' ? undefined : otherRead;
       if (row.kind !== 'same') {
-        ground(row.kind === 'a' ? DIFF_COLORS.removedGround : DIFF_COLORS.addedGround, y);
-        ctx.fillStyle = row.kind === 'a' ? DIFF_COLORS.removed : DIFF_COLORS.added;
+        ground(row.kind === 'a' ? C.removedGround : C.addedGround, y);
+        ctx.fillStyle = row.kind === 'a' ? C.removed : C.added;
         ctx.fillText(row.kind === 'a' ? 'A' : 'B', PAD_X, mid);
       }
-      ctx.fillStyle = DIFF_COLORS.number;
+      ctx.fillStyle = C.number;
       ctx.fillText(hexOffset(offset, l.hex - 2), PAD_X + cw * 2, mid);
       if (typeof read === 'string') {
         // The row couldn't be read: its failure in its place
-        ctx.fillStyle = DIFF_COLORS.removed;
+        ctx.fillStyle = C.removed;
         ctx.fillText(read, xHexOf(l, cw, 0) + cw * 2, mid);
         drawn.push({ kind: row.kind, a: row.row, b: row.row, text: read, marked: '' });
         continue;
       }
       // As the Hex view writes them: lowercase pairs
       const pairs = mine ? hexPairs(mine).split(' ') : [];
-      const markColor = row.kind === 'a' ? DIFF_COLORS.removedMark : DIFF_COLORS.addedMark;
+      const markColor = row.kind === 'a' ? C.removedMark : C.addedMark;
       const differs = (k: number) =>
         !!mine && row.kind !== 'same' && !!other && (k >= other.length || other[k] !== mine[k]);
       // The marks of a column one after the other, so that an export can join those that touch
@@ -295,7 +298,7 @@ export function drawDiffRows(
         const xh = xHexOf(l, cw, k) + cw * 2;
         const xa = xAsciiOf(l, cw, k) + cw * 2;
         if (!mine) {
-          ctx.fillStyle = DIFF_COLORS.pending;
+          ctx.fillStyle = C.pending;
           ctx.fillText('··', xh, mid);
           continue;
         }
@@ -311,9 +314,9 @@ export function drawDiffRows(
         const mark = differs(k);
         if (mark) marked += pairs[k];
         // A marked zero in the text's colour: the zero's dim one doesn't show on the mark
-        ctx.fillStyle = v === 0 && !mark ? HEX_COLORS.zero : DIFF_COLORS.text;
+        ctx.fillStyle = v === 0 && !mark ? C.zero : C.text;
         ctx.fillText(pairs[k], xh, mid);
-        ctx.fillStyle = HEX_COLORS.ascii;
+        ctx.fillStyle = C.ascii;
         ctx.fillText(asciiOf(v), xa, mid);
         text += pairs[k];
       }
@@ -322,7 +325,7 @@ export function drawDiffRows(
   }
   // Lines: the gutter's rule, between the numbers and the signs
   if (lines) {
-    ctx.fillStyle = DIFF_COLORS.rule;
+    ctx.fillStyle = C.rule;
     ctx.fillRect(textX - PAD_X / 2 - 2 * cw, 0, 1, height);
   }
   return drawn;
@@ -345,8 +348,8 @@ function DiffViewComponent({
 }: DiffViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
   const scale = useCanvasScale();
+  const mode = useThemeMode();
   const shown = diffRowsFor(height);
   const canvasWidth = Math.max(1, width - SCROLLBAR_WIDTH);
   const maxTop = Math.max(0, count - shown);
@@ -385,6 +388,7 @@ function DiffViewComponent({
     canvasWidth,
     height,
     scale,
+    mode,
     cw,
     first,
     shown,
@@ -483,33 +487,16 @@ function DiffViewComponent({
     if (free <= 0) return 0;
     return Math.round((Math.max(0, Math.min(free, y)) / free) * maxTop);
   };
-  const onThumbDown = (e: React.MouseEvent) => {
-    const win = ownerWindowOf(e.currentTarget as Node);
-    e.preventDefault();
-    e.stopPropagation();
-    const startY = e.clientY;
-    const startTop = thumb.top;
-    const zoom = (trackRef.current?.getBoundingClientRect().height ?? track) / track;
-    const uncover = coverForDrag(e.currentTarget, 'default');
-    const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return end();
-      onTop(topFor(startTop + (ev.clientY - startY) / zoom));
-    };
-    const end = () => {
-      uncover();
-      win.removeEventListener('mousemove', move);
-      win.removeEventListener('mouseup', end);
-      win.removeEventListener('blur', end);
-    };
-    win.addEventListener('mousemove', move);
-    win.addEventListener('mouseup', end);
-    win.addEventListener('blur', end);
-  };
   const onTrackDown = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const rect = e.currentTarget.getBoundingClientRect();
-    onTop(topFor(((e.clientY - rect.top) / rect.height) * track - thumb.height / 2));
+    dragScrollbar(e, {
+      track: e.currentTarget,
+      length: track,
+      start: thumb.top,
+      size: thumb.height,
+      onMove: top => onTop(topFor(top)),
+    });
   };
 
   return (
@@ -532,7 +519,6 @@ function DiffViewComponent({
       />
       <div
         data-node-control
-        ref={trackRef}
         className={styles.track}
         style={{ width: SCROLLBAR_WIDTH, visibility: scrollable ? 'visible' : 'hidden' }}
         onMouseDown={onTrackDown}
@@ -541,7 +527,6 @@ function DiffViewComponent({
           data-node-control
           className={styles.thumb}
           style={{ top: thumb.top, height: thumb.height }}
-          onMouseDown={onThumbDown}
         />
       </div>
     </div>

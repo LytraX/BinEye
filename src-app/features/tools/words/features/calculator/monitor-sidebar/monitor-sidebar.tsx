@@ -9,7 +9,7 @@ import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@i18n';
 import { TOOL_ROUTES } from '@shared/domain/tools';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import type { CalculatorNodeId } from '@shared/tools/words/domain/nodes';
 import type { SheetId } from '@shared/tools/words/domain/sheet';
 import { nodeHeaderTextColor } from '@shared/tools/words/node-types/node-colors';
@@ -53,7 +53,7 @@ import styles from './sidebar-window.module.scss';
 export const MONITOR_PANEL = 'words-monitors';
 
 const COLORS = {
-  background: themeColor('tools.words.sheets.calculator.nodes.background'),
+  background: themeCssColor('tools.words.sheets.calculator.nodes.background'),
   text: nodeHeaderTextColor('monitor'),
   title: nodeHeaderTextColor('monitor'),
 };

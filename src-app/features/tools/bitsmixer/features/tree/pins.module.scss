@@ -2,7 +2,7 @@
 // tones; the path in the hex view's monospace, edited in place in the same box
 .section {
   flex: none;
-  border-top: 1px solid var(--joy-palette-neutral-800);
+  border-top: 1px solid var(--joy-colour-app-line-part);
   // 7 px below: the last pin's port 22 px above the node's bottom edge
   padding: 2px 0 7px;
   cursor: default;
@@ -27,7 +27,7 @@
 
 .empty {
   flex: none;
-  border-top: 1px solid var(--joy-palette-neutral-800);
+  border-top: 1px solid var(--joy-colour-app-line-part);
   padding: 6px 12px 8px;
   font-size: 0.75rem;
   font-style: italic;
@@ -52,7 +52,7 @@
   padding: 0 22px 0 10px;
   box-sizing: border-box;
   font-size: 0.75rem;
-  color: var(--joy-palette-neutral-200);
+  color: var(--joy-colour-app-text-soft);
 
   &[draggable='true'] {
     cursor: grab;
@@ -72,22 +72,22 @@
   width: 14px;
   justify-content: center;
   font-size: 12px;
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
 }
 
 .notFound,
 .noData,
 .pending {
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
 }
 
 .several {
-  color: #fbbf24;
+  color: var(--joy-colour-app-status-warning);
 }
 
 .wrongKind,
 .syntax {
-  color: #f87171;
+  color: var(--joy-colour-app-status-error);
 }
 
 .name {
@@ -113,7 +113,7 @@
 
 .nameInput {
   width: 96px;
-  border-bottom: 1px solid #60a5fa;
+  border-bottom: 1px solid var(--joy-colour-tools-bitsmixer-edit-line);
 }
 
 .path {
@@ -125,7 +125,7 @@
   padding: 0 6px;
   box-sizing: border-box;
   border-radius: 5px;
-  border: 1px solid var(--joy-palette-neutral-700);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
   font:
     11.5px ui-monospace,
     'Cascadia Mono',
@@ -133,25 +133,25 @@
     'SF Mono',
     Menlo,
     monospace;
-  color: #93c5fd;
+  color: var(--joy-colour-tools-bitsmixer-path-text);
   cursor: text;
   overflow: hidden;
 
   &:hover {
-    border-color: var(--joy-palette-neutral-500);
+    border-color: var(--joy-colour-app-line-hover);
   }
 }
 
 .pathEditing {
-  border-color: #60a5fa;
-  background-color: rgba(96, 165, 250, 0.08);
+  border-color: var(--joy-colour-tools-bitsmixer-edit-line);
+  background-color: var(--joy-colour-tools-bitsmixer-edit-ground);
 }
 
 .pathBad,
 .pathBad:hover {
-  border-color: #f87171;
-  color: #fca5a5;
-  background-color: rgba(248, 113, 113, 0.08);
+  border-color: var(--joy-colour-app-status-error);
+  color: var(--joy-colour-app-status-errorPale);
+  background-color: var(--joy-colour-tools-bitsmixer-path-badGround);
 }
 
 .pathText {
@@ -168,7 +168,7 @@
   width: 10px;
   height: 10px;
   margin-inline-start: 4px;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   opacity: 0;
   transition: opacity 0.12s;
 
@@ -179,8 +179,8 @@
 
 // The character the engine's parser stopped at
 .pathMark {
-  color: #fff;
-  background-color: rgba(248, 113, 113, 0.75);
+  color: var(--joy-colour-tools-bitsmixer-path-stopText);
+  background-color: var(--joy-colour-tools-bitsmixer-path-stopGround);
   border-radius: 2px;
 }
 
@@ -196,7 +196,7 @@
     'SF Mono',
     Menlo,
     monospace;
-  color: var(--joy-palette-neutral-300);
+  color: var(--joy-palette-text-secondary);
 }
 
 // The copy button beside the value: shown on the row's hover (and while it's focused)
@@ -213,7 +213,7 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   font-size: 12px;
   cursor: pointer;
   opacity: 0;
@@ -225,8 +225,8 @@
   }
 
   &:hover {
-    background-color: var(--joy-palette-neutral-800);
-    color: var(--joy-palette-neutral-100);
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
   }
 
   &[aria-disabled='true'] {
@@ -250,18 +250,18 @@
   padding: 0 6px;
   line-height: 1.5;
   font-size: 0.6875rem;
-  background-color: var(--joy-palette-neutral-800);
-  color: var(--joy-palette-neutral-300);
+  background-color: var(--joy-palette-background-level1);
+  color: var(--joy-palette-text-secondary);
   cursor: pointer;
 
   &:hover {
-    background-color: var(--joy-palette-neutral-700);
+    background-color: var(--joy-palette-neutral-plainActiveBg);
   }
 }
 
 .action {
   flex: none;
-  color: #fbbf24;
+  color: var(--joy-colour-app-pin-on);
 }
 
 // The actions' cell: its buttons side by side; empty (no width) on most rows
@@ -282,9 +282,9 @@
   min-width: 128px;
   padding: 4px;
   border-radius: 8px;
-  border: 1px solid var(--joy-palette-neutral-700);
-  background-color: var(--joy-palette-neutral-900);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
+  background-color: var(--joy-palette-background-surface);
+  box-shadow: 0 6px 24px var(--joy-colour-app-shadow-popover);
   color: var(--joy-palette-text-primary);
   font-size: 0.8rem;
   outline: none;
@@ -301,11 +301,11 @@
 }
 
 .menuItemActive {
-  background-color: var(--joy-palette-neutral-800);
+  background-color: var(--joy-palette-neutral-plainHoverBg);
 }
 
 .menuItemOn {
-  color: var(--joy-palette-primary-200);
+  color: var(--joy-palette-primary-outlinedColor);
   font-weight: 600;
 }
 
@@ -323,7 +323,7 @@
 }
 
 .typeOpen {
-  background-color: var(--joy-palette-neutral-700);
+  background-color: var(--joy-palette-neutral-plainActiveBg);
 }
 
 .remove {
@@ -339,12 +339,12 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
   cursor: pointer;
 
   &:hover {
-    color: #f87171;
-    background-color: rgba(248, 113, 113, 0.1);
+    color: var(--joy-colour-app-status-error);
+    background-color: var(--joy-colour-app-status-removeGround);
   }
 }
 
@@ -354,15 +354,15 @@
   flex-wrap: wrap;
   gap: 4px;
   padding: 3px 8px 4px;
-  border-bottom: 1px dashed var(--joy-palette-neutral-700);
+  border-bottom: 1px dashed var(--joy-palette-neutral-outlinedBorder);
 }
 
 .missingPin {
   font-size: 0.6875rem;
   padding: 1px 8px;
   border-radius: 6px;
-  border: 1px dashed var(--joy-palette-neutral-500);
-  color: var(--joy-palette-neutral-300);
+  border: 1px dashed var(--joy-colour-app-line-hover);
+  color: var(--joy-palette-text-secondary);
   cursor: grab;
   user-select: none;
 }
@@ -376,11 +376,11 @@
   gap: 3px;
   padding: 6px;
   border-radius: 8px;
-  border: 1px solid var(--joy-palette-neutral-700);
-  background-color: var(--joy-palette-neutral-900);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
+  background-color: var(--joy-palette-background-surface);
+  box-shadow: 0 8px 22px var(--joy-colour-app-shadow-popover);
   font-size: 0.75rem;
-  color: var(--joy-palette-neutral-200);
+  color: var(--joy-colour-app-text-soft);
 }
 
 .askTitle {
@@ -403,7 +403,7 @@
   cursor: pointer;
 
   &:hover {
-    background-color: var(--joy-palette-neutral-800);
+    background-color: var(--joy-palette-neutral-plainHoverBg);
   }
 
   code {
@@ -414,10 +414,10 @@
       'SF Mono',
       Menlo,
       monospace;
-    color: #93c5fd;
+    color: var(--joy-colour-tools-bitsmixer-path-text);
   }
 }
 
 .askPreselected {
-  border-color: #fbbf24;
+  border-color: var(--joy-colour-app-pin-on);
 }

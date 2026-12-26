@@ -1,5 +1,5 @@
 .root {
-  --control-border-color: #3f3f3f;
+  --control-border-color: var(--joy-colour-tools-words-line);
   display: flex;
   flex-direction: column;
   height: 100%;

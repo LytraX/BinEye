@@ -91,6 +91,23 @@ it('leaves Space to the focused control with the pointer off the canvas', () => 
   expect(heard).toEqual(['keydown Toggle', 'keyup Toggle']);
 });
 
+it('knows the pointer is over the canvas after a drag whose cover took it', () => {
+  // jsdom has none, and Testing Library would drop the related target
+  window.PointerEvent ??= MouseEvent as unknown as typeof PointerEvent;
+  render(<Harness />);
+  const toggle = screen.getByText('Toggle');
+  toggle.focus();
+  const cover = document.body.appendChild(document.createElement('div'));
+  cover.dataset.dragCover = '';
+  fireEvent.pointerOver(screen.getByTestId('canvas'));
+  fireEvent.pointerOver(cover);
+  fireEvent.pointerLeave(screen.getByTestId('canvas'), { relatedTarget: cover });
+  cover.remove();
+  expect(space('keyDown', toggle)).toBe(true);
+  expect(space('keyUp', toggle)).toBe(true);
+  expect(heard).toEqual([]);
+});
+
 it('leaves Space to typing targets, in the canvas and outside it, and to an open menu', () => {
   render(<Harness />);
   fireEvent.pointerOver(screen.getByTestId('canvas'));

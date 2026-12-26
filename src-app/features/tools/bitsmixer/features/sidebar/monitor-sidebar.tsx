@@ -11,7 +11,7 @@ import { useEffect, useMemo } from 'react';
 import { TOOL_ROUTES } from '@shared/domain/tools';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import {
   MonitorSidebarPanel,
@@ -61,9 +61,9 @@ import { sidebarWindow } from './sidebar-window';
 import styles from './sidebar-window.module.scss';
 
 const COLORS = {
-  background: themeColor('tools.bitsmixer.nodes.background'),
-  text: themeColor('tools.bitsmixer.nodes.text'),
-  title: themeColor('tools.bitsmixer.nodes.monitorText'),
+  background: themeCssColor('tools.bitsmixer.nodes.background'),
+  text: themeCssColor('tools.bitsmixer.nodes.text'),
+  title: themeCssColor('tools.bitsmixer.nodes.monitorText'),
 };
 
 export const reveal = createReveal(id => useSheetStore.getState().select(id, false));

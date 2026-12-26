@@ -99,7 +99,7 @@
 
   // Inside the pane: the panes' sizes are their shares to the pixel
   &.after > .paneContent {
-    border-left: 1px solid var(--joy-palette-neutral-800);
+    border-left: 1px solid var(--joy-colour-app-line-part);
   }
 }
 
@@ -111,7 +111,7 @@
     min-height: min(160px, 100% / var(--panes));
 
     &.after > .paneContent {
-      border-top: 1px solid var(--joy-palette-neutral-800);
+      border-top: 1px solid var(--joy-colour-app-line-part);
       border-left: 0;
     }
   }
@@ -121,8 +121,8 @@
 .dropArea {
   position: absolute;
   box-sizing: border-box;
-  border: 1px solid var(--joy-palette-primary-400);
-  background-color: color-mix(in srgb, var(--joy-palette-primary-500) 22%, transparent);
+  border: 1px solid var(--joy-colour-app-accent-line);
+  background-color: color-mix(in srgb, var(--joy-colour-app-accent-tint) 22%, transparent);
   pointer-events: none;
 }
 

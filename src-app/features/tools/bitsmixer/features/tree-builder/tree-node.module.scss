@@ -121,7 +121,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  color: var(--app-secondary-text-color, #b3b0be);
+  color: var(--joy-colour-app-text-label);
   font-size: 11px;
 }
 
@@ -206,7 +206,7 @@
 .index,
 .wiredKind {
   font-size: 11px;
-  color: var(--app-secondary-text-color, #b3b0be);
+  color: var(--joy-colour-app-text-label);
   white-space: nowrap;
 }
 
@@ -311,7 +311,7 @@
 }
 .wireNotice {
   padding: 2px 8px;
-  color: var(--app-secondary-text-color, #b3b0be);
+  color: var(--joy-colour-app-text-label);
   font-size: 11px;
 }
 
@@ -321,7 +321,7 @@
   align-items: baseline;
   max-width: 335px;
   margin: 0 5px 4px 34px;
-  color: var(--app-error-color, #f39898);
+  color: var(--joy-colour-app-status-problem);
   font-size: 11px;
   overflow-wrap: anywhere;
 }

@@ -17,7 +17,7 @@
 }
 
 .field[data-invalid] {
-  color: var(--app-error-color, #f39898);
+  color: var(--joy-colour-app-status-problem);
 }
 
 .field textarea,
@@ -68,7 +68,7 @@
 
 .field textarea:focus::placeholder,
 .placeholder {
-  color: var(--app-secondary-text-color, #b3b0be);
+  color: var(--joy-colour-app-text-label);
   opacity: 0.72;
 }
 

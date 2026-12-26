@@ -5,7 +5,8 @@
 import { render } from '@testing-library/react';
 import { i18n, type TranslationKey } from '@i18n';
 import { BitOperation, BitOperations } from '@shared/domain/blocks';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
+import type { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
 import { searchSidebarEntries } from '@shared/utils/sidebar-search';
 import { kindOf } from '@shared/tools/words/node-types/models';
 import { nodeAccentColor } from '@shared/tools/words/node-types/node-colors';
@@ -296,7 +297,8 @@ describe('the ports', () => {
 });
 
 describe('the colours', () => {
-  const category = (name: string) => themeColor(`tools.bitsmixer.categories.${name}`);
+  const category = (name: 'input' | 'monitor' | (typeof CATEGORIES)[number]) =>
+    themeCssColor(`tools.bitsmixer.categories.${name}`);
 
   it.each<[string, string]>([
     ['Numbers', category('input')],
@@ -314,7 +316,7 @@ describe('the colours', () => {
   ])('%s have BitsMixer’s, in the row and on the node', (group, color) => {
     for (const key of KEYS[group]) {
       // A Number Link has its number sheet's
-      const own = key === 'number.link' ? themeColor('tools.words.sheets.number.accent') : color;
+      const own = key === 'number.link' ? themeCssColor('tools.words.sheets.number.accent') : color;
       const { palette, color: row } = entryOf(key);
       const node = palette.create({ x: 0, y: 0 }, palette.numberSheet ? 'sheet-1' : null);
       expect([key, row, nodeAccentColor(nodeColorToken(node))]).toEqual([key, own, own]);

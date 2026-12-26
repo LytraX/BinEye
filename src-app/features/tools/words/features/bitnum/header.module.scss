@@ -6,7 +6,7 @@
   align-items: center;
   padding: 4px;
   font-size: 0.9rem;
-  background-color: #383e4a;
+  background-color: var(--joy-colour-tools-words-number-headerGround);
   border-bottom: 1px solid var(--control-border-color);
 
   > div {
@@ -14,7 +14,7 @@
     align-items: center;
     border: 1px solid var(--control-border-color);
     border-radius: 4px;
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: var(--joy-colour-tools-words-number-headerCell);
     user-select: none;
 
     span {
@@ -39,11 +39,11 @@
 }
 
 .focused {
-  background-color: #2eb14e;
-  border-bottom-color: #228139;
+  background-color: var(--joy-colour-tools-words-number-focusedHeader);
+  border-bottom-color: var(--joy-colour-tools-words-number-focusedHeaderLine);
 
   > div {
-    background-color: rgba(0, 0, 0, 0.8);
+    background-color: var(--joy-colour-tools-words-number-focusedHeaderCell);
   }
 }
 
@@ -57,20 +57,20 @@
 }
 
 .index {
-  color: #27babb;
+  color: var(--joy-colour-tools-words-number-index);
 }
 
 .bits {
-  color: #2eb14e;
+  color: var(--joy-colour-tools-words-number-bits);
 }
 
 .word {
-  color: #af9326;
+  color: var(--joy-colour-tools-words-number-word);
 }
 
 .colorText {
   text-transform: uppercase;
-  color: #bdbdbd;
+  color: var(--joy-colour-tools-words-number-colorText);
 }
 
 .color {

@@ -1,8 +1,8 @@
 .container {
   flex: 1;
   border-right: 1px solid var(--control-border-color);
-  // The set-bit colour (`SET_BIT_COLOR` in num-container.tsx)
-  --bitnum-selected-bit-color: #f9e65c;
+  // The set bit's colour, as the bit grid draws it (bits.tsx)
+  --bitnum-selected-bit-color: var(--joy-colour-app-bits-set);
 
   &:last-child {
     border-right: 0 solid;
@@ -10,5 +10,5 @@
 }
 
 .focused {
-  background-color: #000000;
+  background-color: var(--joy-colour-tools-words-number-focusedGround);
 }
