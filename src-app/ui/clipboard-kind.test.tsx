@@ -43,7 +43,6 @@ it('in a browser it’s unknown until the browser tells, and with no text or pic
     [['image/png', 'text/html'], 'picture'],
     [['image/png', 'text/plain'], 'both'],
     [['text/html'], 'unknown'],
-    [['text/plain'], 'text'],
     // Files, or nothing
     [[], 'unknown'],
   ] as const) {
@@ -52,6 +51,15 @@ it('in a browser it’s unknown until the browser tells, and with no text or pic
   }
   change();
   expect(result.current).toBe('unknown');
+});
+
+it('a plain text alone may be the names of files, but on Windows', () => {
+  const { kindOfTypes } = jest.requireActual<typeof import('./clipboard-kind')>('./clipboard-kind');
+  expect(kindOfTypes(['text/plain'], 'windows')).toBe('text');
+  for (const os of ['linux', 'macos']) {
+    expect(kindOfTypes(['text/plain'], os)).toBe('unknown');
+    expect(kindOfTypes(['text/plain', 'text/html'], os)).toBe('text');
+  }
 });
 
 describe('on the desktop', () => {

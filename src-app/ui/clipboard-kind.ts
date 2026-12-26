@@ -8,19 +8,22 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { ClipboardKind } from '@shared/host/bindings';
+import { detectPlatform } from '@utils/system';
 
 const useKind = create<{ kind: ClipboardKind }>()(() => ({ kind: 'unknown' }));
 const tell = (kind: ClipboardKind) => useKind.setState({ kind });
 
 /**
  * The kind by the types a browser tells. It names a text, HTML and PNG only: with none of them there
- * may be files, or nothing
+ * may be files, or nothing. The file managers of Linux and macOS put the files' names beside them, so
+ * a plain text alone may be files there
  */
-export function kindOfTypes(types: readonly string[]): ClipboardKind {
+export function kindOfTypes(types: readonly string[], os: string): ClipboardKind {
   const text = types.includes('text/plain');
   const picture = types.includes('image/png');
   if (text && picture) return 'both';
-  return text ? 'text' : picture ? 'picture' : 'unknown';
+  if (text) return os === 'windows' || types.includes('text/html') ? 'text' : 'unknown';
+  return picture ? 'picture' : 'unknown';
 }
 
 let following = false;
@@ -43,8 +46,9 @@ function follow(): void {
     return;
   }
   const clipboard = navigator.clipboard as Clipboard | undefined;
+  const { os } = detectPlatform();
   clipboard?.addEventListener('clipboardchange', event =>
-    tell(kindOfTypes((event as Event & { types?: readonly string[] }).types ?? []))
+    tell(kindOfTypes((event as Event & { types?: readonly string[] }).types ?? [], os))
   );
 }
 
