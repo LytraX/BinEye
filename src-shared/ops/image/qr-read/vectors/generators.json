@@ -1,0 +1,1818 @@
+{
+  "source": "pictures drawn by scripts/bitsmixer/qr-read-oracle.py, their text chosen before: the modules that seven other generators drew of one text (their names are the cases'), read back by the script's own reader, and the Micro QR and rMQR symbols of ZXing-C++'s unit tests (Apache-2.0, MQRDecoderTest.cpp and RMQRDecoderTest.cpp) with the text those tests name",
+  "made": "python -I -B scripts/bitsmixer/qr-read-oracle.py --write",
+  "cases": [
+    {
+      "name": "node-qrcode",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g//AAAH4H/H/AA4/AAAH/4P/wAAB+B/x/wAOPwAAB/+D/8AAAfgf8f8ADj8AAAf/g//H//H/H/4/H4/HH//H/4P/x//x/x/+Px+Pxx//x/+D/8f/8f8f/j8fj8cf/8f/g//HAHHAHHAH/AHHHAHH/4P/xwBxwBxwB/wBxxwBx/+D/8cAccAccAf8AcccAcf/g//HAHHH/H4/H4/HHAHH/4P/xwBxx/x+Px+PxxwBx/+D/8cAccf8fj8fj8ccAcf/g//HAHHA/4AA/HH/HAHH/4P/xwBxwP+AAPxx/xwBx/+D/8cAccD/gAD8cf8cAcf/g//H//HHA/H/A4AHH//H/4P/x//xxwPx/wOABx//x/+D/8f/8ccD8f8DgAcf/8f/g//AAAHHHHHHHHHHAAAH/4P/wAABxxxxxxxxxwAAB/+D/8AAAccccccccccAAAf/g//////AHHHH4A4//////4P/////wBxxx+AOP/////+D/////8AcccfgDj//////g//HAAH/H4/44HA/AAH//4P/xwAB/x+P+OBwPwAB//+D/8cAAf8fj/jgcD8AAf//g//44/4H44HAAH4/A4AH/4P/+OP+B+OBwAB+PwOAB/+D//jj/gfjgcAAfj8DgAf/g//HH4A4/4AA/HH4/HH//4P/xx+AOP+AAPxx+Pxx//+D/8cfgDj/gAD8cfj8cf//g//4HH4/A444AH///AHH/4P/+Bx+PwOOOAB///wBx/+D//gcfj8DjjgAf//8Acf/g//4/4H//HHH4AAH/A///4P/+P+B//xxx+AAB/wP//+D//j/gf/8ccfgAAf8D///g//4HA4AHA4/H4/AH/AH/4P/+BwOABwOPx+PwB/wB/+D//gcDgAcDj8fj8Af8Af/g//H/AA4AH4AHAH4H4A//4P/x/wAOAB+ABwB+B+AP/+D/8f8ADgAfgAcAfgfgD//g//AHH4//A4//4AAA/H//4P/wBx+P/wOP/+AAAPx//+D/8Acfj/8Dj//gAAD8f//g//H4AA44/44///A4H/H/4P/x+AAOOP+OP//wOB/x/+D/8fgADjj/jj//8Dgf8f/g//AA44H4AHHA44/A4AH/4P/wAOOB+ABxwOOPwOAB/+D/8ADjgfgAccDjj8DgAf/g//4HHHH4AAHHA/4AHH//4P/+Bxxx+AABxwP+ABx//+D//gcccfgAAccD/gAcf//g//4H44//H/H/AHA4AH//4P/+B+OP/x/x/wBwOAB//+D//gfjj/8f8f8AcDgAf//g////4H/4H//A4/H4A/H/4P///+B/+B//wOPx+APx/+D////gf/gf/8Dj8fgD8f/g//H4A4A/4AA/HH4H4HH/4P/x+AOAP+AAPxx+B+Bx/+D/8fgDgD/gAD8cfgfgcf/g//H4/H44HH4A/HA//4//4P/x+Px+OBx+APxwP/+P/+D/8fj8fjgcfgD8cD//j//g//HHH/4/HHH4A4A/4AH/4P/xxx/+Pxxx+AOAP+AB/+D/8ccf/j8ccfgDgD/gAf/g//HHAHAA4/A4/HAAA/H/4P/xxwBwAOPwOPxwAAPx/+D/8ccAcADj8Dj8cAAD8f/g//////H4A/4AH/H/HAH/4P/////x+AP+AB/x/xwB/+D/////8fgD/gAf8f8cAf/g//AAAH44/A4/HAHHHH//4P/wAAB+OPwOPxwBxxx//+D/8AAAfjj8Dj8cAcccf//g//H//HA4AAAAH4H/AH//4P/x//xwOAAAAB+B/wB//+D/8f/8cDgAAAAfgf8Af//g//HAHHA/4AH4AHAAA4//4P/xwBxwP+AB+ABwAAOP/+D/8cAccD/gAfgAcAADj//g//HAHHA/AA/H4/A/HHH/4P/xwBxwPwAPx+PwPxxx/+D/8cAccD8AD8fj8D8ccf/g//HAHHA/H4H/H/4A4///4P/xwBxwPx+B/x/+AOP//+D/8cAccD8fgf8f/gDj///g//H//H/AHA//4A//AH//4P/x//x/wBwP/+AP/wB//+D/8f/8f8AcD//gD/8Af//g//AAAHA/HAA//HA4/4//4P/wAABwPxwAP/xwOP+P/+D/8AAAcD8cAD/8cDj/j//g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////gQk1JMQEADAB7AAAAewAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "QR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": 4,
+              "errorCorrection": "M",
+              "mask": 2,
+              "corners": [
+                [12, 12],
+                [111, 12],
+                [111, 111],
+                [12, 111]
+              ]
+            }
+          ]
+        },
+        "data": {
+          "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+        },
+        "text": {
+          "text": "https://example.com/ticket?id=4821&seat=12C"
+        }
+      }
+    },
+    {
+      "name": "qrcode-generator",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g//AAAH4H/H/AA4/AAAH/4P/wAAB+B/x/wAOPwAAB/+D/8AAAfgf8f8ADj8AAAf/g//H//H/H/4/H4/HH//H/4P/x//x/x/+Px+Pxx//x/+D/8f/8f8f/j8fj8cf/8f/g//HAHHAHHAH/AHHHAHH/4P/xwBxwBxwB/wBxxwBx/+D/8cAccAccAf8AcccAcf/g//HAHHH/H4/H4/HHAHH/4P/xwBxx/x+Px+PxxwBx/+D/8cAccf8fj8fj8ccAcf/g//HAHHA/4AA/HH/HAHH/4P/xwBxwP+AAPxx/xwBx/+D/8cAccD/gAD8cf8cAcf/g//H//HHA/H/A4AHH//H/4P/x//xxwPx/wOABx//x/+D/8f/8ccD8f8DgAcf/8f/g//AAAHHHHHHHHHHAAAH/4P/wAABxxxxxxxxxwAAB/+D/8AAAccccccccccAAAf/g//////AHHHH4A4//////4P/////wBxxx+AOP/////+D/////8AcccfgDj//////g//HAAH/H4/44HA/AAH//4P/xwAB/x+P+OBwPwAB//+D/8cAAf8fj/jgcD8AAf//g//44/4H44HAAH4/A4AH/4P/+OP+B+OBwAB+PwOAB/+D//jj/gfjgcAAfj8DgAf/g//HH4A4/4AA/HH4/HH//4P/xx+AOP+AAPxx+Pxx//+D/8cfgDj/gAD8cfj8cf//g//4HH4/A444AH///AHH/4P/+Bx+PwOOOAB///wBx/+D//gcfj8DjjgAf//8Acf/g//4/4H//HHH4AAH/A///4P/+P+B//xxx+AAB/wP//+D//j/gf/8ccfgAAf8D///g//4HA4AHA4/H4/AH/AH/4P/+BwOABwOPx+PwB/wB/+D//gcDgAcDj8fj8Af8Af/g//H/AA4AH4AHAH4H4A//4P/x/wAOAB+ABwB+B+AP/+D/8f8ADgAfgAcAfgfgD//g//AHH4//A4//4AAA/H//4P/wBx+P/wOP/+AAAPx//+D/8Acfj/8Dj//gAAD8f//g//H4AA44/44///A4H/H/4P/x+AAOOP+OP//wOB/x/+D/8fgADjj/jj//8Dgf8f/g//AA44H4AHHA44/A4AH/4P/wAOOB+ABxwOOPwOAB/+D/8ADjgfgAccDjj8DgAf/g//4HHHH4AAHHA/4AHH//4P/+Bxxx+AABxwP+ABx//+D//gcccfgAAccD/gAcf//g//4H44//H/H/AHA4AH//4P/+B+OP/x/x/wBwOAB//+D//gfjj/8f8f8AcDgAf//g////4H/4H//A4/H4A/H/4P///+B/+B//wOPx+APx/+D////gf/gf/8Dj8fgD8f/g//H4A4A/4AA/HH4H4HH/4P/x+AOAP+AAPxx+B+Bx/+D/8fgDgD/gAD8cfgfgcf/g//H4/H44HH4A/HA//4//4P/x+Px+OBx+APxwP/+P/+D/8fj8fjgcfgD8cD//j//g//HHH/4/HHH4A4A/4AH/4P/xxx/+Pxxx+AOAP+AB/+D/8ccf/j8ccfgDgD/gAf/g//HHAHAA4/A4/HAAA/H/4P/xxwBwAOPwOPxwAAPx/+D/8ccAcADj8Dj8cAAD8f/g//////H4A/4AH/H/HAH/4P/////x+AP+AB/x/xwB/+D/////8fgD/gAf8f8cAf/g//AAAH44/A4/HAHHHH//4P/wAAB+OPwOPxwBxxx//+D/8AAAfjj8Dj8cAcccf//g//H//HA4AAAAH4H/AH//4P/x//xwOAAAAB+B/wB//+D/8f/8cDgAAAAfgf8Af//g//HAHHA/4AH4AHAAA4//4P/xwBxwP+AB+ABwAAOP/+D/8cAccD/gAfgAcAADj//g//HAHHA/AA/H4/A/HHH/4P/xwBxwPwAPx+PwPxxx/+D/8cAccD8AD8fj8D8ccf/g//HAHHA/H4H/H/4A4///4P/xwBxwPx+B/x/+AOP//+D/8cAccD8fgf8f/gDj///g//H//H/AHA//4A//AH//4P/x//x/wBwP/+AP/wB//+D/8f/8f8AcD//gD/8Af//g//AAAHA/HAA//HA4/4//4P/wAABwPxwAP/xwOP+P/+D/8AAAcD8cAD/8cDj/j//g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////gQk1JMQEADAB7AAAAewAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "QR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": 4,
+              "errorCorrection": "M",
+              "mask": 2,
+              "corners": [
+                [12, 12],
+                [111, 12],
+                [111, 111],
+                [12, 111]
+              ]
+            }
+          ]
+        },
+        "data": {
+          "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+        },
+        "text": {
+          "text": "https://example.com/ticket?id=4821&seat=12C"
+        }
+      }
+    },
+    {
+      "name": "qrcode-svg",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g//AAAHHH/AA/4AHAAAH/4P/wAABxx/wAP+ABwAAB/+D/8AAAccf8AD/gAcAAAf/g//H//H44A44A///H//H/4P/x//x+OAOOAP//x//x/+D/8f/8fjgDjgD//8f/8f/g//HAHHHA444A/4HHAHH/4P/xwBxxwOOOAP+BxwBx/+D/8cAcccDjjgD/gccAcf/g//HAHHA///A/4H/HAHH/4P/xwBxwP//wP+B/xwBx/+D/8cAccD//8D/gf8cAcf/g//HAHHH44AHH44HHAHH/4P/xwBxx+OABx+OBxwBx/+D/8cAccfjgAcfjgccAcf/g//H//HHHAHA4A/HH//H/4P/x//xxxwBwOAPxx//x/+D/8f/8cccAcDgD8cf/8f/g//AAAHHHHHHHHHHAAAH/4P/wAABxxxxxxxxxwAAB/+D/8AAAccccccccccAAAf/g//////4A4AA44///////4P/////+AOAAOOP//////+D//////gDgADjj///////g///AAA4/4/4H4/A4AHH/4P//wAAOP+P+B+PwOABx/+D//8AADj/j/gfj8DgAcf/g//HHH4/H4HH/4AHAAHH/4P/xxx+Px+Bx/+ABwABx/+D/8ccfj8fgcf/gAcAAcf/g//AH4AH44H////H//4//4P/wB+AB+OB////x//+P/+D/8AfgAfjgf///8f//j//g////4/44/HAHHHAA/4//4P///+P+OPxwBxxwAP+P/+D////j/jj8cAcccAD/j//g///A/A//AA4AHA444AH/4P//wPwP/wAOABwOOOAB/+D//8D8D/8ADgAcDjjgAf/g////H/AA444H4/A4A///4P///x/wAOOOB+PwOAP//+D///8f8ADjjgfj8DgD///g//HHAA4HH/4H4A/AA4H/4P/xxwAOBx/+B+APwAOB/+D/8ccADgcf/gfgD8ADgf/g//4AH//A4AHH4//AAAH/4P/+AB//wOABx+P/wAAB/+D//gAf/8DgAcfj/8AAAf/g///HHA4HHH4A44H4HHH/4P//xxwOBxx+AOOB+Bxx/+D//8ccDgccfgDjgfgccf/g////H/AA/HH/4HAA//H/4P///x/wAPxx/+BwAP/x/+D///8f8AD8cf/gcAD/8f/g//A44H444H4HHH444///4P/wOOB+OOB+Bxx+OOP//+D/8Djgfjjgfgccfjjj///g//H/44A4H/4/HAA4H///4P/x/+OAOB/+PxwAOB///+D/8f/jgDgf/j8cADgf///g//HHHAAAHH/A444AHH//4P/xxxwAABx/wOOOABx//+D/8cccAAAcf8DjjgAcf//g//AA44//AA4AH4//A4//4P/wAOOP/wAOAB+P/wOP/+D/8ADjj/8ADgAfj/8Dj//g///HAHHHHA/44HHHH4H/4P//xwBxxxwP+OBxxx+B/+D//8cAccccD/jgcccfgf/g//H/44A/H44//4/A/4//4P/x/+OAPx+OP/+PwP+P/+D/8f/jgD8fjj//j8D/j//g//4A4H//A4H4HAAAA/H/4P/+AOB//wOB+BwAAAPx/+D//gDgf/8DgfgcAAAD8f/g///////H4AHA4AH/AHH/4P//////x+ABwOAB/wBx/+D//////8fgAcDgAf8Acf/g//AAAHA/4A4H4/HHHH//4P/wAABwP+AOB+Pxxxx//+D/8AAAcD/gDgfj8cccf//g//H//HA//4AAH/H/HHH/4P/x//xwP/+AAB/x/xxx/+D/8f/8cD//gAAf8f8ccf/g//HAHHHAH/HAH/AAA4//4P/xwBxxwB/xwB/wAAOP/+D/8cAcccAf8cAf8AADj//g//HAHHA4HH44A4H4HA//4P/xwBxwOBx+OAOB+BwP/+D/8cAccDgcfjgDgfgcD//g//HAHHAA4A4A444A44//4P/xwBxwAOAOAOOOAOOP/+D/8cAccADgDgDjjgDjj//g//H//H4/4H4//A4/H/H/4P/x//x+P+B+P/wOPx/x/+D/8f/8fj/gfj/8Dj8f8f/g//AAAH444/A/A4A/4///4P/wAAB+OOPwPwOAP+P//+D/8AAAfjjj8D8DgD/j///g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////gQk1JMQEADAB7AAAAewAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "QR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "mirrored": true,
+              "version": 4,
+              "errorCorrection": "M",
+              "mask": 2
+            }
+          ]
+        },
+        "data": {
+          "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+        },
+        "text": {
+          "text": "https://example.com/ticket?id=4821&seat=12C"
+        }
+      }
+    },
+    {
+      "name": "qrcode.react",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//AAAH/H/A/A/AAAH/7/8AAAf8f8D8D8AAAf/v/wAAB/x/wPwPwAAB/+//H//H4/4AH4HH//H/7/8f/8fj/gAfgcf/8f/v/x//x+P+AB+Bx//x/+//HAHHH4/4H/HHAHH/7/8cAccfj/gf8ccAcf/v/xwBxx+P+B/xxwBx/+//HAHH4/HAHH/HAHH/7/8cAcfj8cAcf8cAcf/v/xwBx+PxwBx/xwBx/+//HAHH4/HA4A/HAHH/7/8cAcfj8cDgD8cAcf/v/xwBx+PxwOAPxwBx/+//H//H/AA4/4/H//H/7/8f/8f8ADj/j8f/8f/v/x//x/wAOP+Px//x/+//AAAHHHHHHHHAAAH/7/8AAAccccccccAAAf/v/wAABxxxxxxxwAAB/+//////H44HAAH/////7/////8fjgcAAf/////v/////x+OBwAB/////+//AHAAH/A/A/4H/H//7/8AcAAf8D8D/gf8f//v/wBwAB/wPwP+B/x//+///44444AH4/HH4/H/7///jjjjgAfj8cfj8f/v//+OOOOAB+Pxx+Px/+//4AHH/AH////AHAH/7//gAcf8Af///8AcAf/v/+ABx/wB////wBwB/+//HAA/AHA44HA/H4//7/8cAD8AcDjgcD8fj//v/xwAPwBwOOBwPx+P/+//HH4H/A4H44AH44H/7/8cfgf8DgfjgAfjgf/v/xx+B/wOB+OAB+OB/+///AA4HA/H4H4H4/H/7//8ADgcD8fgfgfj8f/v//wAOBwPx+B+B+Px/+//H/HH/H//H/44A4H/7/8f8cf8f/8f/jgDgf/v/x/xx/x//x/+OAOB/+//A///H44H44A444//7/8D//8fjgfjgDjjj//v/wP//x+OB+OAOOOP/+//HH4H/HAH4AAH44H/7/8cfgf8cAfgAAfjgf/v/xx+B/xwB+AAB+OB/+///H44A4AH/HAH4HH/7//8fjgDgAf8cAfgcf/v//x+OAOAB/xwB+Bx/+//HA/AAAHHA/4HH4H/7/8cD8AAAccD/gcfgf/v/xwPwAABxwP+Bx+B/+//4AA/HHAA4HH4A4//7//gAD8ccADgcfgDj//v/+AAPxxwAOBx+AOP/+//HA4HA44A44AAH///7/8cDgcDjgDjgAAf///v/xwOBwOOAOOAAB///+//////AA4H/4H/HAH/7/////8ADgf/gf8cAf/v/////wAOB/+B/xwB/+//AAAHHH4HHAHHA4H/7/8AAAccfgccAccDgf/v/wAABxx+BxwBxwOB/+//H//HAA44AHH/A/H/7/8f/8cADjgAcf8D8f/v/x//xwAOOABx/wPx/+//HAHHHHH/4/AAH///7/8cAccccf/j8AAf///v/xwBxxxx/+PwAB///+//HAHH44A/4/A/HAH/7/8cAcfjgD/j8D8cAf/v/xwBx+OAP+PwPxwB/+//HAHHHAAH//H4A/H/7/8cAcccAAf/8fgD8f/v/xwBxxwAB//x+APx/+//H//HHHAAA4HH/4//7/8f/8cccAADgcf/j//v/x//xxxwAAOBx/+P/+//AAAHAAHA4AH4H4H/7/8AAAcAAcDgAfgfgf/v/wAABwABwOAB+B+B/+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+Qk1JMQEADABvAAAAbwAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "QR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": 3,
+              "errorCorrection": "L",
+              "mask": 0,
+              "corners": [
+                [12, 12],
+                [99, 12],
+                [99, 99],
+                [12, 99]
+              ]
+            }
+          ]
+        },
+        "data": {
+          "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+        },
+        "text": {
+          "text": "https://example.com/ticket?id=4821&seat=12C"
+        }
+      }
+    },
+    {
+      "name": "uqr",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//AAAH/H/A/A/AAAH/7/8AAAf8f8D8D8AAAf/v/wAAB/x/wPwPwAAB/+//H//H4/4AH4HH//H/7/8f/8fj/gAfgcf/8f/v/x//x+P+AB+Bx//x/+//HAHHH4/4H/HHAHH/7/8cAccfj/gf8ccAcf/v/xwBxx+P+B/xxwBx/+//HAHH4/HAHH/HAHH/7/8cAcfj8cAcf8cAcf/v/xwBx+PxwBx/xwBx/+//HAHH4/HA4A/HAHH/7/8cAcfj8cDgD8cAcf/v/xwBx+PxwOAPxwBx/+//H//H/AA4/4/H//H/7/8f/8f8ADj/j8f/8f/v/x//x/wAOP+Px//x/+//AAAHHHHHHHHAAAH/7/8AAAccccccccAAAf/v/wAABxxxxxxxwAAB/+//////H44HAAH/////7/////8fjgcAAf/////v/////x+OBwAB/////+//AHAAH/A/A/4H/H//7/8AcAAf8D8D/gf8f//v/wBwAB/wPwP+B/x//+///44444AH4/HH4/H/7///jjjjgAfj8cfj8f/v//+OOOOAB+Pxx+Px/+//4AHH/AH////AHAH/7//gAcf8Af///8AcAf/v/+ABx/wB////wBwB/+//HAA/AHA44HA/H4//7/8cAD8AcDjgcD8fj//v/xwAPwBwOOBwPx+P/+//HH4H/A4H44AH44H/7/8cfgf8DgfjgAfjgf/v/xx+B/wOB+OAB+OB/+///AA4HA/H4H4H4/H/7//8ADgcD8fgfgfj8f/v//wAOBwPx+B+B+Px/+//H/HH/H//H/44A4H/7/8f8cf8f/8f/jgDgf/v/x/xx/x//x/+OAOB/+//A///H44H44A444//7/8D//8fjgfjgDjjj//v/wP//x+OB+OAOOOP/+//HH4H/HAH4AAH44H/7/8cfgf8cAfgAAfjgf/v/xx+B/xwB+AAB+OB/+///H44A4AH/HAH4HH/7//8fjgDgAf8cAfgcf/v//x+OAOAB/xwB+Bx/+//HA/AAAHHA/4HH4H/7/8cD8AAAccD/gcfgf/v/xwPwAABxwP+Bx+B/+//4AA/HHAA4HH4A4//7//gAD8ccADgcfgDj//v/+AAPxxwAOBx+AOP/+//HA4HA44A44AAH///7/8cDgcDjgDjgAAf///v/xwOBwOOAOOAAB///+//////AA4H/4H/HAH/7/////8ADgf/gf8cAf/v/////wAOB/+B/xwB/+//AAAHHH4HHAHHA4H/7/8AAAccfgccAccDgf/v/wAABxx+BxwBxwOB/+//H//HAA44AHH/A/H/7/8f/8cADjgAcf8D8f/v/x//xwAOOABx/wPx/+//HAHHHHH/4/AAH///7/8cAccccf/j8AAf///v/xwBxxxx/+PwAB///+//HAHH44A/4/A/HAH/7/8cAcfjgD/j8D8cAf/v/xwBx+OAP+PwPxwB/+//HAHHHAAH//H4A/H/7/8cAcccAAf/8fgD8f/v/xwBxxwAB//x+APx/+//H//HHHAAA4HH/4//7/8f/8cccAADgcf/j//v/x//xxxwAAOBx/+P/+//AAAHAAHA4AH4H4H/7/8AAAcAAcDgAfgfgf/v/wAABwABwOAB+B+B/+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+Qk1JMQEADABvAAAAbwAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "QR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": 3,
+              "errorCorrection": "L",
+              "mask": 0,
+              "corners": [
+                [12, 12],
+                [99, 12],
+                [99, 99],
+                [12, 99]
+              ]
+            }
+          ]
+        },
+        "data": {
+          "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+        },
+        "text": {
+          "text": "https://example.com/ticket?id=4821&seat=12C"
+        }
+      }
+    },
+    {
+      "name": "python-qrcode",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g//AAAH4H/H/AA4/AAAH/4P/wAAB+B/x/wAOPwAAB/+D/8AAAfgf8f8ADj8AAAf/g//H//H/H/4/H4/HH//H/4P/x//x/x/+Px+Pxx//x/+D/8f/8f8f/j8fj8cf/8f/g//HAHHAHHAH/AHHHAHH/4P/xwBxwBxwB/wBxxwBx/+D/8cAccAccAf8AcccAcf/g//HAHHH/H4/H4/HHAHH/4P/xwBxx/x+Px+PxxwBx/+D/8cAccf8fj8fj8ccAcf/g//HAHHA/4AA/HH/HAHH/4P/xwBxwP+AAPxx/xwBx/+D/8cAccD/gAD8cf8cAcf/g//H//HHA/H/A4AHH//H/4P/x//xxwPx/wOABx//x/+D/8f/8ccD8f8DgAcf/8f/g//AAAHHHHHHHHHHAAAH/4P/wAABxxxxxxxxxwAAB/+D/8AAAccccccccccAAAf/g//////AHHHH4A4//////4P/////wBxxx+AOP/////+D/////8AcccfgDj//////g//HAAH/H4/44HA/AAH//4P/xwAB/x+P+OBwPwAB//+D/8cAAf8fj/jgcD8AAf//g//44/4H44HAAH4/A4AH/4P/+OP+B+OBwAB+PwOAB/+D//jj/gfjgcAAfj8DgAf/g//HH4A4/4AA/HH4/HH//4P/xx+AOP+AAPxx+Pxx//+D/8cfgDj/gAD8cfj8cf//g//4HH4/A444AH///AHH/4P/+Bx+PwOOOAB///wBx/+D//gcfj8DjjgAf//8Acf/g//4/4H//HHH4AAH/A///4P/+P+B//xxx+AAB/wP//+D//j/gf/8ccfgAAf8D///g//4HA4AHA4/H4/AH/AH/4P/+BwOABwOPx+PwB/wB/+D//gcDgAcDj8fj8Af8Af/g//H/AA4AH4AHAH4H4A//4P/x/wAOAB+ABwB+B+AP/+D/8f8ADgAfgAcAfgfgD//g//AHH4//A4//4AAA/H//4P/wBx+P/wOP/+AAAPx//+D/8Acfj/8Dj//gAAD8f//g//H4AA44/44///A4H/H/4P/x+AAOOP+OP//wOB/x/+D/8fgADjj/jj//8Dgf8f/g//AA44H4AHHA44/A4AH/4P/wAOOB+ABxwOOPwOAB/+D/8ADjgfgAccDjj8DgAf/g//4HHHH4AAHHA/4AHH//4P/+Bxxx+AABxwP+ABx//+D//gcccfgAAccD/gAcf//g//4H44//H/H/AHA4AH//4P/+B+OP/x/x/wBwOAB//+D//gfjj/8f8f8AcDgAf//g////4H/4H//A4/H4A/H/4P///+B/+B//wOPx+APx/+D////gf/gf/8Dj8fgD8f/g//H4A4A/4AA/HH4H4HH/4P/x+AOAP+AAPxx+B+Bx/+D/8fgDgD/gAD8cfgfgcf/g//H4/H44HH4A/HA//4//4P/x+Px+OBx+APxwP/+P/+D/8fj8fjgcfgD8cD//j//g//HHH/4/HHH4A4A/4AH/4P/xxx/+Pxxx+AOAP+AB/+D/8ccf/j8ccfgDgD/gAf/g//HHAHAA4/A4/HAAA/H/4P/xxwBwAOPwOPxwAAPx/+D/8ccAcADj8Dj8cAAD8f/g//////H4A/4AH/H/HAH/4P/////x+AP+AB/x/xwB/+D/////8fgD/gAf8f8cAf/g//AAAH44/A4/HAHHHH//4P/wAAB+OPwOPxwBxxx//+D/8AAAfjj8Dj8cAcccf//g//H//HA4AAAAH4H/AH//4P/x//xwOAAAAB+B/wB//+D/8f/8cDgAAAAfgf8Af//g//HAHHA/4AH4AHAAA4//4P/xwBxwP+AB+ABwAAOP/+D/8cAccD/gAfgAcAADj//g//HAHHA/AA/H4/A/HHH/4P/xwBxwPwAPx+PwPxxx/+D/8cAccD8AD8fj8D8ccf/g//HAHHA/H4H/H/4A4///4P/xwBxwPx+B/x/+AOP//+D/8cAccD8fgf8f/gDj///g//H//H/AHA//4A//AH//4P/x//x/wBwP/+AP/wB//+D/8f/8f8AcD//gD/8Af//g//AAAHA/HAA//HA4/4//4P/wAABwPxwAP/xwOP+P/+D/8AAAcD8cAD/8cDj/j//g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////g////////////////////4P///////////////////+D////////////////////gQk1JMQEADAB7AAAAewAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "QR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": 4,
+              "errorCorrection": "M",
+              "mask": 2,
+              "corners": [
+                [12, 12],
+                [111, 12],
+                [111, 111],
+                [12, 111]
+              ]
+            }
+          ]
+        },
+        "data": {
+          "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+        },
+        "text": {
+          "text": "https://example.com/ticket?id=4821&seat=12C"
+        }
+      }
+    },
+    {
+      "name": "segno",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//AAAHH4AH4H/AAAH/7/8AAAcfgAfgf8AAAf/v/wAABx+AB+B/wAAB/+//H//H4H4/AA/H//H/7/8f/8fgfj8AD8f/8f/v/x//x+B+PwAPx//x/+//HAHH/HAHH4/HAHH/7/8cAcf8cAcfj8cAcf/v/xwBx/xwBx+PxwBx/+//HAHH//A/44HHAHH/7/8cAcf/8D/jgccAcf/v/xwBx//wP+OBxwBx/+//HAHH44/HHA/HAHH/7/8cAcfjj8ccD8cAcf/v/xwBx+OPxxwPxwBx/+//H//H/HH/HH/H//H/7/8f/8f8cf8cf8f/8f/v/x//x/xx/xx/x//x/+//AAAHHHHHHHHAAAH/7/8AAAccccccccAAAf/v/wAABxxxxxxxwAAB/+//////HA44H4//////7/////8cDjgfj//////v/////xwOOB+P/////+//A4HH4A/AA4HH//H/7/8DgcfgD8ADgcf/8f/v/wOBx+APwAOBx//x/+//HHA/4/H4HA44HA//7/8ccD/j8fgcDjgcD//v/xxwP+Px+BwOOBwP/+//4/4A/A/4A/4/HH//7//j/gD8D/gD/j8cf//v/+P+APwP+AP+Pxx//+//4AH/4AH/A4HH4/H/7//gAf/gAf8Dgcfj8f/v/+AB/+AB/wOBx+Px/+///A4AA4HA//HA//H/7//8DgADgcD/8cD/8f/v//wOAAOBwP/xwP/x/+//4A/44//4//HAAAH/7//gD/jj//j/8cAAAf/v/+AP+OP/+P/xwAAB/+//4/HAHAAAH4H4HHH/7//j8cAcAAAfgfgccf/v/+PxwBwAAB+B+Bxx/+//H444A4/4HH/HHHH/7/8fjjgDj/gcf8cccf/v/x+OOAOP+Bx/xxxx/+///A/H/H4AHAH44///7//8D8f8fgAcAfjj///v//wPx/x+ABwB+OP//+//H/A/44HAH4H/HA//7/8f8D/jgcAfgf8cD//v/x/wP+OBwB+B/xwP/+//A//H4A4AH4/AA/H/7/8D/8fgDgAfj8AD8f/v/wP/x+AOAB+PwAPx/+//A444H/A///4/4H//7/8Djjgf8D///j/gf//v/wOOOB/wP//+P+B//+//A/AAHHH/4/AAAA//7/8D8AAccf/j8AAAD//v/wPwABxx/+PwAAAP/+//////H//4AHH/A///7/////8f//gAcf8D///v/////x//+ABx/wP//+//AAAH4/AA4AHHA///7/8AAAfj8ADgAccD///v/wAAB+PwAOABxwP//+//H//H/H//44H/H4//7/8f/8f8f//jgf8fj//v/x//x/x//+OB/x+P/+//HAHHHHA4/4AAA4//7/8cAccccDj/gAADj//v/xwBxxxwOP+AAAOP/+//HAHHA/AA/H/4//H/7/8cAccD8AD8f/j/8f/v/xwBxwPwAPx/+P/x/+//HAHH4HH4/444HAH/7/8cAcfgcfj/jjgcAf/v/xwBx+Bx+P+OOBwB/+//H//HH/H//H44AHH/7/8f/8cf8f/8fjgAcf/v/x//xx/x//x+OABx/+//AAAHH4HHHAAHH///7/8AAAcfgcccAAcf///v/wAABx+BxxwABx///+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+//////////////////7//////////////////v/////////////////+Qk1JMQEADABvAAAAbwAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "QR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": 3,
+              "errorCorrection": "L",
+              "mask": 6,
+              "corners": [
+                [12, 12],
+                [99, 12],
+                [99, 99],
+                [12, 99]
+              ]
+            }
+          ]
+        },
+        "data": {
+          "hex": "68747470733a2f2f6578616d706c652e636f6d2f7469636b65743f69643d3438323126736561743d313243"
+        },
+        "text": {
+          "text": "https://example.com/ticket?id=4821&seat=12C"
+        }
+      }
+    },
+    {
+      "name": "segno, Micro QR",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////4D/////////gP////////+A/////////4D/////////gP////////+A/////////4D/////////gP////////+A/////////4D/////////gP////////+A//AAAHHH/4D/8AAAccf/gP/wAABxx/+A//H//HA//4D/8f/8cD//gP/x//xwP/+A//HAHHH//4D/8cAccf//gP/xwBxx//+A//HAHH///4D/8cAcf///gP/xwBx///+A//HAHHAH/4D/8cAccAf/gP/xwBxwB/+A//H//H4H/4D/8f/8fgf/gP/x//x+B/+A//AAAHH//4D/8AAAcf//gP/wAABx//+A//////4H/4D//////gf/gP/////+B/+A//A/AH4H/4D/8D8Afgf/gP/wPwB+B/+A//44/4H//4D//jj/gf//gP/+OP+B//+A//AA//4H/4D/8AD//gf/gP/wAP/+B/+A/////////4D/////////gP////////+A/////////4D/////////gP////////+A/////////4D/////////gP////////+A/////////4D/////////gP////////+AQk1JMQEADAA5AAAAOQAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "3132333435"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": "M1"
+            }
+          ]
+        },
+        "data": {
+          "hex": "3132333435"
+        },
+        "text": {
+          "text": "12345"
+        }
+      }
+    },
+    {
+      "name": "Micro QR M1",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////4D/////////gP////////+A/////////4D/////////gP////////+A/////////4D/////////gP////////+A/////////4D/////////gP////////+A//AAAHHH/4D/8AAAccf/gP/wAABxx/+A//H//H///4D/8f/8f///gP/x//x///+A//HAHHAH/4D/8cAccAf/gP/xwBxwB/+A//HAHH4H/4D/8cAcfgf/gP/xwBx+B/+A//HAHH/H/4D/8cAcf8f/gP/xwBx/x/+A//H//HA//4D/8f/8cD//gP/x//xwP/+A//AAAHH//4D/8AAAcf//gP/wAABx//+A//////H//4D/////8f//gP/////x//+A//A//4///4D/8D//j///gP/wP/+P//+A//4/AAHH/4D//j8AAcf/gP/+PwABx/+A//H4AAHH/4D/8fgAAcf/gP/x+AABx/+A/////////4D/////////gP////////+A/////////4D/////////gP////////+A/////////4D/////////gP////////+A/////////4D/////////gP////////+AQk1JMQEADAA5AAAAOQAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "313233"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": "M1"
+            }
+          ]
+        },
+        "data": {
+          "hex": "313233"
+        },
+        "text": {
+          "text": "123"
+        }
+      }
+    },
+    {
+      "name": "rMQR R7x43-M",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////////////////////4D/////////////////////////gP////////////////////////+A/////////////////////////4D/////////////////////////gP////////////////////////+A/////////////////////////4D/////////////////////////gP////////////////////////+A/////////////////////////4D/////////////////////////gP////////////////////////+A//AAAHHHHHHHAHHHHHHHHHAH/4D/8AAAcccccccAcccccccccAf/gP/wAABxxxxxxwBxxxxxxxxwB/+A//H//H44A/AAHAH//444H/HH/4D/8f/8fjgD8AAcAf//jjgf8cf/gP/x//x+OAPwABwB//+OOB/xx/+A//HAHHHAHHHHAA4AHH44AAAH/4D/8cAcccAccccADgAcfjgAAAf/gP/xwBxxwBxxxwAOABx+OAAAB/+A//HAHH4H/4AA/4AAH/HH/H/H/4D/8cAcfgf/gAD/gAAf8cf8f8f/gP/xwBx+B/+AAP+AAB/xx/x/x/+A//HAHH/A/AH/AAAH44/A/HHH/4D/8cAcf8D8Af8AAAfjj8D8ccf/gP/xwBx/wPwB/wAAB+OPwPxxx/+A//H//HAAHAHAHAAH/4AAHH/H/4D/8f/8cAAcAcAcAAf/gAAcf8f/gP/x//xwABwBwBwAB/+AABx/x/+A//AAAHHHHHHHAHHHHHHHHAAH/4D/8AAAcccccccAccccccccAAf/gP/wAABxxxxxxwBxxxxxxxwAB/+A/////////////////////////4D/////////////////////////gP////////////////////////+A/////////////////////////4D/////////////////////////gP////////////////////////+A/////////////////////////4D/////////////////////////gP////////////////////////+A/////////////////////////4D/////////////////////////gP////////////////////////+AQk1JMQEADACZAAAALQAAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "41424344454647"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "rMQR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": "R7x43",
+              "errorCorrection": "M"
+            }
+          ]
+        },
+        "data": {
+          "hex": "41424344454647"
+        },
+        "text": {
+          "text": "ABCDEFG"
+        }
+      }
+    },
+    {
+      "name": "rMQR R7x139-H",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////////////////////////////////////////////////////////////////////4D/////////////////////////////////////////////////////////////////////////gP////////////////////////////////////////////////////////////////////////+A/////////////////////////////////////////////////////////////////////////4D/////////////////////////////////////////////////////////////////////////gP////////////////////////////////////////////////////////////////////////+A/////////////////////////////////////////////////////////////////////////4D/////////////////////////////////////////////////////////////////////////gP////////////////////////////////////////////////////////////////////////+A/////////////////////////////////////////////////////////////////////////4D/////////////////////////////////////////////////////////////////////////gP////////////////////////////////////////////////////////////////////////+A//AAAHHHHHHHHHHAHHHHHHHHHHHHHAHHHHHHHHHHHHHAHHHHHHHHHHHHHAHHHHHHHHHHHHAH/4D/8AAAccccccccccAcccccccccccccAcccccccccccccAcccccccccccccAccccccccccccAf/gP/wAABxxxxxxxxxwBxxxxxxxxxxxxwBxxxxxxxxxxxxwBxxxxxxxxxxxxwBxxxxxxxxxxxwB/+A//H//HA4A44/4/HHA4H4/444A4H4AHAHA/A4H4//4HHHHAH4/4H/A/4HHHA/HA4AH4//H//H/4D/8f/8cDgDjj/j8ccDgfj/jjgDgfgAcAcD8Dgfj//gccccAfj/gf8D/gcccD8cDgAfj/8f/8f/gP/x//xwOAOOP+PxxwOB+P+OOAOB+ABwBwPwOB+P/+BxxxwB+P+B/wP+BxxwPxwOAB+P/x//x/+A//HAHH/4/AAH/H4AA////HHAHA//HAHHA4A4HHAH444AH/H/AAAHHA///AH/H//H4/AHHAAH/4D/8cAcf/j8AAf8fgAD///8ccAcD/8cAccDgDgccAfjjgAf8f8AAAccD//8Af8f/8fj8AccAAf/gP/xwBx/+PwAB/x+AAP///xxwBwP/xwBxwOAOBxwB+OOAB/x/wAABxwP//wB/x//x+PwBxwAB/+A//HAHH4AH/H/A44//A/A/HA/A//HAHA44H44H44/4H4/HAH4/H//4444/HA4/4H/A/4//H/H/4D/8cAcfgAf8f8Djj/8D8D8cD8D/8cAcDjgfjgfjj/gfj8cAfj8f//jjjj8cDj/gf8D/j/8f8f/gP/xwBx+AB/x/wOOP/wPwPxwPwP/xwBwOOB+OB+OP+B+PxwB+Px//+OOOPxwOP+B/wP+P/x/x/+A//HAHHAA4AA4/HAAA4HHAA/H/4AHHAH4AH44AAA/4A4AAHH44H4//4A/HAAAAHHAA/H/HHHH/4D/8cAccADgADj8cAADgccAD8f/gAccAfgAfjgAAD/gDgAAcfjgfj//gD8cAAAAccAD8f8cccf/gP/xwBxwAOAAOPxwAAOBxwAPx/+ABxwB+AB+OAAAP+AOAABx+OB+P/+APxwAAABxwAPx/xxxx/+A//H//HH/A/A4/H4HHHHAA44/44HHAHH4/HHH4A/4H/AHH44HAA/A44/H/HAAH4A4H//44H/H/4D/8f/8cf8D8Dj8fgccccADjj/jgccAcfj8ccfgD/gf8AcfjgcAD8Djj8f8cAAfgDgf//jgf8f/gP/x//xx/wPwOPx+BxxxwAOOP+OBxwBx+Pxxx+AP+B/wBx+OBwAPwOOPx/xwAB+AOB//+OB/x/+A//AAAHHHHHHHHHHAHHHHHHHHHHHHHAHHHHHHHHHHHHHAHHHHHHHHHHHHHAHHHHHHHHHHHAAH/4D/8AAAccccccccccAcccccccccccccAcccccccccccccAcccccccccccccAcccccccccccAAf/gP/wAABxxxxxxxxxwBxxxxxxxxxxxxwBxxxxxxxxxxxxwBxxxxxxxxxxxxwBxxxxxxxxxxwAB/+A/////////////////////////////////////////////////////////////////////////4D/////////////////////////////////////////////////////////////////////////gP////////////////////////////////////////////////////////////////////////+A/////////////////////////////////////////////////////////////////////////4D/////////////////////////////////////////////////////////////////////////gP////////////////////////////////////////////////////////////////////////+A/////////////////////////////////////////////////////////////////////////4D/////////////////////////////////////////////////////////////////////////gP////////////////////////////////////////////////////////////////////////+A/////////////////////////////////////////////////////////////////////////4D/////////////////////////////////////////////////////////////////////////gP////////////////////////////////////////////////////////////////////////+AQk1JMQEADAC5AQAALQAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "313233343536373839302c4142434445464748494a4b4c4d4f5051525354555657"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "rMQR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": "R7x139",
+              "errorCorrection": "H"
+            }
+          ]
+        },
+        "data": {
+          "hex": "313233343536373839302c4142434445464748494a4b4c4d4f5051525354555657"
+        },
+        "text": {
+          "text": "1234567890,ABCDEFGHIJKLMOPQRSTUVW"
+        }
+      }
+    },
+    {
+      "name": "rMQR R9x59-H",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A//AAAHHHHHHAHHHHHHHHHAHHHHHHHHAH/4D/8AAAccccccAcccccccccAccccccccAf/gP/wAABxxxxxwBxxxxxxxxwBxxxxxxxwB/+A//H//H/4/AAHAHH44AAAHHH4//HAA/HH/4D/8f/8f/j8AAcAcfjgAAAccfj/8cAD8cf/gP/x//x/+PwABwBx+OAAABxx+P/xwAPxx/+A//HAHHA4A/HAHAA/H////AAAH44AA4/H/4D/8cAccDgD8cAcAD8f///8AAAfjgADj8f/gP/xwBxwOAPxwBwAPx////wAAB+OAAOPx/+A//HAHHAA44HH/A/4AHA/A/4/H44A//4//4D/8cAccADjgcf8D/gAcD8D/j8fjgD//j//gP/xwBxwAOOBx/wP+ABwPwP+Px+OAP/+P/+A//HAHH/4//HA4AAHHHA/44H/HHAA/AAH/4D/8cAcf/j/8cDgAAcccD/jgf8ccAD8AAf/gP/xwBx/+P/xwOAABxxwP+OB/xxwAPwAB/+A//H//HH4/H4/AHHH/H/A/HAA4H44/H/H/4D/8f/8cfj8fj8Accf8f8D8cADgfjj8f8f/gP/x//xx+Px+PwBxx/x/wPxwAOB+OPx/x/+A//AAAH4AA/AAA44HAHH/4AH4//H44HHH/4D/8AAAfgAD8AADjgcAcf/gAfj/8fjgccf/gP/wAAB+AAPwAAOOBwBx/+AB+P/x+OBxx/+A///////AH4AHA4A//HAAAHHA4A/A4H/H/4D//////8AfgAcDgD/8cAAAccDgD8Dgf8f/gP//////wB+ABwOAP/xwAABxwOAPwOB/x/+A//AHHHHHHHHAHHHHHHHHHAHHHHHHHAAH/4D/8AccccccccAcccccccccAcccccccAAf/gP/wBxxxxxxxwBxxxxxxxxwBxxxxxxwAB/+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+AQk1JMQEADADJAAAAMwAAABoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "4142434445464748494a4b4c4d4e"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "rMQR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": "R9x59",
+              "errorCorrection": "H"
+            }
+          ]
+        },
+        "data": {
+          "hex": "4142434445464748494a4b4c4d4e"
+        },
+        "text": {
+          "text": "ABCDEFGHIJKLMN"
+        }
+      }
+    },
+    {
+      "name": "rMQR R9x77-M",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////////////////////////////////////7//////////////////////////////////////////v/////////////////////////////////////////+//////////////////////////////////////////7//////////////////////////////////////////v/////////////////////////////////////////+//////////////////////////////////////////7//////////////////////////////////////////v/////////////////////////////////////////+//////////////////////////////////////////7//////////////////////////////////////////v/////////////////////////////////////////+//AAAHHHHHHHHHAHHHHHHHHHHHHAHHHHHHHHHHHAH/7/8AAAcccccccccAccccccccccccAcccccccccccAf/v/wAABxxxxxxxxwBxxxxxxxxxxxwBxxxxxxxxxxwB/+//H//H4A4HAH/AHAA4A4HHAAAAHHAH4AHHAA4HAHH/7/8f/8fgDgcAf8AcADgDgccAAAAccAfgAccADgcAcf/v/x//x+AOBwB/wBwAOAOBxwAAABxwB+ABxwAOBwBx/+//HAHHH44/AH44AH4H4H44HA///AHAA444H/H44HH/7/8cAccfjj8AfjgAfgfgfjgcD//8AcADjjgf8fjgcf/v/xwBxx+OPwB+OAB+B+B+OBwP//wBwAOOOB/x+OBx/+//HAHHH/HAAA/H/A4AHH4A44HH4H4HA44A444A/A//7/8cAccf8cAAD8f8DgAcfgDjgcfgfgcDjgDjjgD8D//v/xwBxx/xwAAPx/wOABx+AOOBx+B+BwOOAOOOAPwP/+//HAHH//AA/HH/AA4AHA//4A44HAAA44//4A4HAAH/7/8cAcf/8AD8cf8ADgAcD//gDjgcAADjj//gDgcAAf/v/xwBx//wAPxx/wAOABwP/+AOOBwAAOOP/+AOBwAB/+//H//H444HAH/4/H4H/HH/4HAHHH/H4/H/4HAAH/H/7/8f/8fjjgcAf/j8fgf8cf/gcAccf8fj8f/gcAAf8f/v/x//x+OOBwB/+Px+B/xx/+BwBxx/x+Px/+BwAB/x/+//AAAH/44H/A4/AA4/HH//H4/A/AH44H//H4A4HHH/7/8AAAf/jgf8Dj8ADj8cf/8fj8D8Afjgf/8fgDgccf/v/wAAB/+OB/wOPwAOPxx//x+PwPwB+OB//x+AOBxx/+//////44AA///4HHAAA4H/AAH//HA//4H/AAHAH/H/7//////jgAD///gccAADgf8AAf/8cD//gf8AAcAf8f/v/////+OAAP//+BxwAAOB/wAB//xwP/+B/wABwB/x/+//AHHHHHHHHHHHAHHHHHHHHHHHHAHHHHHHHHHHAAH/7/8AcccccccccccAccccccccccccAccccccccccAAf/v/wBxxxxxxxxxxwBxxxxxxxxxxxwBxxxxxxxxxwAB/+//////////////////////////////////////////7//////////////////////////////////////////v/////////////////////////////////////////+//////////////////////////////////////////7//////////////////////////////////////////v/////////////////////////////////////////+//////////////////////////////////////////7//////////////////////////////////////////v/////////////////////////////////////////+//////////////////////////////////////////7//////////////////////////////////////////v/////////////////////////////////////////+Qk1JMQEADAD/AAAAMwAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "5f5f41424344454647485f5f313233343536373839305f5f5f4142434445464748494a4b"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "rMQR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": "R9x77",
+              "errorCorrection": "M"
+            }
+          ]
+        },
+        "data": {
+          "hex": "5f5f41424344454647485f5f313233343536373839305f5f5f4142434445464748494a4b"
+        },
+        "text": {
+          "text": "__ABCDEFGH__1234567890___ABCDEFGHIJK"
+        }
+      }
+    },
+    {
+      "name": "rMQR R11x27-H",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////////////4D/////////////////gP////////////////+A/////////////////4D/////////////////gP////////////////+A/////////////////4D/////////////////gP////////////////+A/////////////////4D/////////////////gP////////////////+A//AAAHHHHHHHHHAH/4D/8AAAcccccccccAf/gP/wAABxxxxxxxxwB/+A//H//H4H///4/HHH/4D/8f/8fgf///j8ccf/gP/x//x+B///+Pxxx/+A//HAHH/4/A4/4/4H/4D/8cAcf/j8Dj/j/gf/gP/xwBx/+PwOP+P+B/+A//HAHHAA4HH4AAH//4D/8cAccADgcfgAAf//gP/xwBxwAOBx+AAB//+A//HAHH444H4H/AHH/4D/8cAcfjjgfgf8Acf/gP/xwBx+OOB+B/wBx/+A//H//HAH44H4AH4//4D/8f/8cAfjgfgAfj//gP/x//xwB+OB+AB+P/+A//AAAH//H/A/HAAH/4D/8AAAf/8f8D8cAAf/gP/wAAB//x/wPxwAB/+A///////4/4/4/H/H/4D///////j/j/j8f8f/gP//////+P+P+Px/x/+A//AA/H/HHA4AAHHH/4D/8AD8f8ccDgAAccf/gP/wAPx/xxwOAABxx/+A//HA4AAHAH4AHH/H/4D/8cDgAAcAfgAcf8f/gP/xwOAABwB+ABx/x/+A//AHHHHHHHHHHAAH/4D/8AccccccccccAAf/gP/wBxxxxxxxxxwAB/+A/////////////////4D/////////////////gP////////////////+A/////////////////4D/////////////////gP////////////////+A/////////////////4D/////////////////gP////////////////+A/////////////////4D/////////////////gP////////////////+AQk1JMQEADABpAAAAOQAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "414243444546"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "rMQR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": "R11x27",
+              "errorCorrection": "H"
+            }
+          ]
+        },
+        "data": {
+          "hex": "414243444546"
+        },
+        "text": {
+          "text": "ABCDEF"
+        }
+      }
+    },
+    {
+      "name": "rMQR R13x27-M",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////////////4D/////////////////gP////////////////+A/////////////////4D/////////////////gP////////////////+A/////////////////4D/////////////////gP////////////////+A/////////////////4D/////////////////gP////////////////+A//AAAHHHHHHHHHAH/4D/8AAAcccccccccAf/gP/wAABxxxxxxxxwB/+A//H//H/4HA4A/4HH/4D/8f/8f/gcDgD/gcf/gP/x//x/+BwOAP+Bx/+A//HAHHA/H4HA4A/H/4D/8cAccD8fgcDgD8f/gP/xwBxwPx+BwOAPx/+A//HAHH4HHA44/4H//4D/8cAcfgccDjj/gf//gP/xwBx+BxwOOP+B//+A//HAHHAAAHHH//4H/4D/8cAccAAAccf//gf/gP/xwBxwAABxx//+B/+A//H//H/A4/AH4HA//4D/8f/8f8Dj8AfgcD//gP/x//x/wOPwB+BwP/+A//AAAH/H/HH/4/AH/4D/8AAAf8f8cf/j8Af/gP/wAAB/x/xx/+PwB/+A//////AHA4/A/4A//4D/////8AcDj8D/gD//gP/////wBwOPwP+AP/+A//AHA4HH44HA/AAH/4D/8AcDgcfjgcD8AAf/gP/wBwOBx+OBwPwAB/+A//4A/H/44//H/H/H/4D//gD8f/jj/8f8f8f/gP/+APx/+OP/x/x/x/+A//HA4/H/A44HHHHH/4D/8cDj8f8Djgccccf/gP/xwOPx/wOOBxxxx/+A//H/H/H4444//H/H/4D/8f8f8fjjjj/8f8f/gP/x/x/x+OOOP/x/x/+A//AHHHHHHHHHHAAH/4D/8AccccccccccAAf/gP/wBxxxxxxxxxwAB/+A/////////////////4D/////////////////gP////////////////+A/////////////////4D/////////////////gP////////////////+A/////////////////4D/////////////////gP////////////////+A/////////////////4D/////////////////gP////////////////+AQk1JMQEADABpAAAAPwAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "41428ad131323334354142"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "rMQR",
+              "encodings": ["shift_jis"],
+              "encodingRule": "stated",
+              "version": "R13x27",
+              "errorCorrection": "M"
+            }
+          ]
+        },
+        "data": {
+          "hex": "41428ad131323334354142"
+        },
+        "text": {
+          "text": "AB貫12345AB"
+        }
+      }
+    },
+    {
+      "name": "rMQR R15x59-M",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A//AAAHHHHHHAHHHHHHHHHAHHHHHHHHAH/4D/8AAAccccccAcccccccccAccccccccAf/gP/wAABxxxxxwBxxxxxxxxwBxxxxxxxwB/+A//H//H/AHAHHAAH//4HAHHH/HHHH/AHH/4D/8f/8f8AcAccAAf//gcAccf8cccf8Acf/gP/x//x/wBwBxwAB//+BwBxx/xxxx/wBx/+A//HAHHAHA4/AHAHH4/4A4AA/A///AH4H/4D/8cAccAcDj8AcAcfj/gDgAD8D//8Afgf/gP/xwBxwBwOPwBwBx+P+AOAAPwP//wB+B/+A//HAHHH//HA/HH//AHH4//H4AA4HAH///4D/8cAccf/8cD8cf/8Acfj/8fgADgcAf///gP/xwBxx//xwPxx//wBx+P/x+AAOBwB///+A//HAHHA/4A/A/444//A/A4HAHAA4/4AH/4D/8cAccD/gD8D/jjj/8D8DgcAcADj/gAf/gP/xwBxwP+APwP+OOP/wPwOBwBwAOP+AB/+A//H//HH444//4/AHAH4AHHAHA//H4////4D/8f/8cfjjj//j8AcAfgAccAcD/8fj////gP/x//xx+OOP/+PwBwB+ABxwBwP/x+P///+A//AAAH4/AH4AHH/4HAA4/44H/AHAAH/H/4D/8AAAfj8AfgAcf/gcADj/jgf8AcAAf8f/gP/wAAB+PwB+ABx/+BwAOP+OB/wBwAB/x/+A//////HAH//H/4AA//4/4H///4AH/A4//4D/////8cAf/8f/gAD//j/gf///gAf8Dj//gP/////xwB//x/+AAP/+P+B///+AB/wOP/+A//A/A44/44AA/4HHHA//A4/4HHH//A/H/4D/8D8Djj/jgAD/gcccD/8Dj/gccf/8D8f/gP/wPwOOP+OAAP+BxxwP/wOP+Bxx//wPx/+A//4HA4/4AAH/4A///4H44/4H4A/444A//4D//gcDj/gAAf/gD///gfjj/gfgD/jjgD//gP/+BwOP+AAB/+AP//+B+OP+B+AP+OOAP/+A//HH/4H/AAAAA4HH4/4HA4HH4AHA4AAH/4D/8cf/gf8AAAADgcfj/gcDgcfgAcDgAAf/gP/xx/+B/wAAAAOBx+P+BwOBx+ABwOAAB/+A///A44HHAH/H44//AHHAH/HH4A/4AH/H/4D//8DjgccAf8fjj/8AccAf8cfgD/gAf8f/gP//wOOBxwB/x+OP/wBxwB/xx+AP+AB/x/+A//AA/4/HA//AHH44//A/AAHA/H4HAHHH/4D/8AD/j8cD/8Acfjj/8D8AAcD8fgcAccf/gP/wAP+PxwP/wBx+OP/wPwABwPx+BwBxx/+A//H4/4/A//AHAAAHAH4/AHA/H/H44H/H/4D/8fj/j8D/8AcAAAcAfj8AcD8f8fjgf8f/gP/x+P+PwP/wBwAABwB+PwBwPx/x+OB/x/+A//AHHHHHHHHAHHHHHHHHHAHHHHHHHAAH/4D/8AccccccccAcccccccccAcccccccAAf/gP/wBxxxxxxxwBxxxxxxxxwBxxxxxxwAB/+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+A/////////////////////////////////4D/////////////////////////////////gP////////////////////////////////+AQk1JMQEADADJAAAARQAAABoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "3031303935323430303030353931303932313132333435363738703930311d313031323334353637701d3137323331313230"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "rMQR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": "R15x59",
+              "errorCorrection": "M",
+              "gs1": true
+            }
+          ]
+        },
+        "data": {
+          "hex": "3031303935323430303030353931303932313132333435363738703930311d313031323334353637701d3137323331313230"
+        },
+        "text": {
+          "text": "01095240000591092112345678p901\u001d101234567p\u001d17231120"
+        }
+      }
+    },
+    {
+      "name": "rMQR R17x99-H",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////////////////////////////////////////////////4D/////////////////////////////////////////////////////gP////////////////////////////////////////////////////+A/////////////////////////////////////////////////////4D/////////////////////////////////////////////////////gP////////////////////////////////////////////////////+A/////////////////////////////////////////////////////4D/////////////////////////////////////////////////////gP////////////////////////////////////////////////////+A/////////////////////////////////////////////////////4D/////////////////////////////////////////////////////gP////////////////////////////////////////////////////+A//AAAHHHHHHHHAHHHHHHHHHHHHAHHHHHHHHHHHHAHHHHHHHHHHAH/4D/8AAAccccccccAccccccccccccAccccccccccccAccccccccccAf/gP/wAABxxxxxxxwBxxxxxxxxxxxwBxxxxxxxxxxxwBxxxxxxxxxwB/+A//H//H/HAAHAHHH44HHH4H4AA/HA/44HAHHHA4/HAH//HHA/4/HH/4D/8f/8f8cAAcAccfjgccfgfgAD8cD/jgcAcccDj8cAf/8ccD/j8cf/gP/x//x/xwABwBxx+OBxx+B+AAPxwP+OBwBxxwOPxwB//xxwP+Pxx/+A//HAHHHH/AH//AHHAHAH//H44HAA4/HH4///AH/AAHH/44HHA/HH/4D/8cAcccf8Af/8AccAcAf/8fjgcADj8cfj//8Af8AAcf/jgccD8cf/gP/xwBxxx/wB//wBxwBwB//x+OBwAOPxx+P//wB/wABx/+OBxwPxx/+A//HAHH/A4/A4//H/A/4/AA4/AAH4/H/4HHAHA44///4/H/AAA4///4D/8cAcf8Dj8Dj/8f8D/j8ADj8AAfj8f/gccAcDjj///j8f8AADj///gP/xwBx/wOPwOP/x/wP+PwAOPwAB+Px/+BxwBwOOP//+Px/wAAOP//+A//HAHH/44H44444/H/HH4A//A4AAHH/4/4A/HAAA4/444444/A/H/4D/8cAcf/jgfjjjjj8f8cfgD/8DgAAcf/j/gD8cAADj/jjjjjj8D8f/gP/xwBx/+OB+OOOOPx/xx+AP/wOAABx/+P+APxwAAOP+OOOOOPwPx/+A//H//HA/H/HAAH4H/HAH44H/HH/4A4/AH4A4/AA/A//4444H/AA//4D/8f/8cD8f8cAAfgf8cAfjgf8cf/gDj8AfgDj8AD8D//jjjgf8AD//gP/x//xwPx/xwAB+B/xwB+OB/xx/+AOPwB+AOPwAPwP/+OOOB/wAP/+A//AAAHHA4///A44/AHA/HAA//H4/AHHHA44AH4H4/4////HA44AH/4D/8AAAccDj//8Djj8AcD8cAD/8fj8AcccDjgAfgfj/j///8cDjgAf/gP/wAABxwOP//wOOPwBwPxwAP/x+PwBxxwOOAB+B+P+P///xwOOAB/+A//////A4HA4H4/A/H/4/HAHA//H//H4A//4AH4HHH4///HA4H4A//4D/////8DgcDgfj8D8f/j8cAcD/8f/8fgD//gAfgccfj//8cDgfgD//gP/////wOBwOB+PwPx/+PxwBwP/x//x+AP/+AB+Bxx+P//xwOB+AP/+A//A///44A/H/HAA4A4AA/AH4A/444/H/H4A4/A/A4/44/H4H4/AH/4D/8D///jgD8f8cADgDgAD8AfgD/jjj8f8fgDj8D8Dj/jj8fgfj8Af/gP/wP//+OAPx/xwAOAOAAPwB+AP+OOPx/x+AOPwPwOP+OPx+B+PwB/+A//4/4AA4/H/AAHH4H///HA4AH/H//HAAHHA4/A/HA/44H/////A//4D//j/gADj8f8AAcfgf//8cDgAf8f/8cAAccDj8D8cD/jgf////8D//gP/+P+AAOPx/wABx+B///xwOAB/x//xwABxwOPwPxwP+OB/////wP/+A//HA4H/H4H/AH4HAAA4/AAH4H/4AH444/44AH4H4/4/AAA//A/HH/4D/8cDgf8fgf8AfgcAADj8AAfgf/gAfjjj/jgAfgfj/j8AAD/8D8cf/gP/xwOB/x+B/wB+BwAAOPwAB+B/+AB+OOP+OAB+B+P+PwAAP/wPxx/+A//4A4H4A/A/A4/444H44444H/AHAA///HA/AHHHHAA//AAH44A///4D//gDgfgD8D8Dj/jjgfjjjjgf8AcAD//8cD8AccccAD/8AAfjgD///gP/+AOB+APwPwOP+OOB+OOOOB/wBwAP//xwPwBxxxwAP/wAB+OAP//+A//H4/A//H//4HA/A444H4//HHA4AAAHHA4H4/4/4444HHHAAAAAH/4D/8fj8D/8f//gcD8Djjgfj/8ccDgAAAccDgfj/j/jjjgcccAAAAAf/gP/x+PwP/x//+BwPwOOOB+P/xxwOAAABxwOB+P+P+OOOBxxwAAAAB/+A////HH/44H/44/44HAA//HAH44HHHH/HH4A4AA//A44/HAAHHH/H/4D///8cf/jgf/jj/jgcAD/8cAfjgcccf8cfgDgAD/8Djj8cAAccf8f/gP///xx/+OB/+OP+OBwAP/xwB+OBxxx/xx+AOAAP/wOOPxwABxx/x/+A//AA4HA/4/AA4AH44H/4/A/A4HAA4A4///HA4HHAA/44A/A44HHH/4D/8ADgcD/j8ADgAfjgf/j8D8DgcADgDj//8cDgccAD/jgD8Djgccf/gP/wAOBwP+PwAOAB+OB/+PwPwOBwAOAOP//xwOBxwAP+OAPwOOBxx/+A//HAHA/AHHHHAHH4A/44AH4H//HH4AA44HH444/HHHHAA//4AH/H/4D/8cAcD8AccccAcfgD/jgAfgf/8cfgADjgcfjjj8ccccAD//gAf8f/gP/xwBwPwBxxxwBx+AP+OAB+B//xx+AAOOBx+OOPxxxxwAP/+AB/x/+A//AHHHHHHHHHHAHHHHHHHHHHHHAHHHHHHHHHHHHAHHHHHHHHHAAH/4D/8AccccccccccAccccccccccccAccccccccccccAcccccccccAAf/gP/wBxxxxxxxxxwBxxxxxxxxxxxwBxxxxxxxxxxxwBxxxxxxxxwAB/+A/////////////////////////////////////////////////////4D/////////////////////////////////////////////////////gP////////////////////////////////////////////////////+A/////////////////////////////////////////////////////4D/////////////////////////////////////////////////////gP////////////////////////////////////////////////////+A/////////////////////////////////////////////////////4D/////////////////////////////////////////////////////gP////////////////////////////////////////////////////+A/////////////////////////////////////////////////////4D/////////////////////////////////////////////////////gP////////////////////////////////////////////////////+AQk1JMQEADABBAQAASwAAACkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "313233343536373839304142434445464748494a4b4c4d4e4f505152535455565758595a313233343536373839305f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "rMQR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": "R17x99",
+              "errorCorrection": "H"
+            }
+          ]
+        },
+        "data": {
+          "hex": "313233343536373839304142434445464748494a4b4c4d4e4f505152535455565758595a313233343536373839305f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f"
+        },
+        "text": {
+          "text": "1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890________________________"
+        }
+      }
+    },
+    {
+      "name": "M1, numeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "///////4///////4///////4///////4///////4///////4/AAAHHH4/AAAHHH4/AAAHHH4/H//H/H4/H//H/H4/H//H/H4/HAHHAH4/HAHHAH4/HAHHAH4/HAHH4/4/HAHH4/4/HAHH4/4/HAHH//4/HAHH//4/HAHH//4/H//HHH4/H//HHH4/H//HHH4/AAAHHH4/AAAHHH4/AAAHHH4/////AH4/////AH4/////AH4/A//4//4/A//4//4/A//4//4///AHHH4///AHHH4///AHHH4/AHHAA/4/AHHAA/4/AHHAA/4///////4///////4///////4///////4///////4///////4Qk1JMQEADAAtAAAALQAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "3031323334"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M1",
+              "mask": 1,
+              "bytes": 5,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8"
+            }
+          ]
+        },
+        "data": {
+          "hex": "3031323334"
+        },
+        "text": {
+          "text": "01234"
+        }
+      }
+    },
+    {
+      "name": "M2-L, numeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "////////4P///////+D////////g////////4P///////+D////////g/AAAHHHH4PwAABxxx+D8AAAcccfg/H//H4HH4Px//x+Bx+D8f/8fgcfg/HAHH4A/4PxwBx+AP+D8cAcfgD/g/HAHH/H/4PxwBx/x/+D8cAcf8f/g/HAHH/A/4PxwBx/wP+D8cAcf8D/g/H//H/AH4Px//x/wB+D8f/8f8Afg/AAAH4A/4PwAAB+AP+D8AAAfgD/g/////H4H4P////x+B+D////8fgfg/A4AAAHH4PwOAAABx+D8DgAAAcfg//H/AH/H4P/x/wB/x+D/8f8Af8fg/A/A444H4PwPwOOOB+D8D8Djjgfg///4H4AH4P//+B+AB+D///gfgAfg/AA44A/H4PwAOOAPx+D8ADjgD8fg////////4P///////+D////////g////////4P///////+D////////gQk1JMQEADAAzAAAAMwAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "3031323334353637"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M2",
+              "mask": 2,
+              "bytes": 8,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "L"
+            }
+          ]
+        },
+        "data": {
+          "hex": "3031323334353637"
+        },
+        "text": {
+          "text": "01234567"
+        }
+      }
+    },
+    {
+      "name": "M2-L, alphanumeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "////////4P///////+D////////g////////4P///////+D////////g/AAAHHHH4PwAABxxx+D8AAAcccfg/H//HH//4Px//xx//+D8f/8cf//g/HAHHAH/4PxwBxwB/+D8cAccAf/g/HAHHAA/4PxwBxwAP+D8cAccAD/g/HAHH///4PxwBx///+D8cAcf///g/H//HA//4Px//xwP/+D8f/8cD//g/AAAHHHH4PwAABxxx+D8AAAcccfg/////AAH4P////wAB+D////8AAfg/A4HHHH/4PwOBxxx/+D8Dgcccf/g/4/4HH/H4P+P+Bx/x+D/j/gcf8fg/HHAA4AH4PxxwAOAB+D8ccADgAfg//4H//A/4P/+B//wP+D//gf/8D/g/H/AH44/4Px/wB+OP+D8f8Afjj/g////////4P///////+D////////g////////4P///////+D////////gQk1JMQEADAAzAAAAMwAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "4d4943524f"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M2",
+              "mask": 3,
+              "bytes": 5,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "L"
+            }
+          ]
+        },
+        "data": {
+          "hex": "4d4943524f"
+        },
+        "text": {
+          "text": "MICRO"
+        }
+      }
+    },
+    {
+      "name": "M2-M, numeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "////////4P///////+D////////g////////4P///////+D////////g/AAAHHHH4PwAABxxx+D8AAAcccfg/H//HAHH4Px//xwBx+D8f/8cAcfg/HAHH4A/4PxwBx+AP+D8cAcfgD/g/HAHHHH/4PxwBxxx/+D8cAcccf/g/HAHHHA/4PxwBxxwP+D8cAcccD/g/H//HA4H4Px//xwOB+D8f/8cDgfg/AAAHHA/4PwAABxwP+D8AAAccD/g/////H4H4P////x+B+D////8fgfg/AHA4H/H4PwBwOB/x+D8AcDgf8fg/4H/H4/H4P+B/x+Px+D/gf8fj8fg/H///AAH4Px///wAB+D8f//8AAfg//AA//AH4P/wAP/wB+D/8AD/8Afg/H4/H4/H4Px+Px+Px+D8fj8fj8fg////////4P///////+D////////g////////4P///////+D////////gQk1JMQEADAAzAAAAMwAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "3031323334353637"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M2",
+              "mask": 2,
+              "bytes": 8,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "M"
+            }
+          ]
+        },
+        "data": {
+          "hex": "3031323334353637"
+        },
+        "text": {
+          "text": "01234567"
+        }
+      }
+    },
+    {
+      "name": "M2-M, alphanumeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "////////4P///////+D////////g////////4P///////+D////////g/AAAHHHH4PwAABxxx+D8AAAcccfg/H//H///4Px//x///+D8f/8f///g/HAHHAH/4PxwBxwB/+D8cAccAf/g/HAHH4A/4PxwBx+AP+D8cAcfgD/g/HAHHH//4PxwBxx//+D8cAccf//g/H//H///4Px//x///+D8f/8f///g/AAAH4/H4PwAAB+Px+D8AAAfj8fg/////H4H4P////x+B+D////8fgfg/AHH/H//4PwBx/x//+D8Acf8f//g//H/H//H4P/x/x//x+D/8f8f/8fg/AHH/AAH4PwBx/wAB+D8Acf8AAfg//AHA/A/4P/wBwPwP+D/8AcD8D/g/AA4H/A/4PwAOB/wP+D8ADgf8D/g////////4P///////+D////////g////////4P///////+D////////gQk1JMQEADAAzAAAAMwAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "4d4943524f"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M2",
+              "mask": 3,
+              "bytes": 5,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "M"
+            }
+          ]
+        },
+        "data": {
+          "hex": "4d4943524f"
+        },
+        "text": {
+          "text": "MICRO"
+        }
+      }
+    },
+    {
+      "name": "M3-L, numeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////4D/////////gP////////+A/////////4D/////////gP////////+A/AAAHHHHH4D8AAAccccfgPwAABxxxx+A/H//HAA4H4D8f/8cADgfgPx//xwAOB+A/HAHH/AH/4D8cAcf8Af/gPxwBx/wB/+A/HAHH//HH4D8cAcf/8cfgPxwBx//xx+A/HAHH//A/4D8cAcf/8D/gPxwBx//wP+A/H//H//4/4D8f/8f//j/gPx//x//+P+A/AAAHHHHH4D8AAAccccfgPwAABxxxx+A/////4A/H4D/////gD8fgP////+APx+A/AAH444A/4D8AAfjjgD/gPwAB+OOAP+A/4///AA4/4D/j//8ADj/gP+P//wAOP+A/HH/44HAH4D8cf/jgcAfgPxx/+OBwB+A/4AA4/4AH4D/gADj/gAfgP+AAOP+AB+A/HH//HH/H4D8cf/8cf8fgPxx//xx/x+A/4AH4HHA/4D/gAfgccD/gP+AB+BxwP+A/H/4A/AH/4D8f/gD8Af/gPx/+APwB/+A/////////4D/////////gP////////+A/////////4D/////////gP////////+AQk1JMQEADAA5AAAAOQAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "3031323334353637"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M3",
+              "mask": 3,
+              "bytes": 8,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "L"
+            }
+          ]
+        },
+        "data": {
+          "hex": "3031323334353637"
+        },
+        "text": {
+          "text": "01234567"
+        }
+      }
+    },
+    {
+      "name": "M3-L, alphanumeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////4D/////////gP////////+A/////////4D/////////gP////////+A/AAAHHHHH4D8AAAccccfgPwAABxxxx+A/H//H//AH4D8f/8f/8AfgPx//x//wB+A/HAHH4AHH4D8cAcfgAcfgPxwBx+ABx+A/HAHH44AH4D8cAcfjgAfgPxwBx+OAB+A/HAHHAAAH4D8cAccAAAfgPxwBxwAAB+A/H//HA/HH4D8f/8cD8cfgPx//xwPxx+A/AAAHAHAH4D8AAAcAcAfgPwAABwBwB+A/////H///4D////8f///gP////x///+A/AA4H/44/4D8ADgf/jj/gPwAOB/+OP+A///A/HHAH4D//8D8ccAfgP//wPxxwB+A/HHH4H///4D8ccfgf///gPxxx+B///+A/4AH/H44/4D/gAf8fjj/gP+AB/x+OP+A/HAH4AAAH4D8cAfgAAAfgPxwB+AAAB+A//A/A///H4D/8D8D//8fgP/wPwP//x+A/A4A/4AHH4D8DgD/gAcfgPwOAP+ABx+A/////////4D/////////gP////////+A/////////4D/////////gP////////+AQk1JMQEADAA5AAAAOQAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "4d4943524f3a5152"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M3",
+              "mask": 0,
+              "bytes": 8,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "L"
+            }
+          ]
+        },
+        "data": {
+          "hex": "4d4943524f3a5152"
+        },
+        "text": {
+          "text": "MICRO:QR"
+        }
+      }
+    },
+    {
+      "name": "M3-L, byte",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////4D/////////gP////////+A/////////4D/////////gP////////+A/AAAHHHHH4D8AAAccccfgPwAABxxxx+A/H//HH44/4D8f/8cfjj/gPx//xx+OP+A/HAHHAA/H4D8cAccAD8fgPxwBxwAPx+A/HAHHHHH/4D8cAccccf/gPxwBxxxx/+A/HAHHH4HH4D8cAccfgcfgPxwBxx+Bx+A/H//H444/4D8f/8fjjj/gPx//x+OOP+A/AAAH4A/H4D8AAAfgD8fgPwAAB+APx+A/////AA/H4D////8AD8fgP////wAPx+A/AA/A4HH/4D8AD8Dgcf/gPwAPwOBx/+A//H44HHAH4D/8fjgccAfgP/x+OBxwB+A/AH/A/4//4D8Af8D/j//gPwB/wP+P/+A//4//HHAH4D//j/8ccAfgP/+P/xxwB+A/AA4AH/4H4D8ADgAf/gfgPwAOAB/+B+A/4/HA44/H4D/j8cDjj8fgP+PxwOOPx+A/HH4/4A/H4D8cfj/gD8fgPxx+P+APx+A/////////4D/////////gP////////+A/////////4D/////////gP////////+AQk1JMQEADAA5AAAAOQAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "c3a92b37"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M3",
+              "mask": 1,
+              "bytes": 4,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "L"
+            }
+          ]
+        },
+        "data": {
+          "hex": "c3a92b37"
+        },
+        "text": {
+          "text": "é+7"
+        }
+      }
+    },
+    {
+      "name": "M3-M, numeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////4D/////////gP////////+A/////////4D/////////gP////////+A/AAAHHHHH4D8AAAccccfgPwAABxxxx+A/H//HA44H4D8f/8cDjgfgPx//xwOOB+A/HAHHAAH/4D8cAccAAf/gPxwBxwAB/+A/HAHHH/HH4D8cAccf8cfgPxwBxx/xx+A/HAHH//A/4D8cAcf/8D/gPxwBx//wP+A/H//H4/4/4D8f/8fj/j/gPx//x+P+P+A/AAAH//HH4D8AAAf/8cfgPwAAB//xx+A/////4A/H4D/////gD8fgP////+APx+A/H/H4AAA/4D8f8fgAAD/gPx/x+AAAP+A/4AH4444/4D/gAfjjjj/gP+AB+OOOP+A/AHH/H/AH4D8Acf8f8AfgPwBx/x/wB+A/4//H/4AH4D/j/8f/gAfgP+P/x/+AB+A/H4/HHH/H4D8fj8ccf8fgPx+Pxxx/x+A//HA//HA/4D/8cD/8cD/gP/xwP/xwP+A/AAAH/AH/4D8AAAf8Af/gPwAAB/wB/+A/////////4D/////////gP////////+A/////////4D/////////gP////////+AQk1JMQEADAA5AAAAOQAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "3031323334353637"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M3",
+              "mask": 3,
+              "bytes": 8,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "M"
+            }
+          ]
+        },
+        "data": {
+          "hex": "3031323334353637"
+        },
+        "text": {
+          "text": "01234567"
+        }
+      }
+    },
+    {
+      "name": "M3-M, alphanumeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////4D/////////gP////////+A/////////4D/////////gP////////+A/AAAHHHHH4D8AAAccccfgPwAABxxxx+A/H//H//AH4D8f/8f/8AfgPx//x//wB+A/HAHHH4HH4D8cAccfgcfgPxwBxx+Bx+A/HAHHAAAH4D8cAccAAAfgPxwBxwAAB+A/HAHHH4AH4D8cAccfgAfgPxwBxx+AB+A/H//HAHHH4D8f/8cAccfgPx//xwBxx+A/AAAH//AH4D8AAAf/8AfgPwAAB//wB+A/////H///4D////8f///gP////x///+A/H/4HHA4/4D8f/gccDj/gPx/+BxwOP+A/4AH4//AH4D/gAfj/8AfgP+AB+P/wB+A/H/HA4H//4D8f8cDgf//gPx/xwOB//+A/////H44/4D////8fjj/gP////x+OP+A/AAAA4AAH4D8AAADgAAfgPwAAAOAAB+A//HH4H//H4D/8cfgf/8fgP/xx+B//x+A/AA4AAAHH4D8ADgAAAcfgPwAOAAABx+A/////////4D/////////gP////////+A/////////4D/////////gP////////+AQk1JMQEADAA5AAAAOQAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "4d4943524f3a5152"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M3",
+              "mask": 0,
+              "bytes": 8,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "M"
+            }
+          ]
+        },
+        "data": {
+          "hex": "4d4943524f3a5152"
+        },
+        "text": {
+          "text": "MICRO:QR"
+        }
+      }
+    },
+    {
+      "name": "M3-M, byte",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////4D/////////gP////////+A/////////4D/////////gP////////+A/AAAHHHHH4D8AAAccccfgPwAABxxxx+A/H//HH44/4D8f/8cfjj/gPx//xx+OP+A/HAHH44/H4D8cAcfjj8fgPxwBx+OPx+A/HAHH/HH/4D8cAcf8cf/gPxwBx/xx/+A/HAHHAAHH4D8cAccAAcfgPxwBxwABx+A/H//H/A4/4D8f/8f8Dj/gPx//x/wOP+A/AAAHH4/H4D8AAAcfj8fgPwAABx+Px+A/////HA/H4D////8cD8fgP////xwPx+A/H//AAHH/4D8f/8AAcf/gPx//wABx/+A//AAA//AH4D/8AAD/8AfgP/wAAP/wB+A/HHH44A//4D8ccfjgD//gPxxx+OAP/+A/4HH4/HAH4D/gcfj8cAfgP+Bx+PxwB+A/H4HAH/4H4D8fgcAf/gfgPx+BwB/+B+A//4H/44/H4D//gf/jj8fgP/+B/+OPx+A/H//HAA/H4D8f/8cAD8fgPx//xwAPx+A/////////4D/////////gP////////+A/////////4D/////////gP////////+AQk1JMQEADAA5AAAAOQAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "c3a92b37"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M3",
+              "mask": 1,
+              "bytes": 4,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "M"
+            }
+          ]
+        },
+        "data": {
+          "hex": "c3a92b37"
+        },
+        "text": {
+          "text": "é+7"
+        }
+      }
+    },
+    {
+      "name": "M4-L, numeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////7//////////v/////////+//////////7//////////v/////////+/AAAHHHHHH78AAAcccccfvwAABxxxxx+/H//HH/44/78f/8cf/jj/vx//xx/+OP+/HAHH/H4H/78cAcf8fgf/vxwBx/x+B/+/HAHHH/AH/78cAccf8Af/vxwBxx/wB/+/HAHH/H/H/78cAcf8f8f/vxwBx/x/x/+/H//HAA4HH78f/8cADgcfvx//xwAOBx+/AAAHA4AA/78AAAcDgAD/vwAABwOAAP+/////4A///7/////gD///v////+AP//+/H44A4AA4/78fjgDgADj/vx+OAOAAOP+/44H////A/7/jgf///8D/v+OB////wP+/AA4AHH/AH78ADgAcf8AfvwAOABx/wB+////A//AH/7///8D/8Af/v///wP/wB/+/AHAAHH/AH78AcAAcf8AfvwBwABx/wB+///A/4H4//7//8D/gfj//v//wP+B+P/+/AHA/44AA/78AcD/jgAD/vwBwP+OAAP+/4/HA4H/H/7/j8cDgf8f/v+PxwOB/x/+/H//A4AA4H78f/8DgADgfvx//wOAAOB+//////////7//////////v/////////+//////////7//////////v/////////+Qk1JMQEADAA/AAAAPwAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "30313233343536373839303132333435"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M4",
+              "mask": 0,
+              "bytes": 16,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "L"
+            }
+          ]
+        },
+        "data": {
+          "hex": "30313233343536373839303132333435"
+        },
+        "text": {
+          "text": "0123456789012345"
+        }
+      }
+    },
+    {
+      "name": "M4-L, alphanumeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////7//////////v/////////+//////////7//////////v/////////+/AAAHHHHHH78AAAcccccfvwAABxxxxx+/H//H4AAHH78f/8fgAAcfvx//x+AABx+/HAHHA44H/78cAccDjgf/vxwBxwOOB/+/HAHH////H78cAcf///8fvxwBx////x+/HAHH//A4H78cAcf/8DgfvxwBx//wOB+/H//H//HH/78f/8f/8cf/vx//x//xx/+/AAAH/HH4/78AAAf8cfj/vwAAB/xx+P+/////4AHAH7/////gAcAfv////+ABwB+/H4/H444//78fj8fjjj//vx+Px+OOP/+/4H/A4AH/H7/gf8DgAf8fv+B/wOAB/x+/AAAAA44//78AAAADjj//vwAAAAOOP/+/44/A/////7/jj8D/////v+OPwP////+/A//H//AA/78D/8f/8AD/vwP/x//wAP+//A4H//AH/7/8Dgf/8Af/v/wOB//wB/+/AA4A/HH4/78ADgD8cfj/vwAOAPxx+P+//A4AAAH4/7/8DgAAAfj/v/wOAAAB+P+/H/4H444H/78f/gfjjgf/vx/+B+OOB/+//////////7//////////v/////////+//////////7//////////v/////////+Qk1JMQEADAA/AAAAPwAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "4d4943524f3a5152"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M4",
+              "mask": 1,
+              "bytes": 8,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "L"
+            }
+          ]
+        },
+        "data": {
+          "hex": "4d4943524f3a5152"
+        },
+        "text": {
+          "text": "MICRO:QR"
+        }
+      }
+    },
+    {
+      "name": "M4-L, byte",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////7//////////v/////////+//////////7//////////v/////////+/AAAHHHHHH78AAAcccccfvwAABxxxxx+/H//HH/AAH78f/8cf8AAfvx//xx/wAB+/HAHHHA/A/78cAcccD8D/vxwBxxwPwP+/HAHH/H4H/78cAcf8fgf/vxwBx/x+B/+/HAHHH/44/78cAccf/jj/vxwBxx/+OP+/H//HA/H4H78f/8cD8fgfvx//xwPx+B+/AAAH44AA/78AAAfjgAD/vwAAB+OAAP+/////AAAHH7////8AAAcfv////wAABx+/H4A44HA4/78fgDjgcDj/vx+AOOBwOP+/4HAH/HHA/7/gcAf8ccD/v+BwB/xxwP+/HAAA///A/78cAAD//8D/vxwAAP//wP+//4///A//H7//j//8D/8fv/+P//wP/x+/H4A/HH4H/78fgD8cfgf/vx+APxx+B/+/4//4AAH//7/j//gAAf//v+P/+AAB//+/H/A/A/AHH78f8D8D8Acfvx/wPwPwBx+/4H//44A/H7/gf//jgD8fv+B//+OAPx+/HAHHA4HH/78cAccDgcf/vxwBxwOBx/+//////////7//////////v/////////+//////////7//////////v/////////+Qk1JMQEADAA/AAAAPwAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "c3a92b37"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M4",
+              "mask": 2,
+              "bytes": 4,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "L"
+            }
+          ]
+        },
+        "data": {
+          "hex": "c3a92b37"
+        },
+        "text": {
+          "text": "é+7"
+        }
+      }
+    },
+    {
+      "name": "M4-M, numeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////7//////////v/////////+//////////7//////////v/////////+/AAAHHHHHH78AAAcccccfvwAABxxxxx+/H//H//44/78f/8f//jj/vx//x//+OP+/HAHH/H4H/78cAcf8fgf/vxwBx/x+B/+/HAHH//AH/78cAcf/8Af/vxwBx//wB/+/HAHHHH/H/78cAcccf8f/vxwBxxx/x/+/H//H4A4HH78f/8fgDgcfvx//x+AOBx+/AAAH44AA/78AAAfjgAD/vwAAB+OAAP+/////4A///7/////gD///v////+AP//+/HH444AA4/78cfjjgADj/vxx+OOAAOP+//A44///A/7/8Djj//8D/v/wOOP//wP+/H//4A//AH78f//gD/8Afvx//+AP/wB+/44A/HHAH/7/jgD8ccAf/v+OAPxxwB/+/H/A4H//AH78f8Dgf/8Afvx/wOB//wB+/4AAA/H4//7/gAAD8fj//v+AAAPx+P/+/AAAAAAAA/78AAAAAAAD/vwAAAAAAAP+/4HA/A//H/7/gcD8D/8f/v+BwPwP/x/+/H4AH/AA4H78fgAf8ADgfvx+AB/wAOB+//////////7//////////v/////////+//////////7//////////v/////////+Qk1JMQEADAA/AAAAPwAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "30313233343536373839303132333435"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M4",
+              "mask": 0,
+              "bytes": 16,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "M"
+            }
+          ]
+        },
+        "data": {
+          "hex": "30313233343536373839303132333435"
+        },
+        "text": {
+          "text": "0123456789012345"
+        }
+      }
+    },
+    {
+      "name": "M4-M, alphanumeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////7//////////v/////////+//////////7//////////v/////////+/AAAHHHHHH78AAAcccccfvwAABxxxxx+/H//HAAAHH78f/8cAAAcfvx//xwAABx+/HAHHA44H/78cAccDjgf/vxwBxwOOB/+/HAHHH///H78cAccf//8fvxwBxx///x+/HAHHH/A4H78cAccf8DgfvxwBxx/wOB+/H//HH/HH/78f/8cf8cf/vx//xx/xx/+/AAAHHHH4/78AAAcccfj/vwAABxxx+P+/////4AHAH7/////gAcAfv////+ABwB+/HH//444//78cf//jjj//vxx//+OOP/+/4H4AA4H/H7/gfgADgf8fv+B+AAOB/x+/H4/A/44//78fj8D/jj//vx+PwP+OP/+/4AHHHH///7/gAcccf///v+ABxxx///+/HA/4HHAA/78cD/gccAD/vxwP+BxwAP+/4/HAAHAH/7/j8cAAcAf/v+PxwABwB/+/A/HA4HH4/78D8cDgcfj/vwPxwOBx+P+/4A4AA4H4/7/gDgADgfj/v+AOAAOB+P+/HH4//44H/78cfj//jgf/vxx+P/+OB/+//////////7//////////v/////////+//////////7//////////v/////////+Qk1JMQEADAA/AAAAPwAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "4d4943524f3a5152"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M4",
+              "mask": 1,
+              "bytes": 8,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "M"
+            }
+          ]
+        },
+        "data": {
+          "hex": "4d4943524f3a5152"
+        },
+        "text": {
+          "text": "MICRO:QR"
+        }
+      }
+    },
+    {
+      "name": "M4-M, byte",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////7//////////v/////////+//////////7//////////v/////////+/AAAHHHHHH78AAAcccccfvwAABxxxxx+/H//H//AAH78f/8f/8AAfvx//x//wAB+/HAHHHA/A/78cAcccD8D/vxwBxxwPwP+/HAHHHH4H/78cAcccfgf/vxwBxxx+B/+/HAHH//44/78cAcf//jj/vxwBx//+OP+/H//H4/H4H78f/8fj8fgfvx//x+Px+B+/AAAHA4AA/78AAAcDgAD/vwAABwOAAP+/////AAAHH7////8AAAcfv////wAABx+/HHAA4HA4/78ccADgcDj/vxxwAOBwOP+//4AAH/HA/7//gAAf8cD/v/+AAB/xwP+/H/AA/H/A/78f8AD8f8D/vx/wAPx/wP+/4/H4/4//H7/j8fj/j/8fv+Px+P+P/x+/AHAH/H4H/78AcAf8fgf/vwBwB/x+B/+//A4H4AH//7/8DgfgAf//v/wOB+AB//+/HAHA4HAHH78cAcDgcAcfvxwBwOBwBx+////4/AA/H7////j8AD8fv///+PwAPx+/HHA44AHH/78ccDjgAcf/vxxwOOABx/+//////////7//////////v/////////+//////////7//////////v/////////+Qk1JMQEADAA/AAAAPwAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "c3a92b37"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M4",
+              "mask": 2,
+              "bytes": 4,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "M"
+            }
+          ]
+        },
+        "data": {
+          "hex": "c3a92b37"
+        },
+        "text": {
+          "text": "é+7"
+        }
+      }
+    },
+    {
+      "name": "M4-Q, numeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////7//////////v/////////+//////////7//////////v/////////+/AAAHHHHHH78AAAcccccfvwAABxxxxx+/H//HAHA4/78f/8cAcDj/vx//xwBwOP+/HAHHH/4H/78cAccf/gf/vxwBxx/+B/+/HAHH4HAH/78cAcfgcAf/vxwBx+BwB/+/HAHH/HHH/78cAcf8ccf/vxwBx/xxx/+/H//H/H4HH78f/8f8fgcfvx//x/x+Bx+/AAAHHA4A/78AAAccDgD/vwAABxwOAP+/////HAH//7////8cAf//v////xwB//+/HA4/H444/78cDj8fjjj/vxwOPx+OOP+/4HHHHH/A/7/gccccf8D/v+Bxxxx/wP+/H4/AHH/AH78fj8Acf8Afvx+PwBx/wB+/4H44//AH/7/gfjj/8Af/v+B+OP/wB/+/A/A/4H/AH78D8D/gf8AfvwPwP+B/wB+//4A44/4//7//gDjj/j//v/+AOOP+P/+/HHAA44AA/78ccADjgAD/vxxwAOOAAP+///HAAH/H/7//8cAAf8f/v//xwAB/x/+/AAAAAAA4H78AAAAAADgfvwAAAAAAOB+//////////7//////////v/////////+//////////7//////////v/////////+Qk1JMQEADAA/AAAAPwAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "30313233343536373839303132333435"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M4",
+              "mask": 0,
+              "bytes": 16,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "Q"
+            }
+          ]
+        },
+        "data": {
+          "hex": "30313233343536373839303132333435"
+        },
+        "text": {
+          "text": "0123456789012345"
+        }
+      }
+    },
+    {
+      "name": "M4-Q, alphanumeric",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////7//////////v/////////+//////////7//////////v/////////+/AAAHHHHHH78AAAcccccfvwAABxxxxx+/H//H/AAHH78f/8f8AAcfvx//x/wABx+/HAHH//AH/78cAcf/8Af/vxwBx//wB/+/HAHHH4H/H78cAccfgf8fvxwBxx+B/x+/HAHH4H44H78cAcfgfjgfvxwBx+B+OB+/H//HH4HH/78f/8cfgcf/vx//xx+Bx/+/AAAH4H/4/78AAAfgf/j/vwAAB+B/+P+/////A4/AH7////8Dj8Afv////wOPwB+/HA/4AAA//78cD/gAAD//vxwP+AAAP/+//A/A/4H/H7/8D8D/gf8fv/wPwP+B/x+/AAA4/44//78AADj/jj//vwAAOP+OP/+/4AH44////7/gAfjj////v+AB+OP///+/AHAH4HAA/78AcAfgcAD/vwBwB+BwAP+///H4/HAH/7//8fj8cAf/v//x+PxwB/+/HH/AH/H4/78cf8Af8fj/vxx/wB/x+P+//HAHH4H4/7/8cAcfgfj/v/xwBx+B+P+/H44AHA4H/78fjgAcDgf/vx+OABwOB/+//////////7//////////v/////////+//////////7//////////v/////////+Qk1JMQEADAA/AAAAPwAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "4d4943524f3a5152"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M4",
+              "mask": 1,
+              "bytes": 8,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "Q"
+            }
+          ]
+        },
+        "data": {
+          "hex": "4d4943524f3a5152"
+        },
+        "text": {
+          "text": "MICRO:QR"
+        }
+      }
+    },
+    {
+      "name": "M4-Q, byte",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "//////////7//////////v/////////+//////////7//////////v/////////+/AAAHHHHHH78AAAcccccfvwAABxxxxx+/H//HA44AH78f/8cDjgAfvx//xwOOAB+/HAHH44/A/78cAcfjj8D/vxwBx+OPwP+/HAHHHH4H/78cAcccfgf/vxwBxxx+B/+/HAHHAHA4/78cAccAcDj/vxwBxwBwOP+/H//H///4H78f/8f///gfvx//x///+B+/AAAH/HAA/78AAAf8cAD/vwAAB/xwAP+//////AAHH7/////8AAcfv/////wABx+/HAAHA/44/78cAAcD/jj/vxwABwP+OP+/4HAA4/HA/7/gcADj8cD/v+BwAOPxwP+/HA44H//A/78cDjgf/8D/vxwOOB//wP+//H//HA//H7/8f/8cD/8fv/x//xwP/x+/A44H4H4H/78Djgfgfgf/vwOOB+B+B/+//AAA/AH//7/8AAD8Af//v/wAAPwB//+/HAA4HHAHH78cADgccAcfvxwAOBxwBx+//H/H/4A/H7/8f8f/gD8fv/x/x/+APx+/HH/4A4HH/78cf/gDgcf/vxx/+AOBx/+//////////7//////////v/////////+//////////7//////////v/////////+Qk1JMQEADAA/AAAAPwAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "c3a92b37"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "version": "M4",
+              "mask": 2,
+              "bytes": 4,
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "errorCorrection": "Q"
+            }
+          ]
+        },
+        "data": {
+          "hex": "c3a92b37"
+        },
+        "text": {
+          "text": "é+7"
+        }
+      }
+    },
+    {
+      "name": "a Micro QR code beside a QR code",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////////////////////P////////////////////////z////////////////////////8/////////////////////////P////////////////////////z////////////////////////8/////////////////////////P////////////////////////z/AAP88AA////////////////8/wAD/PAAP////////////////P8/8zwz/z////////////////z/P/M8M/8////////////////8/zAz8DMDP////////////////P8wM/AzAz////////////////z/MDP88wM////////////////8/zAz/PMDP////////////////P8wMzAzAz////////////////z/MDMwMwM////////////////8/z/zzPP/P///////wADM/////P8/88zz/z///////8AAzP////z/AAMzMAA////////P/MP////8/wADMzAAP///////z/zD/////P///////////////8wMz/////z////////////////MDM/////8/zMzzz88////////zAz//////P8zM88/PP///////8wM//////z/8A8wzM/////////MDMD////8//APMMzP////////zAzA/////P/PMMDA8P///////8/88P////z/zzDAwPD////////P/PD////8/8AM/AwMP///////wADP/////P/ADPwMDD///////8AAz/////z/MPPwwPP///////////D////8/zDz8MDz///////////w/////P///wPz8P///////8PA8P////z///8D8/D////////DwPD////8/wADzz88P///////8z8P/////P8AA88/PD////////M/D/////z/P/Pz8/P////////AP/D////8/z/z8/Pz////////wD/w/////P8wMz8zMz////////////////z/MDM/MzM////////////////8/zAzwMzM/////////////////P8wM8DMzP////////////////z/MDMAwMM////////////////8/zAzAMDDP////////////////P8/88wMDD////////////////z/P/PMDAw////////////////8/wADAMDDP////////////////P8AAwDAwz////////////////z////////////////////////8/////////////////////////P////////////////////////z////////////////////////8/////////////////////////P////////////////////////z////////////////////////8/////////////////////////P////////////////////////z////////////////////////8/////////////////////////P////////////////////////z////////////////////////8/////////////////////////P////////////////////////z////////////////////////8/////////////////////////P////////////////////////z////////////////////////8/////////////////////////EJNSTEBAAwAlgAAAEYAAAATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080002"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "5152"
+              },
+              {
+                "hex": "3132333435"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "QR",
+              "version": 1,
+              "errorCorrection": "M",
+              "mask": 0,
+              "bytes": 2,
+              "encodings": ["utf-8"],
+              "inverted": false,
+              "mirrored": false,
+              "encodingRule": "utf8",
+              "unusedCorrection": 1
+            },
+            {
+              "kind": "Micro QR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": "M1"
+            }
+          ]
+        },
+        "data": {
+          "hex": "5152"
+        },
+        "text": {
+          "text": "QR"
+        }
+      }
+    },
+    {
+      "name": "Micro QR in a mirror",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/////////4D/////////gP////////+A/////////4D/////////gP////////+A/////////4D/////////gP////////+A/////////4D/////////gP////////+A//HHAAAH/4D/8ccAAAf/gP/xxwAAB/+A//4HH//H/4D//gcf/8f/gP/+Bx//x/+A///HHAHH/4D//8ccAcf/gP//xxwBx/+A////HAHH/4D///8cAcf/gP///xwBx/+A//AHHAHH/4D/8AccAcf/gP/wBxwBx/+A//A/H//H/4D/8D8f/8f/gP/wPx//x/+A///HAAAH/4D//8cAAAf/gP//xwAAB/+A//A//////4D/8D//////gP/wP/////+A//A/AH4H/4D/8D8Afgf/gP/wPwB+B/+A///A/44//4D//8D/jj//gP//wP+OP/+A//A//4AH/4D/8D//gAf/gP/wP/+AB/+A/////////4D/////////gP////////+A/////////4D/////////gP////////+A/////////4D/////////gP////////+A/////////4D/////////gP////////+AQk1JMQEADAA5AAAAOQAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080001"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "3132333435"
+              }
+            ]
+          }
+        },
+        "details": {
+          "jsonSubset": [
+            {
+              "kind": "Micro QR",
+              "encodings": ["utf-8"],
+              "encodingRule": "utf8",
+              "version": "M1",
+              "mirrored": true
+            }
+          ]
+        },
+        "data": {
+          "hex": "3132333435"
+        },
+        "text": {
+          "text": "12345"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "title": "Read QR",
+  "description": "Find the QR codes in a picture and read what they hold: in any place and size, turned, mirrored, light on dark, or bent a little. Micro QR and rMQR codes are read too. Data has a code's bytes exactly. Text reads them in the encoding the code states; when it states none, as UTF-8 if they are valid UTF-8, else as Latin-1. Kanji are read as Shift JIS. Transparent pixels are looked at on white, then on black. Other barcodes aren't read.",
+  "ports": {
+    "in": {
+      "label": "Image",
+      "tooltip": "The picture to look in"
+    },
+    "data": {
+      "label": "Data",
+      "tooltip": "The bytes of the chosen code"
+    },
+    "text": {
+      "label": "Text",
+      "tooltip": "The chosen code's data as text. Details says which encoding it was read in"
+    },
+    "all": {
+      "label": "All",
+      "tooltip": "Every code's bytes, from the top of the picture down"
+    },
+    "count": {
+      "label": "Count",
+      "tooltip": "How many codes were found"
+    },
+    "details": {
+      "label": "Details",
+      "tooltip": "For each code: its version, error correction, mask, encoding, corners in the picture and place in a sequence"
+    },
+    "facts": {
+      "label": "Facts",
+      "tooltip": "What was found, for the node"
+    }
+  },
+  "params": {
+    "code": {
+      "label": "Code",
+      "tooltip": "Which code Data and Text have: 1 is the topmost in the picture"
+    }
+  },
+  "errors": {
+    "none": "No QR code in this picture ({{width}} × {{height}})",
+    "oneCode": "The picture has only one QR code",
+    "noCode": "The picture has {{count}} QR codes",
+    "unknownEncoding": "The code says its text is in encoding {{number}}, which Read QR doesn't know",
+    "notText": "The code says it holds bytes, not text",
+    "tooLong": "{{width}} × {{height}} is too large to search: a side can have {{max}} pixels",
+    "memory": "There isn't enough memory to search this picture: it needs {{needed}} at once",
+    "memoryAtAll": "There isn't enough memory to search this picture"
+  },
+  "examples": {
+    "link": "A small code with a link",
+    "second": "Two codes in one picture: the second one from the top",
+    "from-qr": "The code that Generate QR makes, read back"
+  }
+}
