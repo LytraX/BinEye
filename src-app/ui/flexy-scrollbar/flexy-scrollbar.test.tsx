@@ -145,3 +145,33 @@ it.each([true, false])(
     expect(fireEvent.wheel(bar, { deltaY: 40, metaKey: true })).toBe(mac);
   }
 );
+
+it.each([
+  ['the thumb', 10, 60],
+  ['the track beside it', 90, 40],
+])('scrolls on while the button is down after a press on %s', async (_, from, to) => {
+  const { container, getByTestId } = render(<Strip />);
+  // 240 px of content in 100: a thumb of 40 px
+  await act(async () => {
+    for (let i = 0; i < 3; i++) addItem();
+    await Promise.resolve();
+  });
+  const box = getByTestId('box');
+  const bar = track(container) as HTMLElement;
+  const thumb = bar.firstElementChild as HTMLElement;
+  bar.getBoundingClientRect = () => new DOMRect(0, 0, 100, 4);
+  thumb.getBoundingClientRect = () => new DOMRect((box.scrollLeft / 140) * 60, 0, 40, 4);
+
+  fireEvent.mouseDown(from > 40 ? bar : thumb, { clientX: from });
+  expect(box.scrollLeft).toBe(from > 40 ? 140 : 0);
+  const places = [];
+  for (let i = 1; i <= 10; i++) {
+    fireEvent.mouseMove(document.body, { clientX: from + ((to - from) * i) / 10, buttons: 1 });
+    places.push(box.scrollLeft);
+  }
+  expect(new Set(places).size).toBe(10);
+  expect(box.scrollLeft).toBeCloseTo(from > 40 ? (10 / 60) * 140 : (50 / 60) * 140);
+  fireEvent.mouseUp(document.body);
+  fireEvent.mouseMove(document.body, { clientX: 0 });
+  expect(box.scrollLeft).toBe(places[9]);
+});

@@ -29,9 +29,8 @@ import type { CopyMenuAt } from '../copy-menu';
 import { isField } from '@utils/typing-target';
 import type { ReaderTarget } from '../row-reader';
 import styles from '../tree-view.module.scss';
-import { coverForDrag } from '@ui/drag-cover';
-import { ownerWindowOf } from '@ui/owner-window';
 import { onOwnWheel } from '@ui/own-wheel';
+import { dragScrollbar } from '@ui/scrollbar-drag';
 import { INDENT, TREE_ROW_HEIGHT, treeRowsFor } from './row-layout';
 import { rangesOf } from './row-text';
 import { COMMENT_READ, CommentRow } from './comment-row';
@@ -93,7 +92,6 @@ function TreeViewComponent({
   const [keyFocus, setKeyFocus] = useState(false);
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
   const shown = treeRowsFor(height);
   const total = root.rows;
   const maxTop = Math.max(0, total - shown);
@@ -262,33 +260,16 @@ function TreeViewComponent({
   const thumbH = total > shown ? Math.max(18, (shown / total) * trackH) : trackH;
   const thumbTop = maxTop > 0 ? (first / maxTop) * (trackH - thumbH) : 0;
   const onTrackDown = (e: React.MouseEvent) => {
-    const win = ownerWindowOf(e.currentTarget as Node);
     e.preventDefault();
     e.stopPropagation();
-    const track = trackRef.current;
-    if (!track || maxTop === 0) return;
-    const rect = track.getBoundingClientRect();
-    const scale = rect.height / trackH || 1;
-    const onThumb = (e.target as HTMLElement).dataset.thumb === '1';
-    const grab = onThumb ? (e.clientY - rect.top) / scale - thumbTop : thumbH / 2;
-    const move = (y: number) => {
-      const at = (y - rect.top) / scale - grab;
-      const ratio = Math.max(0, Math.min(1, at / Math.max(1, trackH - thumbH)));
-      onTop(Math.round(ratio * maxTop));
-    };
-    move(e.clientY);
-    const uncover = coverForDrag(track, 'default');
-    const mm = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return up();
-      move(ev.clientY);
-    };
-    const up = () => {
-      uncover();
-      win.removeEventListener('mousemove', mm);
-      win.removeEventListener('mouseup', up);
-    };
-    win.addEventListener('mousemove', mm);
-    win.addEventListener('mouseup', up);
+    if (maxTop === 0) return;
+    dragScrollbar(e, {
+      track: e.currentTarget,
+      length: trackH,
+      start: thumbTop,
+      size: thumbH,
+      onMove: top => onTop(Math.round((top / Math.max(1, trackH - thumbH)) * maxTop)),
+    });
   };
 
   return (
@@ -404,7 +385,7 @@ function TreeViewComponent({
         })}
       </div>
       {total > shown && (
-        <div data-node-control ref={trackRef} className={styles.track} onMouseDown={onTrackDown}>
+        <div data-node-control className={styles.track} onMouseDown={onTrackDown}>
           <div
             className={styles.thumb}
             data-thumb="1"

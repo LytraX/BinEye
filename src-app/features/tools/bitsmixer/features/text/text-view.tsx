@@ -19,7 +19,7 @@ import { fillBlockElement } from './block-elements';
 import { offsetAtColumn } from './text-layout';
 import { rowsFrom, type Anchor, type LayoutOf, type ShownRow } from './text-rows';
 import type { LineIndex } from './use-line-index';
-import { coverForDrag } from '@ui/drag-cover';
+import { dragScrollbar } from '@ui/scrollbar-drag';
 import { ownerWindowOf } from '@ui/owner-window';
 import { onOwnWheel } from '@ui/own-wheel';
 import { letterOf } from '@shared/shortcuts/shortcuts';
@@ -213,7 +213,6 @@ function TextViewComponent({
   onSelectAll,
 }: TextViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const scale = useCanvasScale();
   const count = textRowsFor(height);
@@ -357,34 +356,16 @@ function TextViewComponent({
     if (free <= 0) return 0;
     return Math.round((Math.max(0, Math.min(free, top)) / free) * Math.max(0, extent - span));
   };
-  const onThumbDown = (e: React.MouseEvent) => {
-    const win = ownerWindowOf(e.currentTarget as Node);
-    e.preventDefault();
-    e.stopPropagation();
-    const startY = e.clientY;
-    const startTop = thumb.top;
-    const zoom = (trackRef.current?.getBoundingClientRect().height ?? track) / track;
-    const uncover = coverForDrag(e.currentTarget, 'default');
-    const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return end();
-      onOffset(offsetForTop(startTop + (ev.clientY - startY) / zoom));
-    };
-    const end = () => {
-      uncover();
-      win.removeEventListener('mousemove', move);
-      win.removeEventListener('mouseup', end);
-      win.removeEventListener('blur', end);
-    };
-    win.addEventListener('mousemove', move);
-    win.addEventListener('mouseup', end);
-    win.addEventListener('blur', end);
-  };
   const onTrackDown = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const rect = e.currentTarget.getBoundingClientRect();
-    const y = ((e.clientY - rect.top) / rect.height) * track;
-    onOffset(offsetForTop(y - thumb.height / 2));
+    dragScrollbar(e, {
+      track: e.currentTarget,
+      length: track,
+      start: thumb.top,
+      size: thumb.height,
+      onMove: top => onOffset(offsetForTop(top)),
+    });
   };
 
   return (
@@ -407,7 +388,6 @@ function TextViewComponent({
       />
       <div
         data-node-control
-        ref={trackRef}
         className={styles.track}
         style={{ width: SCROLLBAR_WIDTH, visibility: scrollable ? 'visible' : 'hidden' }}
         onMouseDown={onTrackDown}
@@ -416,7 +396,6 @@ function TextViewComponent({
           data-node-control
           className={styles.thumb}
           style={{ top: thumb.top, height: thumb.height }}
-          onMouseDown={onThumbDown}
         />
       </div>
     </div>

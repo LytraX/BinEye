@@ -24,9 +24,8 @@ import { asciiOf } from '@shared/tools/bitsmixer/byte-text';
 import { hexOffset, hexPairs } from '@shared/utils/hex';
 import styles from '@/bitsmixer/features/hex/hex-view.module.scss';
 import type { ByteRow, LineCell, LineRow, Marks } from './diff-model';
-import { coverForDrag } from '@ui/drag-cover';
-import { ownerWindowOf } from '@ui/owner-window';
 import { onOwnWheel } from '@ui/own-wheel';
+import { dragScrollbar } from '@ui/scrollbar-drag';
 
 export const SCROLLBAR_WIDTH = 10;
 const PAD_TOP = 3;
@@ -345,7 +344,6 @@ function DiffViewComponent({
 }: DiffViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
   const scale = useCanvasScale();
   const shown = diffRowsFor(height);
   const canvasWidth = Math.max(1, width - SCROLLBAR_WIDTH);
@@ -483,33 +481,16 @@ function DiffViewComponent({
     if (free <= 0) return 0;
     return Math.round((Math.max(0, Math.min(free, y)) / free) * maxTop);
   };
-  const onThumbDown = (e: React.MouseEvent) => {
-    const win = ownerWindowOf(e.currentTarget as Node);
-    e.preventDefault();
-    e.stopPropagation();
-    const startY = e.clientY;
-    const startTop = thumb.top;
-    const zoom = (trackRef.current?.getBoundingClientRect().height ?? track) / track;
-    const uncover = coverForDrag(e.currentTarget, 'default');
-    const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return end();
-      onTop(topFor(startTop + (ev.clientY - startY) / zoom));
-    };
-    const end = () => {
-      uncover();
-      win.removeEventListener('mousemove', move);
-      win.removeEventListener('mouseup', end);
-      win.removeEventListener('blur', end);
-    };
-    win.addEventListener('mousemove', move);
-    win.addEventListener('mouseup', end);
-    win.addEventListener('blur', end);
-  };
   const onTrackDown = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const rect = e.currentTarget.getBoundingClientRect();
-    onTop(topFor(((e.clientY - rect.top) / rect.height) * track - thumb.height / 2));
+    dragScrollbar(e, {
+      track: e.currentTarget,
+      length: track,
+      start: thumb.top,
+      size: thumb.height,
+      onMove: top => onTop(topFor(top)),
+    });
   };
 
   return (
@@ -532,7 +513,6 @@ function DiffViewComponent({
       />
       <div
         data-node-control
-        ref={trackRef}
         className={styles.track}
         style={{ width: SCROLLBAR_WIDTH, visibility: scrollable ? 'visible' : 'hidden' }}
         onMouseDown={onTrackDown}
@@ -541,7 +521,6 @@ function DiffViewComponent({
           data-node-control
           className={styles.thumb}
           style={{ top: thumb.top, height: thumb.height }}
-          onMouseDown={onThumbDown}
         />
       </div>
     </div>

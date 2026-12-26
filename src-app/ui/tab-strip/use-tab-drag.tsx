@@ -17,8 +17,8 @@ import {
 import type { Point } from '@shared/domain/geometry';
 import { dragCover } from '@ui/drag-cover';
 import { ownerWindowOf } from '@ui/owner-window';
-import { isDragFrom, trackPointer } from '@ui/pointer-session';
-import { isIn, placeIn, scrollWay, type TabPlace } from './tab-place';
+import { isDragFrom, isIn, trackPointer } from '@ui/pointer-session';
+import { placeIn, scrollWay, type TabPlace } from './tab-place';
 
 /** How fast a strip scrolls under a tab held near its end, in CSS px a millisecond */
 const SCROLL_SPEED = 0.5;

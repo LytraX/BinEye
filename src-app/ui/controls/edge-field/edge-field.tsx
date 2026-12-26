@@ -28,6 +28,7 @@ import { isFieldReplacement } from '../field-replacement';
 import { useUncommitted } from '../uncommitted';
 import { breaksAtSpaces } from '@shared/utils/field-text';
 import styles from './edge-field.module.scss';
+import { caretAt } from '@ui/caret-at';
 import { ownerWindowOf } from '@ui/owner-window';
 
 /** What the chips are drawn from */
@@ -131,26 +132,13 @@ const LINES_MAX = 10;
 /** The text offset under a point in an element, or null */
 function viewOffsetAt(root: HTMLElement, x: number, y: number): number | null {
   // The root's own document: drawn in another window, the point is there
-  const doc = root.ownerDocument as Document & {
-    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
-    caretRangeFromPoint?: (x: number, y: number) => Range | null;
-  };
-  let node: Node | null = null;
-  let offset = 0;
-  if (doc.caretPositionFromPoint) {
-    const p = doc.caretPositionFromPoint(x, y);
-    node = p?.offsetNode ?? null;
-    offset = p?.offset ?? 0;
-  } else if (doc.caretRangeFromPoint) {
-    const r = doc.caretRangeFromPoint(x, y);
-    node = r?.startContainer ?? null;
-    offset = r?.startOffset ?? 0;
-  }
-  if (!node || node.nodeType !== Node.TEXT_NODE || !root.contains(node)) return null;
+  const doc = root.ownerDocument;
+  const caret = caretAt(doc, x, y);
+  if (caret?.node.nodeType !== Node.TEXT_NODE || !root.contains(caret.node)) return null;
   let before = 0;
   const walk = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    if (n === node) return before + offset;
+    if (n === caret.node) return before + caret.offset;
     before += n.textContent?.length ?? 0;
   }
   return null;
