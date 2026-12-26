@@ -15,7 +15,8 @@ import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-st
 import { resetHistory, rewriteHistorySource } from '@/bitsmixer/stores/history';
 import { WINDOW_BYTES } from '@/bitsmixer/features/hex/hex-windows';
 import { patchOfRef, refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
-import { applyPatch, PATCH_MAX_BYTES, splitPatch } from './patched-bytes';
+import { INITIAL_EDIT, typeNibble, type EditState } from './hex-edit-model';
+import { applyPatch, PATCH_MAX_BYTES, splitPatch, type PatchedBytes } from './patched-bytes';
 import { COMMIT_DELAY_MS, ENGINE_WAIT_MS, useInputBytes } from './use-input-bytes';
 
 void i18n;
@@ -46,20 +47,16 @@ function mockNodeValue(nodeId: string): BmInputValue | null {
   const node = useSheetStore.getState().nodes.find(n => n.id === nodeId) as { source?: string };
   return useSourceStore.getState().sources[node?.source ?? '']?.value ?? null;
 }
-/** The windows of the value the engine has now: a new value is a new epoch */
-const mockEpochs = { key: '', epoch: 0 };
+/** The windows of the value the engine has now, which is their key */
 function mockWindows(nodeId: string | null) {
   const value = nodeId ? mockNodeValue(nodeId) : null;
   const key = JSON.stringify(value);
-  if (key !== mockEpochs.key) {
-    mockEpochs.key = key;
-    mockEpochs.epoch++;
-  }
   const bytes = value ? mockEngineBytes(value) : new Uint8Array(0);
   return {
-    window: (i: number) => bytes.slice(i * WINDOW_BYTES, (i + 1) * WINDOW_BYTES),
+    window: (i: number, of = key) =>
+      of === key ? bytes.slice(i * WINDOW_BYTES, (i + 1) * WINDOW_BYTES) : undefined,
     version: 0,
-    epoch: mockEpochs.epoch,
+    key,
   };
 }
 
@@ -76,8 +73,9 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
     {},
     {
       get: (_t, k) =>
-        k === 'engineInput'
-          ? (id: string) => mockNodeValue(id)
+        k === 'inputUnder'
+          ? (id: string, key: string) =>
+              JSON.stringify(mockNodeValue(id)) === key ? mockNodeValue(id) : null
           : k === 'inputSent'
             ? (id: string, same: (v: BmInputValue) => boolean) => {
                 const ev = mockNodeValue(id);
@@ -255,6 +253,34 @@ describe('a large Input folded while it is typed into', () => {
 });
 
 describe('a large Input whose commit comes due as the fold lands', () => {
+  it('keeps a first digit typed over a byte not read yet for its second one', async () => {
+    const { r, edit, check } = await setup(2 * 1024 * 1024);
+    edit(1000, 1, [0x41]);
+    await wait(COMMIT_DELAY_MS + 50);
+    const fold = beginFold();
+    // The engine's windows are another value's for a while
+    mockEntries.set('other', new Uint8Array(64));
+    mockEngineLag = { entry: { doc: DOC, name: 'other', mask: null } };
+    r.rerender();
+    const digit = (from: EditState, d: number) => {
+      let to = from;
+      act(() => {
+        to = typeNibble(from, r.result.current.bytes as PatchedBytes, d);
+      });
+      return to;
+    };
+    const s = digit({ ...INITIAL_EDIT, caret: 700_000 }, 0xf);
+    expect(r.result.current.bytes?.byteAt(700_000)).toBeUndefined();
+    expect(fold.land()).toBe(true);
+    digit(s, 0xe);
+    expect(r.result.current.bytes?.byteAt(700_000)).toBe(0xfe);
+    mockEngineLag = null;
+    edit(700_000, 1, [0xfe]);
+    await wait(COMMIT_DELAY_MS + 50);
+    check('both digits, over the new entry');
+    r.unmount();
+  });
+
   it('never commits a patch made over the old entry onto the new one', async () => {
     const { r, edit, check } = await setup(2 * 1024 * 1024);
     edit(1000, 0, Array<number>(4100).fill(0x41));

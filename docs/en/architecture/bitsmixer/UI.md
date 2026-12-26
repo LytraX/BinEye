@@ -2102,7 +2102,9 @@ room above the nearest node below it (one
 whose top is lower than the Input's and whose span across overlaps it), 12 px short of it, and
 scrolls past that; never under one row. The room is measured again whenever a node moves or
 re-measures (the canvas's `subscribeLayout`), so the field takes the rest of its height once the
-node below is moved away, and the corner handle stops at it too. The sheet has no way of moving the
+node below is moved away, and the corner handle stops at it too. The room is what the node leaves
+without its field, and both heights for that are read on the page at once: the engine learns of a
+node's new height only later. The sheet has no way of moving the
 nodes below a
 growing one (placement only finds a free spot for a new node), and moving the user's nodes would
 change their layout behind their back.
@@ -2431,14 +2433,24 @@ List’s items aren’t in the document: type new ones"; typing gives it a new s
     (DOCUMENT.md, "The patch"). An edit is a few bytes sent, never the value written again. The
     document's own write (300 ms later) puts the manifest in the working copy, so a crash loses
     at most those 300 ms, as for any change.
-  - **The windows are of the value the engine has:** the patch it last accepted, applied. So the
-    editor reads a base byte at its place in that value (`baseStretches`, `valueOffsetOf`, from
-    the engine's own copy of the node's value, `runtime.engineInput`). It takes a new patch's
-    places only once the windows were read again after the engine took it (the windows' `epoch`).
-    Meanwhile it keeps the base bytes it has read, 4 KiB blocks up to 1 MiB: an entry never
-    changes, so a commit shows no stale or missing bytes. A paste past 1 MiB, which the engine
-    refuses, keeps the engine on the value it had, and the editor's places with it, until the
-    fold.
+  - **The windows are of one value, named by their `key`** (the node's value key when they were
+    asked): the patch the engine last accepted, applied over its entry. `runtime.inputUnder` gives
+    the value of a key, and the editor reads a base byte at its place in that value
+    (`baseStretches`, `valueOffsetOf`), only when that value is over the editor's own base (or is
+    the one a fold has just written into it). After another file, an undo or another document, the
+    engine and its windows are of the old value for a while: the new rows stay empty until their
+    own windows come. The editor keeps the base bytes it has read, 4 KiB blocks up to 1 MiB: an
+    entry never changes, so a commit shows no missing bytes. A paste past 1 MiB, which the engine
+    refuses, keeps the engine on the value it had, and the editor's places with it, until the fold.
+  - **A window is of the value its key names:** a read around an edit ends as stale and is asked
+    again (`value-asks.ts`, "The runtime").
+  - **A hex digit alone over a byte that isn't here yet changes nothing:** the byte's other half is
+    unknown, and it is saved with the digit. The first digit waits for the second, and the two
+    write the whole byte, whether it has come by then or not. Leaving the field, an undo, a click or
+    a move of the caret gives the waiting digit up. A click on such a byte puts the caret on its
+    first digit.
+  - **A value in memory that grows past 1 MiB stays in memory** while the engine is behind or an
+    edit waits to be committed; then it goes on in windows, with every edit in its patch.
   - **The fold** (DOCUMENT.md): past 4 KiB of edits (or 1024 pieces), and at every Save, the
     document has the engine write the patched value into a new entry, and the source names it
     with no patch. The editor's commit waiting on its delay goes first (`onInputFlush`); the

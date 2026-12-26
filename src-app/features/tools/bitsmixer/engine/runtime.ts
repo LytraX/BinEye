@@ -640,6 +640,7 @@ class Runtime {
   /** Another sheet is shown: the strips asked for the one before are cancelled, its results go */
   private forgetNodes(): void {
     this.asks.pageHas(null);
+    this.keyed.clear();
     for (const r of this.strips.values()) r.cancel();
     this.strips.clear();
     this.treeDetections.clear();
@@ -753,12 +754,30 @@ class Runtime {
 
   /** Every engine node's strip, after a sync */
   /**
-   * An input node's value as the engine has it (the last edit it accepted), or null: an Input's
-   * editor reads the engine's windows of it through its patch
+   * An input node's value as the engine has it (the last edit it accepted), or null. For the value
+   * a window is of, see `inputUnder`
    */
   engineInput(id: string): BmInputValue | null {
     const n = this.engineNodes()?.[id];
     return n && n.type === 'input' ? n.value : null;
+  }
+
+  /** Each shown input node's value under the key the engine store has for the node */
+  private keyed = new Map<string, { key: string; value: BmInputValue }>();
+
+  /** The value an input node has under this key (`EngineState.keys`): a window's, asked under it */
+  inputUnder(id: string, key: string | undefined): BmInputValue | null {
+    const known = this.keyed.get(id);
+    return known !== undefined && known.key === key ? known.value : null;
+  }
+
+  /** Gives the engine store the keys of the graph that the engine has */
+  private setKeys(keys: Record<string, string>): void {
+    this.keyed.clear();
+    for (const [id, node] of Object.entries(this.engineNodes() ?? {}))
+      if (node.type === 'input' && keys[id] !== undefined)
+        this.keyed.set(id, { key: keys[id], value: node.value });
+    useEngineStore.getState().setKeys(keys);
   }
 
   /** An engine node's parameters as the engine has them (the last sync), or null */
@@ -900,11 +919,11 @@ class Runtime {
       // a read that ended as stale meanwhile isn't asked again. React renders it in a microtask
       // before this one
       for (const id of back) delete keys[id];
-      store.setKeys(keys);
+      this.setKeys(keys);
       queueMicrotask(() => this.refreshAll());
       return;
     }
-    store.setKeys(keys);
+    this.setKeys(keys);
     if (this.client) useEngineStore.getState().setSynced(this.client.generation);
     this.detectTreeBytes();
     this.sizeAsked.clear();
