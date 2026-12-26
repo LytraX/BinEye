@@ -84,7 +84,8 @@ std::vector<Range> mpfPictures(const std::string& index, uint64_t at) {
 int exifOrientation(const std::string& block) {
     constexpr uint16_t kOrientation = 0x0112;
     const uint32_t v = tiffValue(block, kOrientation).value_or(0);
-    return v <= 0xFFFF ? static_cast<int>(v) : 0;
+    // The standard has 1 to 8; any other number asks for nothing
+    return v <= 8 ? static_cast<int>(v) : 0;
 }
 
 std::unique_ptr<PictureFile> openPicture(const Rope& file, bool keep) {

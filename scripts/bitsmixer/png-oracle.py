@@ -863,6 +863,9 @@ def facts_cases():
     for name, order, mark in (("little-endian", "<", b"II"), ("big-endian", ">", b"MM")):
         exif = mark + struct.pack(order + "HIHHHIHHI", 42, 8, 1, 0x0112, 3, 1, 6, 0, 0)
         says(f"a rotation, {name}", with_(chunk(b"eXIf", exif)), {**still, "orientation": 6})
+    for n in (1, 9):
+        exif = b"MM" + struct.pack(">HIHHHIHHI", 42, 8, 1, 0x0112, 3, 1, n, 0, 0)
+        says(f"nothing of the orientation {n}", with_(chunk(b"eXIf", exif)), still)
     says("a chunk that isn't used", png(samples(2, 2, 6, 8), 6, 8, before=chunk(b"tRNS", bytes(6))),
          {**still, "unused": "tRNS"})
     says("a palette", png(samples(4, 3, 3, 8, 3, 4), 3, 8, palette=colours(5)), {**still, "colours": 5})
