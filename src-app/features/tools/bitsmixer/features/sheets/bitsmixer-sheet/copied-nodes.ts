@@ -15,6 +15,7 @@ import { hexToBytes } from '@shared/utils/hex';
 import { isStillOwnCopy } from '@ui/clipboard-kind';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { documents } from '@/bitsmixer/features/document/document';
+import { linkAsFound } from '@/bitsmixer/features/document/links';
 import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
@@ -47,7 +48,7 @@ function taken(ids: readonly string[]): TakenNodes {
       rects: new Map(sheet.nodes.map(n => [n.id, drawn?.get(n.id) ?? sheetNodeRect(n)])),
       sourceOf(id) {
         const source = sources[id];
-        return source && (isOpen() ? sourceForChain(source) : source.ref);
+        return source && (isOpen() ? sourceForChain(source) : linkAsFound(source));
       },
       versions,
       unreadable,

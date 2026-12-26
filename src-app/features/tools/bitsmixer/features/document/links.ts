@@ -248,6 +248,12 @@ export function relink(docPath: string): void {
   }
 }
 
+/** A link by the place its file was found at, for a document in another folder */
+export function linkAsFound({ ref, resolvedPath }: SourceRuntime): SourceDoc {
+  if (!isLinked(ref) || !resolvedPath) return ref;
+  return { ...ref, path: { ...ref.path, absolute: resolvedPath, platform: platformName() } };
+}
+
 /**
  * Resolves every link of the document (in the background, after the sheet shows). `again`: the
  * links Restricted Mode held back too, once the folder is trusted.

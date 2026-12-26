@@ -402,6 +402,37 @@ describe('with values', () => {
     expect(new TextDecoder().decode(files.get(file))).toBe('xbcde');
   });
 
+  it('a linked file is named by the place it was found at', async () => {
+    const id = add({ kind: 'file' });
+    const ref: SourceDoc = {
+      id: 'link',
+      kind: 'file',
+      kindVersion: 1,
+      mode: 'linked',
+      name: 'a.bin',
+      fingerprint: { size: 5 },
+      path: { relative: 'a.bin', absolute: '/gone/a.bin', platform: 'posix' },
+    };
+    act(() => {
+      const found = {
+        ref,
+        state: 'ready',
+        value: null,
+        size: 5,
+        resolvedPath: '/here/a.bin',
+      } as const;
+      useSourceStore.getState().put('link', found);
+      sheet().setSource(id, 'link');
+    });
+    select(id);
+    await press('copy');
+    openAnother();
+    await press('paste');
+    const [made] = Object.values(useSourceStore.getState().sources);
+    expect(made.ref).toMatchObject({ path: { absolute: '/here/a.bin' } });
+    expect(made.ref).not.toHaveProperty('path.relative');
+  });
+
   it('typed ones are the copy’s own', async () => {
     const id = add({ kind: 'input' });
     select(id);
@@ -465,7 +496,7 @@ describe('what comes from elsewhere', () => {
         path: { relative: '../a.bin', absolute: 'C:\\files\\a.bin', platform: 'windows' },
       } as never;
       const from = sheets[0].nodes.find(n => n.type === 'input');
-      Object.assign(from ?? {}, { type: 'file' });
+      Object.assign(from ?? {}, { type: 'source' });
     });
     const resolve = jest.spyOn(documents, 'runtimeOf');
     await press('paste');
