@@ -567,7 +567,7 @@ describe('with WebKitGTK, which gives the page no files', () => {
     await letGo();
     expect(sheet().nodes).toHaveLength(2);
     expect(mockSnack.mock.calls).toEqual([
-      ['a.bin is 20 MiB, too large to keep: add a File node and choose the file there'],
+      ['a.bin is 20 MiB, too large to keep. Save it to a folder first, then drop it from there.'],
     ]);
   });
 
@@ -645,8 +645,14 @@ describe('with WebView2, which tells the host where a file is', () => {
     expect(opened).toEqual(['unpacked.bin']);
     expect(shown()).toEqual([['file', expect.objectContaining({ mode: 'embedded' })]]);
     await drop([file('unpacked.bin', '', 20 * MIB)]);
+    await drop([file('unpacked.bin', '', 20 * MIB), file('nowhere.bin', '', 20 * MIB)]);
     expect(sheet().nodes).toHaveLength(1);
-    expect(mockSnack).toHaveBeenCalledTimes(1);
+    expect(mockSnack.mock.calls).toEqual([
+      [
+        'unpacked.bin is 20 MiB, too large to keep. Save it to a folder first, then drop it from there.',
+      ],
+      ['2 files are too large to keep. Save them to a folder first, then drop them from there.'],
+    ]);
   });
 
   it('one that is empty for the browser alone, as a link is, is taken by its path', async () => {
@@ -747,14 +753,21 @@ describe('with WKWebView, whose host reads where the page’s files are', () => 
     known = [largeOnDisk('/a/one.bin'), largeOnDisk('/a/two.bin')];
     await drop([large('one.bin')]);
     await drop([large('one.bin')]);
-    known = [largeOnDisk('/tmp/one.bin', { temporary: true })];
-    await drop([large('one.bin')]);
     expect(opened).toEqual([]);
     expect(mockSnack.mock.calls).toEqual(
-      Array(4).fill([
+      Array(3).fill([
         'one.bin is 20 MiB, too large to keep: add a File node and choose the file there',
       ])
     );
+  });
+
+  it('one that is deleted soon isn’t linked, and is said to be saved first', async () => {
+    known = [largeOnDisk('/tmp/one.bin', { temporary: true })];
+    await drop([large('one.bin')]);
+    expect(opened).toEqual([]);
+    expect(mockSnack.mock.calls).toEqual([
+      ['one.bin is 20 MiB, too large to keep. Save it to a folder first, then drop it from there.'],
+    ]);
   });
 
   it('a link, empty for the page, is what it points to', async () => {

@@ -2327,6 +2327,11 @@ export default {
       '{{name}} is {{size}}, too large to keep: add a File node and choose the file there',
     fileTooLarge_other:
       '{{count}} files are too large to keep: add File nodes and choose the files there',
+    // Dragged out of an archive or a mail
+    temporaryTooLarge_one:
+      '{{name}} is {{size}}, too large to keep. Save it to a folder first, then drop it from there.',
+    temporaryTooLarge_other:
+      '{{count}} files are too large to keep. Save them to a folder first, then drop them from there.',
     filesFailed: '{{count}} files couldn’t be opened. The first: {{message}}',
     pictureTooLarge: 'The picture is {{size}}, too large to paste: at most {{max}}',
     textTooLarge: 'The text is {{size}}, too large to paste: at most {{max}}',

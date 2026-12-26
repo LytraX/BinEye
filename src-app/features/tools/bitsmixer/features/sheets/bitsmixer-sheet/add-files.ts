@@ -89,6 +89,8 @@ export interface ArrivingFile {
   handle?: Promise<FileSystemHandle | null>;
   /** The name of a picture that is no file's: it's kept, and has no file to be read from again */
   picture?: string;
+  /** In a folder whose files are deleted soon, so that it can't be chosen there later either */
+  temporary?: boolean;
 }
 
 /** A file as the dialog would have given it */
@@ -103,7 +105,8 @@ async function withPath(arriving: ArrivingFile): Promise<ArrivingFile> {
   const file = await behindEmpty(arriving.file);
   if (!isFile(file) || linksFiles() || isKept(file.size, true)) return { ...arriving, file };
   const found = await pathOf(file);
-  return { ...arriving, file: found && !found.temporary ? found : file };
+  const temporary = found?.temporary;
+  return { ...arriving, file: found && !temporary ? found : file, temporary };
 }
 
 /**
@@ -129,9 +132,13 @@ const isTooLarge = (arriving: ArrivingFile): boolean =>
 function sayTooLarge(files: readonly ArrivingFile[]): void {
   const [{ file, picture }] = files;
   const size = formatSize(file.size);
+  const named = { count: files.length, name: file.name, size };
+  const temporary = files.some(f => f.temporary || (!isFile(f.file) && f.file.temporary));
   showSnack(
     picture === undefined
-      ? i18n.t('tools.bitsmixer.sheet.fileTooLarge', { count: files.length, name: file.name, size })
+      ? temporary
+        ? i18n.t('tools.bitsmixer.sheet.temporaryTooLarge', named)
+        : i18n.t('tools.bitsmixer.sheet.fileTooLarge', named)
       : i18n.t('tools.bitsmixer.sheet.pictureTooLarge', {
           size,
           max: formatSize(inputFileLimit()),
