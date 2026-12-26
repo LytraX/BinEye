@@ -45,9 +45,9 @@ void registerBindings(webview::webview& w) {
             const int question = questions.ask();
             System::ask([&w, done, question, answered = false, open = alive](Kind kind) mutable {
                 if (!*open) return;
-                const bool news = questions.isNews(question, kind);
+                const bool last = questions.isLast(question, kind);
                 if (answered) {
-                    if (news) tell(w, kind);
+                    if (last) tell(w, kind);
                     return;
                 }
                 answered = true;
@@ -65,7 +65,7 @@ void registerBindings(webview::webview& w) {
     System::follow([&w] {
         const int question = questions.ask();
         System::ask([&w, question, open = alive](Kind kind) {
-            if (*open && questions.isNews(question, kind)) tell(w, kind);
+            if (*open && questions.isLast(question, kind)) tell(w, kind);
         });
     });
 }

@@ -9,9 +9,9 @@ function newPage() {
   const { act, renderHook } = jest.requireActual<typeof import('@testing-library/react/pure')>(
     '@testing-library/react/pure'
   );
-  const { useClipboardKind } =
+  const { useClipboardKind, watchForNothing } =
     jest.requireActual<typeof import('./clipboard-kind')>('./clipboard-kind');
-  return { act, show: () => renderHook(() => useClipboardKind()).result };
+  return { act, watchForNothing, show: () => renderHook(() => useClipboardKind()).result };
 }
 
 beforeEach(() => {
@@ -106,6 +106,22 @@ describe('on the desktop', () => {
     const result = show();
     act(() => window.bineye.clipboard?.('text'));
     await act(() => Promise.resolve(answer('none')));
+    expect(result.current).toBe('text');
+  });
+
+  it('a paste that found nothing says so until the next copy, of the same kind too', () => {
+    const { act, show, watchForNothing } = newPage();
+    const result = show();
+    const copy = (kind: ClipboardKind) => act(() => window.bineye.clipboard?.(kind));
+    copy('text');
+    act(watchForNothing());
+    expect(result.current).toBe('none');
+    copy('text');
+    expect(result.current).toBe('text');
+    // Copied while the paste was on its way
+    const foundNothing = watchForNothing();
+    copy('text');
+    act(foundNothing);
     expect(result.current).toBe('text');
   });
 });

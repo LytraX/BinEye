@@ -1,7 +1,8 @@
 /** When Ctrl+V is the sheet's, and when what is pasted belongs to what the user is in */
 import '@i18n';
 import { useRef, useState } from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { useClipboardKind } from '@ui/clipboard-kind';
 import { Popover } from '@ui/popover/popover';
 import { TabStrip } from '@ui/tab-strip';
 import { pasteOnSheet } from './paste-command';
@@ -314,6 +315,24 @@ describe('the Paste command', () => {
       onPaste.mockImplementation(() => true);
       expect(paste()).toBe(true);
       expect(onPaste.mock.calls).toEqual([[expect.anything(), null]]);
+    });
+
+    it('is off once a paste found nothing, not when the host couldn’t paste', async () => {
+      window.bineye = {};
+      window.clipboardKind = () => new Promise(() => undefined);
+      const { result } = renderHook(() => useClipboardKind());
+      act(() => window.bineye.clipboard?.('text'));
+      delete window.clipboardKind;
+      const { pasteClipboard } = window;
+      window.pasteClipboard = () => Promise.resolve({ success: false });
+      await act(() => pasteOnSheet(at));
+      expect(result.current).toBe('text');
+      window.pasteClipboard = pasteClipboard;
+      await act(() => pasteOnSheet(at));
+      expect(result.current).toBe('text');
+      onPaste.mockImplementation(() => false);
+      await act(() => pasteOnSheet(at));
+      expect(result.current).toBe('none');
     });
 
     it('a paste that comes late is still one, and nothing is said before it', async () => {

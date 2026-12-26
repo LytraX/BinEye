@@ -15,15 +15,16 @@ inline Kind kindOf(bool files, bool text, bool picture) {
     return picture ? Kind::picture : Kind::none;
 }
 
-/// The questions to the system, and what the page was told last. A program that hangs with the
+/// The questions to the system, and its last answer. A program that hangs with the
 /// clipboard answers late: after another copy its answer is of what isn't there any more
 class Questions {
 public:
     int ask() { return ++last; }
 
-    /// Whether the page is to be told: the last question's answer, and news
-    bool isNews(int question, Kind kind) {
-        if (question != last || kind == known) return false;
+    /// Whether the page is to be told: an answer to the last question. Of the same kind as before
+    /// too, as it's another copy: the page may have found nothing in the one before
+    bool isLast(int question, Kind kind) {
+        if (question != last) return false;
         known = kind;
         return true;
     }

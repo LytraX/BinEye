@@ -10,6 +10,7 @@ import i18n from 'i18next';
 import type { Point } from '@shared/domain/geometry';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { showSnack } from '@shared/ui/snack';
+import { watchForNothing } from '@ui/clipboard-kind';
 import { formatShortcut } from '@ui/menu/utils';
 import { isHTMLElement } from '@ui/owner-window';
 import { isVSCode } from '@utils/system';
@@ -131,7 +132,9 @@ async function pasteBy(sheet: PastingSheet, one: Omit<Asked, 'answered'>): Promi
   const nothing = i18n.t('ui.paste.nothing');
   const { pasteClipboard } = window;
   if (pasteClipboard) {
+    const foundNothing = watchForNothing();
     const taken = await pasteEvent(one, async () => (await pasteClipboard()).success);
+    if (taken === false) foundNothing();
     return taken === false || taken === 'refused' ? nothing : null;
   }
   if (isVSCode) {

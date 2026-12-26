@@ -28,6 +28,18 @@ export function kindOfTypes(types: readonly string[], os: string): ClipboardKind
   return picture ? 'picture' : 'unknown';
 }
 
+/**
+ * For a paste of the desktop that begins: call what it gives when nothing came of it. A program can
+ * leave an empty text on the clipboard, which only a paste finds out. Not when something was copied
+ * meanwhile
+ */
+export function watchForNothing(): () => void {
+  const before = useKind.getState();
+  return () => {
+    if (useKind.getState() === before) tell('none');
+  };
+}
+
 let following = false;
 
 function follow(): void {

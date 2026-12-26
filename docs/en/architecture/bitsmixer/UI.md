@@ -5724,7 +5724,8 @@ Quick add where that was opened.
   _Paste text_, and _Paste_ when that isn't known, or when there's a picture with a text. The host or the
   browser tells the kind ([Paste](../HOST.md#paste)).
 - **Off** when the clipboard has nothing a sheet takes, and inside a built-in chain: grey in the toolbar, no row
-  in Quick add. Not known is on. In a browser nothing on the clipboard and copied files look the same, so
+  in Quick add. Not known is on. In the desktop app a press that found nothing (an empty text) turns it off until
+  the next copy. In a browser nothing on the clipboard and copied files look the same, so
   it's on there.
 - **On Linux and macOS a browser names copied files as text only** (their names), so a plain text alone counts as
   not known there. _Paste_ on copied files gives an Input with their names or paths; Ctrl+V gives the

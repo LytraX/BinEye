@@ -23,14 +23,14 @@ int main() {
     Questions questions;
     const int first = questions.ask();
     check("not known at the start", questions.told() == Kind::unknown);
-    check("an answer is news", questions.isNews(first, Kind::text));
-    check("the same again isn't", !questions.isNews(first, Kind::text));
+    check("an answer is told", questions.isLast(first, Kind::text));
+    check("another copy of the same kind too", questions.isLast(questions.ask(), Kind::text));
 
     const int hanging = questions.ask();
-    check("no answer yet is news", questions.isNews(hanging, Kind::unknown));
+    check("no answer yet is told", questions.isLast(hanging, Kind::unknown));
     const int second = questions.ask();
-    check("a newer copy's answer", questions.isNews(second, Kind::picture));
-    check("the older one's comes too late", !questions.isNews(hanging, Kind::none));
+    check("a newer copy's answer", questions.isLast(second, Kind::picture));
+    check("the older one's comes too late", !questions.isLast(hanging, Kind::none));
     check("and changes nothing", questions.told() == Kind::picture);
     std::printf(failures ? "%d failed\n" : "paste-kind-tests: all right\n", failures);
     return failures ? 1 : 0;

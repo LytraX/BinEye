@@ -297,7 +297,9 @@ BitsMixer's *Paste* (the toolbar, the quick add) says what would come, and is of
 ([Files dropped and pasted](bitsmixer/UI.md#files-dropped-and-pasted)). A page can't see that without asking
 the user for the clipboard's content, so the host tells it the **kind**: `files`, `picture`, `text`,
 `both` (a picture and text), `none` (nothing a sheet takes), or `unknown`, which counts as on. The content
-is never read for it.
+is never read for it. A program can leave an empty text there (`Set-Clipboard -Value $null` of PowerShell 7), which
+counts as `text` until a paste brings nothing: the page then has *Paste* off until the host tells it of the next
+copy, so it's told of each, of the same kind too.
 
 | | How the host hears of a change | What it looks at | How it starts a paste |
 | --- | --- | --- | --- |
