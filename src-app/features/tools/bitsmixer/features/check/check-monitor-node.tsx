@@ -53,6 +53,7 @@ import { OutputsSection } from './check-outputs';
 import { CheckRowView } from './check-row';
 import { ofRow, type RowInfo } from '@shared/tools/bitsmixer/check/row-result';
 import { newRow } from './operands';
+import { useSelected } from '@utils/store/shown-value';
 
 const K = 'tools.bitsmixer.nodes.check';
 const BAR_HEIGHT = 28;
@@ -100,7 +101,7 @@ export function CheckMonitorView({
   useMarksGoWith(node.id);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
-  const withValue = useSourceStore(sourcesWithValue);
+  const withValue = useSelected(useSourceStore, sourcesWithValue);
   const numbers = useLinkedValues(state => numbersKey(nodes, state));
   const graph = useMemo(
     () => checkGraphsOf({ nodes, edges }).get(node.id),

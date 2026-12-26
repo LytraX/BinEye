@@ -413,6 +413,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   accent colours, and the preview of a Report the colours of its code. They were missing there.
 - BitsMixer: in BinEye for Windows, a linked file on a mapped network drive is read after *Allow*. It asked for
   it again each time.
+- Words: a sheet that an agent renamed while you were in BitsMixer has its new name in its tab when you go back. It kept
+  the old one until the next change.
 
 ## 4.3.0 – 2026-12-22
 

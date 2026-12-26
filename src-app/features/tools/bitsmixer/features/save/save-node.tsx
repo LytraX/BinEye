@@ -1,4 +1,5 @@
-import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useSnapshot } from '@utils/store/shown-value';
 import { useTranslation } from 'react-i18next';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { HoverHint } from '@ui/controls/hint-tooltip';
@@ -56,7 +57,7 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
     () => new SaveNodeModel(saveNodeHost(node.id, node.name, { doc, path, slot, file })),
     [node.id, node.name, doc, path, slot, file]
   );
-  const state = useSyncExternalStore(model.subscribe, model.snapshot);
+  const state = useSnapshot(model.subscribe, model.snapshot);
   const blocked = useMonitorSaveBlocked(node.id);
   const { value } = useWiredSource(node.id, MONITOR_IN);
   // A list is refused in words, as Diff refuses one: nothing is written

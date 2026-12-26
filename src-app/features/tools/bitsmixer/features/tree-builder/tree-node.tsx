@@ -35,7 +35,7 @@ import { PasteField } from '@ui/controls/paste-field/paste-field';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { TREE_NODE_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
-import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { outlineRow, useRequestedRow, useRowSelection } from '@/bitsmixer/stores/row-selection';
 import { sayRefused } from '@/bitsmixer/stores/chain-actions';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -90,7 +90,7 @@ function treePortRowName(position: TreeRowPosition | undefined) {
 function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
   const { node } = props;
   const { t } = useTranslation();
-  const readOnly = useOpenChain(shownReadOnly);
+  const readOnly = useShownReadOnly();
   const canvas = useNodeCanvasEngine();
   const listRef = useRef<HTMLDivElement>(null);
   const sequence = useRef(0);

@@ -11,7 +11,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { opText, specOf } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { putReduce, reduceFor } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import styles from './status.module.scss';
 
@@ -29,7 +29,7 @@ const stop = (e: React.MouseEvent) => e.stopPropagation();
 
 export function EachBadge({ nodeId, opId, ports, items }: EachBadgeProps) {
   const { t } = useTranslation();
-  const readOnly = useOpenChain(shownReadOnly);
+  const readOnly = useShownReadOnly();
   const total = useSheetStore(s => reduceFor(s, nodeId));
   const label = items
     ? t('tools.bitsmixer.list.eachCount', { n: items.toLocaleString('en-US') })

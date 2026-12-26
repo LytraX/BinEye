@@ -56,7 +56,7 @@ export function SidebarWindowView({
   needs: (win: Window) => () => void;
   children: ReactNode;
 }) {
-  const { win, page } = useStore(sidebarWindow.state);
+  const { win, page } = useStore(sidebarWindow.state, state => state);
   useEffect(() => (win ? needs(win) : undefined), [win, needs]);
   if (!win || !page) return null;
   return (

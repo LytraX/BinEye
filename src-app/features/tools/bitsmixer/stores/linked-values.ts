@@ -113,10 +113,7 @@ export function linkAnswer(
     : { ...read, state: 'ready', number: value };
 }
 
-/**
- * A link's answer for a node on the canvas. React looks for a change made while the tool was hidden
- * only where a render gives the store a new selector: hence one that selects nothing
- */
+/** A link's answer for a node on the canvas */
 export const useLinkAnswer = (node: LinkedNumberNode): LinkAnswer =>
   linkAnswer(
     node,

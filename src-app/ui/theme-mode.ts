@@ -4,7 +4,8 @@
  * and draw again when `useThemeMode` or `onThemeMode` says the mode changed
  * (docs/en/architecture/COLOURS.md, "Drawing on a canvas").
  */
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
+import { useSnapshot } from '@utils/store/shown-value';
 import { themeValue, type ThemeMode } from '@shared/theme/theme';
 
 /** Where Joy writes the mode, on the page's root element */
@@ -56,7 +57,7 @@ export function onThemeMode(listener: () => void): () => void {
 
 /** The mode that's shown, in a component: it renders again when the mode changes */
 export function useThemeMode(): ThemeMode {
-  return useSyncExternalStore(onThemeMode, themeMode, () => 'dark');
+  return useSnapshot(onThemeMode, themeMode);
 }
 
 /** `drawnColors` of a table that never changes, in a component: new ones when the mode changes */

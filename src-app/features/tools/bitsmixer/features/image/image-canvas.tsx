@@ -9,7 +9,8 @@
  * from them on a canvas of its own, a pixel each, and drawn as one picture, so a zoom between whole
  * screen pixels leaves no seams. A tile that isn't here yet shows from the smaller picture.
  */
-import React, { memo, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import React, { memo, useEffect, useLayoutEffect, useRef } from 'react';
+import { useSnapshot } from '@utils/store/shown-value';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
@@ -167,7 +168,7 @@ function ImageCanvasComponent({
   const pannable = place.width > width || place.height > height;
   const shown = tiles && scale >= 1 ? tilesShown(dims, view, place, scale) : null;
   const { subscribe, version } = tiles ?? NO_TILES;
-  useSyncExternalStore(subscribe, version);
+  useSnapshot(subscribe, version);
   const exact = useRef<HTMLCanvasElement | null>(null);
   const viewer = useRef({}).current;
   const range = shown && JSON.stringify(shown);
