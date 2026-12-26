@@ -1,6 +1,6 @@
 /** Working with several nodes, on BitsMixer's own sheet */
 import '@i18n';
-import { act, createEvent, fireEvent, render } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import {
   barButton,
@@ -137,7 +137,7 @@ barOfSeveral(three, [
 
 it.each([undefined, 'panel', 'window'] as const)(
   'a file dropped on an Input goes into it, wherever it’s edited (%s)',
-  place => {
+  async place => {
     act(() => useEditorPlaces.setState({ at: place ? { [hex]: place } : {} }));
     mockOpened.length = 0;
     const dataTransfer = { types: ['Files'], files: [new File(['x'], 'a.bin')], items: [] };
@@ -148,7 +148,7 @@ it.each([undefined, 'panel', 'window'] as const)(
       Object.defineProperties(event, { clientX: { value: 420 }, clientY: { value: 150 } });
       fireEvent(area, event);
     }
-    expect(mockOpened).toEqual([[hex, 'a.bin']]);
+    await waitFor(() => expect(mockOpened).toEqual([[hex, 'a.bin']]));
     expect(sheet().nodes.map(node => node.id)).toEqual([op, dot, hex]);
   }
 );

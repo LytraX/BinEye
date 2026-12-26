@@ -420,6 +420,7 @@ function InputFieldComponent({
           {!readOnly && (
             <span
               className={nodeStyles.entropyMode}
+              data-node-control
               // What is typed or pasted next is meant for here. A press by a key is no click of any
               // count, and keeps the focus on the button
               onClick={e => {
