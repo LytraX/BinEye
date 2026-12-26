@@ -2,8 +2,10 @@ import React, { useRef, useLayoutEffect, useState, useCallback } from 'react';
 import { useTranslation } from '@i18n';
 import { BitIntResolution } from '@shared/domain/blocks';
 import { BitInt } from '@shared/tools/words/bitint';
+import { themeCssColor } from '@shared/theme/theme';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { useDrawnColors } from '@ui/theme-mode';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import {
   getWordsSectionCanvasHeight,
@@ -21,7 +23,16 @@ export interface WordsSectionColors {
   fillColor: string;
   emptyColor: string;
   fontColor: string;
+  /** The number on a chosen word */
+  chosenTextColor: string;
 }
+
+const COLORS: WordsSectionColors = {
+  fillColor: themeCssColor('tools.words.wordsSelector.chosen'),
+  emptyColor: themeCssColor('app.bits.unsetLine'),
+  fontColor: themeCssColor('app.bits.text'),
+  chosenTextColor: themeCssColor('app.bits.setText'),
+};
 
 /** Pure drawing function — works with both CanvasRenderingContext2D and SvgContext2D. */
 export function drawWordsSection(
@@ -32,7 +43,7 @@ export function drawWordsSection(
   colors: WordsSectionColors,
   hoveredWord: { wordSize: number; index: number } | null
 ): void {
-  const { fillColor, emptyColor, fontColor } = colors;
+  const { fillColor, emptyColor, fontColor, chosenTextColor } = colors;
 
   const totalGaps = (section.blocksPerRow - 1) * WORDS_BLOCK_GAP;
   const availableWidth = canvasWidth - WORDS_CANVAS_PADDING_X * 2 - totalGaps;
@@ -93,7 +104,7 @@ export function drawWordsSection(
     ctx.restore();
 
     if (blockWidth >= 12) {
-      ctx.fillStyle = isSelected ? '#000' : fontColor;
+      ctx.fillStyle = isSelected ? chosenTextColor : fontColor;
       const fontSize = blockWidth >= 18 ? 9 : 8;
       ctx.font = `${isSelected ? 'bold ' : ''}${fontSize}px monospace`;
       ctx.textAlign = 'center';
@@ -147,6 +158,7 @@ function IntegerWordsSelectorComponent({
   const [hoveredWord, setHoveredWord] = useState<{ wordSize: number; index: number } | null>(null);
   const sectionsRef = useRef<Map<number, HTMLCanvasElement>>(new Map());
   const canvasScale = useCanvasScale();
+  const colors = useDrawnColors(COLORS);
 
   const resolution = value?.getResolution();
   const sections = React.useMemo(
@@ -167,19 +179,12 @@ function IntegerWordsSelectorComponent({
       const ctx = prepareCanvas(canvas, canvasWidth, canvasHeight, canvasScale);
       if (!ctx) return;
 
-      const rootStyles = getComputedStyle(document.documentElement);
-      const colors: WordsSectionColors = {
-        fillColor: '#f3b352',
-        emptyColor: rootStyles.getPropertyValue('--control-border-color')?.trim() || '#555',
-        fontColor: rootStyles.getPropertyValue('--color')?.trim() || '#ddd',
-      };
-
       drawWordsSection(ctx, section, canvasWidth, selectedWords, colors, hoveredWord);
       registerCanvasExport(canvas, svg =>
         drawWordsSection(svg, section, canvasWidth, selectedWords, colors, null)
       );
     },
-    [selectedWords, hoveredWord, maxWidth, canvasScale]
+    [selectedWords, hoveredWord, maxWidth, canvasScale, colors]
   );
 
   useLayoutEffect(() => {

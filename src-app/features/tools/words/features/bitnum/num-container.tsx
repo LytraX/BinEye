@@ -3,12 +3,6 @@ import cc from 'classcat';
 import { DataAttributes } from '@utils/types';
 import styles from './num-container.module.scss';
 
-/**
- * A block's set-bit colour: passed to its bit grid, and set as a CSS variable on the block
- * (`--bitnum-selected-bit-color` in num-container.module.scss)
- */
-export const SET_BIT_COLOR = '#f9e65c';
-
 interface NumContainerProps extends DataAttributes {
   isFocused: boolean;
   minWidth: number;

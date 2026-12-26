@@ -4,7 +4,7 @@
  * something wrong, which keeps its shape and is red whatever its side.
  */
 import { useTranslation } from '@i18n';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import {
   LegendRow,
   LegendSection,
@@ -15,8 +15,8 @@ import {
 } from '@features/node-canvas/ui/port-legend';
 import { PORT_GLYPHS, type PortCarries } from '@shared/tools/words/node-types/port-shapes';
 
-const CANVAS = themeColor('tools.words.sheets.calculator.background');
-const NODE = themeColor('tools.words.sheets.calculator.nodes.background');
+const CANVAS = themeCssColor('tools.words.sheets.calculator.background');
+const NODE = themeCssColor('tools.words.sheets.calculator.nodes.background');
 
 const CARRIES: readonly PortCarries[] = ['number', 'bit', 'mapper'];
 

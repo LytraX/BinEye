@@ -56,12 +56,12 @@
   }
 
   &:hover:not(:disabled) {
-    color: #fbbf24;
-    background-color: rgba(245, 158, 11, 0.15);
+    color: var(--joy-colour-app-field-spinText);
+    background-color: var(--joy-colour-app-field-spinGround);
   }
 
   &:active:not(:disabled) {
-    background-color: rgba(245, 158, 11, 0.28);
+    background-color: var(--joy-colour-app-field-spinPressed);
   }
 
   &:disabled {

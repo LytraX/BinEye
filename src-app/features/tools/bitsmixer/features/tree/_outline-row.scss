@@ -5,9 +5,9 @@
 }
 
 @mixin hover {
-  background-color: rgba(148, 163, 184, 0.07);
+  background-color: var(--joy-colour-tools-bitsmixer-tree-rowHover);
 }
 
 @mixin selected {
-  background-color: rgba(96, 165, 250, 0.16);
+  background-color: var(--joy-colour-app-row-selected);
 }

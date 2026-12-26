@@ -217,7 +217,9 @@ leave a session stuck.
 - **A frame's title bar and edges** ([Frames](#frames), `frames/use-frame-gestures.ts`): the bar moves it
   with what is in it, an edge or a corner resizes it.
 - **Pan**: `engine.setViewport`.
-- **The cursor** says what a drag would do: a hand where it pans, a crosshair where it draws a box.
+- **The cursor** says what a drag would do: a hand where it pans, a crosshair where it draws a box. While the
+  sheet or the minimap's rectangle is dragged, a cover over the page has the closed hand (`closedHand` of
+  `ui/pointer-session.ts`).
   The canvas has it from two attributes, `data-node-canvas-drag` and `data-shift-held`; the second is
   written at the key (`canvas/use-shift-mark.ts`), so Shift draws no node again. Nodes, wires and what
   floats over the canvas keep their own. A rule for a state names what it styles by a class or an
@@ -398,7 +400,7 @@ A node component renders the chrome around its body:
 - `HeaderMark` (`header-mark.tsx`) is the box of what stands before a title, centred on the title's
   text whatever is in it, and `HeaderIcon` a small icon in one: both tools' monitors, Words' Number
   Link, BitsMixer's chain marks. It keeps its size; a narrow node cuts the title after it.
-- **The library's colours** are the theme's `nodeCanvas` section (`src-shared/config/theme/colors.json`):
+- **The library's colours** are the `nodeCanvas` section of the app's table ([COLOURS.md](../COLOURS.md)):
   `nodeCanvas.connections.*` (the dots: transmitter, receiver, mapper, invalid, active, hover,
   label), and `nodeCanvas.nodes.*` and `nodeCanvas.lines.normal` (the unknown node's frame). A tool
   keeps its own colours in its section. Words' nodes have BitsMixer's category colours where the

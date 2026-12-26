@@ -2,7 +2,7 @@ import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import { JunctionDot } from '@features/node-canvas/nodes/junction-node';
 import type { JunctionPort } from '@shared/format/common/junction';
@@ -18,7 +18,7 @@ import { SELECTED, useSelected } from '../base/node-frame';
 import { selectionItems } from '../base/selection-actions';
 import { calculatorPortHover } from '../port-hover';
 
-const NODE_GROUND = themeColor('tools.words.sheets.calculator.nodes.background');
+const NODE_GROUND = themeCssColor('tools.words.sheets.calculator.nodes.background');
 
 const MENU = {
   address: nodeAddress,

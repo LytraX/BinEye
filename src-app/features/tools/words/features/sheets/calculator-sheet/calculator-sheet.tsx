@@ -1,7 +1,7 @@
 import React, { useRef, useMemo, useImperativeHandle, useCallback, useLayoutEffect } from 'react';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { Point } from '@shared/domain/geometry';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import {
   DOT_RADIUS,
   NodeCanvas,
@@ -378,8 +378,8 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     );
   };
 
-  const normalLineColor = themeColor('tools.words.sheets.calculator.lines.normal');
-  const invalidLineColor = themeColor('tools.words.sheets.calculator.lines.invalid');
+  const normalLineColor = themeCssColor('tools.words.sheets.calculator.lines.normal');
+  const invalidLineColor = themeCssColor('tools.words.sheets.calculator.lines.invalid');
   // A line is red when its receiver is invalid
   const edgeColor = (edge: Edge) =>
     invalidPorts.has(portKey(edge.to)) ? invalidLineColor : normalLineColor;
@@ -407,7 +407,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           renderNode={renderNode}
           frames={sheetFrames}
           edgeColor={edgeColor}
-          background={themeColor('tools.words.sheets.calculator.background')}
+          background={themeCssColor('tools.words.sheets.calculator.background')}
           renderScale={settledZoom}
           spacePressed={spacePressed}
           dragLock={dragLock}

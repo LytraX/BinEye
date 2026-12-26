@@ -24,7 +24,7 @@
 // Scrollbar Thumb
 .scrollbarThumb {
   position: absolute;
-  background: #5a607a54;
+  background: var(--joy-colour-app-scrollbar-overlayThumb);
   transition: opacity 0.2s;
   // cursor: grab;
 

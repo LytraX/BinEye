@@ -56,3 +56,15 @@ it('ends the drag at the next move when the release was missed', () => {
   fireEvent.mouseMove(document, { buttons: 0, clientY: 5 });
   expect(cover()).toBeNull();
 });
+
+it('goes on from a press on the track beside the thumb', () => {
+  const height = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+  const { container } = render(<Sheet />);
+  const content = container.firstElementChild as HTMLElement;
+  fireEvent.mouseDown(container.lastElementChild as HTMLElement, { button: 0, clientY: 50 });
+  expect(content.scrollTop).toBe(450);
+  fireEvent.mouseMove(document, { buttons: 1, clientY: 60 });
+  expect(content.scrollTop).toBeGreaterThan(500);
+  fireEvent.mouseUp(document);
+  height.mockRestore();
+});

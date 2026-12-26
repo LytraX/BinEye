@@ -368,6 +368,22 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   never presses a node's ×.
 - BitsMixer: after a quick undo, a parser's row could show the size of its tree in bytes, without its
   format and its number of items, until the next change.
+- A drag that starts on a view's bar, on a node's edge or in the empty room of a node no longer selects
+  the texts of the whole sheet, and a click on the sheet clears a selected text in *Move* too. A drag
+  over a value, such as a size in a bar, selects that value alone, from the left and from the right.
+- A press on a scrollbar beside its thumb scrolls there, and goes on scrolling while you hold the button
+  and move: in the panels, the list for adding an operation, the Hex, Text and Diff views, an Input's Hex
+  editor and the minimap of a Words sheet. It took a second press before.
+- The hover text of a button that moves away as you click it, such as *Open the operations panel*,
+  no longer stays on the screen on a Mac.
+- On a Mac the hand is closed while you drag the sheet or its minimap.
+- After a drag of the minimap's rectangle with the middle or the right button, the next click on the
+  minimap counts.
+- On a Mac the small buttons of an Input's and a view's bar show which one has the keyboard's focus.
+- The whole width of the operations panel's scrollbar can be dragged. The panel's resize edge covered
+  half of it.
+- On a Mac with Safari older than 17.5, as macOS before 14.5 can have, the sheets' tabs and *Welcome* show their
+  accent colours, and the preview of a Report the colours of its code. They were missing there.
 
 ## 4.3.0 – 2026-12-22
 

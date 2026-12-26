@@ -17,24 +17,24 @@
 
 // Hover in view: the amber tint and frame
 @mixin frame-hover {
-  background-color: rgba(245, 158, 11, 0.1);
-  border-color: rgba(245, 158, 11, 0.3);
+  background-color: var(--joy-colour-app-field-hoverGround);
+  border-color: var(--joy-colour-app-field-hoverLine);
 }
 
 // Editing: the dark ground and the amber frame; lighter while it has the focus
 @mixin frame-editing {
-  background-color: #0f172a;
-  border: 1px solid #f59e0b;
+  background-color: var(--joy-colour-app-field-editGround);
+  border: 1px solid var(--joy-colour-app-field-editLine);
 }
 
 @mixin frame-editing-focus {
-  border-color: #fbbf24;
+  border-color: var(--joy-colour-app-field-editFocusLine);
 }
 
 // A value that isn't valid: the error red
 @mixin frame-error {
-  border-color: #ef4444;
-  background-color: rgba(239, 68, 68, 0.05);
+  border-color: var(--joy-colour-app-field-invalidLine);
+  background-color: var(--joy-colour-app-field-invalidGround);
 }
 
 // The strip under the frame, lifted so its pill sits on the frame's bottom edge (the field above
@@ -61,9 +61,9 @@ $strip-lift: 7px;
 
 // The pill: quiet small caps on the dark chip ground
 @mixin pill {
-  background-color: var(--joy-palette-neutral-800);
+  background-color: var(--joy-palette-background-level1);
   font-size: 0.7rem;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   padding: 0px 6px;
   border-radius: 6px;
   line-height: 1.3;
@@ -74,7 +74,7 @@ $strip-lift: 7px;
 // the pseudo-classes that find the ends (the number input's spans: `:first-of-type`)
 @mixin pill-chips($chips: '> *', $first: ':first-child', $last: ':last-child') {
   #{$chips} {
-    border-right: 1px solid var(--joy-palette-neutral-700);
+    border-right: 1px solid var(--joy-palette-neutral-outlinedBorder);
     padding: 0 6px;
     text-transform: uppercase;
 
@@ -115,7 +115,7 @@ $strip-lift: 7px;
   transition: color 0.15s;
 
   &:hover:not([aria-disabled='true']):not(:disabled) {
-    color: var(--joy-palette-neutral-200);
+    color: var(--joy-colour-app-text-soft);
   }
 
   &:focus-visible {
@@ -126,7 +126,7 @@ $strip-lift: 7px;
 
 // The chosen one of a choice: lit as the number input lights a set bit
 @mixin pill-item-active {
-  color: var(--bitnum-selected-bit-color, #f9e65c);
+  color: var(--joy-colour-app-field-chosenText);
 }
 
 @mixin pill-item-disabled {
@@ -148,12 +148,12 @@ $strip-lift: 7px;
   position: absolute;
   font-size: 0.7rem;
   right: 0;
-  background: var(--joy-palette-neutral-800);
+  background: var(--joy-palette-background-level1);
   border: none;
   border-radius: 4px;
   padding: 2px;
   cursor: pointer;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   display: none;
   align-items: center;
   justify-content: center;
@@ -162,12 +162,12 @@ $strip-lift: 7px;
     color 0.2s;
 
   &:hover {
-    background: var(--joy-palette-neutral-700);
-    color: var(--joy-palette-neutral-100);
+    background: var(--joy-palette-neutral-plainActiveBg);
+    color: var(--joy-palette-text-primary);
   }
 
   &:active {
-    background: var(--joy-palette-neutral-600);
+    background: var(--joy-palette-background-level3);
   }
 }
 

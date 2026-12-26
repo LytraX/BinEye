@@ -26,7 +26,7 @@ import {
   useVisiblePortRows,
 } from './node-ports';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
-import { chainColor } from './node-look';
+import { CHAIN_TEXT, chainColor } from './node-look';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { originText } from '@/bitsmixer/features/library/chain-row';
 import { asTr } from '@shared/tools/bitsmixer/tr';
@@ -175,7 +175,7 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
       title={chainTitle(definition)}
       icon={<ChainMark hint={originHint} />}
       accent={chainColor(definition.card)}
-      textColor="rgba(0, 0, 0, 0.82)"
+      textColor={CHAIN_TEXT}
       minWidth={OP_NODE_MIN_WIDTH}
       anchorRefs={anchorRefs}
       connectionDefinitions={connectionDefinitions}

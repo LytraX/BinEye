@@ -12,7 +12,7 @@
   // Keep the footer and pin rows reachable when the panel is shorter than their layout.
   overflow: hidden auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+  scrollbar-color: var(--joy-colour-app-scrollbar-native) transparent;
 }
 
 // The Tree monitor's view (UI.md, "The Tree monitor"): rows in the hex view's monospace and tones,
@@ -32,7 +32,7 @@
     monospace;
 
   &:focus-visible {
-    box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.35);
+    box-shadow: inset 0 0 0 1px var(--joy-colour-app-field-quietFocus);
   }
 }
 
@@ -51,7 +51,7 @@
   padding-right: 8px;
   box-sizing: border-box;
   white-space: nowrap;
-  color: var(--joy-palette-neutral-300);
+  color: var(--joy-palette-text-secondary);
   cursor: default;
 
   &:hover {
@@ -73,13 +73,13 @@
   bottom: 3px;
   width: 2px;
   border-radius: 1px;
-  background-color: #fbbf24;
+  background-color: var(--joy-colour-app-pin-on);
 }
 
 // A match of the Query whose field has the focus: a quiet teal ground and an edge mark
 // on the right, so it reads beside a pin's mark and the selection
 .matched {
-  background-color: rgba(45, 212, 191, 0.09);
+  background-color: var(--joy-colour-tools-bitsmixer-tree-matchGround);
 
   &::after {
     content: '';
@@ -89,17 +89,17 @@
     bottom: 3px;
     width: 2px;
     border-radius: 1px;
-    background-color: #2dd4bf;
+    background-color: var(--joy-colour-tools-bitsmixer-tree-match);
   }
 }
 
 .selected.matched {
-  background-color: rgba(96, 165, 250, 0.2);
+  background-color: var(--joy-colour-tools-bitsmixer-tree-selectedMatch);
 }
 
 // A row a dragged pin is over (Pins: retargeting)
 .dropTarget {
-  box-shadow: inset 0 0 0 1px #fbbf24;
+  box-shadow: inset 0 0 0 1px var(--joy-colour-app-pin-on);
 }
 
 .fold {
@@ -109,14 +109,14 @@
   justify-content: center;
   width: 14px;
   height: 14px;
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
   font-size: 11px;
   cursor: pointer;
   border-radius: 3px;
 
   &:hover {
-    color: var(--joy-palette-neutral-200);
-    background-color: rgba(148, 163, 184, 0.14);
+    color: var(--joy-colour-app-text-soft);
+    background-color: var(--joy-colour-tools-bitsmixer-tree-foldHover);
   }
 }
 
@@ -133,18 +133,18 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #93c5fd;
+  color: var(--joy-colour-tools-bitsmixer-tree-key);
 }
 
 .index {
   flex: none;
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
 }
 
 .colon {
   flex: none;
   margin-left: -4px;
-  color: var(--joy-palette-neutral-600);
+  color: var(--joy-colour-app-text-trace);
 }
 
 // A row's value: the room the key leaves (a basis of 0, growing), never less than a readable
@@ -167,35 +167,35 @@
 }
 
 .string {
-  color: #a3e635;
+  color: var(--joy-colour-tools-bitsmixer-tree-string);
 }
 
 .number {
-  color: #fbbf24;
+  color: var(--joy-colour-tools-bitsmixer-tree-number);
 }
 
 .literal {
-  color: #c084fc;
+  color: var(--joy-colour-tools-bitsmixer-tree-literal);
 }
 
 .container {
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
 }
 
 .loading {
-  color: var(--joy-palette-neutral-600);
+  color: var(--joy-colour-app-text-trace);
   font-style: italic;
 }
 
 // A name a later member shadows: struck lightly, with the reason on hover
 .shadowed {
   text-decoration: line-through;
-  text-decoration-color: rgba(248, 113, 113, 0.7);
+  text-decoration-color: var(--joy-colour-tools-bitsmixer-tree-shadowedLine);
 }
 
 .mark {
   flex: none;
-  color: #f87171;
+  color: var(--joy-colour-app-status-error);
   font-size: 10px;
 }
 
@@ -204,8 +204,8 @@
   flex: none;
   padding: 0 5px;
   border-radius: 3px;
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  color: var(--joy-palette-neutral-300);
+  border: 1px solid var(--joy-colour-tools-bitsmixer-tree-formatLine);
+  color: var(--joy-palette-text-secondary);
   font-size: 10px;
   line-height: 15px;
   letter-spacing: 0.04em;
@@ -213,36 +213,36 @@
 
 // A TOML date-time: its text, no quotes, in its own colour
 .date {
-  color: #5eead4;
+  color: var(--joy-colour-tools-bitsmixer-tree-date);
 }
 
 // XML: an element's start tag, a quiet row (a comment, a PI, the doctype), CDATA's chip
 .tag {
-  color: #93c5fd;
+  color: var(--joy-colour-tools-bitsmixer-tree-tag);
 }
 
 .quiet {
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
   font-style: italic;
 }
 
 // A YAML name that is a mapping or a sequence: shown as written, dashed (no path names it)
 .complexKey {
-  color: #93c5fd;
+  color: var(--joy-colour-tools-bitsmixer-tree-key);
   font-style: italic;
-  border-bottom: 1px dashed rgba(147, 197, 253, 0.5);
+  border-bottom: 1px dashed var(--joy-colour-tools-bitsmixer-tree-complexKeyLine);
 }
 
 // A YAML alias, `*name` → its anchor's value
 .alias {
   flex: none;
-  color: #f0abfc;
+  color: var(--joy-colour-tools-bitsmixer-tree-alias);
 }
 
 .aliasArrow {
   flex: none;
   margin: 0 -2px;
-  color: var(--joy-palette-neutral-600);
+  color: var(--joy-colour-app-text-trace);
 }
 
 // A quiet chip: a YAML tag or anchor kept beside the value
@@ -253,8 +253,8 @@
   text-overflow: ellipsis;
   padding: 0 4px;
   border-radius: 3px;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  color: var(--joy-palette-neutral-400);
+  border: 1px solid var(--joy-colour-tools-bitsmixer-tree-chipLine);
+  color: var(--joy-palette-text-tertiary);
   font-size: 10px;
   line-height: 14px;
 }
@@ -264,7 +264,7 @@
   margin-left: 6px;
   border-style: dashed;
   font-style: italic;
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
 }
 
 // A Fields record's row: where its bytes are in the input, quiet, at the row's end; a computed
@@ -273,20 +273,20 @@
   flex: none;
   margin-left: auto;
   padding-left: 8px;
-  color: var(--joy-palette-neutral-600);
+  color: var(--joy-colour-app-text-trace);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
 
 .partialRange {
-  color: #f87171;
+  color: var(--joy-colour-app-status-error);
 }
 
 .computed {
   margin-left: auto;
   border-style: dashed;
   font-style: italic;
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
 }
 
 // The row's pin button: on hover and on the selected row (Pins)
@@ -302,13 +302,13 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   cursor: pointer;
   font-size: 12px;
 
   &:hover {
-    color: #fbbf24;
-    background-color: rgba(251, 191, 36, 0.12);
+    color: var(--joy-colour-app-pin-on);
+    background-color: var(--joy-colour-app-pin-hoverGround);
   }
 }
 
@@ -360,8 +360,8 @@
   position: relative;
   flex: none;
   width: 10px;
-  background-color: rgba(15, 23, 42, 0.6);
-  border-left: 1px solid var(--joy-palette-neutral-800);
+  background-color: var(--joy-colour-app-scrollbar-track);
+  border-left: 1px solid var(--joy-colour-app-line-part);
   cursor: default;
 }
 
@@ -370,15 +370,15 @@
   left: 2px;
   right: 2px;
   border-radius: 3px;
-  background-color: var(--joy-palette-neutral-600);
+  background-color: var(--joy-colour-app-scrollbar-thumb);
   transition: background-color 0.15s;
 
   &:hover {
-    background-color: var(--joy-palette-neutral-500);
+    background-color: var(--joy-colour-app-scrollbar-thumbHover);
   }
 
   &:active {
-    background-color: var(--joy-palette-neutral-400);
+    background-color: var(--joy-colour-app-scrollbar-thumbPressed);
   }
 }
 
@@ -390,7 +390,7 @@
   height: 26px;
   padding: 0 8px 0 12px;
   box-sizing: border-box;
-  border-top: 1px solid var(--joy-palette-neutral-800);
+  border-top: 1px solid var(--joy-colour-app-line-part);
   flex: none;
   font:
     11.5px ui-monospace,
@@ -399,7 +399,7 @@
     'SF Mono',
     Menlo,
     monospace;
-  color: var(--joy-palette-neutral-300);
+  color: var(--joy-palette-text-secondary);
   cursor: default;
 }
 
@@ -443,7 +443,7 @@
     text-overflow: ellipsis;
     font-family: monospace;
     font-size: 11.5px;
-    color: #fcd34d;
+    color: var(--joy-colour-tools-bitsmixer-marks-pattern);
   }
 }
 
@@ -466,6 +466,6 @@
 .comment {
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
   font-style: italic;
 }

@@ -12,7 +12,7 @@ import { converterFloatVariant } from '@shared/utils/integer/convert';
 import { BITS_SHEET_OPERATIONS, operationNameKey } from './bits-sheet-items';
 import { floatStepTitle } from './float-view';
 import { useBitnumHandler } from './use-bitnum-handler';
-import { NumContainer, SET_BIT_COLOR } from './num-container';
+import { NumContainer } from './num-container';
 import { NumberInput } from './number-input';
 import { Header } from './header';
 import { Bits } from './bits';
@@ -188,7 +188,6 @@ function BitNumComponent({
             bits={bits}
             intValue={intValue}
             focused={isFocused}
-            selectedColor={SET_BIT_COLOR}
             minWidth={blockMinWidth(bits)}
             labels={bitLabels}
             onBitPress={handleBitTogglePress}

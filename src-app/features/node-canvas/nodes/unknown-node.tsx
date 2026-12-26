@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { BaseNode } from './base-node';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsisVertical, LuX } from 'react-icons/lu';
@@ -51,9 +51,9 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
   const style = useMemo(
     () =>
       ({
-        '--node-text-color': themeColor('nodeCanvas.nodes.text'),
-        '--node-background-color': themeColor('nodeCanvas.nodes.background'),
-        '--node-accent-color': themeColor('nodeCanvas.lines.normal'),
+        '--node-text-color': themeCssColor('nodeCanvas.nodes.text'),
+        '--node-background-color': themeCssColor('nodeCanvas.nodes.background'),
+        '--node-accent-color': themeCssColor('nodeCanvas.lines.normal'),
         ...(selectedColor ? selectedOutline(selectedColor) : {}),
       }) as React.CSSProperties,
     [selectedColor]

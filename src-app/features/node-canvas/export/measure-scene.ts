@@ -471,8 +471,9 @@ function strokeAttributes(cs: CSSStyleDeclaration): string {
 }
 
 /**
- * An inline icon: its children copied, `currentColor` resolved to the icon's colour, in a group
- * with the stroke settings its root gives them
+ * An inline icon: its children copied, `currentColor` resolved to the icon's colour and a theme's
+ * colour to its value (the file has no theme), in a group with the stroke settings its root gives
+ * them
  */
 function pushIcon(svg: SVGSVGElement, cs: CSSStyleDeclaration, ctx: WalkContext) {
   const rect = ctx.toWorld(svg.getBoundingClientRect());
@@ -485,6 +486,7 @@ function pushIcon(svg: SVGSVGElement, cs: CSSStyleDeclaration, ctx: WalkContext)
     .map(child => serializer.serializeToString(child))
     .join('')
     .replace(SVG_NS_ATTR, '')
+    .replace(/var\((--[\w-]+)\)/g, (_, name: string) => cs.getPropertyValue(name).trim())
     .replace(/currentColor/gi, color);
   const content = strokes ? `<g${strokes}>${children}</g>` : children;
   emit(

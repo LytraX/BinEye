@@ -1,8 +1,10 @@
 import { memo, useEffect, useLayoutEffect, useRef, useCallback, useState } from 'react';
 import { useTranslation } from '@i18n';
 import { BitIntResolution } from '@shared/domain/blocks';
+import { themeCssColor } from '@shared/theme/theme';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { useDrawnColors } from '@ui/theme-mode';
 import { ownerWindowOf } from '@ui/owner-window';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import styles from './bits-mapper.module.scss';
@@ -21,7 +23,16 @@ export interface BitsMapperColors {
   fillColor: string;
   emptyColor: string;
   fontColor: string;
+  /** The number on a set bit */
+  setTextColor: string;
 }
+
+const COLORS: BitsMapperColors = {
+  fillColor: themeCssColor('app.bits.set'),
+  emptyColor: themeCssColor('app.bits.unsetLine'),
+  fontColor: themeCssColor('app.bits.text'),
+  setTextColor: themeCssColor('app.bits.setText'),
+};
 
 const PADDING = 8;
 const SPACING = 3;
@@ -93,7 +104,7 @@ export function drawBitsMapper(
   hoveredBitIndex: number | null
 ): void {
   const { bitsPerRow, dotSize, spacing, padding, rowHeight, rowSpacing } = layout;
-  const { fillColor, emptyColor, fontColor } = colors;
+  const { fillColor, emptyColor, fontColor, setTextColor } = colors;
 
   const needsThreeDigits = bits >= 100;
   const baseFontSize = needsThreeDigits
@@ -145,7 +156,7 @@ export function drawBitsMapper(
 
     // Bit index label
     ctx.save();
-    ctx.fillStyle = isSet ? '#000' : fontColor;
+    ctx.fillStyle = isSet ? setTextColor : fontColor;
     ctx.font = `${isSet ? 'bold ' : ''}${baseFontSize}px ${fontFamily}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -186,6 +197,7 @@ function BitsMapperComponent({
   const [hoveredBitIndex, setHoveredBitIndex] = useState<number | null>(null);
   const layoutRef = useRef<BitsMapperLayout | null>(null);
   const canvasScale = useCanvasScale();
+  const colors = useDrawnColors(COLORS);
   const { t } = useTranslation();
 
   const computeLayout = useCallback(() => {
@@ -206,17 +218,9 @@ function BitsMapperComponent({
     });
     if (!ctx) return;
 
-    const win = ownerWindowOf(canvas);
-    const rootStyles = win.getComputedStyle(win.document.documentElement);
-    const colors: BitsMapperColors = {
-      fillColor: rootStyles.getPropertyValue('--bitnum-selected-bit-color')?.trim() || '#f9e65c',
-      emptyColor: rootStyles.getPropertyValue('--control-border-color')?.trim() || '#555',
-      fontColor: rootStyles.getPropertyValue('--color')?.trim() || '#ddd',
-    };
-
     drawBitsMapper(ctx, bits, intValue, layout, colors, hoveredBitIndex);
     registerCanvasExport(canvas, svg => drawBitsMapper(svg, bits, intValue, layout, colors, null));
-  }, [computeLayout, bits, intValue, hoveredBitIndex, canvasScale, fit]);
+  }, [computeLayout, bits, intValue, hoveredBitIndex, canvasScale, colors, fit]);
 
   // Before the paint and before a canvas node is measured: until it's drawn, the canvas has the
   // browser's own size (300 × 150), and a new node would be placed by that

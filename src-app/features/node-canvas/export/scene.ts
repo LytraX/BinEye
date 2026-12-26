@@ -135,7 +135,7 @@ export interface IconPrimitive {
   type: 'icon';
   rect: SceneRect;
   viewBox: string;
-  /** The icon's children as SVG markup, `currentColor` resolved */
+  /** The icon's children as SVG markup, `currentColor` and the theme's colours resolved */
   content: string;
   fill: Paint | null;
   stroke: Paint | null;

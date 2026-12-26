@@ -36,7 +36,7 @@
 
 // The row of the port whose socket the pointer is on
 :global([data-node-canvas-port-linked]) {
-  background-color: var(--node-canvas-port-linked, rgb(59 130 246 / 14%));
+  background-color: var(--joy-colour-nodeCanvas-connections-portLinked);
   border-radius: 3px;
 }
 .portBundle {
@@ -49,7 +49,7 @@
   transform: translate(-6px, -50%);
   font-size: 10px;
   line-height: 1;
-  color: var(--app-secondary-text-color, #b3b0be);
+  color: var(--joy-colour-app-text-label);
 }
 
 // Edge bundles sit beside the header and result strip. Keep the count clear of their text.

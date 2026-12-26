@@ -5,7 +5,7 @@
  * the wire chip's own look.
  */
 import { useTranslation } from 'react-i18next';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import type { PortGlyph } from '@shared/domain/ports';
 import {
   LegendNote,
@@ -23,8 +23,8 @@ import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { wireChipClass } from './wire-chip';
 
 const K = 'tools.bitsmixer.ports.legend';
-const CANVAS = themeColor('tools.bitsmixer.sheet.background');
-const NODE = themeColor('tools.bitsmixer.nodes.background');
+const CANVAS = themeCssColor('tools.bitsmixer.sheet.background');
+const NODE = themeCssColor('tools.bitsmixer.nodes.background');
 
 /** The shapes, one per type (number and any value share the circle) */
 const TYPES: readonly { type: string; glyph: PortGlyph; also?: string }[] = [

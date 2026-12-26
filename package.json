@@ -21,6 +21,7 @@
     "test": "jest",
     "test:float-full": "node scripts/jest/float-full.mjs",
     "check-comments": "node scripts/check-comments.mjs",
+    "check-colours": "node scripts/check-colours.mjs",
     "check-op-docs": "node scripts/bitsmixer/check-op-docs.mjs",
     "check-docs": "node scripts/docs/check.mjs",
     "docs:pictures": "node scripts/docs/pictures.mjs",

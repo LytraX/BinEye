@@ -101,6 +101,7 @@ The type-check covers the VS Code extension too, so its packages come first:
 npm ci --prefix src-vscode   # once
 npm run typecheck       # TypeScript (tsc --noEmit), the app's and the extension's
 npm run check-comments  # no task references in the comments and the docs (below)
+npm run check-colours   # every colour is a role of the app's table (below)
 npm run check-docs      # the documentation's pages: links, guides, text forms
 npm run check           # these, the ops' texts, lint and the tests, side by side
 ```
@@ -137,6 +138,12 @@ read. It reads the pages of `docs/en` too, and the two lists of where data comes
 (`src-shared/ops/SOURCES.md`, `src-shared/encodings/SOURCES.md`), whole: headings, links and code
 blocks as well, since a page's reader has no list of the tasks. History wording can't be told from a
 pattern: the reviews hold it.
+
+### Colours
+
+A colour is never written where it's used: it's a role, in the one table that has its value in the
+dark and in the light mode ([COLOURS.md](../architecture/COLOURS.md)). `npm run check-colours`
+(`scripts/check-colours.mjs`, run by `npm run check` and in CI) holds it.
 
 ## Building the extension
 

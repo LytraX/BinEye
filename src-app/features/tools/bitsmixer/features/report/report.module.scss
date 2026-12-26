@@ -119,10 +119,10 @@
 .preview {
   --report-fg: var(--joy-palette-text-primary);
   --report-bg: transparent;
-  --report-rule: var(--joy-palette-neutral-700);
+  --report-rule: var(--joy-palette-neutral-outlinedBorder);
   --report-soft: var(--joy-palette-background-level1);
-  --report-link: var(--joy-palette-primary-300);
-  --report-error: var(--joy-palette-danger-400);
+  --report-link: var(--joy-palette-primary-plainColor);
+  --report-error: var(--joy-colour-tools-bitsmixer-report-error);
   --report-mono: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo;
 
   // The pane's size comes from the node, never its content: without this the row measures the
@@ -142,7 +142,7 @@
 }
 
 .slotMark[data-warning] {
-  text-decoration: underline dotted var(--joy-palette-warning-400);
+  text-decoration: underline dotted var(--joy-colour-app-status-warningLine);
 }
 
 .slotJump {
@@ -185,11 +185,11 @@
 }
 
 .markdownMark {
-  color: var(--joy-palette-primary-300);
+  color: var(--joy-palette-primary-plainColor);
 }
 
 .codeMark {
-  color: var(--joy-palette-warning-300);
+  color: var(--joy-palette-warning-plainColor);
 }
 
 .placeholder {

@@ -7,7 +7,8 @@
 import { useMemo, useState, type RefObject } from 'react';
 import type { Point } from '@shared/domain/geometry';
 import { layers } from '@ui/layers';
-import { isIn, type TabDrop, type TabDropZone } from '@ui/tab-strip';
+import { isIn } from '@ui/pointer-session';
+import type { TabDrop, TabDropZone } from '@ui/tab-strip';
 import { edgeAt, paneArea, paneOf, panesFit, type PaneArea } from './panes';
 import type { SidebarTabs } from './sidebar-store';
 import styles from './monitor-sidebar.module.scss';
