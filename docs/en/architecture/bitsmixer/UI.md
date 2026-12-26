@@ -3691,7 +3691,8 @@ says what each does. Their hovers say a character is a code point and that no lo
   then of the Words documents this one is linked to, each value with its number and width, then _Another
   file…_. With no such document the file dialog opens at once. One that was never saved can't be linked to:
   its row says to save it first. A value that isn't a whole number of 8 to 1024 bits is listed disabled, with the reason. The
-  search goes by the names first, then by the sheet, the file and the number.
+  search goes by the names first, then by the sheet, the file and the number. In a narrow list the file's name
+    gives way before the sheet's, and the digits before the value's name.
   - The node keeps its size and its ports. Its first row says _From Words_ and the value's name, and the
     number under it is read-only, with the width and the reading it has in Words.
   - **What a link gives now is one module's to say**, `stores/linked-values.ts` (`linkAnswer`): the node, the
@@ -3710,9 +3711,9 @@ says what each does. Their hovers say a character is a code point and that no lo
 
     | The link's document | The Number | Mark and actions |
     | --- | --- | --- |
-    | is read, or open in Words | the value of now | none; from its name: _Open in Words_, _Pick another…_, _Break link_ |
-    | gives no whole number there (a division by zero, a float, one bit) | _No value_, and what it feeds waits | a dot; _Open in Words_, _Pick another…_, _Break link_ |
-    | no longer has that sheet or node | the last value | a broken link; _Open in Words_, _Pick another…_, _Break link_ |
+    | is read, or open in Words | the value of now | none; from its name: _Open in Words_, _Link to another value…_, _Break link_ |
+    | gives no whole number there (a division by zero, a float, one bit) | _No value_, and what it feeds waits | a dot; _Open in Words_, _Link to another value…_, _Break link_ |
+    | no longer has that sheet or node | the last value | a broken link; _Open in Words_ where the sheet is still there, _Link to another value…_, _Break link_ |
     | isn't where it was | the last value | a broken link; _Locate…_, _Break link_ |
     | isn't allowed for this document yet | the last value, and nothing is read | a shield; _Allow_, _Don't read_ |
     | can't be read, or isn't a Words document | the last value | a warning; _Retry_, _Break link_, _Locate…_ where it helps |

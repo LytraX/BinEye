@@ -369,8 +369,8 @@ the app rounds and clamps. An op's `params` are the op's (below).
     the last ones there while the link gives none. An arriving value alone is no change of the document;
   - **a reader that can't follow links** (the web app, VS Code, the command line, agents) uses the
     node's own fields and keeps `link` as it is;
-  - a `link` of another `kind`, or one that isn't whole, is an unknown field: kept, and the node is an
-    ordinary Number. So is any in a chain's definition: a chain reads no document;
+  - a `link` of another `kind`, one that isn't whole, or one on a `text` that is no whole number a Number can
+    hold, is an unknown field: kept until another link is made there, and the node is an ordinary Number. So is any in a chain's definition: a chain reads no document;
   - **an older reader** (4.3) keeps it as an unknown field and shows an ordinary Number.
 - **The List input**, `listInput`: items typed or pasted, one a line, in a `data`
   source's text (as an Input's bytes: in the manifest up to 4 KiB, an entry above, masked), and how

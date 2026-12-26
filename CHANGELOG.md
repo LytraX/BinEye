@@ -411,6 +411,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   half of it.
 - On a Mac with Safari older than 17.5, as macOS before 14.5 can have, the sheets' tabs and *Welcome* show their
   accent colours, and the preview of a Report the colours of its code. They were missing there.
+- BitsMixer: in BinEye for Windows, a linked file on a mapped network drive is read after *Allow*. It asked for
+  it again each time.
 
 ## 4.3.0 – 2026-12-22
 
