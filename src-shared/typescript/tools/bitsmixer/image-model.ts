@@ -204,6 +204,10 @@ function webpSize(b: Uint8Array): Dimensions | null {
   return null;
 }
 
+/** A WebP whose header says that it's animated */
+export const isAnimatedWebp = (type: ImageType, b: Uint8Array): boolean =>
+  type === 'webp' && startsWith(b, ascii('VP8X'), 12) && (b[20] & 2) !== 0;
+
 /** An icon's largest image (the one the browser shows); 0 in its directory means 256 */
 function icoSize(b: Uint8Array): Dimensions | null {
   const count = le16(b, 4);
