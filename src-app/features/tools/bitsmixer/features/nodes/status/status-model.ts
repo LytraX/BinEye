@@ -186,6 +186,8 @@ export interface StatusState {
   /** Progress, for running: bytes done of the total (0: unknown) */
   done?: number;
   total?: number;
+  /** For running an op that searches: the progress is a share, with what it tries now */
+  search?: { at: number; of: number };
   /** For slower: the speed factor in the spec's note */
   factor?: number;
   spilled?: number;
@@ -237,7 +239,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
       innerOp: s.innerOp,
       done: lift ? lift.done : (s.done ?? 0),
       total: lift ? lift.items : (s.total ?? 0),
-      ...(lift ? { items: true } : {}),
+      ...(lift ? { items: true } : s.search ? { search: s.search } : {}),
       ...(repeat ? { repeat } : {}),
     });
   }

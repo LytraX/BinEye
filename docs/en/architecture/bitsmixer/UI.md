@@ -4565,6 +4565,22 @@ and Run starts them again. A Report with wired slots in a Repeat or run-per-item
 “A Report can't make a page per item yet.” Reports without wired slots supply the same page for every
 pass or item.
 
+### Read QR's node
+
+An op node like any other, its strips Data, Text, All, Count and Details. Two things come from the op's
+internal output `facts`, a small JSON (`features/image/qr-facts.ts`):
+
+- **Text's encoding** is a note on its strip (`qr-note.tsx`): "UTF-8", or several joined by "+". Its hover
+  says why it is that one, and how many places aren't valid in it.
+- **_Code_'s field** steps from 1 to the number of codes the picture has, by the same `pick` as Decode
+  image's _Frame_. Before the first result it has no upper end. With no code in the picture both steps are
+  off, and a number can still be typed for the next picture.
+
+Once a search has lasted 0.3 seconds, as long as the ring waits, the first strip says how far it is, as the icon's
+hover and popover do (`searchLine` in `status/state-line.ts`): "Searching: 42%", then "Trying possible code 37 of
+210". The other strips say "working…", as the last run's values would stand beside another picture. Any op that calls
+`Progress::setSearch` gets that line in the place of bytes done of a total.
+
 ### The Image view
 
 `features/image/` (the node, its canvas, its data, its model). A monitor (kind `monitor.image`, the
@@ -5327,7 +5343,8 @@ otherwise) and the ring. A run lasts from a node's first `running` status to a f
 error, cancelled, cut, idle, stale) or a second without `running`: the nodes of a fused run take
 turns at `running` from one status event to the next, and without that the ring and the bar never
 passed their 300 ms; the ring's hover text is
-the run's line ("AES-CBC decrypt: 412 MiB of 1.5 GiB, about 3 s left", the time after 1 s), and
+the run's line ("AES-CBC decrypt: 412 MiB of 1.5 GiB, about 3 s left", the time after 1 s; for an op
+that searches, "Read QR: Searching: 42%"), and
 its click cancels (the runtime's cancel). A node waiting on another dims its strip and says which
 ("waiting for AES-CBC decrypt").
 

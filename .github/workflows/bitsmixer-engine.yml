@@ -160,8 +160,8 @@ jobs:
         run: node scripts/third-party-notices.mjs --native --vcpkg "$VCPKG_ROOT"
 
       # The overlay ports (src-shared/cpp/vcpkg-ports: the trimmed OpenSSL, zstd without its legacy
-      # decoders): vcpkg's ports at the baseline but for their one block. A baseline bump fails
-      # here until the overlays follow (their README).
+      # decoders): vcpkg's ports at the baseline but for their one block, and our own (zxing-cpp).
+      # A baseline bump fails here until the overlays follow (their README).
       - name: The vcpkg overlays match the baseline
         run: node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg "$VCPKG_ROOT"
 

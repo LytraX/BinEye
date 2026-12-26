@@ -8,7 +8,7 @@
   ],
   "features": {
     "engine": {
-      "description": "BitsMixer's engine and BinEye's shared C++ (src-shared/cpp): the chunk hash, key hashing, the ops' crypto, the test runner's JSON, Parse YAML's parser, the regex ops' RE2, the floats' text (fast-float, fmt's Dragonbox), the compression ops' libraries (zlib-ng, bzip2, liblzma, zstd), and Generate QR's encoder (Nayuki's QR Code generator)",
+      "description": "BitsMixer's engine and BinEye's shared C++ (src-shared/cpp): the chunk hash, key hashing, the ops' crypto, the test runner's JSON, Parse YAML's parser, the regex ops' RE2, the floats' text (fast-float, fmt's Dragonbox), the compression ops' libraries (zlib-ng, bzip2, liblzma, zstd), Generate QR's encoder (Nayuki's QR Code generator), and Read QR's reader (ZXing-C++)",
       "dependencies": [
         { "name": "xxhash", "default-features": false },
         { "name": "blake3", "default-features": false },
@@ -22,7 +22,8 @@
         { "name": "bzip2", "default-features": false },
         { "name": "liblzma", "default-features": false },
         { "name": "zstd", "default-features": false },
-        { "name": "nayuki-qr-code-generator", "default-features": false }
+        { "name": "nayuki-qr-code-generator", "default-features": false },
+        { "name": "zxing-cpp", "default-features": false }
       ]
     },
     "headless": {

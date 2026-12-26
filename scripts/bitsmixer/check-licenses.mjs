@@ -3,8 +3,8 @@
 // what it pulls in, must have a license on the list below; and every library built from its source
 // in src-shared/cpp (its SOURCE.json's license). The packages are vcpkg.json's: the desktop app's
 // own and the "engine" feature's, resolved through the ports at the manifest's baseline (with the
-// features asked for, and the ports' default features unless turned off). Host-only tools are
-// skipped.
+// features asked for, and the ports' default features unless turned off), or in
+// src-shared/cpp/vcpkg-ports where the port is ours. Host-only tools are skipped.
 //
 //   node scripts/bitsmixer/check-licenses.mjs [--vcpkg <root>]
 //
@@ -120,6 +120,13 @@ export function vcpkgPackages(vcpkg) {
   const ports = new Map();
   function port(name) {
     if (ports.has(name)) return ports.get(name);
+    // Ours before vcpkg's, as vcpkg itself takes them
+    const ours = path.join(REPO, 'src-shared', 'cpp', 'vcpkg-ports', name, 'vcpkg.json');
+    if (fs.existsSync(ours)) {
+      const p = JSON.parse(fs.readFileSync(ours, 'utf8'));
+      ports.set(name, p);
+      return p;
+    }
     const r = spawnSync('git', ['-C', vcpkg, 'show', `${baseline}:ports/${name}/vcpkg.json`], {
       encoding: 'utf8',
     });

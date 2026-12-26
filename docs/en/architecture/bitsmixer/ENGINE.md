@@ -342,7 +342,8 @@ BM_OP(encode_base64_decode, Base64Decode)
   version, the input's key and the name, so anything may be gone, and a run gives the same without
   them. They go there when the run has ended well: one that failed or was cancelled leaves nothing. Null outside a graph and in a run per item. Decode image keeps the canvas after a frame there,
   and where the frames' chunks are.
-- **`ctx.progress`** takes bytes done and the total. **`ctx.checkCancel()`** throws `Cancelled`.
+- **`ctx.progress`** takes bytes done and the total; an op that looks for something says `setSearch`
+  instead, a share of its work and what it tries now (["Read QR"](#read-qr)). **`ctx.checkCancel()`** throws `Cancelled`.
   Check it once per chunk (1 MiB).
 - **An op never allocates its output itself, never opens a file, never reads the clock and never
   starts a thread.** The import check refuses those. MSVC's `std::chrono` clocks are inline, so
@@ -2701,6 +2702,8 @@ and a record are, so any part of it is read through an ordinary window:
   smaller `image.view.fit` has a second output, `plain`: the colours averaged alike, 3 bytes a pixel, for the
   view with alpha switched off.
 
+- **Read QR** (`image.qr.read`) finds the QR codes in a picture and reads them (["Read QR"](#read-qr)).
+
 **Proofs.** `scripts/bitsmixer/image-oracle.py` (Python's standard library) has a model of each
 format, checked first against rows worked out by hand; it writes the vectors, and reads the PNGs the
 runner keeps (`BM_COMPRESS_OUT`) with its own reader, and with Pillow (`--pillow`). A PNG's vector holds
@@ -2774,6 +2777,51 @@ LZW writer and reader of their own; `--files` writes their files for a browser t
 animations, forward, back and by a wire. `tests/image_tests.cpp` compares any order of frames, *Take* and
 *Keep damaged* on one node with runs that find nothing kept, counts the bytes a step reads, and compares
 the rows kept of GIFs and BMPs with a bit changed or their end cut off with the sound file's.
+
+### Read QR
+
+`image.qr.read` is ZXing-C++ 3.2.2's QR reader behind a patch of ours that lets it run in steps
+(`src-shared/cpp/vcpkg-ports/README.md`, "zxing-cpp"). It reads QR codes, Micro QR and rMQR, on any
+background it can tell them from, turned, mirrored, light on dark and seen from an angle.
+
+- **One grey picture, 8 bits a pixel,** is made first, by the library's own weights of red, green and
+  blue. Transparent pixels lie on white; when nothing was found and a pixel isn't opaque, the picture is
+  searched once more on black, as nothing says which of the two the code was meant for.
+- **Memory comes first:** a grey byte, a byte of the library's black and white picture and its smaller
+  copies, and up to 8,192 possible codes: 9/4 bytes a pixel and 3 MiB in all, checked against `memoryAvailable` before anything is
+  taken (`memory`). The library allocates for itself, which can't evict the cache, so that much is taken
+  from the store and given back just before. A side over 65,535 is refused (`tooLong`): the library
+  counts a row's runs in 16 bits.
+- **In steps.** A step looks at about 8 pixels for each byte of its budget and asks for a cancel every
+  2 million. `Progress::setSearch` gives a share of the passes that are known beforehand (rows of the
+  picture at its own size and at a ninth and an 81st, plain and inverted), and which possible code is
+  being read of how many. Those tries are no part of the share: their number is known only once a pass
+  has found them. A second search, with small gaps closed, is counted in the total and left out once a
+  code was found: the share then ends below 100%. The status has them as `search` (`at`, `of`), and the node says "Searching: 42%" or
+  "Trying possible code 37 of 210".
+- **What was found is kept** (`ctx.kept`, "codes"), so another *Code* of the same picture searches for
+  nothing. The codes are in the order of their highest corner, then of the one farthest to the left.
+- **The bytes are the code's**, whatever the text is: digits and capitals as ASCII, Kanji as Shift JIS,
+  Hanzi as GB 2312, and a GS1 code's separator as `1D`. An ECI number isn't among them.
+- **Text** goes through our own decoders (`text/codec.h`). A stated encoding (ECI, AIM ITS/04-023) wins,
+  over bytes packed as Kanji too: the mode is only how they're packed then. Bytes before the first
+  statement are Latin-1, as the standard has it. Without one, everything but
+  Kanji and Hanzi is UTF-8 when all of it is valid UTF-8, else Latin-1. `encodingRule` in Details is
+  `stated`, `utf8`, `latin1` or `mode` (all of it Kanji or Hanzi); `unknown` and `bytes` (ECI 899)
+  refuse Text, and Data still has the bytes. Bytes an encoding doesn't have are U+FFFD, and the node
+  counts them. ASCII (27, 170) is read as UTF-8 and GB 2312 (29) as GBK, which have all of them.
+- **No code is no failure:** *All* is empty, *Count* 0 and *Details* an empty list; only Data and Text
+  say why they have nothing (`none`, `oneCode`, `noCode`).
+
+**Not read:** a QR code of Model 1, other barcodes, and what no reader can: a code with too little left
+of it, a module of less than about 2 pixels in a photo.
+
+**Proofs.** `scripts/bitsmixer/qr-read-oracle.py` writes the vectors: codes made by `qr-oracle.py`'s
+encoder and by its own for Micro QR, both checked against the standard's worked examples, the modules
+that seven other generators drew, and rMQR's from the library's tests with their texts; drawn straight,
+turned, seen from an angle, blurred, with noise and in bad light by a transform written there.
+`tests/qr_tests.cpp` compares steps of any size with one run, stops a search in its middle, asks for one
+code after another, and gives too little memory. The fuzz target is `image`.
 
 ## The text ops
 

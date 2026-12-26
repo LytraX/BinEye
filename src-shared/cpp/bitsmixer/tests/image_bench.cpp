@@ -5,12 +5,14 @@
 // kept. The view's tiles are all of the picture's here; the page reads only those it shows. The
 // PNGs Decode image reads are the ones Encode image just made, the BMPs have the same pixels, and
 // the animations, a PNG and a GIF, have 500 frames, each a half as wide and high as the canvas and
-// over what's there.
+// over what's there. Read QR runs in the web worker's steps too, and its longest one is kept.
 #include "check.h"
 #include "core/crc32.h"
 #include "engine/op_spec.h"
+#include "engine/list.h"
 #include "engine/run.h"
 #include "core/store.h"
+#include "image/pixels.h"
 #include "media/png_chunks.h"
 #include "picture_files.h"
 
@@ -180,6 +182,32 @@ std::vector<uint8_t> bmpOf(const std::vector<uint8_t>& px, uint32_t w, uint32_t 
     return out;
 }
 
+// A grey picture for Read QR: `grey` gives each pixel
+template <class Grey>
+std::vector<uint8_t> greyPicture(uint32_t w, uint32_t h, Grey grey) {
+    std::vector<uint8_t> b(size_t{w} * h + image::kTrailer);
+    for (uint32_t y = 0; y < h; ++y)
+        for (uint32_t x = 0; x < w; ++x) b[size_t{y} * w + x] = grey(x, y);
+    image::Info i;
+    i.width = w;
+    i.height = h;
+    i.format = image::PixelFormat::Grey8;
+    i.rowBytes = w;
+    image::writeTrailer(&b[size_t{w} * h], i);
+    return b;
+}
+
+// Generate QR's code of a link, a pixel a module
+image::RowReader code(Store& store) {
+    const std::string link = "https://example.com/ticket?id=48213";
+    const auto* bytes = reinterpret_cast<const uint8_t*>(link.data());
+    const Rope png = runOp(store, *findOp("generate.qr.make"), {{"moduleSize", RawParam::ofInt(1)}},
+                           {{"in", ropeFromBytes(store, bytes, link.size())}})
+                         .outputs.at(0);
+    return image::RowReader(
+        runOp(store, *findOp("image.file.decode"), {}, {{"in", png}}).outputs.at(0));
+}
+
 } // namespace
 
 void runImageBench(const std::string& path) {
@@ -256,6 +284,76 @@ void runImageBench(const std::string& path) {
                 time(size + (gif ? "GIF, frame " : "PNG, frame ") + std::to_string(frame) +
                          " of 500",
                      "image.file.decode", in, {{"frame", RawParam::ofInt(frame)}});
+        }
+    }
+    // Read QR: a photo's slopes with a code in it and without one, noise, codes side by side, and
+    // finder patterns side by side, whose every three could be a code's
+    image::RowReader one = code(store);
+    const uint32_t n = one.info().width;
+    std::vector<uint8_t> modules(size_t{n} * n * 4);
+    for (uint32_t y = 0; y < n; ++y) one.rgba8(y, 0, n, &modules[size_t{y} * n * 4]);
+    const auto module = [&](uint32_t x, uint32_t y) { return modules[(size_t{y} * n + x) * 4]; };
+    for (const auto& [w, h] : {std::pair<uint32_t, uint32_t>{4032, 3024}, {8192, 6144}}) {
+        const uint32_t width = w, height = h;
+        uint32_t noise = 1;
+        const auto next = [&] { return (noise = noise * 1664525 + 1013904223) >> 24; };
+        const auto slope = [&](uint32_t x, uint32_t y) {
+            return static_cast<uint8_t>((x + y) * 200 / (width + height) + next() / 16);
+        };
+        const uint32_t unit = height / 4 / n;
+        const auto patterns = [&](uint32_t size) {
+            return [size](uint32_t x, uint32_t y) {
+                x = x / size % 9, y = y / size % 9;
+                if (x > 6 || y > 6) return uint8_t{255};
+                return static_cast<uint8_t>(std::min({x, y, 6 - x, 6 - y}) == 1 ? 255 : 0);
+            };
+        };
+        const std::pair<const char*, std::vector<uint8_t>> pictures[] = {
+            {"no code", greyPicture(w, h, slope)},
+            {"one code", greyPicture(w, h,
+                                     [&](uint32_t x, uint32_t y) {
+                                         const uint32_t mx = (x - width / 3) / unit,
+                                                        my = (y - height / 3) / unit;
+                                         return mx < n && my < n ? module(mx, my) : slope(x, y);
+                                     })},
+            {"noise",
+             greyPicture(w, h, [&](uint32_t, uint32_t) { return static_cast<uint8_t>(next()); })},
+            {"codes side by side",
+             greyPicture(w, h,
+                         [&](uint32_t x, uint32_t y) { return module(x / 5 % n, y / 5 % n); })},
+            {"finder patterns, 8 pixels a module", greyPicture(w, h, patterns(8))},
+            {"finder patterns, 3 pixels a module", greyPicture(w, h, patterns(3))},
+        };
+        for (const auto& [what, picture] : pictures) {
+            const std::string label =
+                std::to_string(uint64_t{w} * h / 1'000'000) + " MP, " + what + ", in steps";
+            const Rope in = rope(picture);
+            RunOptions o;
+            o.stepBytes = 256u << 10;
+            double longest = 0;
+            uint64_t steps = 0;
+            auto last = Clock::now();
+            const auto start = last;
+            o.afterStep = [&] {
+                const auto now = Clock::now();
+                longest = std::max(longest,
+                                   std::chrono::duration<double, std::milli>(now - last).count());
+                last = now;
+                ++steps;
+            };
+            const Rope all =
+                runOp(store, *findOp("image.qr.read"), {}, {{"in", in}}, o).outputs.at(2);
+            const double ms =
+                std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+            const auto found = static_cast<unsigned long long>(list::Reader(all).count());
+            std::printf("%-54s %9.1f ms, longest step %6.1f ms of %llu, %llu found\n",
+                        label.c_str(), ms, longest, static_cast<unsigned long long>(steps), found);
+            std::fflush(stdout);
+            results.push_back({{"case", label},
+                               {"op", "image.qr.read"},
+                               {"ms", ms},
+                               {"longest", longest},
+                               {"steps", steps}});
         }
     }
     std::ofstream(path, std::ios::binary) << results.dump(1) << "\n";

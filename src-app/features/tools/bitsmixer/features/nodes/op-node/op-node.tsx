@@ -32,7 +32,9 @@ import { ArchiveNote } from '../archive-note';
 import { hasFrames, useDecodeFacts } from '@/bitsmixer/features/image/decode-facts';
 import { DecodeView } from '@/bitsmixer/features/image/decode-view';
 import { ChannelsNote } from '@/bitsmixer/features/image/channels-note';
-import { CHANNELS_OP, DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
+import { QrEncodingNote } from '@/bitsmixer/features/image/qr-note';
+import { useQrFacts } from '@/bitsmixer/features/image/qr-facts';
+import { CHANNELS_OP, DECODE_IMAGE, READ_QR } from '@shared/tools/bitsmixer/projection/converters';
 import { TemplateField } from '../template-editor';
 import {
   nodeSpec,
@@ -89,6 +91,10 @@ function OpBody({
   const isDecode = spec.id === DECODE_IMAGE;
   const decoded = useDecodeFacts(isDecode ? node.id : null);
   const many = isDecode && (hasFrames(decoded.pick) || (definition !== null && !decoded.facts));
+  const isQr = spec.id === READ_QR;
+  const qr = useQrFacts(isQr ? node.id : null);
+  // Read QR's Code is one of those the picture has, while that is known
+  const codes = useMemo(() => ({ first: 1, last: qr?.count ?? null }), [qr?.count]);
   const outputsShown = useMemo(
     () => outputsShownOf(spec, shownParams, wiredOuts, many),
     [spec, shownParams, wiredOuts, many]
@@ -219,7 +225,13 @@ function OpBody({
         onChain={
           chainValues.has(p.id) ? (chainValues.get(p.id)?.wired ? 'wired' : 'value') : undefined
         }
-        pick={isDecode && p.id === 'frame' ? (decoded.pick ?? undefined) : undefined}
+        pick={
+          isDecode && p.id === 'frame'
+            ? (decoded.pick ?? undefined)
+            : isQr && p.id === 'code'
+              ? codes
+              : undefined
+        }
       />
     );
 
@@ -319,6 +331,7 @@ function OpBody({
           ) : p.type === 'record' &&
             // The first record output is the matches the Count counts: List archive's Archive
             // output, a second record, is one object of its own
+            !isQr &&
             p.id === spec.outputs.find(o => o.type === 'record')?.id &&
             spec.outputs.some(o => o.id === 'count' && o.type === 'number') ? (
             <MatchesStrip
@@ -355,6 +368,7 @@ function OpBody({
               {...(spec.id === 'text.encoding.decode' && node.params.encoding === 'detect'
                 ? { note: <DetectedNote nodeId={node.id} /> }
                 : {})}
+              {...(isQr && p.id === 'text' ? { note: <QrEncodingNote facts={qr} /> } : {})}
               // List archive and Extract file on Detect: the format found
               {...(p.id === spec.outputs[0].id && archiveNote ? { note: archiveNote } : {})}
               // JWT Decode's claims are read, never checked
