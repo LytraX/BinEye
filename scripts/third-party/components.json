@@ -373,6 +373,15 @@
       "note": "by Austin Appleby; BinEye's code is written from it"
     },
     {
+      "name": "Independent JPEG Group's JPEG software",
+      "version": "(the inverse DCT of jidctint.c, rewritten)",
+      "license": "IJG",
+      "ships": "engine",
+      "home": "https://ijg.org",
+      "note": "Copyright (C) 1991-1998, Thomas G. Lane. This software is based in part on the work of the Independent JPEG Group.",
+      "text": "ijg.txt"
+    },
+    {
       "name": "Microsoft Visual C++ runtime",
       "version": "(of the Visual Studio that builds BinEye)",
       "license": "LicenseRef-Microsoft-Distributable-Code",

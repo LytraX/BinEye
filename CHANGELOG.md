@@ -95,15 +95,17 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   one.
 - BitsMixer: **Pixels to bytes** gives a picture's pixels back as bytes, to hash or compare them. A wire
   from a picture to a node that takes bytes does it by itself.
-- BitsMixer: **Decode image** gives the pixels of a PNG, a GIF or a BMP as the file has them: greys, a PNG's
+- BitsMixer: **Decode image** gives the pixels of a JPEG, a PNG, a GIF or a BMP as the file has them: greys, a PNG's
   16 bits, a palette and the colours under transparent pixels. Such a file wired into a node that takes a
   picture is decoded by itself.
 - BitsMixer: an Image view's bar has **R**, **G**, **B** and **A** for a picture's channels: click one to switch it off,
   double-click it to see it alone. Alpha off shows what a transparent area still has in it. The new operation
-  **Channels** does the same to the picture itself, and *Show pixels* in the view of a PNG, a GIF or a BMP file
-  puts Decode image before it.
+  **Channels** does the same to the picture itself, and *Show pixels* in the view of a JPEG, a PNG, a GIF or a BMP
+  file puts Decode image before it.
 - BitsMixer: Decode image picks any frame of an animated PNG or GIF, as it's drawn or as it's stored, and
   gives how many there are, how long each is shown and the palette.
+- BitsMixer: Decode image reads JPEGs, progressive ones too. It names a colour profile and a rotation, and
+  counts the other pictures in the file.
 - BitsMixer: Decode image reads BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded ones and
   ones with OS/2's headers.
 - BitsMixer: Decode image says where a damaged file is damaged, and can keep the whole rows that are sure
@@ -357,6 +359,18 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   until the next change.
 - BitsMixer: when a node was cancelled, a Report after it goes on once a value it shows is changed, and so do the nodes
   after the Report. They stayed cancelled until *Run*.
+- BitsMixer: a cancelled Decode image, or a cancelled conversion on a wire to an image, stays cancelled until *Run*
+  or a change. It went on by itself when something else read it, as its own notes, a Channels or a Read QR do.
+- BitsMixer: a Check of a cancelled node says that it's cancelled, and so do a Tree view, its pins and a Report's
+  slot. They said "Checking", "Reading…" and "Waiting…". A Check's *failures* could stay "…" after the node had its
+  value, and a Report in an open chain "Waiting…" when the chain was cancelled outside.
+- BitsMixer: a cancelled node that works again for a node after it shows that it works, with *Cancel*. It said
+  "Cancelled", with *Run*, until its value was there. A node that works again after *Run* no longer says
+  "≥ 0 B, empty", and a cancelled Diff no "…" for its mode.
+- BitsMixer: a Text view on *Automatic* counts the lines again when a new value is in another encoding. It kept the
+  number of lines, and the numbers beside them, of the encoding before.
+- BitsMixer: a selection in a Text view goes when the text is read in another encoding. It stayed on the same
+  bytes, so other letters were marked, and *Copy* could give broken ones.
 - BitsMixer: a Template that runs for each item of a list says that a slot has nothing when the operation wired into
   it failed. It filled the slot with nothing and gave a text. When what failed is the list itself, it gives that
   reason, where it said "not a list this BitsMixer reads".

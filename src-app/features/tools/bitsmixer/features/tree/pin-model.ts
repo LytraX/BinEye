@@ -31,6 +31,7 @@ export type PinState =
   | 'wrongKind'
   | 'several'
   | 'syntax'
+  | 'cancelled'
   | 'pending';
 
 export interface PinStatus {
@@ -51,9 +52,11 @@ export function listIndexPath(index: number): string {
 export function pinStatus(
   result: { error?: BmErrorInfo } | null | undefined,
   hasInput: boolean,
-  pinNode: string
+  pinNode: string,
+  cancelled = false
 ): PinStatus {
   if (!hasInput) return { state: 'noData' };
+  if (cancelled) return { state: 'cancelled' };
   if (!result) return { state: 'pending' };
   const e = result.error;
   if (!e) return { state: 'value' };

@@ -262,8 +262,8 @@ function TextViewComponent({
   ]);
 
   // The wheel scrolls rows, here and never the canvas's zoom (a native listener, not passive)
-  const latest = useRef({ onScroll, count });
-  latest.current = { onScroll, count };
+  const latest = useRef({ onScroll, count, selection });
+  latest.current = { onScroll, count, selection };
   const wheelRest = useRef(0);
   useEffect(() => {
     const root = rootRef.current;
@@ -346,7 +346,8 @@ function TextViewComponent({
     const from = e.shiftKey && selection ? selection.from : at;
     onSelection({ from, to: at });
     const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return end();
+      // Dropped under the drag (another encoding): its start is another letter's
+      if ((ev.buttons & 1) === 0 || !latest.current.selection) return end();
       const to = offsetAt(ev.clientX, ev.clientY);
       if (to !== null) onSelection({ from, to });
     };

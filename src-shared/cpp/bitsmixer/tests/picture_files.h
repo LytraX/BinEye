@@ -1,5 +1,6 @@
 #pragma once
-// GIFs and BMPs for the tests that need large ones, or many: what the vectors check, these only use
+// GIFs, BMPs and JPEGs for the tests that need large ones, or many: what the vectors check, these
+// only use
 #include <algorithm>
 #include <cstdint>
 #include <unordered_map>
@@ -8,7 +9,7 @@
 namespace bineye::bitsmixer::test {
 
 inline void putLe(std::vector<uint8_t>& out, uint64_t v, int bytes) {
-    for (int i = 0; i < bytes; ++i) out.push_back(static_cast<uint8_t>(v >> (8 * i)));
+    for (int i = 0; i < bytes; ++i) out.push_back(static_cast<uint8_t>(i < 8 ? v >> (8 * i) : 0));
 }
 
 struct GifFrame {
@@ -116,6 +117,76 @@ inline std::vector<uint8_t> bmpHead(const BmpHead& h) {
     }
     for (uint32_t i = 0; i < palette; ++i) putLe(out, i * 0x010307, core ? 3 : 4);
     return out;
+}
+
+inline void jpegSegment(std::vector<uint8_t>& out, uint8_t code, const std::vector<uint8_t>& body) {
+    const size_t n = body.size() + 2;
+    for (size_t v : {size_t{0xFF}, size_t{code}, n >> 8, n & 255})
+        out.push_back(static_cast<uint8_t>(v));
+    out.insert(out.end(), body.begin(), body.end());
+}
+
+struct JpegHead {
+    uint32_t width = 0, height = 0;
+    uint8_t kind = 0;                // the frame header's number: 0, 1 or 2, a progressive one
+    std::vector<uint8_t> parts = {}; // each component's sampling, across and down in a half byte
+};
+
+// The headers and the tables, every code of a table as long as the others: nearly any bits are some
+// block's. AC's second table has only what a scan of refinements can have. The scans follow
+inline std::vector<uint8_t> jpegHead(const JpegHead& h) {
+    std::vector<uint8_t> out{0xFF, 0xD8}, steps(65, 3), frame{8}, codes;
+    steps[0] = 0;
+    jpegSegment(out, 0xDB, steps);
+    for (uint32_t v : {h.height, h.width}) {
+        frame.push_back(static_cast<uint8_t>(v >> 8));
+        frame.push_back(static_cast<uint8_t>(v));
+    }
+    frame.push_back(static_cast<uint8_t>(h.parts.size()));
+    for (size_t i = 0; i < h.parts.size(); ++i)
+        frame.insert(frame.end(), {static_cast<uint8_t>(i + 1), h.parts[i], 0});
+    jpegSegment(out, static_cast<uint8_t>(0xC0 + h.kind), frame);
+    const auto table = [&](uint8_t id, size_t bits, const std::vector<uint8_t>& symbols) {
+        codes.push_back(id);
+        for (size_t i = 1; i <= 16; ++i)
+            codes.push_back(static_cast<uint8_t>(i == bits ? symbols.size() : 0));
+        codes.insert(codes.end(), symbols.begin(), symbols.end());
+    };
+    std::vector<uint8_t> sizes, all{0x00, 0xF0}, more{0xF0};
+    for (uint8_t i = 0; i < 12; ++i) sizes.push_back(i);
+    for (uint32_t i = 0; i < 16; ++i) {
+        for (uint32_t size = 1; size <= 10; ++size)
+            all.push_back(static_cast<uint8_t>(i << 4 | size));
+        if (i && i < 15 && h.kind == 2) all.push_back(static_cast<uint8_t>(i << 4));
+        more.push_back(static_cast<uint8_t>(i << 4 | 1));
+        if (i < 14) more.push_back(static_cast<uint8_t>(i << 4));
+    }
+    table(0x00, 4, sizes);
+    table(0x10, 8, all);
+    table(0x11, 5, more);
+    jpegSegment(out, 0xC4, codes);
+    return out;
+}
+
+struct JpegScan {
+    std::vector<uint8_t> parts; // from 1
+    uint8_t first = 0, last = 63, high = 0, low = 0;
+};
+
+// `stuffed`: a byte of ones in the data is no marker
+inline void jpegScan(std::vector<uint8_t>& out, const JpegScan& s, const std::vector<uint8_t>& data,
+                     bool stuffed = true) {
+    std::vector<uint8_t> head{static_cast<uint8_t>(s.parts.size())};
+    for (uint8_t part : s.parts) {
+        head.push_back(part);
+        head.push_back(s.high ? 1 : 0);
+    }
+    head.insert(head.end(), {s.first, s.last, static_cast<uint8_t>(s.high << 4 | s.low)});
+    jpegSegment(out, 0xDA, head);
+    for (uint8_t v : data) {
+        out.push_back(v);
+        if (stuffed && v == 0xFF) out.push_back(0);
+    }
 }
 
 } // namespace bineye::bitsmixer::test

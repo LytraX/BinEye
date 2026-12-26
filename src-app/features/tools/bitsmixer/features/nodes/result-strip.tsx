@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { errorKind, errorText, opText, specOf } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { STRIP_BYTES } from '@/bitsmixer/engine/strip-sizes';
+import { isWorking } from '@/bitsmixer/engine/cancellations';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
@@ -167,6 +168,8 @@ export const ResultStrip = memo(function ResultStrip({
   const status = useEngineStore(s => s.status[nodeId]);
   const searching = useLastingSearch(nodeId);
   const cancelled = useEngineStore(s => s.cancelled[nodeId] === true);
+  // Not while it works for a node behind it
+  const saysCancelled = cancelled && !isWorking(status);
   const missing = useSheetStore(s => missingInput(s, nodeId, shownPort));
   const noInput = missing !== null;
   const waitsOn = useSheetStore(s =>
@@ -246,9 +249,11 @@ export const ResultStrip = memo(function ResultStrip({
     otherPort ? port : undefined,
     !unwired && listOut && (otherPort ? !noInput && (!independent || synced) : valueReady)
   );
+  // What a Cancel left is no value: "≥ 0 B, empty" would stand there while the node works again
+  const given = result?.state === 'cancelled' ? undefined : result;
   const shown =
     !otherPort || listOut
-      ? result
+      ? given
       : portHead && independent
         ? { ...portHead, repeat: undefined }
         : result && portHead
@@ -308,7 +313,7 @@ export const ResultStrip = memo(function ResultStrip({
           : t('tools.bitsmixer.strip.noInputFor', { port: waitsOn })}
       </span>
     );
-  } else if (cancelled) {
+  } else if (saysCancelled) {
     content = (
       <>
         <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.cancelled')}</span>
@@ -351,7 +356,7 @@ export const ResultStrip = memo(function ResultStrip({
         {text}
       </span>
     );
-  } else if (result && summary !== undefined) {
+  } else if (given && summary !== undefined) {
     const withJson = json.state === 'value' && json.head.length > 0;
     content = (
       <>

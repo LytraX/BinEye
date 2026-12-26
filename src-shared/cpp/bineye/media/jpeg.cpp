@@ -5,6 +5,7 @@
 // index says, and each other image's markers are read up to its own SOS; else, when the file
 // doesn't end with EOI, EOI is searched for to say how many bytes trail it.
 #include "media/internal.h"
+#include "media/jpeg_markers.h"
 
 #include <algorithm>
 
@@ -13,11 +14,11 @@ namespace {
 
 const char* sofWords(uint8_t m) {
     switch (m) {
-    case 0xC0:
+    case kSof0:
         return "baseline sequential, Huffman";
-    case 0xC1:
+    case kSof1:
         return "extended sequential, Huffman";
-    case 0xC2:
+    case kSof2:
         return "progressive, Huffman";
     case 0xC3:
         return "lossless, Huffman";
@@ -44,42 +45,46 @@ const char* sofWords(uint8_t m) {
     }
 }
 
-std::string markerName(uint8_t m) {
+} // namespace
+
+std::string jpegMarkerName(uint8_t m) {
     static const char* d = "0123456789ABCDEF";
-    if (m >= 0xE0 && m <= 0xEF) return "APP" + std::to_string(m - 0xE0);
-    if (m >= 0xD0 && m <= 0xD7) return "RST" + std::to_string(m - 0xD0);
-    if (sofWords(m)) return "SOF" + std::to_string(m - 0xC0);
+    if (m >= kApp0 && m <= kApp15) return "APP" + std::to_string(m - kApp0);
+    if (m >= kRst0 && m <= kRst7) return "RST" + std::to_string(m - kRst0);
+    if (sofWords(m)) return "SOF" + std::to_string(m - kSof0);
     switch (m) {
-    case 0xC4:
+    case kDht:
         return "DHT";
-    case 0xC8:
+    case kJpg:
         return "JPG";
-    case 0xCC:
+    case kDac:
         return "DAC";
-    case 0xD8:
+    case kSoi:
         return "SOI";
-    case 0xD9:
+    case kEoi:
         return "EOI";
-    case 0xDA:
+    case kSos:
         return "SOS";
-    case 0xDB:
+    case kDqt:
         return "DQT";
-    case 0xDC:
+    case kDnl:
         return "DNL";
-    case 0xDD:
+    case kDri:
         return "DRI";
-    case 0xDE:
+    case kDhp:
         return "DHP";
-    case 0xDF:
+    case kExp:
         return "EXP";
-    case 0xFE:
+    case kCom:
         return "COM";
-    case 0x01:
+    case kTem:
         return "TEM";
     default:
         return std::string("marker FF") + d[m >> 4] + d[m & 15];
     }
 }
+
+namespace {
 
 bool startsWith(const std::string& s, const char* p, size_t n) {
     return s.size() >= n && std::memcmp(s.data(), p, n) == 0;
@@ -208,8 +213,16 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
     uint64_t at = start + 2;
     auto& d = c.details();
     while (true) {
-        uint8_t mk[2];
-        if (at + 2 > size || !in.read(at, 2, mk)) {
+        const uint64_t due = at;
+        uint64_t passed = 0;
+        JpegSeek seek;
+        while ((seek = toJpegMarker(in, size, at, passed)) == JpegSeek::More) {
+        }
+        if (passed)
+            c.say("notMarker", due,
+                  "A marker was due at {}, and {,} bytes there are none: passed over",
+                  {due, passed});
+        if (seek == JpegSeek::End) {
             if (sub)
                 c.say("mpfNoScan", at, "The MPF image {} ends at {} before a scan (SOS)",
                       {number, at});
@@ -220,21 +233,12 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
                       {at});
             break;
         }
-        if (mk[0] != 0xFF) {
-            c.say("notMarker", at,
-                  "A marker was due at {}, and the byte there is {}: the rest isn't read",
-                  {at, spacedHex(mk, 1)});
-            break;
-        }
-        // Fill bytes (FF) before a marker
-        if (mk[1] == 0xFF) {
-            ++at;
-            continue;
-        }
+        JpegMarker marker;
+        const JpegStep step = jpegMarker(in, at, size, marker);
         c.count();
-        uint8_t m = mk[1];
-        const std::string name = markerName(m);
-        if (m == 0xD9) {
+        const uint8_t m = marker.code;
+        const std::string name = jpegMarkerName(m);
+        if (m == kEoi) {
             c.node("EOI", at, 2);
             if (sub) {
                 c.say("mpfNoScan", at, "The MPF image {} has its EOI at {} before a scan (SOS)",
@@ -247,14 +251,13 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
             }
             break;
         }
-        if ((m >= 0xD0 && m <= 0xD7) || m == 0x01 || m == 0xD8) {
+        if (marker.restart() || m == kTem || m == kSoi) {
             c.node(name, at, 2);
-            if (m == 0xD8) c.say("marker", at, "A second SOI marker at {}", {at});
+            if (m == kSoi) c.say("marker", at, "A second SOI marker at {}", {at});
             at += 2;
             continue;
         }
-        uint8_t lb[2];
-        if (at + 4 > size || !in.read(at + 2, 2, lb)) {
+        if (step == JpegStep::CutLength) {
             if (sub)
                 c.say("mpfSegment", at, "The {} marker at {} runs past the end of MPF image {}",
                       {name, at, number});
@@ -262,14 +265,14 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
                 c.say("truncated", at, "The JPEG ends inside the {} marker at {}", {name, at});
             break;
         }
-        uint64_t len = be16(lb);
-        if (len < 2) {
+        const uint64_t len = marker.length;
+        if (step == JpegStep::BadLength) {
             c.say("segmentLength", at,
                   "The {} segment at {} has the length {}: the rest isn't read", {name, at, len});
             break;
         }
-        uint64_t end = at + 2 + len;
-        if (end > size) {
+        const uint64_t end = marker.end();
+        if (step == JpegStep::Cut) {
             if (sub)
                 c.say("mpfSegment", at,
                       "The {} segment at {} is {,} bytes long, past the end of MPF image {} ({})",
@@ -281,12 +284,12 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
             c.node(name, at, size - at);
             break;
         }
-        const uint64_t data = at + 4, dataLen = len - 2;
+        const uint64_t data = marker.data(), dataLen = marker.dataLength();
         // An APPn's identifier: its first bytes, up to 40
-        std::string id = (m >= 0xE0 && m <= 0xEF)
+        std::string id = (m >= kApp0 && m <= kApp15)
                              ? in.str(data, static_cast<size_t>(std::min<uint64_t>(dataLen, 40)))
                              : "";
-        if (m == 0xE0 && startsWith(id, "JFIF\0", 5) && dataLen >= 14) {
+        if (m == kApp0 && startsWith(id, "JFIF\0", 5) && dataLen >= 14) {
             c.node("APP0 JFIF", at, len + 2);
             if (!sub) {
                 uint8_t j[14];
@@ -312,20 +315,20 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
                     d.number("jfifThumbnailHeight", j[13]);
                 }
             }
-        } else if (m == 0xE0 && startsWith(id, "JFXX\0", 5) && dataLen >= 6) {
+        } else if (m == kApp0 && startsWith(id, "JFXX\0", 5) && dataLen >= 6) {
             c.node("APP0 JFXX", at, len + 2);
             uint8_t code = static_cast<uint8_t>(id[5]);
             // 0x10: a thumbnail coded with JPEG, the rest of the segment
             if (!sub && code == 0x10 && dataLen > 6)
                 c.picture(data + 6, dataLen - 6, "thumbnail", "jfxx", "image/jpeg");
-        } else if (m == 0xE1 && startsWith(id, "Exif\0\0", 6)) {
+        } else if (m == kApp1 && startsWith(id, "Exif\0\0", 6)) {
             c.openNode("APP1 Exif", at, len + 2);
             if (sub)
                 parseOtherExif(c, data + 6, dataLen - 6, suffix);
             else
                 parseExif(c, data + 6, dataLen - 6);
             c.closeNode();
-        } else if (m == 0xE1 && startsWith(id, "http://ns.adobe.com/xap/1.0/\0", 29)) {
+        } else if (m == kApp1 && startsWith(id, "http://ns.adobe.com/xap/1.0/\0", 29)) {
             c.node("APP1 XMP", at, len + 2);
             if (sub) {
                 if (!sub->hasXmp) {
@@ -344,7 +347,7 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
             } else {
                 c.say("xmpTwice", at, "A second XMP packet, at {}: not read", {at});
             }
-        } else if (m == 0xE1 && startsWith(id, "http://ns.adobe.com/xmp/extension/\0", 35)) {
+        } else if (m == kApp1 && startsWith(id, "http://ns.adobe.com/xmp/extension/\0", 35)) {
             c.node("APP1 XMP extension", at, len + 2);
             // The GUID (32 hex digits), the full length, this part's offset, then its bytes
             if (sub) {
@@ -375,14 +378,14 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
                     c.xmp.extended.push_back({off, {data + 75, dataLen - 75}});
                 }
             }
-        } else if (m == 0xE2 && startsWith(id, "ICC_PROFILE\0", 12) && dataLen >= 14) {
+        } else if (m == kApp2 && startsWith(id, "ICC_PROFILE\0", 12) && dataLen >= 14) {
             c.node("APP2 ICC_PROFILE", at, len + 2);
             if (!sub)
                 icc.push_back({static_cast<uint8_t>(id[12]), static_cast<uint8_t>(id[13]),
                                data + 14, dataLen - 14});
-        } else if (m == 0xE2 && startsWith(id, "MPF\0", 4)) {
+        } else if (m == kApp2 && startsWith(id, "MPF\0", 4)) {
             mpfSegment(at, len + 2, data + 4, end, sub, number);
-        } else if (m == 0xED && startsWith(id, "Photoshop 3.0\0", 14)) {
+        } else if (m == kApp13 && startsWith(id, "Photoshop 3.0\0", 14)) {
             if (sub) {
                 c.node("APP13 Photoshop", at, len + 2);
             } else {
@@ -390,7 +393,7 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
                 parsePhotoshop(c, data + 14, dataLen - 14);
                 c.closeNode();
             }
-        } else if (m == 0xEE && startsWith(id, "Adobe", 5) && dataLen >= 12) {
+        } else if (m == kApp14 && startsWith(id, "Adobe", 5) && dataLen >= 12) {
             c.node("APP14 Adobe", at, len + 2);
             if (!sub) {
                 uint8_t a[12];
@@ -400,7 +403,7 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
                 d.number("adobeVersion", be16(a + 5));
                 d.number("adobeTransform", a[11]);
             }
-        } else if (m == 0xFE) {
+        } else if (m == kCom) {
             c.node("COM", at, len + 2);
             if (sub) {
                 at = end;
@@ -475,7 +478,7 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
             } else {
                 c.say("sof", at, "A second frame header ({}) at {}", {name, at});
             }
-        } else if (m == 0xDA) {
+        } else if (m == kSos) {
             if (sub) {
                 // Its scan isn't read: it lasts to the image's stated end, and its EOI was checked.
                 // A header that runs into the EOI's two bytes ends where the EOI starts
@@ -499,7 +502,7 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
             // trails it
             uint8_t tail[2] = {0, 0};
             if (size >= end + 2 && in.read(size - 2, 2, tail) && tail[0] == 0xFF &&
-                tail[1] == 0xD9) {
+                tail[1] == kEoi) {
                 if (size - 2 > end) c.node("scan data", end, size - 2 - end);
                 c.node("EOI", size - 2, 2);
                 break;
@@ -534,11 +537,11 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
                 uint64_t q = p + static_cast<uint64_t>(static_cast<const uint8_t*>(ff) - from);
                 if (!hold(q + 1)) break;
                 uint8_t b = buf[q + 1 - wAt];
-                if (b == 0x00 || (b >= 0xD0 && b <= 0xD7)) {
+                if (b == 0x00 || (b >= kRst0 && b <= kRst7)) {
                     p = q + 2;
                 } else if (b == 0xFF) {
                     p = q + 1;
-                } else if (b == 0xD9) {
+                } else if (b == kEoi) {
                     found = q;
                     break;
                 } else {
@@ -568,7 +571,7 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
             break;
         } else {
             std::string label = name;
-            if (m >= 0xE0 && m <= 0xEF) {
+            if (m >= kApp0 && m <= kApp15) {
                 // An APPn of another kind: its identifier, when it's printable
                 size_t z = id.find('\0');
                 std::string ident =
@@ -673,7 +676,7 @@ void Jpeg::readIndex(std::vector<MediaNode>& nodes) {
 bool Jpeg::firstFits(uint64_t scanAt) {
     const uint64_t n = images[0].size;
     uint8_t b[2];
-    if (n >= scanAt + 2 && n <= in.size() && in.read(n - 2, 2, b) && b[0] == 0xFF && b[1] == 0xD9)
+    if (n >= scanAt + 2 && n <= in.size() && in.read(n - 2, 2, b) && b[0] == 0xFF && b[1] == kEoi)
         return true;
     c.say("mpfFirst", mpfHeader,
           "The MPF index says the first image is {,} bytes, and no EOI marker ends it there: the "
@@ -721,12 +724,12 @@ void Jpeg::otherImages(uint64_t firstEnd) {
         covered = hi;
         if (!im.inFile) continue;
         uint8_t b[2];
-        if (im.size < 4 || !in.read(im.abs, 2, b) || b[0] != 0xFF || b[1] != 0xD8) {
+        if (im.size < 4 || !in.read(im.abs, 2, b) || b[0] != 0xFF || b[1] != kSoi) {
             c.say("mpfNotSoi", im.abs, "The MPF image {} at {} doesn't start with SOI: not read",
                   {k + 1, im.abs});
             continue;
         }
-        im.endsEoi = in.read(im.abs + im.size - 2, 2, b) && b[0] == 0xFF && b[1] == 0xD9;
+        im.endsEoi = in.read(im.abs + im.size - 2, 2, b) && b[0] == 0xFF && b[1] == kEoi;
         if (!im.endsEoi)
             c.say("mpfNoEoi", im.abs + im.size - 2,
                   "The MPF image {} doesn't end with EOI at {}, its stated end",

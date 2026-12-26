@@ -23,6 +23,9 @@ const DAMAGE = new Set(
   [
     'endsInRow',
     'damagedRow',
+    'endsInScan',
+    'damagedScan',
+    'badSegment',
     'badIndex',
     'checksum',
     'fileEnds',
@@ -32,6 +35,9 @@ const DAMAGE = new Set(
     'pastPicture',
   ].map(key => `${DECODE_IMAGE}.errors.${key}`)
 );
+
+/** Exif's, without 1, the picture as it's stored: the op leaves that one out */
+export type Orientation = 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 /** The op's own JSON (decode_image.cpp, factsText) */
 export interface DecodeFacts {
@@ -54,15 +60,20 @@ export interface DecodeFacts {
   profile?: string;
   gamma?: string;
   hdr?: string;
-  /** The Exif one, 2 to 8 */
-  orientation?: number;
+  orientation?: Orientation;
   /** A chunk the picture's kind has no use for */
   unused?: string;
-  /** The byte of each pixel, 1 to 4, that is no colour and no alpha, and isn't always 0 */
-  spare?: number;
+  /** The byte of each pixel that is no colour and no alpha, and isn't always 0 */
+  spare?: 1 | 2 | 3 | 4;
   /** Pixels that a run-length encoded picture leaves out */
   skipped?: number;
-  /** The whole rows before the damage, and the picture's */
+  /** Other pictures in the file, which aren't read */
+  pictures?: number;
+  /** The scans that would make the picture finer aren't all there */
+  coarse?: boolean;
+  /** Every row came, and not the mark that ends the file */
+  noEnd?: boolean;
+  /** The rows kept, and the picture's */
   rows?: number;
   of?: number;
   damage?: { key: string; values: Record<string, string> };
