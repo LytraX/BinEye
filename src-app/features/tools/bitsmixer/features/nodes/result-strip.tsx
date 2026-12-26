@@ -33,6 +33,8 @@ import { waitedPortName } from './port-hover';
 import { ScalarSummary } from './scalar-value';
 import { ownOutputsAsked, usePortHeadResult } from './use-wired-source';
 import { useErrorNodeTitle } from './error-node-title';
+import { searchLine } from './status/state-line';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import { useRecordFacts } from './record-facts';
 import type { RecordFacts } from '@shared/tools/bitsmixer/record/record-facts';
 import { RecordChip, recordChipText } from './record-in-view';
@@ -450,7 +452,13 @@ export const ResultStrip = memo(function ResultStrip({
       </>
     );
   } else {
-    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
+    content = (
+      <span className={styles.stripQuiet} data-bm-search={status?.search ? '' : undefined}>
+        {status?.search && !otherPort
+          ? searchLine(asTr(t), status)
+          : t('tools.bitsmixer.strip.working')}
+      </span>
+    );
     working = true;
   }
   if (waitingOn) tone = styles.stripWaiting;
