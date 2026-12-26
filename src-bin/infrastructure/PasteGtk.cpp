@@ -12,29 +12,45 @@ namespace {
 std::function<void()> onChange;
 gulong following = 0;
 
+constexpr guint kSlowMs = 1000;
+
+struct Question {
+    std::function<void(Kind)> told;
+    /// The timer that says `unknown` meanwhile; 0 once it has
+    guint slow = 0;
+};
+
 GtkClipboard* clipboard() {
     return gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
 }
 
 } // namespace
 
-// The answer comes from the program that has the clipboard, after the call
+// The answer comes from the program that has the clipboard, after the call. One that hangs gives
+// none: GTK waits half a minute for it, then has no forms to tell either, as with nothing copied
 void ask(std::function<void(Kind)> told) {
-    using Told = decltype(told);
+    auto* question = new Question{std::move(told)};
+    question->slow = g_timeout_add(
+        kSlowMs,
+        [](gpointer p) -> gboolean {
+            auto* question = static_cast<Question*>(p);
+            question->slow = 0;
+            question->told(Kind::unknown);
+            return G_SOURCE_REMOVE;
+        },
+        question);
     gtk_clipboard_request_targets(
         clipboard(),
         [](GtkClipboard*, GdkAtom* targets, gint count, gpointer p) {
-            std::unique_ptr<Told> told(static_cast<Told*>(p));
-            if (!targets || count <= 0) return (*told)(Kind::none);
-            if (gtk_targets_include_uri(targets, count)) return (*told)(Kind::files);
-            const bool text = gtk_targets_include_text(targets, count);
-            const bool picture = gtk_targets_include_image(targets, count, FALSE);
-            (*told)(text&& picture ? Kind::both
-                    : text         ? Kind::text
-                    : picture      ? Kind::picture
-                                   : Kind::none);
+            const std::unique_ptr<Question> question(static_cast<Question*>(p));
+            if (question->slow) g_source_remove(question->slow);
+            if (!targets || count <= 0)
+                return question->told(question->slow ? Kind::none : Kind::unknown);
+            question->told(kindOf(gtk_targets_include_uri(targets, count),
+                                  gtk_targets_include_text(targets, count),
+                                  gtk_targets_include_image(targets, count, FALSE)));
         },
-        new Told(std::move(told)));
+        question);
 }
 
 void follow(std::function<void()> changed) {

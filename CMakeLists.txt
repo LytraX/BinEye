@@ -441,6 +441,11 @@ target_link_libraries(update-check-tests PRIVATE json-c::json-c)
 add_executable(same-secret-tests EXCLUDE_FROM_ALL
   src-bin/infrastructure/tests/same_secret_tests.cpp)
 
+# What the clipboard has for the page's Paste command, and which answer counts (PasteKind.h): built
+# only when asked for (`--target paste-kind-tests`), never shipped
+add_executable(paste-kind-tests EXCLUDE_FROM_ALL
+  src-bin/infrastructure/tests/paste_kind_tests.cpp)
+
 # A whole file written, and why it couldn't be (FileWrite.h): built only when asked for
 # (`--target file-write-tests`), never shipped
 add_executable(file-write-tests EXCLUDE_FROM_ALL

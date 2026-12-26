@@ -10,7 +10,7 @@ namespace {
 
 // By the window: what is asked can be answered after it's gone
 std::shared_ptr<bool> alive;
-Kind lastTold = Kind::unknown;
+Questions questions;
 
 const char* nameOf(Kind kind) {
     switch (kind) {
@@ -30,17 +30,29 @@ const char* nameOf(Kind kind) {
     return "unknown";
 }
 
+void tell(webview::webview& w, Kind kind) {
+    w.eval(std::string("window.bineye && window.bineye.clipboard && window.bineye.clipboard('") +
+           nameOf(kind) + "')");
+}
+
 } // namespace
 
 void registerBindings(webview::webview& w) {
     alive = std::make_shared<bool>(true);
 
     BindingGuard::bindGuardedAsync(
-        w, "clipboardKind", [](const std::string&, const BindingGuard::Done& done) {
-            System::ask([done, open = alive](Kind kind) {
+        w, "clipboardKind", [&w](const std::string&, const BindingGuard::Done& done) {
+            const int question = questions.ask();
+            System::ask([&w, done, question, answered = false, open = alive](Kind kind) mutable {
                 if (!*open) return;
-                lastTold = kind;
-                done(std::string("{\"success\":true,\"kind\":\"") + nameOf(kind) + "\"}");
+                const bool news = questions.isNews(question, kind);
+                if (answered) {
+                    if (news) tell(w, kind);
+                    return;
+                }
+                answered = true;
+                done(std::string("{\"success\":true,\"kind\":\"") + nameOf(questions.told()) +
+                     "\"}");
             });
         });
 
@@ -51,12 +63,9 @@ void registerBindings(webview::webview& w) {
     });
 
     System::follow([&w] {
-        System::ask([&w, open = alive](Kind kind) {
-            if (!*open || kind == lastTold) return;
-            lastTold = kind;
-            w.eval(std::string("window.bineye && window.bineye.clipboard && "
-                               "window.bineye.clipboard('") +
-                   nameOf(kind) + "')");
+        const int question = questions.ask();
+        System::ask([&w, question, open = alive](Kind kind) {
+            if (*open && questions.isNews(question, kind)) tell(w, kind);
         });
     });
 }

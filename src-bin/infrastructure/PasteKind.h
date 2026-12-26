@@ -1,0 +1,38 @@
+#pragma once
+
+// What the clipboard has, for the page's Paste command, and which answer about it counts. Without a
+// window or a system in it, for its test
+
+namespace PasteBindings {
+
+/// `unknown`: the system doesn't tell, or not yet
+enum class Kind { unknown, none, files, picture, text, both };
+
+/// By the forms that the clipboard's content has
+inline Kind kindOf(bool files, bool text, bool picture) {
+    if (files) return Kind::files;
+    if (text) return picture ? Kind::both : Kind::text;
+    return picture ? Kind::picture : Kind::none;
+}
+
+/// The questions to the system, and what the page was told last. A program that hangs with the
+/// clipboard answers late: after another copy its answer is of what isn't there any more
+class Questions {
+public:
+    int ask() { return ++last; }
+
+    /// Whether the page is to be told: the last question's answer, and news
+    bool isNews(int question, Kind kind) {
+        if (question != last || kind == known) return false;
+        known = kind;
+        return true;
+    }
+
+    Kind told() const { return known; }
+
+private:
+    int last = 0;
+    Kind known = Kind::unknown;
+};
+
+} // namespace PasteBindings

@@ -58,16 +58,13 @@ BinEyePasteboardWatch* watch = nil;
 void ask(std::function<void(Kind)> told) {
     @autoreleasepool {
         NSPasteboard* board = NSPasteboard.generalPasteboard;
-        if ([board availableTypeFromArray:@[ NSPasteboardTypeFileURL ]]) return told(Kind::files);
+        const bool files = [board availableTypeFromArray:@[ NSPasteboardTypeFileURL ]] != nil;
         const bool text = [board availableTypeFromArray:@[ NSPasteboardTypeString ]] != nil;
         const bool picture =
             [board availableTypeFromArray:@[
                 NSPasteboardTypePNG, NSPasteboardTypeTIFF, @"public.jpeg", @"com.compuserve.gif"
             ]] != nil;
-        told(text && picture ? Kind::both
-             : text          ? Kind::text
-             : picture       ? Kind::picture
-                             : Kind::none);
+        told(kindOf(files, text, picture));
     }
 }
 

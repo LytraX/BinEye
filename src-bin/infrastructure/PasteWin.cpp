@@ -32,11 +32,9 @@ LRESULT CALLBACK listenerProc(HWND window, UINT message, WPARAM wParam, LPARAM l
 // None of these opens the clipboard. The system says it has the other forms of a text and of a
 // picture too, which it makes itself
 void ask(std::function<void(Kind)> told) {
-    if (IsClipboardFormatAvailable(CF_HDROP)) return told(Kind::files);
-    const bool text = IsClipboardFormatAvailable(CF_UNICODETEXT);
     static const UINT png = RegisterClipboardFormatW(L"PNG");
-    const bool picture = IsClipboardFormatAvailable(CF_DIB) || IsClipboardFormatAvailable(png);
-    told(text && picture ? Kind::both : text ? Kind::text : picture ? Kind::picture : Kind::none);
+    told(kindOf(IsClipboardFormatAvailable(CF_HDROP), IsClipboardFormatAvailable(CF_UNICODETEXT),
+                IsClipboardFormatAvailable(CF_DIB) || IsClipboardFormatAvailable(png)));
 }
 
 void follow(std::function<void()> changed) {
