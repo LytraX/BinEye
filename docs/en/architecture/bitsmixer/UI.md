@@ -5669,6 +5669,11 @@ was moved or deleted since is such a file: Chrome gives it with 0 bytes, so one 
 taken (`checkReadable`, `files.ts`), after the desktop's host was asked whether an empty one is a link to a
 file (`behindEmpty`, `given-files.ts`). When another sheet was shown meanwhile, nothing is added, and it
 says so.
+
+**Before the first document is in place** the sheet shows already, empty, and that document takes its place.
+What is dropped or pasted then waits for it (`untilPlaced`, `add-files.ts`; `Documents.untilPlaced`), and for
+one opened in that moment. It goes to the same place in the window, whatever the document's own view is.
+
 **A dropped folder is left out**, on the sheet and on an Input alike
 (`droppedFiles`, `file-drop.ts`): the browser gives it as a File too (empty on Windows,
 unreadable elsewhere), which would load as a value "from ‹folder›". Its item says it's a directory
