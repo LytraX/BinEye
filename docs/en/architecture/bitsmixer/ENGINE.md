@@ -2688,7 +2688,7 @@ and a record are, so any part of it is read through an ordinary window:
   values (a palette and 1 bit: none); zlib-ng's level is 4, which is about 3 % larger than level 6 at less
   than half its time. The same image gives the same bytes on every platform. It goes a few rows at a time, with
   progress.
-- **Decode image** (`image.file.decode`) reads a JPEG, a PNG, a GIF or a BMP ("Reading a picture file", below).
+- **Decode image** (`image.file.decode`) reads a JPEG, a PNG, a GIF, a BMP or a WebP ("Reading a picture file", below).
 - **Channels** (`image.channels.select`) switches red, green, blue and alpha: one enum has the sixteen
   combinations, so it's one row, one step of undo and one parameter of a chain. A colour that's off is 0, alpha that's off is
   255 (65,535 at 16 bits), and the colours under an alpha of 0 stay. One alone with _As grey_ is a grey picture of its
@@ -2719,7 +2719,7 @@ Decode image finds the file's kind by its signature and refuses one it has no re
 (`otherKind`). `openPicture` gives a `PictureFile`, which says which pictures there are and where, and its
 `PictureRows` give one picture's pixels some at a time. The op itself composes the frames, the same for a
 GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too: `media/png_chunks.h`,
-`media/gif_blocks.h`, `media/bmp_header.h`, `media/jpeg_markers.h`.
+`media/gif_blocks.h`, `media/bmp_header.h`, `media/jpeg_markers.h`, `media/riff.h` with `media/webp_frame.h`.
 
 | The file has | The image has |
 | --- | --- |
@@ -2729,6 +2729,7 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
 | PNG or GIF, a palette | Index 8 and the palette, its alphas from `tRNS`, or 0 for a GIF's transparent index |
 | JPEG, one component | Grey 8 |
 | JPEG, YCbCr or RGB | RGBA 8, every alpha 255 |
+| WebP | RGBA 8; a lossy one without an alpha plane has every alpha 255 |
 | BMP, 1 to 8 bits | Index 8 and the palette |
 | BMP, 16 to 32 bits | RGBA 8: a channel of other than 8 bits becomes the nearest value of v × 255 / its largest |
 
@@ -2748,9 +2749,9 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
   host. Bytes after the last row and after the file's end are counted in the trailer.
 - ***Keep damaged*** (`keepRows`) gives the whole rows that are sure to be right as a shorter picture. No
   row is filled in. A PNG gives those before the damage, but for a chunk with a wrong CRC, whose damage
-  can be anywhere in it. A JPEG, a GIF and a BMP have no checksum, and a wrong bit shows only in what comes
+  can be anywhere in it. A JPEG, a GIF, a BMP and a WebP have no checksum, and a wrong bit shows only in what comes
   of it later, or never: they give rows only when the file ends early. A GIF does when its last bytes aren't
-  a whole file's (`00 3B`), a BMP when it's shorter than its header says, a JPEG when it ends before its EOI
+  a whole file's (`00 3B`), a BMP and a WebP when it's shorter than its header says, a JPEG when it ends before its EOI
   marker. The frames before a damaged one are
   kept; where a GIF goes on after its damage, those whose data ends right after their last pixel, with its
   end code. The header, the palette and `tRNS` have to be right all the same.
@@ -2802,6 +2803,22 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
   - One scan with everything is read a row of blocks at a time. Several keep the coefficients until the end.
   - Other pictures in the file, as a phone puts there (`MPF`), are counted in the facts and not read. Where
     its index says they lie, their bytes aren't left over. An Exif thumbnail isn't mentioned.
+- **A WebP** is read by libwebp 1.6.0's decoder, behind a patch of ours that gives its rows in steps
+  (`src-shared/cpp/vcpkg-ports/README.md`, "libwebp-decoder"); the file's chunks are ours to read (RFC 9649).
+  - *Its pixels are libwebp's*, which browsers use. A lossless one is exact. For a lossy one RFC 6386 gives every
+    sample, and leaves open how the colours, kept at half the size, grow; libwebp weighs the four nearest ones 9, 3, 3 and
+    1. The colour under an alpha of 0 stays. The hint in a lossless file that it has no alpha is no part of
+    its pixels.
+  - *An animated one* is refused by name (`animated`), also when only its flag says so.
+  - *Keep damaged* gives the rows that are final where the file ends. A lossy picture's rows of blocks come out
+    when the filter over their edges is done, which needs the row below: up to 9 rows above the row of blocks where it
+    ends aren't given either. When its data lies in several parts, a file cut before the last of them gives none: each part has only every second, fourth or eighth row of blocks. A
+    lossless one gives each row that has come whole. A row isn't taken when any bit of it was past the end.
+  - *Zeros at the end of a file that was cut* are none of its data, as for a JPEG. A file of its full length whose end
+    is zeros can't be told from a sound one: at most, bytes are left over.
+  - *Memory:* the file's own data in one block, and what `WebPRowsMemory` says: some rows of a lossy picture and its alpha, and a
+    lossless one as a whole, 4 bytes a pixel in one block, which a web page may not have for one near
+    100 megapixels. The format's largest, 16,383 × 16,383, is over that limit.
 - **A step to the next frame** starts from the canvas the last one left (`ctx.kept`), and a jump from
   the nearest canvas that is still kept, else from the last frame that covers what's before it, or the
   first. Where the chunks are is kept too, so a step reads its frames' own bytes and not a part of all
@@ -2813,12 +2830,14 @@ where each damaged file is damaged; `--pillow` compares its pixels with Pillow's
 files of PngSuite as they are. `gif-oracle.py` and `bmp-oracle.py` do the same for GIFs and BMPs, with an
 LZW writer and reader of their own; `--files` writes their files for a browser to draw. `jpeg-oracle.py`
 writes JPEGs with an encoder of its own, for what others don't write, and by Pillow's;
-their pixels are those that Pillow reads, whose reader is libjpeg-turbo. `--random <dir>` makes thousands
+their pixels are those that Pillow reads, whose reader is libjpeg-turbo. `webp-oracle.py` writes plain lossless
+WebPs of its own, where each pixel's place in the file is known, and others by Pillow's libwebp; a lossless one's pixels are those
+it was made from, a lossy one's what Pillow reads, and `--ffmpeg` compares these with FFmpeg's decoder. `--random <dir>` makes thousands
 for `bm-engine-tests --vectors`. In
 `src-shared/ops/graphs/`, `image-frames.json` and `image-frames-gif.json` step through the frames of
 animations, forward, back and by a wire. `tests/image_tests.cpp` compares any order of frames, *Take* and
 *Keep damaged* on one node with runs that find nothing kept, counts the bytes a step reads, and compares
-the rows kept of GIFs, BMPs and JPEGs with a bit changed or their end cut off, and of JPEGs with zeros for
+the rows kept of GIFs, BMPs, JPEGs and WebPs with a bit changed or their end cut off, and of the last two with zeros for
 their end, with the sound file's.
 
 ### Read QR

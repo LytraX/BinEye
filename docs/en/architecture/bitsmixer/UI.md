@@ -4680,7 +4680,7 @@ value wired into it as a picture.
   its sidebar tab have the same, as with the zoom. In a built-in chain they work too, and the chain
   stays as it is (`VIEW_ACTIONS` in `open-chain.ts`). The op's node says under its rows when its picture became
   another kind: "Index 8, through its palette: RGBA 8", "Grey 8, with a colour off: RGBA 8" (`channels-note.tsx`).
-- **_Show pixels_** in the bar of a JPEG, a PNG, a GIF or a BMP file (`showPixels` in `insert-parse.ts`) puts Decode image
+- **_Show pixels_** in the bar of a JPEG, a PNG, a GIF, a BMP or a WebP file (`showPixels` in `insert-parse.ts`) puts Decode image
   between the file and the view, to the view's left, in one step of undo. A Decode image that has the same file
   is used instead, the one with the fewest settings of its own first.
 - **Make image's _Fixed_** (_Height_, _Bytes a row_) takes over the number that _Auto_ or _Fours_ worked out, in one
