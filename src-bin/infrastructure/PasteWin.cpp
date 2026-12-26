@@ -33,8 +33,11 @@ LRESULT CALLBACK listenerProc(HWND window, UINT message, WPARAM wParam, LPARAM l
 // picture too, which it makes itself
 void ask(std::function<void(Kind)> told) {
     static const UINT png = RegisterClipboardFormatW(L"PNG");
+    static const UINT html = RegisterClipboardFormatW(L"HTML Format");
+    static const UINT ofPage = RegisterClipboardFormatW(L"Chromium Web Custom MIME Data Format");
     told(kindOf(IsClipboardFormatAvailable(CF_HDROP), IsClipboardFormatAvailable(CF_UNICODETEXT),
-                IsClipboardFormatAvailable(CF_DIB) || IsClipboardFormatAvailable(png)));
+                IsClipboardFormatAvailable(CF_DIB) || IsClipboardFormatAvailable(png),
+                IsClipboardFormatAvailable(html) && IsClipboardFormatAvailable(ofPage)));
 }
 
 void follow(std::function<void()> changed) {

@@ -4,6 +4,7 @@
 #include <webkit2/webkit2.h>
 
 #include <memory>
+#include <string_view>
 
 namespace PasteBindings::System {
 
@@ -22,6 +23,21 @@ struct Question {
 
 GtkClipboard* clipboard() {
     return gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
+}
+
+/// As this web view names a page's own type, or a Chromium browser beside it
+bool hasNodes(const GdkAtom* targets, gint count) {
+    bool html = false;
+    bool ofPage = false;
+    for (gint i = 0; i < count; i++) {
+        const std::unique_ptr<gchar, decltype(&g_free)> name(gdk_atom_name(targets[i]), g_free);
+        const std::string_view target(name.get());
+        if (target == "text/html") html = true;
+        if (target == "org.webkitgtk.WebKit.custom-pasteboard-data" ||
+            target == "chromium/x-web-custom-data")
+            ofPage = true;
+    }
+    return html && ofPage;
 }
 
 } // namespace
@@ -46,9 +62,9 @@ void ask(std::function<void(Kind)> told) {
             if (question->slow) g_source_remove(question->slow);
             if (!targets || count <= 0)
                 return question->told(question->slow ? Kind::none : Kind::unknown);
-            question->told(kindOf(gtk_targets_include_uri(targets, count),
-                                  gtk_targets_include_text(targets, count),
-                                  gtk_targets_include_image(targets, count, FALSE)));
+            question->told(kindOf(
+                gtk_targets_include_uri(targets, count), gtk_targets_include_text(targets, count),
+                gtk_targets_include_image(targets, count, FALSE), hasNodes(targets, count)));
         },
         question);
 }
