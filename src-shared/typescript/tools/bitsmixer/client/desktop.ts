@@ -46,8 +46,10 @@ export interface BmHostWindow {
    * to this session, an approved link); any other is refused (`not-approved`)
    */
   __bmReveal?(req: Json): Promise<Json>;
+  /** Files dragged over the window: how many, and nothing the host would ask a disk for */
+  __bmGivenFiles?(from: 'drag'): Promise<{ ok: boolean; files: { path: string; name: string }[] }>;
   /** Files the user dropped or pasted, by their paths (HOST.md, "Files without a path") */
-  __bmGivenFiles?(from: 'drag' | 'drop' | 'clipboard' | 'posted'): Promise<{
+  __bmGivenFiles?(from: 'drop' | 'clipboard' | 'posted'): Promise<{
     ok: boolean;
     files: { path: string; name: string; folder: boolean; size: number; temporary: boolean }[];
   }>;

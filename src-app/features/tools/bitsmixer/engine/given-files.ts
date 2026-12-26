@@ -32,7 +32,7 @@ function host() {
 export const hostGivesFiles = (): boolean =>
   host() !== null && !host()?.chrome?.webview && !isMacOS;
 
-async function ask(from: 'drag' | 'drop' | 'clipboard' | 'posted') {
+async function ask(from: 'drop' | 'clipboard' | 'posted') {
   const reply = await host()
     ?.__bmGivenFiles?.(from)
     .catch(() => null);
@@ -100,7 +100,12 @@ export const draggedFromHost = (): number => dragged;
 // From one element to the next too: WebKit doesn't tell them apart
 const onEnter = () => {
   if (!hostGivesFiles()) return;
-  void ask('drag').then(files => (dragged = files.length));
+  void host()
+    ?.__bmGivenFiles?.('drag')
+    .then(
+      ({ files }) => (dragged = files.length),
+      () => (dragged = 0)
+    );
 };
 everyWindow(win => {
   win.addEventListener('dragenter', onEnter, true);

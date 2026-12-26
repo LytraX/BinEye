@@ -103,6 +103,7 @@ int main() {
     check(wrong == 0, "40,000 drags at random: never another one's files");
 
     using bineye::bitsmixer::links::isTemporary;
+    using bineye::bitsmixer::links::leadsInto;
     const auto name = "bm-given-files-" + std::to_string(std::random_device{}());
     const auto dir = fs::temp_directory_path() / name;
     fs::create_directories(dir);
@@ -114,6 +115,10 @@ int main() {
     check(!isTemporary(u8s(here / "a.bin")), "one in a folder of the user's isn't");
     check(!isTemporary(u8s(fs::path(u8s(fs::temp_directory_path().parent_path()) + "x") / "a.bin")),
           "nor one in a folder whose name only starts the same");
+    const auto unknown = dir / "no real path";
+    check(leadsInto(u8s(unknown), u8s(unknown / "zip" / "a.bin")),
+          "a folder with no real path is taken as it's written");
+    check(!leadsInto(u8s(unknown), u8s(dir / "a.bin")), "and nothing beside it");
     std::error_code ec;
     fs::create_symlink(here / "CMakeLists.txt", dir / "link.bin", ec);
     if (!ec) check(isTemporary(u8s(dir / "link.bin")), "a link there goes with its folder");

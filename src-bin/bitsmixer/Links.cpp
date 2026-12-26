@@ -218,16 +218,19 @@ bool isTemporary(const std::string& p) {
     if (const char* runtime = std::getenv("XDG_RUNTIME_DIR"))
         folders.push_back(join(runtime, "doc"));
 #endif
-    // A link in it is as short-lived as a file in it
-    std::string file, parent;
-    if (!realPath(p, file)) file = p;
-    if (!realPath(parentOf(p), parent)) parent = parentOf(p);
-    parent = join(parent, u8s(u8(p).filename()));
     return std::any_of(folders.begin(), folders.end(), [&](const std::string& folder) {
-        std::string real;
-        if (folder.empty() || !realPath(folder, real)) return false;
-        return inside(real, file) || inside(real, parent);
+        return !folder.empty() && leadsInto(folder, p);
     });
+}
+
+bool leadsInto(const std::string& folder, const std::string& p) {
+    const auto real = [](const std::string& path) {
+        std::string r;
+        return realPath(path, r) ? r : path;
+    };
+    const auto in = real(folder);
+    // A link in it is as short-lived as a file in it
+    return inside(in, real(p)) || inside(in, join(real(parentOf(p)), u8s(u8(p).filename())));
 }
 
 std::string parentOf(const std::string& p) {

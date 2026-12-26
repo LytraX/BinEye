@@ -867,7 +867,10 @@ void EngineHost::setWorkDir(const std::string& utf8Dir) {
     impl_->destinations.setFile(
         (std::filesystem::u8path(utf8Dir).parent_path() / "save-destinations.json").u8string());
     // What a run that crashed was still taking from its page
-    AtomicFile::sweepUnpublished(takenBeside(utf8Dir));
+    const auto taken = takenBeside(utf8Dir);
+    AtomicFile::sweepUnpublished(taken);
+    // By its age too: in a sandbox each run has the same process number
+    AtomicFile::sweep(taken.parent_path(), taken.filename().string() + ".");
 }
 
 void EngineHost::setLibraryDir(const std::string& utf8Dir) {

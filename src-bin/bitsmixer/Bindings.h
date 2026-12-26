@@ -20,11 +20,11 @@
 //                         manager opens with the file selected, for a path the host knows (a
 //                         file picked, handed over or saved to this session, an approved link)
 //   __bmGivenFiles(from)  dropped or pasted files by their paths: { files: [{ path, name,
-//                         folder, size, temporary }] }. Linux: those of the "drag" over a window,
-//                         of the "drop" just made or on the "clipboard", which WebKitGTK keeps
-//                         from the page. macOS: those of the "drop" or on the "clipboard",
-//                         which the page has the bytes of. Windows: those the page posted with
-//                         chrome.webview.postMessageWithAdditionalObjects just before
+//                         folder, size, temporary }] }. Linux: those of the "drag" over a window
+//                         (path and name alone), of the "drop" just made or on the "clipboard",
+//                         which WebKitGTK keeps from the page. macOS: those of the "drop" or on the
+//                         "clipboard", which the page has the bytes of. Windows: those the page
+//                         posted with chrome.webview.postMessageWithAdditionalObjects just before
 //   __bmSharedInit()      E only: posts the SharedBuffer to the page
 //   __bmTest(op)          the self-test only (BinEye --bm-selftest)
 // Events come as window.__bineyeBm.onEvent({ event: "engine" | "status", ... }).

@@ -57,27 +57,29 @@ std::string errorJson(const std::string& code, const std::string& message) {
 }
 
 // The files of __bmGivenFiles. `chosen`: the user dropped or pasted them, and picked them by it, as
-// by a dialog. "" is one of no file
+// by a dialog. Of others only the paths are told, and no disk is asked: it's called at each element
+// a drag comes over, on the UI thread. "" is one of no file
 std::string givenJson(const std::vector<std::string>& paths, bool chosen = true) {
     json_object* files = json_object_new_array();
     for (const auto& path : paths) {
         const auto p = std::filesystem::u8path(path);
         const auto name = p.filename().u8string();
-        std::error_code ec;
-        const bool folder = std::filesystem::is_directory(p, ec);
-        if (!folder && chosen) approveHandedFile(path);
-        const auto size = folder ? 0 : std::filesystem::file_size(p, ec);
         json_object* one = json_object_new_object();
         json_object_object_add(one, "path", json_object_new_string(path.c_str()));
         json_object_object_add(
             one, "name", json_object_new_string(std::string(name.begin(), name.end()).c_str()));
+        json_object_array_add(files, one);
+        if (!chosen) continue;
+        std::error_code ec;
+        const bool folder = std::filesystem::is_directory(p, ec);
+        if (!folder) approveHandedFile(path);
+        const auto size = folder ? 0 : std::filesystem::file_size(p, ec);
         json_object_object_add(one, "folder", json_object_new_boolean(folder));
         json_object_object_add(one, "size",
                                json_object_new_int64(ec ? 0 : static_cast<int64_t>(size)));
         json_object_object_add(
             one, "temporary",
             json_object_new_boolean(!folder && bineye::bitsmixer::links::isTemporary(path)));
-        json_object_array_add(files, one);
     }
     json_object* o = json_object_new_object();
     json_object_object_add(o, "ok", json_object_new_boolean(true));

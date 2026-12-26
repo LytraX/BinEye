@@ -25,6 +25,7 @@
 #else
 #include <cerrno>
 #include <csignal>
+#include <unistd.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -135,9 +136,21 @@ int main(int argc, char** argv) {
     const auto leave = [&](const std::string& name) { std::ofstream(dir / name) << "bytes"; };
     leave("added.2147483647-0123456789ab.tmp");
     leave("added.2147483647-0123456789ab.txt");
+#ifdef _WIN32
+    const auto own = "added." + std::to_string(GetCurrentProcessId());
+#else
+    const auto own = "added." + std::to_string(getpid());
+#endif
+    leave(own + "-0123456789ab.tmp");
+    fs::last_write_time(dir / (own + "-0123456789ab.tmp"),
+                        fs::file_time_type::clock::now() - std::chrono::hours(2));
+    leave(own + "-ba9876543210.tmp");
     host.setWorkDir(u8s(dir / "work"));
     check(!fs::exists(dir / "added.2147483647-0123456789ab.tmp"), "a killed run's bytes go");
     check(fs::exists(dir / "added.2147483647-0123456789ab.txt"), "nothing else does");
+    check(!fs::exists(dir / (own + "-0123456789ab.tmp")), "an old one of the same number does");
+    check(fs::exists(dir / (own + "-ba9876543210.tmp")), "a new one, still being taken, stays");
+    fs::remove(dir / (own + "-ba9876543210.tmp"));
     fs::remove(dir / "added.2147483647-0123456789ab.txt");
     host.approvePath(path);
 

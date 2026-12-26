@@ -161,15 +161,17 @@ dialog passes its result directly to the host's binding store. The page asks for
 forgetting or opening a save target by document owner and node id. Opening requires an exact owner
 match.
 
-**Files without a path.** No webview tells the page where a dropped or a pasted file is, only its
-bytes. The host may know, and the page asks it with `__bmGivenFiles(from)`, answered
+**Files without a path.** No webview tells the page where a dropped or a pasted file is, only its bytes. The
+host may know, and the page asks it with `__bmGivenFiles(from)`, answered
 `{ ok: true, files: [{ path, name, folder, size, temporary }] }`. A file it names is approved, as one picked
-in the open dialog is, but not while it's only dragged over the window (`"drag"`).
+in the open dialog is, but not while it's only dragged over the window: `"drag"` tells the paths and the
+names alone, without a look at the disk.
 
 `temporary` (`links::isTemporary`) is a file in the system's temporary folder, or on Linux in `/tmp` or in
 the folder a sandbox's portal lends files in (`$XDG_RUNTIME_DIR/doc`). A file dragged out of a ZIP folder,
 an archiver or a mail program is unpacked there and deleted later, so a link to it would soon find nothing:
-the page keeps it in the document as one with no path, or refuses it when it's too large.
+the page keeps it in the document as one with no path, or refuses it when it's too large: the sentence says
+to save it to a folder first.
 
 - **Windows:** the page posts a `File` with `chrome.webview.postMessageWithAdditionalObjects({ bineyeFile },
   [file])`, which throws for one of no file, and asks for it as `"posted"` in the same go. WebView2 gives the
@@ -197,8 +199,9 @@ A file with no path comes as its bytes. The host writes the pieces of `take` int
 the working copies (`added.<pid>-<random>.tmp`), opens it to read as it does a picked one, and removes its
 name at once: the bytes last as long as a handle of them, so neither a crash nor an engine started again
 leaves or loses anything. A crash before the last piece leaves the file, and the next start of BinEye
-removes it. The document has them in its working copy at its next write. Such a file can't be linked, having
-no path, so the page sends only what the document will keep (UI.md, "Files dropped and pasted").
+removes it: by its process, which is gone, or by its age (an hour), as in a sandbox each run may have the
+same number. The document has them in its working copy at its next write. Such a file can't be linked,
+having no path, so the page sends only what the document will keep (UI.md, "Files dropped and pasted").
 
 **A save over a file.** A Save to file node's Write and a save through the save dialog (a monitor's
 value, a Diff's or a Report's text, an embedded source's data) go the same way: the destination
