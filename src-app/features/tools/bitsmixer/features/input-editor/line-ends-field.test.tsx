@@ -23,7 +23,7 @@ void i18n;
 
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
 jest.mock('@/bitsmixer/features/document/web-storage', () => ({
-  getHandle: () => Promise.resolve(null),
+  getLinkHandle: () => Promise.resolve(null),
 }));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   ...jest.requireActual('@/bitsmixer/engine/runtime'),

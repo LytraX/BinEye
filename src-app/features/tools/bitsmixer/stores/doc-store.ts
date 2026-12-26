@@ -35,7 +35,7 @@ export interface DocState {
   /** A failure to show (an Open refused, a save that failed) */
   message: { text: string; kind: 'error' | 'info' } | null;
   /**
-   * The desktop: the session's file couldn't be reopened at start. The session's
+   * The session's document couldn't be reopened at start (its file, or its working copy). The session's
    * record and its working copy stay until the user decides
    * (features/sheets/bitsmixer-sheet/reopen-notice.tsx); meanwhile the sheet is empty and nothing
    * is written.

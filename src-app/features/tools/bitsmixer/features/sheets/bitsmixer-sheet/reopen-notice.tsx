@@ -1,6 +1,6 @@
 /**
- * The session's file didn't reopen at start (the desktop): the sheet says why, in
- * words, and waits for the user. Retry (after the cause is undone), Locate… (the file where it went),
+ * The session's document didn't reopen at start: the sheet says why, in words, and waits for the
+ * user. Retry (after the cause is undone), for a file of the desktop Locate… (where it went) and
  * Open the unsaved edits (from the working copy, when there are any), or New sheet, which drops the
  * old record (asking first when unsaved edits would go). Until then the sheet is covered: nothing
  * typed into an empty sheet in its place could be kept.
@@ -33,7 +33,8 @@ export function ReopenNotice() {
           path: reopen.path,
         })
       : t(`tools.bitsmixer.document.reopen.${reopen.reason}`, {
-          path: reopen.path,
+          // The web has no path, nor has a document with no file yet
+          path: reopen.path || reopen.name,
           detail: reopen.detail,
         });
   return (
@@ -57,16 +58,18 @@ export function ReopenNotice() {
           >
             {t('tools.bitsmixer.document.reopen.retry')}
           </button>
-          <button
-            type="button"
-            className={styles.noticeAction}
-            disabled={busy !== null}
-            data-bm-reopen-action="locate"
-            onClick={act(() => documents.locateReopen())}
-          >
-            {t('tools.bitsmixer.document.reopen.locate')}
-          </button>
-          {reopen.hasWork && (
+          {reopen.path && (
+            <button
+              type="button"
+              className={styles.noticeAction}
+              disabled={busy !== null}
+              data-bm-reopen-action="locate"
+              onClick={act(() => documents.locateReopen())}
+            >
+              {t('tools.bitsmixer.document.reopen.locate')}
+            </button>
+          )}
+          {reopen.path && reopen.hasWork && (
             <button
               type="button"
               className={styles.noticeAction}

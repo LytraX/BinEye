@@ -143,6 +143,32 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Fixed
 
+- BitsMixer: in the web app, opening the document that is open already works again when it has a value over
+  4 KiB. It said that the document was open in another tab, and nothing could be saved from then on.
+- BitsMixer: when a document can't be opened, the one that is open stays, and can still be saved.
+- BitsMixer: a *Save As* over another document that can't be finished, as on a full disk, no longer
+  leaves an empty or unfinished file. The desktop app leaves the other document as it was; in the
+  browser, which empties it as it is chosen, it is removed and BinEye says so.
+- BitsMixer: opening a chain inside a chain no longer changes the document. It added an undo step *Edit*
+  and a copy of what was typed inside the outer chain, which a save kept in the file even after every
+  node was deleted. The next save removes such a copy.
+- BitsMixer: in the web app, *Reload* on a linked file reads the right file after another pick was
+  undone, redone or discarded. It gave the other file's contents under the old name.
+- BitsMixer: a linked file whose time changed and whose contents didn't, as after a copy or a sync,
+  keeps its value. It was marked as changed when the window got the focus. A file over 192 KiB still
+  is when its time changes while the document is open.
+- BitsMixer: when the last document can't be read at the start, BinEye says so, keeps it, and *Retry*
+  opens it again. What was typed in the empty sheet then could take its place.
+- BitsMixer: after a *Save As* over a file that had unsaved changes of its own, those old changes are
+  gone. They were shown again at the next start as if they were the saved sheet, and the next *Save*
+  wrote them over it.
+- BitsMixer: when the unsaved changes kept for a file can't be read, the file isn't opened, and says
+  why. It opened without them, and in the web app they were lost.
+- BitsMixer: exporting a chain over an existing file leaves that file as it was when the export can't be
+  finished, as on a full disk. In the browser, which empties it as it is chosen, it is removed and
+  BinEye says so.
+- BitsMixer: tabs pinned in the sidebar don't come back after they were closed and the document was
+  saved with *Save As* over an older copy that had them.
 - BitsMixer: Parse media gave the delay that a GIF has for a plain text to the frame after the text.
 - BitsMixer: an operation no longer uses the value typed on a parameter while a wire comes into it and
   brings nothing, as from a missing file. It gave a wrong result without a word, an XOR with the typed

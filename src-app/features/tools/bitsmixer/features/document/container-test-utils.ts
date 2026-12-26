@@ -1,0 +1,143 @@
+/**
+ * The engine's documents in memory, for tests: a container is its manifest, with the texts of its
+ * entries after it. What an entry is copied from has to be there, as in the engine.
+ */
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { bytesToHex, hexToBytes } from '@shared/utils/hex';
+
+/** Which host the page is on, for a test that runs on both */
+export const host = { desktop: false };
+
+/**
+ * One call of what a document is opened and saved with, the engine's, the host's and the storage's,
+ * can fail: the `at`th from `made` on
+ */
+export const calls = { made: 0, at: 0 };
+export function mayFail(): void {
+  if (++calls.made === calls.at) throw new Error('this one fails');
+}
+
+const ENTRIES = '\u0000';
+const textOfHex = (hex: string) => Buffer.from(hexToBytes(hex)).toString();
+export const hexOfText = (text: string) => bytesToHex(new Uint8Array(Buffer.from(text)));
+
+/** A container's manifest, and the texts its entries hold */
+export function containerOf(content: string): { manifest: string; entries: Map<string, string> } {
+  const [manifest, entries = '[]'] = content.split(ENTRIES);
+  return { manifest, entries: new Map(JSON.parse(entries) as [string, string][]) };
+}
+
+export function contentWith(manifest: string, entries: Map<string, string>): string {
+  return entries.size ? manifest + ENTRIES + JSON.stringify([...entries]) : manifest;
+}
+
+interface SaveSpec {
+  manifest: string;
+  add?: { name: string; from: Record<string, string> }[];
+  drop?: string[];
+}
+
+/** The engine's documents over files by their ids: what one holds, and what is written into it */
+export function documentsOver(files: {
+  read(file: string): string;
+  write(file: string, content: string): void;
+}) {
+  /** Container -> the file it reads */
+  const containers = new Map<string, string>();
+  const contentOf = (doc: string) => files.read(containers.get(doc) ?? '');
+  const infoOf = (entries: Map<string, string>) =>
+    [...entries].map(([name, text]) => ({ name, size: text.length, crc: 1, plain: true }));
+
+  function entryOf(doc: string, entry: string): string {
+    const text = containers.has(doc) && containerOf(contentOf(doc)).entries.get(entry);
+    if (typeof text !== 'string')
+      throw new BmError('document', `no entry ${entry} in ${doc}`, { reason: 'entryMissing' });
+    return text;
+  }
+
+  function saved(kept: Map<string, string>, { manifest, add = [], drop = [] }: SaveSpec) {
+    const entries = new Map(kept);
+    const added = new Map(
+      add.map(({ name, from }) => [
+        name,
+        from.hex !== undefined
+          ? textOfHex(from.hex)
+          : from.file
+            ? files.read(from.file)
+            : entryOf(from.doc, from.entry),
+      ])
+    );
+    for (const [name, text] of added) entries.set(name, text);
+    for (const name of drop) entries.delete(name);
+    return { content: contentWith(manifest, entries), entries: infoOf(added) };
+  }
+
+  return {
+    containers,
+    /** The text a source's value gives, read as the engine reads it: an error for one it can't */
+    readValue: (id: string): string | null => {
+      const value = useSourceStore.getState().sources[id]?.value;
+      if (!value) return null;
+      if ('hex' in value) return textOfHex(value.hex);
+      if ('file' in value) return files.read(value.file);
+      if ('entry' in value) return entryOf(value.entry.doc, value.entry.name);
+      throw new Error('a value this engine does not know');
+    },
+    client: {
+      docOpen: (doc: string, file: string) => {
+        const { manifest, entries } = containerOf(files.read(file));
+        if (!manifest)
+          return Promise.reject(new BmError('document', 'an empty container', { reason: 'empty' }));
+        containers.set(doc, file);
+        return Promise.resolve({
+          manifest,
+          entries: infoOf(entries),
+          truncated: false,
+          fileSize: 1,
+        });
+      },
+      docCreate: (doc: string, file: string) => {
+        containers.set(doc, file);
+        return Promise.resolve();
+      },
+      docSave: (doc: string, spec: SaveSpec) => {
+        const { content, entries } = saved(containerOf(contentOf(doc)).entries, spec);
+        files.write(containers.get(doc) ?? '', content);
+        return Promise.resolve({ written: 1, fileSize: 1, entries, dead: 0 });
+      },
+      docCompact: (from: string, into: string, file: string, spec?: SaveSpec) => {
+        const source = contentOf(from);
+        const { content, entries } = spec
+          ? saved(containerOf(source).entries, spec)
+          : { content: source, entries: [] };
+        files.write(file, content);
+        containers.set(into, file);
+        return Promise.resolve({ written: 1, fileSize: 1, entries });
+      },
+      docInfo: (doc: string) =>
+        Promise.resolve({ entries: infoOf(containerOf(contentOf(doc)).entries) }),
+      docClose: (doc: string, _letGo = false) => {
+        containers.delete(doc);
+        return Promise.resolve();
+      },
+    },
+  };
+}
+
+/** The client of an engine whose calls can fail. A close that fails has let go all the same */
+export const failing = (client: Record<string, (...args: never[]) => unknown>) =>
+  Object.fromEntries(
+    Object.keys(client).map(name => [
+      name,
+      (...args: never[]) =>
+        Promise.resolve().then(() => {
+          const isClose = /close/i.test(name);
+          if (!isClose) mayFail();
+          // Read at the call: a test may have put a spy there
+          const result = client[name](...args);
+          if (isClose) mayFail();
+          return result;
+        }),
+    ])
+  );

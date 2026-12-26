@@ -2064,9 +2064,9 @@ current data?" with _Link and use it_ or _Cancel_; or why not, in red. Done, the
 top left while sources need the user ("This sheet links to N files. Review…", its list with _Allow_,
 _Don't read_ and _Allow all_; or _Grant_). Never a modal: the sheet stays usable.
 
-**A file that didn't reopen** (`features/sheets/bitsmixer-sheet/reopen-notice.tsx`; the desktop): a
-card over the sheet saying why, with _Retry_, _Locate…_, _Open the unsaved edits_ and _New sheet_
-(DOCUMENT.md, "Saving per host"). It covers the empty sheet in its place, and Save and Save As wait,
+**A document that didn't reopen** (`features/sheets/bitsmixer-sheet/reopen-notice.tsx`): a
+card over the sheet saying why, with _Retry_ and _New sheet_, and for a file of the desktop _Locate…_
+and _Open the unsaved edits_ (DOCUMENT.md, "Saving per host"). It covers the empty sheet in its place, and Save and Save As wait,
 because nothing done there could be kept. The reason comes from the host's error
 (`features/document/reopen-reason.ts`, tested).
 

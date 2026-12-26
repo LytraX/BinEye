@@ -122,7 +122,10 @@ jest.mock('./links', () => ({
 }));
 jest.mock('./vscode-host', () => ({ request: jest.fn() }));
 jest.mock('./vscode-pick', () => ({ copyOpened: jest.fn() }));
-jest.mock('./web-storage', () => ({ getHandle: jest.fn(), putHandle: jest.fn() }));
+jest.mock('./web-storage', () => ({
+  getLinkHandle: jest.fn(),
+  putLinkHandle: jest.fn(),
+}));
 
 // After the mocks
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
@@ -244,7 +247,7 @@ describe('Update from the file', () => {
     put(V1);
     picked.add(FILE);
     files.set('f0', V1);
-    const taken = await recordOrigin('src-1', 'f0', { source: FILE });
+    const taken = await recordOrigin('src-1', 'f0', { name: 'a.bin', source: FILE });
     expect(taken).toEqual({ size: 10, quick: 'blake3:aa', mtime: V1.mtime });
     const fp = { ...V1, ...taken, mtime: taken?.mtime ?? '' };
     expect(docFile).toHaveBeenCalledWith(

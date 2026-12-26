@@ -30,7 +30,12 @@ import i18n from 'i18next';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { docFile, hasDesktopHost, hostMatch } from '@shared/tools/bitsmixer/client/desktop';
-import type { BmDocAdd, BmDocEntry, BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import type {
+  BmDocAdd,
+  BmDocEntry,
+  BmDocSaved,
+  BmInputValue,
+} from '@shared/tools/bitsmixer/client/types';
 import type { DesktopBindings } from '@shared/host/bindings';
 import {
   BITSMIXER_EXTENSION,
@@ -111,7 +116,7 @@ import {
 } from '@/bitsmixer/stores/open-chain';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import { LostValueError, lostChainValues, lostValues, sourcesNamed } from './lost-values';
-import { UNTITLED, useDocStore } from '@/bitsmixer/stores/doc-store';
+import { UNTITLED, useDocStore, type DocState } from '@/bitsmixer/stores/doc-store';
 import {
   inUseKey,
   isInUse,
@@ -127,19 +132,22 @@ import { reportStartFailure, useStartStore } from '@ui/start-loader/start-status
 import * as web from './web-storage';
 import * as vs from './vscode-host';
 import {
+  fillChosen,
   focusCheck,
   installFocusChecks,
   linkedRuntime,
   relink,
   resolveAll,
+  SaveFailed,
   setTrusted,
 } from './links';
-import { parseManifest, pinnableMonitors, saveNodeIds } from './manifest-parts';
+import { parseManifest, pinnableMonitors, saveNodeIds, sourceUse } from './manifest-parts';
 import {
   DEAD_MAX,
   DEAD_RATIO,
   LONG_SAVE_BYTES,
   PERSIST_DELAY_MS,
+  SAVE_COPY_WAIT_MS,
   SWEEP_DELAY_MS,
   VIEW_PERSIST_DELAY_MS,
 } from './document-limits';
@@ -150,7 +158,7 @@ import type { EntryPlace } from '@shared/mcp/app/messages';
 import { randomSeed } from './random-seed';
 import { baseName } from '@shared/utils/path';
 import { webFileStamp } from './file-stamp';
-import { docErrorText, readError } from './document-errors';
+import { ChosenFileRemoved, docErrorText, readError, SavedNotOpened } from './document-errors';
 import { claimPage } from './claim-page';
 import { readExampleDocument } from '@features/examples';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
@@ -166,6 +174,34 @@ interface Container {
   writable: boolean;
 }
 
+/** The open document as `Documents` holds it, to be put back or let go of (`inPlace`) */
+interface HeldDocument {
+  fields: {
+    base: Container | null;
+    work: Container | null;
+    workOwner: string;
+    slot: string;
+    slotDirty: boolean | null;
+    fileHandle: FileSystemFileHandle | null;
+    webSourceStamp: string | undefined;
+    manifest: ManifestDoc;
+    openedChains: ManifestDoc['chains'];
+    absentAtOpen: Set<string>;
+    example: string | null;
+    reopenSession: Session | null;
+    unread: boolean;
+  };
+  homes: [entry: string, doc: string][];
+  shown: Partial<DocState>;
+}
+
+/** What a save of the web's writes into the user's file: a scratch file, removed after it */
+interface CompactedFile {
+  file: File;
+  scratch: string;
+  checkpoint: HistorySnapshot;
+}
+
 /** A source's bytes waiting to go into the working copy, and where */
 interface PendingEmbed {
   entry: string;
@@ -178,6 +214,14 @@ interface PendingEmbed {
    */
   before?: SourceDoc;
 }
+
+/** The engine isn't there to ask: it didn't start, or it ended */
+const engineIsGone = (error: unknown): error is BmError =>
+  error instanceof BmError && (error.code === 'unavailable' || error.code === 'engine-gone');
+
+/** A container is no document: reading it again gives the same. A failed read of it isn't that */
+const isDamaged = (error: unknown): boolean =>
+  error instanceof BmError && error.code === 'document' && error.reason !== 'ioError';
 
 export class Documents {
   private started = false;
@@ -473,11 +517,7 @@ export class Documents {
           await this.startVscode();
         } catch (error) {
           // The engine didn't start: the start's loader says so, with Retry, before the start ends
-          if (
-            error instanceof BmError &&
-            (error.code === 'unavailable' || error.code === 'engine-gone')
-          )
-            reportStartFailure(error.message, isEngineOffline(error));
+          if (engineIsGone(error)) reportStartFailure(error.message, isEngineOffline(error));
           throw error;
         } finally {
           // The start ends whatever the restore did: its failure says itself (the toolbar, the sheet)
@@ -509,12 +549,11 @@ export class Documents {
       } catch (error) {
         this.unread = true;
         // The engine didn't start: the start's loader says so, with Retry, before the start ends
-        if (
-          error instanceof BmError &&
-          (error.code === 'unavailable' || error.code === 'engine-gone')
-        )
+        if (engineIsGone(error)) {
           reportStartFailure(error.message, isEngineOffline(error));
-        throw error;
+          throw error;
+        }
+        this.fail(error);
       } finally {
         // The start ends whatever the restore did: its failure says itself (the toolbar, the sheet)
         markLoad('doc-restored');
@@ -869,14 +908,23 @@ export class Documents {
   /**
    * Closes a container and its file, unless `keepFile` is that file: the desktop's host answers a
    * second open of a file it holds with the same file id, so the container that replaces this one
-   * may read the same file (an Open of the document already open)
+   * may read the same file (an Open of the document already open). `leaving`: another document is
+   * shown, so what the engine still has of this one's sheet lets go of the file as well
    */
-  private async closeContainer(c: Container | null, keepFile?: string): Promise<void> {
+  private async closeContainer(
+    c: Container | null,
+    keepFile?: string,
+    leaving = false
+  ): Promise<void> {
     if (!c) return;
-    const client = await this.client();
     try {
-      await client.docClose(c.doc);
-      if (c.file !== keepFile) await client.closeFile(c.file);
+      const client = await this.client();
+      try {
+        await client.docClose(c.doc, leaving);
+      } finally {
+        // Left open, the browser would refuse the file to every later open of this page
+        if (c.file !== keepFile) await client.closeFile(c.file);
+      }
     } catch (error) {
       console.warn('bitsmixer: closing a container', error);
     }
@@ -957,11 +1005,23 @@ export class Documents {
     const w = this.work;
     this.work = null;
     await this.closeContainer(w);
+    await this.removeWorkFile(
+      { doc: this.docId, owner: w ? this.workOwner : this.docPathNow(), slot: this.webSlot() },
+      keepNote
+    );
+    if (this.host === 'web') this.slotDirty = false;
+  }
+
+  /** `of`: whose working copy, by the desktop's name for it and the web's */
+  private async removeWorkFile(
+    of: { doc: string; owner: string; slot: string },
+    keepNote: boolean
+  ): Promise<void> {
     if (this.host === 'desktop') {
       await docFile(globalThis, {
         op: 'workRemove',
-        doc: this.docId,
-        docPath: w ? this.workOwner : this.docPathNow(),
+        doc: of.doc,
+        docPath: of.owner,
         keepMeta: keepNote,
       });
     } else if (this.host === 'vscode') {
@@ -972,11 +1032,86 @@ export class Documents {
       this.vsWorkName = '';
       this.vsWorkSize = 0;
     } else {
-      // The slot's working copy only; its handle stays, so its file's next Open takes this slot
-      await web.removeEntry(web.workName(this.webSlot()));
-      await web.setSlotDirty(this.webSlot(), false);
-      this.slotDirty = false;
+      // The slot's working copy only; its handle stays, so its file's next Open takes this slot.
+      // Marked first: one that can't be removed holds nothing to be shown again
+      await web.setSlotDirty(of.slot, false);
+      await web.removeEntry(web.workName(of.slot));
     }
+  }
+
+  // ---- another document in the place of the open one ------------------------------------------
+
+  private hold(): HeldDocument {
+    const { base, work, workOwner, slot, slotDirty, fileHandle, webSourceStamp } = this;
+    const { manifest, openedChains, absentAtOpen, example, reopenSession, unread } = this;
+    const shown: Partial<DocState> = { ...useDocStore.getState() };
+    delete shown.set;
+    return {
+      fields: {
+        ...{ base, work, workOwner, slot, slotDirty, fileHandle, webSourceStamp },
+        ...{ manifest, openedChains, absentAtOpen, example, reopenSession, unread },
+      },
+      homes: [...this.homes],
+      shown,
+    };
+  }
+
+  /**
+   * Shows another document in the place of the open one: `change` sets it and shows it. When that
+   * fails, the open one is as it was, its containers open. The one that was open, for `letGo` once
+   * the other is shown
+   */
+  private async inPlace(change: () => Promise<void> | void): Promise<HeldDocument> {
+    const before = this.hold();
+    this.base = null;
+    this.work = null;
+    this.homes.clear();
+    try {
+      await change();
+    } catch (error) {
+      Object.assign(this, before.fields);
+      this.homes.clear();
+      for (const [entry, doc] of before.homes) this.homes.set(entry, doc);
+      useDocStore.getState().set(before.shown);
+      // What waited to be written waits again
+      if (before.shown.dirty) this.changed();
+      throw error;
+    }
+    return before;
+  }
+
+  /**
+   * The document that was open before the one shown now: its containers close, and with `discard`
+   * its working copy goes. A document left without a question (a file handed over: the command
+   * line, a double-click, Words' Open) keeps its working copy: its file's next open shows the
+   * changes again (the desktop's openPath; the web's openFile by its slot). Nothing here fails the
+   * open: the other document is shown already. `file`: the one that the document shown reads too;
+   * `sameFile`: the document shown is this one's file again, in a slot of its own
+   */
+  private async letGo(
+    { fields, shown }: HeldDocument,
+    o: { discard: boolean; file?: string; sameFile?: boolean }
+  ): Promise<void> {
+    const { work, base, manifest, workOwner } = fields;
+    await this.closeContainer(work, o.file, true);
+    await this.closeContainer(base, o.file, true);
+    if (!work || !(o.discard || this.host === 'vscode')) return;
+    const slot = fields.slot || manifest.id;
+    try {
+      await this.removeWorkFile({ doc: manifest.id, owner: workOwner, slot }, !!shown.path);
+      if (this.host === 'web' && o.sameFile) await web.forgetSlot(slot);
+    } catch (error) {
+      console.warn('bitsmixer: the working copy of the document that was open', error);
+    }
+  }
+
+  /** What waits to be written of a document whose changes the user discarded isn't written */
+  private dropWaiting(): void {
+    flushInputs();
+    flushHistory();
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.cancelViewWrite();
   }
 
   /**
@@ -991,9 +1126,13 @@ export class Documents {
     const sheets = this.guard(target);
     const add: BmDocAdd[] = [];
     const refs: SourceDoc[] = [];
+    const { activeId } = useSheetsStore.getState();
+    // What no node uses stays in the page, for undo, and out of the file
+    const isUsed =
+      target === 'save' ? sourceUse(toManifest(this.manifest, sheets, activeId, [])) : () => true;
     for (const [id, s] of Object.entries(sources)) {
       // An open chain definition's own constants are its own, never the document's
-      if (isScopedSource(id)) continue;
+      if (isScopedSource(id) || (isKnownSourceDoc(s.ref) && !isUsed(id))) continue;
       let ref = s.ref;
       if (isEmbedded(ref) && !this.homes.has(ref.entry) && s.value) {
         const from =
@@ -1049,7 +1188,7 @@ export class Documents {
       if (p && (p.before === s.ref || (isEmbedded(ref) && p.entry === ref.entry)))
         add.push({ name: p.entry, from: p.from, mask: p.mask });
     }
-    const manifest = toManifest(this.manifest, sheets, useSheetsStore.getState().activeId, refs);
+    const manifest = toManifest(this.manifest, sheets, activeId, refs);
     const chains = chainsForManifest(this.openedChains);
     if (chains) manifest.chains = chains;
     else delete manifest.chains;
@@ -1058,8 +1197,10 @@ export class Documents {
 
   /**
    * What a save made now would hold, for a reader outside the page (an agent's server): nothing is
-   * written, folded or made for it. The entries are read where they are, in the containers open
-   * here or in the file one is still to be copied from; `files`: the engine's ids of those
+   * written, folded or made for it. A source that no node uses is in it too: an agent's change
+   * comes back as the whole document, and what isn't there would go from the page. The entries are
+   * read where they are, in the containers open here or in the file one is still to be copied from;
+   * `files`: the engine's ids of those
    */
   copyNow(): { content: string; entries: Record<string, EntryPlace>; files: string[] } {
     const containers = new Map(
@@ -1214,7 +1355,13 @@ export class Documents {
       const file = await this.workFile(true);
       if (!file) return;
       const doc = this.nextId('work');
-      await client.docCreate(doc, file);
+      try {
+        await client.docCreate(doc, file);
+      } catch (error) {
+        // Left open, it would refuse the next write's open of the same file
+        await client.closeFile(file).catch(() => undefined);
+        throw error;
+      }
       this.work = { doc, file, writable: true };
       await this.noteWork();
     }
@@ -1381,6 +1528,19 @@ export class Documents {
 
   /** `replaced`: a new document or an example takes the place of what this opens at once */
   private async restore(replaced = false): Promise<void> {
+    const session = this.readSession();
+    try {
+      await this.restoreSession(session, replaced);
+    } catch (error) {
+      if (!session) throw error;
+      // It stays the session's, and nothing is written, until the user decides
+      await this.reopenFailed(session, error, session.dirty !== false);
+      if (engineIsGone(error)) throw error;
+      console.error('bitsmixer: the document', error);
+    }
+  }
+
+  private async restoreSession(session: Session | null, replaced: boolean): Promise<void> {
     this.reopenSession = null;
     useDocStore.getState().set({ reopen: null });
     // A large Input's edits are a patch over its entry. Development builds wrote them into files
@@ -1388,7 +1548,6 @@ export class Documents {
     // with BitsMixer's first release (no released build ever wrote them)
     if (this.host === 'web') await web.sweepEdits().catch(() => undefined);
     if (this.host === 'web') await web.sweepExports().catch(() => undefined);
-    const session = this.readSession();
     if (!session) {
       await this.reset(createManifest());
       return;
@@ -1454,8 +1613,9 @@ export class Documents {
               hasFile: this.host === 'desktop' ? !!this.base?.writable : !!this.fileHandle,
               savedFileBytes: null,
               // The desktop keeps a working copy only while there are changes; the web always
-              // has one, and the session says whether the file has them all
-              dirty: session.dirty !== false,
+              // has one, and the session says whether the file has them all. One that wasn't there
+              // when the session was written has changes of another window's
+              dirty: session.dirty !== false || (this.host === 'desktop' && session.work === false),
               message: r.truncated
                 ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
                 : null,
@@ -1464,11 +1624,20 @@ export class Documents {
             await this.showOpened(parsed.manifest, viewFile ?? undefined);
             if (!viewFile) this.dropSessionView();
             shown = true;
+          } else {
+            await this.closeContainer({ doc, file: workFile, writable: true });
           }
         } catch (error) {
-          // An empty working copy (a crash before its first save) or a damaged one: the file
           console.warn('bitsmixer: the working copy', error);
+          this.work = null;
           await client.closeFile(workFile).catch(() => undefined);
+          // An empty working copy (a crash before its first save) or a damaged one: the file. One
+          // that couldn't be read now may hold changes that nothing else has
+          if (!isDamaged(error)) {
+            if (this.host !== 'desktop' || !session.path) throw error;
+            await this.reopenFailed(session, error, true);
+            return;
+          }
         }
       }
       if (!shown && this.host === 'desktop' && session.path) {
@@ -1564,7 +1733,8 @@ export class Documents {
   }
 
   /**
-   * The session's file didn't reopen: the sheet says why and waits for the user
+   * The session's file didn't reopen, or on the web and for a document with no file its working
+   * copy: the sheet says why and waits for the user
    * (Retry, Locate…, the unsaved edits, or a new sheet). The session's record and the working copy
    * stay; nothing is written meanwhile.
    */
@@ -1701,57 +1871,53 @@ export class Documents {
 
   /**
    * The user left the document that didn't reopen (New, Open): its record goes, and its working copy
-   * when the user was asked (a file handed over keeps it, as leaveWork does)
+   * when the user was asked (a file handed over keeps it, as `letGo` does)
    */
-  private async dropReopen(asked: boolean): Promise<void> {
-    const session = this.reopenSession;
-    if (!session) return;
+  private async dropReopen(session: Session | null, reopen: DocState['reopen'], asked: boolean) {
     // The question is about edits the sheet knows of. A working copy that couldn't be read wasn't
     // in it, so it stays: its file's next open looks for it again
-    const answered = asked && useDocStore.getState().reopen?.hasWork === true;
-    this.reopenSession = null;
-    useDocStore.getState().set({ reopen: null });
-    if (this.host === 'desktop' && answered) {
-      await docFile(globalThis, {
-        op: 'workRemove',
-        doc: session.docId,
-        docPath: session.path ?? '',
-        keepMeta: false,
-      }).catch(() => undefined);
-    }
+    if (!session || !asked || !reopen?.hasWork) return;
+    if (this.host === 'web')
+      return web.forgetSlot(session.slot ?? session.docId).catch(() => undefined);
+    await docFile(globalThis, {
+      op: 'workRemove',
+      doc: session.docId,
+      docPath: session.path ?? '',
+      keepMeta: false,
+    }).catch(() => undefined);
   }
 
   /**
-   * A document with no file in place of the open one (its file and working copy closed, kept).
-   * `session`: written to the session's record (not while another window has the record's).
-   * `example`: the one it came from, shown whole whatever the window's size
+   * A document with no file in place of the open one (its file closed; its working copy too, kept
+   * unless `discard`). `session`: written to the session's record (not while another window has the
+   * record's). `example`: the one it came from, shown whole whatever the window's size
    */
   private async reset(
     m: ManifestDoc,
     session = true,
-    example: string | null = null
+    example: string | null = null,
+    discard = false
   ): Promise<void> {
-    await this.closeContainer(this.work);
-    await this.closeContainer(this.base);
-    this.work = null;
-    this.base = null;
-    this.fileHandle = null;
-    this.webSourceStamp = undefined;
-    this.slot = '';
-    this.slotDirty = null;
-    useDocStore.getState().set({ isNew: true });
-    this.example = example;
-    this.homes.clear();
-    useDocStore.getState().set({
-      docId: m.id,
-      name: UNTITLED,
-      path: null,
-      hasFile: false,
-      dirty: false,
-      savedFileBytes: null,
-      message: null,
+    const left = await this.inPlace(() => {
+      this.fileHandle = null;
+      this.webSourceStamp = undefined;
+      this.slot = '';
+      this.slotDirty = null;
+      this.reopenSession = null;
+      this.example = example;
+      useDocStore.getState().set({
+        isNew: true,
+        docId: m.id,
+        name: UNTITLED,
+        path: null,
+        hasFile: false,
+        dirty: false,
+        savedFileBytes: null,
+        message: null,
+        reopen: null,
+      });
+      this.show(m);
     });
-    this.show(m);
     if (example) {
       const { tabs, activeId } = useSheetsStore.getState();
       sheetFit.request(tabs.map(tab => tab.id).filter(id => id !== activeId));
@@ -1760,18 +1926,17 @@ export class Documents {
       this.dropSessionView();
       this.writeSession();
     }
+    await this.letGo(left, { discard });
+    await this.dropReopen(left.fields.reopenSession, left.shown.reopen ?? null, discard);
   }
 
   /** New: an empty, untitled document (the toolbar asked first when there were changes) */
   newDocument(sheet?: string): Promise<void> {
     return this.run(async () => {
-      // What's typed and waiting goes in first, as every other way out of the document does
-      await this.persistNow();
-      await this.dropReopen(true);
-      await this.leaveWork(true);
+      this.dropWaiting();
       const manifest = createManifest();
       if (sheet) manifest.sheets[0].displayName = sheet;
-      await this.reset(manifest, !this.sessionIsOthers);
+      await this.reset(manifest, !this.sessionIsOthers, null, true);
     });
   }
 
@@ -1779,10 +1944,8 @@ export class Documents {
   openExample(id: string, document: unknown): Promise<void> {
     return this.run(async () => {
       const m = this.exampleManifest(document);
-      await this.persistNow();
-      await this.dropReopen(true);
-      await this.leaveWork(true);
-      await this.reset(m, true, id);
+      this.dropWaiting();
+      await this.reset(m, true, id, true);
     });
   }
 
@@ -1817,29 +1980,12 @@ export class Documents {
   }
 
   /**
-   * The document the user leaves: its working copy goes when the user was asked (the toolbar asked
-   * first when it had changes: they are discarded). The desktop keeps the note of a document that
-   * has a file. A document left without a question (a file handed over: the command line, a
-   * double-click, Words' Open) keeps its working copy: its file's next open shows the
-   * changes again (the desktop's openPath; the web's openFile by its slot).
-   */
-  private async leaveWork(asked: boolean): Promise<void> {
-    if (!this.work) return;
-    if (asked || this.host === 'vscode') {
-      await this.removeWork(!!useDocStore.getState().path);
-      return;
-    }
-    const w = this.work;
-    this.work = null;
-    await this.closeContainer(w);
-  }
-
-  /**
    * The desktop: the opened file's own working copy, kept from before (another instance's, a
    * document left without a question, a crash): the changes shown over the file, as the session's
-   * restore does. Never a copy's: the host names working copies by the file. One the
-   * engine can't open (another instance writes it, or it's damaged) stays as it is: the file alone
-   * is shown. Its manifest when it was opened.
+   * restore does. Never a copy's: the host names working copies by the file. With one that another
+   * instance writes, or a damaged one, the file alone is shown. One that couldn't be read for
+   * another reason fails the open: the first change made over the file alone would replace it.
+   * Its manifest when it was opened.
    */
   private async openOwnWork(path: string): Promise<ManifestDoc | null | 'inUse'> {
     const client = await this.client();
@@ -1847,27 +1993,50 @@ export class Documents {
     try {
       wf = await this.workFile(false, path);
     } catch (error) {
+      if (!isInUse(error)) throw error;
       console.warn('bitsmixer: the working copy of the file', error);
       // Another BinEye window holds it: the file alone, and the words for why
-      return isInUse(error) ? 'inUse' : null;
+      return 'inUse';
     }
     if (!wf) return null;
     const doc = this.nextId('work');
+    let kept: Awaited<ReturnType<Documents['openKept']>> = null;
     try {
-      const r = await client.docOpen(doc, wf, true);
-      const parsed = parseManifest(r.manifest);
-      if (!parsed.success) throw new Error(readError(parsed.error));
-      if (parsed.manifest.id !== this.docId) throw new OtherDocument(path);
-      this.work = { doc, file: wf, writable: true };
-      // Its entries are newer than the file's
-      this.homed(r.entries, doc);
-      return parsed.manifest;
-    } catch (error) {
-      console.warn('bitsmixer: the working copy of the file stays as it is', error);
-      await client.docClose(doc).catch(() => undefined);
-      await client.closeFile(wf).catch(() => undefined);
-      return null;
+      kept = await this.openKept(doc, wf, this.docId);
+    } finally {
+      if (!kept) await client.closeFile(wf).catch(() => undefined);
     }
+    if (!kept) return null;
+    this.work = { doc, file: wf, writable: true };
+    // Its entries are newer than the file's
+    this.homed(kept.entries, doc);
+    return kept.manifest;
+  }
+
+  /**
+   * The unsaved changes a working copy keeps; null when it's damaged, or another document's. Any
+   * other failure is thrown: it may hold changes that nothing else has
+   */
+  private async openKept(
+    doc: string,
+    file: string,
+    id: string
+  ): Promise<{ manifest: ManifestDoc; entries: BmDocEntry[] } | null> {
+    const client = await this.client();
+    let why: unknown;
+    try {
+      const { manifest, entries } = await client.docOpen(doc, file, true);
+      const parsed = parseManifest(manifest);
+      if (parsed.success && parsed.manifest.id === id)
+        return { manifest: parsed.manifest, entries };
+      why = parsed.success ? 'another document' : readError(parsed.error);
+    } catch (error) {
+      if (!isDamaged(error)) throw error;
+      why = error;
+    }
+    console.warn('bitsmixer: the working copy; the file instead', why);
+    await client.docClose(doc).catch(() => undefined);
+    return null;
   }
 
   /**
@@ -1888,57 +2057,69 @@ export class Documents {
         const r = await docFile(globalThis, { op: 'open', path }).catch((error: unknown) => {
           throw markDocumentFile(error);
         });
-        const doc = this.nextId('base');
-        let opened;
+        const file = String(r.file);
+        // The host gives the file it has open again: the open document's own
+        const sameFile = this.base?.file === file;
+        const base: Container = { doc: this.nextId('base'), file, writable: r.writable === true };
+        const close = async () => {
+          await client.docClose(base.doc).catch(() => undefined);
+          if (!sameFile)
+            await docFile(globalThis, { op: 'close', file }).catch((error: unknown) =>
+              console.warn('bitsmixer: closing a file that did not open', error)
+            );
+        };
+        let left: HeldDocument;
         try {
-          opened = await client.docOpen(doc, String(r.file), r.writable === true);
+          const opened = await client.docOpen(base.doc, file, base.writable);
+          const parsed = parseManifest(opened.manifest);
+          if (!parsed.success) throw new Error(readError(parsed.error));
+          if (!asked) await this.persistNow();
+          if (!isFree()) throw new PlaceTaken();
+          // Handed over again with changes nobody asked about: it is what's shown
+          if (sameFile && !asked && useDocStore.getState().dirty) {
+            await close();
+            noteRecent('bitsmixer', path);
+            return;
+          }
+          if (asked) this.dropWaiting();
+          await this.dropReopen(this.reopenSession, useDocStore.getState().reopen, asked);
+          left = await this.inPlace(async () => {
+            this.reopenSession = null;
+            this.base = base;
+            this.homed(opened.entries, base.doc);
+            this.manifest = parsed.manifest;
+            // This file's own working copy, if one was kept: never a copy's, whose working copy has
+            // the same id but another file's path. The open document's own is the one it leaves
+            const found = sameFile ? null : await this.openOwnWork(path);
+            const own = found === 'inUse' ? null : found;
+            useDocStore.getState().set({
+              isNew: false,
+              docId: parsed.manifest.id,
+              name: baseName(path),
+              path,
+              hasFile: base.writable,
+              savedFileBytes: opened.fileSize,
+              dirty: own !== null,
+              reopen: null,
+              message:
+                found === 'inUse'
+                  ? { kind: 'error', text: i18n.t('tools.bitsmixer.document.failed.inUse') }
+                  : opened.truncated
+                    ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
+                    : null,
+            });
+            try {
+              await this.showOpened(own ?? parsed.manifest);
+            } catch (error) {
+              await this.closeContainer(this.work);
+              throw error;
+            }
+          });
         } catch (error) {
-          await docFile(globalThis, { op: 'close', file: String(r.file) }).catch(() => undefined);
+          await close();
           throw error;
         }
-        const parsed = parseManifest(opened.manifest);
-        if (!parsed.success) {
-          await client.docClose(doc);
-          await docFile(globalThis, { op: 'close', file: String(r.file) });
-          throw new Error(readError(parsed.error));
-        }
-        await this.persistNow();
-        if (!isFree()) {
-          await client.docClose(doc);
-          await docFile(globalThis, { op: 'close', file: String(r.file) });
-          throw new PlaceTaken();
-        }
-        await this.dropReopen(asked);
-        await this.leaveWork(asked);
-        await this.closeContainer(this.work, String(r.file));
-        // The document open already (the session's file reopened at start, then the same file by
-        // the command line): the new container reads the same file id, which stays open
-        await this.closeContainer(this.base, String(r.file));
-        this.work = null;
-        this.homes.clear();
-        this.base = { doc, file: String(r.file), writable: r.writable === true };
-        useDocStore.getState().set({ isNew: false });
-        this.homed(opened.entries, doc);
-        this.manifest = parsed.manifest;
-        // This file's own working copy, if one was kept: never a copy's, whose working copy has
-        // the same id but another file's path
-        const found = await this.openOwnWork(path);
-        const own = found === 'inUse' ? null : found;
-        useDocStore.getState().set({
-          docId: parsed.manifest.id,
-          name: baseName(path),
-          path,
-          hasFile: this.base.writable,
-          savedFileBytes: opened.fileSize,
-          dirty: own !== null,
-          message:
-            found === 'inUse'
-              ? { kind: 'error', text: i18n.t('tools.bitsmixer.document.failed.inUse') }
-              : opened.truncated
-                ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.recovered') }
-                : null,
-        });
-        await this.showOpened(own ?? parsed.manifest);
+        await this.letGo(left, { discard: asked || sameFile, file });
         this.dropSessionView();
         await this.noteWork().catch(() => undefined);
         this.writeSession();
@@ -1955,111 +2136,100 @@ export class Documents {
    * whose kept handle is the same file, else a free one, so a copy of a file (the same id) never
    * takes the original's. A slot that keeps changes the file doesn't shows them, as the session's
    * restore does; any other gets the file compacted into it. The slot's working copy is taken
-   * first: another tab that has it open refuses here, before this one leaves anything. `asked`: the
-   * toolbar asked about the open document's changes first (else they're kept, as leaveWork says)
+   * first: another tab that has it open refuses here, before this one leaves anything. The open
+   * document's own file gets a slot of its own again, as the sheet shown reads the one it has. `asked`:
+   * the toolbar asked about the open document's changes first (else they're kept, as `letGo` says)
    */
   openFile(file: File, handle: FileSystemFileHandle | null, asked = false): Promise<void> {
     return this.run(async () => {
       const client = await this.client();
       useDocStore.getState().set({ busy: 'opening', message: null });
+      const imp = this.nextId('import');
+      const doc = this.nextId('work');
+      let picked: string | null = null;
+      let wf: string | null = null;
+      // A slot made for this open, which goes when it fails
+      let made: string | null = null;
       try {
-        const ref = await client.openFile(file);
-        const imp = this.nextId('import');
-        let opened;
-        try {
-          opened = await client.docOpen(imp, ref.file, false);
-        } catch (error) {
-          await client.closeFile(ref.file).catch(() => undefined);
-          throw error;
-        }
+        picked = (await client.openFile(file)).file;
+        const opened = await client.docOpen(imp, picked, false);
         const parsed = parseManifest(opened.manifest);
-        if (!parsed.success) {
-          await client.docClose(imp);
-          await client.closeFile(ref.file);
-          throw new Error(readError(parsed.error));
-        }
-        const id = parsed.manifest.id;
-        const { slot, others } = await web.slotFor(
-          id,
-          handle,
-          asked && this.work && this.docId === id ? this.webSlot() : null
-        );
-        // The open document's own slot again (its file picked again): its working copy is the one
-        // open here, left below
-        const current = this.work !== null && this.docId === id && this.webSlot() === slot.slot;
-        const takeWork = async (): Promise<string> => {
-          const h = await web.workHandle(slot.slot, true);
-          if (!h) throw new Error('the working copy');
-          return (await client.openFile(h, { writable: true })).file;
-        };
-        let wf: string | null = null;
-        if (!current) {
-          try {
-            wf = await takeWork();
-          } catch (error) {
-            await client.docClose(imp).catch(() => undefined);
-            await client.closeFile(ref.file).catch(() => undefined);
-            throw error;
-          }
-        }
-        await this.persistNow();
-        await this.leaveWork(asked);
-        await this.closeContainer(this.work);
-        this.work = null;
-        this.homes.clear();
-        this.manifest = parsed.manifest;
-        this.slot = slot.slot;
-        this.slotDirty = null;
-        useDocStore.getState().set({ isNew: false });
-        // Its changes are kept: another tab's, or a document left with no question. The open one's
-        // own are gone when the user discarded them (asked)
-        const keep = current ? !asked : web.keepsChanges(slot);
-        if (!wf) wf = await takeWork();
-        const doc = this.nextId('work');
+        if (!parsed.success) throw new Error(readError(parsed.error));
+        const { id } = parsed.manifest;
+        if (!asked) await this.persistNow();
+        await this.dropReopen(this.reopenSession, useDocStore.getState().reopen, asked);
+        const own = this.work && this.docId === id ? this.webSlot() : null;
+        const sameFile = own !== null && (await web.isSameFile(this.fileHandle, handle));
+        // Handed over again with changes nobody asked about: it is what's shown
+        if (sameFile && !asked && useDocStore.getState().dirty) return;
+        const { slot, others } = await web.slotFor(id, handle, {
+          leaving: own,
+          discarded: asked || sameFile,
+        });
+        const h = await web.workHandle(slot.slot, true);
+        if (!h) throw new Error('the working copy');
+        if (!slot.work) made = slot.slot;
+        wf = (await client.openFile(h, { writable: true })).file;
         const t0 = performance.now();
+        const homes: BmDocEntry[] = [];
         let kept: ManifestDoc | null = null;
-        if (keep) {
-          try {
-            const r = await client.docOpen(doc, wf, true);
-            const w = parseManifest(r.manifest);
-            if (!w.success) throw new Error(readError(w.error));
-            if (w.manifest.id !== id) throw new Error('another document');
-            this.homed(r.entries, doc);
-            kept = w.manifest;
-          } catch (error) {
-            console.warn('bitsmixer: the slot’s working copy; the file instead', error);
-            await client.docClose(doc).catch(() => undefined);
+        // Its changes are kept: another tab's, or a document left with no question
+        if (web.keepsChanges(slot)) {
+          const found = await this.openKept(doc, wf, id);
+          if (found) {
+            homes.push(...found.entries);
+            kept = found.manifest;
           }
         }
         if (!kept) {
           // The working copy: everything, compacted from the File (it can't be read after a reload)
           await client.docCompact(imp, doc, wf, { manifest: opened.manifest });
-          this.homed(opened.entries, doc);
+          homes.push(...opened.entries);
         }
-        this.work = { doc, file: wf, writable: true };
-        await client.docClose(imp);
-        await client.closeFile(ref.file);
-        this.fileHandle = handle;
-        this.webSourceStamp = handle ? webFileStamp(file) : undefined;
-        if (handle) await web.putHandle(slot.slot, web.DOC_HANDLE, handle);
-        useDocStore.getState().set({
-          docId: id,
-          name: file.name,
-          path: null,
-          hasFile: !!handle,
-          savedFileBytes: opened.fileSize,
-          dirty: kept !== null,
-          // Another file of this document keeps its unsaved changes (its own slot): said, never
-          // asked; its file's next Open shows them
-          message: others
-            ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.otherKept') }
-            : null,
-          lastWrite: { to: 'work', bytes: opened.fileSize, ms: Math.round(performance.now() - t0) },
+        const ms = Math.round(performance.now() - t0);
+        if (asked) this.dropWaiting();
+        const work: Container = { doc, file: wf, writable: true };
+        const left = await this.inPlace(async () => {
+          this.reopenSession = null;
+          this.work = work;
+          this.homed(homes, doc);
+          this.manifest = parsed.manifest;
+          this.slot = slot.slot;
+          this.slotDirty = null;
+          this.fileHandle = handle;
+          this.webSourceStamp = handle ? webFileStamp(file) : undefined;
+          useDocStore.getState().set({
+            isNew: false,
+            docId: id,
+            name: file.name,
+            path: null,
+            hasFile: !!handle,
+            savedFileBytes: opened.fileSize,
+            dirty: kept !== null,
+            reopen: null,
+            // Another file of this document keeps its unsaved changes (its own slot): said, never
+            // asked; its file's next Open shows them
+            message: others
+              ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.otherKept') }
+              : null,
+            lastWrite: { to: 'work', bytes: opened.fileSize, ms },
+          });
+          await this.showOpened(kept ?? parsed.manifest);
         });
-        await this.showOpened(kept ?? parsed.manifest);
+        wf = null;
+        made = null;
+        if (handle) await web.putHandle(slot.slot, web.DOC_HANDLE, handle);
         this.dropSessionView();
         this.writeSession();
+        await this.letGo(left, { discard: asked || sameFile, sameFile });
       } finally {
+        await client.docClose(imp).catch(() => undefined);
+        if (picked) await client.closeFile(picked).catch(() => undefined);
+        if (wf) {
+          await client.docClose(doc).catch(() => undefined);
+          await client.closeFile(wf).catch(() => undefined);
+        }
+        if (made) await web.forgetSlot(made).catch(() => undefined);
         useDocStore.getState().set({ busy: null });
       }
     });
@@ -2089,6 +2259,9 @@ export class Documents {
     if (this.host === 'web') return;
     const live = new Set(manifest.sources.filter(isEmbedded).map(source => source.entry));
     const retained = historyEntries();
+    // A source that no node uses is in the page, and the next step made names it
+    for (const { ref } of Object.values(useSourceStore.getState().sources))
+      if (isEmbedded(ref)) retained.add(ref.entry);
     const previous = this.historyArchive?.container.doc;
     const add: BmDocAdd[] = [];
     for (const entry of retained) {
@@ -2312,16 +2485,11 @@ export class Documents {
       await this.persist();
       return this.compactDesktop(path);
     }
-    const opened = await docFile(globalThis, { op: 'open', path, create: true }).catch(
-      (error: unknown) => {
-        throw markDocumentFile(error);
-      }
-    );
     const { sources } = useSourceStore.getState();
     try {
-      await this.compactInto(path, from, opened);
+      await this.compactInto(path, from);
     } catch (error) {
-      if (this.base?.file !== String(opened.file)) {
+      if (useDocStore.getState().path !== path) {
         this.withoutEdits(() => {
           for (const [id, source] of Object.entries(useSourceStore.getState().sources)) {
             if (!sources[id] || sources[id].ref === source.ref) continue;
@@ -2331,16 +2499,13 @@ export class Documents {
             rewriteHistorySource(source.ref, useSourceStore.getState().sources[id]);
           }
         });
-        await docFile(globalThis, { op: 'close', file: opened.file, discard: true }).catch(
-          (e: unknown) => console.warn('bitsmixer: closing the file of a failed save', e)
-        );
       }
-      throw error;
+      throw error instanceof SaveFailed ? error.reason : error;
     }
   }
 
   /** Changes of the stores that aren't the user's */
-  private withoutEdits(change: () => void): void {
+  withoutEdits(change: () => void): void {
     this.loading++;
     try {
       change();
@@ -2349,11 +2514,8 @@ export class Documents {
     }
   }
 
-  private async compactInto(
-    path: string,
-    from: Container,
-    opened: Record<string, unknown>
-  ): Promise<void> {
+  /** Into a file beside the chosen one, which replaces it when whole; then opened from there */
+  private async compactInto(path: string, from: Container): Promise<void> {
     const client = await this.client();
     // Links relative to the new folder, before the manifest is written (2.2)
     this.withoutEdits(() => {
@@ -2367,6 +2529,7 @@ export class Documents {
     const { manifest, add: waiting } = this.current('all', 'save');
     await this.preserveHistoryEntries(manifest);
     const into = this.nextId('base');
+    const out = this.nextId('out');
     const fromInfo = await client.docInfo(from.doc);
     const inFrom = new Set(fromInfo.entries.map(e => e.name));
     const add: BmDocAdd[] = [...waiting];
@@ -2376,21 +2539,38 @@ export class Documents {
       if (home) add.push({ name: s.entry, from: { doc: home, entry: s.entry } });
     }
     const t0 = performance.now();
-    const res = await client.docCompact(from.doc, into, String(opened.file), {
-      manifest: serializeManifest(manifest),
-      add,
-      drop: unreferencedEntries([...inFrom], manifest),
+    let saved: BmDocSaved | undefined;
+    await fillChosen(path, async (_, file) => {
+      saved = await client.docCompact(from.doc, out, file, {
+        manifest: serializeManifest(manifest),
+        add,
+        drop: unreferencedEntries([...inFrom], manifest),
+      });
+      await client.docClose(out);
     });
+    const res = saved as unknown as BmDocSaved;
+    await this.dropReplaced(path).catch((error: unknown) =>
+      console.warn('bitsmixer: the unsaved changes of the file that was replaced', error)
+    );
+    const opened = await docFile(globalThis, { op: 'open', path }).catch((error: unknown) => {
+      throw new SavedNotOpened(markDocumentFile(error), baseName(path));
+    });
+    const file = String(opened.file);
+    let entries: BmDocEntry[];
+    try {
+      ({ entries } = await client.docOpen(into, file, opened.writable === true));
+    } catch (error) {
+      await docFile(globalThis, { op: 'close', file }).catch(() => undefined);
+      throw new SavedNotOpened(error, baseName(path));
+    }
     this.manifest = manifest;
     const oldBase = this.base;
-    this.base = { doc: into, file: String(opened.file), writable: true };
-    useDocStore.getState().set({ isNew: false });
-    const info = await client.docInfo(into);
-    this.homed(info.entries, into);
+    this.base = { doc: into, file, writable: opened.writable === true };
+    this.homed(entries, into);
     this.applyWritten(add, res.entries);
     this.revalue();
-    if (oldBase && oldBase.doc !== into) await this.closeContainer(oldBase);
     useDocStore.getState().set({
+      isNew: false,
       name: baseName(path),
       path,
       hasFile: true,
@@ -2402,40 +2582,68 @@ export class Documents {
         ms: Math.round((performance.now() - t0) * 10) / 10,
       },
     });
+    // The document is the new file's by now, whatever becomes of the old one
+    if (oldBase)
+      await this.closeContainer(oldBase).catch((error: unknown) =>
+        console.warn('bitsmixer: closing the file before a Save As', error)
+      );
+  }
+
+  /**
+   * The desktop: the unsaved changes kept of the file that a Save As has just replaced go. At its
+   * next open they would be shown in the place of what was saved. A working copy that another window
+   * has open is refused here, and stays that window's
+   */
+  private async dropReplaced(path: string): Promise<void> {
+    const of = { doc: this.docId, docPath: path };
+    let file: string;
+    try {
+      file = String((await docFile(globalThis, { op: 'work', ...of, create: false })).file);
+    } catch (error) {
+      if (error instanceof BmError && error.reason === 'not-found') return;
+      throw error;
+    }
+    // The open document's own (its edits opened without their file, saved there again) goes later
+    if (file === this.work?.file) return;
+    await (await this.client()).closeFile(file);
+    await docFile(globalThis, { op: 'workRemove', ...of, keepMeta: true });
   }
 
   /** The web: the working copy compacted into a scratch file in OPFS, as a File */
-  private async compactedFile(): Promise<{
-    file: File;
-    scratch: string;
-    checkpoint: HistorySnapshot;
-    manifest: ManifestDoc;
-  }> {
+  private async compactedFile(): Promise<CompactedFile> {
     const client = await this.client();
     if (!this.work) await this.persist();
     const work = this.work as Container;
     const scratch = `${this.docId}.save.${Date.now()}.bitsmixer.bineye`;
-    const h = await web.scratchHandle(scratch);
-    const f = await client.openFile(h, { writable: true });
     const out = this.nextId('out');
-    // A patch made since the folds before the save is folded into the saved copy only: the
-    // working copy keeps it (its pending writes are this copy's, not the working copy's)
-    const checkpoint = historySnapshot();
-    const waiting = new Map(this.pending);
-    const { manifest, add } = this.current('all', 'save');
-    this.pending = waiting;
-    const info = await client.docInfo(work.doc);
-    await client.docCompact(work.doc, out, f.file, {
-      manifest: serializeManifest(manifest),
-      add,
-      drop: unreferencedEntries(
-        info.entries.map(e => e.name),
-        manifest
-      ),
-    });
-    await client.docClose(out);
-    await client.closeFile(f.file);
-    return { file: await h.getFile(), scratch, checkpoint, manifest };
+    let file: string | null = null;
+    try {
+      const h = await web.scratchHandle(scratch);
+      ({ file } = await client.openFile(h, { writable: true }));
+      // A patch made since the folds before the save is folded into the saved copy only: the
+      // working copy keeps it (its pending writes are this copy's, not the working copy's)
+      const checkpoint = historySnapshot();
+      const waiting = new Map(this.pending);
+      const { manifest, add } = this.current('all', 'save');
+      this.pending = waiting;
+      const info = await client.docInfo(work.doc);
+      await client.docCompact(work.doc, out, file, {
+        manifest: serializeManifest(manifest),
+        add,
+        drop: unreferencedEntries(
+          info.entries.map(e => e.name),
+          manifest
+        ),
+      });
+      await client.docClose(out);
+      await client.closeFile(file);
+      return { file: await h.getFile(), scratch, checkpoint };
+    } catch (error) {
+      await client.docClose(out).catch(() => undefined);
+      if (file) await client.closeFile(file).catch(() => undefined);
+      await web.removeEntry(scratch).catch(() => undefined);
+      throw error;
+    }
   }
 
   private async cacheSavedWebView(): Promise<void> {
@@ -2443,8 +2651,14 @@ export class Documents {
     if (this.sessionViewFile() && useDocStore.getState().viewChanged) await this.persist();
   }
 
-  /** Chromium: written into the user's file through its handle, with progress */
-  private async saveWeb(handle: FileSystemFileHandle, saveAs = false): Promise<void> {
+  /**
+   * Chromium: written into the user's file through its handle, with progress. `copy`: a Save As,
+   * whose file was just chosen, and what goes into it
+   */
+  private async saveWeb(
+    handle: FileSystemFileHandle,
+    copy: Promise<CompactedFile> | null = null
+  ): Promise<void> {
     useDocStore.getState().set({ busy: 'saving', message: null });
     const t0 = performance.now();
     try {
@@ -2456,9 +2670,12 @@ export class Documents {
         perm.queryPermission &&
         (await perm.queryPermission({ mode: 'readwrite' })) !== 'granted'
       ) {
-        if ((await perm.requestPermission?.({ mode: 'readwrite' })) !== 'granted') return;
+        if ((await perm.requestPermission?.({ mode: 'readwrite' })) !== 'granted') {
+          if (copy) throw new DOMException('no permission to write the file', 'NotAllowedError');
+          return;
+        }
       }
-      const { file, scratch, checkpoint } = await this.compactedFile();
+      const { file, scratch, checkpoint } = await (copy ?? this.compactedFile());
       try {
         const total = file.size;
         const long = total > LONG_SAVE_BYTES;
@@ -2475,7 +2692,7 @@ export class Documents {
         await file.stream().pipeThrough(count).pipeTo(writable);
         await this.cacheSavedWebView();
         try {
-          if (saveAs && (await web.hasWebSaveDestinations(this.docId))) {
+          if (copy && (await web.hasWebSaveDestinations(this.docId))) {
             const from = await web.saveDestinationOwner(
               this.docId,
               this.webSlot(),
@@ -2487,9 +2704,14 @@ export class Documents {
         } catch (error) {
           console.warn('bitsmixer: the save destinations could not be updated', error);
         }
-        if (saveAs) {
+        if (copy) {
           this.fileHandle = handle;
           await web.putHandle(this.webSlot(), web.DOC_HANDLE, handle);
+          await web
+            .forgetReplaced(this.docId, this.webSlot(), handle)
+            .catch((error: unknown) =>
+              console.warn('bitsmixer: the unsaved changes of the file that was replaced', error)
+            );
         }
         const saved = await handle.getFile();
         this.webSourceStamp = webFileStamp(saved);
@@ -2506,6 +2728,19 @@ export class Documents {
       } finally {
         await web.removeEntry(scratch);
       }
+    } catch (error) {
+      if (!copy) throw error;
+      // The document's own file, chosen again, stays though it's empty: Save writes it again
+      if (await web.isSameFile(this.fileHandle, handle)) {
+        if ((await handle.getFile().catch(() => null))?.size === 0) {
+          markHistorySaved(undefined);
+          useDocStore.getState().set({ dirty: true });
+          this.writeSession();
+        }
+        throw error;
+      }
+      if ((await web.removePicked(handle)) !== 'removed') throw error;
+      throw new ChosenFileRemoved(error, handle.name);
     } finally {
       useDocStore.getState().set({ busy: null, progress: null });
     }
@@ -2515,8 +2750,13 @@ export class Documents {
     const d = useDocStore.getState();
     const name = d.name.endsWith(BITSMIXER_EXTENSION) ? d.name : `${d.name}${BITSMIXER_EXTENSION}`;
     if (web.hasFilePickers()) {
+      const copy = this.compactedFile();
+      const dropCopy = () =>
+        copy.then(({ scratch }) => web.removeEntry(scratch)).catch(() => undefined);
+      useDocStore.getState().set({ busy: 'saving', message: null });
       let handle: FileSystemFileHandle;
       try {
+        await Promise.race([copy, new Promise(r => setTimeout(r, SAVE_COPY_WAIT_MS))]);
         handle = await window.showSaveFilePicker({
           suggestedName: name,
           types: [
@@ -2526,10 +2766,13 @@ export class Documents {
             },
           ],
         });
-      } catch {
-        return; // cancelled
+      } catch (error) {
+        await dropCopy();
+        useDocStore.getState().set({ busy: null });
+        if (error instanceof DOMException && error.name === 'AbortError') return; // cancelled
+        throw error;
       }
-      return this.saveWeb(handle, true);
+      return this.saveWeb(handle, copy).finally(dropCopy);
     }
     // Firefox and Safari: a download of the compacted copy, streamed from OPFS
     useDocStore.getState().set({ busy: 'saving', message: null });

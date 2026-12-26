@@ -8,6 +8,7 @@
 import { waitFor } from '@testing-library/react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { addOwnerWindow, type OwnerWindow } from '@ui/owner-window';
+import type * as WebStorage from './web-storage';
 import { saveBytesAs, SaveFailed, SaveNeedsClick } from './links';
 
 const mockDoc = { host: 'web' as 'web' | 'desktop' | 'vscode', docId: 'd1' };
@@ -54,6 +55,7 @@ const mockWeb = {
   removeEditorEntry: jest.fn(() => Promise.resolve(true)),
 };
 jest.mock('./web-storage', () => ({
+  removePicked: jest.requireActual<typeof WebStorage>('./web-storage').removePicked,
   hasFilePickers: () => mockWeb.hasFilePickers(),
   scratchHandle: (name: string) => mockWeb.scratchHandle(name),
   removeEntry: (name: string) => mockWeb.removeEntry(name),
