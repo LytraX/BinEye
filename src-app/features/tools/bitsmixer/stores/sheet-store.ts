@@ -26,6 +26,7 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import {
   connect as connectEdge,
+  edgeTo,
   disconnectReceiver,
   samePort,
   PortRef,
@@ -424,7 +425,8 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   addPlaced({ nodes, edges, frames, nextId, others }, how) {
     if (!editable(how)) return;
     set(s => {
-      const wires = [...s.edges, ...edges];
+      // Only the wire that joined the two ends of a Reroute, which is back, gives way
+      const wires = [...s.edges.filter(e => !edgeTo(edges, e.to)), ...edges];
       return {
         nodes: tidyChecks([...(others ?? s.nodes), ...nodes], wires),
         edges: wires,

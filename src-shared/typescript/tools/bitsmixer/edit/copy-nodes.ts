@@ -264,17 +264,34 @@ export function copiesInPlace(
       nodes.get(from.node)?.kind === 'reroute' && edges.find(e => e.to.node === from.node);
     return !!wire && (copies.has(wire.from.node) || bringsCopies(wire.from));
   };
+  /** What a copied Reroute's wire comes from, past any others before it */
+  const comesFrom = ({ node }: PortRef): PortRef | undefined => {
+    if (nodes.get(node)?.kind !== 'reroute') return undefined;
+    const outside = into.find(e => ofCopy(e.to).node === node);
+    if (outside) return outside.from;
+    const inside = placed.edges.find(e => e.to.node === node);
+    return inside && comesFrom(inside.from);
+  };
+  /** Free, or with the wire that joined the two ends when the Reroute between them was cut */
+  const isFree = (to: PortRef, from: PortRef): boolean => {
+    const there = edgeTo(edges, to);
+    const joined = there && comesFrom(from);
+    return !there || (!!joined && samePort(there.from, joined));
+  };
   const add = (wire: BmEdge, was: PortRef) => {
     if (wouldCreateLoop(edges, wire.from, wire.to)) return;
     const receiver = nodes.get(wire.to.node);
-    const next = receiver && rewired(receiver, was.port, ends.get(was.node));
+    const next = edgeTo(edges, wire.to)
+      ? receiver
+      : receiver && rewired(receiver, was.port, ends.get(was.node));
     if (!next || !portOf(next, was.port)) return;
     nodes.set(next.id, next);
     edges = [...edges.filter(e => !samePort(e.to, wire.to)), wire];
   };
-  for (const wire of isMoved ? outOf : [])
-    if (isThere(wire.to.node) && !edgeTo(edges, wire.to))
-      add({ ...wire, from: ofCopy(wire.from) }, wire.to);
+  for (const wire of isMoved ? outOf : []) {
+    const from = ofCopy(wire.from);
+    if (isThere(wire.to.node) && isFree(wire.to, from)) add({ ...wire, from }, wire.to);
+  }
   for (const wire of into) {
     const to = ofCopy(wire.to);
     // Past a Reroute left behind, two copies are wired to each other
@@ -326,11 +343,11 @@ function rewiredRows(
   return validTreeRows(next) ? next : null;
 }
 
+/** By what they do: an Input or a File is the same one with another value */
 const isSameNode = (a: BmUiNode, b: BmUiNode): boolean =>
-  a.kind === b.kind && identity(a) === identity(b);
+  a.kind === b.kind && worksAs(a) === worksAs(b);
 
-function identity(node: BmUiNode): string | null {
+function worksAs(node: BmUiNode): string | null {
   if (node.kind === 'op') return node.op;
-  if (node.kind === 'chain') return node.definition.id;
-  return 'source' in node && typeof node.source === 'string' ? node.source : null;
+  return node.kind === 'chain' ? node.definition.id : null;
 }

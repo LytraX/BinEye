@@ -5756,9 +5756,7 @@ on the clipboard: [Copied nodes](../formats/CLIPBOARD.md).
 
 **What comes along:**
 
-- All of a node: its settings, name, size, folded parts, bypass and the order of its rows. Ids are new, and what
-  names a copied node by its id (a Report's or a Template's slot) names the copy; one that names another node still
-  does, and says that it's gone where it is.
+- All of a node: its settings, name, size, folded parts, bypass and the order of its rows. Ids are new.
 - A frame, when it is selected or all nodes in it are, with its title and colour. A cut takes such a frame away.
 - The chains that the nodes use, as a document brings them: a version that is there is taken once, another version
   of the same chain comes beside it. Never more than the nodes need.
@@ -5775,8 +5773,8 @@ on the clipboard: [Copied nodes](../formats/CLIPBOARD.md).
 | Pasted | The wires |
 | --- | --- |
 | Anywhere | Those between the copied nodes, with their conversions |
-| In the sheet they were copied in | Also those into them from nodes that weren't copied, while the node and its output are still there |
-| After a cut, in the sheet they were cut in | Also those from them into nodes left behind, where that input is still empty, and never one that closes a circle |
+| In the sheet they were copied in | Also those into them from nodes that weren't copied, while the node and its output are still there, whatever value the node has since |
+| After a cut, in the sheet they were cut in | Also those from them into nodes left behind, where that input is still empty, and never one that closes a circle. The wire that went straight past a cut Reroute goes through it again |
 
 `wiresOutside` keeps them with the copy and `copiesInPlace` makes them, both in `copy-nodes.ts`. The same sheet
 is the same sheet of the document as it's open now. In another one these inputs are empty.

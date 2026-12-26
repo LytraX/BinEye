@@ -212,12 +212,13 @@ describe.each(cases)('%s, sheet %i', (_name, tab, document) => {
       open(document, tab);
       const all = sheet().nodes.map(n => n.id);
       const ids = chosen(rng);
-      // The wires go straight past a Reroute that is cut, and stay so
-      const isPast = kindsOf(ids).includes('reroute');
       const stateOf = (now: readonly string[]) => {
         const names = new Map(now.map((id, i) => [id, all[i]]));
-        const wires = wiresInto(now, id => names.get(id) ?? id);
-        return { reads: reads(now), nodes: nodesOf(now), wires: isPast ? [] : wires };
+        return {
+          reads: reads(now),
+          nodes: nodesOf(now),
+          wires: wiresInto(now, id => names.get(id) ?? id),
+        };
       };
       const before = stateOf(all);
       const text = sheetCopies.copy(ids);

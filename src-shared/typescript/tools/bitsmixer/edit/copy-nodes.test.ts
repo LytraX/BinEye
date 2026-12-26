@@ -223,6 +223,16 @@ describe('in the sheet they are of', () => {
     expect(wires(['b'], sheetOf([other, op('c')], []), false)).toEqual([]);
   });
 
+  it('keeps a wire from a File that has another file since', () => {
+    const [one, two] = ['s1', 's2'].map(source => {
+      const file = { ...at, id: 'a', type: 'input', source };
+      const nodes = [file, op('b')];
+      const document = documentOf({ nodes, edges: [wire('a', 'b')] }, SOURCES);
+      return sheetFromDoc(document.sheets[0], chainsOf([]), false);
+    });
+    expect(wires(['b'], two, false, one)).toEqual(["a-b'"]);
+  });
+
   describe('a node left there, edited since', () => {
     const [doc] = wiredDocument().sheets;
     const was = sheetFromDoc(doc, chainsOf([]), false);
@@ -270,6 +280,19 @@ describe('in the sheet they are of', () => {
       expect(back('n4', { outline: rows }).ports).toEqual([]);
       expect(back('n5', {}, [wire('n2', 'n5', 'c')]).ports).toEqual([]);
     });
+  });
+
+  it('takes the wire that went past a cut Reroute back through it', () => {
+    const dots = ['r', 's'].map(id => ({ ...at, id, type: 'reroute' }));
+    const was = sheetOf(
+      [op('a'), op('b'), ...dots],
+      [wire('a', 'r'), wire('r', 's'), wire('s', 'b')]
+    );
+    const past = sheetOf([op('a'), op('b')], [wire('a', 'b')]);
+    expect(wires(['r', 's'], past, true, was)).toEqual(["a-r'", "r'-s'", "s'-b"]);
+    const other = sheetOf([op('a'), op('b'), op('d')], [wire('d', 'b')]);
+    expect(wires(['r', 's'], other, true, was)).toEqual(["a-r'", "r'-s'"]);
+    expect(wires(['r', 's'], past, false, was)).toEqual(["a-r'", "r'-s'"]);
   });
 
   it('goes by the Reroute left behind once the cut nodes are back on both its sides', () => {
