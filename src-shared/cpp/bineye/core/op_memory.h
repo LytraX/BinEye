@@ -45,6 +45,10 @@ void* opCalloc(size_t count, size_t size) noexcept;
 void* opRealloc(void* p, size_t n) noexcept;
 // Takes malloc's memory too, as a library mixes them
 void opFree(void* p) noexcept;
+// For a std::unique_ptr to what opAlloc gave
+struct OpFree {
+    void operator()(void* p) const noexcept { opFree(p); }
+};
 // Whether this much fits once everything idle is gone. For a library that takes its memory in
 // pieces: without asking, the first ones evict values for a run the last one refuses
 bool opFits(uint64_t bytes) noexcept;

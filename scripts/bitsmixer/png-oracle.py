@@ -563,8 +563,6 @@ def refused_cases():
     out.append(error("no bytes", b"", "notPicture"))
     out.append(error("a text", b"A text, not a picture", "notPicture"))
     out.append(error("half a signature", good[:5], "notPicture"))
-    webp = b"RIFF" + struct.pack("<I", 26) + b"WEBPVP8L" + bytes(18)
-    out.append(error("a WebP", webp, "otherKind", kind="WebP"))
     out.append(error("a TIFF", b"II*\0\x08\0\0\0\0\0\0\0\0\0", "otherKind", kind="TIFF"))
     out.append(error("only a signature", SIGNATURE, "fileEnds", offset="0x8"))
     out.append(error("the data first", made(idat, IEND), "misplaced", chunk="IDAT", offset="0x8"))
@@ -937,14 +935,6 @@ def examples():
     p = Png(icon)
     out = [one("palette", icon, "palette", values.Image(
                values.RGBA8, 2, 1, b"".join(bytes(c) for c in p.palette)).value)]
-    # 24 bits: blue, green, red, the bottom row first, each row up to 4 bytes
-    red, green, blue = (214, 72, 60), (46, 160, 90), (31, 78, 140)
-    rows = [[red, red, green], [red, blue, green]]
-    data = b"".join(b"".join(bytes(px[::-1]) for px in row).ljust(12, b"\0") for row in reversed(rows))
-    bitmap = b"BM" + struct.pack("<IIIIiiHHIIiiII", 54 + len(data), 0, 54, 40, 3, 2, 1, 24, 0, len(data), 0, 0, 0,
-                                 0) + data
-    out.append(one("bitmap", bitmap, "image", values.Image(
-        values.RGBA8, 3, 2, b"".join(bytes((*px, 255)) for row in rows for px in row)).value))
     for e in out:
         e["source"] = SOURCE
 
@@ -953,12 +943,15 @@ def examples():
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module
-    gifs, jpegs = oracle("gif"), oracle("jpeg")
+    gifs, jpegs, webps = oracle("gif"), oracle("jpeg"), oracle("webp")
     moving, sunset = gifs.square(), jpegs.small_photo()
     pixels = jpegs.image_of(jpegs.pillow(sunset)).value
     out.insert(0, {**one("photo", sunset, "image", pixels), "source": jpegs.SOURCE})
     out.insert(1, {**one("gif-frame", moving, "image", gifs.Gif(moving).drawn(2).value, frame=2),
                    "source": gifs.SOURCE})
+    w, h, leaf = webps.small_picture()
+    out.append({**one("leaf", webps.write("RGBA", w, h, leaf, lossless=True), "image",
+                      values.Image(values.RGBA8, w, h, leaf).value), "source": webps.SOURCE})
     return out
 
 

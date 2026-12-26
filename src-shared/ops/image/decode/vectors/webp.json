@@ -1,0 +1,1846 @@
+{
+  "source": "WebPs made after RFC 9649, or by Pillow, whose libwebp reads the lossy ones too, by scripts/bitsmixer/webp-oracle.py; where each is damaged is worked out from what was written",
+  "made": "python -B scripts/bitsmixer/webp-oracle.py --write",
+  "cases": [
+    {
+      "name": "lossless with alpha",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "52494646d0000000574542505650384cc30000002f0fc00210998ce87f6c22a2ff617120499269ed39bf6ddbb66deb9effc7eebe7784fe3ac64430adadadcdaffe713e8542310033a01800555255ef5155a232400614082483853f9881b46d7ae5cb9d0b4892c2338c3aa8bba9615cdce9637c1505e3c6d31831ea1fff159a01c84b0446abf377c4b8af360352029ecd09bb7444ff56334401cfedb53c8f88e8df6f8600e00a949a1c475c9366708357d141e84fc75b4e036ce0596a53ab3ee2ed8e013082fc2b46ad1a4f703e07008046c27ba441d50000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004c873c8052873c8058873c805e873c8064873c806a873c8070873c800000000000000000000000000000000000000000000000000000000040823c8046823cff4c823cff52823cff58823cff5e823cff64823cff6a823cffc8dc78ffc8dc78807c823c80000000000000000000000000000000003a7d3c80407d3cff467d3cff4c7d3cff527d3cff587d3cff5e7d3cff647d3cffc8dc78ff707d3cff767d3cff7c7d3c8000000000000000000000000034783c803a783cff40783cff46783cff4c783cff52783cff58783cffc8dc78ffc8dc78ff6a783cff70783cff76783cff7c783c8000000000000000002e733c8034733cff3a733cff40733cff46733cff4c733cff52733cffc8dc78ff5e733cff64733cff6a733cff70733cff76733cff7c733c8000000000000000002e6e3c80346e3cff3a6e3cff406e3cff466e3cff4c6e3cffc8dc78ff586e3cff5e6e3cff646e3cff6a6e3cff706e3cff766e3cff7c6e3c8000000000000000002e693c8034693cff3a693cff40693cffc8dc78ffc8dc78ff52693cff58693cff5e693cff64693cff6a693cff70693cff76693c800000000000000000000000002e643c8034643cff3a643cffc8dc78ff46643cff4c643cff52643cff58643cff5e643cff64643cff6a643cff70643c80000000000000000000000000000000002e5f3c80c8dc7880c8dc78ff405f3cff465f3cff4c5f3cff525f3cff585f3cff5e5f3cff645f3cff6a5f3c80000000000000000000000000000000000000000000000000000000003a5a3c80405a3c80465a3c804c5a3c80525a3c80585a3c805e5a3c8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000424d493101000400100000000c000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless RGB, 1 × 1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946461e000000574542505650384c110000002f0000000007d0885a14a1ff8188e87f0000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "161108ff424d4931010004000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy RGB, 1 × 1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946462a00000057454250565038201e0000007001009d012a010001000200342594027401400000fefa89d88c2f8d8800"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "161105ff424d4931010004000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless RGBA, 1 × 1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946461e000000574542505650384c110000002f0000001007d0f82a74b8938188e87f0000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0af1c393424d4931010004000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy RGBA, 1 × 1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946465400000057454250565038580a00000010000000000000000000414c5048020000000093565038202c0000009001009d012a0100010002003425a00274ba00039800feeded66b42d081cffeff55ff7f55ff7f55fed080000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0af1c393424d4931010004000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless RGB, 2 × 1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "5249464620000000574542505650384c140000002f010000000f50f71f48bc767ffea34246f43f00"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19dcb0ff12eeb5ff424d4931010004000200000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy RGB, 2 × 1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946463c0000005745425056503820300000007001009d012a0200010002003425a0027401400000feed81cdeb4101600cb6d8a8ffde7cfffede6fffede6ff98200000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0ee1aeff11e4b2ff424d4931010004000200000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless RGBA, 2 × 1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "5249464624000000574542505650384c170000002f010000100f708ce32f4c5c35fe0f5db1840a44f43f0000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "13c7aa5d1edf9b6c424d4931010004000200000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy RGBA, 2 × 1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946465c00000057454250565038580a00000010000000010000000000414c504803000000005d6c0056503820320000007001009d012a0200010002003425a0027401400000feea4b850747e28218aa764ef4bfff6ecffff7201fff7201fb4b000000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "13cc9b5d1ed8a76c424d4931010004000200000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless RGB, 1 × 3",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "5249464636000000574542505650384c2a0000002f008000001720164ceef95ba69088c2b66d50581a0a4812fcffa967c1fc47d31f1a042429b222fa1f0e"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "07eabeff13eebcff11e5bfff424d4931010004000100000003000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy RGB, 1 × 3",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946463800000057454250565038202c0000009001009d012a0100030002003425a80274ba00039800feec978e4522c656ffef813ff7813ff7813fd1a00000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0fe7beff0fe7beff0fe7beff424d4931010004000100000003000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless RGBA, 1 × 3",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946463e000000574542505650384c320000002f008000101720164cbe29e42f188f9ab60d5878755741db362cee1f8589499312c3fe3d7da25fe397808024455644ffe300"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "1a0b232511051f110c170716424d4931010004000100000003000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy RGBA, 1 × 3",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946464e00000057454250565038580a00000010000000000000020000414c5048040000000025111656503820240000007001009d012a010003000200342594027401750000fefa9807c53c1538a0493852000000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "1d092025190b1c1111111116424d4931010004000100000003000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless RGB, 5 × 4",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "5249464668000000574542505650384c5c0000002f04c00000601b004012f2ffbfd8bad78e09d4c93fd83692a4e8f8ce62a6e77f8bf20fee25458d2429fe35ac85dde3bb27336aea7fece6dba27fb9dffd9fbb3aeb8d556b3c9033fd0e938eff3845fcce3aae9d3004cd834e39c96a16"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "1bedbeff20e8b3ff0efdcaff23f6ceff2cf3c4ff12d8beff12d6b2ff1deccdff1800c2ff2f05cbff0ecab6fffdd1acff08ebc0ff25f7c4ff26eacaff03dc9bff10daafff10dac1ff17e5b1ff11e7c9ff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy RGB, 5 × 4",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946465e0000005745425056503820520000001002009d012a0500040002003425b00274ba0003091a18500000feb36c5584871ccecdefabfb5528141e5e401a485cb835470b0d348cffed6f58df6b5f7eeac4ffab7ce27fc1c98a8ffed5c86cd2fdbb0000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "12e6baff19dfc3ff3ce4e9ff4fcff6ff70bfffff0bcda2ff1ed9b9ff39e7e1ff004b60ff003e70ff24c099ff63ffe5ff24dac1ff36eee0ff33dfdcff34be98ff31cba7ff11cda9ff12debdff1be3c6ff424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless RGBA, 5 × 4",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946468c000000574542505650384c7f0000002f04c000109fa0a891246579f7eefc9bbc3f930ec56d23294bc7d87f8ff76650d046927228e1fc7be4c7446ddb460edc9eeb4ffb2ff46b7c95730042b3fb419598fa6ff5302fbf897f611f553eddfbb8d945c6c6d8f6cc2f5f423ffe22a136a23973fae8fdaa10014061db466ae8189f3fa2ff21873e6c758c95b75e0f9e0600"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "14f1dcba0be8e2c912ffddbd1defe9c70e05f2d002e2cdb015e9d9b20bf5d2c210fce7c009f1d5b615f8cba506f7d6c109ede4c501ffd7b019ebe9c6fcf4cea700f2cbb117f9d9be06fac7bc0cead0c7424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy RGBA, 5 × 4",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946469000000057454250565038580a00000010000000040000030000414c50481500000000bac9bdc7d0b0b2c2c0b6a5c1c5b0c6a7b1bebcc7005650382054000000f001009d012a0500040002003425b00274ba0002ba2e958000feede914bf7b08cd6cfe3fe484b7efadb35cff8e45b9c85803836c946f90180ae0ffde945a87a89367eaffb231afff071baffbe1f2e5a5fd030000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0ff6e1ba07eedbc913f7e9bd24eeffc7004494d004e4cdb010f3dbb20cf3dec21aedf3c02bd4ffb625fcdca514f1cfc10af8d3c508f2d9b017e7efc65dffffa710eac2b10fffd2be03f6d1bc07ebdcc7424d4931010004000500000004000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless RGB, 16 × 16",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRioDAABXRUJQVlA4TB4DAAAvD8ADAP8HOQDbthEAqjjX75630O0/R+9FBVwDdiTbqpW11j7P3ciFiIiZEPh0OdsgRJKk2OqeWbpP4r7tL+IbYF6cnv8oz0+nCVZm8Fi1RIVSpqaA27LgkuRgELiYIQQ0gARyEBUEpTEyFrAyqqkQEAKulakgs1ggr2VxWUErDy4OMmDhQHBe6Am27ig4k9Ni4cIwm5MmWVN/pl//9ZeC5TZmGNYJy2ySw0YYJp0b19WZS0vJ32OjYLsVxgnfSAoeAM9IWEmZAZB0gLq9gZmSIcmAnnKSZX4a3LSw5CL5h0kn96SC3QcD5MEdYNMcEEYHg1yqBBGogwuTffkt0sygSgrxJ70BSdlZwpDUuFght5CVqQW4sLMQCa5ISKiSRDI5DAjNsMwwgScxHOQgB5dOh/EtFrLtUE0/FAckRBOoTISfcPAQNf3/g2X+wyX+8N9oTPEHazrFv7BtLoG9wUQDMEgMnNnRNLdwjgVHB29qL55V22RlJ1iFXTBr+HZJ3NvDIJO0LJgtM1gcK6Qup4xvPSsBGEtb3YBuCRk7mbUNgw3iFylDkZQnQ1R3J2I3B7rLaV7fXzgDKkOBh9Nv933951f3yDuL8refbMZ6Fz68fQT+JpnfWpJAyA3dYWFqH/l9WdG9L81GUeFQmaO4WBwh8NOvEce2Yf9Q5jbf6OHlUfN799sECgEAIGzbtm3btm3btm3btm3btm1tRPQ/vn9uH+8fLl9v7HWN3Z0alO++Sl7eKs6tDKoc8+x0VBSvPz+eS4uta801PJsyD/xGngzPasrM9E1sHYwCmjXHWouuLPNdK20Kjk/U9sP8u6FOL94t6ut8smHa1UMQQmPk9cqrnV1yOwO94JT6upJQ5UwLG7WOcrJ8g2Oj0XdRiAC8D908ehNa+qGT45FAtoB5tdNUUxTa5sYjkac2xCnQRDp6BoOiZMCnJUkxubjxCAVT9waGRuHDExFhIYWF8PlphmekF8D4IECl1qkoRdmX6WYn0rEmAXmAyCQEOMnZGFfj5iNkdzg2cVhJqGnXGH7/FjMwtpewxQhwiVdYmJjp/wE="
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "d2aa02474a5718dd5f6ab52bece6a95d33e79d99a667a7fba84a52c350ca64ce"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy RGB, 16 × 16",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "52494646d20000005745425056503820c6000000b003009d012a1000100002003425b002743880378c7f5c8810ffe6fbe57facc7dbbc1e8f0fd800fddf6b39950032f1b4937ea814fcd2d61b77c62fb8ded2528ac35ec3f6b6bef794b952c0fed6c3b8fb7fef10512402edf5bcffc595eb2927bbbcb04cdff70ecca4ffd1cb0a3213ba40fd7da9e0ab0b13cff69290ef0013e961c607142f6c74d3e9d40baa14dfb83316d4f0344f2a711fc38e409d331f65fb669b7ff99ea95ffff6ecffff5f833a3d8f6bc976ffb6248b633e77bdc428fac1ffdcf549800000"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "af3f7db605ae158eb3f6dadd9b09c07689b710476b1364d9aec5bb5d7cc64e7b"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless RGBA, 16 × 16",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRsoDAABXRUJQVlA4TL0DAAAvD8ADEP/nOpLdtnkPQc7h1/3X4i7cRA4ACbQhQQDbto0AUvLoHu/o/7+17+RQAiBHkqRIyszqPmbWX6IT4ux+jLNXXZUSZNtOG0n0LTQ285p7fcw4YwbZFgQ/Hm9t966sWBtT5lgrYCbxCfywCUCtWollOUlgHdLLYeqbkpfgCcPtD2BoMgUMYGcDhiF5DDbQwlzgajIFrEQFEhtkTTWAxpJNrRP12tzYHXDHMC03V6DkQJOdYez9/E0U8FQ1YLec0gYKdlbAihOUdu78X4se/NbM2NmFg5TSUhH8Fa3jZn5BnTd6HjIbnRATcZLrNEirhh7IjERU5APqMhkNe7OGYYFPkWykQarWaFcjmKyKrAynUI8hn2ozODizYboRR1ifOUffkogOb2CsqlUz/Yk+l0Db+965Zy2yBSH21QZ0iJqJeUKT3I2nZmhcUSv3OY8lx/ZGK2VZm8gC+6pxyh15VqN03hfZtrkDzkq8f3M/tLA78Vm068HZGdvSzFcyYUlZ1RDYRD1q2AqKtGCwJPuD1Ru0d+HQ2iknQCaNVCCr5gTuRW44h9debFzmd3Uh3SjJlU0jkY621pGCTH0lYw0p0LOZhMgosNY52VgWfbkJ73ijl2YXb+rOsJep9vjXIN8Mnueqld+jh3mFC41YwZ3atAhN6uUG2JhrZr7/66/sKzY41sqv+ePI5IY/1Trv4z4rkxn10QnusQcQFRb/1LgZ+0SxuZ4IcO36s/dcbeNKuyM4nXEFY7tek9gcFFWFqjf0+ge0mSwh+x4sjfl65/4IfXBG/g/Vf+LY48fpSvn783d07nkdqhWP8GaIz/jD/v//p2+GsBAmfGWnI0/c6fmpu6ls/rTorxN7qZdK2Z/XsY2n8fxNZBKXl7d+QD6PxUbXdNuzh0IAAAjbtm3btm3btm3btm3btm1bGxH9jx8Dwy8PYy8TWVMZFVsORtzvv18jXfcPTRdXWiY4Tnq5z399DTFvez5xOmUalkByCE9pPTd1HwFRfmtBKnaFgWYpHWEtIQcRHP+hIAxIFMAmO0Urc195HsxIbmhirt63RmczNSdsiXD4weFYLJD35CptP1ZSSWZUasTx0P6olJF7NnwGCxtCvIixkISs0YfKLlUlSwpK9Pha5PaW6k7Qp0moADKAYBg0sKTE1u7ivIwCRxJehFcg2Gjwuorl0unLXQKisLiXno763PmJsvSV66M+YKTU59nCtJu7ovLDjc2lzKmYuZrbmbO1x63F/NOd9YaFtpLsnNWL7fOrg+OTvX0A"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "a37be4068eb7130cf5cd324161a8a21c76ecee05a18246a7fb4c02bbd23c85e1"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy RGBA, 16 × 16",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRq4BAABXRUJQVlA4WAoAAAAQAAAADwAADwAAQUxQSMYAAAAFcBgAYNnEqe39tve91YjfiIi4c0FkTz9h+s0nFmCVmb2AjFkyV4eOfOwatGPp+ZqBwKBwcDZ41wfm6ad/+gYCiKmeeeIOTDyRWGgACTeRMCSSsWNIsC3Jf/mvpV8/Gmueqr2zkH1xaRW11fXrgA3NCGMVqBtc8kgHGMToH8e/JNFrTBmKxtIug1HByEJ0VYYaTJI3HeTY6bAiSyfW0uRPzgmIRxo8Ahdndqb1lGCpBJSdfySHw0cm2u1IVoZAoj13FmupcwVWUDggwgAAAJADAJ0BKhAAEAACADQlsAJ0ugCeAN5aIZA9DHfIP1JLR5qPk1wA/rGU+x0iRLMbnDuA/3UElf99ekGuw4kWHXKT/a67ev/5A2dZ571/tW8Cv1vk90EAa/aeDgalkv5Jri19a+TNxghgUI37lP2hji0pyD512/KoPcAqaX7Qqq59fm5LOTWoMb4Fr7828ttL8ICs9+7+Tr2W6eftu97MOZ+3n/Gg+eGf/3VuVS/Gl+f9gvKpmpa9ufvmft0ZGnp8AAAA"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "39fc2efaf30e3b93a1063ff677210893c47d9ffc7920f4ea97ed042ae9e3f9bc"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless RGB, 17 × 33",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRiwFAABXRUJQVlA4TB8FAAAvEAAIAAmFbdu2IWS3jOh/8AhWpswFmbRNrjH/aitFTJriXaKCtm0Y75EYf4BDMPU/uP6WSeIQ7EIABCBJAMC0bcRMjmMobS/Zdf//BlOsWBZ+Q5ZtW2ll4ZCDFbFyr/p6/W+Ta+SSBAKSq21PW8mSHCn3tzj2ZSpjmJeMbfAKV8zQy6yYsYFpgCk0TixbsiK+fp6Ij4iC3vcAYOX+xQ2qRAroHhuFZ7siLH5GGrhmTX5zDnc8eWlMmIJTbc6U5G1WjwYzt8WVUBAv/Ej1YuRUWntvNYSKGDI/AKKTY+msbPD4gkyLI2JeZqTkTRIpFRtVWchfNqamxTtjvzS8qKRaBf6YEBkbrxKcRMXUdBFY7rJ7ItDJVySlzLfEe6/U/ZjAPCyYHAuaNqzO+1vGuQlpmhEyFbMuOE+yovch4YDx5q9VLR6Kp6XzjvoK1T/DUdfGgUnIM5Tc4+7yPtkzUA7yAlLb/ivOpEKzguxgRfY0UQpJRRdk6A5nmpedvqjpVDKs8STi4uxBx/8PJ4lV914sWgzNXVpNKZjrGUXfUIrTMXRbM7mA81RF4lBhey+zTUcFphM7kyOn4aJs7xHWtka/pMPpVWznHEVuRg8AtzYnSLYzwSX0QvH/EVDlYN88l7xZED05jG9rphsNegYPizPUxKrGOhe0dLIY6sY8mXHSChe9l7e/geQ9ul5a5IKnYYShGYTdgWA3WyH0LNGEWKrWwFH7n1QJY1jmCDp+3N59Q/5cG0EMRX4282dPII3VaYQRXbUa8EX4BIjGLc1cneQrdaHhTdFRLpyX4P1SwMaX1RaLCkssyWxrLQ7jphhJOLY39A9HJoSl+v+kr0qW5rKcC7dINDK8Sx2BHWzqd9ZRvO2NSRsRXBakU4PKg/VETkGBZCCuPOVWmEsmo/JxiTaLjGQb46PsqfrGGSv+pthPUqKvqeEn3NuylZSbUkRYdKhOMQiIhCYEuz5ow7t9ndyQqtRvqnIhRLRA2w6jXMYZdXJm6jl4sLoVPC9bWLwqTxC8oF599g0LRbFBHmk9XW8qlIxFqGSfE4kFd7J+p1fP4dzTPFJHAK04CU+UEZJirFtSgpNhmgAcKllI2G622XwUNmdLPeT3Zwa3HsvHFTAiCuGKj18QHajKChMY+5qkwMu50ctDLLyr8GUJRtwUD/BqpgP+L7XCVxQmY2+8auZGJDnMhpp3vLmYy3B7C9sI/zqVCGnhsqVxZqrpRensMdExXUUTB7ZjXNY6RMcOLe1jF529aRDrhQZ9nrvRZdV1yjnWBNyWDZ8uu0vY6AU3vc/Zz4JYWjwG/uVvLwD9AeXUJHQFpqUjXBYgJ7ensNd1vMeTHPQ6+rP8ASekGdyzj3Xw6mM7UrxVoOJcKuFZ8l7vY3NYK00Ty2RjcFzMAvOhfswDtnfwDoliZvAWZO49qhKcvcT9FR392k9L2ZrcsD8ci6QgtWC6+HOaswx7AIxm4qoqKvebBB7TaEsyRinaYoZELvA26bJ7n+vjVxTPfY2nFXWLLB2DDdMuW4AXXkuvNMJFxgpC+Xs+/Of/fVyZfF4aG0GqtpAL54YqE2vdOCWqKnzCMQF3zS2BFnPw0N8Oc/CZ+X+fsGAjOzS+LtB2KGV1UFmsLRER5TnF3zeF5EjfVy+eKdr70adhR4oXGqNXDitKYejDvGHZNuhRtN8I/JzrQ+evTOAUqakwGeBKZaAdNZpmADASU+5bXuXQ+7khU118SHejXy0zqNe0xBJEmBQA"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "63ef51c9e2f54fe0ca5321fea4edcd4502d26346cbd7f6492b8b0b9a0661e993"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy RGB, 17 × 33",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRmQBAABXRUJQVlA4IFgBAAAwCQCdASoRACEAPpE8mEkloyIhKrgMALASCWwAnTLQePeX+YJUv6rYQP6riAP0A/Wb3gLuO/YD4R/1uJu1FHtBS9pZ2ZcM3j3Q/FW4nC95IiIAAP7zSRs+ixVcBzzMmqi0xB+s88q0QZdEeQVIbilbYvbShoRh60Kf9Vnce+Yfrr/+P+D93Wf1b4iHzbTLbOhKoDzlaonmJF5Il2WOe9Q4wn0o9zLOND63R8XOVYusevbnX1a2ouV5/pB2rRkC/pVD2bhZz1hGx7ttcH1odYr4v55mHlLcR107hCP9V0bD/4n4Eqo9zMvLheXkPianQJrOne137TzPNU+8m/2aEf/oEM/xr5PD+hAakBInIIkicmiFMrpbn/+CcG/T7wThB7Kv/jDwbg3/8YdkAXe08Ya9/1M6Sovd4Ppq/nbh9fd4Ppq/mhsyEFm/oDAjLCP/6G9wM338JoPQAA=="
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "ef4c5d5228118ab4029a489c91a33e74094feb50b4b2f10d17e3513bf1a9d170"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless RGBA, 17 × 33",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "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"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "db9164d4921d9e162d8b135b96d0f0759d1670dc491214ce41641252b7ab0a5e"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy RGBA, 17 × 33",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRk4DAABXRUJQVlA4WAoAAAAQAAAAEAAAIAAAQUxQSMsBAAANkGXbdhJBL1ZIgHJtd5f5z6B/3bUM9+Ak04iIeOeUd1S3oNjQS40ATKi0vXhZ1MzX92Vzsy7chtfPE2XIsmm1aT/njP8yg/soBsM+7f4Vgop2waTAupnFFpmnCrTj7eNcVhQU7F28stGvp5e7l1bavLrlZ2BkQARvBmdIwanzB+N4OoRrv19Ce/vrvNr95mAl6+MK0mDrzu2cbopAm1SRYmsbtUWukdjWHOQuN0L9cTCn1LtdFou4hQC2TNbY6qp0Z4QjI5PRNa+PArGUy79U7pUPZjl58P1Gn1PAoMHftwVptT93heBDtJx5Bv4D88V1d7ohu3kvUxaOCLvciA6lwtCn/J7fOmC5ZjMo1uqcR95ddJyl29jScdMag/+s/p0duogTYf66jStKr3zd9em61Fi7LrAsbvcBCa1mSUg5FjNvR0X2OOF/H9Q+1fz95c37FWal3S++NTez5SLXvzzLhNHTn3uT/1ln2UJZyajp0wEip3SEuYv1MTGGQeWat+GuZhyp0hjjqdhkUIR3ivPthIl54khh15ZmXEz7uBgn+byRt74Qn0OnAdcTs1PR1l0eH6V8ga3aXUkMZk8Y+8HJdUvzO1E3dSJtTAAAVlA4IFwBAACwBgCdASoRACEAPpFAmkolo6IhpWswsBIJZgC298nMPfRAEHz86kwvM+7AuCwyJuJXEQWv7OPYPGrbi94wAAD5absTX/L7L/+Bt+LiZ1n6znqYlwh8LtPevyv27IMhqNxZEe9rn04i/n/mSXr872Is/tL1DOO421Y1YypogrFUxQFZBpc06k6jdMzdvL2gPGKzGYVdQPy8+KFp+4rXWmn7aPEvy3DRNfCSl2jf/zjb+L5Ooz+2V3in5r2EyH+fknz39m4H04N8dmEU1nRvOZ1N6++6/f/Brp3uZ/cG/+DXTvcxSuZcD/9CjX/Th01Q/6FGv+nB8lyMGwvAZ54enJ0e/QPrQNMXckpIokdCyO48qIS8AR88RAByHnKUSEIXlMdReGS2CFcD+iFUJGNc51yH81lW1pSHpgTWo/5i/8PUvxN+X4F/8PUvxOANpq5Ap2/N0zZuXzrSM/YAAAA="
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "02424f1ce0852b461b6b9055645344045b9d24813b082b1d235a39ad024da8e1"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless of 1 colours",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946461e000000574542505650384c110000002f1240021007509daa16b3c88188e87f0000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8aa3a98c8424d493101000400130000000a0000004c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless of 2 colours",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "5249464654000000574542505650384c480000002f124002100ff0437e0201ca54e18187501e08311e1b6c020068c2a613210840863d3a40005c310cb02f5f3f4f6f0b5825a2ff3169faccb47cfc16fcad64b9a054e0343c37fc7b02"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "1783b5c813fc214013fc21401783b5c81783b5c813fc214013fc21401783b5c813fc214013fc21401783b5c81783b5c813fc21401783b5c81783b5c813fc21401783b5c813fc21401783b5c813fc214013fc214013fc21401783b5c81783b5c813fc21401783b5c81783b5c81783b5c813fc214013fc214013fc21401783b5c81783b5c813fc21401783b5c81783b5c813fc21401783b5c81783b5c81783b5c81783b5c813fc214013fc214013fc214013fc21401783b5c813fc21401783b5c813fc21401783b5c813fc21401783b5c81783b5c81783b5c81783b5c81783b5c81783b5c81783b5c813fc214013fc214013fc21401783b5c813fc21401783b5c81783b5c813fc21401783b5c813fc21401783b5c81783b5c81783b5c813fc214013fc21401783b5c81783b5c81783b5c813fc214013fc214013fc214013fc214013fc21401783b5c81783b5c81783b5c813fc214013fc214013fc21401783b5c813fc214013fc214013fc21401783b5c813fc214013fc21401783b5c81783b5c813fc21401783b5c81783b5c81783b5c81783b5c813fc21401783b5c813fc214013fc214013fc21401783b5c813fc214013fc21401783b5c81783b5c81783b5c813fc214013fc214013fc21401783b5c81783b5c81783b5c813fc214013fc21401783b5c813fc214013fc21401783b5c813fc21401783b5c81783b5c813fc21401783b5c813fc214013fc214013fc214013fc214013fc21401783b5c813fc214013fc214013fc214013fc21401783b5c81783b5c81783b5c813fc21401783b5c81783b5c813fc21401783b5c81783b5c813fc21401783b5c81783b5c81783b5c813fc214013fc21401783b5c813fc21401783b5c81783b5c81783b5c813fc214013fc214013fc21401783b5c813fc21401783b5c813fc214013fc21401783b5c81783b5c81783b5c813fc21401783b5c81783b5c81783b5c813fc21401783b5c81783b5c81783b5c81783b5c813fc214013fc214013fc214013fc21401783b5c81783b5c81783b5c813fc214013fc214013fc21401783b5c8424d493101000400130000000a0000004c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless of 4 colours",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "5249464684000000574542505650384c780000002f124002101f2014406320c974034820400458f2e35c875000214826ff934244020162c37f870b250e62cc8633194e0300409334d7a66dd193db1b96b5aee21ca099ee6e9d1ba0728265b824a2ff81b6b60693669f09d2901a5f613ae8b79851fd7a8ad5adffa07ff72ba133d1c17566c7efcaf88780ae00"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "58b0c5a758b0c5a70b5532d30b5532d30b5532d394f9d29894f9d298729504eb729504eb94f9d29858b0c5a758b0c5a7729504eb729504eb94f9d2980b5532d394f9d298729504eb729504eb58b0c5a758b0c5a7729504eb729504eb0b5532d3729504eb58b0c5a7729504eb58b0c5a794f9d29858b0c5a794f9d298729504eb0b5532d3729504eb58b0c5a7729504eb58b0c5a70b5532d358b0c5a758b0c5a794f9d298729504eb58b0c5a758b0c5a758b0c5a70b5532d358b0c5a758b0c5a794f9d298729504eb94f9d29894f9d29858b0c5a794f9d29894f9d29858b0c5a7729504eb94f9d29858b0c5a7729504eb58b0c5a7729504eb94f9d2980b5532d358b0c5a7729504eb0b5532d30b5532d358b0c5a70b5532d394f9d29894f9d298729504eb94f9d298729504eb729504eb94f9d29894f9d2980b5532d358b0c5a7729504eb0b5532d394f9d298729504eb0b5532d394f9d29858b0c5a794f9d2980b5532d394f9d298729504eb94f9d29858b0c5a70b5532d358b0c5a70b5532d358b0c5a758b0c5a7729504eb0b5532d30b5532d30b5532d394f9d298729504eb0b5532d30b5532d358b0c5a794f9d2980b5532d3729504eb94f9d2980b5532d30b5532d3729504eb729504eb58b0c5a794f9d29894f9d29858b0c5a70b5532d3729504eb94f9d298729504eb729504eb94f9d29858b0c5a7729504eb94f9d2980b5532d30b5532d394f9d29894f9d29858b0c5a794f9d298729504eb729504eb0b5532d394f9d298729504eb729504eb729504eb0b5532d30b5532d394f9d29858b0c5a758b0c5a758b0c5a794f9d2980b5532d3729504eb58b0c5a794f9d29858b0c5a7729504eb58b0c5a758b0c5a7729504eb0b5532d394f9d29858b0c5a794f9d29894f9d29858b0c5a794f9d29858b0c5a758b0c5a758b0c5a758b0c5a7729504eb729504eb94f9d29858b0c5a758b0c5a794f9d29894f9d29858b0c5a794f9d29894f9d2980b5532d3729504eb729504eb0b5532d30b5532d394f9d29894f9d29858b0c5a70b5532d30b5532d394f9d29858b0c5a7424d493101000400130000000a0000004c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless of 16 colours",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRgwBAABXRUJQVlA4TP8AAAAvEkACEH+gJpLVygMa6P506MIRPX7ooyAGMrGhpraWjAocJlYy/OegDkEdzaCzHiW1rUjnEACJwtKRUAQhBYrZ7C5HUWQ7zURJLERABNFuOKhesIGO3kRwi9//N576ShwKPP6GDT52PxNrluQkAOK4keg9cQft0IBzeJVqBlwLAAgoZ3u1bds2sm27SXtttpus+aaMqdfk7V4f4PqOiP7HfN4ts4Yv+vgGPjRkGrPjllwtpG6pSZ633kVLQb4Hrx89b0O9WYyDrKlCs04bnsE/pL6ynXtj7A7xPopTMoFj1/9QLiJYuEXeBE2AD063ZSeX7fYMtNDeNfu5sb7VCwcA"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "fa2c55358ee072d49d6586a6bd8e8f3affba5a17fa2c553564a0f4d59d9d1957bdedc75b9d6586a6759678689d9d19578111505a9d9d195775967868332cd2c08111505a332cd2c064a0f4d5759678680dd83e368ece5c989d6586a653fffff9fa2c55358ee072d49d6586a68ee072d4ffba5a17ffba5a178ece5c98fa2c5535bfc11b3cbd8e8f3abd8e8f3abd8e8f3abfc11b3cbdedc75b9d6586a69d6586a6332cd2c08ee072d48111505a9d6586a6332cd2c09d9d19579d6586a6bd8e8f3abdedc75b8111505a9d9d195775967868ffba5a1764a0f4d59d9d1957bd8e8f3abdedc75b8111505a332cd2c08ee072d475967868fa2c5535fa2c55350dd83e360dd83e36bdedc75bbdedc75b9d9d1957ffba5a17332cd2c075967868bd8e8f3a759678688ee072d4ffba5a17fa2c553553fffff9bdedc75b7e3c47c264a0f4d5bdedc75bbfc11b3c9d9d19579d6586a67e3c47c253fffff99d9d19579d9d19579d6586a6fa2c55358ece5c989d6586a6332cd2c00dd83e36bfc11b3c7e3c47c2332cd2c09d9d195764a0f4d59d6586a675967868ffba5a17bd8e8f3affba5a178111505abd8e8f3a0dd83e368ee072d4bfc11b3cffba5a17bdedc75b332cd2c0fa2c55358ece5c987e3c47c2ffba5a179d9d19578ece5c98ffba5a1753fffff964a0f4d5bfc11b3c64a0f4d59d9d195764a0f4d553fffff90dd83e368ece5c98fa2c5535fa2c5535ffba5a17332cd2c0bd8e8f3abd8e8f3a9d9d19578ece5c9853fffff98ee072d4bdedc75b8ee072d4bd8e8f3a759678688111505a7e3c47c264a0f4d59d6586a68111505a9d9d195753fffff9bd8e8f3a8ee072d4bfc11b3c9d9d19577e3c47c29d6586a6fa2c55350dd83e368111505affba5a179d9d19579d6586a67e3c47c28111505afa2c5535332cd2c09d6586a6332cd2c0bfc11b3c53fffff9fa2c5535bd8e8f3a8ee072d4bd8e8f3a332cd2c0bfc11b3c9d9d1957759678688111505a8ee072d48ece5c98332cd2c0bd8e8f3a8111505abdedc75b8111505a759678688111505abd8e8f3a7596786875967868424d493101000400130000000a0000004c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless of 200 colours",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRuoCAABXRUJQVlA4TN0CAAAvEkACEA/kOAAAs8mhto1XJqhHSDfposarv9hW7TUcBwBAKJ3ty/65CVqlaZqpCXr1sm27M13Htq0mNwnu7u4OhdAYVdECX+7uGs8zKBQAkI5mL9lr/y3ZttfW9pa2dr5LVvIl23aybSTbtvnC451lzw1vvDGh0TvknQ/w/xqyniF/fCyotWJfkTUGv4xQjBdyxIpeSMYHfHOgEK7hFAm4gmrsX34TiKy5E6Vf/9+kX63RxgOGLUVn4gOPt7NMzUvFgbx1pcUm8xKo44AMORrLQISL2VjGZwwNVxTZ4UW4uo9xZaLHotPq69a8ajzgykfnkuB8gfeSE2a+e5BIcde+s8rEAgXH8QYIHS7OE4T8T23pVYzbOXwUlAaaku6+3x/bjBJzqjhBK54f6IQDju4q/ClnxUWjX7+/6E1yeVTTcJZ8Efc6qbpT8q4HlWBL1g6DD2Nil/sqjD1lWYncA9JNFKh0fkpWfNoRC1gaAW9ZBmL7d/lBw9FJNd1N3Lt4YJk6Yl9EjVmhDwCYxi8KBJ+KaetmpgyS3zi1zVgPgvv7FTX8OPCF+OfxgY4RvTwxZ+QSNccA7Ud+yyxvRAzG+kCtJb/NIpfHEEWPTnwfbHj+e4rEtQ4i99q8Tb4z8yhuqeMIktw8ZUHJphEeXaZTqeByFJL3mNQO5jRxTy42rE6oXQwLUDyehMR+P14EjnVT1mw5uJ1XrR9+CDhUJZvWj6zfWhP0BAgBABBsZc22bdu2bdu2eUT0P0YIyY3njDoXdroIHz9cq+N+2BhonEKu4g6L+2JxylXpCMhOlfKXmU2tQKQgnfb/9+B2qY80yFmW9IgDSX77dk5n8K0N2UFKfJ6xBUZW3KMtKuCyw9qCj7VIXNMsT9lIky3sUOTVuRRcif/ZdyS0rSA2ePCJfvRfEkbpT63+Kss76TIMovq88Eb1Sk5+gLmua4XXFjR1n/0Ay77LGdIMDWPcJkHb5wT1AA=="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "cd9fbd5eb2e4f8c8fa929f6fef68ced19793b99f4daa29887f1879a34daa2988c14daa705abb089037493990337db312de643aef94f963fd4a1202f93a56c78870c3c043daa2b96963af9b674317742fa01d2c762be146025c950a403c62fb3836fa784f41a80fc090c0ad10a1eee98ce8904f51dc6f4377b450523fe8904f51dc6f4377153f7e4da5149db681c7a82827181f7910ef0b9bc0e76135bca20019153f7e4d0c708fc718fcbed292d226fb725581495f4e2b6f7ccfc0e008c62234e37c979dfdde219be815280dd2144526e8c54ac5f88a71df4a1202f9379c0db941a80fc0152e694c27181f7968411a7408c622344664e5aae07d8c7ec1fb90b82a9a000c0586b2832be14602c1fb90b86e8fb9444e9983c4ef68ced14664e5aac9e57e73dde07399de643aef59846ed47d0ce66b4f632be956bd1df232661aae95ff89ab78054b48fd0c9bac932c6f12c14daa70be8f3ab0e07d8c7e90c0ad108708088cbeaf2ae891c937571f377985f0e80ddcae4b9d844dcd863e6c4c776a980fec0e00d5306427181f7964bcc41c551ea35794f963fded136f4f558122f67bcebc1fbca2001972558149aade0c3a90eb227e66dffa954317742f56bd1df20e6a7960abbf7a56152e694cb6b55da6bd07834dd3dffcc7153f7e4dde643aefca40525e8708088c4dcd863efa929f6f68411a74980fec0e7484b48b932c6f12c0afa521e7d4a8f36e8fb94413632db036bb3983beaf2ae810aa4fd4c1fb90b80ac8e4ce5b4a25d863af9b67bca2001971d007d336bb398370c3c0436c4c776a39a42114db92e11232c671473530550999072b9b337db3125db2e05cba51eb8a96bfa9639bcbc25cc0cd16b23bcda1da81c7a8284daa29886e8fb9442be146025e315cd78e02c8a25db2e05cd21445265c86b7743a56c78859846ed402c90e9ebd07834de56ab511a1691430ca40525ef0e80ddc7bcebc1f31be2cad286fe5724664e5aa08c62234558122f636fa784fbf8bbb1d932c6f12898fa117558122f6f2632802d214452663af9b67887b8bef28f1540ac0082314424d493101000400130000000a0000004c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless, effort 0",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRmQBAABXRUJQVlA4TFgBAAAvJwAFEA11IaL/AYZt24bBrP+v3CVJbPcFgmybDuT+mEfQtm2c8Wd5Hi9Btk2++ouc0oHbNo605foZUuJX/HvnAAAAAACoAAAgI8AsigMMRyJwQRAEQRAWlhIWFhZW3ioKhUKhUKiKTzgSicJJVOY5QCSCRCJxORjg4uLi4uK6XyzJeXJJGcgZmdVJYfNJuNWgmKfKzmI1i9XNyKwkbjWaRvp1AmR/tFIhaSNLK0ORKiD4WZg9Nyub/UMTU+KlPKxYSSSSrwOShK8yVpiHnVVoQaqwgmT2WsaqFJppNXurIHxyrFMH82xLu72pJAdfHmYLc8++IiWs3GKGeblyaZz4RsVIriZlrJ7jOyszW5IHyHa1ePYwjIOoGZIAkSqej7ABsS0XEtjDszRw+3ctKSSqSkcurDXw+jct8bBrSY7Vd1YbeAtzkmsJpnk++r39KxXclrSOvMO4AA=="
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "007a803f1037df2161d9d1f1df2fb608f19939529dd7482cd095e8e94b49c3e0"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless, effort 3",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "52494646a6000000574542505650384c990000002f270005101180486a7feb2522fa9f9a0004b1e07fd74419cad0ff948161245b4de8bfe2a092e3c30238056ddb30e14f79c7028222ff4753d0b60db3f127fc13456e2335279ad902bf3049bfc6ae76abddde6e951b2d70b122400408a870840841681c4460cd0531713b9533734dbd12772144b65d3f842071b258010fc462efcaea271c8d852c5684dfc50a208b75075a110b8d4336c8620100"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "1c5e45ade10dc6ebe5dde1dad1d09c0f2adb8e212c29afcbb219ab88fd76ae49"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless, effort 6",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946467c000000574542505650384c6f0000002f270005106746266d937a997fab7b27402090c2b65b489042fc6b11e6110972e3920088a4f6f75e21a2ff6950dcb68d631bf1fe4b5f4df94784dab66d18782be9b90261874fbce3897718bc61ede3a5999c7690d6ba72c71c2b91189b44cc92b23ea6dd65bb3a95e64427a7b2240200"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "02980a572615de38d0d112cc35f707d7b48a43befc0f279c3df053daabf27ede"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy, quality 0",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "52494646b40000005745425056503820a80000005005009d012a230032003ffdfeff7fbfbfbfbbb0180d53f03f896c00c335ab9a4b77351b2295a73b9bbc0ffacbbb5ab8d5fa0000feb9e380b5c64c126a3c1fa9335b8172da74278686d5a8fff6b5b0a65f1e08904483c669e783ef02bbafc40d5a15a7daff6e90e81f873bacb29b202de966cb47211cfda4afbd368977c5dceea980dfbb0f2722fa38b0dbf64ebd690c7bd8273d3120a96465d7d43782aa82951ef1090b34000000"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "b67c93bc5d6780c1aa30a8f3a0d9ec5b0744e91d34f6d85bdb535f516af8e4d6"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy, quality 30",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRkACAABXRUJQVlA4IDQCAADQCwCdASojADIAPxFsrFAsJaQisrkpmYAiCWxmqVT+p109qLAv6D9tBz0noA3jveOf8U1UPYCaAlQQzHxoagHlY+tH9nRMnhXoxSBLFsOT0c988U99thKjwLpHKWV6Mg/YW6DvV2JwAP7dgbd0SFORnkXiUUx/xM4uBUiDPxOPDaX2DYTPLDltHx9S+ch7XC6vEuzBJ5j4ZCmTQ7t/tITO4dmDXamGNqdy9wmkuJXWzEwIKDDnueb0iITXl0JJ8+WutI1TyXl+GxnDYFPtSMXweOamWPyV+6sIYhuiOJuqZHsnDMzzc2VcGX89EgQdOQ8PO01JZ00iE3c81VxZz8swJTpUv/4NqWVzPTIIImMumRbfJtFuSQ/MldPjFot/gleoqNW0yUF8imxXzyOC7f0tDBACfc06RvO0MvB8dS/a0JOagHMKoc+YqtWdruEeOzMjZXQqs9kwGmGPBB9Nt0+8DB8y2xygi2j3EwjPhCl60bGxzx4ZoW4pDO5cu0BcZIZkr593k6YwOp6KV39deSfuUTrgAV/5Ro9uz/Z8oPn/9sDAraGQ3b1R5sOsfob+iiYeP9IRFBKQJGnVmh8+IzJCbYZ2/cXHXekA3pLnQVqOd6tlAJ2GShpFlPbcy3Zv/bc/aElI8k3+LTARfijjrWW8I9u+1WBa3W9nYQScADu2KWqA4RbOOm1/ykq4hVoNU6VBIsYYpJNYp0cr7aFv+zUPQGXW1e1y8uzSiCtyPLAZWE2AAAA="
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "8e10a82f5d338065d20e97037e1fa1be15a0417f81f90e74db70123f21bb7d10"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy, quality 100",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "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"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "e550c3ddbc85a33f9288d72580929f136562284c31b9763441a59aafce83046a"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy, alpha's quality 0",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946469e00000057454250565038580a00000010000000140000270000414c50481d000000110f30ff11114241db364cbb11187fbcff0088e8ff0428e0b1e75f4b0000565038205a0000007003009d012a150028003eb550a14c2724aaa2256cc950168965000016ea6dd6d3b059c000feeb722533da23493e7dc09d07febd696e6e13fee15387430098b63ecfbdbb231255fc9ce171bc249b26d5ff8cd86ce89cc7800000"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "cf1391d6d2d366689b79f2d0baa782a7dbaf82008d430b3ace124e547dafdc56"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy, alpha's quality 60",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRi4BAABXRUJQVlA4WAoAAAAQAAAAFAAAJwAAQUxQSIAAAAARR6CQjSRoCdbfbgW+MziNiAg8Za9ncJZt216Y9/MnFTRwqCCCRbAIRKD37l0Z7jui/zNws+3zydcsMAu8F/goMAWm2BedogVMhU/DGMYw1kIq+GrHWRt0g26HOy3gu8Otw3SYvoptpwX8DPgd0AN6HO40kL8J/xNmwszDnRYwE1ZQOCCIAAAAkAUAnQEqFQAoAD61UqBNJySjIiVsyOAWiWUAzvgR0BG9tiU3sM0trWJPfu+EymdE9SCTBQAAzjm4iisi3w8FzNtaLBj2TMVl7vHkSoiv/bG++u0lDr+lz1zK89P3P9+evpT84e1b71oPBAy+T5Zk7LERbg0jdJjbzPFo/fNdFRtA1vAZ6WcAAA=="
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "c2408043ef9c5fd3ce140d4f573a68236abf8df4dbb0cacd1c693d5ce0836c99"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy, alpha's quality 100",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRp4BAABXRUJQVlA4WAoAAAAQAAAAFAAAJwAAQUxQSD8AAAAFL0AmbUPv+pp/Q6M2IiJeMiiOJCUSMhAwgN0y/yjv6x/R/xMYFAJGQCkV1iardxjTAAyR+5g+j/F5jJ9ibFAAVlA4IDgBAADQBwCdASoVACgAPrVMnkqnJCKnMBVaqOAWiWwAeCKAB+t29AdQBvEP7OeiNcszYWiJgUx1ARQNmwogP+yEA+SV7aHaeAneAAD+8YNknpRtTreyCkpSw+iItEFyA0ApbCp87bYLs7WRgDdiqrUmSUzTyygXGm/eSOdu7Lfgg/BsB+vLGcPtMuWBa0GBf9XjFiTKjY43k4JmPly0ECS6cXWqPjjpnv97rIi1fhU3Gzu2t1WVuAkfZF8ql1wmUoZ6a6Cazn+SG23k5MVFJiJ9rRmswP1a+fsVX9BeVMo0EV8QZ/jAZQ8tMxyxnb4XxSijzzLpx/SFzADprko9H8QgE1ah+O2yw2DakWlvygdM5GjX4jZLGvsTAqvw5fLNWf3b1MG3P/x6357a+6Ky5ZlBfz74MtZa4hvowAA="
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "2fddec6156bee4b7d00e7b1b70c49b6aef92df82ac828eb38f5646586f21af2d"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy, colours under an alpha of 0",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "52494646ce00000057454250565038580a00000010000000130000130000414c50481d000000010f30ff111142212349ccf7e27132a7f7da2f10d1ff1ef002b4c37e6000565038208a000000d005009d012a140014003e31148842a221211406a8200304b1004e99423a4b6013333d00615d007a27a69b880aead2b56bfee91684f06c00fef9f4ed9708aacffcfe9f82f34076ede386e93ffce3f2fc4ae2f93ac6fed207262be70e0869a24a6ffefe051c9a8672106fa416d58fd6b3145c677bbcc8cd33972129ed07c0280c7c3de3ee5b4b3d960000"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "8fd0e543a0f610ff3acd5470b9c1c5fd7f7625c4f2f4edb9a0a570d5e548c299"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy, its alpha not compressed, filter 0",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946466e00000057454250565038580a00000010000000050000040000414c50481f000000004840554304b4081b0e72ae704aa9b9e736a17deee4078f0ec8e686bccc310056503820280000007001009d012a0600050001402625a0027401400000feed4ddffc831fe86bfc15e00e309a48ec0000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5b7828485b7828405b7828555b7828435b7828045b7828b45b7828085b78281b5b78280e5b7828725b7828ae5b7828705b78284a5b7828a95b7828b95b7828e75b7828365b7828a15b78287d5b7828ee5b7828e45b7828075b78288f5b78280e5b7828c85b7828e65b7828865b7828bc5b7828cc5b782831424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy, its alpha not compressed, filter 1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946466e00000057454250565038580a00000010000000050000040000414c50481f0000000448f815eec1b0c013f3643cc2425f102e4f6b3371f623887f4b1ea03610650056503820280000007001009d012a0600050001402625a0027401400000feed4ddffc831fe86bfc15e00e309a48ec0000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5b7828485b7828405b7828555b7828435b7828045b7828b45b7828085b78281b5b78280e5b7828725b7828ae5b7828705b78284a5b7828a95b7828b95b7828e75b7828365b7828a15b78287d5b7828ee5b7828e45b7828075b78288f5b78280e5b7828c85b7828e65b7828865b7828bc5b7828cc5b782831424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy, its alpha not compressed, filter 2",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946466e00000057454250565038580a00000010000000050000040000414c50481f0000000848f815eec1b0c0dbb92faabc428eab75883133452b20596d4bf8a2b53d230056503820280000007001009d012a0600050001402625a0027401400000feed4ddffc831fe86bfc15e00e309a48ec0000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5b7828485b7828405b7828555b7828435b7828045b7828b45b7828085b78281b5b78280e5b7828725b7828ae5b7828705b78284a5b7828a95b7828b95b7828e75b7828365b7828a15b78287d5b7828ee5b7828e45b7828075b78288f5b78280e5b7828c85b7828e65b7828865b7828bc5b7828cc5b782831424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy, its alpha not compressed, filter 3",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946466e00000057454250565038580a00000010000000050000040000414c50481f0000000c48f815eec1b0c01bde727b71424c1de837a13312e6088f144be7aabccde60056503820280000007001009d012a0600050001402625a0027401400000feed4ddffc831fe86bfc15e00e309a48ec0000"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5b7828485b7828405b7828555b7828435b7828045b7828b45b7828085b78281b5b78280e5b7828725b7828ae5b7828705b78284a5b7828a95b7828b95b7828e75b7828365b7828a15b78287d5b7828ee5b7828e45b7828075b78288f5b78280e5b7828c85b7828e65b7828865b7828bc5b7828cc5b782831424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossy, its data in four parts",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRkABAABXRUJQVlA4IDQBAAAwCgCdASooAEYAPrVIn0suJKMvMRIMkeAWiWgAnTKEfYyBLY1pQ7Vvfz0en/6f/SJt+G/JAD4MTGiIP4fQnGJKdW8PF/9IeuqNkoBTeopbKEDyKUCPuQZWaMAA/tc1xkYwrsyl9m3kj96mKRV/nHTiQrfa4hPAtJ+ZCWlVuBHVQFsadTNLKbaZSn9REYG3IW6kJrkaP+jrvXuquzH4yMcnnYblE+ikvnzWXHud4s4eqV3lf4mv2fVc8KMexNorfq8E4ejJS5fpqU+06/dbHXaRl/cfYMtqlhI8dXp5ABOFom0XHuJg82UWyd/r+bolAGOxH94dGVwCzFJcZeswWv0NmTIW/TLvi49JbWkFUoP6mz+u6B3dIcYwHKr6Si549midXRWE+JZZLwO1vnFC+YcsIAAAAA=="
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "290c6d82f0c1c98e98a8ccc55beb09243afbc3923e5d77b8119685946eb692d8"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless, plain",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRroBAABXRUJQVlA4TK0BAAAvBgABEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnqyjqP8/hV1dhkyxdoY47jJQH8rsCRcDO/9IBRBk9v5/HPCEgUktdemRcLI1Up+z9Z9R7S9JiSBR9EIDuMYMvKDEaZKyHVgb4Rx6mMZYphr3NgJa8WTH3gC8Vu8ubuoV0Z8vz37vfSEyLW5xwymRcy9lErMUPbOd/Cw+qDiaK0AGlNP8WfiIbOmNW7RiggA"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "1cd753f78afae6e9ca8435b1718cd930ed2f40d2a3430f7b42f0882cb99df3fc34e48a02de4ab65a31243ab5ef2736bb22eedbd648421e2807b10c71c484fc185586213a6fe062187ce569849d6163b10db96a3c819fe408a3fdd9dd5ed1a623dbefcdfbf2d2113aded93306235a3bd2239530a63ef7e0f0f0d55471506b058c28affe644c78d65a68c7b511424d49310100040007000000050000001c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless, green taken off",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRroBAABXRUJQVlA4TK0BAAAvBgABEIUEAgAAIKmqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqp/AABAAgEAAJBUVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVSSAAAACSqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqKgkEAABAUlVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVdUTCOM9fUOpM1dmRM+b2RjW07Bq9hDzX3mDdx4MfxsrYdB3aM7vCeo+hIJinMUM6g9nIldxjPnQjM1asSKKM5Ptx1g48OVmjOMFLkBGft+SaJx7kxhR0HelvQxXnsB09WT73ZSiZnFJ1fOVNbty58Ygvs9F5fGLXPBRqb5dHmEwtQGgT++xz5YXA+9WD0sA"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "6b08e65fab6147754433acec59cd02e53186bd846467b66033f70f7fd66caf0502f730fbf3c8861043a0bcd1c39890739722691854cf67d9f3ad4f284ae6c1f19b8d94d3cbb396d03b3a6b3f217d081c53ef7b45fc0557de0d98d481ee972a6f71dd7fb390479ce7aad442a72473f53ecaf94cc785e8efc5084a273c494399c0fb027dc6adf9ed60307bf369424d49310100040007000000050000001c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "lossless, said to have no alpha",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRroBAABXRUJQVlA4TK0BAAAvBgABAJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnoy58vn9xDGEw26iHDPop1jjmVyJ3KCB0xKpkvme8+VyikL8mMilqD1wkGsaMVlR7ByYlzeNtlaF2kTZjcSEHPFQrP7ot1WDmCZTk5lOewwp5qyEanZUvce3k0X70enZKxJifH/8UfitwrO+KeM3UoHrC2vMeajj+ZK6mlF280zFgy7cbCvSk1a+HWj5RkA"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "7dce3e7e86f03c8bd10510ef5b349c67641aee441ee403255d26267d3aef9539044dfc6490465af42338516a6e3a20d463e4a7b6b5c9ae89866c6ec48c80ea34dd2cf45ba7b6006927972a6970c3ce55d8948959aeb4f7872ebb8f7e522e63591829fff848fefdaa630efca66a375c069eb6b18cbef82ceaf24ad45b79768d06b11bc1be56aa4b43d8f5b4f3424d49310100040007000000050000001c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "bytes after the file",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRkYBAABXRUJQVlA4TDkBAAAvAkAAEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnoiWk6RK/zd4uHj/bWFkKmLanlSzc3keLkDAG1vcmU="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "a745289dfb43b4787b7cfada99105d15e469ab3b7132e9dc424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
+      "name": "chunks nobody knows",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRm4BAABXRUJQVlA4WAoAAAAAAAAAAgAAAQAAYWJjZAMAAAB4eXoAVlA4TDkBAAAvAkAAEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnoiWk6RK/zd4uHj/bWFkKmLanlSzc3keLkDAGVmZ2gBAAAAMQA="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "a745289dfb43b4787b7cfada99105d15e469ab3b7132e9dc424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
+      "name": "a second picture",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRpoCAABXRUJQVlA4WAoAAAAAAAAAAgAAAQAAVlA4TDkBAAAvAkAAEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnoiWk6RK/zd4uHj/bWFkKmLanlSzc3keLkDAFZQOEw5AQAALwJAABCQQAAAACRVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX1DwAASCAAAACSqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqKgkEAABAUlVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVSWBAAAASKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqp6AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "a745289dfb43b4787b7cfada99105d15e469ab3b7132e9dc424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
+      "name": "4 bytes said that aren't there",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRkoBAABXRUJQVlA4TDkBAAAvAkAAEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnoiWk6RK/zd4uHj/bWFkKmLanlSzc3keLkDAA=="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "a745289dfb43b4787b7cfada99105d15e469ab3b7132e9dc424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
+      "name": "alpha beside a lossless picture",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRmgBAABXRUJQVlA4WAoAAAAQAAAAAgAAAQAAQUxQSAcAAAAAAAAAAAAAAFZQOEw5AQAALwJAABCQQAAAACRVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX1DwAASCAAAACSqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqKgkEAABAUlVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVSWBAAAASKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqp6IlpOkSv83eLh4/21hZCpi2p5Us3N5Hi5AwA="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "a745289dfb43b4787b7cfada99105d15e469ab3b7132e9dc424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
+      "name": "bytes in the picture's chunk after its last row",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRloBAABXRUJQVlA4TE0BAAAvAkAAEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnoiWk6RK/zd4uHj/bWFkKmLanlSzc3keLkDAQIDBAUGBwgJCgsMDQ4PEBESExQA"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "a745289dfb43b4787b7cfada99105d15e469ab3b7132e9dc424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000014000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
+      "name": "says: nothing",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRkYBAABXRUJQVlA4TDkBAAAvAkAAEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnoCCAAEDAoCBg4JAQUNCwMHj4iAhIyKgoYOAA=="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000102030405060708090a0b0c0d0e0f1011121314151617424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
+      "name": "says: a profile's name",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRggCAABXRUJQVlA4WAoAAAAgAAAAAgAAAQAASUNDUKcAAAAAAACnAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFkZXNjAAAAkAAAABdkZXNjAAAAAAAAAAtEaXNwbGF5IFAzAABWUDhMOQEAAC8CQAAQkEAAAAAkVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV9Q8AAEggAAAAkqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqioJBAAAQFJVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUlgQAAAEiqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqegIIAAQMCgIGDgkBBQ0LAwePiICEjIqChg4A"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000102030405060708090a0b0c0d0e0f1011121314151617424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"profile\":\"Display P3\"}"
+        }
+      }
+    },
+    {
+      "name": "says: a profile without a name",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRmoBAABXRUJQVlA4WAoAAAAgAAAAAgAAAQAASUNDUAkAAABzb21ldGhpbmcAVlA4TDkBAAAvAkAAEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnoCCAAEDAoCBg4JAQUNCwMHj4iAhIyKgoYOAA=="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000102030405060708090a0b0c0d0e0f1011121314151617424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"profile\":\"ICC\"}"
+        }
+      }
+    },
+    {
+      "name": "says: turned",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRnoBAABXRUJQVlA4WAoAAAAIAAAAAgAAAQAAVlA4TDkBAAAvAkAAEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnoCCAAEDAoCBg4JAQUNCwMHj4iAhIyKgoYOAEVYSUYaAAAATU0AKgAAAAgAAQESAAMAAAABAAYAAAAAAAA="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000102030405060708090a0b0c0d0e0f1011121314151617424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"orientation\":6}"
+        }
+      }
+    },
+    {
+      "name": "says: turned, little end first",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRnoBAABXRUJQVlA4WAoAAAAIAAAAAgAAAQAAVlA4TDkBAAAvAkAAEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnoCCAAEDAoCBg4JAQUNCwMHj4iAhIyKgoYOAEVYSUYaAAAASUkqAAgAAAABABIBAwABAAAACAAAAAAAAAA="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000102030405060708090a0b0c0d0e0f1011121314151617424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"orientation\":8}"
+        }
+      }
+    },
+    {
+      "name": "says: turned, with a JPEG's name before it",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRoABAABXRUJQVlA4WAoAAAAIAAAAAgAAAQAAVlA4TDkBAAAvAkAAEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnoCCAAEDAoCBg4JAQUNCwMHj4iAhIyKgoYOAEVYSUYgAAAARXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAYAAAAAAAA="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000102030405060708090a0b0c0d0e0f1011121314151617424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"orientation\":6}"
+        }
+      }
+    },
+    {
+      "name": "says: upright",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRnoBAABXRUJQVlA4WAoAAAAIAAAAAgAAAQAAVlA4TDkBAAAvAkAAEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnoCCAAEDAoCBg4JAQUNCwMHj4iAhIyKgoYOAEVYSUYaAAAATU0AKgAAAAgAAQESAAMAAAABAAEAAAAAAAA="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000102030405060708090a0b0c0d0e0f1011121314151617424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
+      "name": "says: both",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRioCAABXRUJQVlA4WAoAAAAoAAAAAgAAAQAASUNDUKcAAAAAAACnAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFkZXNjAAAAkAAAABdkZXNjAAAAAAAAAAtEaXNwbGF5IFAzAABWUDhMOQEAAC8CQAAQkEAAAAAkVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV9Q8AAEggAAAAkqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqioJBAAAQFJVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUlgQAAAEiqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqegIIAAQMCgIGDgkBBQ0LAwePiICEjIqChg4ARVhJRhoAAABNTQAqAAAACAABARIAAwAAAAEABgAAAAAAAA=="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000102030405060708090a0b0c0d0e0f1011121314151617424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"profile\":\"Display P3\",\"orientation\":6}"
+        }
+      }
+    }
+  ]
+}

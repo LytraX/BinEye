@@ -11,11 +11,13 @@
 #include "image/picture.h"
 #include "image/pixels.h"
 #include "kept_map.h"
+#include "media/internal.h"
 #include "media/png_chunks.h"
 #include "picture_files.h"
 #include "vectors.h"
 
 #include <algorithm>
+#include <cstring>
 #include <memory>
 #include <optional>
 #include <random>
@@ -192,10 +194,12 @@ std::optional<Pixels> pixelsOf(Store& store, const Bytes& file, int64_t frame, b
 
 // Files with a bit changed or their end cut off: no row that Keep damaged gives of one that's
 // refused without it is another than the sound file's. `fromBottom`: a short picture is the lower
-// part. Returns how many gave rows
-enum class Harm : uint8_t { Bit, Cut, Zeros };
+// part. Returns how many gave rows. `complete`: with this many bytes a file has all it needs, and
+// zeros among them aren't noticed
+enum class Harm : uint8_t { Bit, Cut, Zeros, CutThenZeros };
 int keptRows(Tally& t, Store& store, const std::string& name, const Bytes& sound, int64_t frame,
-             bool fromBottom, std::mt19937& random, Harm harm, int times = 60) {
+             bool fromBottom, std::mt19937& random, Harm harm, int times = 60,
+             size_t complete = SIZE_MAX) {
     const auto want = pixelsOf(store, sound, frame, false);
     if (!t.check(want.has_value(), name + ": the sound file")) return 0;
     int gave = 0;
@@ -206,11 +210,14 @@ int keptRows(Tally& t, Store& store, const std::string& name, const Bytes& sound
             file.resize(at);
         else if (harm == Harm::Zeros)
             std::fill(file.begin() + static_cast<std::ptrdiff_t>(at), file.end(), uint8_t{0});
-        else
+        else if (harm == Harm::CutThenZeros) {
+            file.resize(at);
+            file.resize(at + random() % (sound.size() - at));
+        } else
             file[at] ^= static_cast<uint8_t>(1u << bit);
         // Nothing may say that a bit is another
         const auto whole = pixelsOf(store, file, frame, false);
-        if (whole && harm == Harm::Bit) continue;
+        if (whole && (harm == Harm::Bit || file.size() >= complete)) continue;
         const auto got = whole ? whole : pixelsOf(store, file, frame, true);
         if (!got) continue;
         ++gave;
@@ -220,12 +227,11 @@ int keptRows(Tally& t, Store& store, const std::string& name, const Bytes& sound
             std::equal(got->rows.begin(), got->rows.end(),
                        want->rows.begin() +
                            static_cast<std::ptrdiff_t>(fromBottom ? want->rows.size() - n : 0));
-        t.check(same,
-                name +
-                    (harm == Harm::Cut     ? ", cut at "
-                     : harm == Harm::Zeros ? ", zeros from "
-                                           : ", another bit " + std::to_string(bit) + " at ") +
-                    std::to_string(at) + ": the rows kept aren't the picture's");
+        t.check(same, name +
+                          (harm == Harm::Cut   ? ", cut at "
+                           : harm != Harm::Bit ? ", zeros from "
+                                               : ", another bit " + std::to_string(bit) + " at ") +
+                          std::to_string(at) + ": the rows kept aren't the picture's");
     }
     return gave;
 }
@@ -314,6 +320,35 @@ void damagedJpegs(Tally& t, Store& store, const std::vector<OpVectors>& vectors)
                 std::to_string(cuts) + " and " + std::to_string(zeros));
 }
 
+// The vectors' WebPs, lossy and lossless
+void damagedWebps(Tally& t, Store& store, const std::vector<OpVectors>& vectors) {
+    std::mt19937 random(13);
+    int files = 0, cuts = 0, zeros = 0;
+    for (const auto& v : vectors) {
+        for (const auto& one : v.cases) {
+            if (one.file.find("webp") == std::string::npos || !one.errorKey.empty() ||
+                one.params.count("keepRows"))
+                continue;
+            const Bytes& file = one.inputs.at("in").bytes;
+            ++files;
+            keptRows(t, store, one.name, file, 1, false, random, Harm::Bit, 40);
+            cuts += keptRows(t, store, one.name, file, 1, false, random, Harm::Cut, 40);
+            size_t end = 12;
+            for (bool picture = false; !picture;) {
+                picture = !std::memcmp(file.data() + end, "VP8 ", 4) ||
+                          !std::memcmp(file.data() + end, "VP8L", 4);
+                const size_t size = media::le32(file.data() + end + 4);
+                end += 8 + size + (picture ? 0 : size % 2);
+            }
+            zeros +=
+                keptRows(t, store, one.name, file, 1, false, random, Harm::CutThenZeros, 40, end);
+        }
+    }
+    t.check(files > 50 && cuts > 200 && zeros > 200,
+            std::to_string(files) + " WebPs gave rows: " + std::to_string(cuts) + " and " +
+                std::to_string(zeros));
+}
+
 struct CountedFile : ChunkSource {
     explicit CountedFile(const Bytes& b) : bytes(b) {}
     uint64_t size() const override { return bytes.size(); }
@@ -390,6 +425,39 @@ void noRoom(Tally& t, Store& store) {
     setOpMemoryCeiling(0);
     t.check(said.empty(), "a progressive JPEG of 1,600 x 1,200 with the memory in gaps: " + said);
 
+    // A lossless WebP is whole in memory, as four bytes a pixel in one block
+    const Bytes codes{0x88, 0x88,
+                      0x08}; // no transforms, and five codes of one symbol: all pixels 0
+    said = refusal(webpOf({4000, 3200, true}, codes));
+    t.check(said == "memory", "a lossless WebP of 4,000 x 3,200 in 48 MiB: " + said);
+    setOpMemoryCeiling(0, 1u << 20);
+    said = refusal(webpOf({1600, 1200, true}, codes));
+    setOpMemoryCeiling(0);
+    t.check(said == "memoryAtAll", "a lossless WebP with the memory in gaps: " + said);
+
+    // Whichever of its library's allocations fails, and there's enough at last
+    Bytes alpha(1 + 200 * 180, 7);
+    alpha[0] = 0;
+    for (const bool withAlpha : {false, true}) {
+        const Bytes lossy =
+            webpOf({200, 180, false, 2000, withAlpha ? alpha : Bytes{}}, Bytes(6000));
+        const Rope in = ropeFromBytes(store, lossy.data(), lossy.size());
+        const std::string want = result(store, in, asked(1, false, false), nullptr, 0);
+        int refused = 0, read = 0;
+        for (uint64_t room = 1024; room < 1u << 20; room += room < 1u << 16 ? 1024 : 8192) {
+            setOpMemoryCeiling(0, room);
+            said = result(store, in, asked(1, false, false), nullptr, 0);
+            setOpMemoryCeiling(0);
+            (said == want ? read : refused) += 1;
+            if (!t.check(said == want || said.rfind("memory", 0) == 0,
+                         "a lossy WebP with blocks of " + std::to_string(room) + ": " + said))
+                break;
+        }
+        t.check(want.rfind("image ", 0) == 0 && refused > 3 && read > 3,
+                "a lossy WebP with little memory: " + std::to_string(refused) + " refused, " +
+                    std::to_string(read) + " read, " + want);
+    }
+
     // Out of memory before the picture's size is read
     struct NoMemory : CountedFile {
         using CountedFile::CountedFile;
@@ -425,6 +493,7 @@ void runImageTests(Tally& t, const std::string& opsDir) {
     stepReads(t, store, kChunk, gifRecording(kSide, kFrames), kFrames);
     damagedFiles(t, store);
     damagedJpegs(t, store, vectors);
+    damagedWebps(t, store, vectors);
     noRoom(t, store);
 }
 

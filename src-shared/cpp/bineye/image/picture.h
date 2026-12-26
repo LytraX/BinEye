@@ -29,6 +29,8 @@ void checkSize(uint64_t width, uint64_t height);
 std::optional<uint32_t> tiffValue(const std::string& block, uint16_t tag);
 // How the picture is to be turned; 0 when the block doesn't say
 int exifOrientation(const std::string& block);
+// What an ICC profile is called, as short as a PNG says it; empty when there's none
+std::string profileName(const std::string& icc);
 // The pictures after the first that MPF's index names (CIPA DC-007): from where to where in the
 // file, the index lying at `at`
 using Range = std::pair<uint64_t, uint64_t>;
@@ -138,5 +140,6 @@ std::unique_ptr<PictureFile> openPng(const Rope& file, bool keep);
 std::unique_ptr<PictureFile> openGif(const Rope& file, bool keep);
 std::unique_ptr<PictureFile> openBmp(const Rope& file, bool keep);
 std::unique_ptr<PictureFile> openJpeg(const Rope& file, bool keep);
+std::unique_ptr<PictureFile> openWebp(const Rope& file);
 
 } // namespace bineye::image

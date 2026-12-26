@@ -81,6 +81,13 @@ std::vector<Range> mpfPictures(const std::string& index, uint64_t at) {
     std::sort(out.begin(), out.end());
     return out;
 }
+std::string profileName(const std::string& icc) {
+    if (icc.empty()) return {};
+    constexpr size_t kMostName = 79;
+    const std::string name =
+        media::cutUtf8(media::iccDescription(icc).text.value_or(""), kMostName);
+    return name.empty() ? "ICC" : name;
+}
 int exifOrientation(const std::string& block) {
     constexpr uint16_t kOrientation = 0x0112;
     const uint32_t v = tiffValue(block, kOrientation).value_or(0);
@@ -95,6 +102,8 @@ std::unique_ptr<PictureFile> openPicture(const Rope& file, bool keep) {
     if (n >= 6 && (!std::memcmp(h, "GIF87a", 6) || !std::memcmp(h, "GIF89a", 6)))
         return openGif(file, keep);
     if (n >= 3 && h[0] == 0xFF && h[1] == media::kSoi && h[2] == 0xFF) return openJpeg(file, keep);
+    if (n >= 12 && !std::memcmp(h, "RIFF", 4) && !std::memcmp(h + 8, "WEBP", 4))
+        return openWebp(file);
     // "BM" begins many a text: the size of the header after it makes it a BMP
     if (n == sizeof h && h[0] == 'B' && h[1] == 'M' && media::le32(h + 14) < 256)
         return openBmp(file, keep);
