@@ -92,6 +92,7 @@ const shortcuts: ShortcutsTexts = {
     'drag.cancel': 'Cancel moving a row',
 
     'node.bypass': 'Bypass the selected nodes, or turn them on again',
+    'sheet.paste': 'Add what is on the clipboard: a picture, files or text',
     'chain.collapse': 'Collapse the selection into a chain',
     'chain.open': 'Open the selected chain',
     'chain.leave': 'Leave the open chain, with nothing selected',

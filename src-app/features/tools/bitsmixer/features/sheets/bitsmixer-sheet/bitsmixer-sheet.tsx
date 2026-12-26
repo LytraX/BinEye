@@ -39,6 +39,7 @@ import {
   useSelectionKeys,
   type SheetSelection,
 } from '@features/node-canvas/canvas/selection-keys';
+import { useSheetPaste } from '@features/node-canvas/canvas/sheet-paste';
 import { frameSelection } from '@features/node-canvas/frames/canvas-frames';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
@@ -114,8 +115,9 @@ import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
-import { DROP_FILES, dropFiles, draggingFiles } from './drop-files';
+import { dropFiles, draggingFiles } from './drop-files';
 import { dragFileCount } from './file-drop';
+import { pasteContent } from './paste-content';
 import { PickerToggles, SidebarControls } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -392,6 +394,22 @@ export function BitsMixerSheet() {
     []
   );
 
+  useSheetPaste(
+    containerRef,
+    useCallback(
+      (data, at) => {
+        const bounds = engine.getContainerRect();
+        const middle = bounds && {
+          x: bounds.left + bounds.width / 2,
+          y: bounds.top + bounds.height / 2,
+        };
+        const { x, y } = at ?? middle ?? { x: 0, y: 0 };
+        return pasteContent(data, { point: engine.screenToWorld(x, y), isMiddle: !at });
+      },
+      [engine]
+    )
+  );
+
   // --- drop-to-add: a wire let go on empty canvas opens the popover there ---
   const pickerEntries = useEntries();
   const [dropAdd, setDropAdd] = useState<{
@@ -598,7 +616,7 @@ export function BitsMixerSheet() {
     return n?.kind === 'input' ? { id, el } : null;
   };
   const onDragOver = (e: React.DragEvent) => {
-    if (!DROP_FILES || !draggingFiles(e)) return;
+    if (!draggingFiles(e)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
     if (!dropping) setDropping(true);
@@ -631,7 +649,7 @@ export function BitsMixerSheet() {
   const onDrop = (e: React.DragEvent) => {
     setDropping(false);
     setDropOn(null);
-    if (!DROP_FILES || !draggingFiles(e)) return;
+    if (!draggingFiles(e)) return;
     e.preventDefault();
     const under = inputUnder(e);
     dropFiles(
@@ -730,7 +748,7 @@ export function BitsMixerSheet() {
         <HostNotice />
         <BypassNotice />
         <SaveNotice />
-        <EmptyHint dropFiles={DROP_FILES} />
+        <EmptyHint />
         <DropHint />
         {cellRefusal && (
           <div

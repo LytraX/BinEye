@@ -60,6 +60,11 @@ jest.mock('@/bitsmixer/engine/files', () => ({
     mockOpened.push({ node, name });
     return Promise.resolve(null);
   },
+  takeFile: (_: string, { name }: { name: string }) =>
+    Promise.resolve({
+      id: `of ${name}`,
+      source: { ref: {}, state: 'ready', value: null, size: 1 },
+    }),
 }));
 jest.mock('@/bitsmixer/stores/open-chain', () => ({
   ...jest.requireActual<object>('@/bitsmixer/stores/open-chain'),
@@ -235,17 +240,16 @@ describe('a node edited in the sidebar', () => {
 describe('the tab', () => {
   const tab = (id: string) => render(<InputTab node={nodeOf(id)} place="panel" />, { wrapper });
 
-  it('loads the first file dropped on it, and makes File nodes of the others', () => {
+  it('loads the first file dropped on it, and makes File nodes of the others', async () => {
     const id = add('input', '41');
     const { container } = tab(id);
     const files = ['a.bin', 'b.bin'].map(name => new File(['x'], name));
     const target = container.querySelector('[data-bm-input-field]') as Element;
     fireEvent.drop(target, { dataTransfer: { types: ['Files'], files } });
-    const other = sheet().nodes.find(n => n.kind === 'file')?.id;
-    expect(mockOpened).toEqual([
-      { node: id, name: 'a.bin' },
-      { node: other, name: 'b.bin' },
-    ]);
+    expect(mockOpened).toEqual([{ node: id, name: 'a.bin' }]);
+    await waitFor(() =>
+      expect(sheet().nodes.filter(n => n.kind === 'file')).toMatchObject([{ source: 'of b.bin' }])
+    );
   });
 
   it('fits the bar it draws afresh for a loaded file', () => {

@@ -1,0 +1,288 @@
+/** What a paste and a drop make on BitsMixer's own sheet; the engine is a stub that opens files */
+import '@i18n';
+import { act, createEvent, fireEvent, render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { nodeElement, setUpPage } from '@features/node-canvas/canvas/several-nodes-test-utils';
+import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
+import { runtime } from '@/bitsmixer/engine/runtime';
+import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
+import { applyHistory, flushHistory, useHistoryStore } from '@/bitsmixer/stores/history';
+import { goTo, openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { collapse } from '@/bitsmixer/stores/chain-actions';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { BitsMixerSheet } from './bitsmixer-sheet';
+
+jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
+jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
+jest.mock('./export-sheet', () => ({ saveShownSheet: jest.fn() }));
+jest.mock('@features/node-canvas/export/rasterize', () => ({ reducedPngScale: () => null }));
+jest.mock('@/bitsmixer/engine/engine-client', () => ({
+  ...jest.requireActual<object>('@/bitsmixer/engine/engine-client'),
+  engineClient: () => new Promise(() => undefined),
+}));
+const mockSnack = jest.fn();
+jest.mock('@shared/ui/snack', () => ({
+  ...jest.requireActual<object>('@shared/ui/snack'),
+  showSnack: (text: string) => mockSnack(text),
+}));
+
+const MIB = 1024 * 1024;
+const sheet = useSheetStore.getState;
+
+/** What waits for `openFile`; each is opened as soon as it's asked for unless `hold` is set */
+let hold: (() => void)[] | null;
+const opened: string[] = [];
+const closed: string[] = [];
+const client = {
+  openFile: async (file: File) => {
+    if (hold) await new Promise<void>(go => hold?.push(go));
+    if (file.name === 'broken.bin') throw new Error('it is broken');
+    opened.push(file.name);
+    return { file: `f${opened.length}`, size: file.size, writable: false };
+  },
+  closeFile: (file: string) => Promise.resolve(void closed.push(file)),
+  fileQuick: () => Promise.resolve({ size: 1, quick: 'blake3:00' }),
+  fileStamp: () => Promise.resolve('1'),
+  readInputBytes: (_: unknown, _at: number, length: number) =>
+    Promise.resolve(new Uint8Array(length).fill(0x61)),
+} as unknown as BmClient;
+
+function file(name: string, type = '', size?: number): File {
+  const made = new File(['x'], name, { type });
+  if (size !== undefined) Object.defineProperty(made, 'size', { value: size });
+  return made;
+}
+
+function clipboard(files: File[], text = '') {
+  return {
+    types: files.length ? ['Files'] : ['text/plain'],
+    files,
+    items: [],
+    getData: (type: string) => (type === 'text/plain' ? text : ''),
+  };
+}
+const picture = (size?: number) => clipboard([file('image.png', 'image/png', size)]);
+
+const settle = async () => {
+  for (let i = 0; i < 20; i++) await act(() => Promise.resolve());
+  act(() => flushHistory());
+};
+async function paste(clipboardData: ReturnType<typeof clipboard>) {
+  fireEvent.paste(document.body, { clipboardData });
+  await settle();
+}
+async function drop(files: File[], on: Element = canvas()) {
+  const dataTransfer = clipboard(files);
+  const event = createEvent.drop(on, { dataTransfer });
+  Object.defineProperties(event, { clientX: { value: 420 }, clientY: { value: 150 } });
+  fireEvent(on, event);
+  await settle();
+}
+const canvas = () => document.querySelector('[data-node-canvas-container]') as Element;
+
+const steps = () => useHistoryStore.getState();
+/** Each node's kind, and what its source is */
+const shown = () =>
+  sheet().nodes.map(node => {
+    const source = 'source' in node && node.source ? node.source : null;
+    const ref = source === null ? undefined : useSourceStore.getState().sources[source]?.ref;
+    return [node.kind, ref as Record<string, unknown> | undefined] as const;
+  });
+
+beforeAll(() => {
+  setUpPage();
+  registerOpTexts();
+  document.elementFromPoint = () => canvas();
+  jest.spyOn(runtime, 'ensureClient').mockResolvedValue(client);
+});
+afterAll(() => jest.restoreAllMocks());
+
+beforeEach(() => {
+  hold = null;
+  opened.length = 0;
+  closed.length = 0;
+  mockSnack.mockClear();
+  useBmSettings.getState().setEmbedAddedMaxBytes(16 * MIB);
+  useSourceStore.getState().reset();
+  const empty = {
+    nodes: [],
+    edges: [],
+    viewport: { x: 0, y: 0, zoom: 1 },
+    hideSpeedNotes: false,
+    frames: [],
+  };
+  useSheetsStore.getState().loadAll(
+    [
+      { id: 'a', displayName: 'First', ...empty },
+      { id: 'b', displayName: 'Second', ...empty },
+    ],
+    'a'
+  );
+  flushHistory();
+  render(
+    <MemoryRouter>
+      <main>
+        <NodeCanvasEngineProvider>
+          <BitsMixerSheet />
+        </NodeCanvasEngineProvider>
+      </main>
+    </MemoryRouter>
+  );
+  fireEvent.pointerMove(canvas(), { clientX: 300, clientY: 200 });
+});
+
+it('a picture is a File node kept in the document, selected, in one step of the undo', async () => {
+  await paste(picture());
+  expect(shown()).toEqual([
+    ['file', expect.objectContaining({ mode: 'embedded', name: 'Pasted picture.png', size: 1 })],
+  ]);
+  expect(shown()[0][1]).not.toHaveProperty('origin');
+  const [{ id, x, y }] = sheet().nodes;
+  expect([x, y]).toEqual([260, 188]);
+  expect(sheet().selected).toEqual([id]);
+  act(() => void applyHistory('undo'));
+  expect(sheet().nodes).toEqual([]);
+  act(() => void applyHistory('redo'));
+  expect(shown()[0][1]).toMatchObject({ name: 'Pasted picture.png' });
+  fireEvent.keyDown(document.body, { key: 'Delete' });
+  expect(sheet().nodes).toEqual([]);
+  expect(mockSnack).not.toHaveBeenCalled();
+});
+
+it('text is an Input with it, hex one with its bytes', async () => {
+  await paste(clipboard([], 'a\r\nΩ 20271'));
+  await paste(clipboard([], '89 50 4E 47'));
+  const [text, hex] = shown().map(([, ref]) => ref) as Parameters<typeof inlineBytes>[0][];
+  expect(new TextDecoder().decode(inlineBytes(text) as Uint8Array)).toBe('a\nΩ 20271');
+  expect(text).toMatchObject({ form: 'text' });
+  expect(Buffer.from(inlineBytes(hex) as Uint8Array).toString('hex')).toBe('89504e47');
+  expect(hex).toMatchObject({ form: 'hex' });
+  act(() => void applyHistory('undo'));
+  expect(sheet().nodes).toHaveLength(1);
+});
+
+it('text past what an Input edits in memory is an entry of the document', async () => {
+  await paste(clipboard([], 'a'.repeat(MIB + 1)));
+  expect(shown()).toEqual([
+    ['input', expect.objectContaining({ mode: 'embedded', size: MIB + 1, form: 'text' })],
+  ]);
+  expect(shown()[0][1]).not.toHaveProperty('origin');
+});
+
+it('files are a File node each with their names, a folder is left out and said', async () => {
+  await paste(clipboard([file('a.bin'), file('b.png', 'image/png')], 'a.bin\nb.png'));
+  expect(shown().map(([kind, ref]) => [kind, ref?.name])).toEqual([
+    ['file', 'a.bin'],
+    ['file', 'b.png'],
+  ]);
+  expect(sheet().selected).toHaveLength(2);
+  act(() => void applyHistory('undo'));
+  expect(sheet().nodes).toEqual([]);
+  const folder = { ...clipboard([]), items: [folderItem()] };
+  await paste(folder as unknown as ReturnType<typeof clipboard>);
+  expect(sheet().nodes).toEqual([]);
+  expect(mockSnack.mock.calls).toEqual([['The folder was left out: copy the files in it']]);
+});
+const folderItem = () => ({
+  kind: 'file',
+  getAsFile: () => file('src'),
+  webkitGetAsEntry: () => ({ isDirectory: true }),
+});
+
+it('pasting again goes a little beside, also when the first are still read', async () => {
+  hold = [];
+  for (let i = 0; i < 10; i++) fireEvent.paste(document.body, { clipboardData: picture() });
+  await settle();
+  expect(sheet().nodes).toEqual([]);
+  // The last asked for comes first
+  for (const go of [...hold].reverse()) go();
+  await settle();
+  const places = sheet().nodes.map(({ x, y }) => `${x},${y}`);
+  expect(new Set(places).size).toBe(10);
+  expect(places.slice(0, 2)).toEqual(['260,188', '284,212']);
+  expect(new Set(sheet().nodes.map(n => 'source' in n && n.source)).size).toBe(10);
+});
+
+it('nothing on the clipboard makes nothing and says nothing', async () => {
+  await paste(clipboard([]));
+  expect(sheet().nodes).toEqual([]);
+  expect(mockSnack).not.toHaveBeenCalled();
+});
+
+it('a picture above the setting is kept up to an Input’s limit, past it refused with the sizes', async () => {
+  useBmSettings.getState().setEmbedAddedMaxBytes(0);
+  await paste(picture(5 * MIB));
+  expect(shown()[0][1]).toMatchObject({ mode: 'embedded' });
+  await paste(picture(20 * MIB));
+  await paste(clipboard([], 'a'.repeat(17 * MIB)));
+  expect(sheet().nodes).toHaveLength(1);
+  expect(mockSnack.mock.calls.map(([text]) => text as string)).toEqual([
+    'The picture is 20 MiB, too large to paste: at most 16 MiB',
+    'The text is 17 MiB, too large to paste: at most 16 MiB',
+  ]);
+  useBmSettings.getState().setEmbedAddedMaxBytes(32 * MIB);
+  await paste(picture(20 * MIB));
+  expect(sheet().nodes).toHaveLength(2);
+});
+
+it('one that can’t be read is said, and the others are added', async () => {
+  await drop([file('broken.bin'), file('good.bin')]);
+  expect(shown().map(([, ref]) => ref?.name)).toEqual(['good.bin']);
+  expect(mockSnack.mock.calls).toEqual([['The file couldn’t be opened: it is broken']]);
+});
+
+it('a drop is one step of the undo', async () => {
+  const before = steps().undo;
+  await drop([file('a.bin'), file('b.bin')]);
+  expect(sheet().nodes).toHaveLength(2);
+  expect(steps().undo).not.toBe(before);
+  act(() => void applyHistory('undo'));
+  expect(sheet().nodes).toEqual([]);
+});
+
+it('another sheet shown before the file is read gets nothing', async () => {
+  hold = [];
+  await paste(picture());
+  act(() => void useSheetsStore.getState().select('b'));
+  for (const go of hold) go();
+  await settle();
+  expect(sheet().nodes).toEqual([]);
+  expect(closed).toEqual(['f1']);
+  expect(mockSnack.mock.calls).toEqual([['The file wasn’t added: another sheet was opened first']]);
+});
+
+describe('with a chain open', () => {
+  beforeEach(async () => {
+    act(() => {
+      const id = sheet().addNode({ kind: 'op', op: 'bytes.order.reverse' }, { x: 0, y: 0 });
+      collapse([id]);
+    });
+    await settle();
+    if (!useOpenChain.getState().levels.length)
+      act(() => void openInstance(sheet().nodes.find(n => n.kind === 'chain')?.id ?? ''));
+    await settle();
+  });
+
+  it('text goes into the chain', async () => {
+    const before = sheet().nodes.length;
+    await paste(clipboard([], 'inside'));
+    expect(sheet().nodes).toHaveLength(before + 1);
+    act(() => goTo(0));
+    expect(sheet().nodes.map(n => n.kind)).toEqual(['chain']);
+  });
+});
+
+it('a file dropped on an Input goes into it', async () => {
+  act(() => void sheet().addNode({ kind: 'input' }, { x: 400, y: 100 }));
+  await settle();
+  const [{ id }] = sheet().nodes;
+  await drop([file('a.txt')], nodeElement(id));
+  expect(shown()).toEqual([
+    ['input', expect.objectContaining({ mode: 'embedded', name: 'a.txt', form: 'text' })],
+  ]);
+});

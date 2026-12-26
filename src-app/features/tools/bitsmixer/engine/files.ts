@@ -13,7 +13,7 @@ import { linkPicked } from '@/bitsmixer/features/document/links';
 import { recordOrigin } from '@/bitsmixer/features/document/origin';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { inputFileLimit, useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { formatSize } from '@shared/utils/format-size';
 import { DEFAULT_ENCODING } from '@shared/tools/bitsmixer/encodings/encodings';
 import {
@@ -65,51 +65,81 @@ export function originOf(
   };
 }
 
+/** A file taken into the document or linked, as a source no node reads yet */
+export interface TakenFile {
+  id: string;
+  source: SourceRuntime;
+}
+
+interface TakeOptions {
+  /** Its bytes are of no file the document could read again: no origin is kept */
+  withoutOrigin?: boolean;
+  /** The bytes are the source's whether or not the setting would link them: it can't be linked */
+  keep?: boolean;
+}
+
+/** Opens the file for the engine as the source of a node of this kind; throws an Error in words */
+export async function takeFile(
+  kind: 'file' | 'input',
+  picked: PickedFile,
+  { withoutOrigin, keep }: TakeOptions = {}
+): Promise<TakenFile> {
+  const max = inputFileLimit();
+  const refuseAbove = (size: number) => {
+    if (kind !== 'input' || size <= max) return;
+    throw new Error(
+      i18n.t('tools.bitsmixer.nodes.input.tooLarge', {
+        max: formatSize(max),
+        name: picked.name,
+        size: formatSize(size),
+      })
+    );
+  };
+  // Before its bytes go to a host that takes them from the page
+  if (picked.source instanceof File) refuseAbove(picked.source.size);
+  const client = await runtime.ensureClient();
+  const ref = await client.openFile(picked.source);
+  try {
+    refuseAbove(ref.size);
+    const id = useSourceStore.getState().newId();
+    const embedMax = useBmSettings.getState().embedAddedMaxBytes;
+    if (kind === 'file' && !keep && !(embedMax > 0 && ref.size <= embedMax))
+      return { id, source: await linkPicked(id, ref, picked) };
+    const fp = withoutOrigin ? null : await recordOrigin(id, ref.file, picked);
+    const text =
+      kind === 'input' && (await fileReadsAsText(client, ref.file, ref.size).catch(() => false));
+    const made = documents.embedFile(
+      id,
+      ref.file,
+      picked.name,
+      ref.size,
+      kind === 'input' ? 'data' : 'file'
+    );
+    const source = text
+      ? { ...made, ref: withLook(made.ref, { mode: 'text', encoding: DEFAULT_ENCODING }) }
+      : made;
+    return { id, source: withoutOrigin ? source : withOrigin(source, picked, fp) };
+  } catch (error) {
+    await client.closeFile(ref.file).catch(() => undefined);
+    throw error;
+  }
+}
+
+/** Lets a taken file go that no node came to read */
+export async function dropTaken({ id, source }: TakenFile): Promise<void> {
+  documents.forget(id);
+  if (!source.file) return;
+  const client = await runtime.ensureClient();
+  await client.closeFile(source.file).catch(() => undefined);
+}
+
 /** Opens the file for the engine and makes it the node's source; the failure's message, or null */
 export async function openFileInto(nodeId: string, picked: PickedFile): Promise<string | null> {
   try {
     const node = useSheetStore.getState().nodes.find(n => n.id === nodeId);
     if (!node || (node.kind !== 'file' && node.kind !== 'input')) return null;
-    const client = await runtime.ensureClient();
-    const ref = await client.openFile(picked.source);
-    const sources = useSourceStore.getState();
-    const id = sources.newId();
-    const embedMax = useBmSettings.getState().embedAddedMaxBytes;
-    if (node.kind === 'input') {
-      const max = inputFileLimit();
-      if (ref.size > max) {
-        await client.closeFile(ref.file).catch(() => undefined);
-        return i18n.t('tools.bitsmixer.nodes.input.tooLarge', {
-          max: formatSize(max),
-          name: picked.name,
-          size: formatSize(ref.size),
-        });
-      }
-      const fp = await recordOrigin(id, ref.file, picked);
-      const text = await fileReadsAsText(client, ref.file, ref.size).catch(() => false);
-      const embedded = documents.embedFile(id, ref.file, picked.name, ref.size, 'data');
-      sources.put(
-        id,
-        withOrigin(
-          text
-            ? {
-                ...embedded,
-                ref: withLook(embedded.ref, { mode: 'text', encoding: DEFAULT_ENCODING }),
-              }
-            : embedded,
-          picked,
-          fp
-        )
-      );
-    } else if (embedMax > 0 && ref.size <= embedMax) {
-      const fp = await recordOrigin(id, ref.file, picked);
-      sources.put(
-        id,
-        withOrigin(documents.embedFile(id, ref.file, picked.name, ref.size, 'file'), picked, fp)
-      );
-    } else {
-      sources.put(id, await linkPicked(id, ref, picked));
-    }
+    const { id, source } = await takeFile(node.kind, picked);
+    useSourceStore.getState().put(id, source);
     useSheetStore.getState().setSource(nodeId, id);
     return null;
   } catch (error) {

@@ -2318,6 +2318,19 @@ export default {
     // A dropped folder: only files are taken
     dropFolders_one: 'The folder was left out: drop the files in it',
     dropFolders_other: '{{count}} folders were left out: drop the files in them',
+    pasteFolders_one: 'The folder was left out: copy the files in it',
+    pasteFolders_other: '{{count}} folders were left out: copy the files in them',
+    // A pasted picture's name, without its end (.png)
+    pastedPicture: 'Pasted picture',
+    fileTooLarge_one:
+      '{{name}} is {{size}}, too large to keep: add a File node and choose the file there',
+    fileTooLarge_other:
+      '{{count}} files are too large to keep: add File nodes and choose the files there',
+    pictureTooLarge: 'The picture is {{size}}, too large to paste: at most {{max}}',
+    textTooLarge: 'The text is {{size}}, too large to paste: at most {{max}}',
+    // The sheet shown changed before a large file was read
+    notAdded_one: 'The file wasn’t added: another sheet was opened first',
+    notAdded_other: 'The files weren’t added: another sheet was opened first',
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
     // The canvas's setting: bytes into a text port gets a Decode text chip

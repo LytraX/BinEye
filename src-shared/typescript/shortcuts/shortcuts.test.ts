@@ -68,6 +68,10 @@ const PRESSES: Record<ShortcutId, { yes: string[]; no: string[] }> = {
     yes: ['alt+b', 'alt+∫@KeyB', 'alt+β@KeyB'],
     no: ['b', 'ctrl+b', 'ctrl+alt+b', 'alt+shift+B', 'alt+b@KeyN'],
   },
+  'sheet.paste': {
+    yes: ['ctrl+v', 'meta+v', 'ctrl+ω@KeyV'],
+    no: ['v', 'ctrl+shift+V', 'ctrl+alt+v'],
+  },
   'reroute.turn': { yes: ['alt+r', 'alt+®@KeyR', 'alt+shift+R'], no: ['r', 'ctrl+alt+r'] },
   'chain.collapse': {
     yes: ['ctrl+g', 'meta+g', 'ctrl+γ@KeyG'],

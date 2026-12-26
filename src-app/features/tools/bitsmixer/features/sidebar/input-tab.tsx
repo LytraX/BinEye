@@ -22,11 +22,7 @@ import { useInputFile } from '@/bitsmixer/features/input-editor/use-input-file';
 import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
 import { ListProblem } from '@/bitsmixer/features/lists/list-problem';
 import { useListLines } from '@/bitsmixer/features/lists/use-list-lines';
-import {
-  DROP_FILES,
-  draggingFiles,
-  dropFiles,
-} from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-files';
+import { draggingFiles, dropFiles } from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-files';
 import { dragFileCount } from '@/bitsmixer/features/sheets/bitsmixer-sheet/file-drop';
 import styles from './input-tab.module.scss';
 
@@ -51,7 +47,7 @@ function InputEditor({ node, place, box }: EditorProps<InputNode>) {
       ref={ref}
       className={styles.editor}
       onDragOver={e => {
-        if (!DROP_FILES || !draggingFiles(e)) return;
+        if (!draggingFiles(e)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'copy';
         setDropping(dragFileCount(e.dataTransfer.items));
@@ -61,7 +57,7 @@ function InputEditor({ node, place, box }: EditorProps<InputNode>) {
       }}
       onDrop={e => {
         setDropping(0);
-        if (!DROP_FILES || !draggingFiles(e)) return;
+        if (!draggingFiles(e)) return;
         e.preventDefault();
         // Of a canvas that isn't shown the engine has no size
         const at = engine.getNodeRect(node.id) ?? { ...INPUT_DEFAULT_SIZE, x: node.x, y: node.y };
