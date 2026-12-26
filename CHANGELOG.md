@@ -102,8 +102,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   file puts Decode image before it.
 - BitsMixer: Decode image picks any frame of an animated PNG or GIF, as it's drawn or as it's stored, and
   gives how many there are, how long each is shown and the palette.
-- BitsMixer: Decode image reads JPEGs, progressive ones too, with the pixels that libjpeg gives. It names a
-  colour profile, a rotation and other pictures in the file.
+- BitsMixer: Decode image reads JPEGs, progressive ones too. It names a colour profile and a rotation, and
+  counts the other pictures in the file.
 - BitsMixer: Decode image reads BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded ones and
   ones with OS/2's headers.
 - BitsMixer: Decode image says where a damaged file is damaged, and can keep the whole rows that are sure
@@ -316,6 +316,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   until the next change.
 - BitsMixer: when a node was cancelled, a Report after it goes on once a value it shows is changed, and so do the nodes
   after the Report. They stayed cancelled until *Run*.
+- BitsMixer: a cancelled Decode image, or a cancelled conversion on a wire to an image, stays cancelled until *Run*
+  or a change. It went on by itself when something else read it, as its own notes, a Channels or a Read QR do.
 - BitsMixer: a Template that runs for each item of a list says that a slot has nothing when the operation wired into
   it failed. It filled the slot with nothing and gave a text. When what failed is the list itself, it gives that
   reason, where it said "not a list this BitsMixer reads".

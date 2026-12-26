@@ -1,6 +1,6 @@
 {
   "title": "Decode image",
-  "description": "Get the pixels of a picture file: a JPEG, a PNG, a GIF or a BMP, still or animated. Every file gives its own values: grey stays grey, an indexed picture keeps its palette, a PNG's 16 bits stay 16. Pixels of 1, 2 or 4 bits take a byte each. A BMP's channels of other sizes than 8 bits are scaled to 0 to 255. A JPEG's pixels are those that libjpeg gives. The alpha is as the file has it. A colour profile, a gamma or a rotation in the file is said and never applied. A damaged file is refused with the place. A picture has at most 100 megapixels.",
+  "description": "Get the pixels of a picture file: a JPEG, a PNG, a GIF or a BMP, still or animated. Every file gives its own values: grey stays grey, an indexed picture keeps its palette, a PNG's 16 bits stay 16. Pixels of 1, 2 or 4 bits take a byte each. A BMP's channels of other sizes than 8 bits are scaled to 0 to 255. The alpha is as the file has it. A colour profile, a gamma or a rotation in the file is said and never applied. A damaged file is refused with the place. A picture has at most 100 megapixels.",
   "ports": {
     "in": {
       "label": "File",

@@ -246,6 +246,39 @@ it('says what isn’t applied, and the rows kept of a damaged file', () => {
   ).toBeInTheDocument();
 });
 
+it('says each way a picture is stored turned', () => {
+  const lines = [2, 3, 4, 5, 6, 7, 8].map(orientation => {
+    const facts: DecodeFacts = { frames: 1, first: 1, orientation };
+    const { container, unmount } = render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
+    const text = container.textContent;
+    unmount();
+    return text;
+  });
+  expect(lines).toEqual([
+    'Not applied: mirrored',
+    'Not applied: turned by 180°',
+    'Not applied: flipped top to bottom',
+    'Not applied: mirrored and turned left by 90°',
+    'Not applied: turned right by 90°',
+    'Not applied: mirrored and turned right by 90°',
+    'Not applied: turned left by 90°',
+  ]);
+});
+
+it('leaves out an sRGB profile, whose colours are shown as they are', () => {
+  const said = (profile: string, rest: Partial<DecodeFacts> = {}) => {
+    const facts: DecodeFacts = { frames: 1, first: 1, profile, ...rest };
+    const { container, unmount } = render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
+    const text = container.textContent;
+    unmount();
+    return text;
+  };
+  for (const name of ['sRGB', 'sRGB built-in', 'sRGB IEC61966-2.1']) expect(said(name)).toBe('');
+  expect(said('sRGB', { orientation: 3 })).toBe('Not applied: turned by 180°');
+  for (const name of ['sRGB linear', 'Display P3', 'Adobe RGB (1998)', 'Not sRGB'])
+    expect(said(name)).toBe(`Not applied: ${name}`);
+});
+
 it('says what a BMP has that its pixels don’t show', () => {
   const facts: DecodeFacts = { frames: 1, first: 1, colours: 16, spare: 4, skipped: 1200 };
   const { rerender } = render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
@@ -260,6 +293,9 @@ it('says what a JPEG has besides its pixels', () => {
   const { rerender } = render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
   expect(screen.getByText('The file stops before its finest details')).toBeInTheDocument();
   expect(screen.getByText('One more picture in the file isn’t read')).toBeInTheDocument();
+  expect(screen.queryByText('The file’s end mark is missing')).toBeNull();
+  rerender(<DecodeNotes opId={DECODE} facts={{ ...facts, noEnd: true }} file={facts} />);
+  expect(screen.getByText('The file’s end mark is missing')).toBeInTheDocument();
   rerender(<DecodeNotes opId={DECODE} facts={null} file={{ ...facts, pictures: 3 }} />);
   expect(screen.getByText('3 more pictures in the file aren’t read')).toBeInTheDocument();
 });
@@ -273,7 +309,7 @@ it('writes the thousands of a size, also of one below zero', () => {
 
 it('says when Keep damaged has nothing to keep', () => {
   render(<DecodeNotes opId={DECODE} facts={null} file={null} nothingKept />);
-  expect(screen.getByText('No whole rows before the damage')).toBeInTheDocument();
+  expect(screen.getByText('No rows are sure to be right')).toBeInTheDocument();
 });
 
 it('has two lines for every frame, and for one that is refused', () => {

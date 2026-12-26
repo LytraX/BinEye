@@ -2774,7 +2774,8 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
   other depths and CMYK or YCCK are refused by name.
   - *Its pixels are those that libjpeg's defaults give*, value for value. The standard leaves the last bit of
     the transform open, and says nothing of how smaller planes grow. So the transform is the integer one with
-    13-bit constants (Loeffler, Ligtenberg and Moschytz, 1989). A plane of half the width, the height or both
+    13-bit constants (Loeffler, Ligtenberg and Moschytz, 1989), arranged as in libjpeg's `jidctint.c`, which
+    the third-party notices name. A plane of half the width, the height or both
     grows by weights of 3 and 1; any other whole ratio repeats its samples; and each colour is rounded from
     16-bit constants. Whether three components are YCbCr goes by JFIF's segment, then Adobe's, then the names
     `R`, `G`, `B`.
@@ -2782,16 +2783,24 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
     refuses, a pixel has the sample its middle lies on. And where a progressive file never sends its finest
     bits, libjpeg smooths the blocks; here they stay as they were sent, and the node says so (`coarse`).
   - *What no file can have is damage*: a code that no table has, a run past its block, a coefficient over 10
-    bits or a DC over 11, a restart that is missing or out of turn. A frame of motion JPEG without its
-    Huffman tables is refused (`noTable`); libjpeg takes the ones that the standard prints. Bytes that a
-    scan has too many of are counted with the ones left over. Most wrong bits still give a picture that
+    bits or a DC over 11, a restart that is missing or out of turn. Most wrong bits still give a picture that
     looks a little off and says nothing.
+  - *What is only odd is read.* Where a marker is due and something else is there, as after a segment whose
+    length is a little wrong, the reader goes on to the next marker, as libjpeg does. The bytes passed over,
+    and those that a scan has too many of, are counted with the ones left over. A baseline file without any
+    Huffman table takes the ones that the standard prints (Annex K), as the frames of motion JPEG need.
+  - *Two or more zeros at the file's end are none of its data*: a download that broke off has them. They are
+    codes too, so without this the rows after the break would look read. The last byte of a whole scan is
+    filled up with ones, so it never ends in two.
+  - *Without its end mark* a file is read when each bit of the picture came, and the node says so (`noEnd`).
+    Else it was cut and is refused.
   - *Keep damaged* gives a row of a file in one scan when every sample it is made of has come: the row of the
     colours below it too. With several scans it's the rows of which every bit of every coefficient has come,
-    so a progressive file has some only when it ends inside its last scan, or after it.
+    so a progressive file has some only when it ends inside its last scan. All this holds for a file that was
+    only cut: with bytes left over after a scan, or with an end mark after too little data, no row is sure.
   - One scan with everything is read a row of blocks at a time. Several keep the coefficients until the end.
-  - Other pictures in the file, as a phone puts there (`MPF`), are counted in the facts and not read. An Exif
-    thumbnail isn't mentioned.
+  - Other pictures in the file, as a phone puts there (`MPF`), are counted in the facts and not read. Where
+    its index says they lie, their bytes aren't left over. An Exif thumbnail isn't mentioned.
 - **A step to the next frame** starts from the canvas the last one left (`ctx.kept`), and a jump from
   the nearest canvas that is still kept, else from the last frame that covers what's before it, or the
   first. Where the chunks are is kept too, so a step reads its frames' own bytes and not a part of all
@@ -2802,13 +2811,14 @@ reads them back with a reader of its own, composes the animations by a model of 
 where each damaged file is damaged; `--pillow` compares its pixels with Pillow's. `pngsuite.json` has the
 files of PngSuite as they are. `gif-oracle.py` and `bmp-oracle.py` do the same for GIFs and BMPs, with an
 LZW writer and reader of their own; `--files` writes their files for a browser to draw. `jpeg-oracle.py`
-writes JPEGs with an encoder written after the standard, for what others don't write, and by Pillow's;
+writes JPEGs with an encoder of its own, for what others don't write, and by Pillow's;
 their pixels are those that Pillow reads, whose reader is libjpeg-turbo. `--random <dir>` makes thousands
 for `bm-engine-tests --vectors`. In
 `src-shared/ops/graphs/`, `image-frames.json` and `image-frames-gif.json` step through the frames of
 animations, forward, back and by a wire. `tests/image_tests.cpp` compares any order of frames, *Take* and
 *Keep damaged* on one node with runs that find nothing kept, counts the bytes a step reads, and compares
-the rows kept of GIFs, BMPs and JPEGs with a bit changed or their end cut off with the sound file's.
+the rows kept of GIFs, BMPs and JPEGs with a bit changed or their end cut off, and of JPEGs with zeros for
+their end, with the sound file's.
 
 ### Read QR
 
@@ -6521,7 +6531,7 @@ window once, so none reads a byte more than a few times:
 
 | Walk | Bytes read |
 | --- | --- |
-| JPEG's markers before SOS | 2 bytes for each FF fill byte (each byte read twice at most), then each segment's header and its read parts |
+| JPEG's markers before SOS | each segment's header and its read parts; bytes between segments in windows of 4,096 |
 | JPEG's MPF images | the MPF segment once; 2 bytes at each image's start and end; each other image's markers to its SOS, as above |
 | GIF's sub-blocks | 1 byte per sub-block, the length byte, never the data |
 | PNG's chunks | 8-byte headers; a non-image chunk's data once, for its CRC |
@@ -6658,7 +6668,9 @@ the file doesn't state it: nothing is estimated or defaulted.
     once each); APP2 ICC (joined by sequence, 1 to its count, each once); APP2 MPF (below);
   - APP13's Photoshop resources (IPTC in 0x0404); APP14 Adobe; COM (ASCII, else hex: its encoding
     isn't stated);
-  - SOFn (the first: size, precision, components, sampling; a later one is a warning).
+  - SOFn (the first: size, precision, components, sampling; a later one is a warning);
+  - bytes where a marker is due are passed over up to the next one, with a warning (`notMarker`): a
+    segment whose stated length is a little wrong leaves them.
   - **MPF** (CIPA DC-007): APP2 `MPF\0`, then the MP header (a TIFF header, `II*\0` or
     `MM\0*`) and its IFDs, read by the TIFF reader's IFD walk (its own tag names, `MPF…`). Every
     offset counts from the MP header; the first image's data offset is 0. The first image's

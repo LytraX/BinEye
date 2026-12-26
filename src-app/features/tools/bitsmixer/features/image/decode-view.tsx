@@ -88,6 +88,9 @@ function FrameLines({ facts }: { facts: DecodeFacts | null }) {
   );
 }
 
+/** Its colours are what values mean where no profile is given: nothing is left to apply */
+const SRGB = /^sRGB(?!.*linear)/i;
+
 interface DecodeNotesProps {
   opId: string;
   /** The picture's, null when it's refused */
@@ -103,7 +106,7 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
   const K = 'tools.bitsmixer.nodes.decode' as const;
   const notApplied = file
     ? [
-        file.profile,
+        file.profile !== undefined && !SRGB.test(file.profile) && file.profile,
         file.gamma !== undefined && t(`${K}.gamma`, { gamma: file.gamma }),
         file.hdr !== undefined && t(`${K}.hdr`, { kind: file.hdr }),
         file.orientation !== undefined &&
@@ -152,6 +155,11 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
       {facts?.coarse && (
         <div className={cc([styles.line, styles.quiet])} data-bm-decode-coarse>
           {t(`${K}.coarse`)}
+        </div>
+      )}
+      {facts?.noEnd && (
+        <div className={cc([styles.line, styles.quiet])} data-bm-decode-no-end>
+          {t(`${K}.noEnd`)}
         </div>
       )}
       {file?.pictures !== undefined && (

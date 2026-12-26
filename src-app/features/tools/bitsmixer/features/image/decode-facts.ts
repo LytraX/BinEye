@@ -69,7 +69,9 @@ export interface DecodeFacts {
   pictures?: number;
   /** The scans that would make the picture finer aren't all there */
   coarse?: boolean;
-  /** The whole rows before the damage, and the picture's */
+  /** Every row came, and not the mark that ends the file */
+  noEnd?: boolean;
+  /** The rows kept, and the picture's */
   rows?: number;
   of?: number;
   damage?: { key: string; values: Record<string, string> };

@@ -67,7 +67,8 @@ A wire into an Image view gets none: the view shows the file itself.
 - **A damaged file** is refused, with the place. **Keep damaged** gives the whole rows that are sure to be right: those
   before a PNG's damage, unless a checksum is wrong, and those of a JPEG, a GIF or a BMP that ends too early. In
   most BMPs they are the lower ones. A progressive JPEG has all its rows from the start, first coarse and then
-  finer, so there is something to keep only when little of it is missing.
+  finer, so there is often nothing to keep. A JPEG that has every row and only no end mark is read, and the node says
+  that the mark is missing.
 - **A JPEG has no checksum.** A wrong byte in it often gives a picture with other colours or shifted blocks from there
   on, and nothing in the file says so.
 - **A JPEG's pixels** are worked out from what the file holds, and programs do it a little differently: most values are
