@@ -16,9 +16,7 @@
 
   &:hover,
   &.open {
-    background-color: var(
-      --joy-colour-nodeCanvas-nodes-headerPressed
-    ); // the header buttons' pressed tone (node-header.module.scss)
+    background-color: var(--joy-colour-nodeCanvas-nodes-headerPressed);
   }
 
   // The keyboard's focus: a ring of its own, the icon at full strength
