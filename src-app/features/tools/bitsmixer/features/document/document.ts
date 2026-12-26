@@ -2917,7 +2917,8 @@ export class Documents {
     const d = useDocStore.getState();
     const name = d.name.endsWith(BITSMIXER_EXTENSION) ? d.name : `${d.name}${BITSMIXER_EXTENSION}`;
     if (web.hasFilePickers()) {
-      const watch = watchSave();
+      // Counted from the choice on: a save that is quick doesn't show its progress for a moment
+      const watch = watchSave(false);
       const copy = this.compactedFile(stepOf(watch, 0, 2));
       const dropCopy = () =>
         copy.then(({ scratch }) => web.removeEntry(scratch)).catch(() => undefined);
@@ -2941,6 +2942,7 @@ export class Documents {
         if (error instanceof DOMException && error.name === 'AbortError') return; // cancelled
         throw error;
       }
+      watch.begin();
       return this.saveWeb(handle, copy, watch).finally(dropCopy);
     }
     // Firefox and Safari: a download of the compacted copy, streamed from OPFS

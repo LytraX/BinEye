@@ -34,7 +34,9 @@ export function contentWith(manifest: string, entries: Map<string, string>): str
 }
 
 /** What happens while a compaction is half way */
-export const compaction: { during: (() => unknown) | null } = { during: null };
+export const compaction: { during: ((watch?: BmDocCompactWatch) => unknown) | null } = {
+  during: null,
+};
 
 interface SaveSpec {
   manifest: string;
@@ -120,7 +122,7 @@ export function documentsOver(files: {
         if (compaction.during) {
           files.write(file, 'half of it');
           watch?.progress?.(1, 2);
-          await compaction.during();
+          await compaction.during(watch);
           watch?.signal?.throwIfAborted();
         }
         const source = contentOf(from);

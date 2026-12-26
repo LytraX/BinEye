@@ -47,8 +47,10 @@ import {
   readValue as readOnWeb,
 } from './web-host-test-utils';
 import {
+  approve,
   changeOutside,
   disk as desktopDisk,
+  picked,
   readValue as readOnDesktop,
   resetDesktopHost,
 } from './desktop-host-test-utils';
@@ -58,6 +60,11 @@ import { focusCheck, locate, reload } from './links';
 import { BM_SESSION_KEY, bmPlace } from './session-record';
 import { dropHeldHandles } from './web-storage';
 
+// The browser's dialog doesn't wait for the copy
+jest.mock('./document-limits', () => ({
+  ...jest.requireActual<object>('./document-limits'),
+  SAVE_COPY_WAIT_MS: 0,
+}));
 jest.mock('./changed-outside', () => ({ askAboutChanged: () => Promise.resolve('replace') }));
 jest.mock('@features/examples', () => ({ readExampleDocument: jest.fn() }));
 jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
@@ -141,7 +148,7 @@ const pickers = {
 };
 const dialogs = {
   showOpenDialog: () => Promise.resolve({ success: !!picksToOpen, path: picksToOpen ?? undefined }),
-  showSaveDialog: () => Promise.resolve({ success: true, path: picksToSave }),
+  showSaveDialog: () => picked(picksToSave),
 };
 
 // ---- the documents -------------------------------------------------------------------------------
@@ -333,7 +340,10 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
       : { ...model, held, undo: [...model.undo, model.held], redo: [] };
 
   const open = async (path: string, asked = true) => {
-    if (host.desktop) return doc.openPath(path, asked);
+    if (host.desktop) {
+      approve(path);
+      return doc.openPath(path, asked);
+    }
     const handle = handleOf(path);
     await doc.openFile(await handle.getFile(), handle, asked);
   };
@@ -457,8 +467,13 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
           const clocks = jest.spyOn(performance, 'now');
           clocks.mockImplementation(() => (time += SHOW_PROGRESS_MS));
           let cancel: (() => void) | undefined;
-          compaction.during = () => {
-            cancel = useDocStore.getState().progress?.cancel;
+          compaction.during = async watch => {
+            // In the browser it starts behind the dialog, where there's nothing to cancel yet
+            for (let i = 0; i < 100 && !cancel; i++) {
+              watch?.progress?.(1, 2);
+              cancel = useDocStore.getState().progress?.cancel;
+              if (!cancel) await new Promise(resolve => setTimeout(resolve, 1));
+            }
             cancel?.();
           };
           try {

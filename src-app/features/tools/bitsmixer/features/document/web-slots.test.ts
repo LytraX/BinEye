@@ -1099,8 +1099,11 @@ describe('Save As', () => {
       const { t } = await opened();
       const disk: Disk = { text: 'what it held' };
       picks(disk, chosen(disk));
-      compaction.during = async () => {
+      compaction.during = async watch => {
+        // Nothing to cancel behind the browser's dialog
+        expect(useDocStore.getState().progress).toBeNull();
         while (disk.text) await wait(20);
+        watch?.progress?.(1, 2);
         useDocStore.getState().progress?.cancel?.();
       };
       const error: unknown = await t.saveAs().catch((e: unknown) => e);
@@ -1152,8 +1155,9 @@ describe('Save As', () => {
       expect(disk.text).toBe(saved);
       expect(seen).toEqual([[1, 2]]);
       expect(useDocStore.getState()).toMatchObject({ ...cancelled, name: NAME, message: null });
-      compaction.during = async () => {
+      compaction.during = async watch => {
         while (disk.text) await wait(20);
+        watch?.progress?.(1, 2);
         useDocStore.getState().progress?.cancel?.();
       };
       const error: unknown = await t.saveAs().catch((e: unknown) => e);

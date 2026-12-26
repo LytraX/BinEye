@@ -9,11 +9,13 @@ export interface DocSaveWatch {
   cancel: () => void;
 }
 
-export function watchSave(): DocSaveWatch {
+/** `begun`: its time counts from now on, else from `begin` */
+export function watchSave(begun = true): DocSaveWatch & { begin: () => void } {
   const stop = new AbortController();
   const cancel = () => stop.abort(new SaveStopped());
-  const start = performance.now();
+  let start = begun ? performance.now() : Infinity;
   return {
+    begin: () => void (start = performance.now()),
     signal: stop.signal,
     cancel,
     progress(done, total) {
