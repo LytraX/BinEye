@@ -175,6 +175,38 @@ describe('what is typed while it runs stays', () => {
   });
 });
 
+it.each([
+  ['a link has its old path again', null],
+  ['a link to a file picked meanwhile stays', 'C:\\Cases\\new\\b.bin'],
+])('cancelled: %s', async (_, picked) => {
+  jest.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
+  const linked = (absolute: string) => ({
+    ref: {
+      ...{ id: 'link', kind: 'file' as const, kindVersion: 1, mode: 'linked' as const },
+      ...{ name: 'a.bin', follow: 'snapshot' as const },
+      path: { absolute, platform: 'windows' as const },
+      fingerprint: { size: 1, mtime: null, quick: 'q', content: null },
+    },
+    state: 'missing' as const,
+    size: 1,
+    value: null,
+  });
+  const paths = () => {
+    const { ref } = useSourceStore.getState().sources.link;
+    return (ref as Partial<ReturnType<typeof linked>['ref']>).path;
+  };
+  const before = linked('C:\\Cases\\data\\a.bin');
+  useSourceStore.getState().put('link', before);
+  takesLong();
+  compaction.during = () => {
+    expect(paths()).toHaveProperty('relative');
+    if (picked) useSourceStore.getState().put('link', linked(picked));
+    progress()?.cancel?.();
+  };
+  await doc.saveAs();
+  expect(paths()).toEqual(picked ? linked(picked).ref.path : before.ref.path);
+});
+
 it('shows no Cancel while the host puts the file in its place', async () => {
   takesLong();
   const seen: unknown[] = [];
