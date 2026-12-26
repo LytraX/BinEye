@@ -2,8 +2,15 @@
 import '@i18n';
 import { act, createEvent, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { nodeElement, setUpPage } from '@features/node-canvas/canvas/several-nodes-test-utils';
+import { pasteOnSheet } from '@features/node-canvas/canvas/paste-command';
+import {
+  moveMouse,
+  nodeElement,
+  press,
+  setUpPage,
+} from '@features/node-canvas/canvas/several-nodes-test-utils';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
+import type { ClipboardKind } from '@shared/host/bindings';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
@@ -33,6 +40,14 @@ jest.mock('@utils/system', () => ({
     return window.bineye?.os?.platform === 'macos';
   },
 }));
+const mockClipboard = jest
+  .requireActual<typeof import('zustand')>('zustand')
+  .create<{ kind: ClipboardKind }>()(() => ({ kind: 'unknown' }));
+jest.mock('@ui/clipboard-kind', () => ({
+  ...jest.requireActual<object>('@ui/clipboard-kind'),
+  useClipboardKind: () => mockClipboard(({ kind }) => kind),
+}));
+const tell = (kind: ClipboardKind) => act(() => mockClipboard.setState({ kind }));
 const mockSnack = jest.fn();
 jest.mock('@shared/ui/snack', () => ({
   ...jest.requireActual<object>('@shared/ui/snack'),
@@ -526,6 +541,30 @@ describe('with WebKitGTK, which gives the page no files', () => {
     expect(mockSnack.mock.calls).toEqual([['The folder was left out: copy the files in it']]);
   });
 
+  it('a command is told when the host has no files, and the paste no picture', async () => {
+    window.pasteClipboard = () => {
+      setTimeout(() => fireEvent.paste(document.body, { clipboardData: says(...types) }));
+      return Promise.resolve({ success: true });
+    };
+    let types = ['text/uri-list'];
+    const press = async () => {
+      await act(() => pasteOnSheet(null));
+      await settle();
+      return mockSnack.mock.calls.splice(0).map(([text]) => text as string);
+    };
+    const nothing = ['Nothing on the clipboard can be pasted here'];
+    expect(await press()).toEqual(nothing);
+    given.clipboard = [onDisk('/home/a.bin')];
+    expect(await press()).toEqual([]);
+    types = ['text/html'];
+    copied('text/html');
+    expect(await press()).toEqual(nothing);
+    copied('image/png');
+    expect(await press()).toEqual([]);
+    expect(shown().map(([, ref]) => ref?.name)).toEqual(['a.bin', 'Pasted picture.png']);
+    delete window.pasteClipboard;
+  });
+
   it('so are dropped ones, and an address dropped is nothing', async () => {
     const dataTransfer = says('text/uri-list', 'text/html');
     /** Whether the sheet takes what is dragged over it */
@@ -774,5 +813,78 @@ describe('with WKWebView, whose host reads where the page’s files are', () => 
     known = [largeOnDisk('/a/link.bin')];
     await drop([file('link.bin', '', 0)]);
     expect(shown()).toEqual([['file', at('/a/link.bin')]]);
+  });
+});
+
+describe('Paste in the quick add', () => {
+  const rows = () => Array.from(document.querySelectorAll('[data-drop-add-row]'));
+  const open = () => fireEvent.contextMenu(canvas(), { clientX: 420, clientY: 150 });
+  beforeEach(() => {
+    // jsdom has none
+    Element.prototype.scrollIntoView = () => undefined;
+    window.pasteClipboard = () => {
+      setTimeout(() => fireEvent.paste(document.body, { clipboardData: picture() }));
+      return Promise.resolve({ success: true });
+    };
+  });
+  afterEach(() => {
+    delete window.pasteClipboard;
+    tell('unknown');
+  });
+
+  it('says what is there, and pastes it where the list was opened', async () => {
+    open();
+    expect(rows()[0]).toHaveTextContent(/^PasteCtrl\+V$/);
+    tell('picture');
+    expect(rows()[0]).toHaveTextContent(/^Paste pictureCtrl\+V$/);
+    fireEvent.click(rows()[0]);
+    await act(() => new Promise(resolve => setTimeout(resolve, 5)));
+    await settle();
+    expect(rows()).toEqual([]);
+    expect(shown().map(([, ref]) => ref?.name)).toEqual(['Pasted picture.png']);
+    expect(sheet().nodes[0]).toMatchObject({ x: 380, y: 138 });
+  });
+
+  it('isn’t there with nothing to paste, and comes and goes with the list alone', () => {
+    tell('none');
+    open();
+    expect(rows()[0]).toHaveTextContent('File');
+    tell('text');
+    expect(rows()[0]).toHaveTextContent('File');
+    fireEvent.keyDown(search(), { key: 'Escape' });
+    open();
+    expect(rows()[0]).toHaveTextContent(/^Paste text/);
+    tell('none');
+    expect(rows()[0]).toHaveTextContent(/^PasteCtrl\+V$/);
+  });
+  const search = () => document.querySelector('[data-drop-add-popover] input') as Element;
+
+  it('Ctrl+V in its search pastes a picture on the sheet, and a text in the search', async () => {
+    open();
+    expect(fireEvent.paste(search(), { clipboardData: clipboard([], 'base64') })).toBe(true);
+    expect(fireEvent.paste(search(), { clipboardData: clipboard([]) })).toBe(true);
+    await settle();
+    expect(rows()).not.toEqual([]);
+    expect(fireEvent.paste(search(), { clipboardData: picture() })).toBe(false);
+    await settle();
+    expect(rows()).toEqual([]);
+    expect(shown().map(([, ref]) => ref?.name)).toEqual(['Pasted picture.png']);
+    expect(sheet().nodes[0]).toMatchObject({ x: 380, y: 138 });
+    fireEvent.keyDown(document.body, { key: 'Delete' });
+    expect(sheet().nodes).toEqual([]);
+  });
+
+  it('isn’t offered to a wire', () => {
+    act(() => void sheet().addNode({ kind: 'input' }, { x: 0, y: 0 }));
+    const port = nodeElement(sheet().nodes[0].id).querySelector('[data-port-side="transmitter"]');
+    press(port as HTMLElement);
+    moveMouse(500, 400);
+    fireEvent.mouseUp(canvas(), { clientX: 500, clientY: 400 });
+    expect(rows()[0]).toHaveTextContent('Reroute');
+    expect(
+      rows()
+        .map(row => row.textContent)
+        .filter(text => /paste/i.test(text))
+    ).toEqual([]);
   });
 });
