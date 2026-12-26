@@ -381,12 +381,20 @@ export function useInputBytes(
   // edits not committed yet stay, so a write never costs the caret or a key typed meanwhile
   const rewritten =
     same && h.own !== null && ref !== undefined && ref !== h.own && rewrittenRef(h.own) === ref;
+  // A value in memory that grew past what is edited there stays in it while the engine is behind or
+  // an edit waits to be committed: its windows can't show those edits yet
+  const grown =
+    same &&
+    windowed &&
+    !h.windowed &&
+    h.over !== undefined &&
+    (timer.current !== null || runtime.inputSent(nodeId, sameBaseAs(sourceId)) !== 'sent');
   const keep =
     same &&
     ((absent && h.own === null) ||
       (ready &&
         ref !== undefined &&
-        h.windowed === windowed &&
+        (h.windowed === windowed || grown) &&
         (ref === h.own ||
           (rewritten &&
             (sameEntry(h.own, ref) ||
@@ -502,6 +510,7 @@ export function useInputBytes(
     hh.bytes = new PatchedBytes(baseSize, i => readBase(hh, i), patch);
     hh.bytes.journal = [];
     for (const e of edits) hh.bytes.replace(e.at, e.count, e.bytes);
+    if (folded) hh.bytes.half = folded.bytes.half;
     return hh;
   }
   const windowedOverRef = useRef(windowedOver);

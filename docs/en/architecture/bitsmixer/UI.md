@@ -2448,8 +2448,13 @@ List’s items aren’t in the document: type new ones"; typing gives it a new s
     refuses, keeps the engine on the value it had, and the editor's places with it, until the fold.
   - **A window is of the value its key names:** a read around an edit ends as stale and is asked
     again (`value-asks.ts`, "The runtime").
-  - **A hex digit typed over a byte that isn't here yet changes nothing:** the byte's other half is
-    unknown, and it is saved with the digit.
+  - **A hex digit alone over a byte that isn't here yet changes nothing:** the byte's other half is
+    unknown, and it is saved with the digit. The first digit waits for the second, and the two
+    write the whole byte, whether it has come by then or not. Leaving the field, an undo, a click or
+    a move of the caret gives the waiting digit up. A click on such a byte puts the caret on its
+    first digit.
+  - **A value in memory that grows past 1 MiB stays in memory** while the engine is behind or an
+    edit waits to be committed; then it goes on in windows, with every edit in its patch.
   - **The fold** (DOCUMENT.md): past 4 KiB of edits (or 1024 pieces), and at every Save, the
     document has the engine write the patched value into a new entry, and the source names it
     with no patch. The editor's commit waiting on its delay goes first (`onInputFlush`); the

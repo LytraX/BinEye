@@ -15,7 +15,8 @@ import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-st
 import { resetHistory, rewriteHistorySource } from '@/bitsmixer/stores/history';
 import { WINDOW_BYTES } from '@/bitsmixer/features/hex/hex-windows';
 import { patchOfRef, refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
-import { applyPatch, PATCH_MAX_BYTES, splitPatch } from './patched-bytes';
+import { INITIAL_EDIT, typeNibble, type EditState } from './hex-edit-model';
+import { applyPatch, PATCH_MAX_BYTES, splitPatch, type PatchedBytes } from './patched-bytes';
 import { COMMIT_DELAY_MS, ENGINE_WAIT_MS, useInputBytes } from './use-input-bytes';
 
 void i18n;
@@ -252,6 +253,34 @@ describe('a large Input folded while it is typed into', () => {
 });
 
 describe('a large Input whose commit comes due as the fold lands', () => {
+  it('keeps a first digit typed over a byte not read yet for its second one', async () => {
+    const { r, edit, check } = await setup(2 * 1024 * 1024);
+    edit(1000, 1, [0x41]);
+    await wait(COMMIT_DELAY_MS + 50);
+    const fold = beginFold();
+    // The engine's windows are another value's for a while
+    mockEntries.set('other', new Uint8Array(64));
+    mockEngineLag = { entry: { doc: DOC, name: 'other', mask: null } };
+    r.rerender();
+    const digit = (from: EditState, d: number) => {
+      let to = from;
+      act(() => {
+        to = typeNibble(from, r.result.current.bytes as PatchedBytes, d);
+      });
+      return to;
+    };
+    const s = digit({ ...INITIAL_EDIT, caret: 700_000 }, 0xf);
+    expect(r.result.current.bytes?.byteAt(700_000)).toBeUndefined();
+    expect(fold.land()).toBe(true);
+    digit(s, 0xe);
+    expect(r.result.current.bytes?.byteAt(700_000)).toBe(0xfe);
+    mockEngineLag = null;
+    edit(700_000, 1, [0xfe]);
+    await wait(COMMIT_DELAY_MS + 50);
+    check('both digits, over the new entry');
+    r.unmount();
+  });
+
   it('never commits a patch made over the old entry onto the new one', async () => {
     const { r, edit, check } = await setup(2 * 1024 * 1024);
     edit(1000, 0, Array<number>(4100).fill(0x41));

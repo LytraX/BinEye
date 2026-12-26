@@ -33,6 +33,7 @@ import {
   backspace,
   deleteForward,
   dragTo,
+  dropHalf,
   hexDigit,
   INITIAL_EDIT,
   move,
@@ -232,6 +233,13 @@ function HexEditorComponent({
     [bytes, canEdit, reveal, value]
   );
 
+  /** Leaving the field, or an undo: a digit that waits for its second one is given up */
+  const dropDigit = () => {
+    if (!bytes) return;
+    editRef.current = dropHalf(editRef.current, bytes);
+    setEdit(editRef.current);
+  };
+
   const encode = useCallback(
     (text: string): Uint8Array | null => {
       const e = encodingOf(encoding) ?? encodingOf('utf-8');
@@ -248,12 +256,16 @@ function HexEditorComponent({
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
+      dropDigit();
       value.flush();
       onLeave();
       return;
     }
     // The sheet's undo and redo keys go on to the window; the editor's other keys stay in it
-    if (mod && ['z', 'y'].includes(letterOf(e))) return;
+    if (mod && ['z', 'y'].includes(letterOf(e))) {
+      dropDigit();
+      return;
+    }
     // The canvas's own keys (Delete removes a node) never see the editor's
     e.stopPropagation();
     if (mod && letterOf(e) === 'a') {
@@ -520,6 +532,7 @@ function HexEditorComponent({
         rows={1}
         onFocus={() => onEditing(true)}
         onBlur={() => {
+          dropDigit();
           value.flush();
           onEditing(false);
         }}

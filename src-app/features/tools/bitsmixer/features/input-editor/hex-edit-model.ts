@@ -56,8 +56,9 @@ function dropSelection(s: EditState, b: PatchedBytes): EditState {
 }
 
 /**
- * A hex digit typed in the hex column. It keeps the other half of the byte under it, so over a byte
- * that isn't here yet (a large value's window on its way) it changes nothing
+ * A hex digit typed in the hex column. It keeps the other half of the byte under it. Over a byte
+ * that isn't here yet (a large value's window on its way) that half is unknown: the first digit
+ * changes nothing and waits for the second, which writes the whole byte, there by then or not
  */
 export function typeNibble(s0: EditState, b: PatchedBytes, digit: number): EditState {
   let s = s0;
@@ -74,16 +75,27 @@ export function typeNibble(s0: EditState, b: PatchedBytes, digit: number): EditS
       b.replace(at, 0, Uint8Array.of(digit << 4));
     } else {
       const old = b.byteAt(at);
-      if (old === undefined) return s0;
+      if (old === undefined) {
+        s = { ...s, nibble: 1 };
+        b.half = { digit, by: s };
+        return s;
+      }
       b.replace(at, 1, Uint8Array.of((digit << 4) | (old & 0x0f)));
     }
     return { ...s, nibble: 1 };
   }
   // The low digit of the byte at the caret (typed, or there already)
-  const old = b.byteAt(at);
+  const old = b.half?.by === s0 ? b.half.digit << 4 : b.byteAt(at);
   if (old === undefined) return s0;
   b.replace(at, 1, Uint8Array.of((old & 0xf0) | digit));
   return { ...s, caret: at + 1, nibble: 0 };
+}
+
+/** The digit waiting for its second one is given up (the field left, an undo): it wasn't typed */
+export function dropHalf(s: EditState, b: PatchedBytes): EditState {
+  if (b.half?.by !== s) return s;
+  b.half = null;
+  return { ...s, nibble: 0 };
 }
 
 /** Bytes typed in the text column (a character's encoding), or pasted */
@@ -129,7 +141,10 @@ export function toggleInsert(s: EditState): EditState {
   return { ...s, insert: !s.insert };
 }
 
-/** A caret placed by the pointer (a click; Shift extends the selection from where it was) */
+/**
+ * A caret placed by the pointer (a click; Shift extends the selection from where it was). On a byte
+ * that isn't here yet it goes to the first digit: a second one alone couldn't be typed over it
+ */
 export function place(
   s: EditState,
   b: PatchedBytes,
@@ -143,7 +158,7 @@ export function place(
   return {
     ...s,
     caret,
-    nibble: caret < b.length && at.column === 'hex' ? at.nibble : 0,
+    nibble: at.column === 'hex' && b.byteAt(caret) !== undefined ? at.nibble : 0,
     column: at.column,
     anchor: null,
   };

@@ -1,6 +1,6 @@
 /**
- * A large Input (read in windows) whose value changes in every way it can while windows are on
- * their way: what the field shows is the value's bytes at that place, or nothing yet, and never
+ * A large Input (read in windows), and one that grows or is cut across the size for that, whose
+ * value changes in every way it can while windows are on their way: what the field shows is the value's bytes at that place, or nothing yet, and never
  * another value's (UI.md, "The value the editor holds"). The page's own parts run here (the
  * engine's runtime, its sync, the shared reads, the windows, the editor's bytes); only the engine
  * is a model. It takes commands in order and late, and its answers come late too, each with the
@@ -27,7 +27,14 @@ import {
   rewriteHistorySource,
 } from '@/bitsmixer/stores/history';
 import { Rng } from '@/bitsmixer/stores/rng-test-utils';
-import { INITIAL_EDIT, selection, typeBytes, typeNibble } from './hex-edit-model';
+import {
+  deleteForward,
+  INITIAL_EDIT,
+  selection,
+  typeBytes,
+  typeNibble,
+  type EditState,
+} from './hex-edit-model';
 import { applyPatch, type PatchPiece } from './patched-bytes';
 import { COMMIT_DELAY_MS, useInputBytes, type InputBytes } from './use-input-bytes';
 
@@ -176,8 +183,13 @@ function Field({ at }: { at: number }) {
 }
 
 let serial = 0;
-function someBytes(): Uint8Array {
-  const out = new Uint8Array(MIB + 1 + upTo(200_000));
+/** Mostly past 1 MiB, else around it (up to 1 MiB is edited in memory), or as long as the one before */
+function someSize(): number {
+  const sizes = [MIB - 40, MIB - 1, MIB, MIB + 1, MIB + 17, truth.length || MIB + 5];
+  return random.next() < 0.4 ? sizes[upTo(sizes.length)] : MIB + 1 + upTo(200_000);
+}
+function someBytes(length = someSize()): Uint8Array {
+  const out = new Uint8Array(length);
   const seed = ++serial * 37;
   for (let i = 0; i < out.length; i++) out[i] = (i * 5 + (i >> 8) * 11 + seed) & 0xff;
   return out;
@@ -229,8 +241,7 @@ function same(a: Uint8Array, b: Uint8Array) {
 }
 
 /** A document with one Input: its ids and its entries' names are those of every other version */
-function openDocument() {
-  const bytes = someBytes();
+function openDocument(bytes = someBytes()) {
   doc = `work-${++serial}`;
   truth = bytes;
   act(() => {
@@ -265,6 +276,35 @@ function openDocument() {
 }
 
 let place = 0;
+/** The digits typed: the editing state after the last, and the high one that waits for its low one */
+let typing: { s: EditState; waits?: number; truth: Uint8Array; mount: string } | null = null;
+/** Which drawing of the field it is: another source, sheet or place makes a new one */
+const mount = () => `${sourceNow()}:${useSheetStore.getState().loads}:${place}`;
+
+/**
+ * A digit changes half of the byte that is there. Over one that isn't shown yet the first of two
+ * waits for the second, and one alone changes nothing
+ */
+function typeDigit(b: NonNullable<InputBytes['bytes']>) {
+  const { s, waits } = typing as NonNullable<typeof typing>;
+  const { caret, nibble } = s;
+  if (caret >= truth.length) return;
+  const d = upTo(16);
+  const there = b.isKnown(caret, caret + 1);
+  let next = s;
+  act(() => {
+    const before = b.version;
+    next = typeNibble(s, b, d);
+    if (there || waits !== undefined) {
+      truth = truth.slice();
+      const high = waits !== undefined ? waits << 4 : truth[caret] & 0xf0;
+      truth[caret] = nibble ? high | d : (d << 4) | (truth[caret] & 0x0f);
+    }
+    if (b.version !== before) field?.edited();
+  });
+  typing = { s: next, truth, mount: mount(), ...(!there && !nibble && { waits: d }) };
+}
+
 const ACTIONS: Record<string, (redraw: () => void) => void> = {
   'load a file': () => {
     const bytes = someBytes();
@@ -371,23 +411,15 @@ const ACTIONS: Record<string, (redraw: () => void) => void> = {
   'a byte typed': () => {
     const b = field?.bytes;
     if (!b) return;
-    const at = firstRow * 16 + upTo(ROWS * 16);
-    if (at >= b.length) return;
-    const digits = [upTo(16), upTo(16)].slice(0, 1 + upTo(2));
-    act(() => {
-      const before = b.version;
-      let s = { ...INITIAL_EDIT, caret: at, nibble: upTo(2) as 0 | 1 };
-      for (const d of digits) {
-        // A digit changes half of the byte that is there; one that isn't shown yet isn't changed
-        const there = b.isKnown(s.caret, s.caret + 1);
-        const { caret, nibble } = s;
-        s = typeNibble(s, b, d);
-        if (!there || caret >= truth.length) continue;
-        truth = truth.slice();
-        truth[caret] = nibble ? (truth[caret] & 0xf0) | d : (d << 4) | (truth[caret] & 0x0f);
-      }
-      if (b.version !== before) field?.edited();
-    });
+    const caret = firstRow * 16 + upTo(ROWS * 16);
+    if (caret >= b.length) return;
+    typing = { s: { ...INITIAL_EDIT, caret, nibble: upTo(2) as 0 | 1 }, truth, mount: mount() };
+    typeDigit(b);
+    if (upTo(2)) typeDigit(b);
+  },
+  'the next digit': () => {
+    // Whatever came between the two that left the value and the field as they were
+    if (field?.bytes && typing?.truth === truth && typing.mount === mount()) typeDigit(field.bytes);
   },
   'bytes of the value before typed': () => {
     // Bytes typed over a place are the value's from then on, whatever was shown there
@@ -419,6 +451,24 @@ const ACTIONS: Record<string, (redraw: () => void) => void> = {
       truth = next;
       field?.edited();
     });
+  },
+  'bytes cut': () => {
+    const b = field?.bytes;
+    if (!b) return;
+    const at = firstRow * 16 + upTo(ROWS * 16 - 8);
+    const n = Math.min(1 + upTo(30), b.length - at);
+    act(() => {
+      deleteForward({ ...INITIAL_EDIT, caret: at + n, anchor: at }, b);
+      const next = new Uint8Array(truth.length - n);
+      next.set(truth.subarray(0, at));
+      next.set(truth.subarray(at + n), at);
+      truth = next;
+      field?.edited();
+    });
+  },
+  'loaded twice': redraw => {
+    ACTIONS['load a file'](redraw);
+    ACTIONS['load a file'](redraw);
   },
   scroll: redraw => {
     const last = Math.floor(truth.length / 16) - ROWS;
@@ -538,6 +588,50 @@ it.each(Array.from({ length: SEEDS }, (_, i) => FIRST + i))(
   },
   SEED_MS
 );
+
+it('keeps a digit typed as the value grows past 1 MiB, with the engine behind', async () => {
+  random = new Rng(3);
+  trail = [];
+  firstRow = 0;
+  mockEngine.arrives = 0;
+  openDocument(someBytes(MIB - 1));
+  runtime.start();
+  const view = render(<Field at={place} />);
+  const over = (at: number) => {
+    act(() => {
+      typeNibble({ ...INITIAL_EDIT, caret: at }, field?.bytes as never, 15 - (truth[at] >> 4));
+      truth = truth.slice();
+      truth[at] ^= 0xf0;
+      field?.edited();
+    });
+  };
+  try {
+    await settled();
+    over(5);
+    await pass(COMMIT_DELAY_MS + 100);
+    ACTIONS['the document writes'](() => undefined);
+    act(() => {
+      const s = { ...INITIAL_EDIT, caret: 40, insert: true };
+      typeBytes(s, field?.bytes as never, Uint8Array.of(1, 2, 3));
+      const next = new Uint8Array(truth.length + 3);
+      next.set(truth.subarray(0, 40));
+      next.set([1, 2, 3], 40);
+      next.set(truth.subarray(40), 43);
+      truth = next;
+      field?.edited();
+    });
+    act(() => flushInputs());
+    // The bytes were in memory, and stay there until the engine has their entry
+    expect(field?.bytes?.isKnown(60, 61)).toBe(true);
+    over(60);
+    await pass(2);
+    await settled();
+    commitNow();
+  } finally {
+    await pass(COMMIT_DELAY_MS + 12 * LATE_MS, LATE_MS);
+    view.unmount();
+  }
+});
 
 it('went through every change', () => {
   for (const name of Object.keys(ACTIONS))

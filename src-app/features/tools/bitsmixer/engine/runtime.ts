@@ -754,8 +754,8 @@ class Runtime {
 
   /** Every engine node's strip, after a sync */
   /**
-   * An input node's value as the engine has it (the last edit it accepted), or null: an Input's
-   * editor reads the engine's windows of it through its patch
+   * An input node's value as the engine has it (the last edit it accepted), or null. For the value
+   * a window is of, see `inputUnder`
    */
   engineInput(id: string): BmInputValue | null {
     const n = this.engineNodes()?.[id];

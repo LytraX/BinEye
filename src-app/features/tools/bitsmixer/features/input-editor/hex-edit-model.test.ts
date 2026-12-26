@@ -3,6 +3,7 @@ import {
   backspace,
   deleteForward,
   dragTo,
+  dropHalf,
   hexDigit,
   move,
   paste,
@@ -23,14 +24,63 @@ const typeHex = (s: EditState, b: PatchedBytes, digits: string) =>
 
 describe('the hex editor model', () => {
   describe('overwrite (the default)', () => {
-    it('types no digit over a byte that isn’t read yet: its other half is unknown', () => {
-      const b = new PatchedBytes(4, i => (i === 1 ? 0x22 : undefined));
-      const s = { ...INITIAL_EDIT, caret: 0 };
-      expect(typeHex(s, b, 'a')).toBe(s);
-      expect(typeHex({ ...s, nibble: 1 }, b, 'a')).toEqual({ ...s, nibble: 1 });
-      expect(b.modified).toBe(false);
-      typeHex({ ...s, caret: 1 }, b, 'a');
-      expect(b.toPatch()).toEqual([{ at: 1, delete: 1, hex: 'a2' }]);
+    describe('over a byte that isn’t read yet', () => {
+      const late = () => {
+        const base: (number | undefined)[] = [undefined, 0x22, undefined, undefined];
+        return { base, b: new PatchedBytes(4, i => base[i]) };
+      };
+
+      it('one digit alone changes nothing: the byte’s other half is unknown', () => {
+        const { b } = late();
+        typeHex(INITIAL_EDIT, b, 'a');
+        const low = { ...INITIAL_EDIT, nibble: 1 as const };
+        expect(typeHex(low, b, 'a')).toEqual(low);
+        expect(b.version).toBe(0);
+        typeHex({ ...INITIAL_EDIT, caret: 1 }, b, 'a');
+        expect(b.toPatch()).toEqual([{ at: 1, delete: 1, hex: 'a2' }]);
+      });
+
+      it('two digits are the byte, whether it comes between them or not', () => {
+        for (const comes of [false, true]) {
+          const { base, b } = late();
+          let s = typeHex(INITIAL_EDIT, b, 'f');
+          expect(s).toMatchObject({ caret: 0, nibble: 1 });
+          if (comes) base[0] = 0x11;
+          s = typeHex(s, b, 'e');
+          expect(s).toMatchObject({ caret: 1, nibble: 0 });
+          expect(b.toPatch()).toEqual([{ at: 0, delete: 1, hex: 'fe' }]);
+        }
+      });
+
+      it('anything else after the first digit gives it up', () => {
+        const at = { offset: 0, nibble: 1 as const, column: 'hex' as const };
+        const others: Record<string, (s: EditState, b: PatchedBytes) => EditState> = {
+          'left and right': (s, b) =>
+            move(move(s, b, 'left', false, 16, 4), b, 'right', false, 16, 4),
+          'right and left': (s, b) =>
+            move(move(s, b, 'right', false, 16, 4), b, 'left', false, 16, 4),
+          'a click on its second digit': (s, b) => place(s, b, at, false),
+          leaving: (s, b) => ({ ...dropHalf(s, b), nibble: 1 }),
+        };
+        for (const [name, other] of Object.entries(others)) {
+          const { base, b } = late();
+          const s = typeHex(INITIAL_EDIT, b, 'f');
+          base[0] = 0x11;
+          typeHex(other(s, b), b, 'e');
+          expect([name, b.toPatch()]).toEqual([name, [{ at: 0, delete: 1, hex: '1e' }]]);
+        }
+        const { b } = late();
+        const s = typeHex(INITIAL_EDIT, b, 'f');
+        expect(dropHalf(s, b)).toEqual(INITIAL_EDIT);
+        expect(backspace(s, b)).toEqual(INITIAL_EDIT);
+      });
+
+      it('a click on its second digit goes to the first', () => {
+        const { b } = late();
+        const at = { offset: 0, nibble: 1 as const, column: 'hex' as const };
+        typeHex(place(INITIAL_EDIT, b, at, false), b, 'fe');
+        expect(b.toPatch()).toEqual([{ at: 0, delete: 1, hex: 'fe' }]);
+      });
     });
 
     it('types a nibble at a time over the bytes, then appends at the end', () => {
