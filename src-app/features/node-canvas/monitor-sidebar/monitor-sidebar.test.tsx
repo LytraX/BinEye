@@ -3,6 +3,7 @@ import '@i18n';
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ContextMenu } from '@ui/menu';
+import { noDragSelect } from '@ui/no-drag-select';
 import { MonitorSidebarPanel } from './monitor-sidebar';
 import { defaultMonitorSidebarSettings } from './monitor-sidebar-settings';
 import { MonitorSidebarToggle } from './monitor-sidebar-toggle';
@@ -260,4 +261,20 @@ test('the toggle closes the panel, and opened from the keys gives the active tab
   await change(() => toggle.focus());
   await change(() => fireEvent.click(toggle, { detail: 0 }));
   await waitFor(() => expect(document.activeElement).toBe(tab(/Speed/)));
+});
+
+test('a drag selects within a value of a view alone, as on the sheet', async () => {
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  const stop = noDragSelect();
+  try {
+    render(<Tool />);
+    await change(() => openPinned('a'));
+    const value = screen.getByLabelText('Gauge');
+    fireEvent.mouseDown(value);
+    const select = new Event('selectstart', { bubbles: true, cancelable: true });
+    expect(value.dispatchEvent(select)).toBe(false);
+  } finally {
+    stop();
+    Reflect.deleteProperty(Range.prototype, 'getClientRects');
+  }
 });
