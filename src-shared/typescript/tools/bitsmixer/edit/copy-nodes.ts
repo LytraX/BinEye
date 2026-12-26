@@ -118,13 +118,29 @@ function usedChains(
   return [...used];
 }
 
-/** The sheet of a copied document, with the chains its nodes use and no other */
-export function copiedSheet(document: ManifestDoc): LoadedSheet & {
-  versions: ChainDoc[];
-  unreadable: unknown[];
-} {
+/** A chain reads no document, so a Number linked to one is an ordinary one there */
+function withoutLink(node: BmUiNode): BmUiNode {
+  if (node.kind !== 'input.number' || !node.extra) return node;
+  const { extra, ...own } = node;
+  const { link, ...more } = extra;
+  void link;
+  return Object.keys(more).length ? { ...own, extra: more } : own;
+}
+
+/**
+ * The sheet of a copied document, with the chains its nodes use and no other. `inChain`: for a
+ * chain's definition
+ */
+export function copiedSheet(
+  document: ManifestDoc,
+  inChain = false
+): LoadedSheet & { versions: ChainDoc[]; unreadable: unknown[] } {
   const chains = chainsOf(document.chains);
   const [doc] = document.sheets;
+  // Only a definition has Chain inputs and outputs
+  const isDefinition =
+    inChain || doc.nodes.some(({ type }) => type === 'chainInput' || type === 'chainOutput');
+  const sheet = sheetFromDoc(doc, chains, isDefinition);
   const readable = chains.entries.flatMap(e => ('definition' in e ? e.definition : []));
   const used = usedChains(doc.nodes, {
     versions: readable,
@@ -132,8 +148,8 @@ export function copiedSheet(document: ManifestDoc): LoadedSheet & {
   });
   const keys = new Set(used.map(entryKey));
   return {
-    // A chain's own Inputs and Outputs can be among them
-    ...sheetFromDoc(doc, chains, true),
+    ...sheet,
+    nodes: isDefinition ? sheet.nodes.map(withoutLink) : sheet.nodes,
     versions: readable.filter(v => keys.has(entryKey(v))),
     unreadable: used.filter(raw => !readable.some(v => entryKey(v) === entryKey(raw))),
   };

@@ -11,6 +11,7 @@ import {
   linkedFileKey,
   type LinkedNumberNode,
 } from '@shared/tools/bitsmixer/links/words-link';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { WordsLink } from '@shared/format/bitsmixer/schema';
 import type { DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { parseDocument } from '@shared/format/words';
@@ -303,6 +304,20 @@ export function withNumbersNow(sheets: DocSheet[], docPath: string | null): DocS
     return { ...path, relative: from || undefined, absolute: at, platform };
   };
   return sheets.map(sheet => ({ ...sheet, nodes: savedNumbers(sheet.nodes, savedPath) }));
+}
+
+/**
+ * A sheet's nodes as they're copied: the linked Numbers with the numbers they show, each link to
+ * where its file was found. Its path from the document's folder stays with it: in that document
+ * it's the same link, and `pathHere` takes it away in another
+ */
+export function copiedNumbers(nodes: BmUiNode[]): BmUiNode[] {
+  followWords.flush();
+  return savedNumbers(nodes, (path, found) =>
+    found && found !== path?.absolute
+      ? { ...path, absolute: found, platform: platformName() }
+      : path
+  );
 }
 
 let saved = '';

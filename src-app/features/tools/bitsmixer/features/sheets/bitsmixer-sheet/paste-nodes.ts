@@ -10,9 +10,11 @@ import {
   type ManifestDoc,
   type SourceDoc,
 } from '@shared/format/bitsmixer';
+import type { LinkPath } from '@shared/format/bitsmixer/schema';
 import { readCopiedNodes, type CopiedNodes } from '@shared/format/bitsmixer/copied-nodes';
 import { chainSource } from '@shared/tools/bitsmixer/edit/collapse-env';
 import { copiedSheet, placedCopies, copiesInPlace } from '@shared/tools/bitsmixer/edit/copy-nodes';
+import { isLinkedNumber } from '@shared/tools/bitsmixer/links/words-link';
 import type { LoadedSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
@@ -102,7 +104,7 @@ export async function addCopies(
   how: 'paste' | 'duplicate',
   cornerOf?: (size: Size) => Point
 ): Promise<void> {
-  const copied = copiedSheet(from.document);
+  const copied = copiedSheet(from.document, isOpen());
   const isPort = copied.nodes.some(n => n.kind === 'chainInput' || n.kind === 'chainOutput');
   if (isPort && !isOpen())
     return void showSnack(i18n.t('tools.bitsmixer.sheet.portsInChains'), { variant: 'warning' });
@@ -161,9 +163,11 @@ function put(
 ): boolean {
   const { edges, frames, versions, unreadable } = copied;
   // A file that didn't come is one to be chosen
-  const nodes = copied.nodes.map(n =>
-    n.kind === 'file' && n.source && !made.has(n.source) ? { ...n, source: null } : n
-  );
+  const nodes = copied.nodes.map(n => {
+    if (n.kind === 'file' && n.source && !made.has(n.source)) return { ...n, source: null };
+    if (!isLinkedNumber(n) || from.isHere || !n.link.path) return n;
+    return { ...n, link: { ...n.link, path: pathHere(n.link.path) } };
+  });
   let ids: string[] = [];
   const add = () => {
     for (const { id, source } of made.values()) useSourceStore.getState().put(id, source);
@@ -290,8 +294,6 @@ async function linkCopy(
   else if (isHere) return { id, source: { ...known, ref: next } };
   return { id, source: linkedRuntime(next) };
 }
-
-type LinkPath = NonNullable<LinkedFileDoc['path']>;
 
 /** The file's place from this document's folder: from the other's, it can be another file */
 function pathHere({ relative: _elsewhere, ...path }: LinkPath): LinkPath {

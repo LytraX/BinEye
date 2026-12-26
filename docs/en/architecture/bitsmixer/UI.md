@@ -5802,6 +5802,8 @@ on the clipboard: [Copied nodes](../formats/CLIPBOARD.md).
 - A link stays a link. The document it comes into looks for the file and has its own approvals: the clipboard
   approves nothing. Its path from the other document's folder is left out, as it could be another file here. In a
   browser the file's handle comes along in the same window; elsewhere the node says what is missing.
+- A Number linked to Words stays linked, and has the number that it shows as its last one. Its link goes by the same
+  rules as a linked file's. Pasted in a chain it's an ordinary Number, without the link.
 
 **Wires:**
 

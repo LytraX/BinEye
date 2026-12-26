@@ -19,6 +19,7 @@ import { isStillOwnCopy } from '@ui/clipboard-kind';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import { linkAsFound } from '@/bitsmixer/features/document/links';
+import { copiedNumbers } from '@/bitsmixer/features/document/words-links';
 import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
@@ -57,7 +58,8 @@ export function selectedNodes({ nodes, frames, selected, selectedFrame }: Select
 function taken(ids: readonly string[]): TakenNodes {
   flushInputs();
   commitPendingTyping();
-  const sheet = useSheetStore.getState();
+  const shown = useSheetStore.getState();
+  const sheet = { ...shown, nodes: copiedNumbers(shown.nodes) };
   const { sources } = useSourceStore.getState();
   const { versions, unreadable } = useChainsStore.getState();
   const document = copiedDocument(
