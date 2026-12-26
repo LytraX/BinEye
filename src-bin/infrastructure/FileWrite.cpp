@@ -124,8 +124,11 @@ Result writable(const fs::path& target) {
         return reasonOf(target, saidBy({static_cast<int>(GetLastError()), std::system_category()}));
     CloseHandle(file);
 #else
-    const int file = ::open(target.c_str(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
-    if (file < 0) return reasonOf(target, said());
+    const int file = AtomicFile::openToWrite(target);
+    if (file < 0) {
+        // Where it can't be asked, the replacement says it
+        return errno == ENOTSUP || errno == EOPNOTSUPP ? Result::done : reasonOf(target, said());
+    }
     // The lock of another BinEye that has it open
     const bool held = ::flock(file, LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK;
     ::close(file);

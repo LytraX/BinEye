@@ -253,12 +253,14 @@ static void belongings(const fs::path& dir) {
           group == usual || before.st_ino == after.st_ino);
     AtomicFile::setOwnersRefused(false);
 
-    AtomicFile::setModesRefused(true);
-    check("a place without modes", writeWhole(file, "z") == Result::done && slurp(file) == "z" &&
-                                       (!tagged || tagOf(file) == "red") && holdsOnly(dir, 1));
-    check("a place without modes: a new file", writeWhole(dir / "new", "z") == Result::done &&
-                                                   slurp(dir / "new") == "z" && holdsOnly(dir, 2));
-    AtomicFile::setModesRefused(false);
+    // Such a folder says the same mode of every file
+    ::chmod(file.c_str(), 0600);
+    AtomicFile::setPlainPlace(true);
+    check("a network folder", writeWhole(file, "z") == Result::done && slurp(file) == "z" &&
+                                  (!tagged || tagOf(file) == "red") && holdsOnly(dir, 1));
+    check("a network folder: a new file", writeWhole(dir / "new", "z") == Result::done &&
+                                              slurp(dir / "new") == "z" && holdsOnly(dir, 2));
+    AtomicFile::setPlainPlace(false);
     fs::remove(dir / "new");
 
 #ifdef __APPLE__

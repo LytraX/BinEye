@@ -30,6 +30,11 @@ StagingFile reserve(const std::filesystem::path& target, std::error_code& error)
 bool stagingDenied(const std::error_code& error);
 // Whether the system's error `code` says that the disk, or what the user may have of it, is full
 bool isDiskFull(long code);
+#ifndef _WIN32
+// A file that's there, opened for writing: its descriptor, or -1 and `errno`. A network folder that
+// gvfs mounts only opens it emptied (`O_TRUNC`), and answers `ENOTSUP` without that
+int openToWrite(const std::filesystem::path& file, int flags = 0);
+#endif
 // The bytes into a staged file, and onto the disk. A failure leaves the file for the caller to
 // remove
 bool fillStaged(const StagingFile& temp, std::string_view bytes, std::error_code& error);
@@ -55,8 +60,8 @@ using ReplaceFileHook = unsigned long (*)(const std::filesystem::path&,
                                           const std::filesystem::path&);
 void setReplaceFileHook(ReplaceFileHook hook);
 #else
-// True: no mode can be set, as on a network folder that has none
-void setModesRefused(bool refused);
+// True: a network folder that gvfs mounts, which has no modes to set (`openToWrite`)
+void setPlainPlace(bool plain);
 // True: a file can't be given to another owner or group
 void setOwnersRefused(bool refused);
 #endif

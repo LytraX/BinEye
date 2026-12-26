@@ -204,8 +204,13 @@ export async function writeAtomically(
     });
     const st = await fh.stat();
     if (st.size !== size) throw new BmHostError('short', `wrote ${st.size} of ${size} bytes`);
-    // Windows has only the read-only flag here, which a rename over a file refuses
-    if (mode !== undefined && process.platform !== 'win32') await fh.chmod(mode);
+    // Windows has only the read-only flag here, which a rename over a file refuses. A network folder
+    // may have no modes to set
+    if (mode !== undefined && process.platform !== 'win32')
+      await fh.chmod(mode).catch((e: unknown) => {
+        const { code = '' } = e as NodeJS.ErrnoException;
+        if (!['ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EPERM'].includes(code)) throw e;
+      });
     const t1 = performance.now();
     await fh.sync();
     await fh.close();

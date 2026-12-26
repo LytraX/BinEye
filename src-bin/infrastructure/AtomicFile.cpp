@@ -101,7 +101,7 @@ std::atomic<bool> denyStaging{false};
 #ifdef _WIN32
 std::atomic<ReplaceFileHook> replaceFileHook{nullptr};
 #else
-std::atomic<bool> refuseModes{false};
+std::atomic<bool> plainPlace{false};
 std::atomic<bool> refuseOwners{false};
 #endif
 #endif
@@ -189,7 +189,7 @@ bool hasOtherNames(const fs::path& target) {
 // only for a failure that is none of that
 bool setMode(int fd, mode_t mode) {
 #ifdef BM_SAVE_TARGET_TEST_HOOKS
-    if (refuseModes) {
+    if (plainPlace) {
         errno = ENOTSUP;
         return true;
     }
@@ -315,6 +315,18 @@ bool isDiskFull(long code) {
 #endif
 }
 
+#ifndef _WIN32
+int openToWrite(const fs::path& file, int flags) {
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+    if (plainPlace && !(flags & O_TRUNC)) {
+        errno = ENOTSUP;
+        return -1;
+    }
+#endif
+    return ::open(file.c_str(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | flags);
+}
+#endif
+
 bool isTemp(std::string_view name) {
     return name.size() > 4 && name.substr(name.size() - 4) == ".tmp";
 }
@@ -325,8 +337,8 @@ void setReplaceFileHook(ReplaceFileHook hook) {
     replaceFileHook.store(hook);
 }
 #else
-void setModesRefused(bool refused) {
-    refuseModes = refused;
+void setPlainPlace(bool plain) {
+    plainPlace = plain;
 }
 void setOwnersRefused(bool refused) {
     refuseOwners = refused;
@@ -611,7 +623,7 @@ private:
 #else
     // The lock another BinEye takes to write; any other program's can't be seen here
     ReplaceResult openTarget(const fs::path& target) {
-        to = ::open(target.c_str(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+        to = openToWrite(target);
         if (to < 0) {
             failed();
             return ReplaceResult::failed;
@@ -787,7 +799,7 @@ bool fillStaged(const StagingFile& temp, std::string_view bytes, std::error_code
     const auto code = f == INVALID_HANDLE_VALUE ? GetLastError() : writeFlushed(f, bytes);
     if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
 #else
-    const int f = ::open(temp.path.c_str(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
+    const int f = openToWrite(temp.path, O_TRUNC);
     const auto code = f < 0 ? errno : writeFlushed(f, bytes);
     if (f >= 0) ::close(f);
 #endif

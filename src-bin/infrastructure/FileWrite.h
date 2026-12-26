@@ -13,7 +13,7 @@ enum class Result {
     fileReadOnly,
     folderReadOnly,
     diskFull,
-    // Another program holds the file (Windows only: elsewhere a file held open can be written)
+    // Another program holds the file, on Windows; elsewhere another BinEye, as only its lock shows
     heldOpen,
     // The file is missing, or holds part of the bytes: the staged file is the only whole one
     stageKept,

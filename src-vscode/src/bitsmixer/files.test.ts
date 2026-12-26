@@ -11,7 +11,9 @@ beforeEach(() => {
   target = path.join(dir, 'sheet.bitsmixer.bineye');
   fs.writeFileSync(target, 'before');
 });
+const { platform } = process;
 afterEach(() => {
+  Object.defineProperty(process, 'platform', { value: platform });
   jest.restoreAllMocks();
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -64,6 +66,18 @@ onPosix('a file keeps its permissions, and a link stays one', async () => {
   expect(fs.readFileSync(target, 'utf8')).toBe('new');
   expect(fs.statSync(target).mode & 0o777).toBe(0o640);
   expect(fs.readdirSync(dir)).toHaveLength(2);
+});
+
+it('a place where no mode can be set', async () => {
+  Object.defineProperty(process, 'platform', { value: 'linux' });
+  const open = fs.promises.open;
+  const chmod = jest.fn().mockRejectedValue(failure('ENOTSUP'));
+  jest
+    .spyOn(fs.promises, 'open')
+    .mockImplementation(async (...args) => Object.assign(await open(...args), { chmod }));
+  await save();
+  expect(chmod).toHaveBeenCalled();
+  expect(fs.readFileSync(target)).toEqual(Buffer.alloc(3));
 });
 
 it('any other error keeps its own words', async () => {
