@@ -2817,8 +2817,9 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
   - *Zeros at the end of a file that was cut* are none of its data, as for a JPEG. A file of its full length whose end
     is zeros can't be told from a sound one: at most, bytes are left over.
   - *Memory:* the file's own data in one block, and what `WebPRowsMemory` says: some rows of a lossy picture and its alpha, and a
-    lossless one as a whole, 4 bytes a pixel in one block, which a web page may not have for one near
-    100 megapixels. The format's largest, 16,383 × 16,383, is over that limit.
+    lossless one as a whole, 4 bytes a pixel in one block. A web page has 512 MB, in pieces once it has worked on large
+    pictures: up to 36 megapixels there was always such a block, and above them it can say that
+    there isn't enough memory. The format's largest, 16,383 × 16,383, is over the limit of 100 megapixels.
 - **A step to the next frame** starts from the canvas the last one left (`ctx.kept`), and a jump from
   the nearest canvas that is still kept, else from the last frame that covers what's before it, or the
   first. Where the chunks are is kept too, so a step reads its frames' own bytes and not a part of all
