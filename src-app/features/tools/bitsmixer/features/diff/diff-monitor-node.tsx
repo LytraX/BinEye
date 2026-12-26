@@ -476,7 +476,8 @@ export function DiffMonitorView({
   const readings = shown?.readings ?? liveReadings;
   // The mode drawn: the answer's, else the one chosen; unknown while Auto's detections are read
   const shownMode: DiffMode | null = result?.mode ?? mode;
-  // The chip: the shown answer's mode, else the node's own; "…" only while Auto detects
+  // The chip: the shown answer's mode, else the node's own; "…" only while Auto detects, never
+  // beside a cancel or a failure
   const chipMode: DiffMode | null =
     shownMode ?? (node.mode === 'lines' || node.mode === 'bytes' ? node.mode : null);
   // A CJK encoding's codec is a chunk of its own: nothing is drawn in it until it's here
@@ -955,7 +956,7 @@ export function DiffMonitorView({
               label={
                 chipMode
                   ? t(`${K}.modes.${chipMode}`)
-                  : plan.run === 'auto'
+                  : plan.run === 'auto' && !failed
                     ? '…'
                     : t(`${K}.modes.lines`)
               }
