@@ -1,0 +1,190 @@
+/**
+ * Copying nodes: what goes with those chosen, as a document of one sheet, and that sheet's nodes
+ * added to another under ids of its own. Pure; the clipboard and *Duplicate* both go through it.
+ */
+import type { Point } from '@shared/domain/geometry';
+import { framesOfNodes, nextFrameId, type NodeRects } from '@shared/domain/frames';
+import {
+  createManifest,
+  isEmbedded,
+  type ChainDoc,
+  type ManifestDoc,
+  type SheetDoc,
+  type SourceDoc,
+} from '@shared/format/bitsmixer';
+import { chainsOf, entryKey, nestedRefs, refKey } from '@shared/format/bitsmixer/chains';
+import { FRAMES_MAX, type SheetFrame } from '@shared/format/common/frames';
+import { withoutDocumentFlags } from '@shared/tools/bitsmixer/chain-edit';
+import { portNames } from '@shared/tools/bitsmixer/projection/node-names';
+import { mapNodeSources, nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
+import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { numberedName } from '@shared/utils/names';
+import { withNodeId } from './collapse';
+import { patchOfRef, refWithPatch } from './input-value';
+import { sheetFromDoc, sheetToDoc, type LoadedSheet } from './manifest-glue';
+import type { BoundaryMaker } from './new-node';
+import { nodesRemoved } from './sheet-edits';
+
+export interface CopyFrom {
+  sheet: LoadedSheet;
+  /** The nodes' places as they're drawn: what tells which frames go with them */
+  rects: NodeRects;
+  sourceOf: (id: string) => SourceDoc | undefined;
+  versions: readonly ChainDoc[];
+  /** Entries of the document's chains that this build can't read */
+  unreadable: readonly unknown[];
+}
+
+/**
+ * The wires that go with copied nodes: those between two of them. An input wired from a node left
+ * behind comes empty
+ */
+const isBetween =
+  (copied: ReadonlySet<string>) =>
+  ({ from, to }: Pick<BmEdge, 'from' | 'to'>): boolean =>
+    copied.has(from.node) && copied.has(to.node);
+
+/** The chosen nodes in the order of `ids`, back to front, with all that they need */
+export function copiedDocument(ids: readonly string[], from: CopyFrom): ManifestDoc {
+  const chosen = new Set(ids);
+  // A Reroute left behind is a bend of the wire between two that go
+  const bends = from.sheet.nodes.filter(n => n.kind === 'reroute' && !chosen.has(n.id));
+  const whole = nodesRemoved(
+    from.sheet,
+    bends.map(n => n.id)
+  );
+  const frames = framesOfNodes(from.sheet.frames, from.rects, chosen);
+  // From the whole sheet: with fewer wires, a wire's type can be another, and its conversion gone
+  const doc = sheetToDoc(
+    { ...from.sheet, ...whole, frames, id: 'sheet-1', displayName: '' },
+    undefined
+  );
+  const nodes = ids.flatMap(id => doc.nodes.find(n => n.id === id) ?? []);
+  const own = isBetween(chosen);
+  const sheet: SheetDoc = {
+    ...doc,
+    nodes,
+    edges: doc.edges.filter(own),
+    ...(doc.convertedEdges && { convertedEdges: doc.convertedEdges.filter(own) }),
+    ...(doc.twinSockets && { twinSockets: doc.twinSockets.filter(own) }),
+    ...(doc.exactHeights && { exactHeights: doc.exactHeights.filter(id => chosen.has(id)) }),
+  };
+  const used = new Set(from.sheet.nodes.flatMap(n => (chosen.has(n.id) ? nodeSources(n) : [])));
+  const { chains: _none, ...manifest } = createManifest('copied');
+  void _none;
+  const chains = usedChains(nodes, from);
+  return {
+    ...manifest,
+    sheets: [sheet],
+    sources: [...used].flatMap(id => from.sourceOf(id) ?? []).map(withoutPatch),
+    ...(chains.length ? { chains } : {}),
+  };
+}
+
+/** The bytes go with the edits over them made */
+const withoutPatch = (ref: SourceDoc): SourceDoc =>
+  isEmbedded(ref) && patchOfRef(ref).length ? refWithPatch(ref, [], ref.size) : ref;
+
+/** The versions the nodes name and those they hold, on every path */
+function usedChains(
+  nodes: readonly unknown[],
+  { versions, unreadable }: Pick<CopyFrom, 'versions' | 'unreadable'>
+): unknown[] {
+  const byKey = new Map<string | undefined, unknown>(
+    [...versions.map(withoutDocumentFlags), ...unreadable].map(raw => [entryKey(raw), raw])
+  );
+  const used = new Set<unknown>();
+  const queue = nestedRefs({ sheet: { nodes } });
+  // The array's iterator reads its length at each step: what's pushed below is walked too
+  for (const ref of queue) {
+    const raw = byKey.get(refKey(ref));
+    if (raw === undefined || used.has(raw)) continue;
+    used.add(raw);
+    queue.push(...nestedRefs(raw));
+  }
+  return [...used];
+}
+
+/** The sheet of a copied document, with the chains its nodes use and no other */
+export function copiedSheet(document: ManifestDoc): LoadedSheet & {
+  versions: ChainDoc[];
+  unreadable: unknown[];
+} {
+  const chains = chainsOf(document.chains);
+  const [doc] = document.sheets;
+  const readable = chains.entries.flatMap(e => ('definition' in e ? e.definition : []));
+  const used = usedChains(doc.nodes, {
+    versions: readable,
+    unreadable: chains.entries.flatMap(e => ('reason' in e ? [e.raw] : [])),
+  });
+  const keys = new Set(used.map(entryKey));
+  return {
+    // A chain's own Inputs and Outputs can be among them
+    ...sheetFromDoc(doc, chains, true),
+    versions: readable.filter(v => keys.has(entryKey(v))),
+    unreadable: used.filter(raw => !readable.some(v => entryKey(v) === entryKey(raw))),
+  };
+}
+
+export interface CopyInto {
+  nodes: readonly BmUiNode[];
+  frames: readonly SheetFrame[];
+  /** The number of the next node's id */
+  nextId: number;
+  /** How far the copies go from where the copied ones were */
+  by: Point;
+  /** The copy's source for one of the copied document's */
+  sourceOf: (id: string) => string;
+  /** Makes a chain's port, inside its definition; null on a sheet */
+  boundary: BoundaryMaker | null;
+}
+
+export interface PlacedCopies {
+  /** The copies alone, back to front, with the wires between them and their frames */
+  nodes: BmUiNode[];
+  edges: BmEdge[];
+  frames: SheetFrame[];
+  nextId: number;
+}
+
+/** Null when a chain's port would come on a sheet, which has none */
+export function placedCopies(
+  copied: Pick<LoadedSheet, 'nodes' | 'edges' | 'frames'>,
+  into: CopyInto
+): PlacedCopies | null {
+  const { by } = into;
+  let { nextId } = into;
+  const ids = new Map<string, string>();
+  const nodes: BmUiNode[] = [];
+  for (const node of copied.nodes) {
+    // Where a Save to file may write is kept by its id, for the whole document
+    const isSave =
+      node.kind === 'monitor.save' || (node.kind === 'opaque' && node.id.startsWith('save-'));
+    const id = isSave ? `save-${crypto.randomUUID()}` : `n${nextId++}`;
+    ids.set(node.id, id);
+    const copy = withNodeId(mapNodeSources(node, into.sourceOf), id, by.x, by.y);
+    if (copy.kind !== 'chainInput' && copy.kind !== 'chainOutput') {
+      nodes.push(copy);
+      continue;
+    }
+    const there = [...into.nodes, ...nodes];
+    const made = into.boundary?.(copy.kind, there);
+    if (!made) return null;
+    const { port, order } = made;
+    const name = numberedName(copy.raw.name, portNames(there, copy.kind));
+    if (copy.kind === 'chainInput')
+      nodes.push({ ...copy, raw: { ...copy.raw, port, order, name } });
+    else nodes.push({ ...copy, raw: { ...copy.raw, port, order, name } });
+  }
+  const end = <T extends { node: string }>(port: T): T => ({
+    ...port,
+    node: ids.get(port.node) ?? port.node,
+  });
+  const frames: SheetFrame[] = [];
+  for (const frame of copied.frames.slice(0, FRAMES_MAX - into.frames.length)) {
+    const id = nextFrameId([...into.frames, ...frames]);
+    frames.push({ ...frame, id, x: frame.x + by.x, y: frame.y + by.y });
+  }
+  const edges = copied.edges.map(e => ({ ...e, from: end(e.from), to: end(e.to) }));
+  return { nodes, edges, frames, nextId };
+}

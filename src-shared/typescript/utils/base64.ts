@@ -9,3 +9,14 @@ export function bytesToBase64(bytes: Uint8Array): string {
   }
   return btoa(binary);
 }
+
+/** The bytes of a base64 text, or null when it isn't one */
+export function base64ToBytes(text: string): Uint8Array | null {
+  const { fromBase64 } = Uint8Array as { fromBase64?: (text: string) => Uint8Array };
+  try {
+    if (fromBase64) return fromBase64.call(Uint8Array, text);
+    return Uint8Array.from(atob(text), c => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
