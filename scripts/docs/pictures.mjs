@@ -115,9 +115,14 @@ rmSync(join(REPO, TAKEN), { recursive: true, force: true });
 let server;
 let stage;
 let closing;
+async function closeStage() {
+  const open = stage;
+  stage = undefined;
+  await open?.then(({ close }) => close()).catch(() => {});
+}
 const closeAll = () =>
   (closing ??= (async () => {
-    await stage?.close().catch(() => {});
+    await closeStage();
     await server?.close();
   })());
 for (const signal of ['SIGINT', 'SIGTERM'])
@@ -127,24 +132,23 @@ const counts = { same: 0, changed: 0, new: 0, failed: 0 };
 try {
   if (!options.url) server = await serveApp();
   const url = options.url ?? server.url;
-  for (const name of options.names) {
-    for (const mode of MODES) {
-      const result = await (async () => {
-        const document = documentFile(name);
-        if (!document) throw new Error('it has no document');
-        stage ??= await openStage({ url, chrome: options.chrome });
-        const scene = { document: join(REPO, document), scene: SCENES[name], mode };
-        const taken = await encode(await inTime(stage.take(scene)));
-        return settle(name, mode, taken, options.write);
-      })().catch(async error => {
-        // The next scene doesn't go on from what this one left
-        await stage?.close().catch(() => {});
-        stage = undefined;
-        return { state: 'failed', words: error.message.split('\n')[0] };
-      });
-      counts[result.state]++;
-      console.log(`${result.state.padEnd(8)} ${name}${result.words ? `  ${result.words}` : ''}`);
-    }
+  const pictures = options.names.flatMap(name => MODES.map(mode => ({ name, mode })));
+  for (const { name, mode } of pictures) {
+    const result = await (async () => {
+      const document = documentFile(name);
+      if (!document) throw new Error('it has no document');
+      stage ??= openStage({ url, chrome: options.chrome });
+      const scene = { document: join(REPO, document), scene: SCENES[name], mode };
+      const taken = await encode(await inTime((await stage).take(scene)));
+      return settle(name, mode, taken, options.write);
+    })().catch(async error => {
+      // The next scene doesn't go on from what this one left
+      await closeStage();
+      return { state: 'failed', words: error.message.split('\n')[0] };
+    });
+    if (closing) break;
+    counts[result.state]++;
+    console.log(`${result.state.padEnd(8)} ${name}${result.words ? `  ${result.words}` : ''}`);
   }
 } finally {
   await closeAll();
