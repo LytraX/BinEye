@@ -213,9 +213,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   conversion on it that this one doesn't know. They used the value as it was before the conversion.
 - BitsMixer: a chain that runs for each item of a list or repeats no longer reads an output with nothing
   in it, of a chain inside it, as empty bytes. Its other outputs still give their value.
-- BitsMixer: a Repeat of many passes no longer uses up the memory in the web app and in VS Code. After
-  about 64,000 passes it failed with "Exceeds the limit", and then so did every new node until the page
-  was loaded again. The desktop app and `bineye-cli` need much less memory for it.
+- BitsMixer: a Repeat of many passes no longer uses up the memory in the web app and in VS Code, and
+  neither do many Repeats, or typing above one. After about 64,000 passes in all it failed with
+  "Exceeds the limit", or the sheet stopped giving values, and then so did every new node until the
+  page was loaded again. The desktop app and `bineye-cli` need much less memory for it.
 - BitsMixer: a list that brings nothing, as from a missing file, no longer stops the whole sheet. Every
   view of it showed an error where an operation after the list takes only a list, such as Join.
 - BitsMixer: an operation after one that joins two values, such as an XOR after a Concat, no longer cuts

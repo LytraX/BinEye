@@ -554,6 +554,7 @@ std::vector<Completion> Session::takeCompletions() {
     startWrites();
     std::vector<Completion> out;
     std::lock_guard<std::mutex> l(mu_);
+    out.reserve(pending_.size()); // a completion taken off the list is never lost for want of room
     for (auto it = pending_.begin(); it != pending_.end();) {
         const TicketPtr& t = it->second.ticket;
         const ValueWrite* w = it->second.write.get();
@@ -568,22 +569,31 @@ std::vector<Completion> Session::takeCompletions() {
         c.rid = it->first;
         c.tag = it->second.tag;
         c.outcome = outcome;
-        if (w) {
-            c.isWrite = true;
-            c.failure = w->failure;
-            c.written = w->written;
-            if (w->cancelled && !w->failure) c.outcome = Ticket::Outcome::Cancelled;
-            if (t) c.size = t->valueSize();
-        } else if (outcome == Ticket::Outcome::Value) {
-            c.window = t->window();
-            c.size = t->valueSize();
-            try {
-                c.formats = t->formats();
-            } catch (const OpError&) {
-                // A tail read can fail independently of the requested window.
+        try {
+            if (w) {
+                c.isWrite = true;
+                c.failure = w->failure;
+                c.written = w->written;
+                if (w->cancelled && !w->failure) c.outcome = Ticket::Outcome::Cancelled;
+                if (t) c.size = t->valueSize();
+            } else if (outcome == Ticket::Outcome::Value) {
+                c.window = t->window();
+                c.size = t->valueSize();
+                try {
+                    c.formats = t->formats();
+                } catch (const OpError&) {
+                    // A tail read can fail independently of the requested window.
+                }
             }
+            if (t) c.status = t->status();
+        } catch (const std::bad_alloc&) {
+            // Answered all the same: whoever asked waits for it
+            c.outcome = Ticket::Outcome::Error;
+            c.window = Rope();
+            c.status = NodeStatus();
+            c.status.state = NodeState::Error;
+            c.status.errorKey = "engine.errors.limitNoMemory";
         }
-        if (t) c.status = t->status();
         out.push_back(std::move(c));
         it = pending_.erase(it);
     }

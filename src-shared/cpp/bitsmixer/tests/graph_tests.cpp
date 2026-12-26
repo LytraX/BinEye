@@ -43,6 +43,7 @@
 #include "engine/op_spec.h"
 #include "engine/patch.h"
 #include "graph_json.h"
+#include "refuse_new.h"
 #include "session/session.h"
 #include "vectors.h"
 
@@ -2196,6 +2197,65 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                 "the pass after a kept one is one run: " + std::to_string(ev.totals().runs - runs));
     });
 
+    // Typing above a Repeat: every letter is a run of its own, and what's kept of the earlier
+    // ones is bounded. The hashes are from Node's crypto
+    item("evaluator/repeat-typed", [&] {
+        SessionConfig cfg;
+        cfg.store = unitStore(64u << 20, kSideChunk, spillRoot);
+        cfg.sliced = true;
+        Session s(cfg);
+        s.command(json::parse(R"({"cmd":"load","graph":{"nodes":{
+            "in":{"type":"input","value":{"text":""}},
+            "h":{"type":"op","op":"hash.sha2.digest","repeat":{"until":"count","max":2048}},
+            "few":{"type":"op","op":"hash.sha2.digest","repeat":{"until":"count","max":3}},
+            "other":{"type":"input","value":{"hex":"616263"}},
+            "x":{"type":"op","op":"encode.hex.encode"}},
+            "wires":[{"from":"in.out","to":"h.in"},{"from":"in.out","to":"few.in"},
+                     {"from":"other.out","to":"x.in"}]}})"));
+        auto& ev = s.evaluator();
+        const auto type = [&](const std::string& text) {
+            s.command(
+                json{{"cmd", "edit"},
+                     {"edit", {{"setInput", {{"node", "in"}, {"value", {{"text", text}}}}}}}});
+        };
+        ask(s, "x");
+        const uint64_t aside = ev.counters("x").runs;
+        std::string text;
+        Completion c;
+        for (char letter = 'a'; letter <= 'l'; ++letter) {
+            text += letter;
+            type(text);
+            c = ask(s, "h");
+        }
+        t.check(hexValue(c.window) ==
+                    "0abd17fcf946dde47821953c9af5919523832488f7bafef4fee4388a62fb1d66",
+                "2,048 passes after twelve letters: " + c.status.errorKey);
+        t.check(ev.cache().count() < 17000,
+                "values held after twelve letters: " + std::to_string(ev.cache().count()));
+        c = ask(s, "x");
+        t.check(textOf(c.window) == "616263" && ev.counters("x").runs == aside,
+                "a node beside it keeps its value");
+        type("a");
+        c = ask(s, "h");
+        t.check(hexValue(c.window) ==
+                        "b4972ee882c4ea4646ce9e624e3d616fa5fbe99ff048e2c5e52744d085cf22c7" &&
+                    c.status.repeat.last == 2048,
+                "the first letter's value again");
+        // What's known of a run lives as long as its value does
+        for (int i = 0; i < 400; ++i) {
+            type("n" + std::to_string(i));
+            ask(s, "few");
+        }
+        int without = 0;
+        const uint64_t runs = ev.totals().runs;
+        for (int i = 0; i < 400; ++i) {
+            type("n" + std::to_string(i));
+            if (ask(s, "few").status.repeat.passes != 3) ++without;
+        }
+        t.check(without == 0 && ev.totals().runs == runs,
+                "values from the cache without their passes: " + std::to_string(without));
+    });
+
     // The same for a node inside a repeated chain: its value in a pass whose input isn't kept
     item("evaluator/repeat-many-chain", [&] {
         SessionConfig cfg;
@@ -2282,6 +2342,111 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
             t.check(textOf(c.window) == "cba", "a small node once there is: " + c.status.errorKey);
         });
     }
+
+    // Dropping values needs no memory: with no large piece left, small arrays fail as well
+    item("evaluator/no-piece-small", [&] {
+        SessionConfig cfg;
+        cfg.store = unitStore(64u << 20, 1u << 20, spillRoot);
+        cfg.sliced = true;
+        Store* store = nullptr;
+        cfg.store.noPiece = [&](size_t n) {
+            RefuseNew::tight = n >= (1u << 20) && store && store->stats().chunksLive > 800;
+            return RefuseNew::tight;
+        };
+        Session s(cfg);
+        store = &s.store();
+        s.command(json::parse(R"({"cmd":"load","graph":{"nodes":{
+            "in":{"type":"input","value":{"hex":"616263"}},
+            "h":{"type":"op","op":"hash.sha2.digest","repeat":{"until":"count","max":2000}}},
+            "wires":[{"from":"in.out","to":"h.in"}]}})"));
+        RefuseNew::from = 4096;
+        auto c = ask(s, "h");
+        RefuseNew::from = SIZE_MAX;
+        RefuseNew::tight = false;
+        t.check(c.outcome == Ticket::Outcome::Value && c.status.repeat.last == 2000,
+                "the passes go on: " + c.status.errorKey);
+    });
+
+    // An allocation that fails anywhere in a slice ends what it was for, and every request has an
+    // answer: nothing waits for good, and the next request works
+    item("evaluator/new-fails", [&] {
+        const auto graph = json::parse(R"({"cmd":"load","graph":{
+            "chains":{"def":{
+                "nodes":{"i":{"type":"chainInput","port":"i1","valueType":"bytes"},
+                         "h":{"type":"op","op":"hash.sha2.digest"}},
+                "wires":[{"from":"i.out","to":"h.in"}],
+                "outputs":[{"port":"o1","from":"h.out","valueType":"bytes"}]}},
+            "nodes":{"in":{"type":"input","value":{"hex":"616263"}},
+                     "h":{"type":"op","op":"hash.sha2.digest","repeat":{"until":"count","max":4}},
+                     "x":{"type":"op","op":"encode.hex.encode"},
+                     "g":{"type":"chain","chain":"def","repeat":{"until":"count","max":3}},
+                     "z":{"type":"op","op":"encode.hex.encode"}},
+            "wires":[{"from":"in.out","to":"h.in"},{"from":"h.out","to":"x.in"},
+                     {"from":"in.out","to":"g.i1"},{"from":"in.out","to":"z.in"}]}})");
+        const std::map<uint64_t, std::string> right = {
+            {1, "ebea187d3d64ec287600c6be94f0db8ab5b5ff8382b6ac4a45218e6e5b327c7f"},
+            {2, "f2a778f1a6ed3d5bc59a5d79104c598f3f07093f240ca4e91333fb09ed4f36da"},
+            {3, "f2a778f1a6ed3d5bc59a5d79104c598f3f07093f240ca4e91333fb09ed4f36da"}};
+        int unanswered = 0, wrong = 0, stuck = 0, errors = 0;
+        std::string first;
+        // Allocation `at` fails (0: none); how many the slices make
+        const auto run = [&](unsigned long long at) {
+            SessionConfig cfg;
+            cfg.store = unitStore(64u << 20, 1u << 20, spillRoot);
+            cfg.store.spill = false;
+            cfg.sliced = true;
+            Session s(cfg);
+            s.command(graph);
+            Request rq;
+            rq.node = "x";
+            s.request(1, rq, 0);
+            rq.node = "g";
+            s.request(2, rq, 0);
+            rq.node = "g/h";
+            rq.pass = 3;
+            s.request(3, rq, 0);
+            std::map<uint64_t, Completion> got;
+            unsigned long long made = 0;
+            RefuseNew::nth = at;
+            for (size_t used = 1; used && got.size() < 3;) {
+                RefuseNew::count = 0;
+                try {
+                    used = s.pump(1);
+                } catch (const std::bad_alloc&) {
+                    first = "out of a slice, allocation " + std::to_string(at);
+                }
+                made += RefuseNew::count;
+                const auto left = std::exchange(RefuseNew::nth, 0);
+                for (auto& c : s.takeCompletions()) got[c.rid] = std::move(c);
+                RefuseNew::nth = left;
+            }
+            RefuseNew::nth = 0;
+            for (const auto& [rid, value] : right) {
+                const auto c = got.find(rid);
+                if (c == got.end()) {
+                    ++unanswered;
+                    first = "no answer, allocation " + std::to_string(at);
+                } else if (c->second.outcome != Ticket::Outcome::Value) {
+                    ++errors;
+                } else if ((rid == 1 ? textOf(c->second.window) : hexValue(c->second.window)) !=
+                           value) {
+                    ++wrong;
+                }
+            }
+            const auto c = ask(s, "z");
+            if (textOf(c.window) != "616263") ++stuck;
+            return made;
+        };
+        const auto all = run(0);
+        t.check(all > 100 && unanswered + wrong + stuck + errors == 0, "none fails");
+        for (unsigned long long at = 1; at <= all; ++at) run(at);
+        t.check(unanswered == 0,
+                "requests without an answer: " + std::to_string(unanswered) + " " + first);
+        t.check(wrong == 0, "wrong values: " + std::to_string(wrong));
+        t.check(stuck == 0, "a small node after it: " + std::to_string(stuck));
+        t.check(errors > 0,
+                "of " + std::to_string(all) + " allocations, errors for " + std::to_string(errors));
+    });
 
     // The time limit: a streaming op's prefix is kept, cut at "time". It isn't cached (it depends
     // on the machine): it's kept while its key is in the graph, so asking again gives it again

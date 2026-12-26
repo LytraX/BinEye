@@ -16,6 +16,7 @@
 // as doubles, exact up to 2^53, which the worker checks they stay under.
 #include "engine/errors.h"
 #include "engine/executor.h"
+#include "core/op_memory.h"
 #include "core/platform.h"
 #include "core/rope.h"
 #include "session/replies.h"
@@ -28,10 +29,12 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -55,6 +58,8 @@ std::string g_out; // the last returned string
 uint8_t* g_window = nullptr;
 // Finished windows, by request id, until the worker has copied them
 std::map<uint64_t, bineye::Rope> g_windows;
+// Finished requests bm_take() hasn't told the worker of yet
+std::vector<bineye::bitsmixer::Completion> g_done;
 // Test only (the self-test): memory held outside the budget, and a slice that blocks
 std::vector<void*> g_held;
 bool g_test = false;
@@ -110,9 +115,19 @@ bool getU64(const json& j, const char* name, uint64_t& v) {
     return false;
 }
 
+// For a call from the worker: an allocation of its own that fails drops cached values first, as
+// one of a slice's does
+struct Evicting {
+    std::optional<bineye::OpMemoryScope> scope;
+    Evicting() {
+        if (g_session) scope.emplace(g_session->store());
+    }
+};
+
 // Runs a command body; any error is the command's
 template <typename F>
 const char* guarded(F&& f) {
+    const Evicting memory;
     try {
         return out(f().dump());
     } catch (const bineye::OpError& e) {
@@ -131,6 +146,55 @@ const char* guarded(F&& f) {
     } catch (const std::exception& e) {
         return out(errorReply("failed", e.what()).dump());
     }
+}
+
+// A finished request's or write's message; a value's window goes to g_windows
+json completionJson(const bineye::bitsmixer::Completion& c) {
+    if (c.isWrite) {
+        json r = bineye::bitsmixer::writeReply(c);
+        r["rid"] = c.rid;
+        r["write"] = true;
+        return r;
+    }
+    json r{{"rid", c.rid},
+           {"ok", true},
+           {"outcome", outcomeName(c.outcome)},
+           {"state", bineye::bitsmixer::nodeStateName(c.status.state)}};
+    if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Value) {
+        r["length"] = std::min<uint64_t>(c.window.size(), kMaxPiece);
+        r["size"] = c.size;
+        if (c.formats) r["formats"] = bineye::bitsmixer::Session::formatsToJson(*c.formats);
+        if (!c.status.cutLimit.empty()) {
+            r["cut"] = json{{"limit", c.status.cutLimit}, {"value", c.status.cutValue}};
+        }
+        g_windows[c.rid] = c.window;
+    } else if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Error) {
+        r["error"] = bineye::bitsmixer::Session::errorJson(c.status.errorKey, c.status.errorValues,
+                                                           c.status.errorNode);
+    }
+    if (c.status.repeat.on) r["repeat"] = bineye::bitsmixer::Session::repeatToJson(c.status.repeat);
+    if (c.status.lift.on) r["lift"] = bineye::bitsmixer::Session::liftToJson(c.status.lift);
+    return r;
+}
+
+// The finished requests' replies when there's no memory to build them, though no cached value is
+// left to drop: the error, in memory of their own. What doesn't fit comes with the next call.
+const char* noMemoryReplies() {
+    static char text[4096];
+    size_t at = 0, told = 0;
+    text[at++] = '[';
+    for (; told < g_done.size() && at + 200 < sizeof text; ++told) {
+        const auto rid = static_cast<unsigned long long>(g_done[told].rid);
+        g_windows.erase(rid);
+        at += static_cast<size_t>(
+            std::snprintf(text + at, sizeof text - at,
+                          "%s{\"rid\":%llu,\"ok\":true,\"outcome\":\"error\",\"state\":\"error\","
+                          "\"error\":{\"key\":\"engine.errors.limitNoMemory\",\"values\":{}}}",
+                          told ? "," : "", rid));
+    }
+    std::memcpy(text + at, "]", 2);
+    g_done.erase(g_done.begin(), g_done.begin() + static_cast<std::ptrdiff_t>(told));
+    return text;
 }
 
 } // namespace
@@ -174,6 +238,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_init(const char* configJson) {
 // Ends the engine: the store closes its spill file (truncated, platform_web.cpp)
 EMSCRIPTEN_KEEPALIVE void bm_shutdown() {
     g_windows.clear();
+    g_done.clear();
     g_session.reset();
 }
 
@@ -279,6 +344,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_write(double rid, const char* text) {
 // Cancels a pending request: it completes as cancelled. 1 if it was pending.
 EMSCRIPTEN_KEEPALIVE int bm_cancel(double rid) {
     if (!g_session || !safeId(rid)) return 0;
+    const Evicting memory;
     return g_session->cancel(static_cast<uint64_t>(rid)) ? 1 : 0;
 }
 
@@ -286,38 +352,18 @@ EMSCRIPTEN_KEEPALIVE int bm_cancel(double rid) {
 // error?, repeat? }], and a write's reply with its `rid` and `write`. A value's window waits in the
 // engine for bm_window_copy().
 EMSCRIPTEN_KEEPALIVE const char* bm_take() {
-    json all = json::array();
-    if (!g_session) return out(all.dump());
-    for (auto& c : g_session->takeCompletions()) {
-        if (c.isWrite) {
-            json r = bineye::bitsmixer::writeReply(c);
-            r["rid"] = c.rid;
-            r["write"] = true;
-            all.push_back(std::move(r));
-            continue;
-        }
-        json r{{"rid", c.rid},
-               {"ok", true},
-               {"outcome", outcomeName(c.outcome)},
-               {"state", bineye::bitsmixer::nodeStateName(c.status.state)}};
-        if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Value) {
-            r["length"] = std::min<uint64_t>(c.window.size(), kMaxPiece);
-            r["size"] = c.size;
-            if (c.formats) r["formats"] = bineye::bitsmixer::Session::formatsToJson(*c.formats);
-            if (!c.status.cutLimit.empty()) {
-                r["cut"] = json{{"limit", c.status.cutLimit}, {"value", c.status.cutValue}};
-            }
-            g_windows[c.rid] = std::move(c.window);
-        } else if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Error) {
-            r["error"] = bineye::bitsmixer::Session::errorJson(
-                c.status.errorKey, c.status.errorValues, c.status.errorNode);
-        }
-        if (c.status.repeat.on)
-            r["repeat"] = bineye::bitsmixer::Session::repeatToJson(c.status.repeat);
-        if (c.status.lift.on) r["lift"] = bineye::bitsmixer::Session::liftToJson(c.status.lift);
-        all.push_back(std::move(r));
+    if (!g_session) return out("[]");
+    const Evicting memory;
+    try {
+        if (g_done.empty()) g_done = g_session->takeCompletions();
+        json all = json::array();
+        for (const auto& c : g_done) all.push_back(completionJson(c));
+        out(all.dump());
+        g_done.clear();
+        return g_out.c_str();
+    } catch (const std::bad_alloc&) {
+        return noMemoryReplies();
     }
-    return out(all.dump());
 }
 
 // The buffer windows are copied into (kMaxPiece bytes)
@@ -341,6 +387,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_detect_formats(const uint8_t* bytes, size_t 
 // JSON is then in bm_last()). Reading it may need the spill or the input: an error there is the
 // request's.
 EMSCRIPTEN_KEEPALIVE double bm_window_copy(double rid) {
+    const Evicting memory;
     if (!safeId(rid)) return -1;
     auto it = g_windows.find(static_cast<uint64_t>(rid));
     if (it == g_windows.end()) {
@@ -377,6 +424,7 @@ EMSCRIPTEN_KEEPALIVE const char* bm_last() {
 // long call that nothing can stop (kLongSliceNext)
 EMSCRIPTEN_KEEPALIVE int bm_pump(int chunks) {
     if (!g_session) return 0;
+    const Evicting memory;
     if (g_stallMs > 0) {
         // Test only: this slice blocks, as a slice that never yields would (the terminate()
         // fallback of a cancel, WEB.md)
@@ -393,7 +441,7 @@ EMSCRIPTEN_KEEPALIVE int bm_pump(int chunks) {
 // 1 while something runs or waits to run, or a request is pending
 EMSCRIPTEN_KEEPALIVE int bm_busy() {
     if (!g_session) return 0;
-    return g_session->pendingCount() > 0 || !g_session->evaluator().idle() ? 1 : 0;
+    return !g_done.empty() || g_session->pendingCount() > 0 || !g_session->evaluator().idle();
 }
 
 // The heap: malloc's arena, what's in use and free in it, and the store's numbers (the memory

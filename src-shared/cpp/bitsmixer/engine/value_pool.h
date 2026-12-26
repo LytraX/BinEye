@@ -11,6 +11,7 @@
 #include "engine/format_memo.h"
 
 #include <cstdint>
+#include <iterator>
 #include <list>
 #include <mutex>
 #include <string>
@@ -28,7 +29,9 @@ public:
     ValuePool(const ValuePool&) = delete;
     ValuePool& operator=(const ValuePool&) = delete;
 
-    void put(const ValueKey& key, Rope value);
+    // `run`: the run that made it, for runs(). A value there's no memory for isn't kept, once
+    // nothing older is left to drop for it
+    void put(const ValueKey& key, const Rope& value, const ValueKey& run = {}) noexcept;
     // The value, and it becomes the most recently used; false if it isn't there, or if it reads a
     // source the host let go of: a document with the same bytes finds it by its inputs' contents,
     // and it would read nothing
@@ -56,15 +59,36 @@ public:
     size_t sourceKeys();
     uint64_t dropped() const { return dropped_; }
 
+    // At most `most` values, the least recently used dropped first; but for held ones, and the ones
+    // `needed` says are
+    template <class Needed>
+    void trim(size_t most, Needed needed) {
+        std::list<Entry> gone;
+        Lock l(*this);
+        // A look at a few a call, or a pool of needed values would be walked at every put
+        for (int looks = 0; lru_.size() > most && looks < 64; ++looks) {
+            const auto last = std::prev(lru_.end());
+            if (last->holds > 0 || needed(last->key)) {
+                lru_.splice(lru_.begin(), lru_, last);
+            } else {
+                dropEntry(last, gone);
+                dropped_++;
+            }
+        }
+    }
+    // The runs with a value here
+    std::unordered_set<ValueKey, ValueKeyHash> runs();
+
     // Drops unheld values, least recently used first, until about `bytes` are freed or none is
-    // left; true if it dropped any. The store calls it with its lock released.
+    // left; true if it dropped any. The store calls it with its lock released, when there may be
+    // no memory at all: it takes none.
     bool relieve(uint64_t bytes);
     // The bytes of the values relieve() may drop
     uint64_t droppable();
 
 private:
     struct Entry {
-        ValueKey key;
+        ValueKey key, run;
         Rope value;
         int holds = 0;
         std::shared_ptr<FormatMemo> formats;
@@ -75,6 +99,7 @@ private:
         std::vector<const ChunkSource*> reads;
     };
     static bool readable(const Entry& entry);
+    void place(const ValueKey& key, const Rope& value, const ValueKey& run);
     // Unlocked: drops one entry into `gone`, and from bySource_
     void dropEntry(std::list<Entry>::iterator it, std::list<Entry>& gone);
     Store& store_;

@@ -174,7 +174,7 @@ The store's rules:
   that can't be spilled go with the cached values that hold them (`Store::dropIdle`). When no piece
   is large enough after that, cached values are dropped until one is: a great many short values
   leave what the engine keeps of each between the gaps, also with their bytes in the spill
-  (`evaluator/no-piece`).
+  (`evaluator/no-piece`, and `evaluator/no-piece-small` for the engine's own small allocations).
 - **An op's own memory** (`core/op_memory.h`): a library an op calls, and an op's large arrays,
   take memory outside the store's chunks, so results kept only to be quick would leave it none. It
   counts in the store's budget beside the chunks for as long as it's held, on every host: chunks and
@@ -206,7 +206,15 @@ The store's rules:
     until it fits; C++'s `new` has this through a new-handler.
   - A thread that holds the store's or the value pool's lock can't evict (`NoEviction`), and an
     eviction that runs out of memory itself ends without one: it never throws to the library, and
-    never ends the engine.
+    never ends the engine. Dropping values takes no memory (`ValuePool::relieve`), nor does a pin's
+    end: a chunk owns its place in the LRU, as a destructor can't fail.
+  - **The engine's own small allocations** are in such a scope too: a slice from its first line to
+    its last, and each call of the web worker. One that fails with nothing left to drop ends its run
+    with `limitNoMemory`, and what the exception left half done is put right (`settle`): a run that
+    ended before its requests were answered answers them, a run planned without its job fails, a job
+    whose wait is over goes on. Otherwise the engine would be busy for good with nothing to run. A
+    value there's no memory to keep isn't kept (`ValuePool::put`). `evaluator/new-fails` lets every
+    allocation of the slices fail once, one a run.
   - **With nothing left to evict** the node fails with `limitNoMemory`, whatever C++ code asked
     (`std::bad_alloc`, evaluator item `evaluator/no-memory`).
 - **A small value holds only what it uses:** a chunk is made at its full size, as the output's size
@@ -8979,6 +8987,13 @@ garbage collection). Natively the slices are as before: 4 chunks, now counted at
 in the store's LRU and spill under pressure; whole values are dropped, least recently used first,
 when the spill reaches its cap. A pinned window's chunks stay in memory.
 
+**It keeps 16,384 values at most** (`kValuesKept`), the least recently used dropped first, but never
+one of the current graph's or a held one. The budget doesn't bound short values: it counts 32 bytes
+for a digest, which takes about 8 KiB of the web worker's 512 MB (its chunk's page, the gap beside
+it, its keys), in memory or in the spill. So 16,384 of them take up to 128 MB. What the engine keeps
+beside the values (a Repeat's and a list's facts, counts, cuts, texts' checks) goes with the last
+value of its run (`sweepFacts`). `evaluator/repeat-typed` types above a Repeat and counts both.
+
 **The key** of an op node's output is BLAKE3 of:
 
 - the op's id and `version` (what it counts is below);
@@ -9136,7 +9151,9 @@ with `past` in the facts.
   passes go on (`forgetPass`), but for one whose value another node gives too. A pass of 32 bytes
   takes about 8 KiB of the web worker's memory (its chunk's page, the gap beside it, 600 bytes of
   keys and counts), so 64,000 of them would fill its 512 MB. 200,000 passes of SHA-2 end with 22 MB
-  there, and with 23 MB in the engine's native test program (`evaluator/repeat-many`).
+  there, and with 23 MB in the engine's native test program (`evaluator/repeat-many`). Each edit
+  above the node leaves such a run in the cache, which bounds them together ("The cache and its
+  key").
 - A change upstream (an input, a parameter, a wire) changes pass 1's key: the passes run again from
   pass 1.
 
