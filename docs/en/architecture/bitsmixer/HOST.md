@@ -167,7 +167,7 @@ host may know, and the page asks it with `__bmGivenFiles(from)`, answered
 in the open dialog is, but not while it's only dragged over the window: `"drag"` tells the paths and the
 names alone, without a look at the disk.
 
-`temporary` (`links::isTemporary`) is a file in the system's temporary folder, or on Linux in `/tmp` or in
+`temporary` (`links::isTemporary`) is a file in the system's temporary folder, or on Linux and macOS in `/tmp` or in
 the folder a sandbox's portal lends files in (`$XDG_RUNTIME_DIR/doc`). A file dragged out of a ZIP folder,
 an archiver or a mail program is unpacked there and deleted later, so a link to it would soon find nothing:
 the page keeps it in the document as one with no path, or refuses it when it's too large: the sentence says
