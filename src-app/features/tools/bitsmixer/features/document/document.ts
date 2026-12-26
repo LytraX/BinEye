@@ -477,11 +477,15 @@ export class Documents {
       window.addEventListener('pagehide', () => {
         void this.releaseHistoryArchive().catch(() => undefined);
       });
-      this.unregisterClose = registerBeforeClose(async () => {
-        flushShownSheet();
-        await this.flush(true);
-        await flushHostStorage();
-      });
+      this.unregisterClose = registerBeforeClose(
+        async () => {
+          flushShownSheet();
+          await this.flush(true);
+          await flushHostStorage();
+        },
+        // The changes made during a save are written once it ends
+        () => useDocStore.getState().busy === 'saving'
+      );
     } else if (this.host === 'web') {
       // Local storage can keep a clean file's view synchronously when the page goes away.
       const onPageHide = () => {

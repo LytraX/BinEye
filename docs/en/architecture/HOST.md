@@ -205,7 +205,7 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `agentsStop` | `session` | `{ success }`: ends an agent's session in every window | – |
 | `agentsSetup` | – | `{ success, program, translocated }`: [the program in an agent's setup](#the-program-in-an-agents-setup) | – |
 | `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
-| `closeAsks` | – | `null`. The page asks the user about the close; see [Closing](#closing) | – |
+| `closeAsks` | – | `null`. The page asks the user about the close, or a save has to end first; see [Closing](#closing) | – |
 
 Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cpp`,
 `HostStorage.cpp`, `RecentFiles.cpp`, `SidebarWindow.cpp`, `UpdateCheck.cpp`, `agents/AgentHost.cpp` and
@@ -464,6 +464,10 @@ its unsaved work to the session. The page calls `closeAsks` before it asks. The 
 to the front and waits for the answer with no time limit. Asked to close again, the host calls
 `beforeClose` again, which answers with `closeAsks` while the question is open; a page that doesn't within
 2 s hangs, and is closed. ⌘Q goes the same way, and *Cancel* ends the quit.
+
+**A save that takes long.** What the user types while BitsMixer saves is written to the working copy only once
+the save ends. A page asked to close meanwhile calls `closeAsks` too, so the host waits: the save goes on, with
+its *Cancel*, and the window closes after it.
 
 **The entry points.** **Windows:** the first `WM_CLOSE` (the X button, Alt+F4, the taskbar) - a
 change closed 2–3 ms after it was made was kept every time; the window closes ~120 ms after the

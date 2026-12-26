@@ -102,6 +102,40 @@ it.each(['the user’s', 'an agent’s'])('%s, cancelled: both files are as they
   expect([...handles.values()]).toEqual([{ path: OTHER }]);
 });
 
+it.each([true, false])('the window is closed meanwhile, cancelled: %s', async cancelled => {
+  const closeAsks = jest.fn(() => Promise.resolve(null));
+  const bineye = { ...window.bineye };
+  Object.assign(window, { bineye, closeAsks });
+  doc.retire();
+  doc = new Documents();
+  doc.start();
+  await doc.flush();
+  takesLong();
+  let closed: Promise<unknown> | undefined;
+  compaction.during = () => {
+    useSheetStore.getState().addNode({ kind: 'input' }, { x: 90, y: 0 });
+    flushHistory();
+    closed = bineye.beforeClose?.();
+    expect(closeAsks).toHaveBeenCalledTimes(1);
+    if (cancelled) progress()?.cancel?.();
+  };
+  await doc.saveAs();
+  expect(await closed).toBe(true);
+  doc.retire();
+  compaction.during = null;
+  doc = new Documents();
+  doc.start();
+  await doc.flush();
+  expect(useSheetStore.getState().nodes).toHaveLength(2);
+  const path = cancelled ? FILE : OTHER;
+  expect(useDocStore.getState()).toMatchObject({ path, dirty: true });
+  closeAsks.mockClear();
+  await bineye.beforeClose?.();
+  expect(closeAsks).not.toHaveBeenCalled();
+  delete (window as Partial<Window>).bineye;
+  Reflect.deleteProperty(window, 'closeAsks');
+});
+
 it('cancelled in a folder that allows no other file: it says that the file has a part', async () => {
   alone.add(OTHER);
   takesLong();
