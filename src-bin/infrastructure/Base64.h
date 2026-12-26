@@ -1,5 +1,5 @@
 #pragma once
-// Bytes a page sends in a binding's JSON
+// Bytes in a binding's JSON, either way
 #include <array>
 #include <string>
 #include <string_view>
@@ -61,6 +61,26 @@ inline bool decode(std::string_view base64, std::string& out) {
     }
 
     return true;
+}
+
+inline std::string encode(std::string_view bytes) {
+    static const char* alphabet =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    out.reserve((bytes.size() + 2) / 3 * 4);
+    for (size_t i = 0; i < bytes.size(); i += 3) {
+        const size_t left = bytes.size() - i;
+        const auto at = [&](size_t k) {
+            return k < left ? static_cast<unsigned int>(static_cast<unsigned char>(bytes[i + k]))
+                            : 0u;
+        };
+        const unsigned int triple = (at(0) << 16) | (at(1) << 8) | at(2);
+        out.push_back(alphabet[triple >> 18]);
+        out.push_back(alphabet[(triple >> 12) & 63]);
+        out.push_back(left > 1 ? alphabet[(triple >> 6) & 63] : '=');
+        out.push_back(left > 2 ? alphabet[triple & 63] : '=');
+    }
+    return out;
 }
 
 } // namespace Base64

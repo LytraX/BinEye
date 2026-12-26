@@ -1,4 +1,5 @@
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext } from 'react';
+import { useSnapshot } from '@utils/store/shown-value';
 import { useOwnerWindow } from '@ui/owner-window';
 
 /**
@@ -53,7 +54,7 @@ function ratioSource(win: Window): RatioSource {
  */
 export function useDevicePixelRatio(): number {
   const source = ratioSource(useOwnerWindow());
-  return useSyncExternalStore(source.subscribe, source.get);
+  return useSnapshot(source.subscribe, source.get);
 }
 
 /** Device pixels per CSS pixel a canvas should be rendered at */

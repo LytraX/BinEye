@@ -120,6 +120,7 @@ const sheetActions = [
   'editTemplate',
   'editTree',
   'fillParams',
+  'linkNumber',
   'load',
   'moveCheckRow',
   'moveFrames',
@@ -163,6 +164,7 @@ const sheetActions = [
   'setTemplateSyntax',
   'setViewport',
   'splitEdge',
+  'unlinkNumber',
   'updateCheckRow',
   'updatePin',
 ];

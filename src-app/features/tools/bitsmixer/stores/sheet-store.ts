@@ -43,6 +43,8 @@ import {
   disconnected,
   firstWireTyped,
   inputFieldsSet,
+  numberLinked,
+  numberUnlinked,
   mapNode,
   nodeNamed,
   nodesRemoved,
@@ -102,6 +104,8 @@ import {
   type ReportNode,
   type TreePin,
 } from '@shared/tools/bitsmixer/projection/sheet';
+import type { WordsLink } from '@shared/format/bitsmixer/schema';
+import type { LinkedNumber } from '@shared/tools/bitsmixer/links/words-link';
 import { normalizeAngle } from '@shared/format/common/junction';
 import {
   DEFAULT_JUNCTION_DIRECTIONS,
@@ -227,6 +231,9 @@ export interface SheetState extends BmSheet, FrameActions {
     fields: Partial<Pick<NumberInputNode, 'text' | 'bits' | 'signed' | 'widthChosen'>> &
       Partial<Pick<ListInputNode, 'itemType' | 'mark' | 'group' | 'as'>>
   ): void;
+  /** Links a Number to a Words document's value, which it has from now on */
+  linkNumber(id: string, value: LinkedNumber, link: WordsLink): void;
+  unlinkNumber(id: string, value: LinkedNumber): void;
   setBytesForm(id: string, param: string, form: BytesForm): void;
   /** A Chain input's or Chain output's own fields: its name, type, default and test value */
   setBoundary(id: string, patch: BoundaryPatch): void;
@@ -596,6 +603,16 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   setInputFields(id, fields) {
     if (!editable('setInputFields', id)) return;
     set(s => ({ nodes: inputFieldsSet(s.nodes, id, fields) }));
+  },
+
+  linkNumber(id, value, link) {
+    if (!editable('linkNumber', id)) return;
+    set(s => ({ nodes: numberLinked(s.nodes, id, value, link) }));
+  },
+
+  unlinkNumber(id, value) {
+    if (!editable('unlinkNumber', id)) return;
+    set(s => ({ nodes: numberUnlinked(s.nodes, id, value) }));
   },
 
   addPin(tree, pin) {
@@ -1175,6 +1192,7 @@ export type SheetAction =
   | 'disconnect'
   | 'duplicate'
   | 'duplicateCheckRow'
+  | 'linkNumber'
   | 'moveCheckRow'
   | 'moveNode'
   | 'paste'
@@ -1204,6 +1222,7 @@ export type SheetAction =
   | 'setSource'
   | 'setTemplateRule'
   | 'splitEdge'
+  | 'unlinkNumber'
   | 'updateCheckRow'
   | 'updatePin';
 

@@ -13,14 +13,8 @@
  * never hidden in the "⋯" menu: the group fits the room they leave. *Move* and *Select* go into the menu
  * last, when nothing but the "⋯" is left of the group and the row still has no room.
  */
-import React, {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import React, { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSnapshot } from '@utils/store/shown-value';
 import { Button, Chip, ToggleButtonGroup } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsis } from 'react-icons/lu';
@@ -251,7 +245,7 @@ export function ZoomChip() {
     [engine]
   );
   // A number: a pan, which changes the viewport but not the zoom, renders nothing
-  const zoom = useSyncExternalStore(subscribe, () => engine.getViewport().zoom);
+  const zoom = useSnapshot(subscribe, () => engine.getViewport().zoom);
   return (
     <Chip size="sm" variant="outlined" color="neutral" data-view-zoom>
       {Math.round(zoom * 100)}%

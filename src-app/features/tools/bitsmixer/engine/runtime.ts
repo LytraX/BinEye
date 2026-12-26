@@ -28,6 +28,7 @@ import {
 import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/stores/sheet-store';
 import { finishTemplateBytes, finishTreeBytes } from '@/bitsmixer/stores/history';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { numbersKey, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { ReportRuntime } from './report-runtime';
 import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -66,7 +67,7 @@ import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { setChainTitleOfDiagnostic, setWireEndOfDiagnostic } from '@shared/tools/bitsmixer/ops';
 import { wireEndText } from '@shared/tools/bitsmixer/wire-end-text';
 import { chainDiagnosticTitle } from '@shared/tools/bitsmixer/chain-path';
-import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { linkedNumbers, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import type {
   BmChain,
@@ -679,6 +680,11 @@ class Runtime {
       if (state.sources === sources) return;
       sources = state.sources;
       changed();
+    });
+    // Also under a definition shown: the tab's sheet feeds it
+    useLinkedValues.subscribe((state, prev) => {
+      const linked = linkedNumbers();
+      if (numbersKey(linked, state) !== numbersKey(linked, prev)) changed();
     });
   }
 

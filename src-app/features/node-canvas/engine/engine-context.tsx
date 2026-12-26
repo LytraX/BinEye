@@ -1,10 +1,5 @@
-import React, {
-  createContext,
-  useContext,
-  useState,
-  useSyncExternalStore,
-  useCallback,
-} from 'react';
+import React, { createContext, useContext, useState, useCallback } from 'react';
+import { useSnapshot } from '@utils/store/shown-value';
 import { NodeCanvasEngine, NodeLayout } from './node-canvas-engine';
 
 const NodeCanvasEngineContext = createContext<NodeCanvasEngine | null>(null);
@@ -44,5 +39,5 @@ export function useNodeLayout(nodeId: string): NodeLayout | null {
     [engine, nodeId]
   );
   const getSnapshot = useCallback(() => engine.getNodeLayout(nodeId), [engine, nodeId]);
-  return useSyncExternalStore(subscribe, getSnapshot);
+  return useSnapshot(subscribe, getSnapshot);
 }

@@ -35,7 +35,7 @@ import { useSidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window-st
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { isScopedSource, shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { isScopedSource, useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { isEmbedded } from '@shared/format/bitsmixer/schema';
 import { EMBED_CONFIRM_BYTES } from './embed-limits';
 import { openDocumentDialog } from './open';
@@ -197,7 +197,7 @@ function DocRow() {
       run: runHistory,
     });
   };
-  const fixed = useOpenChain(shownReadOnly) || hostOff || reopen;
+  const fixed = useShownReadOnly() || hostOff || reopen;
   const { button: paste } = usePasteCommand(fixed);
   const any = useSheetStore(s => selectedNodes(s).length > 0);
   const copyCommands = useCopyCommands({ sheet: sheetCopies, any, fixed });

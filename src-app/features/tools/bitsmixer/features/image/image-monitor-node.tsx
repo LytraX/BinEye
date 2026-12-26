@@ -41,7 +41,7 @@ import { useOutputState } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { againHistoryStep, flushHistory } from '@/bitsmixer/stores/history';
-import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { IMAGE_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import {
@@ -111,7 +111,7 @@ function ImageMonitorViewImpl({
     type: wiredType,
   } = useMonitorInput(node.id, input, visible);
   const engine = useNodeCanvasEngine();
-  const readOnly = useOpenChain(shownReadOnly);
+  const readOnly = useShownReadOnly();
   const pixels = wiredType === 'image';
   const source = edge?.from.node ?? null;
   const wired = useOutputState(engineSource, sourcePort);

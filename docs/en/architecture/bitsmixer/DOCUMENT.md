@@ -345,6 +345,35 @@ the app rounds and clamps. An op's `params` are the op's (below).
     An absent flag means the width adapts to the number typed;
   - **an older reader** doesn't know `numberInput`: an opaque frame, kept and written
     back as it is (below, "Versioning"), its wires kept.
+- **A Number linked to Words**, `link` on a `numberInput`: the node shows a value of a Words document, and
+  its own fields hold the last value read, so the document works without the other one.
+
+  ```jsonc
+  { "id": "n3", "type": "numberInput", "x": 20, "y": 40,
+    "text": "32", "bits": 8, "signed": false, "widthChosen": true,
+    "link": { "kind": "words", "name": "keys.words.bineye",
+              "path": { "relative": "keys.words.bineye", "absolute": "D:\\cases\\keys.words.bineye", "platform": "windows" },
+              "sheet": "s1", "node": "x7Kq", "port": "output", "label": "Key length", "value": "32" } }
+  ```
+
+  - `name`, `path`: the Words document, found by a linked file's rules ("The linked reference") and read only
+    after the same *Allow* ("Security"). It isn't one of the `sources`: it has no fingerprint, as
+    a new value is taken at once;
+  - `sheet`, `node`, `port`: the ids of the value's place, which stay when it's renamed. Without `node` it's a
+    number sheet's own number, without `port` the value a monitor shows;
+  - `label`: the value's name when the document was saved, for a reader that can't open the other one;
+  - `value`: the `text` as the link gave it. **Where `text` differs, the number was typed** by a program that
+    doesn't know links: the typed number stands, and the link is dropped;
+  - while Words has that document open in the same window, the values are the ones there, saved or not. Nothing
+    is written into the Words document from here;
+  - the value is a whole number of 8 to 1024 bits, and `bits` and `signed` are its own;
+  - **a writer** puts the value of now into `text`, `bits`, `signed` and `value` on every save, and leaves
+    the last ones there while the link gives none. An arriving value alone is no change of the document;
+  - **a reader that can't follow links** (the web app, VS Code, the command line, agents) uses the
+    node's own fields and keeps `link` as it is;
+  - a `link` of another `kind`, one that isn't whole, or one on a `text` that is no whole number a Number can
+    hold, is an unknown field: kept until another link is made there, and the node is an ordinary Number. So is any in a chain's definition: a chain reads no document;
+  - **an older reader** (4.3) keeps it as an unknown field and shows an ordinary Number.
 - **The List input**, `listInput`: items typed or pasted, one a line, in a `data`
   source's text (as an Input's bytes: in the manifest up to 4 KiB, an entry above, masked), and how
   they're read.
@@ -1435,7 +1464,9 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   read-only, a regular file only, and gives the engine a handle.
 - **Network paths always ask:** UNC paths and drives `GetDriveType` calls remote are approved for the
   session only, never kept; nothing touches them before the user agrees (Windows would send the
-  user's NTLM credentials on a mere open). Network mounts on macOS and Linux aren't told apart.
+  user's NTLM credentials on a mere open). A real path on a share is one too, whatever the way to it:
+  a mapped drive's file is allowed by its drive and by its share's name (`onShare`), and no other
+  file there. Network mounts on macOS and Linux aren't told apart.
 - **Hostile containers** are bounded (above); a manifest is parsed only after its size and depth
   are checked, and with its schema.
 - **VS Code** (VSCODE.md "Links"): the same rules in the extension host, in TypeScript

@@ -83,6 +83,33 @@ int main() {
         check(ap.has(c, linkKey), "the file is read (its owner entry approves)");
         check(!ap.has(id, linkKey) && !ap.has(a, linkKey), "an id-only entry approves nothing");
     }
+#ifdef _WIN32
+    {
+        // A mapped drive: the file's real path is on the share, and both are the file allowed
+        namespace links = bineye::bitsmixer::links;
+        const auto shareOf = [](char letter) {
+            return std::string(letter == 'Z' ? "\\\\server\\Share" : "");
+        };
+        const std::string drive = "Z:\\Cases\\keys.bineye";
+        const std::string share = links::onShare(drive, shareOf);
+        check(share == "\\\\server\\Share\\Cases\\keys.bineye",
+              "a mapped drive's path, by its share's name");
+        check(links::onShare("D:\\keys.bineye", shareOf).empty() &&
+                  links::onShare(share, shareOf).empty() && links::onShare(link).empty(),
+              "any other path has none");
+        links::Approvals ap;
+        ap.setFile(file.u8string());
+        const std::string real = links::normcase("\\\\SERVER\\share\\cases\\keys.bineye");
+        const std::string other = links::normcase("\\\\server\\Share\\Cases\\other.bineye");
+        check(!ap.has(a, real), "a file on a share isn't read before it's allowed");
+        ap.add(a, {linkKey, links::normcase(share)});
+        check(ap.has(a, real) && !ap.has(a, other), "then that file is, and no other one there");
+        links::Approvals next;
+        next.setFile(file.u8string());
+        check(next.has(a, linkKey) && !next.has(a, real),
+              "a network path is asked for again after a restart, a local one isn't");
+    }
+#endif
     fs::remove(file, ec);
     const auto destinations = file.parent_path() / "bm-links-tests-save-destinations.json";
     fs::remove(destinations, ec);

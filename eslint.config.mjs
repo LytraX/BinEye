@@ -5,6 +5,7 @@ import tseslint from 'typescript-eslint';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import shownValue from './scripts/eslint/shown-value.mjs';
 
 /** The code the tools' monitor sidebars draw or call while they run */
 const BM = 'src-app/features/tools/bitsmixer';
@@ -192,6 +193,13 @@ export default tseslint.config(
       // A block below that sets this rule again replaces it, so each of them lists the cast too
       'no-restricted-syntax': ['error', CAST_IN_TEMPLATE],
     },
+  },
+
+  {
+    files: ['src-app/**/*.{ts,tsx}', 'src-shared/typescript/ui/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'src-app/utils/store/shown-value.ts'],
+    plugins: { 'shown-value': shownValue },
+    rules: { 'shown-value/new-reader': 'error' },
   },
 
   eslintPluginPrettierRecommended,

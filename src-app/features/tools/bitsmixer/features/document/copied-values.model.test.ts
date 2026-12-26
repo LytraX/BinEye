@@ -27,11 +27,11 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import type * as DesktopHost from './desktop-host-test-utils';
 import {
   approve,
-  asking,
   containerOf,
   contentWith,
   disk,
   hexOfText,
+  notAllowed,
   readValue,
   resetDesktopHost,
 } from './desktop-host-test-utils';
@@ -243,7 +243,6 @@ it('a link is one that its new document has to allow, by its place from there', 
   disk.files.set(linked, 'linked');
   disk.files.set(elsewhere, contentWith(serializeManifest(createManifest()), new Map()));
   approve(elsewhere);
-  asking.add(elsewhere);
   const ref: SourceDoc = {
     id: 'link',
     kind: 'file',
@@ -260,6 +259,7 @@ it('a link is one that its new document has to allow, by its place from there', 
   expect(useSourceStore.getState().sources.link).toMatchObject({ state: 'ready' });
   copy([id]);
   await doc.openPath(elsewhere);
+  notAllowed.add(linked);
   await paste();
   const [made] = Object.values(useSourceStore.getState().sources);
   expect(made).toMatchObject({

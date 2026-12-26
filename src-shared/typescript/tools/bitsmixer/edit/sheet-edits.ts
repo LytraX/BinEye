@@ -21,6 +21,12 @@ import { tidyConverters } from '@shared/tools/bitsmixer/projection/converters';
 import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { reportMarkdown, reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
 import { keptSlotNames } from '@shared/tools/bitsmixer/projection/text-slots';
+import {
+  isLinkedNumber,
+  withLinkedNumber,
+  type LinkedNumber,
+} from '@shared/tools/bitsmixer/links/words-link';
+import type { WordsLink } from '@shared/format/bitsmixer/schema';
 import type {
   BmSheet,
   BmUiNode,
@@ -215,7 +221,7 @@ export function nodeNamed(nodes: BmUiNode[], id: string, name: string | undefine
   });
 }
 
-/** A Number input's or a List input's own fields */
+/** A Number input's or a List input's own fields. A linked Number's come from its document alone */
 export function inputFieldsSet(
   nodes: BmUiNode[],
   id: string,
@@ -223,8 +229,31 @@ export function inputFieldsSet(
     Partial<Pick<ListInputNode, 'itemType' | 'mark' | 'group' | 'as'>>
 ): BmUiNode[] {
   return mapNode(nodes, id, n =>
-    n.kind === 'input.number' || n.kind === 'input.list' ? ({ ...n, ...fields } as BmUiNode) : n
+    (n.kind === 'input.number' && !n.link) || n.kind === 'input.list'
+      ? ({ ...n, ...fields } as BmUiNode)
+      : n
   );
+}
+
+/** A Number linked to a Words document's value, which it has from now on */
+export function numberLinked(
+  nodes: BmUiNode[],
+  id: string,
+  value: LinkedNumber,
+  link: WordsLink
+): BmUiNode[] {
+  return mapNode(nodes, id, n =>
+    n.kind === 'input.number' ? withLinkedNumber(n, value, link) : n
+  );
+}
+
+export function numberUnlinked(nodes: BmUiNode[], id: string, value: LinkedNumber): BmUiNode[] {
+  return mapNode(nodes, id, n => {
+    if (!isLinkedNumber(n)) return n;
+    const { link, ...own } = n;
+    void link;
+    return { ...own, ...value };
+  });
 }
 
 /**
