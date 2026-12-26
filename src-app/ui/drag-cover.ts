@@ -1,5 +1,5 @@
 import { layers } from './layers';
-import { ownerDocumentOf } from './owner-window';
+import { isHTMLElement, ownerDocumentOf } from './owner-window';
 
 /**
  * Keeps one cursor over the whole page while something is dragged, also where the pointer leaves
@@ -20,3 +20,6 @@ export function dragCover(el: Element, cursor: string): HTMLElement {
   doc.body.append(cover);
   return cover;
 }
+
+export const isCover = (target: EventTarget | null): boolean =>
+  isHTMLElement(target) && target.dataset.dragCover !== undefined;

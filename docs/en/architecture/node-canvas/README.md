@@ -217,7 +217,9 @@ leave a session stuck.
 - **A frame's title bar and edges** ([Frames](#frames), `frames/use-frame-gestures.ts`): the bar moves it
   with what is in it, an edge or a corner resizes it.
 - **Pan**: `engine.setViewport`.
-- **The cursor** says what a drag would do: a hand where it pans, a crosshair where it draws a box.
+- **The cursor** says what a drag would do: a hand where it pans, a crosshair where it draws a box. While the
+  sheet or the minimap's rectangle is dragged, a cover over the page has the closed hand (`closedHand` of
+  `ui/pointer-session.ts`).
   The canvas has it from two attributes, `data-node-canvas-drag` and `data-shift-held`; the second is
   written at the key (`canvas/use-shift-mark.ts`), so Shift draws no node again. Nodes, wires and what
   floats over the canvas keep their own. A rule for a state names what it styles by a class or an
