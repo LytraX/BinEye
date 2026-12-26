@@ -28,6 +28,7 @@ src-app/features/tools/bitsmixer/
     runtime.ts           the glue, the client's events, the result strips, cancel and run, restarts
     scoped-client.ts     the client as the shown sheet sees it: its ids under an instance's path
     scope-graph.ts       the shown sheet's graph, what's after a node in it, its cancellations' keys
+    cancellations.ts     which nodes are cancelled: a view and its hidden ops, as what they read is
     kept-results.ts      the results an edit keeps
     diff-status.ts       a Diff monitor's status, from its hidden ops'
     probes.ts            graphs computed beside the sheet's (a chain version's checks)
@@ -1302,6 +1303,14 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   instance clears the cancellations below it. An edit that changes an instance's version clears
   cancellations downstream of it, including on a parked tab level. Text detection, stepping a
   view and editing a pin draft leave cancellations in place.
+- **A view never waits for a cancelled node's value that is there.** Only a node whose strip has Run is
+  cancelled for itself: an input, an op, a chain. A view, a Check's rows, a Tree view's pins and every
+  hidden op that works for them are cancelled while a node they read is, and no longer
+  (`engine/cancellations.ts`, applied after each change of the cancellations and each sync). So they come
+  back with the value however it comes: Run on the node or on one after it, a new op wired to it, another
+  op with the same value. A view wired to a cancelled node says "Cancelled" and starts nothing. An op after
+  the cancelled one keeps its own mark and its Run. A Diff has a ring, so it can also be cancelled for
+  itself; its Run is then in the view. `cancel.model.test.tsx` tries random edits, cancels and Runs.
 
 ## Ports
 
@@ -2706,8 +2715,8 @@ count them; the engine does, and the page reads a count per block:
   the value) a request, at a priority under the visible windows, and keeps their sums: newlines before
   block _b_. A row that starts a line in block _b_ is line `1 + before(b) + its newlines before it in
 the block`. A value whose size is known is counted to its last block; a stream, until its counts
-  end. A new value starts the counts again (the engine's cache makes an unchanged value's counts a
-  hit).
+  end. A new value, or the same one in another encoding, starts the counts again: they belong to the hidden
+  op's value key (the engine's cache makes an unchanged value's counts a hit).
 - **While a block's count isn't known** (a large value early on), its lines show their byte offset
   (`0x…`, dimmer) in place of a number, and the bar says so (`0x…`, with the reason on hover). Go to
   line waits for the count to reach the line.

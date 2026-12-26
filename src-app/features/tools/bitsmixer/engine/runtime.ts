@@ -972,8 +972,10 @@ class Runtime {
     this.refreshWanted = false;
     // Before anything is asked: a view just wired to a cancelled node waits as the others do
     this.settleCancelled();
-    // The keys first: what reads a node's value asks again only when its key changed
+    // A view's hidden ops that left the graph while they ran: no message says that they stopped
     const store = useEngineStore.getState();
+    store.clearStatus(Object.keys(store.status).filter(id => isHiddenNode(id) && !nodes[id]));
+    // The keys first: what reads a node's value asks again only when its key changed
     const keys = this.scopedKeys(graph);
     const back = new Set(
       [...this.asks.ended].filter(id => keys[id] && keys[id] === store.keys[id])

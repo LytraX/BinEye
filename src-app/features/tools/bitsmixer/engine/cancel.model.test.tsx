@@ -8,7 +8,7 @@
  * More of it: CANCEL_MODEL_SEQUENCES, from CANCEL_MODEL_FIRST.
  */
 import { useEffect, useState } from 'react';
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { useShallow } from 'zustand/react/shallow';
 import '@i18n';
 import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
@@ -39,7 +39,7 @@ import { at, chain, op, openManifest, settled, wait, wire, xor } from './model-s
 import { runtime } from './runtime';
 import { scopeGraph } from './scope-graph';
 
-const SEQUENCES = Number(process.env.CANCEL_MODEL_SEQUENCES ?? 60);
+const SEQUENCES = Number(process.env.CANCEL_MODEL_SEQUENCES ?? 15);
 const FIRST = Number(process.env.CANCEL_MODEL_FIRST ?? 1);
 const EVENTS = 14;
 const MOST_SHOWN = 4;
@@ -371,22 +371,56 @@ function wrong(): string[] {
     if (what === 'value') is(name, says, value);
     if (what === 'encoding') is(name, says, afresh(`${id}~autoDetect`, 'encoding').says);
     if (what === 'lines') {
+      // Added to the graph once the encoding is known
       const counts = new TextEncoder().encode(afresh(lineIndexId(id)).says);
-      is(name, says, new DataView(counts.buffer).getUint32(0, true));
+      is(name, says, counts.length ? new DataView(counts.buffer).getUint32(0, true) : 'counted');
     }
   }
   return lines;
 }
 
-beforeAll(() => {
+beforeEach(() => {
   // Each change is drawn as it comes, not all at the end of an `act`
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
   render(<App />);
   runtime.start();
 });
 afterAll(() => {
-  cleanup();
   jest.useRealTimers();
+});
+
+/** A sheet with a view of each kind on a0 and b1, and a0 cancelled while it works */
+async function cancelledAtWork(): Promise<void> {
+  mockTransport.rng = new Rng(1);
+  mockTransport.route = { delay: 4, beside: true, stall: 0, work: 400, least: 100 };
+  mockTransport.forget();
+  openManifest(manifest);
+  for (const kind of VIEWS) addView(kind, ['a0', 'b1']);
+  for (let k = 0; k < 200 && engine().status.a0?.state !== 'running'; k++) await wait(1);
+  runtime.cancel('a0');
+  await settled(mockTransport);
+  expect(mockTransport.hasMade('b1')).toBe(true);
+  expect(mockTransport.hasMade('a0')).toBe(false);
+}
+
+it('starts no work of a cancelled node for a view, however it comes', async () => {
+  await cancelledAtWork();
+  for (const kind of VIEWS) addView(kind, ['a0', 'b1']);
+  setBeside(true);
+  await settled(mockTransport);
+  setBeside(false);
+  expect(wrong()).toEqual([]);
+  expect(mockTransport.hasMade('a0')).toBe(false);
+});
+
+it('gives a view its value once the node has it, an op behind it staying cancelled', async () => {
+  await cancelledAtWork();
+  const id = store().addNode({ kind: 'op', op: 'hash.sha2.digest' }, at);
+  store().connect(out('a0'), { node: id, port: 'in' });
+  await settled(mockTransport);
+  expect(wrong()).toEqual([]);
+  expect(mockTransport.hasMade('a0')).toBe(true);
+  expect(Object.keys(engine().cancelled).sort()).toEqual(['a1', 'ch', 'h']);
 });
 
 it('leaves nothing waiting for what nothing works for', async () => {

@@ -103,9 +103,9 @@ export function valueIn(
     const input = inputs[0][1];
     const says = input && 'bytes' in input ? meant(node.op, input.bytes, out) : null;
     if (says !== null) return { bytes: says };
-    return {
-      bytes: graphValueHash(JSON.stringify([node.op, node.params ?? {}, inputs, out])),
-    };
+    const hash = graphValueHash(JSON.stringify([node.op, node.params ?? {}, inputs, out]));
+    // A line index has 4 bytes for each block of its value, and every value here is one block
+    return { bytes: node.op.endsWith('.lines.index') ? hash.slice(0, 4) : hash };
   };
   const inside = (level: Level, id: string): Level | null => {
     const node = level.nodes[id];
@@ -151,6 +151,8 @@ export interface Route {
   stall: number;
   /** The most slices a value takes, a slice being 1 ms */
   work: number;
+  /** The fewest it takes */
+  least?: number;
 }
 
 export class ModelTransport implements BmTransport {
@@ -179,6 +181,12 @@ export class ModelTransport implements BmTransport {
   /** Every value made is dropped: the next request makes it again */
   forget(): void {
     this.made.clear();
+  }
+
+  /** Whether the engine worked a node's value out */
+  hasMade(node: string): boolean {
+    const key = this.keyOf(node);
+    return key !== null && this.made.has(key);
   }
 
   get engineGraph(): BmGraph {
@@ -271,7 +279,8 @@ export class ModelTransport implements BmTransport {
       });
       return;
     }
-    const left = this.made.has(key) ? 0 : this.rng.int(this.route.work + 1);
+    const { work, least = 0 } = this.route;
+    const left = this.made.has(key) ? 0 : least + this.rng.int(work - least + 1);
     this.tickets.set(req.rid, { rid: req.rid, request: req, key, left });
     this.slice();
   }
