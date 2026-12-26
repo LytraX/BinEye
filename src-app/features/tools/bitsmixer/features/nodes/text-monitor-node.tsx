@@ -203,6 +203,14 @@ function TextMonitorViewImpl({
   const [anchor, setAnchor] = useReadingAnchor<Anchor>(viewKey, valueKey, { block: 0, row: 0 });
   const [pending, setPending] = useState<Pending>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
+  // Its bytes are other letters in another encoding, or halves of them: a new one drops it. While
+  // Auto has no answer yet, or nothing is shown, the encoding here is only the default
+  const shownEncoding = noInput || !source || (autoOn && auto.state === 'pending') ? null : enc.id;
+  const [selectedIn, setSelectedIn] = useState(shownEncoding);
+  if (shownEncoding !== null && shownEncoding !== selectedIn) {
+    setSelectedIn(shownEncoding);
+    if (selectedIn !== null) setSelection(null);
+  }
   const goToRef = useRef<HTMLButtonElement>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
 
