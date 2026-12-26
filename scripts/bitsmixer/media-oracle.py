@@ -1788,6 +1788,20 @@ def jpeg_trailing():
                                     "warnings": [{"code": "trailing", "offset": len(j)}]}
 
 
+def jpeg_wrong_length():
+    """A segment that says it's 14 bytes longer than it is, so that it ends inside the next one"""
+    j, more = tiny_jpeg(24, 16, 5), segment_of(0xE1, b"http://ns.example/\0" + b"text " * 6)
+    first = segment_of(0xE5, b"an application's own")
+    first = first[:2] + struct.pack(">H", len(first) - 2 + 14) + first[4:]
+    return j[:2] + first + more + j[2:], {
+        "format": "jpeg", "width": 24, "height": 16,
+        "warnings": [{"code": "notMarker", "offset": 2 + len(first) + 14}]}
+
+
+def segment_of(marker, body):
+    return bytes([0xFF, marker]) + struct.pack(">H", len(body) + 2) + body
+
+
 # ---- JPEG's MPF (CIPA DC-007) -------------------------------------------------------------------
 # A primary image whose APP2 "MPF\0" holds the MP header (a TIFF header), the MP Index IFD
 # (MPFVersion, NumberOfImages, MPEntry: 16 bytes per image) and its MP Attribute IFD; the other
@@ -5353,7 +5367,8 @@ def cases():
                             ("PNG: cut inside a chunk", png_truncated()),
                             ("PNG: cut inside its only IDAT", png_cut_only_idat()),
                             ("PNG: a chunk's length past 2^31 - 1 before IDAT", png_length_stops()),
-                            ("JPEG: trailing bytes after EOI", jpeg_trailing())]:
+                            ("JPEG: trailing bytes after EOI", jpeg_trailing()),
+                            ("JPEG: a segment 14 bytes shorter than it says", jpeg_wrong_length())]:
         cs.append(subset_case(name, d, want))
     cs += mpf_cases()
     d, r = heic("past")

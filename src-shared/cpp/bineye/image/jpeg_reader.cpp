@@ -16,11 +16,16 @@ namespace bineye::image {
 namespace {
 
 using media::JpegMarker;
+using media::JpegSeek;
 using media::JpegStep;
 
 constexpr uint32_t kMostFactor = 4, kMostBlocks = 10, kTables = 4, kMostParts = 3;
 // What a segment that isn't a picture's data costs in a step
 constexpr uint64_t kSegment = 1024;
+// So many zeros at the file's end are none of its data: a download that broke off has them, or a
+// file that was recovered. Few would do harm too, as they are codes, and a whole scan never ends in
+// two: its last byte is filled up with ones
+constexpr uint64_t kZeros = 2;
 
 struct Component {
     uint8_t id = 0, h = 1, v = 1, steps = 0; // its sampling, and which table its steps are in
@@ -71,24 +76,31 @@ Fault segmentFault(const char* id, const JpegMarker& m) {
     return {id, {{"chunk", media::jpegMarkerName(m.code)}, {"offset", offsetText(m.at)}}};
 }
 
-// The next marker, or the fault that there's none
-void nextMarker(media::Bytes& in, uint64_t at, JpegMarker& m) {
-    const JpegStep step = media::jpegMarker(in, at, in.size(), m);
-    // FF 00 is a scan's byte, whatever length would follow
-    if (step == JpegStep::NotMarker || (!m.code && m.length))
-        throw Fault{"notChunk", {{"offset", offsetText(m.at)}}};
-    switch (step) {
+// The marker at `at`, or the fault that its segment isn't whole
+JpegMarker markerAt(media::Bytes& in, uint64_t at, uint64_t end) {
+    JpegMarker m;
+    switch (media::jpegMarker(in, at, end, m)) {
     case JpegStep::Marker:
-        return;
+        break;
     case JpegStep::BadLength: {
         Fault f = segmentFault("badLength", m);
         f.values.push_back({"length", numberText(m.length)});
         throw f;
     }
-    default:
-        throw Fault{"fileEnds", {{"offset", offsetText(in.size())}}};
+    case JpegStep::CutLength:
+    case JpegStep::Cut:
+        throw Fault{"fileEnds", {{"offset", offsetText(end)}}};
     }
+    return m;
 }
+
+// The file, as the walk over it leaves it to the rows
+struct Source {
+    const Rope& file;
+    uint64_t end = 0;          // of its data: the zeros after it aren't
+    std::vector<Range> others; // the other pictures that it names
+    bool keep = false;
+};
 
 // ---- the rows
 // -----------------------------------------------------------------------------------
@@ -99,8 +111,8 @@ struct FreeRoom {
 
 class JpegRows final : public PictureRows {
 public:
-    JpegRows(const Rope& file, const Frame& f, bool keep)
-        : f_(f), in_(file), bits_(file), keep_(keep) {
+    JpegRows(const Source& source, const Frame& f)
+        : f_(f), from_(source), in_(source.file), bits_(source.file, source.end) {
         ring_.resize(static_cast<size_t>(f.ringBytes()));
         lines_.resize(static_cast<size_t>(f.lineBytes()));
         uint8_t* at = ring_.data();
@@ -137,12 +149,12 @@ public:
                 } else if (inScan_) {
                     done += scan(bytes - done);
                 } else {
-                    segment();
-                    done += kSegment;
+                    done += segment();
                 }
             }
         } catch (Fault& f) {
-            const bool ends = !std::strcmp(f.id, "fileEnds");
+            // With bytes left over after a scan it isn't a file that was only cut
+            const bool ends = !loose_ && !std::strcmp(f.id, "fileEnds");
             broken(std::move(f), ends);
         }
         return over_;
@@ -160,6 +172,7 @@ public:
     void say(Said& s) const override {
         s.afterEnd = afterEnd_;
         s.coarse = coarse_;
+        s.noEnd = noEnd_;
     }
 
 private:
@@ -191,10 +204,23 @@ private:
 
     // ---- the segments between the scans
 
-    void segment() {
-        JpegMarker m;
-        nextMarker(in_, at_, m);
-        at_ = m.end();
+    uint64_t segment() {
+        uint64_t passed = 0;
+        const JpegSeek seek = media::toJpegMarker(in_, from_.end, at_, passed);
+        extra_ += passed;
+        loose_ |= passed && scans_;
+        if (seek == JpegSeek::More) return media::kJpegWindow;
+        if (seek == JpegSeek::End) {
+            noMore();
+        } else {
+            const JpegMarker m = markerAt(in_, at_, from_.end);
+            at_ = m.end();
+            segment(m);
+        }
+        return kSegment;
+    }
+
+    void segment(const JpegMarker& m) {
         switch (m.code) {
         case media::kDqt:
             return steps(m);
@@ -217,7 +243,7 @@ private:
         case media::kSos:
             return begin(m);
         case media::kEoi:
-            return finish(m);
+            return finish(at_);
         case media::kSoi:
             if (m.at) throw segmentFault("misplaced", m);
             return;
@@ -256,6 +282,7 @@ private:
                 throw segmentFault("badSegment", m);
             at += 16 + n;
         }
+        codesSent_ = true;
     }
 
     void begin(const JpegMarker& m) {
@@ -264,6 +291,10 @@ private:
         const auto* p = reinterpret_cast<const uint8_t*>(body.data());
         const uint32_t n = body.empty() ? 0 : p[0];
         if (!n || n > f_.count || body.size() != 4 + 2 * size_t{n}) throw bad;
+        if (!codesSent_ && !f_.progressive) {
+            for (const bool ac : {false, true})
+                for (const bool colour : {false, true}) codes_[ac][colour].standard(ac, colour);
+        }
         band_ = {};
         if (f_.progressive)
             band_ = {p[1 + 2 * n], p[2 + 2 * n], p[3 + 2 * n] >> 4, p[3 + 2 * n] & 15};
@@ -313,9 +344,28 @@ private:
         bits_.start(at_);
     }
 
-    // The end that the file says
-    void finish(const JpegMarker& m) {
-        afterEnd_ = in_.size() - m.end();
+    // No marker is left. Without its end mark a file may have been cut, and no row is missing when
+    // each bit of the picture came
+    void noMore() {
+        if (loose_ || !std::all_of(parts_.begin(), parts_.begin() + f_.count,
+                                   [](const Part& p) { return p.complete(); }))
+            throw Fault{"fileEnds", {{"offset", offsetText(from_.end)}}};
+        noEnd_ = true;
+        finish(from_.end);
+    }
+
+    // The picture is over: `end` is after it
+    void finish(uint64_t end) {
+        const uint64_t size = in_.size();
+        afterEnd_ = size - end;
+        // The pictures it names aren't left over
+        for (auto [from, to] : from_.others) {
+            from = std::max(from, end);
+            to = std::min(to, size);
+            if (from >= to) continue;
+            afterEnd_ -= to - from;
+            end = to;
+        }
         for (uint32_t i = 0; i < f_.count; ++i) {
             if (!parts_[i].seen) throw Fault{"noData", {}};
             coarse_ |= !parts_[i].complete();
@@ -330,7 +380,11 @@ private:
     uint64_t scan(uint64_t bytes) {
         uint64_t done = 0;
         while (done < bytes) {
-            if (interval_ && !left_ && !restart()) return done;
+            if (interval_ && !left_) {
+                if (!restart()) return done;
+                if (atRestart_) done += media::kJpegWindow;
+                continue;
+            }
             for (Part* p : members_) {
                 const uint32_t h = members_.size() > 1 ? p->h : 1,
                                v = members_.size() > 1 ? p->v : 1;
@@ -379,17 +433,26 @@ private:
                         p.stride);
     }
 
+    // On to the next restart, over the fill bytes before it. False: it isn't there
     bool restart() {
-        if (run_ || !bits_.toStop()) return damaged(), false;
-        const uint64_t at = bits_.stop();
-        if (bits_.atEnd()) return stopped(true), false;
-        JpegMarker m;
-        media::jpegMarker(in_, at, in_.size(), m);
-        if (m.code != media::kRst0 + mark_) return m.restart() ? damaged() : stopped(true), false;
+        if (!atRestart_) {
+            if (run_ || !bits_.toStop()) return damaged(), false;
+            if (bits_.atEnd()) return stopped(true), false;
+            at_ = bits_.stop();
+        }
+        uint64_t passed = 0;
+        const JpegSeek seek = media::toJpegMarker(in_, from_.end, at_, passed);
+        atRestart_ = seek == JpegSeek::More && !passed;
+        if (atRestart_) return true;
+        uint8_t code = 0;
+        in_.read(at_ + 1, 1, &code);
+        if (passed || seek != JpegSeek::Marker) return damaged(), false;
+        if (code != media::kRst0 + mark_)
+            return code >= media::kRst0 && code <= media::kRst7 ? damaged() : stopped(true), false;
         mark_ = (mark_ + 1) % 8;
         left_ = interval_;
         for (Part* p : members_) p->coder.last = 0;
-        bits_.start(m.end());
+        bits_.start(at_ + 2);
         return true;
     }
 
@@ -399,10 +462,7 @@ private:
         for (Part* p : members_)
             for (int k = band_.first; k <= band_.last; ++k)
                 p->sent[static_cast<size_t>(k)] = static_cast<int8_t>(band_.low);
-        // What's left before the next marker belongs to nothing
-        while (!bits_.toStop()) extra_ += static_cast<uint64_t>(bits_.pass());
-        at_ = bits_.stop();
-        if (bits_.atEnd()) throw Fault{"fileEnds", {{"offset", offsetText(in_.size())}}};
+        at_ = bits_.used();
     }
 
     // ---- the damage
@@ -420,11 +480,12 @@ private:
         broken(std::move(f), ends);
     }
     void damaged() { inRow("damagedRow", "damagedScan", bits_.used(), false); }
-    // A block couldn't be read, or (`surely`) the data stops before the scan's end
+    // A block couldn't be read, or (`surely`) the data stops before the scan's end: with the file,
+    // or, when something in between was lost, at a marker
     void stopped(bool surely = false) {
         if (!surely && !bits_.overrun()) return damaged();
-        const bool end = bits_.atEnd();
-        inRow("endsInRow", "endsInScan", end ? in_.size() : bits_.stop(), end);
+        if (bits_.atEnd()) return inRow("endsInRow", "endsInScan", from_.end, !loose_);
+        inRow("damagedRow", "damagedScan", bits_.stop(), false);
     }
 
     // `ends`: the file does, so that what came before is as it was written. Any other damage may be
@@ -433,7 +494,7 @@ private:
         fault_ = std::move(f);
         const bool within = inScan_;
         inScan_ = false;
-        if (!keep_ || !ends) {
+        if (!from_.keep || !ends) {
             over_ = true;
             return;
         }
@@ -557,13 +618,14 @@ private:
     }
 
     Frame f_;
+    const Source& from_;
     media::Bytes in_;
     jpeg::Bits bits_;
-    const bool keep_;
     std::array<Part, kMostParts> parts_;
     std::unique_ptr<int16_t, FreeRoom> store_; // every component's coefficients
     std::array<Steps, kTables> steps_;
     jpeg::Huffman codes_[2][kTables]; // DC's and AC's
+    bool codesSent_ = false;
 
     uint64_t at_ = 0; // how far in the file
     uint32_t scans_ = 0;
@@ -577,6 +639,7 @@ private:
     uint32_t mcuX_ = 0, mcuY_ = 0;   // the next of them
     uint32_t left_ = 0;              // until the next restart
     uint32_t mark_ = 0, run_ = 0;
+    bool atRestart_ = false; // among the fill bytes before one
     alignas(16) int16_t spare_[64] = {};
 
     OpVector<uint8_t> ring_, lines_;
@@ -585,7 +648,8 @@ private:
     uint32_t y_ = 0, ready_ = 0, end_ = UINT32_MAX; // the next row, how many there are, and will be
     uint32_t whole_ = 0;
 
-    bool over_ = false, coarse_ = false;
+    bool over_ = false, coarse_ = false, noEnd_ = false;
+    bool loose_ = false; // bytes after a scan were no marker's
     std::optional<Fault> fault_;
     uint64_t extra_ = 0, afterEnd_ = 0;
 };
@@ -595,14 +659,17 @@ private:
 
 class JpegFile final : public PictureFile {
 public:
-    JpegFile(const Rope& file, bool keep) : file_(file), in_(file), keep_(keep) {}
+    JpegFile(const Rope& file, bool keep) : in_(file), from_{file, file.size(), {}, keep} {}
 
     bool walk(size_t parts) override {
-        for (; parts && !still_; --parts) {
-            if (first_)
+        for (size_t done = 0; done < parts && !still_;) {
+            if (!endFound_)
+                findEnd();
+            else if (first_)
                 findHeight();
             else
                 segment();
+            done += kWindow / 256;
         }
         return still_.has_value();
     }
@@ -624,13 +691,28 @@ public:
                frame_.coefficients() * sizeof(int16_t);
     }
     std::unique_ptr<PictureRows> rows(const Picture&, bool) const override {
-        return std::make_unique<JpegRows>(file_, frame_, keep_);
+        return std::make_unique<JpegRows>(from_, frame_);
     }
 
 private:
+    void findEnd() {
+        uint8_t b[kWindow];
+        auto n = static_cast<size_t>(std::min<uint64_t>(sizeof b, from_.end));
+        in_.read(from_.end - n, n, b);
+        from_.end -= n;
+        while (n && !b[n - 1]) --n;
+        from_.end += n;
+        if (!n && from_.end) return;
+        if (in_.size() - from_.end < kZeros) from_.end = in_.size();
+        endFound_ = true;
+    }
+
     void segment() {
-        JpegMarker m;
-        nextMarker(in_, at_, m);
+        uint64_t passed = 0; // the rows count them
+        const JpegSeek seek = media::toJpegMarker(in_, from_.end, at_, passed);
+        if (seek == JpegSeek::More) return;
+        if (seek == JpegSeek::End) throw Fault{"fileEnds", {{"offset", offsetText(from_.end)}}};
+        const JpegMarker m = markerAt(in_, at_, from_.end);
         at_ = m.end();
         if (m.frame()) return header(m);
         switch (m.code) {
@@ -712,8 +794,8 @@ private:
     // A height of 0 is said after the first scan (B.2.5)
     void findHeight() {
         uint8_t b[kWindow];
-        const auto n = static_cast<size_t>(std::min<uint64_t>(sizeof b, in_.size() - seek_));
-        if (n < 2) throw Fault{"fileEnds", {{"offset", offsetText(in_.size())}}};
+        const auto n = static_cast<size_t>(std::min<uint64_t>(sizeof b, from_.end - seek_));
+        if (n < 2) throw Fault{"fileEnds", {{"offset", offsetText(from_.end)}}};
         in_.read(seek_, n, b);
         for (size_t i = 0; i + 1 < n; ++i) {
             const auto* ff = static_cast<const uint8_t*>(std::memchr(b + i, 0xFF, n - 1 - i));
@@ -721,8 +803,7 @@ private:
             i = static_cast<size_t>(ff - b);
             const uint8_t code = b[i + 1];
             if (!code || code == 0xFF || (code >= media::kRst0 && code <= media::kRst7)) continue;
-            JpegMarker m;
-            nextMarker(in_, seek_ + i, m);
+            const JpegMarker m = markerAt(in_, seek_ + i, from_.end);
             if (m.code != media::kDnl || m.dataLength() != 2) throw Fault{"noHeight", {}};
             in_.read(m.data(), 2, b);
             frame_.height = media::be16(b);
@@ -763,6 +844,7 @@ private:
             constexpr uint16_t kNumberOfImages = 0xB001;
             const uint32_t n = tiffValue(body.substr(4), kNumberOfImages).value_or(1);
             if (n > 1) said_.pictures = n - 1;
+            from_.others = mpfPictures(body.substr(4), m.data() + 4);
         } else if (m.code == media::kApp0 + 2 && starts("ICC_PROFILE\0"sv) && body.size() >= 14) {
             // Its parts say which they are, from 1
             profile_[static_cast<uint8_t>(body[12])] = body.substr(14);
@@ -783,9 +865,9 @@ private:
 
     static constexpr size_t kWindow = 16 * 1024;
 
-    const Rope& file_;
     media::Bytes in_;
-    bool keep_;
+    Source from_;
+    bool endFound_ = false;
     uint64_t at_ = 0;
     uint64_t first_ = 0, seek_ = 0; // the first scan, and where the height is looked for
     Frame frame_;

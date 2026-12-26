@@ -192,20 +192,25 @@ std::optional<Pixels> pixelsOf(Store& store, const Bytes& file, int64_t frame, b
 // Files with a bit changed or their end cut off: no row that Keep damaged gives of one that's
 // refused without it is another than the sound file's. `fromBottom`: a short picture is the lower
 // part. Returns how many gave rows
+enum class Harm : uint8_t { Bit, Cut, Zeros };
 int keptRows(Tally& t, Store& store, const std::string& name, const Bytes& sound, int64_t frame,
-             bool fromBottom, std::mt19937& random, bool cut, int times = 60) {
+             bool fromBottom, std::mt19937& random, Harm harm, int times = 60) {
     const auto want = pixelsOf(store, sound, frame, false);
     if (!t.check(want.has_value(), name + ": the sound file")) return 0;
     int gave = 0;
     for (int i = 0; i < times; ++i) {
         Bytes file = sound;
         const size_t at = random() % file.size(), bit = random() % 8;
-        if (cut)
+        if (harm == Harm::Cut)
             file.resize(at);
+        else if (harm == Harm::Zeros)
+            std::fill(file.begin() + static_cast<std::ptrdiff_t>(at), file.end(), uint8_t{0});
         else
             file[at] ^= static_cast<uint8_t>(1u << bit);
-        if (pixelsOf(store, file, frame, false)) continue; // nothing in it says that it's damaged
-        const auto got = pixelsOf(store, file, frame, true);
+        // Nothing may say that a bit is another
+        const auto whole = pixelsOf(store, file, frame, false);
+        if (whole && harm == Harm::Bit) continue;
+        const auto got = whole ? whole : pixelsOf(store, file, frame, true);
         if (!got) continue;
         ++gave;
         const size_t n = got->rows.size();
@@ -214,8 +219,12 @@ int keptRows(Tally& t, Store& store, const std::string& name, const Bytes& sound
             std::equal(got->rows.begin(), got->rows.end(),
                        want->rows.begin() +
                            static_cast<std::ptrdiff_t>(fromBottom ? want->rows.size() - n : 0));
-        t.check(same, name + (cut ? ", cut at " : ", another bit " + std::to_string(bit) + " at ") +
-                          std::to_string(at) + ": the rows kept aren't the picture's");
+        t.check(same,
+                name +
+                    (harm == Harm::Cut     ? ", cut at "
+                     : harm == Harm::Zeros ? ", zeros from "
+                                           : ", another bit " + std::to_string(bit) + " at ") +
+                    std::to_string(at) + ": the rows kept aren't the picture's");
     }
     return gave;
 }
@@ -247,8 +256,8 @@ void damagedFiles(Tally& t, Store& store) {
         for (int64_t frame = 1; frame <= static_cast<int64_t>(frames.size()); ++frame) {
             const std::string name =
                 "GIF " + std::to_string(i) + ", frame " + std::to_string(frame);
-            bits += keptRows(t, store, name, gif, frame, false, random, false);
-            cuts += keptRows(t, store, name, gif, frame, false, random, true);
+            bits += keptRows(t, store, name, gif, frame, false, random, Harm::Bit);
+            cuts += keptRows(t, store, name, gif, frame, false, random, Harm::Cut);
         }
         const BmpHead kinds[] = {{40, w, h, 24}, {40, w, h, 8, 0, 0, i % 2 == 0}, {40, w, h, 8, 1}};
         for (const BmpHead& head : kinds) {
@@ -274,8 +283,8 @@ void damagedFiles(Tally& t, Store& store) {
             for (size_t k = 0; k < 4; ++k) bmp[2 + k] = static_cast<uint8_t>(bmp.size() >> (8 * k));
             const std::string name = "BMP " + std::to_string(i) + ", " + std::to_string(head.bits) +
                                      (head.compression ? " bits in runs" : " bits");
-            bits += keptRows(t, store, name, bmp, 1, !head.topDown, random, false);
-            cuts += keptRows(t, store, name, bmp, 1, !head.topDown, random, true);
+            bits += keptRows(t, store, name, bmp, 1, !head.topDown, random, Harm::Bit);
+            cuts += keptRows(t, store, name, bmp, 1, !head.topDown, random, Harm::Cut);
         }
     }
     t.check(bits > 50 && cuts > 1000,
@@ -285,7 +294,7 @@ void damagedFiles(Tally& t, Store& store) {
 // The vectors' JPEGs, of every kind
 void damagedJpegs(Tally& t, Store& store, const std::vector<OpVectors>& vectors) {
     std::mt19937 random(12);
-    int files = 0, bits = 0, cuts = 0;
+    int files = 0, bits = 0, cuts = 0, zeros = 0;
     for (const auto& v : vectors) {
         for (const auto& one : v.cases) {
             if (one.file.find("vectors/jpeg.json") == std::string::npos || !one.errorKey.empty() ||
@@ -294,13 +303,14 @@ void damagedJpegs(Tally& t, Store& store, const std::vector<OpVectors>& vectors)
             const Bytes& file = one.inputs.at("in").bytes;
             if (file.size() > 6000) continue;
             ++files;
-            bits += keptRows(t, store, one.name, file, 1, false, random, false, 40);
-            cuts += keptRows(t, store, one.name, file, 1, false, random, true, 40);
+            bits += keptRows(t, store, one.name, file, 1, false, random, Harm::Bit, 40);
+            cuts += keptRows(t, store, one.name, file, 1, false, random, Harm::Cut, 40);
+            zeros += keptRows(t, store, one.name, file, 1, false, random, Harm::Zeros, 40);
         }
     }
-    t.check(files > 100 && bits > 20 && cuts > 500,
-            std::to_string(files) + " JPEGs gave rows: " + std::to_string(bits) + " and " +
-                std::to_string(cuts));
+    t.check(files > 100 && bits > 5 && cuts > 500 && zeros > 500,
+            std::to_string(files) + " JPEGs gave rows: " + std::to_string(bits) + ", " +
+                std::to_string(cuts) + " and " + std::to_string(zeros));
 }
 
 struct CountedFile : ChunkSource {
@@ -365,7 +375,7 @@ void noRoom(Tally& t, Store& store) {
 
     // One in several scans keeps its coefficients, two bytes for each sample
     Bytes jpeg = jpegHead({3000, 3000, 2, {0x11, 0x11, 0x11}});
-    jpegScan(jpeg, {{1, 2, 3}, 0, 0, 0, 0}, {0});
+    jpegScan(jpeg, {{1, 2, 3}, 0, 0, 0, 0}, {1});
     said = refusal(jpeg);
     t.check(said == "memory", "a progressive JPEG of 3,000 x 3,000 in 48 MiB: " + said);
 

@@ -29,6 +29,10 @@ void checkSize(uint64_t width, uint64_t height);
 std::optional<uint32_t> tiffValue(const std::string& block, uint16_t tag);
 // How the picture is to be turned; 0 when the block doesn't say
 int exifOrientation(const std::string& block);
+// The pictures after the first that MPF's index names (CIPA DC-007): from where to where in the
+// file, the index lying at `at`
+using Range = std::pair<uint64_t, uint64_t>;
+std::vector<Range> mpfPictures(const std::string& index, uint64_t at);
 
 enum Dispose : uint8_t { kDisposeNone, kDisposeBackground, kDisposePrevious, kDisposeUnknown };
 enum Blend : uint8_t { kBlendSource, kBlendOver };
@@ -57,6 +61,7 @@ struct Said {
     uint64_t skipped = 0;  // the pixels the file has no value for
     uint32_t pictures = 0; // the others in the file
     bool coarse = false;   // scans that would make it finer never came
+    bool noEnd = false;    // every row came, and not the mark that ends the file
     uint32_t spare = 0;    // which byte of a pixel nothing uses (from 1), if it isn't always 0
 };
 

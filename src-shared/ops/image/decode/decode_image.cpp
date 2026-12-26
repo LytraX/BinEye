@@ -538,6 +538,7 @@ private:
         if (said.skipped) put("skipped", said.skipped);
         if (said.pictures) put("pictures", said.pictures);
         if (said.coarse) flag("coarse");
+        if (said.noEnd) flag("noEnd");
         const auto& damage = damage_ ? damage_ : file_->damage();
         if (damage) {
             put("rows", whole_);

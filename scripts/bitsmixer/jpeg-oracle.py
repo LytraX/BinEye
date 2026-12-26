@@ -13,9 +13,9 @@ height given later), and Pillow, whose reader is libjpeg-turbo, for what each fi
       writes pictures of 12 and 50 megapixels by Pillow's writer, for the runner's --bench-pictures
 
 Nothing is taken from the engine. The image value is image-oracle.py's, from ENGINE.md's table. The
-pixels are Pillow's (libjpeg-turbo with its defaults), but for two things it doesn't read: a height
-given after the first scan, where they're those of the same file with the height in its place; and
-samplings that aren't a whole number of times apart, where each component is read alone, as a grey
+pixels are Pillow's (libjpeg-turbo with its defaults), but for what it doesn't read: a height
+given after the first scan, a file without its end mark or cut off, where they're those of the same
+file with everything in its place; and samplings that aren't a whole number of times apart, where each component is read alone, as a grey
 picture, and put together here.
 """
 
@@ -715,6 +715,46 @@ def sound_cases():
     add("7 bytes after its end", blob + b"\1\2\3\4\5\6\7", pillow(blob), None, 7)
     add("5 bytes between the last row and the end", blob[:-2] + b"\1\2\3\4\5" + EOI, pillow(blob), None, 5)
     add("a restart after the last row", blob[:-2] + b"\xFF\xD0" + EOI, pillow(blob))
+    add("a restart and 3 bytes after the last row", blob[:-2] + b"\xFF\xD0\1\2\3" + EOI, pillow(blob), None, 3)
+    # A segment's length that isn't its own: libjpeg goes on to the next marker
+    head, rest = blob[:2], blob[2:]
+    exif, xmp = b"Exif\0\0" + bytes(range(1, 90)), b"http://ns.adobe.com/xap/1.0/\0<x/>"
+    after = segment(0xE1, xmp)
+    for name, wrong, left in (("14 bytes too long", 14, len(after) - 14), ("20 bytes too short", -20, 20),
+                              ("as long as the next segment's too", len(after), 0)):
+        first = segment(0xE1, exif)
+        first = first[:2] + struct.pack(">H", len(exif) + 2 + wrong) + first[4:]
+        odd = head + first + after + rest
+        add(f"a segment that says it's {name}", odd, pillow(odd), None, left)
+    at = blob.index(b"\xFF\xC0")
+    for name, data in (("bytes that are no marker", b"\0\0"), ("FF 00 for a marker", b"\xFF\0")):
+        odd = blob[:at] + data + blob[at:]
+        add(name, odd, pillow(odd), None, len(data))
+    between = jpeg(frame_of(20, 20, small, SOF2, noise=rng), USUAL, between=b"\1\2\3")
+    add("3 bytes between the scans", between, pillow(between), None, 3 * (len(USUAL) - 1))
+    # Codes and restarts that a scan has from the one before it
+    f = frame_of(40, 40, small, noise=rng)
+    parts = [scan_parts(f, [f.components[i]], 0, 63, 0, 0, [(0, 0)], 3 if i else 2) for i in range(3)]
+    joined = Coded()
+    joined.parts = [p for one in parts for p in one.parts]
+    codes = joined.tables()
+    again = SOI + b"".join(dqt(n, t) for n, t in f.quants.items()) + sof(f) + dht(codes)
+    for i, part in enumerate(parts):
+        again += {0: segment(0xDD, b"\0\2"), 1: segment(0xDD, b"\0\3")}.get(i, b"")
+        again += sos([f.components[i]], [(0, 0)]) + part.data(codes)[0]
+    add("one table of codes for three scans, and restarts that change", again + EOI)
+    f = frame_of(40, 40, small, SOF2, noise=rng)
+    parts = [(s, scan_parts(f, [f.components[i] for i in s[0]], *s[1:], [(0, 0)] * len(s[0]))) for s in USUAL]
+    joined.parts = [p for _, one in parts for p in one.parts]
+    codes = joined.tables()
+    add("one table of codes for ten scans", SOI + b"".join(dqt(n, t) for n, t in f.quants.items()) + sof(f) + dht(codes) +
+        b"".join(sos([f.components[i] for i in s[0]], [(0, 0)] * len(s[0]), *s[1:]) + one.data(codes)[0]
+                 for s, one in parts) + EOI)
+    marks = jpeg(frame_of(40, 40, small, noise=rng), restart=2)
+    filled = marks
+    for n in range(8):
+        filled = filled.replace(bytes((0xFF, 0xD0 + n)), b"\xFF\xFF\xFF" + bytes((0xFF, 0xD0 + n)))
+    add("fill bytes before the restarts", filled, pillow(marks))
     # Another writer's
     from PIL import Image
     im = Image.merge("YCbCr", [Image.frombytes("L", (90, 61), bytes(v for r in p for v in r)) for p in photo(90, 61)])
@@ -723,10 +763,23 @@ def sound_cases():
         file = io.BytesIO()
         im.convert("RGB").save(file, "JPEG", quality=quality, subsampling=sub, **more)
         add(f"Pillow's, quality {quality}{''.join(', ' + k.replace('_', ' ') for k in more)}", file.getvalue())
+        if quality in (30, 100):
+            bare = without(file.getvalue(), 0xC4)
+            add(f"Pillow's, quality {quality}, without its codes: the standard's", bare, pillow(file.getvalue()))
     file = io.BytesIO()
     im.convert("L").save(file, "JPEG")
     add("Pillow's, grey", file.getvalue())
     return out
+
+
+def without(blob, code):
+    """The file without its segments of this marker, up to the first scan"""
+    out, at = blob[:2], 2
+    while blob[at + 1] != 0xDA:
+        end = at + 2 + struct.unpack(">H", blob[at + 2:at + 4])[0]
+        out += blob[at:end] if blob[at + 1] != code else b""
+        at = end
+    return out + blob[at:]
 
 
 # ---- damage ----------------------------------------------------------------------------------------
@@ -746,10 +799,15 @@ def rows_there(frame, made):
     return y
 
 
-def cut_case(name, frame, scans, places, blob, at, whole):
-    """The file cut at `at`: what is refused, and what is kept of it"""
+def cut_case(name, frame, scans, places, blob, at, whole, zeros=False):
+    """The file cut at `at`, or with zeros from there on: what is refused, and what is kept of it"""
+    file, size = blob[:at], len(blob)
+    if zeros:
+        file += bytes(size - at)
+    # Zeros at the end are none of the data
+    if file[-2:] == b"\0\0":
+        at = len(file.rstrip(b"\0"))
     sent = [[None] * 64 for _ in frame.components]
-    cut = blob[:at]
     key, more, made = "fileEnds", {}, [0] * len(frame.components)
     for number, (scan, begins, reads, ends) in enumerate(places, 1):
         which, ss, se, ah, al = scan
@@ -789,11 +847,15 @@ def cut_case(name, frame, scans, places, blob, at, whole):
     for i, c in enumerate(frame.components):
         if all(n == 0 for n in sent[i]):
             made[i] = frame.size(c)[1]
+    if all(n == 0 for of in sent for n in of):
+        # Only the end mark isn't there
+        out = case(name, file, whole, {"noEnd": True}, len(file) - at)
+        return [out, {**out, "name": f"{name}, kept", "params": {"keepRows": True}}]
     rows = rows_there(frame, made)
-    refused = error(name, cut, key, **more, offset=offset(at))
+    refused = error(name, file, key, **more, offset=offset(at))
     if not rows:
-        return [refused, error(f"{name}, no row to keep", cut, key, {"keepRows": True}, **more, offset=offset(at))]
-    return [refused, {"name": f"{name}, kept", "params": {"keepRows": True}, **file_in(cut),
+        return [refused, error(f"{name}, no row to keep", file, key, {"keepRows": True}, **more, offset=offset(at))]
+    return [refused, {"name": f"{name}, kept", "params": {"keepRows": True}, **file_in(file),
                       "out": outputs(image_of(whole, rows))}]
 
 
@@ -825,6 +887,9 @@ def cut_cases(rng, many=1):
             {rng.randrange(first, end) for _ in range(3 * many)}
         for at in sorted(spots):
             out += cut_case(f"{name}, cut at {at} of {end}", f, scans, places, blob, at, whole)
+        for part in (10, 60):
+            out += cut_case(f"{name}, the last {part} % are zeros", f, scans, places, blob, end - end * part // 100, whole, True)
+        out += cut_case(f"{name}, zeros for the end mark", f, scans, places, blob, end - 2, whole, True)
     return out
 
 
@@ -843,9 +908,11 @@ def damaged_cases():
     per_row = f.mcus()[0] * 6
     # Another marker in the place of data
     at = reads[per_row + 2]
-    both("the end in the second row of blocks", blob[:at] + EOI, "endsInRow", row=17, rows=50, offset=offset(at))
+    both("the end in the second row of blocks", blob[:at] + EOI, "damagedRow", row=17, rows=50, offset=offset(at))
     both("a comment in the third row of blocks", blob[:reads[2 * per_row + 1]] + segment(0xFE, b"?") + blob[end:],
-         "endsInRow", row=33, rows=50, offset=offset(reads[2 * per_row + 1]))
+         "damagedRow", row=33, rows=50, offset=offset(reads[2 * per_row + 1]))
+    both("5 bytes after the last row, and no end mark", blob[:-2] + b"\1\2\3\4\5", "fileEnds", offset=offset(len(blob) + 3))
+    both("5 bytes after the last row, and zeros", blob[:-2] + b"\1\2\3\4\5" + bytes(90), "fileEnds", offset=offset(len(blob) + 3))
     g = frame_of(40, 50, small, noise=rng)
     marks = jpeg(g, restart=2)
     first = marks.index(b"\xFF\xD1")
@@ -955,8 +1022,6 @@ def refused_cases(f, blob, places, prog, start, ac):
     no("no scan", headed(good, rest=EOI), "noData")
     no("only its start", SOI + b"\xFF", "fileEnds", offset=offset(3))
     no("its start and nothing else", SOI + b"\xFF\xE0", "fileEnds", offset=offset(4))
-    no("bytes that are no marker", headed(b"\0\0" + good), "notChunk", offset=offset(at))
-    no("FF 00 for a marker", headed(b"\xFF\0" + good), "notChunk", offset=offset(at))
     for name, body in (("too short", b"\0" + bytes(63)), ("no such size", b"\x20" + bytes(128)), ("no such table", b"\4" + bytes(64))):
         no(f"steps: {name}", headed(segment(0xDB, body) + good), "badSegment", chunk="DQT", offset=offset(at))
     for name, body in (("too short", b"\0" + bytes(15)), ("fewer symbols than codes", bytes([0, 0, 3] + [0] * 14 + [1])),
@@ -968,7 +1033,11 @@ def refused_cases(f, blob, places, prog, start, ac):
     place = at + len(good) + scan.index(b"\xFF\xDA")
     codes, rest = scan[:scan.index(b"\xFF\xDA")], scan[scan.index(b"\xFF\xDA"):]
     no("no table of steps", SOI + good + scan, "noTable", chunk="SOS", offset=offset(place - len(tables)))
-    no("no codes", headed(good, rest=rest), "noTable", chunk="SOS", offset=offset(place - len(codes)))
+    # The first table alone: with none at all they are the standard's
+    first = segment(0xC4, codes[4:21 + sum(codes[5:21])])
+    no("one table of codes for two", headed(good, rest=first + rest), "noTable", chunk="SOS", offset=offset(place - len(codes) + len(first)))
+    bare = start.replace(start[start.index(b"\xFF\xC4"):start.index(b"\xFF\xDA")], b"") + EOI
+    no("no codes in a progressive file", bare, "noTable", chunk="SOS", offset=offset(bare.index(b"\xFF\xDA")))
     for name, wrong in (("a component that isn't there", rest[:5] + b"\x09" + rest[6:]),
                         ("a component twice", rest[:7] + rest[5:6] + rest[8:]),
                         ("too short", rest[:3] + b"\x0B" + rest[4:])):
@@ -1033,6 +1102,25 @@ def facts_cases():
     says("upright", segment(0xE1, exif + tiff([(0x112, 3, 1)])))
     says("an Exif block that's cut", segment(0xE1, exif + tiff([(0x112, 3, 6)])[:15]))
     says("two more pictures", segment(0xE2, b"MPF\0" + tiff([(0xB001, 4, 3)], False)), b"picture", pictures=2)
+    # MPF's index: 16 bytes for each picture, its size at 4 and its place from the index on at 8
+    def index(big, pictures):
+        e = ">" if big else "<"
+        head = (b"MM\0*" if big else b"II*\0") + struct.pack(e + "IHHHIIHHIII", 8, 2, 0xB001, 4, 1, len(pictures), 0xB002, 7,
+                                                             16 * len(pictures), 38, 0)
+        return segment(0xE2, b"MPF\0" + head + b"".join(struct.pack(e + "IIIHH", 0, size, place, 0, 0) for place, size in pictures))
+    one = jpeg(f, before=b"")
+    size = len(jpeg(f, before=index(True, [(0, 0)] * 3)))
+    for big in (True, False):
+        for name, gap, tail in (("", 0, 0), (", 5 bytes between them and 7 after", 5, 7)):
+            places = [size, size + len(one) + gap]
+            # The index begins after SOI, the marker, the length and its name
+            blob = jpeg(f, before=index(big, [(0, size), *[(at - 10, len(one)) for at in places[::-1]]])) + one + \
+                bytes(range(1, gap + 1)) + one + bytes(range(1, tail + 1))
+            assert len(blob) == places[1] + len(one) + tail
+            out.append(case(f"two more pictures that its index names, {'big' if big else 'little'} end first{name}", blob, pillow(one),
+                            {"pictures": 2}, gap + tail))
+    blob = jpeg(f, before=index(True, [(0, 0), (90, 2 ** 32 - 1), (2 ** 32 - 1, 9)]))
+    out.append(case("an index of pictures that aren't there", blob, pillow(one), {"pictures": 2}))
     says("everything", segment(0xE1, exif + tiff([(0x112, 3, 8)])) + icc(p, 1, 1) + segment(0xE2, b"MPF\0" + tiff([(0xB001, 4, 2)])),
          profile="Display P3", orientation=8, pictures=1)
     # Scans that leave something out: what isn't sent is 0, and nothing is made up for it
@@ -1106,7 +1194,9 @@ def random_cases(count, seed, large):
         cases.append(case(name, blob, read))
         if rng.random() < 0.5:
             at = rng.randrange(places[rng.choice((0, -1))][1], len(blob))
-            cases += cut_case(f"{name}, cut at {at}", f, scans, places, blob, at, read)
+            # One zero in the end mark leaves FF 00, which is data
+            zeros = rng.random() < 0.5 and at < len(blob) - 1
+            cases += cut_case(f"{name}, {'zeros from' if zeros else 'cut at'} {at}", f, scans, places, blob, at, read, zeros)
     return cases
 
 

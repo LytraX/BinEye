@@ -16,7 +16,8 @@ extern const uint8_t kZigzag[64];
 // says that some of those were taken
 class Bits {
 public:
-    explicit Bits(const Rope& file) : in_(file) {}
+    // `end`: where the file's data does
+    Bits(const Rope& file, uint64_t end) : in_(file), size_(end) {}
     void start(uint64_t at);
 
     // 16 bits or more to take, but for a stop
@@ -34,8 +35,6 @@ public:
         skip(n);
         return v;
     }
-    // The whole bytes there are, unread: how many
-    int pass();
     bool overrun() const { return have_ < 0; }
 
     // The first byte that no taken bit is of
@@ -45,13 +44,14 @@ public:
     // Where the bits stopped: a marker, or the file's end
     uint64_t stop() const { return at_ + place_; }
     // An FF that ends the file could be data or a marker
-    bool atEnd() const { return stopped_ && stop() + 1 >= in_.size(); }
+    bool atEnd() const { return stopped_ && stop() + 1 >= size_; }
 
 private:
     void refill();
     bool load();
 
     media::Bytes in_;
+    uint64_t size_;
     std::vector<uint8_t> room_;
     uint64_t at_ = 0; // where in the file room_ is
     size_t place_ = 0, end_ = 0;
@@ -64,6 +64,8 @@ class Huffman {
 public:
     // `counts`: of the codes of 1 to 16 bits. False when there can't be so many
     bool make(const uint8_t* counts, const uint8_t* symbols);
+    // One of the four that Annex K gives: motion JPEG's frames leave them out
+    void standard(bool ac, bool colour);
     bool made() const { return made_; }
     // The next symbol, or -1: no code begins like that
     int next(Bits& in) const {
