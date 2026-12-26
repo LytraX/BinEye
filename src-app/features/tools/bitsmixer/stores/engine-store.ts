@@ -190,6 +190,11 @@ export const useEngineStore = create<EngineState>()((write, read) => {
   /** The changes of an `atOnce` under way, not in the store yet */
   let held: Partial<EngineState> | null = null;
   const get = (): EngineState => (held ? { ...read(), ...held } : read());
+  /**
+   * Of the cancelled nodes, those whose value was there and made again, its bytes having been
+   * dropped: the engine says "done" of them although the run didn't end
+   */
+  const madeAgain = new Set<string>();
   const set = (
     change: Partial<EngineState> | ((state: EngineState) => Partial<EngineState>)
   ): void => {
@@ -243,6 +248,7 @@ export const useEngineStore = create<EngineState>()((write, read) => {
       for (const [id, s] of Object.entries(nodes)) {
         if (cancelled[id]) {
           if (s.state !== 'done' && s.state !== 'cut' && s.state !== 'error') continue;
+          if (s.state !== 'error' && madeAgain.has(id)) continue;
           nextCancelled ??= { ...cancelled };
           delete nextCancelled[id];
         }
@@ -288,8 +294,14 @@ export const useEngineStore = create<EngineState>()((write, read) => {
     },
 
     setCancelled(ids, cancelled) {
+      const { status, results, keys } = get();
       const next = { ...get().cancelled };
       for (const id of ids) {
+        const shown = results[id];
+        const again =
+          status[id]?.state === 'running' && shown?.state === 'done' && shown.key === keys[id];
+        if (cancelled && again) madeAgain.add(id);
+        else if (!cancelled || !next[id]) madeAgain.delete(id);
         if (cancelled) next[id] = true;
         else delete next[id];
       }
