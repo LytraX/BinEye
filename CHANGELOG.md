@@ -369,7 +369,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: after a quick undo, a parser's row could show the size of its tree in bytes, without its
   format and its number of items, until the next change.
 - A drag that starts on a view's bar, on a node's edge or in the empty room of a node no longer selects
-  the texts of the whole sheet, and a click on the sheet clears a selected text in *Move* too.
+  the texts of the whole sheet, and a click on the sheet clears a selected text in *Move* too. A drag
+  over a value, such as a size in a bar, selects that value alone, from the left and from the right.
+- A press on a scrollbar beside its thumb scrolls there, and goes on scrolling while you hold the button
+  and move: in the panels, the menus, the Hex, Text and Diff views, an Input's Hex editor and the
+  minimap of a Words sheet. It took a second press before.
 - The hover text of a button that moves away as you click it, such as *Open the operations panel*,
   no longer stays on the screen on a Mac.
 - On a Mac the hand is closed while you drag the sheet or its minimap.

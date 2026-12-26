@@ -3,18 +3,36 @@ import { addOwnerWindow } from '@ui/owner-window';
 import { noDragSelect } from './no-drag-select';
 
 let stop: () => void;
-/** jsdom draws nothing: what is where, by x, and the place of each text */
-let drawn: Record<number, Element>;
-let line: DOMRect;
+/** jsdom draws nothing: a text here has letters of 10 px, on a line of 20 px */
+let drawn: Map<Node, DOMRect>;
+const draw = (element: Element, left: number, top = 0) =>
+  element.childNodes.forEach(node => {
+    if (node.nodeType !== Node.TEXT_NODE) return;
+    drawn.set(node, new DOMRect(left, top, (node.nodeValue ?? '').length * 10, 20));
+  });
+const textAt = (x: number, y: number) =>
+  [...drawn].find(([, at]) => x >= at.left && x < at.right && y >= at.top && y < at.bottom);
+
 beforeEach(() => {
-  drawn = {};
-  line = new DOMRect(20, 0, 0, 10);
-  document.elementFromPoint = x => drawn[x] ?? null;
-  Range.prototype.getClientRects = () => [line] as unknown as DOMRectList;
+  drawn = new Map();
+  Range.prototype.getClientRects = function () {
+    return [drawn.get(this.startContainer)].filter(Boolean) as unknown as DOMRectList;
+  };
+  jest
+    .spyOn(Element.prototype, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(0, 0, 5000, 5000));
+  document.elementFromPoint = (x, y) => textAt(x, y)?.[0].parentElement ?? null;
+  document.caretPositionFromPoint = (x, y) => {
+    const at = textAt(x, y);
+    if (!at) return null;
+    return { offsetNode: at[0], offset: Math.round((x - at[1].left) / 10) } as CaretPosition;
+  };
   stop = noDragSelect();
 });
 afterEach(() => {
   stop();
+  jest.restoreAllMocks();
+  getSelection()?.removeAllRanges();
   document.body.replaceChildren();
 });
 
@@ -74,49 +92,111 @@ it('selects nothing from a border in WebKit, whose value for what says nothing i
   expect(may('selectstart', words)).toBe(false);
 });
 
-it('lets a text, a field and a text to read be selected', () => {
+it('leaves a text of the page, a field and a text to read to the browser', () => {
   const words = page();
-  const texts = [
-    words,
-    screen.getByText('Its value'),
-    screen.getByLabelText('Lines'),
-    screen.getByTestId('report'),
-  ];
-  for (const pressed of texts) {
+  for (const pressed of [words, screen.getByLabelText('Lines'), screen.getByTestId('report')]) {
     fireEvent.mouseDown(pressed);
     expect(may('selectstart', pressed)).toBe(true);
     release();
   }
 });
 
-it('takes a press close beside a text for one on it, and not beside a button', () => {
-  const words = page();
-  const border = screen.getByTestId('border');
-  const mayFrom = (x: number) => {
-    fireEvent.mouseDown(border, { clientX: x });
-    const answer = may('selectstart', words);
-    release();
-    return answer;
-  };
-  drawn = { 20: screen.getByText('Its value') };
-  expect(mayFrom(16)).toBe(true);
-  expect(mayFrom(28)).toBe(true);
-  expect(mayFrom(40)).toBe(false);
-  // In the middle of a wide element
-  line = new DOMRect(100, 0, 40, 10);
-  expect(mayFrom(16)).toBe(false);
-  // On the line below it
-  line = new DOMRect(20, -10, 40, 10);
-  expect(mayFrom(16)).toBe(false);
+describe('a value', () => {
+  beforeEach(() => void jest.useFakeTimers());
+  afterEach(() => void jest.useRealTimers());
 
-  line = new DOMRect(20, 0, 40, 10);
-  screen.getByText('Its value').style.userSelect = 'none';
-  expect(mayFrom(16)).toBe(false);
-  drawn = { 20: screen.getByText('Copy') };
-  expect(mayFrom(16)).toBe(false);
-  // Another element's
-  drawn = { 20: words };
-  expect(mayFrom(16)).toBe(false);
+  /** A bar: "JSON" at 100 to 140, "2.4 KiB" at 150 to 220, a button at 300, and a page below */
+  function bar() {
+    render(
+      <div data-node-canvas-container="">
+        <div data-testid="bar">
+          <span>JSON</span>
+          <span>
+            2.4<i style={{ display: 'inline' }}> KiB</i>
+          </span>
+          <button>Copy</button>
+        </div>
+        <p>The next text</p>
+      </div>
+    );
+    for (const [text, left] of [
+      ['JSON', 100],
+      ['2.4', 150],
+      ['KiB', 180],
+      ['Copy', 300],
+    ] as const)
+      draw(screen.getByText(text), left);
+    // As a bar's items are
+    for (const item of screen.getByTestId('bar').children)
+      (item as HTMLElement).style.display = 'block';
+    draw(screen.getByText('The next text'), 0, 100);
+  }
+  const pressAt = (x: number, more = {}) =>
+    fireEvent.mouseDown(document.elementFromPoint(x, 10) ?? screen.getByTestId('bar'), {
+      clientX: x,
+      clientY: 10,
+      ...more,
+    });
+  const moveTo = (clientX: number, clientY = 10, buttons = 1) => {
+    fireEvent.mouseMove(document.body, { clientX, clientY, buttons });
+    // As a browser does after the event, from a selection set by the page too
+    const selection = getSelection();
+    if (buttons && selection?.rangeCount) selection.extend(screen.getByText('The next text'), 1);
+    jest.advanceTimersToNextFrame();
+  };
+  const selected = () => getSelection()?.toString();
+
+  it.each([
+    ['right, over what comes after', 152, [500, 10], '2.4 KiB'],
+    ['left, over what comes before', 218, [20, 10], '2.4 KiB'],
+    ['down, over the next text', 152, [400, 110], '2.4 KiB'],
+    ['down and to the left', 201, [0, 110], '2.4 K'],
+    ['a part of the way', 162, [198, 10], '.4 K'],
+    ['from beside its end', 230, [0, 10], '2.4 KiB'],
+    ['from between two, closer to it', 147, [900, 10], '2.4 KiB'],
+    ['from between two, closer to the other', 143, [0, 10], 'JSON'],
+  ])('is selected alone by a drag to the %s', (_, from, [x, y], text) => {
+    bar();
+    pressAt(from);
+    expect(may('selectstart', document.body)).toBe(false);
+    moveTo((from + x) / 2);
+    moveTo(x, y);
+    expect(selected()).toBe(text);
+    release();
+    moveTo(0, 0, 0);
+    expect(selected()).toBe(text);
+  });
+
+  it('is not what a press in the empty room or beside a button starts from', () => {
+    bar();
+    for (const from of [245, 290]) {
+      pressAt(from);
+      moveTo(20);
+      expect(selected()).toBe('');
+      release();
+    }
+  });
+
+  it('is the browser’s for a double click, Shift and a drag of what is selected', () => {
+    bar();
+    for (const more of [{ detail: 2 }, { shiftKey: true }]) {
+      pressAt(160, more);
+      expect(may('selectstart', document.body)).toBe(true);
+      release();
+    }
+    const json = screen.getByText('JSON').firstChild as Node;
+    getSelection()?.setBaseAndExtent(json, 0, json, 4);
+    pressAt(110);
+    expect(may('dragstart', document.body)).toBe(true);
+  });
+
+  it('is not selected by a press that something else drags with', () => {
+    bar();
+    screen.getByTestId('bar').addEventListener('mousedown', e => e.preventDefault());
+    pressAt(160);
+    moveTo(210);
+    expect(selected()).toBe('');
+  });
 });
 
 it('drags no selected text from a tab, and lets what is meant to be dragged go', () => {

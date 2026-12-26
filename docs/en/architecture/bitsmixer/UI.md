@@ -598,10 +598,12 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
   it's the field's. With a menu, a list, a popover or a dialog open, and in the sidebar's own window, it does
   nothing. The interface's text is never selected by it, in any window: `ui/no-text-select-all.ts` refuses the
   key's own effect before anything else sees it.
-- **A drag selects no text of the interface.** `ui/no-drag-select.ts` refuses it once for every drag, at the
-  press: on what is `user-select: none`, and on the canvas and in the sidebar where no text is pressed. Text is
-  selected from a field, from a text pressed or a press close beside it on its line, and from anywhere in what
-  has `data-selects-text` (a Report's page).
+- **A drag selects within one value, or nothing.** `ui/no-drag-select.ts` decides it once for every drag, at
+  the press. On the canvas and in the sidebar, a drag from a text, or from up to 16 px beside it on its line,
+  selects in that text's box alone (`ui/text-value.ts`: a size in a bar, a row, a message), however far the
+  pointer goes and in either direction. From the room between, and from what is `user-select: none`, it
+  selects nothing. A field, and what has `data-selects-text` (a Report's page), select as the browser does; so
+  do a double click and Shift+click.
 - **Delete** (on a Mac Backspace too) takes the selected nodes away, each as its own delete does, in
   one undo step (`removeNodes`), and doesn't ask. In a built-in chain's definition it's refused and
   the bar's line flashes once. It works only when the keys are the sheet's:
@@ -2563,11 +2565,11 @@ resolution, the theme's colours, nothing in the DOM per byte): the column header
 offset, 16 bytes in two groups of 8 and their text (printable ASCII, else a dot), or 8 bytes when
 16 don't fit (below). Zero bytes are
 dimmer; a byte whose window hasn't come yet is a dim `··`; the byte under the pointer is lit in both
-columns and its offset shows in the bar. The scrollbar is the minimaps' thumb: a drag or a click on
-the track moves the view. The wheel scrolls rows; with Ctrl it zooms the sheet, as over every node
-([the wheel rule](../node-canvas/README.md#interactions)). The arrow keys, Page Up and Down, Home and
-End move it when it has the focus. The canvas keeps the rows it drew last (`bmRows`), for checks to
-read.
+columns and its offset shows in the bar. The scrollbar is the minimaps' thumb: a press on the track moves
+the view there, and a drag goes on from it (`ui/scrollbar-drag.ts`, for every scrollbar). The wheel scrolls
+rows; with Ctrl it zooms the sheet, as over every node ([the wheel rule](../node-canvas/README.md#interactions)).
+The arrow keys, Page Up and Down, Home and End move it when it has the focus. The canvas keeps the rows it drew
+last (`bmRows`), for checks to read.
 
 **16 bytes a row, or 8**: the Input node's rule, one function for both
 (`fitRowBytes` in `hex-layout.ts`). A row is 16 bytes when the
