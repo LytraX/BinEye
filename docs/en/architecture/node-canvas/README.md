@@ -981,7 +981,8 @@ the tool pans the sheet down until it shows (`engine.revealHeader`).
 
 **Quick add** is the same popover without a wire: the tool opens it from a right-click on empty canvas
 (`onEmptyCanvas(target)`, `canvas/empty-canvas.ts`: the ground, not a node, a wire, a port, or what
-floats over the canvas), with every entry.
+floats over the canvas), with every entry. BitsMixer puts _Paste_ first (`PASTE_ENTRY`,
+`ui/use-paste-command.tsx`).
 
 **The popover frame** (`picker/drop-add-popover.tsx`): `DropAddPopover` opens at the screen point
 given (flipping near a window edge, always inside it), a focused search the moment it opens, arrow
@@ -994,7 +995,9 @@ row lays those out in one line: the title, the quiet detail right after it, and
 the `icon` at the row's right in a fixed glyph column all rows share, so the column lines down the
 list and the titles start at one edge. A row gives them its ground (`--row-ground`): a hollow mark's middle is
 painted with it. The `carrying` line under the search says what the drag
-carries, in the tool's words (`ui.dropAdd.carrying`, `ui.dropAdd.wanted`). An empty list shows a quiet "Nothing fits here". The frame knows no
+carries, in the tool's words (`ui.dropAdd.carrying`, `ui.dropAdd.wanted`). An entry with `command`, the keys of a
+command, isn't a node: its keys are at the row's right, and while nothing is typed a line sets it off from the rest.
+An empty list shows a quiet "Nothing fits here". The frame knows no
 tool, no types and no ordering of its own.
 
 **The search** is the popover's own, or the tool's where its entries have one (`search`: Words passes
@@ -1082,6 +1085,8 @@ never an edit). What a press and a key do to it is here, for every tool:
 | `canvas/node-surface.ts` | `isSurface(element, canvas)`: the canvas's or a node's own, not a control |
 | `canvas/selection-keys.ts` | `useSelectionKeys({ canvas, selection, selectAll })`: Ctrl+A, Delete, Escape, F2 and Alt+R. That Ctrl+A selects no text of the page is `ui/no-text-select-all.ts`'s. `before` and `after` are for the tool's own keys, `elsewhere` for a panel beside the canvas with keys of its own, `covered` for what is open over the sheet |
 | `canvas/sheet-paste.ts` | `useSheetPaste(canvas, onPaste)`: when Ctrl+V is the sheet's, and where the pointer is. The tool makes the nodes. After a paste it took, the keys are the canvas's (`takeKeys`), so Delete takes away what was pasted |
+| `canvas/paste-command.ts` | `pasteOnSheet(at)`: the same paste from a button or a menu, through what `useSheetPaste` was given; `at` is a screen point, or null for the middle of what is shown. How it gets the content in each host is there |
+| `ui/use-paste-command.tsx` | `usePasteCommand(disabled)`: *Paste* as a button of the file row and as an entry of Quick add, with its words and its state by what is on the clipboard ([Paste](../HOST.md#paste)) |
 | `nodes/selected-outline.ts` | `selectedOutline(color)`: the outline of a selected node. An outline, not a border: it changes no size |
 | `canvas/use-node-drag.ts`, `canvas/use-selection-box.ts` | The drag of the selected nodes, and the box |
 | `nodes/selection-actions.tsx` | `SelectionAction`, one thing to do with the selected nodes: its words, its keys, and why it can't. The tool makes the list (`features/nodes/selection-actions.ts` in BitsMixer, `nodes/base/selection-actions.ts` in Words); `nodeSelectionItems` makes the menus' block of it |
