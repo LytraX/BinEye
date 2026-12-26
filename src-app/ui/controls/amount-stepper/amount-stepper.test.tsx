@@ -82,9 +82,7 @@ describe('AmountStepper', () => {
 
   it('with nothing to step through, both buttons are off and a number can still be typed', () => {
     const onAmount = jest.fn();
-    render(
-      <AmountStepper control={control(2, 9)} min={1} still typeable onAmount={onAmount} />
-    );
+    render(<AmountStepper control={control(2, 9)} min={1} still typeable onAmount={onAmount} />);
     expect(minus()).toBeDisabled();
     expect(plus()).toBeDisabled();
     const field = screen.getByRole('textbox');
