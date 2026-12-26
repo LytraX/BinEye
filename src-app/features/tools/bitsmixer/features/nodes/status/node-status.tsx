@@ -56,8 +56,8 @@ import { stateLine } from './state-line';
 import { chainActions } from './chain-actions';
 
 const COLORS = {
-  error: themeColor('tools.bitsmixer.status.error'),
-  warning: themeColor('tools.bitsmixer.status.warning'),
+  error: themeColor('app.status.error'),
+  warning: themeColor('app.status.warning'),
 };
 
 /** An instance's error inside it: the path to open and the node to select there */

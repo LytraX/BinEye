@@ -2,31 +2,48 @@ import colors from '@config/theme/colors.json';
 
 export type ThemeMode = 'light' | 'dark';
 
-export const Theme = {
-  colors,
-} as const;
+/** The colours' key in the app's theme, which begins the name of each one's CSS variable */
+export const COLOUR_KEY = 'colour';
+const VARIABLE = `--joy-${COLOUR_KEY}-`;
+
+/** A table's colours in one mode, in the table's own groups */
+export interface ThemeColours {
+  [name: string]: string | ThemeColours;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-export function themeColor(path: string, mode: ThemeMode = 'dark'): string {
-  const pathParts = path.split('.');
-  const node = pathParts.reduce<unknown>(
-    (obj, part) => (isRecord(obj) ? obj[part] : undefined) ?? {},
-    Theme.colors
-  );
-  const value = isRecord(node) ? node[mode] : undefined;
-
-  if (value && typeof value === 'string') {
-    return value;
+/** The whole table in one mode: what the app's theme writes as CSS variables */
+export function themeColours(mode: ThemeMode, table: Record<string, unknown> = colors) {
+  const colours: ThemeColours = {};
+  for (const [name, entry] of Object.entries(table)) {
+    if (!isRecord(entry)) continue;
+    const value = entry[mode];
+    colours[name] = typeof value === 'string' ? value : themeColours(mode, entry);
   }
+  return colours;
+}
 
+/** A colour's value in one mode. For what is shown in the app: `themeCssColor` */
+export function themeColor(path: string, mode: ThemeMode = 'dark'): string {
+  const node = path
+    .split('.')
+    .reduce<unknown>((obj, part) => (isRecord(obj) ? obj[part] : undefined), colors);
+  const value = isRecord(node) ? node[mode] : undefined;
+  if (typeof value === 'string' && value) return value;
   console.warn(`Theme color not found for path: ${path} and mode: ${mode}`);
-
   return '';
 }
 
+/** A colour of the table for CSS: it follows the app's mode by itself, so a constant can hold it */
 export function themeCssColor(path: string): string {
-  return `light-dark(${themeColor(path, 'light')}, ${themeColor(path, 'dark')})`;
+  return `var(${VARIABLE}${path.replace(/\./g, '-')})`;
+}
+
+/** The value of what `themeCssColor` gave, for what can't read a variable; another colour as it is */
+export function themeValue(cssColor: string, mode: ThemeMode): string {
+  if (!cssColor.startsWith(`var(${VARIABLE}`)) return cssColor;
+  return themeColor(cssColor.slice(`var(${VARIABLE}`.length, -1).replace(/-/g, '.'), mode);
 }

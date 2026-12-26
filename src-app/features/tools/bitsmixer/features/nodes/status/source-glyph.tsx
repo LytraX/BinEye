@@ -4,7 +4,7 @@
 import { themeColor } from '@shared/theme/theme';
 import type { SourceGlyph } from './source-model';
 
-const ERROR = themeColor('tools.bitsmixer.status.error');
+const ERROR = themeColor('app.status.error');
 
 export function Glyph({ kind }: { kind: SourceGlyph }) {
   const c = 'currentColor';
