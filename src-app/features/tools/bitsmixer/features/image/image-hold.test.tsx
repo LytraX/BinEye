@@ -424,7 +424,7 @@ const showPixelsButton = () => screen.queryByRole('button', { name: 'Show pixels
 it('offers Show pixels for a file that Decode image reads, and puts one before the view', async () => {
   wireFile();
   render(<View />);
-  file(0, 0, 1, 0, 1, 0, 16, 16);
+  file(0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0, 100, 0, 0, 0, 22, 0, 0, 0);
   await waitFor(() => expect(header()).toContain('ICO'));
   expect(showPixelsButton()).toBeNull();
   file(...Array.from('RIFF\x64\0\0\0WEBPVP8 ', c => c.charCodeAt(0)));
