@@ -109,8 +109,7 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
         file.profile !== undefined && !SRGB.test(file.profile) && file.profile,
         file.gamma !== undefined && t(`${K}.gamma`, { gamma: file.gamma }),
         file.hdr !== undefined && t(`${K}.hdr`, { kind: file.hdr }),
-        file.orientation !== undefined &&
-          t(`${K}.orientation.${file.orientation as 2 | 3 | 4 | 5 | 6 | 7 | 8}`),
+        file.orientation !== undefined && t(`${K}.orientation.${file.orientation}`),
       ].filter(Boolean)
     : [];
   return (
@@ -141,7 +140,7 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
       )}
       {file?.spare !== undefined && (
         <div className={cc([styles.line, styles.quiet])} data-bm-decode-spare>
-          {t(`${K}.spare.${file.spare as 1 | 2 | 3 | 4}`)}
+          {t(`${K}.spare.${file.spare}`)}
         </div>
       )}
       {facts?.skipped !== undefined && (

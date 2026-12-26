@@ -247,7 +247,7 @@ it('says what isn’t applied, and the rows kept of a damaged file', () => {
 });
 
 it('says each way a picture is stored turned', () => {
-  const lines = [2, 3, 4, 5, 6, 7, 8].map(orientation => {
+  const lines = ([2, 3, 4, 5, 6, 7, 8] as const).map(orientation => {
     const facts: DecodeFacts = { frames: 1, first: 1, orientation };
     const { container, unmount } = render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
     const text = container.textContent;
