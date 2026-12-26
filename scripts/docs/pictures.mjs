@@ -14,7 +14,7 @@ import { basename, dirname, join } from 'node:path';
 import { DEFAULT_CHROME } from '../e2e/cdp.mjs';
 import { REPO } from '../utils/repo.mjs';
 import { compare, encode } from './pictures/compare.mjs';
-import { documentFile, MODES, pictureFile } from './pictures/files.mjs';
+import { documentFile, GUIDES, MODES, pictureFile } from './pictures/files.mjs';
 import { SCENES } from './pictures/scenes.mjs';
 import { openStage } from './pictures/stage.mjs';
 
@@ -91,16 +91,16 @@ function readPicture(file) {
 }
 
 /** Compares a picture with the repository's, and says what came of it */
-async function settle(name, mode, taken, write) {
-  const file = pictureFile(name, mode);
-  save(`${TAKEN}/${basename(dirname(file))}/${basename(file)}`, taken);
+async function settle(file, taken, write) {
+  const copy = file.replace(GUIDES, TAKEN);
+  save(copy, taken);
   const before = readPicture(file);
   const difference = before && (await compare(before, taken));
   if (before && !difference) return { state: 'same' };
   if (write) save(file, taken);
   if (!before) return { state: 'new' };
   const { share, from, to, picture } = difference;
-  const shown = `${TAKEN}/${name}.difference.png`;
+  const shown = copy.replace(/png$/, 'difference.png');
   save(shown, picture);
   const size = from === to ? '' : `, ${from} is now ${to}`;
   const much = share ? `${Math.max(share * 100, 0.01).toFixed(2)} %` : 'only shades of its colours';
@@ -134,13 +134,14 @@ try {
   const url = options.url ?? server.url;
   const pictures = options.names.flatMap(name => MODES.map(mode => ({ name, mode })));
   for (const { name, mode } of pictures) {
+    const file = pictureFile(name, mode);
     const result = await (async () => {
       const document = documentFile(name);
       if (!document) throw new Error('it has no document');
       stage ??= openStage({ url, chrome: options.chrome });
       const scene = { document: join(REPO, document), scene: SCENES[name], mode };
       const taken = await encode(await inTime((await stage).take(scene)));
-      return settle(name, mode, taken, options.write);
+      return settle(file, taken, options.write);
     })().catch(async error => {
       // The next scene doesn't go on from what this one left
       await closeStage();
@@ -148,11 +149,12 @@ try {
     });
     if (closing) break;
     counts[result.state]++;
-    console.log(`${result.state.padEnd(8)} ${name}${result.words ? `  ${result.words}` : ''}`);
+    const said = file.slice(GUIDES.length + 1, -'.png'.length);
+    console.log(`${result.state.padEnd(8)} ${said}${result.words ? `  ${result.words}` : ''}`);
   }
 } finally {
   await closeAll();
 }
-const said = Object.entries(counts).filter(([, count]) => count);
-console.log(said.map(([state, count]) => `${count} ${state}`).join(', '));
+const some = Object.entries(counts).filter(([, count]) => count);
+console.log(some.map(([state, count]) => `${count} ${state}`).join(', '));
 process.exitCode = counts.failed ? 1 : 0;

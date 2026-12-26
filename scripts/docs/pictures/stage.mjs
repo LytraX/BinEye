@@ -216,6 +216,16 @@ async function takeStill(page, part) {
   }
 }
 
+/** Before the app's own code, in the page: what one scene did isn't there for the next one */
+function startAnew() {
+  if (origin === 'null') return;
+  localStorage.clear();
+  sessionStorage.clear();
+  // Where the app's theme keeps its mode, which it doesn't take from the system
+  const light = matchMedia('(prefers-color-scheme: light)').matches;
+  localStorage.setItem('joy-mode', light ? 'light' : 'dark');
+}
+
 /** A headless browser for scenes, on the app at `url` */
 export async function openStage({ url, chrome }) {
   const browser = await openBrowser({ chrome, headless: true, flags: FLAGS });
@@ -227,10 +237,7 @@ export async function openStage({ url, chrome }) {
   try {
     page = await connectPage(browser.target);
     await page.send('Page.enable');
-    // What one scene did isn't there for the next one
-    await page.send('Page.addScriptToEvaluateOnNewDocument', {
-      source: 'if (origin !== "null") { localStorage.clear(); sessionStorage.clear(); }',
-    });
+    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${startAnew})()` });
   } catch (error) {
     await close();
     throw error;
