@@ -83,8 +83,8 @@ export function documentsOver(files: {
   }
 
   function saved(kept: Map<string, string>, { manifest, add = [], drop = [] }: SaveSpec) {
-    // The engine writes it, and refuses the file at the next open
-    if (new Set(add.map(({ name }) => name)).size < add.length) throw new Error('an entry twice');
+    const twice = add.find(({ name }, i) => add.findIndex(one => one.name === name) < i);
+    if (twice) throw new BmError('document', twice.name, { reason: 'duplicateName' });
     const entries = new Map(kept);
     const added = new Map(
       add.map(({ name, from }) => [
