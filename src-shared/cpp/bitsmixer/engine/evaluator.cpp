@@ -89,6 +89,8 @@ struct Run {
     bool input = false; // an input's value: its key is already its identity
     bool cut = false;
     std::string cutLimit, cutValue;
+    // The key of its job's run by its inputs' contents, when its value was kept under that too
+    std::optional<ValueKey> byContent;
     // Held until the run ends ("holdOutput"): what the op writes waits here, and
     // `produced` gets it all when the run finishes; a failed run drops it unseen
     bool held = false;
@@ -181,6 +183,24 @@ struct Stage {
     std::vector<std::string> liftedPorts;
 };
 
+// How many of a Repeat's first passes keep their values, and how many of its latest. A small value
+// takes about 8 KiB of the web worker's 512 MB, so 200,000 of them would leave no room for a chunk
+inline constexpr uint64_t kPassesKept = 1024;
+
+// What the engine keeps of a pass is under these keys
+struct PassKeys {
+    ValueKey run;
+    std::vector<ValueKey> outs;
+    std::optional<ValueKey> byContent;
+};
+
+// Passes that ran before, by their recipe: which one is the last and why
+struct PassesMemo {
+    RepeatStatus facts;
+    bool cut = false;
+    uint64_t sizeLimit = 0; // the size limit it ran under
+};
+
 // A repeating node's passes: its job runs one pass after another, each a job of its
 // own (or a cache hit) keyed by the op, its parameters and the pass before's output
 struct RepeatJob {
@@ -191,11 +211,17 @@ struct RepeatJob {
     uint64_t pass = 0;                     // the pass under way, from 1
     RunPtr input;                          // pass 1's main input
     std::vector<RunPtr> prev, cur, chosen; // the pass before's outputs, this pass's, `pass`'s
+    ValueKey runKey;                       // the pass under way's
+    std::deque<PassKeys> latest;           // the latest passes after the first kPassesKept
     std::chrono::steady_clock::time_point started;
     RepeatStatus facts;      // so far
     uint64_t knownLimit = 0; // the size limit a run before used (the passes' memo), else 0
-    bool list = false;       // the pair is a list: its passes run per item
-    bool oneInput = false;   // of a list on another port: pass 1's main input is a single value
+    // The run before's end, when the pass the node gives isn't kept: run again up to pass `stopAt`
+    std::optional<PassesMemo> known;
+    uint64_t stopAt = 0;
+    bool forProbe = false; // one pass worked out again for a probe: not the node's own run
+    bool list = false;     // the pair is a list: its passes run per item
+    bool oneInput = false; // of a list on another port: pass 1's main input is a single value
 };
 
 // A run per item's keys: each item's key from the last run of a recipe, and where its
@@ -288,6 +314,7 @@ struct GroupJob {
     std::optional<ValueKey> passKey; // the pass's input's value key (pass > 1)
     RunPtr passInput;
     bool waitedRepeat = false;
+    RunPtr passAgain; // the pass before, worked out again
 };
 
 struct Job {
@@ -403,12 +430,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // whether a value is readable text, by its key
     std::unordered_map<ValueKey, RepeatStatus, ValueKeyHash> repeatFacts;
     // A repeating node's passes by their recipe (the op's key with until, max and text, not
-    // `pass`): which pass is the last and why, so another `pass` reads its value from the cache
-    struct PassesMemo {
-        RepeatStatus facts;
-        bool cut = false;
-        uint64_t sizeLimit = 0; // the size limit it ran under
-    };
+    // `pass`), so another `pass` reads its value from the cache
     std::unordered_map<ValueKey, PassesMemo, ValueKeyHash> passMemos;
     std::map<NodeId, ValueKey> baseKeys;
     std::unordered_map<ValueKey, bool, ValueKeyHash> textMemo;
@@ -1366,8 +1388,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // ---- repeat ---------------------------------------------------------------------------------
 
     // A repeating node's job: one stage, its outputs, made from its passes when it ends. Nothing
-    // is planned until something asks for the value (stepRepeat).
-    RunPtr newRepeatJob(const NodeId& id, size_t port) {
+    // is planned until something asks for the value (stepRepeat). `upTo`, of an instance: that
+    // pass's value alone, for a probe (passAgain).
+    RunPtr newRepeatJob(const NodeId& id, size_t port, uint64_t upTo = 0) {
         const Node& n = *graph.node(id);
         auto job = std::make_shared<Job>();
         job->kind = Job::Kind::Repeat;
@@ -1375,6 +1398,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         job->repeat = std::make_unique<RepeatJob>();
         RepeatJob& rr = *job->repeat;
         rr.mode = *n.repeat;
+        if (upTo) {
+            rr.forProbe = true;
+            rr.mode.until = RepeatMode::Until::Count;
+            rr.mode.max = upTo;
+            rr.mode.text = false;
+            rr.mode.pass = 0;
+        }
         std::unique_ptr<Stage> st;
         if (keptChain(n)) {
             // A chain's pair: its main input's port, its main output's index
@@ -1387,8 +1417,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             rr.textRule = rr.mode.text && (t.base == ValueType::Bytes || t.base == ValueType::Text);
             st = std::make_unique<Stage>();
             st->node = id;
-            st->runKey = *runKey(id);
+            st->runKey = upTo ? passAgainKey(id, upTo) : *runKey(id);
             st->limits = prog->limits;
+            if (upTo) st->limits.timeMs = -1; // it ran before, within the node's time
             for (size_t p = 0; p < n.def->outputs.size(); ++p) {
                 auto r = std::make_shared<Run>();
                 r->serial = nextRun++;
@@ -1411,9 +1442,56 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             r->job = job;
             runs[r->key] = r;
         }
+        RunPtr asked = st->outs[port];
         job->stages.push_back(std::move(st));
         jobs.push_back(job);
-        return runs[*valueKey(id, port)];
+        return asked;
+    }
+
+    ValueKey passAgainKey(const NodeId& id, uint64_t pass) {
+        KeyHasher h;
+        return h.add(std::string("bm.repeat.pass")).add(*runKey(id)).add(pass).finish();
+    }
+
+    // Under mu. The value of a repeating instance's pass that ran and isn't kept, in its pair's
+    // output: the passes run again up to it. The probes of one pass share the run.
+    RunPtr passAgain(const NodeId& id, uint64_t pass) {
+        const auto port = static_cast<size_t>(programOf(id)->pairTo);
+        const ValueKey key = outputKey(passAgainKey(id, pass), port);
+        if (auto it = runs.find(key); it != runs.end() && !givenUp(*it->second) &&
+                                      (!it->second->job || !it->second->job->cancel.cancelled()))
+            return it->second;
+        Rope v;
+        if (cache.get(key, v)) return completeRun(key, id, port, std::move(v));
+        return newRepeatJob(id, port, pass);
+    }
+
+    // Under mu. A pass has ended. What's kept of the passes would grow with their number: past the
+    // first ones, only the latest stay. Another is worked out again when it's asked for.
+    void passEnded(RepeatJob& rr, const std::vector<RunPtr>& outs) {
+        if (rr.pass <= kPassesKept) return;
+        PassKeys keys{rr.runKey, {}, outs[static_cast<size_t>(rr.to)]->byContent};
+        for (auto& r : outs) keys.outs.push_back(r->key);
+        rr.latest.push_back(std::move(keys));
+        if (rr.latest.size() <= kPassesKept) return;
+        forgetPass(rr.latest.front());
+        rr.latest.pop_front();
+    }
+
+    void forgetPass(const PassKeys& pass) {
+        for (auto& key : pass.outs) {
+            if (makers.count(key)) return; // a node's own value too
+        }
+        for (size_t p = 0; p < pass.outs.size(); ++p) {
+            const ValueKey& key = pass.outs[p];
+            if (cache.forget(key)) cutInfo.erase(key);
+            if (pass.byContent) cache.forget(outputKey(*pass.byContent, p));
+            textMemo.erase(key);
+            if (auto it = runs.find(key); it != runs.end() && it->second->failed) runs.erase(it);
+        }
+        if (pass.byContent) liftFacts.erase(*pass.byContent);
+        liftFacts.erase(pass.run);
+        counts.erase(pass.run);
     }
 
     // Under mu. The outputs of the pass under way (rr.pass): in progress, from the cache, or a
@@ -1443,6 +1521,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             mainRun = rr.prev[static_cast<size_t>(rr.to)];
             rk = opKey(head.node, &mainRun->key);
         }
+        rr.runKey = rk;
         size_t outs = outCount(n);
         std::vector<RunPtr> found(outs);
         bool hits = true, all = true;
@@ -1639,6 +1718,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             f.passes = k;
             if (f.list.size() < kRepeatListMax) f.list.push_back(std::move(fact));
             if (rr.mode.pass == k) rr.chosen = outs;
+            if (rr.known && rr.stopAt == k) return finishKnown(j, outs, *rr.known);
             if (outs[to]->cut) return finishRepeat(j, outs, k, outs[to]->cutLimit, true);
             if (text && !*text) {
                 // Stopped before this pass: the one before is the last (pass 1 is kept)
@@ -1652,10 +1732,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (rr.mode.until == RepeatMode::Until::Count && k >= rr.mode.max)
                 return finishRepeat(j, outs, k, "count", false);
             if (k >= rr.mode.max) return finishRepeat(j, outs, k, "max", true);
-            if (head.limits.timeMs >= 0 &&
+            // Passes run again ended within the time once
+            if (!rr.known && head.limits.timeMs >= 0 &&
                 Clock::now() - rr.started >= std::chrono::milliseconds(head.limits.timeMs)) {
                 return finishRepeat(j, outs, k, "time", true);
             }
+            passEnded(rr, outs);
             rr.prev = std::move(outs);
             rr.pass = k + 1;
             rr.cur = planPass(j);
@@ -1684,7 +1766,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     // Under mu. Passes run before (another `pass`): the pass asked for, from the cache, keyed
-    // through the passes before it (their recipes, no values). Nothing when it isn't there.
+    // through the passes before it (their recipes, no values). When it isn't there the passes run
+    // again, up to that one.
     std::optional<StepResult> fromPasses(Job& j) {
         Stage& head = *j.stages[0];
         RepeatJob& rr = *j.repeat;
@@ -1707,7 +1790,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 continue;
             }
             Rope v;
-            if (!cache.get(vk, v)) return std::nullopt;
+            if (!cache.get(vk, v)) {
+                rr.known = memo->second;
+                rr.stopAt = want;
+                return std::nullopt;
+            }
             outs.push_back(completeRun(vk, head.node, p, std::move(v)));
             if (auto c = cutInfo.find(vk); c != cutInfo.end()) {
                 outs.back()->cut = true;
@@ -1717,10 +1804,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         countHit(rk);
         counts[head.runKey].hits++;
-        rr.facts = known;
+        return finishKnown(j, outs, memo->second);
+    }
+
+    // Under mu. The run ends as the one before did, with the outputs of the pass the node gives
+    StepResult finishKnown(Job& j, const std::vector<RunPtr>& outs, const PassesMemo& known) {
+        RepeatJob& rr = *j.repeat;
+        rr.facts = known.facts;
         rr.chosen = outs;
-        rr.knownLimit = memo->second.sizeLimit;
-        return finishRepeat(j, outs, known.last, known.stop, memo->second.cut);
+        rr.knownLimit = known.sizeLimit;
+        return finishRepeat(j, outs, known.facts.last, known.facts.stop, known.cut);
     }
 
     // Under mu. The run ends: the node gives pass `pass`'s outputs (or the last's, `last`), with
@@ -1747,8 +1840,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         } else if (cut) {
             value = last[static_cast<size_t>(rr.to)]->cutValue;
         }
-        repeatFacts[head.runKey] = f;
-        passMemos[passesKey(head.node, rr.mode)] = {f, cut, sizeLimit(rr)};
+        if (!rr.forProbe) {
+            repeatFacts[head.runKey] = f;
+            passMemos[passesKey(head.node, rr.mode)] = {f, cut, sizeLimit(rr)};
+        }
         head.main.reset();
         for (size_t p = 0; p < head.outs.size(); ++p) {
             const RunPtr& r = head.outs[p];
@@ -2388,7 +2483,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     // Under mu. A probe for pass `pass` > 1 needs that pass's input: the pass before's output,
-    // which the node's repeat made. Nothing when it's there; else waits on the repeat, once.
+    // which the node's repeat made. Nothing when it's there; else waits on the repeat, once, then
+    // on that pass worked out again when it ran and isn't kept.
     std::optional<StepResult> probePassInput(Job& j) {
         GroupJob& gj = *j.group;
         Stage& st = *j.stages[0];
@@ -2398,26 +2494,37 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             found = it->second;
         Rope v;
         if (!found && cache.get(*gj.passKey, v)) found = completeRun(*gj.passKey, st.node, 0, v);
+        if (!found && gj.passAgain && gj.passAgain->complete) found = gj.passAgain;
         if (found) {
             gj.passInput = found;
+            gj.passAgain.reset();
             return std::nullopt;
         }
-        RunPtr node = plan(st.node, 0);
-        if (!gj.waitedRepeat && !node->complete && !node->failed) {
-            gj.waitedRepeat = true;
-            raiseWant(node, kAll, j.priority);
-            j.waitingOn = node;
+        auto waitFor = [&](const RunPtr& r) {
+            raiseWant(r, kAll, j.priority);
+            j.waitingOn = r;
             j.waitingMain = false;
-            node->waiters.push_back(jobOf(j));
+            r->waiters.push_back(jobOf(j));
             return StepResult::Waiting;
-        }
+        };
         if (!gj.waitedRepeat) {
             gj.waitedRepeat = true;
+            RunPtr node = plan(st.node, 0);
+            if (!node->complete && !node->failed) return waitFor(node);
             return probePassInput(j);
         }
         uint64_t ran = 0;
         if (auto it = repeatFacts.find(*runKey(st.node)); it != repeatFacts.end())
             ran = it->second.last;
+        if (gj.pass - 1 <= ran) {
+            if (gj.passAgain && gj.passAgain->failed) {
+                failFrom(j, 0, gj.passAgain->failure, true);
+                return StepResult::Finished;
+            }
+            gj.passAgain = passAgain(st.node, gj.pass - 1);
+            if (gj.passAgain->complete || gj.passAgain->failed) return probePassInput(j);
+            return waitFor(gj.passAgain);
+        }
         failFrom(j, 0,
                  {"engine.errors.chainNoPass",
                   {{"node", st.node},
@@ -2897,6 +3004,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     if (st->main) stack.push_back(st->main);
                     for (auto& [_, s] : st->sides) stack.push_back(s);
                 }
+                // A probe's pass before isn't one of its inputs until it's there
+                if (j->group && j->group->probe) stack.push_back(j->waitingOn);
             }
         }
         return out;
@@ -2995,7 +3104,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (r->cut && !timeCut) cutInfo[r->key] = {r->cutLimit, r->cutValue};
         // Early cutoff: the same value under the key of its inputs' contents
         if (st && !r->cut) {
-            if (auto ck = contentRunKey(*st)) keep(outputKey(*ck, r->port), r->produced, r->node);
+            if (auto ck = contentRunKey(*st)) {
+                keep(outputKey(*ck, r->port), r->produced, r->node);
+                r->byContent = ck;
+            }
         }
         if (auto kn = keyNodes.find(r->key); kn != keyNodes.end()) {
             for (auto& node : kn->second) lastValue[node] = r->key;
@@ -4944,15 +5056,18 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             it = live.count(it->first) ? std::next(it) : exactSeeks.erase(it);
         // A repeating node's passes live while its value does: an edit elsewhere
         // doesn't stop them
+        auto passesLive = [&](const Job& j) {
+            for (auto* v : {&j.repeat->cur, &j.repeat->prev, &j.repeat->chosen}) {
+                for (auto& r : *v) live[r->key] = true;
+            }
+        };
         for (auto& j : jobs) {
             if (j->kind != Job::Kind::Repeat || j->phase == Job::Phase::Finished) continue;
             bool alive = false;
             for (auto& r : j->stages[0]->outs) alive = alive || live.count(r->key);
             if (!alive) continue;
             rehome(*j->stages[0]);
-            for (auto* v : {&j->repeat->cur, &j->repeat->prev, &j->repeat->chosen}) {
-                for (auto& r : *v) live[r->key] = true;
-            }
+            passesLive(*j);
         }
         for (auto& j : jobs) {
             if (!j->group || !j->group->probe || j->phase == Job::Phase::Finished) continue;
@@ -4977,7 +5092,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             auto recipes = groupProbeRecipes(st.node, *current, passInput);
             auto candidate =
                 probeKey(passRun, gj.item, gj.probeNode, *port, recipes.at(gj.probeNode).at(*port));
-            if (candidate == st.outs[0]->key) live[candidate] = true;
+            if (candidate != st.outs[0]->key) continue;
+            live[candidate] = true;
+            if (const auto& again = gj.passAgain; again && again->job) {
+                live[again->key] = true;
+                passesLive(*again->job);
+            }
         }
         // Tickets on values that left the graph are stale (before their work is cancelled, which
         // would answer them as cancelled)

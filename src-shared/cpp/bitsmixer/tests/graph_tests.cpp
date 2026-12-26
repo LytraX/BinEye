@@ -2126,6 +2126,157 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     });
 
+    // A great many passes: what the engine holds afterwards doesn't grow with their number, and a
+    // pass that isn't kept is worked out again, up to that one. The hashes are from Node's crypto:
+    // SHA-256 over 256 bytes of 0xab, then over its own output
+    const auto hexValue = [](const Rope& v) {
+        const auto b = readRope(v);
+        return hexOf(b.data(), b.size());
+    };
+    const auto ask = [](Session& s, const char* node, uint64_t pass = 0) {
+        Request rq;
+        rq.node = node;
+        rq.pass = pass;
+        s.request(1, rq, 0);
+        while (s.pendingCount() && s.pump(8)) {
+        }
+        auto done = s.takeCompletions();
+        return done.empty() ? Completion{} : std::move(done.front());
+    };
+    std::string bytes256;
+    for (int i = 0; i < 256; ++i) bytes256 += "ab";
+    const std::string kPass5000 =
+        "a4aef4c62cb66fc686e27f5fb6be262d3d748fb5bd47611b7c471e092508b852";
+    item("evaluator/repeat-many", [&] {
+        SessionConfig cfg;
+        cfg.store = unitStore(64u << 20, kSideChunk, spillRoot);
+        cfg.sliced = true;
+        Session s(cfg);
+        const std::string repeat = R"({"until":"count","max":200000,"pass":)";
+        s.command(json::parse(R"({"cmd":"load","graph":{"nodes":{
+            "in":{"type":"input","value":{"hex":")" +
+                              bytes256 +
+                              R"("}},
+            "h":{"type":"op","op":"hash.sha2.digest","repeat":)" +
+                              repeat + R"("last"}}},"wires":[{"from":"in.out","to":"h.in"}]}})"));
+        auto& ev = s.evaluator();
+        const auto held = [&] {
+            return "values " + std::to_string(ev.cache().count()) + ", chunks " +
+                   std::to_string(s.store().stats().chunksLive);
+        };
+        const auto give = [&](const std::string& pass) {
+            s.command(json::parse(R"({"cmd":"edit","edit":{"setRepeat":{"node":"h","repeat":)" +
+                                  repeat + pass + "}}}}"));
+            return ask(s, "h");
+        };
+        auto c = ask(s, "h");
+        t.check(hexValue(c.window) ==
+                        "35a31569f3cb4ff9201bc429af2051a8c755ef8c2ae44fb0ccc465664da9c387" &&
+                    c.status.repeat.last == 200000 && c.status.repeat.stop == "count",
+                "200,000 passes of SHA-256: " + c.status.errorKey);
+        t.check(ev.cache().count() < 5000 && s.store().stats().chunksLive < 5000,
+                "what's held after 200,000 passes: " + held());
+        uint64_t runs = ev.totals().runs;
+        c = give("199500");
+        t.check(ev.totals().runs == runs && c.status.repeat.output == 199500,
+                "one of the latest passes is kept");
+        c = give("5000");
+        t.check(hexValue(c.window) == kPass5000 && c.status.repeat.output == 5000 &&
+                    c.status.repeat.passes == 200000 && c.status.repeat.last == 200000 &&
+                    c.status.repeat.stop == "count",
+                "a pass that isn't kept: " + hexValue(c.window));
+        t.check(ev.totals().runs - runs > 0 && ev.totals().runs - runs < 5000,
+                "the passes ran again up to it: " + std::to_string(ev.totals().runs - runs));
+        t.check(ev.cache().count() < 8000, "held after it: " + held());
+    });
+
+    // The same for a node inside a repeated chain: its value in a pass whose input isn't kept
+    item("evaluator/repeat-many-chain", [&] {
+        SessionConfig cfg;
+        cfg.store = unitStore(64u << 20, kSideChunk, spillRoot);
+        cfg.sliced = true;
+        Session s(cfg);
+        s.command(json::parse(R"({"cmd":"load","graph":{
+            "chains":{"def":{
+                "nodes":{"i":{"type":"chainInput","port":"i1","valueType":"bytes"},
+                         "h":{"type":"op","op":"hash.sha2.digest"}},
+                "wires":[{"from":"i.out","to":"h.in"}],
+                "outputs":[{"port":"o1","from":"h.out","valueType":"bytes"}]}},
+            "nodes":{"in":{"type":"input","value":{"hex":")" +
+                              bytes256 + R"("}},
+                     "g":{"type":"chain","chain":"def","repeat":{"until":"count","max":20000}}},
+            "wires":[{"from":"in.out","to":"g.i1"}]}})"));
+        auto c = ask(s, "g/h", 5000);
+        t.check(hexValue(c.window) == kPass5000, "pass 5,000 of 20,000: " + c.status.errorKey);
+        t.check(s.evaluator().cache().count() < 6000,
+                "values held: " + std::to_string(s.evaluator().cache().count()));
+        c = ask(s, "g/h", 20001);
+        t.check(!c.window.empty(), "the pass after the last reads the last one's value");
+        c = ask(s, "g/h", 20002);
+        t.check(c.status.errorKey == "engine.errors.chainNoPass", "a pass the run doesn't have");
+
+        // An edit elsewhere and another request's end leave the passes going
+        Request rq;
+        rq.node = "g/h";
+        rq.pass = 4000;
+        s.request(1, rq, 0);
+        s.pump(2000);
+        const uint64_t before = s.evaluator().totals().runs;
+        s.command(json::parse(R"({"cmd":"edit","edit":{"addNode":{"id":"z",
+            "type":"op","op":"encode.hex.encode","wires":[{"from":"in.out","to":"z.in"}]}}})"));
+        rq.node = "z";
+        rq.pass = 0;
+        s.request(2, rq, 0);
+        s.cancel(2);
+        while (s.pendingCount() && s.pump(8)) {
+        }
+        bool got = false;
+        for (auto& done : s.takeCompletions())
+            got = got || (done.rid == 1 && done.outcome == Ticket::Outcome::Value);
+        t.check(got && s.evaluator().totals().runs - before < 4000,
+                "the pass has its value in one run: " +
+                    std::to_string(s.evaluator().totals().runs - before));
+    });
+
+    // The memory has no piece left for a chunk while many small values are kept, as in the web
+    // worker once they are between its free pieces: they give way, during the passes and after
+    // work that failed
+    for (const bool spill : {true, false}) {
+        item(std::string("evaluator/no-piece") + (spill ? "" : "-memory"), [&, spill] {
+            SessionConfig cfg;
+            cfg.store = unitStore(64u << 20, 1u << 20, spillRoot);
+            cfg.store.spill = spill;
+            cfg.sliced = true;
+            Store* store = nullptr;
+            bool full = false;
+            cfg.store.noPiece = [&](size_t n) {
+                return n >= (1u << 20) && (full || (store && store->stats().chunksLive > 300));
+            };
+            Session s(cfg);
+            store = &s.store();
+            s.command(json::parse(R"({"cmd":"load","graph":{"nodes":{
+                "in":{"type":"input","value":{"hex":"616263"}},
+                "h":{"type":"op","op":"hash.sha2.digest","repeat":{"until":"count","max":900}},
+                "x":{"type":"op","op":"encode.hex.encode"},
+                "y":{"type":"op","op":"encode.base64.encode"}},
+                "wires":[{"from":"in.out","to":"h.in"},{"from":"in.out","to":"x.in"},
+                         {"from":"in.out","to":"y.in"}]}})"));
+            auto c = ask(s, "h");
+            t.check(c.outcome == Ticket::Outcome::Value && c.status.repeat.last == 900,
+                    "the passes go on: " + c.status.errorKey);
+            c = ask(s, "x");
+            t.check(textOf(c.window) == "616263", "a small node after it: " + c.status.errorKey);
+            full = true;
+            c = ask(s, "y");
+            t.check(c.status.errorKey == "engine.errors.outOfMemory", "no memory at all");
+            full = false;
+            s.command(json::parse(R"({"cmd":"edit","edit":{"addNode":{"id":"z","type":"op",
+                "op":"bytes.order.reverse","wires":[{"from":"in.out","to":"z.in"}]}}})"));
+            c = ask(s, "z");
+            t.check(textOf(c.window) == "cba", "a small node once there is: " + c.status.errorKey);
+        });
+    }
+
     // The time limit: a streaming op's prefix is kept, cut at "time". It isn't cached (it depends
     // on the machine): it's kept while its key is in the graph, so asking again gives it again
     item("evaluator/time-limit", [&] {

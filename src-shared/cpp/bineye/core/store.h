@@ -231,6 +231,8 @@ struct StoreConfig {
     std::string spillFolder;
     // How long a reservation waits for other threads to release memory before it fails
     uint64_t waitMs = 200;
+    // Tests: whether the system has no piece of n bytes left for a chunk
+    std::function<bool(size_t n)> noPiece;
 };
 
 struct StoreStats {
@@ -321,6 +323,9 @@ private:
     void shrink(Chunk* c, size_t size); // one being written, its writer's alone
     // Evicts a chunk, or drops whole values when idle chunks can't be spilled
     bool dropIdle();
+    // Drops whole values, least recently used first, a chunk's bytes of them or all the small ones
+    bool dropValues();
+    uint8_t* allocChunk(size_t n) const;
     // A chunk's buffer when malloc has no piece for it: chunks evicted until one fits
     uint8_t* allocEvicting(size_t n);
     void flushGraveyard(std::unique_lock<std::mutex>& l);

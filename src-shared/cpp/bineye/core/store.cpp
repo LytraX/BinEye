@@ -212,31 +212,46 @@ constexpr uint64_t kAsk = 1ull << 20;
 
 bool Store::dropIdle() {
     GraveyardGuard g;
-    PressureHandler handler;
     {
         Lock l(*this);
         const bool evicted = evictOne(l);
         g.dead.swap(graveyard_);
         if (evicted) return true;
         // Idle chunks that can't be spilled go only with the values that hold them
-        if (!lru_.empty()) handler = pressure_;
-        if (handler) stats_.pressureCalls++;
+        if (lru_.empty()) return false;
     }
-    if (!handler) return false;
-    std::lock_guard<std::mutex> pl(pressureMutex_);
-    return handler(config_.chunkSize);
+    return dropValues();
+}
+
+uint8_t* Store::allocChunk(size_t n) const {
+    return config_.noPiece && config_.noPiece(n) ? nullptr : plat::chunkAlloc(n);
 }
 
 // The memory is full though the store is under its budget: its free space is in pieces too small
 // for a chunk (the web worker, where short chunks' buffers go back to malloc: a fused run whose
 // producer flushes a short chunk every step), or an op's own memory took it. Each chunk evicted
 // gives its buffer back (whole to the pool, or to malloc beside its neighbours): evict until one
-// fits. Called without the lock
+// fits. A great many short values leave no room for one even with their bytes in the spill: what
+// the engine keeps of each stays between the holes, so they are dropped then. Called without the
+// lock
 uint8_t* Store::allocEvicting(size_t n) {
     NoEviction guard;
     uint8_t* p = nullptr;
-    for (int tries = 0; !p && tries < 4096 && dropIdle(); ++tries) p = plat::chunkAlloc(n);
+    for (int tries = 0; !p && tries < 4096 && dropIdle(); ++tries) p = allocChunk(n);
+    while (!p && dropValues()) p = allocChunk(n);
     return p;
+}
+
+bool Store::dropValues() {
+    PressureHandler handler;
+    {
+        Lock l(*this);
+        handler = pressure_;
+        if (handler) stats_.pressureCalls++;
+    }
+    if (!handler) return false;
+    std::lock_guard<std::mutex> pl(pressureMutex_);
+    return handler(config_.chunkSize);
 }
 
 uint64_t Store::freeIdle(uint64_t bytes) {
@@ -342,7 +357,7 @@ ChunkWriter::ChunkWriter(Store& s, size_t capacity) {
     uint8_t* p = nullptr;
     Chunk* c = nullptr;
     try {
-        p = plat::chunkAlloc(reserved);
+        p = s.allocChunk(reserved);
         if (!p) p = s.allocEvicting(reserved);
         if (!p) throw LimitError(engine_errors::outOfMemory, {{"size", byteCount(reserved)}});
         c = new Chunk(&s);
@@ -727,7 +742,7 @@ const uint8_t* Store::pin(Chunk* c, size_t* loaded, bool residentOnly) {
         released_.notify_all();
     };
     try {
-        buf = plat::chunkAlloc(need);
+        buf = allocChunk(need);
         if (!buf) buf = allocEvicting(need);
         if (buf && c->fromInput())
             ok = c->readInput(0, buf, c->size_);

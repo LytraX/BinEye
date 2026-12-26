@@ -39,6 +39,9 @@ public:
     void hold(const ValueKey& key);
     void release(const ValueKey& key);
     void erase(const ValueKey& key);
+    // A value nobody is likely to ask for again: dropped now, or at its last release if it's held.
+    // Whether it went now
+    bool forget(const ValueKey& key);
     // The sources a value was worked out from, by the identities their inputs were given under
     // (InputValue::origin): dropSource drops it with any of them
     void tag(const ValueKey& key, const std::vector<std::string>& sources);
@@ -65,7 +68,7 @@ private:
         Rope value;
         int holds = 0;
         std::shared_ptr<FormatMemo> formats;
-        // Its source is gone: dropped at its last release
+        // Its source is gone, or it was forgotten: dropped at its last release
         bool orphan = false;
         std::vector<std::string> sources;
         // What `value` reads, noted once: a lookup asks each whether it's open

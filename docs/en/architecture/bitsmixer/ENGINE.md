@@ -171,7 +171,10 @@ The store's rules:
   (`outOfMemory` while the store held 101 MB of its 448 MiB). A chunk's allocation, and a spilled
   chunk's read back, now evict chunks one at a time until one fits (`Store::allocEvicting`):
   each evicted buffer goes back whole to the pool, or to malloc beside its neighbours. Idle chunks
-  that can't be spilled go with the cached values that hold them (`Store::dropIdle`).
+  that can't be spilled go with the cached values that hold them (`Store::dropIdle`). When no piece
+  is large enough after that, cached values are dropped until one is: a great many short values
+  leave what the engine keeps of each between the gaps, also with their bytes in the spill
+  (`evaluator/no-piece`).
 - **An op's own memory** (`core/op_memory.h`): a library an op calls, and an op's large arrays,
   take memory outside the store's chunks, so results kept only to be quick would leave it none. It
   counts in the store's budget beside the chunks for as long as it's held, on every host: chunks and
@@ -9125,7 +9128,14 @@ with `past` in the facts.
 - **Stepping back:** a run's facts are kept by its passes' recipe (pass 1's key with the stop rules,
   not `pass`). Another `pass` then computes that pass's key through the recipes of the passes
   before it, no values read, and takes its value from the cache: one hit. When the value is gone,
-  the passes are walked again from pass 1, hits as far as the cache holds them.
+  the passes are walked again from pass 1 up to that one, hits as far as the cache holds them, and
+  the facts are the first run's.
+- **What's kept of the passes** doesn't grow with their number: the first 1,024 and the latest
+  1,024 (`kPassesKept`) stay in the cache with their counts, the ones between are forgotten as the
+  passes go on (`forgetPass`), but for one whose value another node gives too. A pass of 32 bytes
+  takes about 8 KiB of the web worker's memory (its chunk's page, the gap beside it, 600 bytes of
+  keys and counts), so 64,000 of them would fill its 512 MB. 200,000 passes of SHA-2 end with 22 MB
+  there, and with 23 MB in the engine's native test program (`evaluator/repeat-many`).
 - A change upstream (an input, a parameter, a wire) changes pass 1's key: the passes run again from
   pass 1.
 
@@ -9449,7 +9459,8 @@ once.
 **One item, one pass** (`Request::item`, `pass`, from 1; 0 for the first): a request on a node
 inside a group node (a path under it, `groupOf`, the outermost) is a probe: a group job that runs
 that item's program (the pass's, its input found through the passes' keys, after the node's Repeat
-when it hasn't run) with every value kept, gives the node asked for, and caches the others of that
+when it hasn't run, and after the passes up to it again when that one isn't kept, `passAgain`) with
+every value kept, gives the node asked for, and caches the others of that
 item under their own probe keys for the monitors beside it. A Chain input inside gives the item's
 value of its port. Nested group nodes inside show their first item and their last pass. Past the
 list: `chainNoItem` (`node`, `item`, `items`); past the passes: `chainNoPass` (`node`, `pass`,

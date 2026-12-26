@@ -90,6 +90,19 @@ void ValuePool::erase(const ValueKey& key) {
     dropEntry(it->second, gone);
 }
 
+bool ValuePool::forget(const ValueKey& key) {
+    std::list<Entry> gone;
+    Lock l(*this);
+    auto it = index_.find(key);
+    if (it == index_.end()) return true;
+    if (it->second->holds > 0) {
+        it->second->orphan = true;
+        return false;
+    }
+    dropEntry(it->second, gone);
+    return true;
+}
+
 void ValuePool::dropEntry(std::list<Entry>::iterator it, std::list<Entry>& gone) {
     for (const std::string& source : it->sources) {
         const auto under = bySource_.find(source);
