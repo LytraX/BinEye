@@ -281,7 +281,6 @@ function TextMonitorViewImpl({
     active && !scalar && !(autoOn && auto.state === 'pending'),
     wanted,
     size !== null,
-    windows.epoch,
     paused
   );
 
@@ -454,9 +453,11 @@ function TextMonitorViewImpl({
   let linesText = '';
   // A total only once the value's size is known: before, the counts can end where nothing has
   // come yet (a new file opening), and "1 line" would show for a moment
-  if (active && index.total !== null && size !== null) {
+  // Nothing counts while the source is cancelled: the words wait with it
+  const counts = active && !sourceCancelled;
+  if (counts && index.total !== null && size !== null) {
     linesText = t('tools.bitsmixer.nodes.text.lines', { count: index.total + 1 });
-  } else if (active && index.counting) {
+  } else if (counts && index.counting) {
     linesText = t('tools.bitsmixer.nodes.text.counting', {
       done: formatSize(Math.min(extent, index.counted * BLOCK)),
       size: size !== null ? formatSize(size) : '…',
@@ -464,9 +465,9 @@ function TextMonitorViewImpl({
   }
   // Not counted yet: the bar keeps what it showed (the last item's lines, stepping a list) and
   // says "Counting lines…" only after half a second (never flashing on every step)
-  const linesPending = active && !scalar && !(index.total !== null && size !== null);
+  const linesPending = counts && !scalar && !(index.total !== null && size !== null);
   const linesShown = useSteadyText(failed ? '' : linesText, !failed && linesPending, source);
-  const offsetsShown = active && !scalar && index.before(anchor.block) === null && extent > 0;
+  const offsetsShown = counts && !scalar && index.before(anchor.block) === null && extent > 0;
 
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.text.noInput');

@@ -77,6 +77,8 @@ function StatusGlyph({ status }: { status: PinStatus }) {
         return t('tools.bitsmixer.nodes.tree.pins.notFound');
       case 'noData':
         return t('tools.bitsmixer.nodes.tree.pins.noData');
+      case 'cancelled':
+        return t('tools.bitsmixer.strip.cancelled');
       case 'pending':
         return t('tools.bitsmixer.nodes.tree.pins.pending');
       default:
@@ -86,7 +88,7 @@ function StatusGlyph({ status }: { status: PinStatus }) {
   const icon =
     status.state === 'notFound' ? (
       <LuSearchX />
-    ) : status.state === 'noData' ? (
+    ) : status.state === 'noData' || status.state === 'cancelled' ? (
       <LuCircleDashed />
     ) : status.state === 'several' ? (
       <LuLayers />
@@ -132,11 +134,12 @@ function PinRowComponent({
   const { t } = useTranslation();
   const node = pinNodeId(tree, pin.id);
   const result = useEngineStore(s => s.results[node]);
+  const cancelled = useEngineStore(s => s.cancelled[node] === true);
   // A list pin whose path isn't an index has no hidden op: its row says why
   const status: PinStatus =
     item && hasInput && listIndexOf(pin.path) === null
       ? { state: 'syntax', text: t('tools.bitsmixer.nodes.tree.pins.indexBad') }
-      : pinStatus(result, hasInput, node);
+      : pinStatus(result, hasInput, node, cancelled);
   const shownType = (item ?? pin.type) as PinType;
   const canvas = useNodeCanvasEngine();
   const [renaming, setRenaming] = useState(false);
@@ -267,7 +270,9 @@ function PinRowComponent({
       )}
       {item ? <IndexField tree={tree} pin={pin} /> : <PathField tree={tree} pin={pin} xml={xml} />}
       <span className={styles.preview} data-bm-pin-value={pin.id}>
-        {isList(shownType) ? (
+        {status.state === 'cancelled' ? (
+          t('tools.bitsmixer.strip.cancelled')
+        ) : isList(shownType) ? (
           <PinListPreview tree={tree} pin={pin} />
         ) : (
           pinPreview(shownType, result)

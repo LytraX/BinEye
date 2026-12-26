@@ -73,6 +73,7 @@ import type {
   BmErrorInfo,
   BmGraph,
   BmNodeStatus,
+  BmWire,
 } from '@shared/tools/bitsmixer/client/types';
 import { converterReceiver, isConverterNode } from '@shared/tools/bitsmixer/projection/converters';
 import { isCheckStripNode } from '@shared/tools/bitsmixer/projection/check';
@@ -86,6 +87,7 @@ import { reportStartFailure } from '@ui/start-loader/start-status';
 import { linkReadFailed } from './link-read';
 import { clearGoneDiffs, shownNodes, withDiffStatuses } from './diff-status';
 import { HEAD_BYTES, STRIP_PRIORITY, STRIP_WINDOW } from './strip-sizes';
+import { cancellations } from './cancellations';
 import { cancellationKeys, downstreamOf, levelKey, scopeGraph } from './scope-graph';
 import { keptResults } from './kept-results';
 import { prefixProbe, withProbes, type ReportProbe } from './probes';
@@ -268,6 +270,42 @@ class Runtime {
   }
 
   private cancelledByLevel = new Map<string, Record<string, string>>();
+  /** The nodes shown that were cancelled by their own ring, not by one before them */
+  private readonly pressed = new Set<string>();
+  /** The same of the levels left */
+  private readonly pressedByLevel = new Map<string, string[]>();
+
+  /**
+   * The cancellations as the rule has them (cancellations.ts), after any change of them or of the
+   * graph: the one place where a view's follows what it reads
+   */
+  private settleCancelled(): void {
+    const store = useEngineStore.getState();
+    const { cancelled } = store;
+    for (const id of this.pressed) if (!cancelled[id]) this.pressed.delete(id);
+    const nodes = this.engineNodes();
+    if (!nodes || !Object.keys(cancelled).length) return;
+    const now = cancellations(cancelled, this.pressed, currentSheet(), {
+      nodes,
+      wires: this.engineWires(),
+    });
+    const on = Object.keys(now).filter(id => !cancelled[id]);
+    const off = Object.keys(cancelled).filter(id => !now[id]);
+    if (!on.length && !off.length) return;
+    store.atOnce(() => {
+      if (on.length) store.setCancelled(on, true);
+      if (off.length) store.setCancelled(off, false);
+    });
+    for (const id of on) this.strips.get(id)?.cancel();
+  }
+
+  /** The nodes that `change` takes from the cancelled ones, those that follow them too */
+  private freed(change: () => void): string[] {
+    const before = useEngineStore.getState().cancelled;
+    change();
+    const after = useEngineStore.getState().cancelled;
+    return Object.keys(before).filter(id => !after[id]);
+  }
 
   private reportsChanged: (() => void) | null = null;
   private reports: ReportRuntime | null = null;
@@ -294,7 +332,10 @@ class Runtime {
     if (this.started) return;
     this.started = true;
     useEngineStore.subscribe(({ cancelled }, before) => {
-      if (cancelled !== before.cancelled) this.asks.cancels(cancelled);
+      if (cancelled === before.cancelled) return;
+      this.settleCancelled();
+      // Changed by the line above: this ran for that change already
+      if (useEngineStore.getState().cancelled === cancelled) this.asks.cancels(cancelled);
     });
     const reports = (this.reports = new ReportRuntime(
       () => this.rawClient(),
@@ -424,10 +465,10 @@ class Runtime {
         const clear = Object.keys(engine.cancelled).filter(
           id => owners.has(id) || before[id] !== after[id]
         );
-        if (clear.length) {
-          engine.setCancelled(clear, false);
-          resumed = clear.map(id => this.scope.prefix + id);
-        }
+        if (clear.length)
+          resumed = this.freed(() => engine.setCancelled(clear, false)).map(
+            id => this.scope.prefix + id
+          );
         lastWork = work;
       }
       if (JSON.stringify(graph) !== JSON.stringify(lastGraph)) {
@@ -477,9 +518,11 @@ class Runtime {
               levelKey(previous),
               Object.fromEntries(ids.filter(id => keys[id]).map(id => [id, keys[id]]))
             );
+            this.pressedByLevel.set(levelKey(previous), [...this.pressed]);
           }
         } else {
           this.cancelledByLevel.clear();
+          this.pressedByLevel.clear();
           if (tab.activeId !== activeTab) reports.forgetStops();
         }
         activeTab = tab.activeId;
@@ -488,15 +531,21 @@ class Runtime {
         const level = levelKey(this.scope);
         const parked = this.cancelledByLevel.get(level);
         this.cancelledByLevel.delete(level);
+        const pressed = this.pressedByLevel.get(level) ?? [];
+        this.pressedByLevel.delete(level);
         lastWork = scopeGraph(this.scope, false);
         if (parked) {
           const keys = cancellationKeys(lastWork, this.scope.prefix);
           const ids = Object.keys(parked).filter(id => parked[id] === keys[id]);
+          // A Diff has no key: it's still cancelled while a hidden node of it is
+          const own = pressed.filter(id => ids.some(at => at === id || hiddenOwner(at) === id));
+          for (const id of own) if (!ids.includes(id)) ids.push(id);
           const engine = useEngineStore.getState();
           engine.mergeStatus(
             Object.fromEntries(ids.map(id => [id, { state: 'cancelled' }])),
             engine.generation
           );
+          for (const id of own) this.pressed.add(id);
           if (ids.length) engine.setCancelled(ids, true);
         }
         const sameGraph = JSON.stringify(graph) === JSON.stringify(lastGraph);
@@ -684,10 +733,7 @@ class Runtime {
       this.graph ? shownNodes(this.graph, this.scope) : undefined
     );
     const engine = useEngineStore.getState();
-    const before = engine.cancelled;
-    engine.mergeStatus(nodes, generation);
-    const after = useEngineStore.getState().cancelled;
-    const resumed = Object.keys(nodes).filter(id => before[id] && !after[id]);
+    const resumed = this.freed(() => engine.mergeStatus(nodes, generation));
     if (resumed.length) this.reports?.run(resumed.map(id => this.scope.prefix + id));
     for (const id of resumed) this.refreshStrip(id);
   }
@@ -807,6 +853,16 @@ class Runtime {
       : undefined;
   }
 
+  /** The wires between those nodes */
+  private engineWires(): readonly BmWire[] {
+    const graph = this.sync?.engineGraph;
+    const { prefix, inner } = this.scope;
+    if (!graph || !prefix) return graph?.wires ?? [];
+    if (!inner) return [];
+    const chain = graph.chains?.[inner.hash] ?? useSheetStore.getState().chains?.graph[inner.hash];
+    return chain?.wires ?? [];
+  }
+
   /** Each shown node's value key: inside an instance, its path's under the instance's key */
   private scopedKeys(graph: BmGraph): Record<string, string> {
     const keys = valueKeys(graph);
@@ -914,6 +970,8 @@ class Runtime {
     const nodes = this.engineNodes();
     if (!graph || !nodes) return;
     this.refreshWanted = false;
+    // Before anything is asked: a view just wired to a cancelled node waits as the others do
+    this.settleCancelled();
     // The keys first: what reads a node's value asks again only when its key changed
     const store = useEngineStore.getState();
     const keys = this.scopedKeys(graph);
@@ -1262,9 +1320,17 @@ class Runtime {
 
   /** Cancel (4.5): this node and what waits on it */
   cancel(id: string): void {
-    const ids = this.withHidden([id, ...downstreamOf(currentSheet(), id)]);
-    useEngineStore.getState().setCancelled(ids, true);
-    this.reports?.cancel(ids.map(node => this.scope.prefix + node));
+    const reach = this.withHidden([id, ...downstreamOf(currentSheet(), id)]);
+    this.pressed.add(id);
+    useEngineStore.getState().setCancelled(reach, true);
+    // Without what doesn't read a cancelled node, as another row of a Check
+    const { cancelled } = useEngineStore.getState();
+    const ids = reach.filter(node => cancelled[node]);
+    // A Report's slots stop by what each of them reads: another one may have its value still to come
+    const reports = new Set(
+      currentSheet().nodes.flatMap(n => (n.kind === 'monitor.report' ? [n.id] : []))
+    );
+    this.reports?.cancel(ids.filter(n => !reports.has(n)).map(n => this.scope.prefix + n));
     // Cancel ends the run on the page at once: nothing spins, even when the engine's answer never
     // comes (its worker terminated)
     useEngineStore.getState().endRuns(ids, 'cancelled');
@@ -1295,9 +1361,10 @@ class Runtime {
         if (parked.startsWith(`${level}${n}/`)) this.cancelledByLevel.delete(parked);
       }
     }
-    useEngineStore.getState().setCancelled(ids, false);
-    this.reports?.run(id === undefined ? undefined : ids.map(node => this.scope.prefix + node));
-    for (const n of ids) this.refreshStrip(n);
+    const more = this.freed(() => useEngineStore.getState().setCancelled(ids, false));
+    const all = [...new Set([...ids, ...more])];
+    this.reports?.run(id === undefined ? undefined : all.map(node => this.scope.prefix + node));
+    for (const n of all) this.refreshStrip(n);
   }
 }
 

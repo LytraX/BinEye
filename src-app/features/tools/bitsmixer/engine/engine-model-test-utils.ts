@@ -37,17 +37,44 @@ const split = (end: string) => {
   return [end.slice(0, dot), end.slice(dot + 1)] as const;
 };
 
-/** A node's value by its path, worked out from the graph alone; null where there's no such node */
-export function valueIn(graph: BmGraph, path: string, port = 'out'): Value | null {
+/**
+ * The outputs that a view reads as what they are, by the input's value: the encoding a Detect encoding
+ * finds, always one, and how many rows of a Check failed; null for any other
+ */
+function meant(op: string, input: string, out: string): string | null {
+  const odd = input.charCodeAt(0) % 2;
+  if (op === 'text.encoding.detect') {
+    if (out === 'found') return '\x01';
+    if (out === 'encoding') return odd ? 'utf-16le' : 'utf-8';
+  }
+  return op === 'math.logic.checks' && out === 'failures' ? String.fromCharCode(1 + odd) : null;
+}
+
+/**
+ * A node's value by its path, worked out from the graph alone; null where there's no such node.
+ * `through` is told the path of each node whose value that takes, and the value
+ */
+export function valueIn(
+  graph: BmGraph,
+  path: string,
+  port = 'out',
+  through?: (path: string, value: Value) => void
+): Value | null {
   interface Level {
+    prefix: string;
     nodes: BmChain['nodes'];
     wires: readonly BmWire[];
     instance?: { level: Level; id: string };
     chain?: BmChain;
   }
-  const top: Level = { nodes: graph.nodes, wires: graph.wires ?? [] };
+  const top: Level = { prefix: '', nodes: graph.nodes, wires: graph.wires ?? [] };
   const into = (level: Level, id: string) => level.wires.filter(w => split(w.to)[0] === id);
   const at = (level: Level, id: string, out: string): Value | null => {
+    const value = made(level, id, out);
+    if (value) through?.(level.prefix + id, value);
+    return value;
+  };
+  const made = (level: Level, id: string, out: string): Value | null => {
     const node = level.nodes[id];
     if (!node) return null;
     if (node.type === 'chainInput') {
@@ -73,6 +100,9 @@ export function valueIn(graph: BmGraph, path: string, port = 'out'): Value | nul
     if (typeof key === 'object' && key.hex === BAD_KEY) return { error: 'badKey', node: id };
     if (out === 'weakKey')
       return { bytes: typeof key === 'object' && key.hex === WEAK_KEY ? '\x01' : '\x00' };
+    const input = inputs[0][1];
+    const says = input && 'bytes' in input ? meant(node.op, input.bytes, out) : null;
+    if (says !== null) return { bytes: says };
     return {
       bytes: graphValueHash(JSON.stringify([node.op, node.params ?? {}, inputs, out])),
     };
@@ -81,7 +111,13 @@ export function valueIn(graph: BmGraph, path: string, port = 'out'): Value | nul
     const node = level.nodes[id];
     const chain = node?.type === 'chain' ? graph.chains?.[node.chain] : undefined;
     return chain
-      ? { nodes: chain.nodes, wires: chain.wires, instance: { level, id }, chain }
+      ? {
+          prefix: `${level.prefix}${id}/`,
+          nodes: chain.nodes,
+          wires: chain.wires,
+          instance: { level, id },
+          chain,
+        }
       : null;
   };
   let level = top;
@@ -140,6 +176,11 @@ export class ModelTransport implements BmTransport {
     return this.crossing === 0 && this.tickets.size === 0;
   }
 
+  /** Every value made is dropped: the next request makes it again */
+  forget(): void {
+    this.made.clear();
+  }
+
   get engineGraph(): BmGraph {
     return this.graph;
   }
@@ -190,6 +231,13 @@ export class ModelTransport implements BmTransport {
     return value && JSON.stringify(value);
   }
 
+  /** A request's node and those before it, which run with it, with the values they give */
+  private of({ request: { node, port } }: Ticket): [path: string, key: string][] {
+    const nodes: [string, string][] = [];
+    valueIn(this.graph, node, port, (path, value) => nodes.push([path, JSON.stringify(value)]));
+    return nodes;
+  }
+
   private take(graph: BmGraph): Json {
     this.graph = JSON.parse(JSON.stringify(graph)) as BmGraph;
     this.generation++;
@@ -238,7 +286,7 @@ export class ModelTransport implements BmTransport {
       for (const t of [...this.tickets.values()]) {
         if (t.left-- > 0) continue;
         this.tickets.delete(t.rid);
-        this.made.add(t.key);
+        for (const [, key] of this.of(t)) this.made.add(key);
         this.finish(t);
       }
       const now = performance.now();
@@ -264,7 +312,7 @@ export class ModelTransport implements BmTransport {
     }
     // A number value: an integer of 8 bits
     const all =
-      value.bytes.length === 1
+      value.bytes.length === 1 && request.port !== 'found'
         ? new Uint8Array([0, 0, 8, 0, value.bytes.charCodeAt(0)])
         : new TextEncoder().encode(value.bytes);
     const bytes = all.slice(request.offset, request.offset + request.length);
@@ -286,7 +334,9 @@ export class ModelTransport implements BmTransport {
   private status(nodes = Object.keys(this.graph.nodes)) {
     // A value made before is answered without a run
     const running = new Set(
-      [...this.tickets.values()].filter(t => !this.made.has(t.key)).map(t => t.request.node)
+      [...this.tickets.values()].flatMap(t =>
+        this.of(t).flatMap(([path, key]) => (this.made.has(key) ? [] : [path]))
+      )
     );
     const of = (id: string): BmNodeStatus => {
       if (running.has(id)) return { state: 'running' };
