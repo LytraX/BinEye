@@ -400,7 +400,7 @@ A node component renders the chrome around its body:
 - `HeaderMark` (`header-mark.tsx`) is the box of what stands before a title, centred on the title's
   text whatever is in it, and `HeaderIcon` a small icon in one: both tools' monitors, Words' Number
   Link, BitsMixer's chain marks. It keeps its size; a narrow node cuts the title after it.
-- **The library's colours** are the theme's `nodeCanvas` section (`src-shared/config/theme/colors.json`):
+- **The library's colours** are the `nodeCanvas` section of the app's table ([COLOURS.md](../COLOURS.md)):
   `nodeCanvas.connections.*` (the dots: transmitter, receiver, mapper, invalid, active, hover,
   label), and `nodeCanvas.nodes.*` and `nodeCanvas.lines.normal` (the unknown node's frame). A tool
   keeps its own colours in its section. Words' nodes have BitsMixer's category colours where the

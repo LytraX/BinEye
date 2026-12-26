@@ -31,8 +31,8 @@ export function PngScaleSetting({ id, scale, onChange }: PngScaleSettingProps) {
             flexShrink: 0,
             '& button': { fontWeight: 'md', minWidth: 48 },
             '& button[aria-pressed="true"], & button[aria-pressed="true"]:hover': {
-              bgcolor: 'neutral.500',
-              color: 'common.white',
+              bgcolor: 'neutral.solidBg',
+              color: 'neutral.solidColor',
               fontWeight: 'lg',
             },
           }}

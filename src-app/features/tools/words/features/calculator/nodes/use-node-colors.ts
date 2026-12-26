@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import {
   nodeAccentColor,
   nodeHeaderTextColor,
@@ -11,7 +11,7 @@ export function useNodeColors(colorToken: NodeColorToken) {
   return useMemo(() => {
     const colors = {
       text: nodeHeaderTextColor(colorToken),
-      background: themeColor('tools.words.sheets.calculator.nodes.background'),
+      background: themeCssColor('tools.words.sheets.calculator.nodes.background'),
       accent: nodeAccentColor(colorToken),
     };
 

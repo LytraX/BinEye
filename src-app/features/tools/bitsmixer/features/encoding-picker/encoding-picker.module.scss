@@ -27,11 +27,11 @@
 
   &:hover:not(:disabled),
   &[aria-expanded='true'] {
-    border-color: var(--joy-palette-neutral-600);
-    background-color: var(--joy-palette-neutral-800);
+    border-color: var(--joy-colour-app-line-strong);
+    background-color: var(--joy-palette-neutral-plainHoverBg);
   }
   &:focus-visible {
-    outline: 2px solid var(--joy-palette-primary-500);
+    outline: 2px solid var(--joy-palette-focusVisible);
     outline-offset: 1px;
   }
   &:disabled {
@@ -42,7 +42,7 @@
 
 // An id this build doesn't have: shown as itself, in the warning colour
 .fieldUnknown {
-  color: var(--joy-palette-warning-300);
+  color: var(--joy-palette-warning-plainColor);
 }
 
 .fieldText {
@@ -59,10 +59,10 @@
   width: 290px;
   display: flex;
   flex-direction: column;
-  background-color: var(--joy-palette-neutral-900);
-  border: 1px solid var(--joy-palette-neutral-700);
+  background-color: var(--joy-palette-background-surface);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
   border-radius: 8px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 24px var(--joy-colour-app-shadow-popover);
   color: var(--joy-palette-text-primary);
   font-size: 0.8rem;
   overflow: hidden;
@@ -71,15 +71,15 @@
 .search {
   margin: 8px 8px 6px;
   padding: 5px 8px;
-  border: 1px solid var(--joy-palette-neutral-700);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
   border-radius: 6px;
-  background-color: var(--joy-palette-neutral-800);
+  background-color: var(--joy-palette-background-level1);
   color: inherit;
   font: inherit;
   outline: none;
 
   &:focus {
-    border-color: var(--joy-palette-primary-500);
+    border-color: var(--joy-palette-focusVisible);
   }
   &::placeholder {
     color: var(--joy-palette-text-tertiary);
@@ -91,31 +91,31 @@
   flex-wrap: wrap;
   gap: 4px;
   padding: 0 8px 8px;
-  border-bottom: 1px solid var(--joy-palette-neutral-800);
+  border-bottom: 1px solid var(--joy-colour-app-line-part);
 }
 
 .chip {
   appearance: none;
   padding: 2px 7px;
-  border: 1px solid var(--joy-palette-neutral-700);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
   border-radius: 10px;
-  background-color: var(--joy-palette-neutral-800);
-  color: var(--joy-palette-neutral-200);
+  background-color: var(--joy-palette-background-level1);
+  color: var(--joy-colour-app-text-soft);
   font: inherit;
   font-family: monospace;
   font-size: 0.7rem;
   cursor: pointer;
 
   &:hover {
-    border-color: var(--joy-palette-neutral-500);
-    color: var(--joy-palette-neutral-50);
+    border-color: var(--joy-colour-app-line-hover);
+    color: var(--joy-colour-app-text-bright);
   }
 }
 
 .chipOn {
-  border-color: var(--joy-palette-primary-500);
-  background-color: var(--joy-palette-primary-900);
-  color: var(--joy-palette-primary-100);
+  border-color: var(--joy-colour-app-choice-line);
+  background-color: var(--joy-colour-app-choice-ground);
+  color: var(--joy-colour-app-choice-text);
 }
 
 .list {
@@ -143,11 +143,11 @@
 }
 
 .rowActive {
-  background-color: var(--joy-palette-neutral-800);
+  background-color: var(--joy-palette-neutral-plainHoverBg);
 }
 
 .rowSelected .rowName {
-  color: var(--joy-palette-primary-200);
+  color: var(--joy-palette-primary-outlinedColor);
   font-weight: 600;
 }
 

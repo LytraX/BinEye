@@ -13,7 +13,7 @@ import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import type { ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { createManifest } from '@shared/format/bitsmixer';
-import { themeColor } from '@shared/theme/theme';
+import { themeColor, themeCssColor } from '@shared/theme/theme';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { ReportRuntime } from '@/bitsmixer/engine/report-runtime';
@@ -232,7 +232,9 @@ it('colours the canvas, the sidebar and a document opened or switched to', () =>
   expect(keywords('Canvas')).toBeTruthy();
   expect(keywords('Sidebar')).toBeTruthy();
   const preview = drawn.container.querySelector<HTMLElement>('[data-bm-report-preview]');
-  expect(preview?.style.getPropertyValue('--report-code-keyword')).toContain('light-dark(');
+  expect(preview?.style.getPropertyValue('--report-code-keyword')).toBe(
+    themeCssColor('tools.bitsmixer.report.code.keyword')
+  );
   drawn.unmount();
   render(<Drawn id={id} />);
   expect(keywords('Canvas')).toBeTruthy();

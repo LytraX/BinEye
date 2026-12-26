@@ -32,6 +32,7 @@ import { useSelectionBox } from './use-selection-box';
 import { FrameLayer } from '../frames/frame-layer';
 import { useFrameGestures } from '../frames/use-frame-gestures';
 import type { CanvasFrames } from '../frames/canvas-frames';
+import { themeCssColor } from '@shared/theme/theme';
 
 /** A connection dot's radius, in CSS px */
 export const DOT_RADIUS = 6;
@@ -594,7 +595,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
           <path
             ref={previewPathRef}
             data-export="skip"
-            stroke="#3b82f6"
+            stroke={themeCssColor('nodeCanvas.lines.normal')}
             strokeWidth="3"
             fill="none"
             strokeLinecap="round"

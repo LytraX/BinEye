@@ -6,7 +6,8 @@ import { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { CanvasNode } from '../nodes/types';
 import { frameColour } from '@shared/domain/frames';
 import type { SheetFrame } from '@shared/format/common/frames';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
+import { drawnColor, onThemeMode } from '@ui/theme-mode';
 import { drawnFrames, type CanvasFrames } from '../frames/canvas-frames';
 
 const MINIMAP_PADDING = 80;
@@ -30,7 +31,8 @@ interface MinimapTransform {
 }
 
 /** A colour at the minimap's strength; one that can't be read is drawn as it is */
-function fill(color: string, alpha: number): string {
+function fill(cssColor: string, alpha: number): string {
+  const color = drawnColor(cssColor);
   const rgb = parseRgb(color);
   return rgb ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})` : color;
 }
@@ -43,7 +45,7 @@ export interface MinimapNodes<N extends CanvasNode = CanvasNode> {
   subscribeNodes: (listener: () => void) => () => void;
   /** A node's size (header included) before it is measured */
   nodeSize: (node: N) => { width: number; height: number };
-  /** A node's colour: a plain one, as `#rrggbb` */
+  /** A node's colour: a theme's, or a plain one as `#rrggbb` */
   nodeColor: (node: N) => string;
   /** The sheet's frames, a faint area each */
   frames?: CanvasFrames;
@@ -170,7 +172,7 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
       ctx.fill();
     };
     for (const frame of frames)
-      paint(frame, fill(themeColor(`nodeCanvas.colours.${frameColour(frame)}`), FRAME_ALPHA));
+      paint(frame, fill(themeCssColor(`nodeCanvas.colours.${frameColour(frame)}`), FRAME_ALPHA));
     for (const node of nodes)
       paint(getNodeRect(engine, node, nodeSize), fill(nodeColor(node), NODE_ALPHA));
 
@@ -210,6 +212,7 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
     });
     const unsubscribeViewport = engine.subscribeViewport(scheduleDraw);
     const unsubscribeLayout = engine.subscribeLayout(scheduleDraw);
+    const unsubscribeMode = onThemeMode(scheduleDraw);
 
     const container = containerRef.current;
     const observer = container ? new ResizeObserver(scheduleDraw) : null;
@@ -224,6 +227,7 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
       unsubscribeFrames?.();
       unsubscribeViewport();
       unsubscribeLayout();
+      unsubscribeMode();
       observer?.disconnect();
       if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current);

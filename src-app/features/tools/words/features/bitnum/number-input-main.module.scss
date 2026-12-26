@@ -3,11 +3,11 @@
   flex-direction: column;
   align-items: stretch;
   // The input's band across the block: the input itself is only as wide as its text
-  background-color: #22262d;
+  background-color: var(--joy-colour-tools-words-number-inputGround);
 }
 
 .containerFocused {
-  background-color: #b1b0b0;
+  background-color: var(--joy-colour-tools-words-number-inputFocusedGround);
 }
 
 .label {
@@ -28,7 +28,7 @@
   // Centred by the text's real width; a text longer than the input starts at its left edge (an
   // input shows the start of a text that overflows it, whatever the alignment)
   text-align: center;
-  color: #979797;
+  color: var(--joy-colour-tools-words-number-inputText);
   background-color: transparent;
 
   :focus {
@@ -49,9 +49,9 @@
 }
 
 .inputFocused {
-  color: #303030;
+  color: var(--joy-colour-tools-words-number-inputFocusedText);
 }
 
 .inputAltered {
-  color: #bb1b1b;
+  color: var(--joy-colour-tools-words-number-altered);
 }

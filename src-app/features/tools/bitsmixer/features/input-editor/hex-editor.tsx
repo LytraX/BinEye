@@ -11,6 +11,7 @@ import { encodingOf, type EncodingId } from '@shared/tools/bitsmixer/encodings/e
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { dragScrollbar } from '@ui/scrollbar-drag';
+import { useThemeMode } from '@ui/theme-mode';
 import { ownerWindowOf } from '@ui/owner-window';
 import { onOwnWheel } from '@ui/own-wheel';
 import {
@@ -105,6 +106,7 @@ function HexEditorComponent({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const scale = useCanvasScale();
+  const mode = useThemeMode();
   const [edit, setEdit] = useState<EditState>(INITIAL_EDIT);
   const editRef = useRef(edit);
   editRef.current = edit;
@@ -189,6 +191,7 @@ function HexEditorComponent({
     canvasWidth,
     height,
     scale,
+    mode,
     shownFirst,
     rows,
     layout,

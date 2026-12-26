@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { isVSCode } from '@utils/system';
 import { isTyping } from '@utils/typing-target';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import {
   ConnectionDrop,
   DOT_RADIUS,
@@ -120,8 +120,8 @@ import { PickerToggles, SidebarControls } from '@/bitsmixer/features/surface/pan
 import styles from './bitsmixer-sheet.module.scss';
 
 const NO_INVALID: ReadonlySet<string> = new Set();
-const LINE = themeColor('tools.bitsmixer.nodes.line');
-const BACKGROUND = themeColor('tools.bitsmixer.sheet.background');
+const LINE = themeCssColor('tools.bitsmixer.nodes.line');
+const BACKGROUND = themeCssColor('tools.bitsmixer.sheet.background');
 
 // --- Canvas callbacks: what a gesture changes in the sheet ---
 
@@ -146,7 +146,7 @@ function handleNodesMove(moves: readonly NodeMove[]) {
 }
 
 const CANVAS_SELECTION: CanvasSelection = {
-  color: themeColor('tools.bitsmixer.nodes.selected'),
+  color: themeCssColor('tools.bitsmixer.nodes.selected'),
   selected: () => useSheetStore.getState().selected,
   set: ids => useSheetStore.getState().setSelected(ids),
   settled: selectionSettled,

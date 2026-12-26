@@ -2,6 +2,8 @@
 
 - [STRUCTURE.md](STRUCTURE.md): `src-shared/typescript`'s folders, the rule for where code goes,
   the document formats' parts, and the rules for a new file and a new tool.
+- [COLOURS.md](COLOURS.md): the app's colours: one table with both modes, how a stylesheet, a component
+  and a canvas take them, and the check.
 - [HOST.md](HOST.md): the hosts (desktop, web, VS Code).
 - [LOADING.md](LOADING.md): the app's start.
 - [START_SCREEN.md](START_SCREEN.md): the start screen and the examples, and how to add one.

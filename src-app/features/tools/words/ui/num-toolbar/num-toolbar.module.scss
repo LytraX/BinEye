@@ -1,8 +1,3 @@
-@use "sass:color";
-
-$operation-color: #77c4c5;
-$tool-color: #b4b4b4;
-
 .container {
   display: flex;
   justify-content: space-between;
@@ -38,26 +33,26 @@ $tool-color: #b4b4b4;
 }
 
 .operationalButtons {
-  button  {
-    color: $operation-color;
+  button {
+    color: var(--joy-colour-tools-words-number-operation);
 
     &.checked {
-      background-color: $operation-color;
+      background-color: var(--joy-colour-tools-words-number-operation);
       color: var(--joy-palette-primary-solidColor);
 
       &:hover {
-        background-color: color.adjust($operation-color, $lightness: -10%);
+        background-color: var(--joy-colour-tools-words-number-operationHover);
       }
 
       &:active {
-        background-color: color.adjust($operation-color, $lightness: 5%);
+        background-color: var(--joy-colour-tools-words-number-operationPressed);
       }
     }
   }
 }
 
 .toolButtons {
-  button  {
-    color: $tool-color;
+  button {
+    color: var(--joy-colour-tools-words-number-tool);
   }
 }

@@ -31,7 +31,7 @@
 
 .separator {
   flex: none;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--joy-colour-tools-bitsmixer-chainBar-separator);
   font-size: 14px;
 }
 
@@ -48,18 +48,18 @@
   border: 2px solid transparent;
   border-radius: 6px;
   background: none;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--joy-colour-tools-bitsmixer-chainBar-text);
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
+    background: var(--joy-colour-tools-bitsmixer-chainBar-hoverGround);
+    color: var(--joy-colour-tools-bitsmixer-chainBar-hoverText);
   }
 
   &:focus-visible {
-    outline: 1px solid rgba(255, 255, 255, 0.6);
+    outline: 1px solid var(--joy-colour-tools-bitsmixer-chainBar-focusLine);
     outline-offset: 1px;
   }
 
@@ -70,9 +70,13 @@
 
 // The level shown uses the chain's colour.
 .root .current {
-  color: rgba(0, 0, 0, 0.82);
-  background: var(--part-colour, #9aa5b1);
-  border-color: color-mix(in srgb, var(--part-colour, #9aa5b1) 80%, #000);
+  color: var(--joy-colour-tools-bitsmixer-nodes-chainText);
+  background: var(--part-colour, var(--joy-colour-tools-bitsmixer-chainBar-noColour));
+  border-color: color-mix(
+    in srgb,
+    var(--part-colour, var(--joy-colour-tools-bitsmixer-chainBar-noColour)) 80%,
+    var(--joy-colour-app-swatch-shade)
+  );
   opacity: 0.9;
 }
 
@@ -112,7 +116,7 @@
   min-width: 0;
   overflow: hidden;
   padding: 2px 8px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--joy-colour-tools-bitsmixer-chainBar-text);
   font-size: 0.8125rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -126,8 +130,8 @@
 @keyframes flash {
   0%,
   40% {
-    background: rgba(251, 191, 36, 0.32);
-    color: #fff;
+    background: var(--joy-colour-tools-bitsmixer-chainBar-flashGround);
+    color: var(--joy-colour-tools-bitsmixer-chainBar-hoverText);
   }
   100% {
     background: transparent;
@@ -147,11 +151,11 @@
   min-width: 24px;
   min-height: 24px;
   margin-inline-start: 2px;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--joy-colour-tools-bitsmixer-chainBar-moreText);
   font-size: 15px;
   &:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
+    background: var(--joy-colour-tools-bitsmixer-chainBar-hoverGround);
+    color: var(--joy-colour-tools-bitsmixer-chainBar-hoverText);
   }
 }
 
@@ -165,9 +169,9 @@
   gap: 2px;
   height: 28px;
   padding: 0 2px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--joy-colour-tools-bitsmixer-chainBar-stepperLine);
   border-radius: 6px;
-  color: rgba(255, 255, 255, 0.86);
+  color: var(--joy-colour-tools-bitsmixer-chainBar-stepperText);
   font-size: 0.8125rem;
   white-space: nowrap;
 }
@@ -178,15 +182,15 @@
   min-width: 22px;
   min-height: 22px;
   border-radius: 4px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--joy-colour-tools-bitsmixer-chainBar-text);
 
   &:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
+    background: var(--joy-colour-tools-bitsmixer-chainBar-stepHover);
+    color: var(--joy-colour-tools-bitsmixer-chainBar-hoverText);
   }
 
   &:disabled {
-    color: rgba(255, 255, 255, 0.25);
+    color: var(--joy-colour-tools-bitsmixer-chainBar-stepDisabled);
   }
 }
 

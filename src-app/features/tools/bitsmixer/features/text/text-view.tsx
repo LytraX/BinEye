@@ -11,6 +11,7 @@ import React, { memo, useCallback, useEffect, useLayoutEffect, useRef } from 're
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { drawnColors, useThemeMode } from '@ui/theme-mode';
 import { HEX_COLORS, HEX_FONT } from '@/bitsmixer/features/hex/hex-render';
 import { ROW_HEIGHT } from '@shared/tools/bitsmixer/hex-layout';
 import { thumbOf } from '@/bitsmixer/features/hex/hex-windows';
@@ -23,6 +24,7 @@ import { dragScrollbar } from '@ui/scrollbar-drag';
 import { ownerWindowOf } from '@ui/owner-window';
 import { onOwnWheel } from '@ui/own-wheel';
 import { letterOf } from '@shared/shortcuts/shortcuts';
+import { themeCssColor } from '@shared/theme/theme';
 
 export const SCROLLBAR_WIDTH = 10;
 const PAD_TOP = 3;
@@ -35,8 +37,8 @@ const COLORS = {
   offset: HEX_COLORS.pending,
   rule: HEX_COLORS.rule,
   control: HEX_COLORS.pending,
-  bad: '#f87171',
-  badGround: 'rgba(248, 113, 113, 0.14)',
+  bad: themeCssColor('app.status.error'),
+  badGround: themeCssColor('tools.bitsmixer.marks.drawnBadGround'),
   selection: HEX_COLORS.selection,
   wrap: HEX_COLORS.pending,
 };
@@ -100,13 +102,14 @@ export function drawTextRows(
   sx: number,
   sy: number
 ): DrawnTextRow[] {
+  const C = drawnColors(COLORS);
   ctx.font = HEX_FONT;
   ctx.textBaseline = 'middle';
   const cw = charWidth;
   const snapX = (v: number) => Math.round(v * sx) / sx;
   const snapY = (v: number) => Math.round(v * sy) / sy;
   // The gutter's rule
-  ctx.fillStyle = COLORS.rule;
+  ctx.fillStyle = C.rule;
   ctx.fillRect(PAD_X + gutter * cw + PAD_X / 2, 0, 1, height);
   const sel = selection
     ? { from: Math.min(selection.from, selection.to), to: Math.max(selection.from, selection.to) }
@@ -122,17 +125,17 @@ export function drawTextRows(
       const before = index.before(s.block);
       if (before !== null) {
         line = before + row.newlinesBefore + 1;
-        ctx.fillStyle = COLORS.number;
+        ctx.fillStyle = C.number;
         const t = String(line);
         ctx.fillText(t, PAD_X + (gutter - t.length) * cw, mid);
       } else {
-        ctx.fillStyle = COLORS.offset;
+        ctx.fillStyle = C.offset;
         const t = `0x${row.start.toString(16)}`;
         ctx.fillText(t, PAD_X + Math.max(0, gutter - t.length) * cw, mid);
       }
     } else if (row.cells.length) {
       // A row that goes on from the one above: a quiet mark
-      ctx.fillStyle = COLORS.wrap;
+      ctx.fillStyle = C.wrap;
       ctx.fillText('↪', PAD_X + (gutter - 1) * cw, mid);
     }
     let text = '';
@@ -143,22 +146,22 @@ export function drawTextRows(
         // On device pixels, so the cells' translucent bands meet without a seam or an overlap
         const left = snapX(x);
         const top = snapY(y);
-        ctx.fillStyle = COLORS.selection;
+        ctx.fillStyle = C.selection;
         ctx.fillRect(left, top, snapX(x + c.width * cw) - left, snapY(y + ROW_HEIGHT) - top);
       }
       if (c.bad) {
-        ctx.fillStyle = COLORS.badGround;
+        ctx.fillStyle = C.badGround;
         ctx.fillRect(x, y + 1, c.width * cw, ROW_HEIGHT - 2);
-        ctx.fillStyle = COLORS.bad;
+        ctx.fillStyle = C.bad;
       } else {
-        ctx.fillStyle = c.control ? COLORS.control : COLORS.text;
+        ctx.fillStyle = c.control ? C.control : C.text;
       }
       // A block element fills its cell (block-elements.ts), so text art's blocks meet; a
       // selected one has the selection's highlight over its blocks too (the rest of its cell
       // has it already), as it shows around other glyphs
       if (c.text && fillBlockElement(ctx, c.text, x, y, c.width * cw, ROW_HEIGHT, sx, sy)) {
         if (selected) {
-          ctx.fillStyle = COLORS.selection;
+          ctx.fillStyle = C.selection;
           fillBlockElement(ctx, c.text, x, y, c.width * cw, ROW_HEIGHT, sx, sy);
         }
       } else if (c.text) ctx.fillText(c.text, x, mid);
@@ -215,6 +218,7 @@ function TextViewComponent({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const scale = useCanvasScale();
+  const mode = useThemeMode();
   const count = textRowsFor(height);
   const canvasWidth = Math.max(1, width - SCROLLBAR_WIDTH);
   const shown = rowsFrom(anchor, count, layoutOf, lastBlock);
@@ -243,7 +247,19 @@ function TextViewComponent({
     canvas.bmTextX = textX;
     canvas.bmSelection = selection;
     // `version` and the layouts' function stand for the blocks' content
-  }, [canvasWidth, height, scale, charWidth, gutter, shown, selection, index, version, textX]);
+  }, [
+    canvasWidth,
+    height,
+    scale,
+    mode,
+    charWidth,
+    gutter,
+    shown,
+    selection,
+    index,
+    version,
+    textX,
+  ]);
 
   // The wheel scrolls rows, here and never the canvas's zoom (a native listener, not passive)
   const latest = useRef({ onScroll, count });

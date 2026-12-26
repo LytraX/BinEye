@@ -382,6 +382,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - On a Mac the small buttons of an Input's and a view's bar show which one has the keyboard's focus.
 - The whole width of the operations panel's scrollbar can be dragged. The panel's resize edge covered
   half of it.
+- On a Mac with Safari older than 17.5, as macOS before 14.5 can have, the sheets' tabs and *Welcome* show their
+  accent colours, and the preview of a Report the colours of its code. They were missing there.
 
 ## 4.3.0 – 2026-12-22
 

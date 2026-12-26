@@ -10,16 +10,16 @@
   align-items: flex-end;
   justify-content: center;
   padding: 10px;
-  border: 2px dashed rgba(245, 158, 11, 0.75);
+  border: 2px dashed var(--joy-colour-tools-bitsmixer-sheet-dropOnLine);
   border-radius: 10px;
   pointer-events: none;
 
   > span {
     padding: 5px 9px;
-    border: 1px solid rgba(245, 158, 11, 0.55);
+    border: 1px solid var(--joy-colour-tools-bitsmixer-sheet-dropOnWordsLine);
     border-radius: 6px;
-    background-color: var(--joy-palette-neutral-900);
-    color: var(--joy-palette-neutral-100);
+    background-color: var(--joy-palette-background-surface);
+    color: var(--joy-palette-text-primary);
     font-size: 0.8125rem;
     text-align: center;
   }
@@ -36,6 +36,6 @@
 
 .problem {
   padding: 4px 16px;
-  color: #f87171;
+  color: var(--joy-colour-app-status-error);
   font-size: 0.75rem;
 }
