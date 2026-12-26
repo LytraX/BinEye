@@ -5712,6 +5712,10 @@ Quick add where that was opened.
 - **On Linux and macOS a browser names copied files as text only** (their names), so a plain text alone counts as
   not known there. _Paste_ on copied files gives an Input with their names or paths; Ctrl+V gives the
   files.
+- **In Quick add** the row is there or not as the clipboard was when the list opened; only its words follow.
+  Ctrl+V in the list's search pastes as the row does, but a text goes into the search.
+- **One press at a time:** another one does nothing while the first waits for the browser's question or for its
+  `paste` event. A sheet that isn't shown any more by then gets nothing, and nothing is said.
 - **A press that gives nothing says so** in the snackbar. In a browser it can't read copied files, and the user can
   refuse the clipboard: the sentence then says to press Ctrl+V, which needs no permission.
 

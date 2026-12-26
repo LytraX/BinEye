@@ -19,6 +19,8 @@ jest.mock('@utils/system', () => ({
 }));
 
 const onPaste = jest.fn<boolean | Promise<boolean>, [DataTransfer, unknown]>(() => true);
+let sheet = 1;
+const current = () => sheet;
 let show: (more: { popover?: boolean; behind?: boolean }) => void;
 
 function Page() {
@@ -26,7 +28,7 @@ function Page() {
   const [{ popover = false, behind = false }, setMore] = useState<Parameters<typeof show>[0]>({});
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   show = more => act(() => setMore(more));
-  useSheetPaste(canvas, onPaste);
+  useSheetPaste(canvas, onPaste, current);
   return (
     <main>
       <TabStrip
@@ -300,7 +302,6 @@ describe('the Paste command', () => {
         'what the host has of it is nothing',
         () => (onPaste.mockImplementation(() => Promise.resolve(false)), undefined),
       ],
-      ['no event comes', () => void (pastes = null)],
       [
         'the host can’t',
         () => void (window.pasteClipboard = () => Promise.resolve({ success: false })),
@@ -310,8 +311,59 @@ describe('the Paste command', () => {
       await act(() => pasteOnSheet(at));
       expect(said()).toEqual(['Nothing on the clipboard can be pasted here']);
       // Nothing waits for an event any more
+      onPaste.mockImplementation(() => true);
+      expect(paste()).toBe(true);
+      expect(onPaste.mock.calls).toEqual([[expect.anything(), null]]);
+    });
+
+    it('a paste that comes late is still one, and nothing is said before it', async () => {
+      jest.useFakeTimers();
+      pastes = null;
+      const pressed = pasteOnSheet(at);
+      await act(() => jest.advanceTimersByTimeAsync(5000));
+      // Another press meanwhile is not another paste
+      await act(() => pasteOnSheet(null));
+      expect(window.pasteClipboard).toHaveBeenCalledTimes(1);
+      expect(paste()).toBe(true);
+      expect(onPaste.mock.calls).toEqual([[expect.anything(), at]]);
+      await act(() => pressed);
+      expect(said()).toEqual([]);
+    });
+
+    it('waits for no event for ever, and says nothing of one that may still come', async () => {
+      jest.useFakeTimers();
+      pastes = null;
+      const pressed = pasteOnSheet(at);
+      await act(() => jest.advanceTimersByTimeAsync(20_000));
+      await act(() => pressed);
+      expect(said()).toEqual([]);
+      expect(paste()).toBe(true);
+      expect(onPaste.mock.calls).toEqual([[expect.anything(), null]]);
+      await act(() => (void pasteOnSheet(at), Promise.resolve()));
+      expect(window.pasteClipboard).toHaveBeenCalledTimes(2);
+      paste();
+    });
+
+    it('the user’s own paste in a field is the field’s while it waits', async () => {
+      pastes = null;
+      const pressed = pasteOnSheet(at);
       click(screen.getByLabelText('Text'));
+      expect(takesBefore()).toBe(false);
       expect(paste()).toBe(false);
+      act(() => (document.activeElement as HTMLElement).blur());
+      expect(paste()).toBe(true);
+      expect(onPaste.mock.calls).toEqual([[expect.anything(), at]]);
+      await act(() => pressed);
+    });
+
+    it('is nobody’s once another sheet is shown', async () => {
+      pastes = null;
+      const pressed = pasteOnSheet(at);
+      sheet++;
+      fireEvent.paste(document.body, { clipboardData: { files: [] } });
+      await act(() => pressed);
+      expect(onPaste).not.toHaveBeenCalled();
+      expect(said()).toEqual([]);
     });
   });
 
@@ -370,6 +422,33 @@ describe('the Paste command', () => {
       ]);
     });
 
+    it('one press waits for the user’s answer, the others do nothing', async () => {
+      let allow: (items: object[]) => void = () => undefined;
+      read.mockImplementation(() => new Promise(resolve => (allow = resolve)));
+      const pressed = [pasteOnSheet(at), pasteOnSheet(at), pasteOnSheet(at)];
+      allow([item({ 'text/plain': 'a' })]);
+      await act(() => Promise.all(pressed));
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(onPaste).toHaveBeenCalledTimes(1);
+      const next = pasteOnSheet(at);
+      expect(read).toHaveBeenCalledTimes(2);
+      allow([]);
+      await act(() => next);
+    });
+
+    it.each([
+      ['another sheet is shown', () => void sheet++, () => Promise.resolve([item({})])],
+      ['another tool is, and it’s refused', () => cleanup(), () => Promise.reject(new Error())],
+    ])('pastes and says nothing when meanwhile %s', async (_, leave, answer) => {
+      onPaste.mockImplementation(() => false);
+      read.mockImplementation(answer);
+      const pressed = pasteOnSheet(at);
+      leave();
+      await act(() => pressed);
+      expect(onPaste).not.toHaveBeenCalled();
+      expect(said()).toEqual([]);
+    });
+
     it('in VS Code its own command pastes, and the clipboard is read where that does nothing', async () => {
       mockVSCode = true;
       const command = jest.fn(() => paste());
@@ -377,8 +456,15 @@ describe('the Paste command', () => {
       await act(() => pasteOnSheet(at));
       expect(command).toHaveBeenCalledWith('paste');
       expect(onPaste).toHaveBeenCalledTimes(1);
+      expect(said()).toEqual([]);
+      onPaste.mockImplementation(() => false);
+      command.mockImplementation(() => (paste(), true));
+      await act(() => pasteOnSheet(at));
+      expect(said()).toEqual(['Nothing on the clipboard can be pasted here']);
       expect(read).not.toHaveBeenCalled();
-      command.mockReturnValue(false);
+      mockSnack.mockClear();
+      onPaste.mockImplementation(() => true);
+      command.mockImplementation(() => false);
       read.mockResolvedValue([item({ 'text/plain': 'a' })]);
       await act(() => pasteOnSheet(at));
       expect(read).toHaveBeenCalledTimes(1);

@@ -35,11 +35,13 @@ function leavesPaste(place: Element | null, canvas: HTMLElement): boolean {
 
 /**
  * `onPaste` gets what is on the clipboard and the pointer's place in the window, null when it isn't
- * over the sheet; it says whether it took it. A stable function
+ * over the sheet; it says whether it took it. `current` tells one sheet from another, for a paste that
+ * comes after its command. Both stable functions
  */
 export function useSheetPaste(
   canvas: RefObject<HTMLElement | null>,
-  onPaste: (data: DataTransfer, at: Point | null) => Taken
+  onPaste: (data: DataTransfer, at: Point | null) => Taken,
+  current: () => unknown
 ): void {
   const pointer = useRef<Point | null>(null);
   useEffect(() => {
@@ -111,16 +113,16 @@ export function useSheetPaste(
       return taken;
     };
     /** A paste command's own paste is the sheet's wherever the user is, and goes where it said */
-    const command = followPasteCommand({ canvas: () => canvas.current, paste: take });
+    const command = followPasteCommand({ canvas: () => canvas.current, paste: take, current });
     // WebKit has a Paste command away from a field only where this is refused
     const onBeforePaste = (e: Event) => {
-      if (command.waits() || isSheets()) e.preventDefault();
+      if (command.isCommands(e.target) || isSheets()) e.preventDefault();
     };
     const paste = (e: ClipboardEvent) => {
       const { clipboardData } = e;
       const element = canvas.current;
       if (e.defaultPrevented || !clipboardData || !element) return;
-      if (command.answer(clipboardData)) return e.preventDefault();
+      if (command.answer(e, clipboardData)) return e.preventDefault();
       if (!isSheets()) return;
       const at = pointer.current;
       const over = at && document.elementFromPoint(at.x, at.y);
@@ -151,5 +153,5 @@ export function useSheetPaste(
       window.removeEventListener('beforepaste', onBeforePaste);
       window.removeEventListener('paste', paste);
     };
-  }, [canvas, onPaste]);
+  }, [canvas, onPaste, current]);
 }

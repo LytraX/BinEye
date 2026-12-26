@@ -16,9 +16,9 @@ export const PASTE_ENTRY = 'command:paste';
 
 /** `disabled`: the sheet takes no paste now. Without word of the clipboard's content it's on */
 export function usePasteCommand(disabled: boolean): {
+  /** Off: nothing to paste, or `disabled` */
   button: FileToolbarIcon;
-  /** None while it's off */
-  entries: DropEntry[];
+  entry: DropEntry;
 } {
   const { t } = useTranslation();
   const kind = useClipboardKind();
@@ -36,7 +36,7 @@ export function usePasteCommand(disabled: boolean): {
         data: { 'data-paste-command': '' },
         onClick: () => void pasteOnSheet(null),
       },
-      entries: off ? [] : [{ key: PASTE_ENTRY, title: label, command: keys }],
+      entry: { key: PASTE_ENTRY, title: label, command: keys },
     }),
     [label, off, t]
   );

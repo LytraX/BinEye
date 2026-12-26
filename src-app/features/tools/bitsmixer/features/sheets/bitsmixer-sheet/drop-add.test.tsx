@@ -433,7 +433,7 @@ describe('the popover frame', () => {
     const onPick = jest.fn();
     const paste = { key: 'paste', title: 'Paste lines', command: ['Ctrl', 'V'] };
     render(
-      <DropAddPopover entries={[...entries, paste]} at={at} onPick={onPick} onCancel={jest.fn()} />
+      <DropAddPopover entries={[paste, ...entries]} at={at} onPick={onPick} onCancel={jest.fn()} />
     );
     const input = screen.getByRole('textbox');
     const rows = () =>
@@ -447,6 +447,59 @@ describe('the popover frame', () => {
     expect(rows()).toEqual(['Reroute', 'Paste linesCtrl+V']);
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'paste' }));
+  });
+
+  it('typing gives what it gives without the command, but where it’s meant', () => {
+    useSheetStore.setState({ nodes: [], edges: [], nextId: 1 });
+    const adds = everyCandidate(pickerEntries()).map(c => c.entry);
+    const paste = { key: 'paste', title: 'Paste picture', command: ['Ctrl', 'V'] };
+    const onPick = jest.fn<undefined, [DropEntry]>();
+    const { rerender } = render(
+      <DropAddPopover entries={adds} at={at} onPick={onPick} onCancel={jest.fn()} />
+    );
+    const input = screen.getByRole('textbox');
+    const enter = (query: string) => {
+      fireEvent.change(input, { target: { value: query } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      return onPick.mock.lastCall?.[0].title;
+    };
+    const typed = ['p', 'pa', 'par', 'pi', 'f', 'e', 't'];
+    const without = typed.map(enter);
+    expect(without.slice(0, 2)).toEqual(['PEM decode', 'Pad text']);
+    rerender(
+      <DropAddPopover entries={[paste, ...adds]} at={at} onPick={onPick} onCancel={jest.fn()} />
+    );
+    expect(typed.map(enter)).toEqual(without);
+    for (const query of ['pas', 'paste', 'Paste picture']) {
+      expect(enter(query)).toBe('Paste picture');
+      // The highlight and the first row agree
+      expect(document.querySelector('[data-drop-add-row]')).toHaveTextContent('Paste picture');
+    }
+  });
+
+  it('the highlight stays on its row when the entries change', () => {
+    const onPick = jest.fn();
+    const list = (...shown: DropEntry[]) => (
+      <DropAddPopover entries={shown} at={at} onPick={onPick} onCancel={jest.fn()} />
+    );
+    const [reroute, b64, split] = entries;
+    const { rerender } = render(list(b64, split));
+    const input = screen.getByRole('textbox');
+    const enter = () => {
+      fireEvent.keyDown(input, { key: 'Enter' });
+      return (onPick.mock.lastCall as [DropEntry])[0].key;
+    };
+    rerender(list(reroute, b64, split));
+    expect(enter()).toBe('b64');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    rerender(list(b64, split));
+    expect(enter()).toBe('split');
+    fireEvent.change(input, { target: { value: 'line' } });
+    rerender(list({ key: 'first', title: 'Line' }, b64, split));
+    expect(enter()).toBe('split');
+    // Gone: the best of what is left
+    rerender(list({ key: 'first', title: 'Line' }, b64));
+    expect(enter()).toBe('first');
   });
 
   it('a press beside the search leaves it the focus', () => {

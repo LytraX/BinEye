@@ -13,6 +13,7 @@ import { showSnack } from '@shared/ui/snack';
 import { formatShortcut } from '@ui/menu/utils';
 import { isHTMLElement } from '@ui/owner-window';
 import { isVSCode } from '@utils/system';
+import { isTyping } from '@utils/typing-target';
 
 /** Whether a sheet took what it was given; a promise takes it, and tells later what came of it */
 export type Taken = boolean | Promise<boolean>;
@@ -20,10 +21,13 @@ export type Taken = boolean | Promise<boolean>;
 export interface PastingSheet {
   canvas: () => HTMLElement | null;
   paste: (data: DataTransfer, at: Point | null) => Taken;
+  /** Tells one sheet from another, of those that the canvas shows one after the other */
+  current: () => unknown;
 }
 
 interface Asked {
   at: Point | null;
+  isStillShown: () => boolean;
   answered: (taken: Taken) => void;
 }
 
@@ -31,20 +35,24 @@ interface Asked {
 let shown: PastingSheet | null = null;
 /** A command that waits for its `paste` event */
 let asked: Asked | null = null;
+/** A command isn't done: a browser may be asking its user */
+let busy = false;
 
-/** An event that comes at all comes at once: the content is read when it's asked for */
-const EVENT_WAIT_MS = 1000;
+/** The event comes within milliseconds, and later on a system that is busy or hangs */
+const LATE_MS = 10_000;
 
 export function followPasteCommand(sheet: PastingSheet) {
   shown = sheet;
+  // The command took the focus from every field: a paste in one is the user's own
+  const isCommands = (target: EventTarget | null) => asked !== null && !isTyping(target);
   return {
-    waits: () => asked !== null,
+    isCommands,
     /** Gives a command's paste to the sheet; false for one of the user's own key */
-    answer(data: DataTransfer): boolean {
-      if (!asked) return false;
-      const { at, answered } = asked;
+    answer({ target }: Event, data: DataTransfer): boolean {
+      if (!asked || !isCommands(target)) return false;
+      const { at, isStillShown, answered } = asked;
       asked = null;
-      answered(sheet.paste(data, at));
+      answered(!isStillShown() || sheet.paste(data, at));
       return true;
     },
     stop() {
@@ -53,17 +61,31 @@ export function followPasteCommand(sheet: PastingSheet) {
   };
 }
 
-/** Has the page paste, by `start`; whether the sheet took anything, null when no event came */
-function pasteEvent(at: Point | null, start: () => Taken): Promise<boolean | null> {
+/** Pastes on the sheet shown what a paste somewhere else on the page brought */
+export const pasteData = (data: DataTransfer, at: Point): Taken => shown?.paste(data, at) ?? false;
+
+/**
+ * Has the page paste, by `start`: whether the sheet took anything. `late`: no event so far, and one
+ * may still come
+ */
+function pasteEvent(
+  one: Omit<Asked, 'answered'>,
+  start: () => Taken
+): Promise<boolean | 'refused' | 'late'> {
   return new Promise(resolve => {
-    const one: Asked = { at, answered: resolve };
-    asked = one;
-    const giveUp = () => {
-      if (asked === one) asked = null;
-      resolve(null);
+    const waiting: Asked = { ...one, answered: taken => (clearTimeout(timer), resolve(taken)) };
+    const giveUp = (why: 'refused' | 'late') => {
+      if (asked !== waiting) return;
+      clearTimeout(timer);
+      asked = null;
+      resolve(why);
     };
-    setTimeout(giveUp, EVENT_WAIT_MS);
-    void Promise.resolve(start()).then(started => started || giveUp(), giveUp);
+    const timer = setTimeout(giveUp, LATE_MS, 'late');
+    asked = waiting;
+    void Promise.resolve(start()).then(
+      started => started || giveUp('refused'),
+      () => giveUp('refused')
+    );
   });
 }
 
@@ -86,27 +108,40 @@ const pasteKeys = () => formatShortcut(shortcutKeys('sheet.paste'));
 /** Pastes on the sheet shown, at `at` in the window, or in the middle of what shows */
 export async function pasteOnSheet(at: Point | null): Promise<void> {
   const sheet = shown;
-  if (!sheet?.canvas()) return;
+  if (busy || !sheet?.canvas()) return;
   // A field would take the paste, and a button would keep the keys pressed next
   const { activeElement } = document;
   if (isHTMLElement(activeElement)) activeElement.blur();
 
+  const current = sheet.current();
+  const isStillShown = () => shown === sheet && sheet.current() === current;
+  busy = true;
+  try {
+    const said = await pasteBy(sheet, { at, isStillShown });
+    if (said && isStillShown()) showSnack(said);
+  } finally {
+    busy = false;
+  }
+}
+
+/** The way of the host; what is said when nothing came of it */
+async function pasteBy(sheet: PastingSheet, one: Omit<Asked, 'answered'>): Promise<string | null> {
+  const nothing = i18n.t('ui.paste.nothing');
   const { pasteClipboard } = window;
   if (pasteClipboard) {
-    const start = async () => (await pasteClipboard()).success;
-    if (!(await pasteEvent(at, start))) showSnack(i18n.t('ui.paste.nothing'));
-    return;
+    const taken = await pasteEvent(one, async () => (await pasteClipboard()).success);
+    return taken === false || taken === 'refused' ? nothing : null;
   }
   if (isVSCode) {
-    const taken = await pasteEvent(at, () => document.execCommand('paste'));
-    if (taken === false) showSnack(i18n.t('ui.paste.nothing'));
-    if (taken !== null) return;
+    const taken = await pasteEvent(one, () => document.execCommand('paste'));
+    if (taken !== 'refused') return taken ? null : nothing;
   }
   try {
-    if (await sheet.paste(await readClipboard(), at)) return;
+    const data = await readClipboard();
+    if (!one.isStillShown() || (await sheet.paste(data, one.at))) return null;
     // Copied files look the same to a page as an empty clipboard
-    showSnack(i18n.t('ui.paste.maybeFiles', { keys: pasteKeys() }));
+    return i18n.t('ui.paste.maybeFiles', { keys: pasteKeys() });
   } catch {
-    showSnack(i18n.t('ui.paste.byKeys', { keys: pasteKeys() }));
+    return i18n.t('ui.paste.byKeys', { keys: pasteKeys() });
   }
 }
