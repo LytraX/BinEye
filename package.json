@@ -23,6 +23,7 @@
     "check-comments": "node scripts/check-comments.mjs",
     "check-op-docs": "node scripts/bitsmixer/check-op-docs.mjs",
     "check-docs": "node scripts/docs/check.mjs",
+    "docs:pictures": "node scripts/docs/pictures.mjs",
     "check": "node scripts/check.mjs"
   },
   "repository": {

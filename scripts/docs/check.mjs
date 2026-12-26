@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // The documentation's checks, part of `npm run check` (docs/en/architecture/DOCS.md, "Checks"): the
 // guides keep their limits, every link, op, example and heading named exists, every public op has a
-// page, every page has a text form, and a link to a heading of a Markdown page, from another page or
-// from the sources, finds it. That each page draws in the app is docs-pages.test.tsx's.
+// page, every page has a text form, every picture of a guide has the scene it is taken from, and a
+// link to a heading of a Markdown page, from another page or from the sources, finds it. That each
+// page draws in the app is docs-pages.test.tsx's.
 //
 //   node scripts/docs/check.mjs
 import { spawnSync } from 'node:child_process';
@@ -12,9 +13,11 @@ import path from 'node:path';
 import { importRepo } from '../bitsmixer/lib/ts-hooks.mjs';
 import { REPO } from '../utils/repo.mjs';
 import { isThirdParty, SCOPE } from '../utils/source-scope.mjs';
+import { documentFile, GUIDES, MODES, pictureFile } from './pictures/files.mjs';
+import { SCENES } from './pictures/scenes.mjs';
 
 const { loadSite } = await importRepo('scripts/docs/site.ts');
-const { checkSite } = await importRepo('scripts/docs/check-site.ts');
+const { checkSite, pictureProblems } = await importRepo('scripts/docs/check-site.ts');
 const { brokenPageLinks, brokenSourceLinks } = await importRepo('scripts/docs/check-anchors.ts');
 const { readGuide } = await importRepo('scripts/docs/markdown.ts');
 
@@ -86,6 +89,15 @@ async function checkLimits(site) {
   return problems;
 }
 
+/** The guides' pictures and the scenes they are taken from belong together */
+function checkPictures(site) {
+  const shown = site.files
+    .map(file => path.relative(REPO, file).replaceAll('\\', '/'))
+    .filter(file => file.startsWith(`${GUIDES}/`) && file.endsWith('.png'));
+  const scenes = Object.keys(SCENES).map(name => [pictureFile(name, MODES[0]), documentFile(name)]);
+  return pictureProblems(shown, Object.fromEntries(scenes));
+}
+
 function git(...args) {
   const r = spawnSync('git', args, { cwd: REPO, encoding: 'utf8', maxBuffer: 64 << 20 });
   // git grep ends with 1 when it finds nothing
@@ -131,7 +143,12 @@ function checkHeadings() {
 
 try {
   const site = await loadSite();
-  const problems = [...checkSite(site), ...(await checkLimits(site)), ...checkHeadings()];
+  const problems = [
+    ...checkSite(site),
+    ...(await checkLimits(site)),
+    ...checkPictures(site),
+    ...checkHeadings(),
+  ];
   for (const problem of problems) console.log(problem);
   console.log(
     problems.length

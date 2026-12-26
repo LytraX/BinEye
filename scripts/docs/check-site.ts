@@ -147,6 +147,26 @@ export function looseWires(body: readonly Block[]): string[] {
   });
 }
 
+/**
+ * A guide's picture without a scene can't be taken again, and a scene without a page is of no use.
+ * `shown`: the pictures the pages show. `scenes`: each one's document, by its picture
+ */
+export function pictureProblems(
+  shown: readonly string[],
+  scenes: Readonly<Record<string, string | undefined>>
+): string[] {
+  const pictures = new Set(shown);
+  return [
+    ...[...pictures]
+      .filter(picture => !(picture in scenes))
+      .map(picture => `${picture}: a picture without a scene (scripts/docs/pictures/scenes.mjs)`),
+    ...Object.entries(scenes).flatMap(([picture, document]) => [
+      ...(pictures.has(picture) ? [] : [`${picture}: a scene whose picture no page shows`]),
+      ...(document ? [] : [`${picture}: a scene without a document (scripts/docs/pictures)`]),
+    ]),
+  ];
+}
+
 const entriesIn = (entries: readonly DocEntry[]): DocEntry[] =>
   entries.flatMap(entry => [entry, ...entriesIn(entry.entries ?? [])]);
 
