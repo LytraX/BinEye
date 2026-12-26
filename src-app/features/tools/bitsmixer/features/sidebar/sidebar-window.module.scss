@@ -3,5 +3,5 @@
 .column [data-bm-save-notice] {
   width: max-content;
   max-width: calc(100% - 24px);
-  background-color: rgb(15, 23, 42);
+  background-color: var(--joy-colour-tools-bitsmixer-sheet-sidebarNoticeGround);
 }

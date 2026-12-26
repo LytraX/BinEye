@@ -22,7 +22,7 @@
   cursor: pointer;
 
   &:hover {
-    background-color: var(--joy-palette-neutral-800);
+    background-color: var(--joy-palette-neutral-plainHoverBg);
   }
 }
 
@@ -40,7 +40,7 @@
 .name {
   flex: 1 1 auto;
   min-width: 0;
-  color: var(--joy-palette-neutral-200);
+  color: var(--joy-colour-app-text-soft);
 }
 
 .score {

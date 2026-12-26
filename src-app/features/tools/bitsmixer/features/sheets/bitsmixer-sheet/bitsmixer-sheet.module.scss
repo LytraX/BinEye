@@ -20,8 +20,8 @@
   max-width: calc(100% - 260px);
   padding: 4px 10px;
   border-radius: 6px;
-  border: 1px solid var(--joy-palette-neutral-700);
-  background-color: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
+  background-color: var(--joy-colour-tools-bitsmixer-sheet-noticeGround);
   color: var(--joy-palette-text-secondary);
   font-size: 0.8125rem;
 }
@@ -65,7 +65,7 @@
   appearance: none;
   border: none;
   background: transparent;
-  color: var(--joy-palette-primary-300);
+  color: var(--joy-palette-primary-plainColor);
   font: inherit;
   cursor: pointer;
   padding: 0 4px;
@@ -87,7 +87,7 @@
   display: inline-flex;
   align-items: center;
   align-self: stretch;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
 
   &:hover {
     color: var(--joy-palette-text-primary);
@@ -103,7 +103,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background-color: rgba(15, 23, 42, 0.55);
+  background-color: var(--joy-colour-tools-bitsmixer-sheet-scrim);
 }
 
 .reopenBox {
@@ -113,11 +113,11 @@
   max-width: min(560px, 100%);
   padding: 14px 18px 10px;
   border-radius: 10px;
-  border: 1px solid var(--joy-palette-neutral-700);
-  background-color: rgba(15, 23, 42, 0.95);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
+  background-color: var(--joy-colour-tools-bitsmixer-sheet-boxGround);
   color: var(--joy-palette-text-secondary);
   font-size: 0.8125rem;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 28px var(--joy-colour-app-shadow-box);
 }
 
 .reopenTitle {
@@ -132,7 +132,7 @@
 .reopenGlyph {
   flex: none;
   font-size: 16px;
-  color: var(--joy-palette-warning-400);
+  color: var(--joy-colour-app-status-warningLine);
 }
 
 .reopenWhy {
@@ -162,8 +162,8 @@
   max-width: calc(100% - 24px);
   padding: 3px 8px;
   border-radius: 6px;
-  border: 1px solid var(--joy-palette-neutral-700);
-  background-color: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
+  background-color: var(--joy-colour-tools-bitsmixer-sheet-noticeGround);
   color: var(--joy-palette-text-secondary);
   font-size: 0.8125rem;
 }
@@ -271,7 +271,7 @@
   gap: 8px;
   padding: 14px 18px;
   border-radius: 10px;
-  border: 1px dashed rgba(148, 163, 184, 0.25);
+  border: 1px dashed var(--joy-colour-tools-bitsmixer-sheet-hintLine);
   opacity: 0.85;
 }
 
@@ -296,7 +296,7 @@
   align-items: flex-end;
   justify-content: center;
   padding-bottom: 18px;
-  border: 2px dashed rgba(148, 163, 184, 0.5);
+  border: 2px dashed var(--joy-colour-tools-bitsmixer-sheet-dropLine);
   border-radius: 12px;
   pointer-events: none;
   color: var(--joy-palette-text-secondary);
@@ -309,7 +309,7 @@
 .droppingOn {
   inset: auto;
   padding: 0;
-  border-color: rgba(245, 158, 11, 0.75);
+  border-color: var(--joy-colour-tools-bitsmixer-sheet-dropOnLine);
   border-radius: 10px;
 }
 
@@ -321,10 +321,10 @@
   width: max-content;
   padding: 5px 9px;
   border-radius: 6px;
-  border: 1px solid rgba(245, 158, 11, 0.55);
-  background-color: var(--joy-palette-neutral-900);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
-  color: var(--joy-palette-neutral-100);
+  border: 1px solid var(--joy-colour-tools-bitsmixer-sheet-dropOnWordsLine);
+  background-color: var(--joy-palette-background-surface);
+  box-shadow: 0 6px 18px var(--joy-colour-app-shadow-hint);
+  color: var(--joy-palette-text-primary);
   white-space: nowrap;
 }
 
@@ -338,10 +338,10 @@
   transform: translate(-50%, calc(-100% - 16px));
   padding: 5px 9px;
   border-radius: 6px;
-  border: 1px solid rgba(248, 113, 113, 0.55);
-  background-color: var(--joy-palette-neutral-900);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
-  color: var(--joy-palette-neutral-100);
+  border: 1px solid var(--joy-colour-tools-bitsmixer-sheet-dropRefusedLine);
+  background-color: var(--joy-palette-background-surface);
+  box-shadow: 0 6px 18px var(--joy-colour-app-shadow-hint);
+  color: var(--joy-palette-text-primary);
   font-size: 0.75rem;
   line-height: 1.4;
   pointer-events: none;
@@ -353,7 +353,7 @@
 
 // A drop that adds Parse JSON: an offer, not a refusal
 .dropHintGo {
-  border-color: rgba(52, 211, 153, 0.6);
+  border-color: var(--joy-colour-tools-bitsmixer-sheet-dropOfferedLine);
 }
 
 // A wire's converter (wire-chip.tsx): the chip, as quiet as the UTF-8 chip was, a button
@@ -361,9 +361,12 @@
   appearance: none;
   padding: 0 5px;
   border-radius: 5px;
-  border: 1px solid var(--joy-palette-neutral-700);
-  background-color: var(--node-canvas-background, #1e293b);
-  color: var(--joy-palette-neutral-400);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
+  background-color: var(
+    --node-canvas-background,
+    var(--joy-colour-tools-bitsmixer-nodes-background)
+  );
+  color: var(--joy-palette-text-tertiary);
   font: inherit;
   font-size: 0.625rem;
   line-height: 1.5;
@@ -374,20 +377,20 @@
 
   &:hover,
   &:focus-visible {
-    border-color: var(--joy-palette-neutral-500);
-    color: var(--joy-palette-neutral-200);
+    border-color: var(--joy-colour-app-line-hover);
+    color: var(--joy-colour-app-text-soft);
     outline: none;
   }
 }
 
 .wireChipOpen {
-  border-color: var(--joy-palette-primary-400);
-  color: var(--joy-palette-neutral-200);
+  border-color: var(--joy-colour-app-accent-line);
+  color: var(--joy-colour-app-text-soft);
 }
 
 .wireChipError {
-  border-color: rgba(248, 113, 113, 0.7);
-  color: rgb(252, 165, 165);
+  border-color: var(--joy-colour-tools-bitsmixer-sheet-wireErrorLine);
+  color: var(--joy-colour-app-status-errorPale);
 }
 
 // Kept as a newer BinEye saved it: nothing to set
@@ -418,7 +421,7 @@
 
 .converterError {
   font-size: 12px;
-  color: rgb(252, 165, 165);
+  color: var(--joy-colour-app-status-errorPale);
   overflow-wrap: anywhere;
 }
 
@@ -432,14 +435,14 @@
   border: none;
   border-radius: 3px;
   background: transparent;
-  color: var(--joy-palette-primary-300);
+  color: var(--joy-palette-primary-plainColor);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 
   &:hover,
   &:focus-visible {
-    background-color: var(--joy-palette-neutral-800);
+    background-color: var(--joy-palette-neutral-plainHoverBg);
     outline: none;
   }
 }

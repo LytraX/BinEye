@@ -19,7 +19,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+  scrollbar-color: var(--joy-colour-app-scrollbar-native) transparent;
 }
 
 .row {
@@ -32,17 +32,17 @@
   padding: 0 8px;
   box-sizing: border-box;
   white-space: nowrap;
-  color: var(--joy-palette-neutral-300);
+  color: var(--joy-palette-text-secondary);
   cursor: default;
 
   &:hover {
-    background-color: rgba(148, 163, 184, 0.08);
+    background-color: var(--joy-colour-app-row-hover);
   }
 }
 
 .selected,
 .selected:hover {
-  background-color: rgba(96, 165, 250, 0.16);
+  background-color: var(--joy-colour-app-row-selected);
 }
 
 // A pinned row: the record tree's quiet mark at its left edge
@@ -54,7 +54,7 @@
   bottom: 3px;
   width: 2px;
   border-radius: 1px;
-  background-color: #fbbf24;
+  background-color: var(--joy-colour-app-pin-on);
 }
 
 // The row's pin button, after its value, as a record row's: on hover and on the selected row
@@ -69,13 +69,13 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   cursor: pointer;
   font-size: 12px;
 
   &:hover {
-    color: #fbbf24;
-    background-color: rgba(251, 191, 36, 0.12);
+    color: var(--joy-colour-app-pin-on);
+    background-color: var(--joy-colour-app-pin-hoverGround);
   }
 }
 
@@ -87,7 +87,7 @@
 .index {
   flex: none;
   text-align: right;
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
 }
 
 .value {
@@ -96,15 +96,15 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #a5d6a7;
+  color: var(--joy-colour-tools-bitsmixer-tree-listValue);
 }
 
 .hex {
-  color: var(--joy-palette-neutral-300);
+  color: var(--joy-palette-text-secondary);
 }
 
 .reading {
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
 }
 
 .footer {
@@ -113,7 +113,7 @@
   align-items: center;
   gap: 6px;
   padding: 0 4px 0 8px;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  border-top: 1px solid var(--joy-colour-tools-bitsmixer-tree-listLine);
   font-family: inherit;
 }
 
@@ -124,7 +124,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 11px;
-  color: var(--joy-palette-neutral-500);
+  color: var(--joy-colour-app-text-faint);
 }
 
 .copy {
@@ -139,7 +139,7 @@
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: var(--joy-palette-neutral-400);
+  color: var(--joy-palette-text-tertiary);
   cursor: pointer;
 
   &:hover:not(:disabled, [aria-disabled='true']) {
