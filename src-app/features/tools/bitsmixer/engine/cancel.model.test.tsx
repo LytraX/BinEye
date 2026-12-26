@@ -454,6 +454,31 @@ it('gives a view its value once the node has it, an op behind it staying cancell
   expect(Object.keys(engine().cancelled).sort()).toEqual(['a1', 'ch', 'h']);
 });
 
+it('shows the run of a cancelled node that works for one behind it, and keeps its mark', async () => {
+  await cancelledAtWork();
+  const states = () => ['a0', 'a1', 'h'].map(id => engine().status[id]?.state);
+  const marks = Object.keys(engine().cancelled).sort();
+  const others = marks.filter(id => id !== 'h');
+  runtime.run('h');
+  await wait(60);
+  expect(states()).toEqual(['running', 'running', 'running']);
+  expect(Object.keys(engine().cancelled).sort()).toEqual(others);
+  // Cancel of the one behind, then of the first: nothing works, and no late message says so
+  for (const id of ['h', 'a0']) {
+    runtime.cancel(id);
+    expect(states()).toEqual(['cancelled', 'cancelled', 'cancelled']);
+    await settled(mockTransport);
+    expect(states()).toEqual(['cancelled', 'cancelled', 'cancelled']);
+    expect(Object.keys(engine().cancelled).sort()).toEqual(marks);
+    expect(mockTransport.hasMade('a0')).toBe(false);
+    runtime.run('h');
+    await wait(60);
+  }
+  await settled(mockTransport);
+  expect(states()).toEqual(['done', 'done', 'done']);
+  expect(wrong()).toEqual([]);
+});
+
 it('gives a Report in an open chain its values, the chain being cancelled outside', async () => {
   await cancelledAtWork();
   expect(engine().cancelled).toMatchObject({ a0: true, ch: true });

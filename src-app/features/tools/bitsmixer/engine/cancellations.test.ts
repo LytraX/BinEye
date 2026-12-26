@@ -1,5 +1,5 @@
 import type { BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { cancellations, type Marks } from './cancellations';
+import { cancellations, workingCancelled, type Marks } from './cancellations';
 
 const node = (id: string, kind: string) =>
   ({
@@ -60,4 +60,27 @@ it('keeps a Diff cancelled by its own ring', () => {
 
 it('drops the mark of a hidden op that left the graph', () => {
   expect(rule(marks('a', 't~item'))).not.toContain('t~item');
+});
+
+it('has a cancelled node work only for one behind it that is at work and not cancelled', () => {
+  const working = (cancelled: Marks, ...running: string[]) =>
+    [
+      ...workingCancelled(
+        cancelled,
+        id => (running.includes(id) ? { state: 'running' } : { state: 'done' }),
+        graph.wires
+      ),
+    ].sort();
+  // Through the wire's converter, which is the op's behind
+  expect(working(marks('a'), 'a', 'c', 'c~conv~in')).toEqual(['a']);
+  // A late message after Cancel, the ones behind being cancelled too, or done
+  expect(working(marks('a', 'c', 'c~conv~in'), 'a', 'c', 'c~conv~in')).toEqual([]);
+  expect(working(marks('a'), 'a')).toEqual([]);
+  const wires = [...graph.wires, { from: 'd~diff.changes', to: 'x.in' }];
+  const behindDiff = workingCancelled(
+    marks('d', 'd~diff', 'd~a~detect', 'd~b~detect'),
+    id => (id === 'x' ? { state: 'waiting' } : undefined),
+    wires
+  );
+  expect([...behindDiff].sort()).toEqual(['d', 'd~a~detect', 'd~b~detect', 'd~diff']);
 });

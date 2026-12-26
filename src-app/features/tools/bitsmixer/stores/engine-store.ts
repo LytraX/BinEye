@@ -84,7 +84,12 @@ export interface EngineState {
   settle(refusedProbes: Record<string, BmErrorInfo>): void;
   /** The keys of a sync: an unchanged node's entry, and the map when nothing changed, stay */
   setKeys(keys: Record<string, string>): void;
-  mergeStatus(nodes: Record<string, BmNodeStatus>, generation: number): void;
+  /** `working`: the cancelled nodes that work for one behind them (cancellations.ts) */
+  mergeStatus(
+    nodes: Record<string, BmNodeStatus>,
+    generation: number,
+    working?: ReadonlySet<string>
+  ): void;
   setResult(id: string, result: StripResult | null): void;
   /** What `changes` does to the store, as one change of it: subscribers hear of it once */
   atOnce(changes: () => void): void;
@@ -238,7 +243,7 @@ export const useEngineStore = create<EngineState>()((write, read) => {
       set({ keys: { ...keys } });
     },
 
-    mergeStatus(nodes, generation) {
+    mergeStatus(nodes, generation, working) {
       const { status, runningSince, runningSeen, cancelled } = get();
       let nextStatus: Record<string, BmNodeStatus> | null = null;
       let nextSince: Record<string, number> | null = null;
@@ -246,7 +251,8 @@ export const useEngineStore = create<EngineState>()((write, read) => {
       let nextCancelled: Record<string, true> | null = null;
       const now = performance.now();
       for (const [id, s] of Object.entries(nodes)) {
-        if (cancelled[id]) {
+        const works = working?.has(id) && (s.state === 'running' || s.state === 'waiting');
+        if (cancelled[id] && !works) {
           if (s.state !== 'done' && s.state !== 'cut' && s.state !== 'error') continue;
           if (s.state !== 'error' && madeAgain.has(id)) continue;
           nextCancelled ??= { ...cancelled };

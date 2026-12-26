@@ -87,7 +87,7 @@ import { reportStartFailure } from '@ui/start-loader/start-status';
 import { linkReadFailed } from './link-read';
 import { clearGoneDiffs, shownNodes, withDiffStatuses } from './diff-status';
 import { HEAD_BYTES, STRIP_PRIORITY, STRIP_WINDOW } from './strip-sizes';
-import { cancellations } from './cancellations';
+import { isWorking, cancellations, workingCancelled } from './cancellations';
 import { cancellationKeys, downstreamOf, levelKey, scopeGraph } from './scope-graph';
 import { keptResults } from './kept-results';
 import { prefixProbe, withProbes, type ReportProbe } from './probes';
@@ -285,6 +285,7 @@ class Runtime {
     for (const id of this.pressed) if (!cancelled[id]) this.pressed.delete(id);
     const nodes = this.engineNodes();
     if (!nodes || !Object.keys(cancelled).length) return;
+    this.endCancelledRuns();
     const now = cancellations(cancelled, this.pressed, currentSheet(), {
       nodes,
       wires: this.engineWires(),
@@ -297,6 +298,19 @@ class Runtime {
       if (off.length) store.setCancelled(off, false);
     });
     for (const id of on) this.strips.get(id)?.cancel();
+  }
+
+  /** A cancelled node that worked for one behind it stops showing its run once that one is over */
+  private endCancelledRuns(): void {
+    const store = useEngineStore.getState();
+    const { cancelled, status } = store;
+    const shown = Object.keys(cancelled).filter(id => isWorking(status[id]));
+    if (!shown.length) return;
+    const working = workingCancelled(cancelled, id => status[id], this.engineWires());
+    store.endRuns(
+      shown.filter(id => !working.has(id)),
+      'cancelled'
+    );
   }
 
   /** The nodes that `change` takes from the cancelled ones, those that follow them too */
@@ -733,7 +747,13 @@ class Runtime {
       this.graph ? shownNodes(this.graph, this.scope) : undefined
     );
     const engine = useEngineStore.getState();
-    const resumed = this.freed(() => engine.mergeStatus(nodes, generation));
+    const working = workingCancelled(
+      engine.cancelled,
+      id => nodes[id] ?? engine.status[id],
+      this.engineWires()
+    );
+    const resumed = this.freed(() => engine.mergeStatus(nodes, generation, working));
+    this.endCancelledRuns();
     if (resumed.length) this.reports?.run(resumed.map(id => this.scope.prefix + id));
     for (const id of resumed) this.refreshStrip(id);
   }

@@ -1309,7 +1309,10 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   (`engine/cancellations.ts`, applied after each change of the cancellations and each sync). So they come
   back with the value however it comes: Run on the node or on one after it, a new op wired to it, another
   op with the same value. A view wired to a cancelled node says "Cancelled" and starts nothing. An op after
-  the cancelled one keeps its own mark and its Run. A Diff has a ring, so it can also be cancelled for
+  the cancelled one keeps its own mark and its Run. Run on that op alone has the engine work on the
+  cancelled one as well: it shows its run, with Cancel, while an op behind it that isn't cancelled runs or
+  waits (`workingCancelled`), and keeps its mark until its value is there. Any other "running" of a cancelled node is a
+  message from before its Cancel, and is dropped. A Diff has a ring, so it can also be cancelled for
   itself; its Run is then in the view. `cancel.model.test.tsx` tries random edits, cancels and Runs.
 
 ## Ports
@@ -2679,7 +2682,8 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
   rows wrap again at the drag's width each frame (the corner resize).
 - **Selection and copy:** a drag selects characters (Shift extends), Ctrl+A selects all, Ctrl+C or
   Copy copies the selection, or the whole value when nothing is selected: up to 16 MiB, read from
-  the engine for the current value (never from a stale window) and decoded as shown.
+  the engine for the current value (never from a stale window) and decoded as shown. The selection is a
+  range of bytes, so another encoding drops it.
 - **Block elements** (`▀ ▄ █`, the eighths and the quadrants; `block-elements.ts`) fill their
   cells as rectangles, not glyphs, each edge snapped to a device pixel of the canvas's bitmap
   (at 100 %, 125 % and 150 %), so text art such as Generate QR's has no seams. Where the sheet

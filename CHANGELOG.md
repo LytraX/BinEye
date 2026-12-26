@@ -355,8 +355,13 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a Check of a cancelled node says that it's cancelled, and so do a Tree view, its pins and a Report's
   slot. They said "Checking", "Reading…" and "Waiting…". A Check's *failures* could stay "…" after the node had its
   value, and a Report in an open chain "Waiting…" when the chain was cancelled outside.
+- BitsMixer: a cancelled node that works again for a node after it shows that it works, with *Cancel*. It said
+  "Cancelled", with *Run*, until its value was there. A node that works again after *Run* no longer says
+  "≥ 0 B, empty", and a cancelled Diff no "…" for its mode.
 - BitsMixer: a Text view on *Automatic* counts the lines again when a new value is in another encoding. It kept the
   number of lines, and the numbers beside them, of the encoding before.
+- BitsMixer: a selection in a Text view goes when the text is read in another encoding. It stayed on the same
+  bytes, so other letters were marked, and *Copy* could give broken ones.
 - BitsMixer: a Template that runs for each item of a list says that a slot has nothing when the operation wired into
   it failed. It filled the slot with nothing and gave a text. When what failed is the list itself, it gives that
   reason, where it said "not a list this BitsMixer reads".
