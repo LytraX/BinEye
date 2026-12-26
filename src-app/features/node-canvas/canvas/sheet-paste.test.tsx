@@ -391,6 +391,8 @@ describe('the Paste command', () => {
     afterEach(() => {
       if (kept) Object.defineProperty(globalThis, 'DataTransfer', kept);
       else delete (globalThis as { DataTransfer?: unknown }).DataTransfer;
+      mockVSCode = false;
+      delete (document as Partial<Document>).execCommand;
     });
 
     it('gives the sheet what the browser gives of the clipboard', async () => {
@@ -464,13 +466,27 @@ describe('the Paste command', () => {
       expect(read).not.toHaveBeenCalled();
       mockSnack.mockClear();
       onPaste.mockImplementation(() => true);
-      command.mockImplementation(() => false);
       read.mockResolvedValue([item({ 'text/plain': 'a' })]);
-      await act(() => pasteOnSheet(at));
-      expect(read).toHaveBeenCalledTimes(1);
+      for (const does of [false, true]) {
+        command.mockImplementation(() => does);
+        await act(() => pasteOnSheet(at));
+      }
+      expect(read).toHaveBeenCalledTimes(2);
       expect(said()).toEqual([]);
-      mockVSCode = false;
-      delete (document as Partial<Document>).execCommand;
+    });
+
+    it('in VS Code a caret left in a field doesn’t get the paste', async () => {
+      mockVSCode = true;
+      const field = screen.getByLabelText('Text');
+      click(field);
+      document.getSelection()?.collapse(field);
+      document.execCommand = () => {
+        const caret = document.getSelection()?.anchorNode;
+        return fireEvent.paste(caret ?? document.body, { clipboardData: { files: [] } });
+      };
+      await act(() => pasteOnSheet(at));
+      expect(onPaste.mock.calls).toEqual([[expect.anything(), at]]);
+      expect(read).not.toHaveBeenCalled();
     });
   });
 

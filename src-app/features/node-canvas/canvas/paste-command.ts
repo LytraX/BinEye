@@ -112,6 +112,8 @@ export async function pasteOnSheet(at: Point | null): Promise<void> {
   // A field would take the paste, and a button would keep the keys pressed next
   const { activeElement } = document;
   if (isHTMLElement(activeElement)) activeElement.blur();
+  // Its caret stays there, and a paste goes to the caret
+  document.getSelection()?.removeAllRanges();
 
   const current = sheet.current();
   const isStillShown = () => shown === sheet && sheet.current() === current;
@@ -133,7 +135,8 @@ async function pasteBy(sheet: PastingSheet, one: Omit<Asked, 'answered'>): Promi
     return taken === false || taken === 'refused' ? nothing : null;
   }
   if (isVSCode) {
-    const taken = await pasteEvent(one, () => document.execCommand('paste'));
+    // The event comes within the command, or not at all
+    const taken = await pasteEvent(one, () => (document.execCommand('paste'), false));
     if (taken !== 'refused') return taken ? null : nothing;
   }
   try {
