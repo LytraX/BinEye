@@ -153,7 +153,9 @@ Nothing BinEye stored is overwritten because BinEye couldn't read it.
   stored `bineye.session` unchanged to `bineye.session.crashed.<ISO timestamp>`, stores an empty
   session (no sheets) under `bineye.session`, stops writing the session and reloads. An empty
   session is stored rather than none, so the legacy key isn't migrated again. In VS Code the page
-  offers Reload only: the file is the source there, and there is no session.
+  offers Reload only: the file is the source there, and there is no session. Unsaved work that was open while
+  another tool stopped comes back at a later start, and BitsMixer's document is put aside
+  ([State management](../STATE_MANAGEMENT.md), "Start with an empty session").
 - **Desktop: a storage file that can't be read at all** (not a JSON object of strings): the host
   keeps the whole file aside as `storage.unreadable.<UTC time>.json`, and the app starts empty with
   the same snack ([Hosts](../HOST.md#the-storage-file)).

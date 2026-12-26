@@ -26,6 +26,7 @@ import {
   keepUnreadable,
   KeyValueStorage,
 } from '@utils/store/host-storage';
+import { toolOfPath } from '@shared/domain/tools';
 import { makeSessionPlace } from '@utils/store/session-place';
 import { freshWindow } from '@utils/system';
 import pkg from '@root/package.json';
@@ -166,7 +167,7 @@ let mine: string | null = null;
 /** Write the current session */
 export function writeSession(storage: KeyValueStorage = hostStorage): void {
   const session = serializeSession(sessionFromStores());
-  if (desktop && freshWindow === null) makeRoom(session);
+  makeRoom(session);
   mine = session;
   wordsPlace.write(mine, storage);
 }
@@ -179,6 +180,8 @@ function makeRoom(session: string): void {
   desktop?.refresh();
   for (const [id, stored] of wordsPlace.left())
     if (stored === mine && stored !== session) wordsPlace.forgetLeft(id);
+  // An agent's window has a place of its own, and the web's tabs share theirs
+  if (freshWindow !== null || !desktop) return;
   const there = wordsPlace.read();
   if (there !== null && there !== mine && there !== session && isUnsavedSession(there))
     leave(there);
@@ -209,8 +212,19 @@ export function keepUnsavedSession(): void {
   if (wordsPlace.read() === mine) return;
   const session = sessionFromStores();
   if (!session.view.isUnsaved || !session.document.sheets.length) return;
+  if (isFinished(session)) return;
   if (isFree) writeSession();
   else leave(serializeSession(session));
+}
+
+/**
+ * Whether another window saved the file of this one's document since. It started from this one's work
+ * then, and went on: had this one changed it after that, the other would have left it for a later start
+ */
+function isFinished(session: SessionV2): boolean {
+  const there = viewOf(wordsPlace.read() ?? '')?.view;
+  const path = session.view.file?.path;
+  return !!there && !there.isUnsaved && path !== undefined && there.file?.path === path;
 }
 
 /** The session of an app with no sheets */
@@ -224,8 +238,9 @@ export function emptySession(): SessionV2 {
 /**
  * Start the next run empty after a crash: the stored session is kept under
  * `bineye.session.crashed.<ISO timestamp>`, and an empty session is stored in its place (an absent
- * one would let the legacy session be migrated again). Nothing is removed. Returns the key that
- * holds the copy, or null when no session was stored.
+ * one would let the legacy session be migrated again). Nothing is removed. Unsaved work comes back at
+ * a later start when another tool was shown. Returns the key that holds the copy, or null when no
+ * session was stored.
  */
 export function keepCrashedSession(
   storage: KeyValueStorage = hostStorage,
@@ -237,6 +252,7 @@ export function keepCrashedSession(
   if (raw !== null) {
     copyKey = `${SESSION_KEY}.crashed.${now.toISOString()}`;
     storage.setItem(copyKey, raw);
+    if (toolOfPath(location.pathname) !== 'words' && isUnsavedSession(raw)) leave(raw);
   }
 
   wordsPlace.write(serializeSession(emptySession()), storage);

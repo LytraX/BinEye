@@ -40,6 +40,13 @@ export interface SessionPlace {
   forgetLeft: (id: string) => void;
   /** A start of the user's: takes in what was left, an agent's window's when that window is gone */
   takeLeft: () => void;
+  /**
+   * The page stopped and the next one starts empty: what this window has open leaves its places, and
+   * it writes no more there. What was in them. Work of another window that runs stays
+   */
+  clear: () => string[];
+  /** `clear` was called: this page's session is no longer kept */
+  isCleared: () => boolean;
   /** An agent's window closes: only unsaved work with no other place stays under its own key */
   forget: () => void;
 }
@@ -49,6 +56,20 @@ export const sessionPlace = (tool: Tool): SessionPlace | undefined => places.get
 
 /** No other BinEye runs, as far as it's known */
 export const isAlone = (): boolean => window.bineye?.otherWindows?.()?.length === 0;
+
+/** Set by `clear` for the page after it */
+const EMPTY_KEY = 'bineye.startEmpty';
+/** This start shows nothing of an earlier one: what was left waits for the next */
+const startsEmpty = ((): boolean => {
+  try {
+    const isSet = sessionStorage.getItem(EMPTY_KEY) !== null;
+    sessionStorage.removeItem(EMPTY_KEY);
+    return isSet;
+  } catch {
+    // Blocked by the browser, or no browser at all (the documentation's build)
+    return false;
+  }
+})();
 
 const ownKey = (key: string, id: string) => `${key}.agent.${id}`;
 const leftKey = (key: string, id: string) => `${key}.left.${id}`;
@@ -60,6 +81,9 @@ export function makeSessionPlace(of: PlaceOf): SessionPlace {
   /** What this window wrote in the shared place: still there, it's its own to write over */
   let shared = freshWindow === null ? null : hostStorage.getItem(key);
   let forgotten = false;
+  let cleared = false;
+  /** The last this window wrote */
+  let written: string | null = null;
 
   const move = (from: string, to: string) => {
     const value = hostStorage.getItem(from);
@@ -94,14 +118,15 @@ export function makeSessionPlace(of: PlaceOf): SessionPlace {
     beside: besideKey,
     read: (storage = hostStorage) => storage.getItem(key),
     write(stored, storage = hostStorage) {
-      if (forgotten) return;
+      if (forgotten || cleared) return;
       storage.setItem(key, stored);
+      written = stored;
       share();
     },
     isFree,
     share,
     takeLeft() {
-      if (freshWindow !== null) return;
+      if (freshWindow !== null || startsEmpty) return;
       const take = (from: string, besideFrom: string) => {
         const own = hostStorage.getItem(from);
         if (own === null) return;
@@ -131,6 +156,30 @@ export function makeSessionPlace(of: PlaceOf): SessionPlace {
       desktop?.refresh();
       hostStorage.removeItem(leftKey(of.key, id));
     },
+    clear() {
+      desktop?.refresh();
+      cleared = true;
+      try {
+        sessionStorage.setItem(EMPTY_KEY, '1');
+      } catch {
+        // Blocked by the browser
+      }
+      const were = new Set(written === null ? [] : [written]);
+      const take = (from: string, besideFrom: string) => {
+        const there = hostStorage.getItem(from);
+        if (there !== null) were.add(there);
+        hostStorage.removeItem(from);
+        hostStorage.removeItem(besideFrom);
+      };
+      const there = hostStorage.getItem(key);
+      const others = !!window.bineye?.otherWindows?.()?.length;
+      // Another window's, when this one wrote something else, or nothing yet beside one that runs
+      if (freshWindow !== null || there === written || isAlone() || (written === null && !others))
+        take(key, besideKey);
+      if (freshWindow !== null && isMine(hostStorage.getItem(of.key))) take(of.key, beside);
+      return [...were];
+    },
+    isCleared: () => cleared,
     forget() {
       if (freshWindow === null) return;
       forgotten = true;

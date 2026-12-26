@@ -1266,7 +1266,9 @@ flush this record synchronously through `pagehide`.
   An untitled document has no file that leads back to its working copy, so its session record is kept: the
   toolbar says so, with _Open it now_, which asks as Open does (`openWaiting`). Else a later start shows it,
   once the last document has no unsaved changes ([State management](../STATE_MANAGEMENT.md),
-  "Unsaved work that another document takes the place of").
+  "Unsaved work that another document takes the place of"). A document that was open when the page stopped, and
+  that the user started BinEye without, waits in the same way until the user opens it (the same page, "Start
+  with an empty session").
 - **What undo still needs of a saved document** (the desktop): an entry that a save left out goes into a
   container of its own in the `work` folder, named by an id of its own and with no note. It goes with its
   document. A window that ended without removing it leaves it, so each is recorded

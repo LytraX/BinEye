@@ -76,6 +76,7 @@ export class Windows {
           words.markSaved({ name, path: `C:/${name}` }, words.historySnapshot());
         }),
       shown: () => useViewStateStore.getState().file?.name ?? null,
+      path: () => useViewStateStore.getState().file?.path ?? null,
       /** The document as the names of the sheets that `edit` added say it */
       content: () => {
         const { sheetOrder, sheets } = useDocumentStore.getState();

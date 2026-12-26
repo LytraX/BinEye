@@ -7,6 +7,7 @@
  */
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
 import { i18n } from '@i18n';
+import { toolOfPath } from '@shared/domain/tools';
 import pkg from '@root/package.json';
 
 interface AppErrorBoundaryProps {
@@ -96,6 +97,9 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
     }
 
     const tool = pkg.displayName;
+    // Words' session may be what stopped the page, so none of it comes back
+    const hint =
+      toolOfPath(location.pathname) === 'words' ? 'startEmptyWordsHint' : 'startEmptyHint';
 
     return (
       <div role="alert" style={styles.page}>
@@ -111,9 +115,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
             </button>
           )}
         </div>
-        {onStartEmpty && (
-          <p style={styles.hint}>{i18n.t('messages.crash.startEmptyHint', { tool })}</p>
-        )}
+        {onStartEmpty && <p style={styles.hint}>{i18n.t(`messages.crash.${hint}`, { tool })}</p>}
       </div>
     );
   }

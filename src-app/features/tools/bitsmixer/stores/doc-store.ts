@@ -38,6 +38,8 @@ export interface DocState {
     kind: 'error' | 'info';
     /** The untitled document it's about, kept for later: the message offers to open it */
     waiting?: string;
+    /** The name of the document that waits, when the message offers to discard its work too */
+    discards?: string;
   } | null;
   /**
    * The session's document couldn't be reopened at start (its file, or its working copy). The session's
