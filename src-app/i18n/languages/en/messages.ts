@@ -37,6 +37,7 @@ export default {
     reload: 'Reload',
     startEmpty: 'Start with an empty session',
     startEmptyHint: 'Starts {{tool}} with no sheets. Unsaved work is kept.',
+    startEmptyWordsHint: 'Starts {{tool}} with no sheets. The current session is kept as a backup.',
   },
   file: {
     open: {

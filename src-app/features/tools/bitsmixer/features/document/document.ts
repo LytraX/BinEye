@@ -1942,6 +1942,21 @@ export class Documents {
     });
   }
 
+  /** The work put aside goes, but never its file; the user was asked */
+  discardWaiting(waiting: string): Promise<void> {
+    return this.run(async () => {
+      const record = waitingRecord(waiting);
+      // Null: another window has opened it by now
+      if (record !== null) {
+        const s = JSON.parse(record) as Session;
+        const of = { doc: s.docId, owner: s.path ?? '', slot: s.slot ?? s.docId };
+        await this.removeWorkFile(of, !!s.path);
+        forgetAside(s);
+      }
+      useDocStore.getState().set({ message: this.asideMessage() });
+    });
+  }
+
   /** The session's file without its unsaved changes, which can't be read; the user was asked */
   async openWithoutKept(): Promise<void> {
     const session = this.reopenSession;
@@ -2025,12 +2040,12 @@ export class Documents {
     });
   }
 
-  /** What says that unsaved work was put aside when a page stopped, and opens it */
+  /** What says that unsaved work was put aside when a page stopped, and opens or discards it */
   private asideMessage(): DocState['message'] {
     const aside = this.host === 'vscode' ? null : asideWork();
     if (!aside) return null;
     const text = i18n.t('tools.bitsmixer.document.asideKept', { name: aside.name });
-    return { kind: 'info', text, waiting: aside.key };
+    return { kind: 'info', text, waiting: aside.key, discards: aside.name };
   }
 
   /** An example, as a document of its own: untitled, and with no changes until one is made */

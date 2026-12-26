@@ -191,12 +191,15 @@ leaves it under `<key>.left.<id>` (`leave`), and `takeLeft` brings it back by th
 **Start with an empty session** (the page that a render error shows, `start-empty.ts`). Neither tool's document
 opens at the next start, so one that stops the window doesn't stop it again:
 
-- **Words** keeps its session under a key of its own ([Session v2](formats/SESSION_V2.md)).
+- **Words** keeps its session under a key of its own ([Session v2](formats/SESSION_V2.md)). When another tool was
+  shown, Words didn't stop the page, and unsaved work is left as well (`leave`), on the desktop and the web: the
+  start after the empty one shows it. When Words was shown, the copy is all that is kept, and the page says so.
 - **BitsMixer** (`putDocumentAside`, `session-record.ts`) lets the open document write its last changes, for two
   seconds at most, and then uses only the stored record, as nothing else may answer. Unsaved work puts the
   record under `bineye.bitsmixer.session.aside.<time>`, on the desktop and the web. No start opens it: the
   toolbar says that it is kept, at each start and over each new sheet, with _Open it now_ (`openWaiting`). The one
-  that waits longest comes first, and one that stops the window again goes to the end. It is no longer kept once
+  that waits longest comes first, and one that stops the window again goes to the end. _Discard_ asks, then
+  removes the working copy, never the file (`discardWaiting`). The work is no longer kept once
   its document is open, also from its file. A document without unsaved work isn't opened, and nothing is kept
   of it.
 - The page that stopped writes neither session any more (`clear`). Another window's record stays, and what was

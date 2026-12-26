@@ -67,7 +67,8 @@ function useLines() {
   const { t } = useTranslation();
   const progress = useDocStore(s => s.progress);
   const message = useDocStore(s => s.message);
-  const waiting = message?.waiting;
+  const { waiting, discards } = message ?? {};
+  const askDiscard = useDiscardQuestion();
   const confirmLeave = useConfirmLeave();
   const libraryFailed = useLibraryStore(s => s.failed);
   const [dismissed, dismiss] = useState<string>();
@@ -88,15 +89,27 @@ function useLines() {
         <FileToolbarMessage
           kind={message.kind === 'error' ? 'error' : 'info'}
           text={message.text}
-          action={
+          actions={
             waiting === undefined
-              ? undefined
-              : {
-                  label: t('tools.bitsmixer.document.openKept'),
-                  onClick: run(async () => {
-                    if (await confirmLeave()) await documents.openWaiting(waiting);
-                  }),
-                }
+              ? []
+              : [
+                  {
+                    label: t('tools.bitsmixer.document.openKept'),
+                    onClick: run(async () => {
+                      if (await confirmLeave()) await documents.openWaiting(waiting);
+                    }),
+                  },
+                  ...(discards === undefined
+                    ? []
+                    : [
+                        {
+                          label: t('ui.discard'),
+                          onClick: run(async () => {
+                            if (await askDiscard(discards)) await documents.discardWaiting(waiting);
+                          }),
+                        },
+                      ]),
+                ]
           }
           onClose={() => useDocStore.getState().set({ message: null })}
           data={{ 'data-bm-doc-message': '' }}

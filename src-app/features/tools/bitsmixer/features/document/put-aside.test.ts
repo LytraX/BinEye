@@ -60,6 +60,7 @@ async function page() {
       flushHistory();
     },
     openNow: () => doc.openWaiting(state().message?.waiting ?? ''),
+    discardNow: () => doc.discardWaiting(state().message?.waiting ?? ''),
   };
 }
 type Page = Awaited<ReturnType<typeof page>>;
@@ -147,6 +148,40 @@ describe.each(['desktop', 'web'])('%s', on => {
     expect(keys()).toEqual([PLACE]);
   });
 
+  it('discarded: the work goes, its file and other work stay', async () => {
+    const first = await page();
+    await openFile(first);
+    first.edit();
+    await first.startEmpty();
+    const second = await page();
+    second.edit();
+    await second.startEmpty();
+    const next = await page();
+    expect(next.says()).toBe(KEPT('A.bitsmixer.bineye'));
+    await next.discardNow();
+    expect(next.says()).toBe(KEPT('Untitled.bitsmixer.bineye'));
+    await openFile(next);
+    expect(next.nodes()).toBe(0);
+    expect(next.state()).toMatchObject({ name: 'A.bitsmixer.bineye', dirty: false });
+    const last = await page();
+    await last.discardNow();
+    expect(last.says()).toBeNull();
+    expect((await page()).says()).toBeNull();
+    expect(keys()).toEqual([PLACE]);
+  });
+
+  it('discarded when another window has opened it by now: its changes stay', async () => {
+    const stopped = await page();
+    await openFile(stopped);
+    stopped.edit();
+    await stopped.startEmpty();
+    const next = await page();
+    const { waiting = '' } = next.state().message ?? {};
+    await openFile(next);
+    await next.doc.discardWaiting(waiting);
+    expect((await page()).state()).toMatchObject({ name: 'A.bitsmixer.bineye', dirty: true });
+  });
+
   it('is still said at a start that opens another document', async () => {
     const stopped = await page();
     stopped.edit();
@@ -209,6 +244,53 @@ describe.each(['desktop', 'web'])('%s', on => {
     expect(keys().filter(key => key.includes('.aside.'))).toHaveLength(2);
     await last.openNow();
     expect(last.nodes()).toBe(2);
+  });
+});
+
+describe('unsaved work in Words', () => {
+  afterEach(() => history.replaceState(null, '', '/'));
+  const sheets = (on: Page) => on.words.useDocumentStore.getState().sheetOrder.length;
+  const work = async (tool: string) => {
+    history.replaceState(null, '', `/tools/${tool}`);
+    const one = await page();
+    one.words.newDocument();
+    one.words.addSheet('calculator');
+    await one.words.flushSession();
+    return one;
+  };
+
+  it('is back at the start after the empty one, when BitsMixer stopped', async () => {
+    const stopped = await work('bitsmixer');
+    const count = sheets(stopped);
+    await stopped.startEmpty();
+    const starts = [sheets(await page()), sheets(await page()), sheets(await page())];
+    expect(starts).toEqual([0, count, count]);
+  });
+
+  it('stays a backup when Words stopped', async () => {
+    const stopped = await work('words');
+    await stopped.startEmpty();
+    expect([sheets(await page()), sheets(await page())]).toEqual([0, 0]);
+    expect(Object.keys(localStorage).filter(key => key.includes('.crashed.'))).toHaveLength(1);
+  });
+
+  it('doesn’t come back when another tab goes on with it', async () => {
+    const other = await work('bitsmixer');
+    const stopped = await page();
+    await stopped.startEmpty();
+    other.words.addSheet('number');
+    await other.words.flushSession();
+    expect(Object.keys(localStorage).filter(key => key.includes('.left.'))).toEqual([]);
+  });
+
+  it('of two of the web’s tabs isn’t left when one writes over the other’s', async () => {
+    const one = await work('words');
+    const two = await work('words');
+    one.words.addSheet('number');
+    await one.words.flushSession();
+    two.words.addSheet('number');
+    await two.words.flushSession();
+    expect(Object.keys(localStorage).filter(key => key.includes('.left.'))).toEqual([]);
   });
 });
 
