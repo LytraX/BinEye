@@ -187,17 +187,44 @@ describe('a value', () => {
     }
   });
 
-  it('is the browser’s for a double click, Shift and a drag of what is selected', () => {
+  it('is the browser’s for a double click and Shift', () => {
     bar();
     for (const more of [{ detail: 2 }, { shiftKey: true }]) {
       pressAt(160, more);
       expect(may('selectstart', document.body)).toBe(true);
       release();
     }
-    const json = screen.getByText('JSON').firstChild as Node;
-    getSelection()?.setBaseAndExtent(json, 0, json, 4);
-    pressAt(110);
-    expect(may('dragstart', document.body)).toBe(true);
+  });
+
+  it.each([
+    ['right', [900, 10], '4 KiB'],
+    ['left', [0, 10], '2.'],
+    ['down and to the left, over what comes before', [0, 110], '2.'],
+  ])('is selected anew by a drag from what is selected of it, to the %s', (_, [x, y], text) => {
+    bar();
+    pressAt(152);
+    moveTo(400);
+    release();
+    expect(selected()).toBe('2.4 KiB');
+
+    pressAt(171);
+    expect(may('dragstart', document.body)).toBe(false);
+    expect(may('selectstart', document.body)).toBe(false);
+    moveTo(x, y);
+    release();
+    expect(selected()).toBe(text);
+  });
+
+  it('is no longer selected after a click on it', () => {
+    bar();
+    pressAt(152);
+    moveTo(400);
+    release();
+    pressAt(180);
+    expect(selected()).toBe('');
+    release();
+    jest.advanceTimersToNextFrame();
+    expect(selected()).toBe('');
   });
 
   it('is not selected by a press that something else drags with', () => {
