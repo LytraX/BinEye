@@ -40,7 +40,7 @@ void ValuePool::put(const ValueKey& key, const Rope& value, const ValueKey& run)
 
 void ValuePool::place(const ValueKey& key, const Rope& value, const ValueKey& run) {
     std::list<Entry> fresh; // and an old value: destroyed after the lock is released
-    fresh.push_front(Entry{key, run, value, 0, {}, false, {}, value.sources()});
+    fresh.emplace_front(key, run, value);
     Lock l(*this);
     auto it = index_.find(key);
     if (it != index_.end()) {

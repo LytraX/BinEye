@@ -2477,7 +2477,11 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
             got.clear();
             s.command(json::parse(R"({"cmd":"load","graph":{"nodes":{},"wires":[]}})"));
             s.evaluator().cache().pool().relieve(UINT64_MAX);
-            if (s.store().stats().chunksLive) note(kept, "a chunk left");
+            if (s.store().stats().chunksLive) {
+                note(kept, "a chunk left");
+                // Said here: the store ends the program over it
+                std::fprintf(stderr, "new-fails:%s\n", first.c_str());
+            }
             return made;
         };
         const auto all = run(0, 0);
@@ -2488,12 +2492,14 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
 #pragma warning(disable : 4996) // getenv: only read here, on the test's own thread
 #endif
         const char* every = std::getenv("BM_NEW_FAILS_EVERY");
+        const char* row = std::getenv("BM_NEW_FAILS_ROW");
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
         const unsigned long long step = every ? std::strtoull(every, nullptr, 10) : 7;
+        const unsigned least = row ? static_cast<unsigned>(std::strtoul(row, nullptr, 10)) : 1;
         int runs = 0;
-        for (unsigned times = 1; times <= 2; ++times) {
+        for (unsigned times = least; times <= (row ? least : 2); ++times) {
             for (unsigned long long at = times; at <= all; at += step, ++runs) run(at, times);
         }
         std::printf("%d runs, one in %llu of %llu allocations, %d errors\n", runs, step, all,

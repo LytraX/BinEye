@@ -218,7 +218,11 @@ The store's rules:
     room for that error's name from their start (`failForMemory`, `refuseForMemory`), and a
     request's end, a destructor, marks what's still needed on the runs themselves (`needed`).
     `evaluator/new-fails` lets every seventh allocation of a sheet fail, alone and with the one
-    after it, one a run (`BM_NEW_FAILS_EVERY=1`: each of them).
+    after it, one a run (`BM_NEW_FAILS_EVERY=1`: each of them; `BM_NEW_FAILS_ROW=7`: seven in a row
+    instead).
+  - **A struct that owns something gets a constructor** where a later member can throw. GCC 11, which
+    builds the Linux releases, leaks the members already made of a braced one (`Entry{key, value,
+    readsOf(value)}`); a chunk leaked so ends the program with its store.
   - **With nothing left to evict** the node fails with `limitNoMemory`, whatever C++ code asked
     (`std::bad_alloc`, evaluator item `evaluator/no-memory`).
 - **A small value holds only what it uses:** a chunk is made at its full size, as the output's size

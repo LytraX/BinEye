@@ -4451,6 +4451,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     struct Pending {
         RunPtr run;
         Rope piece;
+        // Not braced: GCC 11 would leak `run` when the copy of `piece` throws
+        Pending(const RunPtr& r, const Rope& p) : run(r), piece(p) {}
     };
 
     // Stage i's sealed output (all of it, flushed first if asked): out to be published, and its
@@ -4461,7 +4463,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (flush && !st.ended) st.sinks[p].flush();
             Rope sealed = st.sinks[p].takeSealed();
             if (sealed.empty()) continue;
-            out.push_back({st.outs[p], sealed});
+            out.emplace_back(st.outs[p], sealed);
             if (p == 0 && i + 1 < j.stages.size()) j.stages[i + 1]->inbox.append(sealed);
         }
     }
@@ -4641,7 +4643,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (size_t p = 0; p < st.sinks.size(); ++p) {
             Rope last = st.sinks[p].finish();
             if (last.empty()) continue;
-            pend.push_back({st.outs[p], last});
+            pend.emplace_back(st.outs[p], last);
             if (p == 0 && i + 1 < j.stages.size()) j.stages[i + 1]->inbox.append(last);
         }
     }

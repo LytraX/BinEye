@@ -125,7 +125,11 @@ std::string tokenKey(const std::string& docId, const std::string& name) {
 void Session::addFile(const std::string& id, std::shared_ptr<const FileSource> file,
                       const std::string& stamp, bool writable, bool saveTarget) {
     std::lock_guard<std::mutex> l(filesMu_);
-    files_[id] = FileEntry{file, stamp, file, writable || saveTarget, saveTarget};
+    FileEntry entry(file, stamp);
+    entry.file = std::move(file);
+    entry.writable = writable || saveTarget;
+    entry.saveTarget = saveTarget;
+    files_[id] = std::move(entry);
 }
 
 size_t Session::docCount() const {

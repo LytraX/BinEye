@@ -98,6 +98,12 @@ private:
         std::vector<std::string> sources;
         // What `value` reads, noted once: a lookup asks each whether it's open
         std::vector<const ChunkSource*> reads;
+
+        Entry() = default;
+        // GCC 11 leaks the members made so far when a later one of a braced aggregate
+        // throws, and `value` holds chunks
+        Entry(const ValueKey& k, const ValueKey& r, const Rope& v)
+            : key(k), run(r), value(v), reads(v.sources()) {}
     };
     static bool readable(const Entry& entry);
     void place(const ValueKey& key, const Rope& value, const ValueKey& run);

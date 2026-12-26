@@ -107,7 +107,7 @@ Session::~Session() {
 void Session::addFile(const std::string& id, std::shared_ptr<const ChunkSource> source,
                       const std::string& stamp) {
     std::lock_guard<std::mutex> l(filesMu_);
-    files_[id] = FileEntry{std::move(source), stamp, nullptr, false};
+    files_[id] = FileEntry(std::move(source), stamp);
 }
 
 bool Session::removeFile(const std::string& id) {
@@ -425,7 +425,7 @@ void Session::request(uint64_t rid, const Request& rq, uint64_t tag) {
     TicketPtr t = eval_->request(rq);
     {
         std::lock_guard<std::mutex> l(mu_);
-        pending_[rid] = Pending{std::move(t), tag, rq.node, nullptr, false};
+        pending_[rid] = Pending(std::move(t), tag, rq.node);
     }
     std::lock_guard<std::mutex> l(listenerMu_);
     if (listener_) listener_();

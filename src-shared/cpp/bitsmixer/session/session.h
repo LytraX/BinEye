@@ -191,6 +191,11 @@ private:
         std::shared_ptr<const FileSource> file; // when it came as a host's file
         bool writable = false;
         bool saveTarget = false; // a file the user chose to save data into (fileWrite)
+
+        FileEntry() = default;
+        // Not braced: GCC 11 would leak `source` when the copy of `stamp` throws
+        FileEntry(std::shared_ptr<const ChunkSource> s, const std::string& at)
+            : source(std::move(s)), stamp(at) {}
     };
     mutable std::mutex filesMu_;
     std::map<std::string, FileEntry> files_;
@@ -215,6 +220,11 @@ private:
         bool writing = false; // the writer has it
         // Room for the error that says a request's answer couldn't be built
         std::string noMemory = std::string(kNoMemoryError);
+
+        Pending() = default;
+        // Not braced: GCC 11 would leak the ticket when a later member throws
+        Pending(TicketPtr t, uint64_t tag, const NodeId& node)
+            : ticket(std::move(t)), tag(tag), node(node) {}
     };
     static void cancelPending(const Pending& p);
     mutable std::mutex mu_;
