@@ -2782,9 +2782,10 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
     refuses, a pixel has the sample its middle lies on. And where a progressive file never sends its finest
     bits, libjpeg smooths the blocks; here they stay as they were sent, and the node says so (`coarse`).
   - *What no file can have is damage*: a code that no table has, a run past its block, a coefficient over 10
-    bits or a DC over 11, a restart that is missing or out of turn. Bytes that a scan has too many of are
-    counted with the ones left over. Most wrong bits still give a picture that looks a little off and says
-    nothing.
+    bits or a DC over 11, a restart that is missing or out of turn. A frame of motion JPEG without its
+    Huffman tables is refused (`noTable`); libjpeg takes the ones that the standard prints. Bytes that a
+    scan has too many of are counted with the ones left over. Most wrong bits still give a picture that
+    looks a little off and says nothing.
   - *Keep damaged* gives a row of a file in one scan when every sample it is made of has come: the row of the
     colours below it too. With several scans it's the rows of which every bit of every coefficient has come,
     so a progressive file has some only when it ends inside its last scan, or after it.
