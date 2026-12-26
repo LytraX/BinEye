@@ -621,14 +621,18 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
     it's that place's key, or no one's.
 - **Ctrl+V** makes a node of what is on the clipboard ([Files dropped and
   pasted](#files-dropped-and-pasted)). It's the sheet's unless the user is where a paste, or a key, is
-  something else's (`sheet-clipboard.ts`): in a field or an editor, in a view or a tree (also one that
-  takes no paste), with anything open over the sheet, or with a mouse button held. A press on the sheet
+  something else's (`sheet-clipboard.ts`): in a field or an editor, with anything open over the sheet, or
+  with a mouse button held; and in a view or a tree (also one that takes no paste) while no node is selected. A press on the sheet
   gives it back, also one that leaves the caret in the operations' search (on a port, on a node), until
   something is typed there. A button, a tab, a checkbox and an entry of the operations hold nothing to
   paste into, so there it's the sheet's too; _Hex_ and _Text_ in an Input's bar give the caret to its
   editor.
 - **Ctrl+C, Ctrl+X and Ctrl+D** copy, cut and duplicate the selected nodes ([Copied nodes](#copied-nodes)) where
-  Ctrl+V is the sheet's and no text is selected on the page: a selected text is what the user copies.
+  Ctrl+V is the sheet's. The nodes aren't copied or cut while a text is selected on the page, or a part of the
+  value in the view the user is in (`data-part-selected` on the view: bytes, a text, a tree's row). A Text
+  view's Ctrl+C always copies its text. With nodes selected and no field in use, a browser never gets Ctrl+D.
+- **A selected frame** stands for all the nodes in it, for these three, the toolbar and a paste after them. One
+  with no nodes in it is copied by none.
 - **Escape:** an open popover or menu takes it first. Otherwise it clears a selection first, then
   goes up one level, a button focused or not. Only a field keeps it (one typed into, or one left
   by Escape: it keeps the focus, and Escape there is the field's), and the controls with keys of
@@ -5755,7 +5759,7 @@ on the clipboard: [Copied nodes](../formats/CLIPBOARD.md).
 - All of a node: its settings, name, size, folded parts, bypass and the order of its rows. Ids are new, and what
   names a copied node by its id (a Report's or a Template's slot) names the copy; one that names another node still
   does, and says that it's gone where it is.
-- A frame, when all nodes in it are copied, with its title and colour. A cut takes such a frame away.
+- A frame, when it is selected or all nodes in it are, with its title and colour. A cut takes such a frame away.
 - The chains that the nodes use, as a document brings them: a version that is there is taken once, another version
   of the same chain comes beside it. Never more than the nodes need.
 - The values kept in the document. In the document they were copied in the copy's source names the same entry, so
