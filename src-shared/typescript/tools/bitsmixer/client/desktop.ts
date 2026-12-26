@@ -12,6 +12,7 @@ import { MAX_SCHEME_PIECE, SlotPool, parseFramedBody, windowUrl } from './framin
 import type {
   BmEngineEvent,
   BmFileRef,
+  BmFileSource,
   BmOpenOptions,
   BmPieceReply,
   BmPieceRequest,
@@ -65,9 +66,9 @@ export const SHARED_SLOT = 4 << 20;
  * host's engine takes a patched input, which this page sends for a large Input value's edits.
  * 4: the working copies are named by the document's file (`docPath`), and `workMove`.
  * 5: the chain library (`library`). 7: `__bmCommand` takes `valueWrite`.
- * 8: `docCompact` in steps
+ * 8: `docCompact` in steps. 9: `__bmDocFile`'s `take`
  */
-export const BM_HOST_BINDINGS = 8;
+export const BM_HOST_BINDINGS = 9;
 
 /** How the host's bindings compare with this page's: the same, older (or without a version), newer */
 export type HostMatch = 'same' | 'older' | 'newer';
@@ -110,6 +111,22 @@ function eventHub(win: BmHostWindow): { add(fn: (e: BmEngineEvent) => void): () 
   };
 }
 
+/** Whole groups of base64, so that no piece but the last ends in padding */
+const TAKEN_PIECE = 3 << 20;
+
+/** The browser's own encoder: a page's loop over the bytes is several times slower */
+function base64Of(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = reader.result as string;
+      resolve(url.slice(url.indexOf(',') + 1));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('the file can’t be read'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 abstract class DesktopTransport implements BmTransport {
   abstract readonly kind: string;
   abstract readonly maxPiece: number;
@@ -140,13 +157,36 @@ abstract class DesktopTransport implements BmTransport {
     return this.hub.add(listener);
   }
 
-  async openFile(path: string, options: BmOpenOptions = {}): Promise<BmFileRef> {
+  async openFile(source: string | BmFileSource, options: BmOpenOptions = {}): Promise<BmFileRef> {
+    if (typeof source !== 'string') return this.takeFile(source);
     const r = options.writable
-      ? await docFile(this.win, { op: 'open', path, writable: true })
-      : await this.win.__bmOpenFile(path);
+      ? await docFile(this.win, { op: 'open', path: source, writable: true })
+      : await this.win.__bmOpenFile(source);
     const err = errorOfReply(r);
     if (err) throw err;
     return { file: String(r.file), size: Number(r.size), writable: r.writable === true };
+  }
+
+  /**
+   * A dropped or a pasted file: the webview gives the page its bytes and no path, so they go to the
+   * host in pieces, into a file of its own that ends with the engine's use of it
+   */
+  private async takeFile(source: BmFileSource): Promise<BmFileRef> {
+    const file = source instanceof Blob ? source : await source.getFile();
+    let id = '';
+    for (let at = 0; ; at += TAKEN_PIECE) {
+      const last = at + TAKEN_PIECE >= file.size;
+      try {
+        const data = await base64Of(file.slice(at, at + TAKEN_PIECE));
+        const r = await docFile(this.win, { op: 'take', id, data, last });
+        if (last) return { file: String(r.file), size: Number(r.size), writable: false };
+        id = String(r.id);
+      } catch (error) {
+        // The host gave it up itself when its own write failed
+        if (id) await docFile(this.win, { op: 'take', id, drop: true }).catch(() => undefined);
+        throw error;
+      }
+    }
   }
 
   async closeFile(file: string): Promise<void> {

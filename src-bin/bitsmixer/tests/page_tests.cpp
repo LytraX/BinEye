@@ -245,6 +245,47 @@ int main(int argc, char** argv) {
         check(!second, "another writer's open is still refused: " + error);
     }
 
+    // A dropped or a pasted file: its bytes come in pieces, the engine reads them back, and the
+    // file they were written into has no name from the end of it
+    const auto left = [&] {
+        size_t n = 0;
+        for (const auto& entry : fs::directory_iterator(dir))
+            n += entry.path().filename().string().rfind("added.", 0) == 0;
+        return n;
+    };
+    const auto field = [](const std::string& reply, const std::string& key) {
+        const auto at = reply.find("\"" + key + "\"");
+        const auto from = at == std::string::npos ? at : reply.find('"', reply.find(':', at));
+        return from == std::string::npos
+                   ? std::string()
+                   : reply.substr(from + 1, reply.find('"', from + 1) - from - 1);
+    };
+    const auto take = [](const std::string& rest) { return docFile("{\"op\":\"take\"," + rest); };
+    std::string first = take("\"data\":\"VGhlIGZpbGXi\"}");
+    std::string other = take("\"data\":\"eHh4\"}");
+    check(ok(first) && ok(other) && left() == 2, "two files are taken at once: " + first);
+    const std::string id = field(first, "id");
+    check(ok(take("\"id\":\"" + id + "\",\"data\":\"gJlz\"}")), "the next piece goes on");
+    r = take("\"id\":\"" + id + "\",\"data\":\"IGJ5dGVz\",\"last\":true}");
+    check(ok(r) && r.find("18") != std::string::npos, "the last gives the file: " + r);
+    check(left() == 1, "which has no name on the disk");
+    const std::string file = field(r, "file");
+    check(host.pathOf(file).empty(), "nor a path for anyone");
+    const std::string quick = command("{\"cmd\":\"fileQuick\",\"file\":\"" + file + "\"}");
+    check(ok(quick) && quick.find("\"size\"") != std::string::npos &&
+              quick.find("18") != std::string::npos,
+          "the engine reads it: " + quick);
+    r = take("\"id\":\"" + id + "\",\"data\":\"\"}");
+    check(!ok(r), "nothing more goes into it: " + r);
+    check(!ok(take("\"data\":\"no base64\"}")), "what isn't base64 is refused");
+    check(ok(take("\"id\":\"" + field(other, "id") + "\",\"drop\":true}")) && left() == 0,
+          "one given up leaves nothing");
+    r = take("\"data\":\"\",\"last\":true}");
+    check(ok(r) && left() == 0, "an empty file is a file: " + r);
+    check(ok(docFile("{\"op\":\"close\",\"file\":\"" + file + "\"}")), "it closes as any other");
+    check(ok(take("\"data\":\"eHh4\"}")) && left() == 1, "one is half taken");
+    check(ok(docFile("{\"op\":\"page\"}")) && left() == 0, "the next page's start gives it up");
+
     host.shutdown();
     std::error_code ec;
     fs::remove_all(dir, ec);

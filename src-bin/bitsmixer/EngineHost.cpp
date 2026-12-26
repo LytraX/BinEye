@@ -4,6 +4,7 @@
 #include "Links.h"
 #include "WorkCopies.h"
 #include "../infrastructure/AtomicFile.h"
+#include "../infrastructure/Base64.h"
 
 #include "Channel.h"
 #include "Process.h"
@@ -197,6 +198,46 @@ struct EngineHost::Impl {
         // the record and the file, which is the only whole one until the end
         bool copying = false;
     };
+    // The bytes of files the page has no path for (dropped, pasted), as they come in pieces
+    struct Taking {
+        std::filesystem::path path;
+        std::ofstream out;
+    };
+    std::map<std::string, Taking> taking; // by the id the page sends the next piece under
+    void dropTaken(std::map<std::string, Taking>::iterator it) {
+        it->second.out.close();
+        std::error_code ec;
+        std::filesystem::remove(it->second.path, ec);
+        taking.erase(it);
+    }
+    // A file open for reading gets an id, and the engine its handle: the page's reply
+    std::string giveFile(const std::string& key, const OpenedFile& f) {
+        std::string id;
+        {
+            std::lock_guard<std::mutex> l(mu);
+            const auto it = files.find(key);
+            if (it != files.end()) {
+                // Changed since: a new id (a new key), and the old handle goes when the engine has
+                // the new one (the old id keeps working until then)
+                closeOpened(it->second.f);
+                files.erase(it);
+            }
+            id = "f" + std::to_string(nextFile++);
+            files[key] = FileRec{id, f};
+        }
+        post([this, id, handle = f.handle, stamp = f.stamp, size = f.size] {
+            InstancePtr inst;
+            {
+                std::lock_guard<std::mutex> l(mu);
+                if (!cur || cur->dead) return; // the next engine gets it at its start
+                inst = cur;
+            }
+            sendFile(inst, id, handle, stamp, size);
+        });
+        Json r = Json::object();
+        r.setB("ok", true).set("file", id).setU("size", f.size);
+        return r.dump();
+    }
     int copies = 0; // the threads that copy; shutdown() waits for them
     std::condition_variable copied;
     std::set<std::string> saveApproved; // paths from the save dialog
@@ -1195,6 +1236,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     if (!it->second.copying) gone.insert(d->files.extract(it));
                     it = next;
                 }
+                while (!d->taking.empty()) d->dropTaken(d->taking.begin());
             }
             for (auto& [path, rec] : gone) {
                 closeOpened(rec.f);
@@ -1483,6 +1525,10 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             return;
         }
         done(saveTarget ? openSave(path, true) : open(path, create, false));
+        return;
+    }
+    if (op == "take") {
+        done(takeBytes(in.str("id"), in.str("data"), flag("last"), flag("drop")));
         return;
     }
     if (op == "sameFile") {
@@ -2061,11 +2107,69 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     done(hostError("bad-command", "unknown document file operation: " + op));
 }
 
+std::string EngineHost::takeBytes(const std::string& id, const std::string& base64, bool last,
+                                  bool drop) {
+    auto* d = impl_.get();
+    std::string bytes;
+    if (!Base64::decode(base64, bytes)) return hostError("bad-command", "a piece's data is base64");
+    std::string made = id;
+    fs::path path;
+    std::error_code ec;
+    {
+        std::lock_guard<std::mutex> l(d->mu);
+        auto it = d->taking.find(id);
+        if (it == d->taking.end()) {
+            if (!id.empty()) return hostError("not-found", "no such file is being taken");
+            // Beside the working copies' folder, which holds documents only
+            const auto beside = u8path(d->workDir).parent_path() / "added";
+            fs::create_directories(beside.parent_path(), ec);
+            AtomicFile::sweepAbandoned(beside);
+            const auto temp = AtomicFile::reserve(beside, ec);
+            if (temp.path.empty())
+                return hostError(ec == std::errc::no_space_on_device ? "disk-full" : "open-failed",
+                                 ec.message());
+            made = "t" + std::to_string(d->nextFile++);
+            it = d->taking.emplace(made, Impl::Taking{temp.path, {}}).first;
+            it->second.out.open(temp.path, std::ios::binary | std::ios::trunc);
+        }
+        if (drop) {
+            d->dropTaken(it);
+            return kOk;
+        }
+        auto& [at, out] = it->second;
+        out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        out.flush();
+        if (!out) {
+            const auto space = fs::space(at, ec);
+            const bool full = !ec && space.available < bytes.size();
+            d->dropTaken(it);
+            return hostError(full ? "disk-full" : "open-failed", "the file's bytes aren't written");
+        }
+        if (!last) {
+            Json r = Json::object();
+            r.setB("ok", true).set("id", made);
+            return r.dump();
+        }
+        out.close();
+        path = at;
+        d->taking.erase(it);
+    }
+    OpenedFile f;
+    std::string error;
+    const bool opened = openForEngine(u8string(path), f, error);
+    // Its name goes now and its bytes with the last handle, so a crash leaves nothing behind
+    fs::remove(path, ec);
+    if (!opened) return hostError("open-failed", error);
+    // Under a name no file has: another may get the one it had
+    return d->giveFile(u8string(path) + "\n" + made, f);
+}
+
 std::string EngineHost::pathOf(const std::string& file) const {
     auto* d = impl_.get();
     std::lock_guard<std::mutex> l(d->mu);
     for (const auto& [path, record] : d->files) {
-        if (record.id == file) return path;
+        // A dropped or pasted file has none: its key is a name no file has
+        if (record.id == file) return path.find('\n') == std::string::npos ? path : std::string();
     }
     return {};
 }
@@ -2081,7 +2185,6 @@ std::string EngineHost::openFile(const std::string& utf8Path) {
     OpenedFile f;
     std::string error;
     if (!openForEngine(utf8Path, f, error)) return hostError("open-failed", error);
-    std::string id;
     {
         std::lock_guard<std::mutex> l(d->mu);
         auto it = d->files.find(utf8Path);
@@ -2092,31 +2195,8 @@ std::string EngineHost::openFile(const std::string& utf8Path) {
             r.setB("ok", true).set("file", it->second.id).setU("size", it->second.f.size);
             return r.dump();
         }
-        if (it != d->files.end()) {
-            // Changed since: a new id (a new key), and the old handle goes when the engine has
-            // the new one (the old id keeps working until then)
-            id = it->second.id;
-            closeOpened(it->second.f);
-            d->files.erase(it);
-        }
-        id = "f" + std::to_string(d->nextFile++);
-        d->files[utf8Path] = Impl::FileRec{id, f};
     }
-    intptr_t handle = f.handle;
-    std::string stamp = f.stamp;
-    uint64_t size = f.size;
-    d->post([d, id, handle, stamp, size] {
-        Impl::InstancePtr inst;
-        {
-            std::lock_guard<std::mutex> l(d->mu);
-            if (!d->cur || d->cur->dead) return; // the next engine gets it at its start
-            inst = d->cur;
-        }
-        d->sendFile(inst, id, handle, stamp, size);
-    });
-    Json r = Json::object();
-    r.setB("ok", true).set("file", id).setU("size", size);
-    return r.dump();
+    return d->giveFile(utf8Path, f);
 }
 
 std::string EngineHost::info() {
@@ -2317,6 +2397,7 @@ void EngineHost::shutdown() {
         }
     }
     d->files.clear();
+    while (!d->taking.empty()) d->dropTaken(d->taking.begin());
     destroyRegion(d->scheme);
 }
 

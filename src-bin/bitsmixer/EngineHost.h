@@ -83,6 +83,9 @@ public:
     //   { op: "library", action, ... }  the chain library (Library.h): { ok: true, reply }, on a
     //                                   thread of its own (a write may wait for another window's
     //                                   lock)
+    //   { op: "take", id?, data, last } the bytes of a file the page has no path for, in pieces:
+    //                                   { id } to send the next one under, at the last one the
+    //                                   file open for the engine; `drop` gives it up
     void docFile(const std::string& json, ReplyFn done);
     bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
                                  const std::string& node, const std::string& dialogPath);
@@ -111,6 +114,7 @@ public:
     void abandon();
 
 private:
+    std::string takeBytes(const std::string& id, const std::string& base64, bool last, bool drop);
     std::string documentOwner(const std::string& doc, const std::string& docPath);
     EngineHost();
     ~EngineHost();

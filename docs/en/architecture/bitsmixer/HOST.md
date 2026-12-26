@@ -140,6 +140,7 @@ path only for what the user chose; the host checks every one.
 | --- | --- |
 | `page` | a page starts: what the page before it held goes (below, "A page's start") |
 | `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. A file that is open already keeps its id, unless its path has another file by now: that one is opened, and the one before stays open under its id until it's closed. The file of a document open for writing may be saved into with no dialog. With `create` and `target: "save"`, a save into a path the save dialog returned: a staging file beside it (`staged`; `replaces` says whether a file has the name already) or, where none may be made beside it, the new file itself (`created`), finished by `saveCommit` or `saveAbort` (below, "A save over a file"). With `create` alone, the path itself, emptied and written in place (an exported chain); `close` with `discard` then removes a file that wasn't there before. `valueWrite` and `fileWrite` take only such a file. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened |
+| `take` | a file the page has the bytes of and no path for (dropped, pasted: "Files without a path" below), in pieces of at most 3 MiB, `data` in base64: the first without an `id`, whose reply has the one to send the next under; the last (`last`) is answered with the file open for the engine to read, as a picked one is. `drop` gives it up, and so does a page's start |
 | `sameFile` | whether a `path` the user chose is the file the host has open as `file`, by the file's identity, so another spelling or a link is the same file: *Save As* onto the document's own file is a Save. `at` tells a *Save* what the path has now: `same`, `other`, `missing` (its folder is there, on the file's disk, without it) or `unknown` (a drive or a share that's gone). `stamp`: the size, time and identity of the file that is there, held by another program or not |
 | `saveCommit`, `saveAbort` | a staged save (`file`), its Save to file node's or its dialog's: put in the chosen file's place, or removed |
 | `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
@@ -159,6 +160,13 @@ Save to file uses the same owner check. The desktop stores the file bindings in
 dialog passes its result directly to the host's binding store. The page asks for status, adoption,
 forgetting or opening a save target by document owner and node id. Opening requires an exact owner
 match.
+
+**Files without a path.** No webview tells the page where a dropped or a pasted file is, only its
+bytes. The host writes the pieces of `take` into a file of its own beside the working copies, opens
+it to read as it does a picked one, and removes its name at once: the bytes last as long as a handle
+of them, so neither a crash nor an engine started again leaves or loses anything. The document has
+them in its working copy at its next write. Such a file can't be linked, having no path, so the page
+sends only what the document will keep (UI.md, "Files dropped and pasted").
 
 **A save over a file.** A Save to file node's Write and a save through the save dialog (a monitor's
 value, a Diff's or a Report's text, an embedded source's data) go the same way: the destination
@@ -348,6 +356,8 @@ the two always match.
   - 6: `__bmHistoryMenu(editing, undo, redo)` updates the macOS Edit menu. AppKit handles
     field undo and redo when a field has focus. Otherwise the native items call the page.
   - 7: `__bmCommand` takes `valueWrite`, which `__bmCancel` cancels by its `rid`.
+  - 8: `docCompact` takes a `step`, and `docCompactMore` goes on.
+  - 9: `__bmDocFile`'s `take`.
 
 Proven: the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the

@@ -1,4 +1,12 @@
-import { BM_HOST_BINDINGS, hostMatch, hostMatchOf, revealFile } from './desktop';
+/** @jest-environment jsdom */
+import {
+  BM_HOST_BINDINGS,
+  hostMatch,
+  hostMatchOf,
+  revealFile,
+  SchemeTransport,
+  type BmHostWindow,
+} from './desktop';
 
 describe("the desktop host's bindings against the page's", () => {
   it('a host without the version is older', () => {
@@ -63,5 +71,60 @@ describe('revealFile', () => {
 
   it('an older host has no binding: unavailable', async () => {
     await expect(revealFile({}, { path: 'x' })).rejects.toMatchObject({ code: 'unavailable' });
+  });
+});
+
+// A dropped or a pasted file has no path for the page: its bytes go to the host in pieces
+describe('a File opened on the desktop', () => {
+  interface Piece {
+    op: string;
+    id?: string;
+    data?: string;
+    last?: boolean;
+    drop?: boolean;
+  }
+  const pieces: Piece[] = [];
+  let refuse: number | null = null;
+  const host = {
+    __bmDocFile: (req: Piece) => {
+      pieces.push(req);
+      if (pieces.length === refuse)
+        return Promise.resolve({ ok: false, error: { code: 'disk-full', message: 'full' } });
+      return Promise.resolve(
+        req.last ? { ok: true, file: 'f7', size: 42 } : { ok: true, id: 't3' }
+      );
+    },
+  } as unknown as BmHostWindow;
+  const bytesOf = (sent: Piece[]) =>
+    Buffer.concat(sent.map(p => Buffer.from(p.data ?? '', 'base64')));
+  beforeEach(() => {
+    pieces.length = 0;
+    refuse = null;
+  });
+
+  it('sends all of it, in order, and gets the engine’s file', async () => {
+    const bytes = new Uint8Array(7 * 1024 * 1024 + 1).map((_, i) => (i * 31) >> 3);
+    const ref = await new SchemeTransport(host).openFile(new File([bytes], 'a.bin'));
+    expect(ref).toEqual({ file: 'f7', size: 42, writable: false });
+    expect(pieces.map(p => [p.id, p.last])).toEqual([
+      ['', false],
+      ['t3', false],
+      ['t3', true],
+    ]);
+    expect(bytesOf(pieces).equals(Buffer.from(bytes))).toBe(true);
+  });
+
+  it('an empty one is a file too', async () => {
+    await new SchemeTransport(host).openFile(new File([], 'a.bin'));
+    expect(pieces).toEqual([{ op: 'take', id: '', data: '', last: true }]);
+  });
+
+  it('gives it up when a piece fails', async () => {
+    refuse = 2;
+    const file = new File([new Uint8Array(4 * 1024 * 1024)], 'a.bin');
+    await expect(new SchemeTransport(host).openFile(file)).rejects.toMatchObject({
+      code: 'refused',
+    });
+    expect(pieces.at(-1)).toEqual({ op: 'take', id: 't3', drop: true });
   });
 });
