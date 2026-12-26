@@ -28,6 +28,7 @@ import { setNumberResolution } from '@/words/stores/sheet-actions';
 import { NumConverterPicker } from '@/words/ui/num-converter-picker';
 import { FLOAT_VARIANTS } from '@shared/utils/float/formats';
 import { blockTypeCaption } from '@utils/string';
+import { themeCssColor } from '@shared/theme/theme';
 
 const FLAGS: readonly string[] = Object.values(FlagOptions);
 
@@ -39,7 +40,7 @@ const CONTROL_SX = {
   backgroundColor: 'var(--BitsToolbar-controlBg)',
   boxShadow: 'none',
 } as const;
-const CONTROL_BG = 'rgba(0 0 0 / 0.2)';
+const CONTROL_BG = themeCssColor('tools.words.toolbarControl');
 const NO_DEFINITIONS: NumberDefinition[] = [];
 
 interface SheetToolbarProps {

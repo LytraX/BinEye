@@ -7,6 +7,7 @@ import { exactTextOf, floatText, powerOfTwoText, roundedFloatText } from '@share
 import { nextDown, nextUp, stepTo } from '@shared/utils/float/neighbours';
 import { EXACT_HOVER_DIGITS } from '@ui/controls/compact-number/shared/float-text';
 import { BitsLabel, BitsLabelText } from './bits';
+import { themeCssColor } from '@shared/theme/theme';
 
 /** One float line of a block: a float converter that applies to the word */
 export interface FloatLine {
@@ -159,8 +160,8 @@ export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel
           bit: d.negative ? 1 : 0,
           sign: i18n.t(d.negative ? 'tools.words.float.negative' : 'tools.words.float.positive'),
         }),
-      bgcolor: '#d32f2f',
-      fgcolor: '#ffffff',
+      bgcolor: themeCssColor('tools.words.float.sign'),
+      fgcolor: themeCssColor('tools.words.float.text'),
     },
     {
       from: bits - 1 - E,
@@ -168,8 +169,8 @@ export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel
       label: exponentName,
       texts: finite ? [`Exponent ${signed(d.exponent)}`, `Exp ${signed(d.exponent)}`] : undefined,
       hint: () => exponentHint(d),
-      bgcolor: '#1976d2',
-      fgcolor: '#ffffff',
+      bgcolor: themeCssColor('tools.words.float.exponent'),
+      fgcolor: themeCssColor('tools.words.float.text'),
     },
     {
       from: 0,
@@ -177,8 +178,8 @@ export function floatBitsLabels(format: FloatFormat, pattern: bigint): BitsLabel
       label: mantissaName,
       texts: significand !== null ? [mantissaText(significand, format)] : undefined,
       hint: () => mantissaHint(d),
-      bgcolor: '#be5693ff',
-      fgcolor: '#ffffff',
+      bgcolor: themeCssColor('tools.words.float.mantissa'),
+      fgcolor: themeCssColor('tools.words.float.text'),
     },
   ];
 }

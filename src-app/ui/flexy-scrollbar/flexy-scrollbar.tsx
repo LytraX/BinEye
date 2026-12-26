@@ -3,6 +3,7 @@ import { ownerWindowOf } from '@ui/owner-window';
 import { onOwnWheel } from '@ui/own-wheel';
 import cc from 'classcat';
 import styles from './flexy-scrollbar.module.scss';
+import { themeCssColor } from '@shared/theme/theme';
 
 /** How long the bar stays after the content's last scroll, when it shows while scrolling */
 const SCROLLING_SHOWN_MS = 900;
@@ -47,7 +48,7 @@ export function FlexyScrollbar({
   visibleWhileScrolling = false,
   overlay = false,
   wheelToHorizontal = true,
-  backgroundColor = '#202020',
+  backgroundColor = themeCssColor('app.scrollbar.overlayGround'),
 }: FlexyScrollbarProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);

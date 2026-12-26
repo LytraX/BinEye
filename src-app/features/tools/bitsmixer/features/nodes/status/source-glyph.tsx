@@ -1,10 +1,11 @@
 /**
  * The glyph of a source that needs the user.
  */
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import type { SourceGlyph } from './source-model';
 
-const ERROR = themeColor('app.status.error');
+const ERROR = themeCssColor('app.status.error');
+const MARK = themeCssColor('tools.bitsmixer.status.sourceMark');
 
 export function Glyph({ kind }: { kind: SourceGlyph }) {
   const c = 'currentColor';
@@ -69,7 +70,7 @@ export function Glyph({ kind }: { kind: SourceGlyph }) {
       return (
         <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden>
           <path d="M6 1.3 11 10.3H1z" fill={ERROR} />
-          <path d="M6 4.6v2.9M6 8.6v.1" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" />
+          <path d="M6 4.6v2.9M6 8.6v.1" stroke={MARK} strokeWidth="1.2" strokeLinecap="round" />
         </svg>
       );
   }

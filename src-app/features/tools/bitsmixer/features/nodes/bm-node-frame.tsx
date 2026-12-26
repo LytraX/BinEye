@@ -11,7 +11,7 @@
 import React, { ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
 import { selectedOutline } from '@features/node-canvas/nodes/selected-outline';
 import { LuEllipsisVertical, LuX } from 'react-icons/lu';
@@ -49,11 +49,11 @@ import {
 import { RepeatPopover } from './repeat-popover';
 import styles from './bm-node.module.scss';
 
-const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
-const NODE_TEXT = themeColor('tools.bitsmixer.nodes.text');
-const SELECTED = themeColor('tools.bitsmixer.nodes.selected');
-const BYPASSED_HEADER = themeColor('tools.bitsmixer.nodes.bypassedHeader');
-const BYPASSED_TEXT = themeColor('tools.bitsmixer.nodes.bypassedText');
+const NODE_BACKGROUND = themeCssColor('tools.bitsmixer.nodes.background');
+const NODE_TEXT = themeCssColor('tools.bitsmixer.nodes.text');
+const SELECTED = themeCssColor('tools.bitsmixer.nodes.selected');
+const BYPASSED_HEADER = themeCssColor('tools.bitsmixer.nodes.bypassedHeader');
+const BYPASSED_TEXT = themeCssColor('tools.bitsmixer.nodes.bypassedText');
 
 export type BmNodeProps<N extends BmUiNode = BmUiNode> = NodeProps<N>;
 

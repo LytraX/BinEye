@@ -13,7 +13,7 @@ export function AgentNotice() {
   return (
     <SidebarNotice
       title={t('ui.agents.connected', { count: agents.length })}
-      icon={<LuBot size={20} color="var(--joy-palette-primary-300)" />}
+      icon={<LuBot size={20} color="var(--joy-palette-primary-plainColor)" />}
       data-agent-notice={String(agents.length)}
     >
       {() => (

@@ -13,7 +13,8 @@ import React, { memo, useLayoutEffect, useRef, useState } from 'react';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
+import { drawnColor, useThemeMode } from '@ui/theme-mode';
 import type { EntropyMode } from '@shared/tools/bitsmixer/projection/sheet';
 import { blockAt, columnsOf } from '@shared/tools/bitsmixer/entropy/entropy-model';
 
@@ -68,7 +69,7 @@ export function drawEntropyChart(
   const plotW = Math.max(1, width - PLOT.left - PLOT.right);
   const plotH = Math.max(1, height - PLOT.top - PLOT.bottom);
   const color = (k: keyof EntropyPalette) =>
-    palette?.[k] ?? themeColor(`tools.bitsmixer.entropy.${k}`);
+    palette?.[k] ?? drawnColor(themeCssColor(`tools.bitsmixer.entropy.${k}`));
   const x0 = PLOT.left;
   const y0 = PLOT.top;
   ctx.font = FONT;
@@ -164,6 +165,7 @@ function EntropyChartComponent({
 }: EntropyChartProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scale = useCanvasScale();
+  const shownMode = useThemeMode();
   const [hoverX, setHoverX] = useState<number | null>(null);
   const plotW = Math.max(1, width - PLOT.left - PLOT.right);
   const plotH = Math.max(1, height - PLOT.top - PLOT.bottom);
@@ -180,6 +182,7 @@ function EntropyChartComponent({
     width,
     height,
     scale,
+    shownMode,
     mode,
     values,
     count,

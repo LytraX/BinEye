@@ -10,6 +10,7 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { useThemeMode } from '@ui/theme-mode';
 import { offsetDigits } from '@shared/tools/bitsmixer/byte-text';
 import {
   clampFirstRow,
@@ -85,6 +86,7 @@ function HexViewComponent({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const scale = useCanvasScale();
+  const mode = useThemeMode();
   const [hover, setHover] = useState<number | null>(null);
   const rows = rowsFor(height);
   const totalRows = rowCount(bytes, rowBytes);
@@ -128,6 +130,7 @@ function HexViewComponent({
     canvasWidth,
     height,
     scale,
+    mode,
     firstRow,
     rows,
     totalRows,

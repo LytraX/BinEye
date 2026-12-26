@@ -2,13 +2,13 @@ import { memo } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import type { LedColor } from '@shared/format/words';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import chipStyles from '@ui/controls/compact-number/shared/compact-number-input.module.scss';
 import styles from './led-monitor.module.scss';
 
 /** The theme colour of an LED's light */
 export function ledLightColor(color: LedColor): string {
-  return themeColor(`tools.words.sheets.calculator.nodes.led.${color}`);
+  return themeCssColor(`tools.words.sheets.calculator.nodes.led.${color}`);
 }
 
 interface LedMonitorProps {
@@ -32,8 +32,8 @@ function LedMonitorComponent({ color, lit, chip }: LedMonitorProps) {
       style={
         {
           '--led-color': ledLightColor(color),
-          '--led-off': themeColor('tools.words.sheets.calculator.nodes.led.off'),
-          '--led-rim': themeColor('tools.words.sheets.calculator.nodes.led.rim'),
+          '--led-off': themeCssColor('tools.words.sheets.calculator.nodes.led.off'),
+          '--led-rim': themeCssColor('tools.words.sheets.calculator.nodes.led.rim'),
         } as React.CSSProperties
       }
     >

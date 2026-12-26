@@ -1,9 +1,9 @@
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { NodeShell, type NodeShellProps } from '@features/node-canvas/nodes/node-shell';
 import { selectedOutline } from '@features/node-canvas/nodes/selected-outline';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 
-export const SELECTED = themeColor('tools.words.sheets.calculator.nodes.selected');
+export const SELECTED = themeCssColor('tools.words.sheets.calculator.nodes.selected');
 
 export const useSelected = (id: string): boolean =>
   useCalculatorStore(state => state.selected.includes(id));

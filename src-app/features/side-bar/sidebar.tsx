@@ -12,6 +12,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { AgentNotice } from '@features/agents/agent-notice';
 import { UpdateNotice, updates } from '@features/updates';
 import { SETTINGS_ROUTE, type SettingsLocationState } from '@features/settings/registry';
+import { themeCssColor } from '@shared/theme/theme';
 
 const TOOL_ICONS: Record<Tool, typeof WordsIcon> = { words: WordsIcon, bitsmixer: BitsMixerIcon };
 
@@ -52,17 +53,17 @@ export function SideBar() {
         },
         '& .active': {
           borderWidth: '1px',
-          borderColor: '#284497bd',
+          borderColor: themeCssColor('app.sideBar.chosenLine'),
           borderStyle: 'solid',
-          color: '#ffca00',
-          backgroundColor: 'midnightblue',
+          color: themeCssColor('app.sideBar.chosenText'),
+          backgroundColor: themeCssColor('app.sideBar.chosenGround'),
           borderTopRightRadius: 16,
           borderTopLeftRadius: 2,
           borderBottomLeftRadius: 16,
           borderBottomRightRadius: 2,
         },
         '& .active:hover': {
-          backgroundColor: 'midnightblue',
+          backgroundColor: themeCssColor('app.sideBar.chosenGround'),
           opacity: 0.8,
         },
       }}

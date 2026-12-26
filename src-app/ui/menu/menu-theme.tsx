@@ -1,4 +1,5 @@
 import { GlobalStyles } from '@mui/joy';
+import { themeCssColor } from '@shared/theme/theme';
 
 export function MenuTheme() {
   return (
@@ -9,8 +10,8 @@ export function MenuTheme() {
           '--menu-bg-hover': 'var(--joy-palette-neutral-plainHoverBg)',
           '--menu-text-primary': 'var(--joy-palette-neutral-plainColor)',
           '--menu-text-hover': 'var(--joy-palette-neutral-plainHoverColor)',
-          '--menu-text-secondary': '#858585',
-          '--menu-text-disabled': '#656565',
+          '--menu-text-secondary': themeCssColor('app.menu.secondaryText'),
+          '--menu-text-disabled': themeCssColor('app.menu.disabledText'),
           '--menu-border': 'var(--joy-palette-neutral-outlinedBorder)',
           '--menu-border-radius': 'var(--joy-radius-sm)',
         },

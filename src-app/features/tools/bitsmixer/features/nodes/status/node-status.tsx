@@ -15,7 +15,7 @@
 import React, { memo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { TranslationKey } from '@i18n';
@@ -56,8 +56,8 @@ import { stateLine } from './state-line';
 import { chainActions } from './chain-actions';
 
 const COLORS = {
-  error: themeColor('app.status.error'),
-  warning: themeColor('app.status.warning'),
+  error: themeCssColor('app.status.error'),
+  warning: themeCssColor('app.status.warning'),
 };
 
 /** An instance's error inside it: the path to open and the node to select there */

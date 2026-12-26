@@ -27,7 +27,7 @@ export function themeColours(mode: ThemeMode, table: Record<string, unknown> = c
 }
 
 /** A colour's value in one mode. For what is shown in the app: `themeCssColor` */
-export function themeColor(path: string, mode: ThemeMode = 'dark'): string {
+export function themeColor(path: string, mode: ThemeMode): string {
   const node = path
     .split('.')
     .reduce<unknown>((obj, part) => (isRecord(obj) ? obj[part] : undefined), colors);

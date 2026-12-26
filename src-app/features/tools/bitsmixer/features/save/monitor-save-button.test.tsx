@@ -26,7 +26,7 @@ import { TreeMonitorNode } from '@/bitsmixer/features/nodes/tree-monitor-node/tr
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { InputNode } from '@/bitsmixer/features/nodes/input-node';
 import type { MonitorKind } from '@/bitsmixer/features/nodes/monitor-icon';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { SaveNode } from './save-node';
 import { saveNodeHost } from './save-node-host';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -165,8 +165,14 @@ it.each(Object.entries(monitorViews) as [MonitorKind, ComponentType<never>][])(
     const { container } = renderNode(kind, View);
     if (kind === 'monitor.save') await screen.findByRole('button', { name: 'Choose a file…' });
     const header = container.querySelector('header');
-    expect(header).toHaveAttribute('data-accent', themeColor('tools.bitsmixer.categories.monitor'));
-    expect(header).toHaveAttribute('data-color', themeColor('tools.bitsmixer.nodes.monitorText'));
+    expect(header).toHaveAttribute(
+      'data-accent',
+      themeCssColor('tools.bitsmixer.categories.monitor')
+    );
+    expect(header).toHaveAttribute(
+      'data-color',
+      themeCssColor('tools.bitsmixer.nodes.monitorText')
+    );
     const icon = header?.querySelector(`[data-bm-monitor-icon="${kind}"]`);
     expect(icon?.parentElement).toHaveClass('icon');
     expect(icon?.parentElement?.title).toBeTruthy();

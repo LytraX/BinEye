@@ -4,10 +4,13 @@
  * stay sharp at every zoom.
  */
 import React from 'react';
+import { themeCssColor } from '@shared/theme/theme';
 import type { StatusKind } from './status-model';
 import styles from './status.module.scss';
 
 const SIZE = 12;
+/** A warning's own mark, on its triangle */
+const MARK = themeCssColor('tools.bitsmixer.status.glyphMark');
 
 function Svg({ children }: { children: React.ReactNode }) {
   return (
@@ -32,8 +35,8 @@ function Warning({ color }: { color: string }) {
   return (
     <Svg>
       <path d="M6 1.4 L11 10.4 H1 Z" fill={color} stroke={color} strokeWidth={1} />
-      <path d="M6 4.6 V7.1" stroke="#0f172a" strokeWidth={1.4} />
-      <circle cx={6} cy={8.9} r={0.75} fill="#0f172a" stroke="none" />
+      <path d="M6 4.6 V7.1" stroke={MARK} strokeWidth={1.4} />
+      <circle cx={6} cy={8.9} r={0.75} fill={MARK} stroke="none" />
     </Svg>
   );
 }

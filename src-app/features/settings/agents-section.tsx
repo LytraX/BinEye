@@ -83,8 +83,8 @@ export function AgentsSection() {
                   flexShrink: 0,
                   '& button': { fontWeight: 'md' },
                   '& button[aria-pressed="true"], & button[aria-pressed="true"]:hover': {
-                    bgcolor: 'neutral.500',
-                    color: 'common.white',
+                    bgcolor: 'neutral.solidBg',
+                    color: 'neutral.solidColor',
                     fontWeight: 'lg',
                   },
                 }}

@@ -2,10 +2,10 @@
  * A bypassed node's line from its input to its output.
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import styles from '../bm-node.module.scss';
 
-const LINE = themeColor('tools.bitsmixer.nodes.line');
+const LINE = themeCssColor('tools.bitsmixer.nodes.line');
 
 /**
  * A bypassed node's pass-through line: a quiet curve in the wire's colour from its main

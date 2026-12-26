@@ -426,6 +426,10 @@
       "chosenText": {
         "dark": "#ffca00",
         "light": "#fff"
+      },
+      "chosenGround": {
+        "dark": "#191970",
+        "light": "#fff"
       }
     }
   },
@@ -558,12 +562,6 @@
   "tools": {
     "words": {
       "sheets": {
-        "plain": {
-          "accent": {
-            "dark": "#1c1f25",
-            "light": "#fff"
-          }
-        },
         "number": {
           "accent": {
             "dark": "#2dd4bf",
@@ -625,6 +623,10 @@
               },
               "blue": {
                 "dark": "#60a5fa",
+                "light": "#fff"
+              },
+              "highlight": {
+                "dark": "#FFF",
                 "light": "#fff"
               }
             }
@@ -1044,6 +1046,10 @@
         },
         "selectionOther": {
           "dark": "rgba(245, 158, 11, 0.16)",
+          "light": "#fff"
+        },
+        "caret": {
+          "dark": "#fbbf24",
           "light": "#fff"
         }
       },

@@ -13,7 +13,8 @@ import React, { memo, useEffect, useLayoutEffect, useRef, useSyncExternalStore }
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
+import { drawnColor, useThemeMode } from '@ui/theme-mode';
 import { placement, smoothed, type Dimensions } from '@shared/tools/bitsmixer/image-model';
 import { ALL_CHANNELS, type ChannelSet } from '@shared/domain/channels';
 import { TILE_SIDE } from '@shared/tools/bitsmixer/image-value';
@@ -122,7 +123,7 @@ export function drawImageView(
   ctx: DrawingContext,
   { width, height, picture, place, scale, part }: ImageDrawing
 ) {
-  const color = (k: string) => themeColor(`tools.bitsmixer.image.${k}`);
+  const color = (k: string) => drawnColor(themeCssColor(`tools.bitsmixer.image.${k}`));
   // The visible part of the picture's rectangle
   const vx = Math.max(0, place.x);
   const vy = Math.max(0, place.y);
@@ -159,6 +160,7 @@ function ImageCanvasComponent({
 }: ImageCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const deviceScale = useCanvasScale();
+  useThemeMode();
   const view = { width, height };
   const place = placement(dims, view, scale, pan);
   const pannable = place.width > width || place.height > height;

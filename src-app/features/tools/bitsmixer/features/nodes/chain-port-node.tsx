@@ -49,7 +49,7 @@ import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import { hoverType } from './port-hover';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { NodeActionButton } from './node-action-button';
-import { chainColor } from './node-look';
+import { CHAIN_TEXT, chainColor } from './node-look';
 import { portGlyph } from './port-glyph';
 import { ChainMark } from './chain-node';
 import { ResultStrip } from './result-strip';
@@ -352,7 +352,7 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
       title={node.raw.name}
       icon={<ChainMark />}
       accent={chainColor({})}
-      textColor="rgba(0, 0, 0, 0.82)"
+      textColor={CHAIN_TEXT}
       width={chainPortSize(type, input && open).width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}

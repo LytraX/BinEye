@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { encodingOf, type EncodingId } from '@shared/tools/bitsmixer/encodings/encodings';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { useThemeMode } from '@ui/theme-mode';
 import { coverForDrag } from '@ui/drag-cover';
 import { ownerWindowOf } from '@ui/owner-window';
 import { onOwnWheel } from '@ui/own-wheel';
@@ -104,6 +105,7 @@ function HexEditorComponent({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const scale = useCanvasScale();
+  const mode = useThemeMode();
   const [edit, setEdit] = useState<EditState>(INITIAL_EDIT);
   const editRef = useRef(edit);
   editRef.current = edit;
@@ -188,6 +190,7 @@ function HexEditorComponent({
     canvasWidth,
     height,
     scale,
+    mode,
     shownFirst,
     rows,
     layout,

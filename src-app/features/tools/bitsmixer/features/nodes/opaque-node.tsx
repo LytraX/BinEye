@@ -13,15 +13,15 @@ import { nodePoint, portDescription, useNodePortWiring } from './node-ports';
 import type { TranslationKey } from '@i18n';
 import { ChainMark } from './chain-node';
 import { opaqueKind, opaqueKindTitle } from '@shared/tools/bitsmixer/node-titles';
-import { chainColor, nodeTitle } from './node-look';
+import { CHAIN_TEXT, chainColor, nodeTitle } from './node-look';
 import { NodeMenu, type NodeMenuAt } from './node-menu';
 import styles from './bm-node.module.scss';
 import type { OpaqueNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { treeDocumentProblem } from '@shared/format/bitsmixer/schema';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 
-const SELECTED = themeColor('tools.bitsmixer.nodes.selected');
+const SELECTED = themeCssColor('tools.bitsmixer.nodes.selected');
 
 function OpaqueChain(props: BmNodeProps<OpaqueNode>) {
   const { node } = props;
@@ -49,7 +49,7 @@ function OpaqueChain(props: BmNodeProps<OpaqueNode>) {
       {...props}
       title={String(notice?.values.name ?? id)}
       accent={chainColor({})}
-      textColor="rgba(0, 0, 0, 0.82)"
+      textColor={CHAIN_TEXT}
       icon={<ChainMark />}
       minWidth={300}
       connectionDefinitions={connectionDefinitions}

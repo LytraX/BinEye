@@ -12,6 +12,10 @@ import {
 } from '@shared/utils/color/convert';
 import { ColorInput } from './color-input';
 import { useColorInfo } from './use-color-info';
+import { themeCssColor } from '@shared/theme/theme';
+
+/** Behind the list and its scrollbar's thumb: the thumb's border is in it, so the thumb is narrower */
+const GROUND = themeCssColor('tools.words.colorInfo.ground');
 
 interface ColorInfoProps extends Omit<BoxProps, 'color'> {
   sheetId: SheetId;
@@ -49,23 +53,22 @@ export function ColorInfo({ sheetId, index, color }: ColorInfoProps) {
         scrollbarColor: 'transparent transparent',
         '&:hover': {
           overflowY: 'scroll',
-          scrollbarColor: 'rgba(255, 255, 255, 0.5) rgba(255, 255, 255, 0)',
+          scrollbarColor: `${themeCssColor('tools.words.colorInfo.scrollbar')} transparent`,
         },
         '&::-webkit-scrollbar': {
-          // backgroundColor: '#202022',
           width: 4,
           height: 4,
         },
         '&::-webkit-scrollbar-corner': {
-          backgroundColor: '#202022',
+          backgroundColor: GROUND,
         },
         '&::-webkit-scrollbar-thumb': {
-          border: `3px solid ${'#202022'}`,
+          border: `3px solid ${GROUND}`,
           minHeight: 24,
           borderRadius: 8,
           padding: 0,
           margin: 0,
-          backgroundColor: '#585859',
+          backgroundColor: themeCssColor('tools.words.colorInfo.scrollbarThumb'),
         },
       }}
     >

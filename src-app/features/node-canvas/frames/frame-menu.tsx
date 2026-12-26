@@ -4,7 +4,7 @@ import { fittedFrame, frameColour, nodesInFrame } from '@shared/domain/frames';
 import { COLOUR_NAMES } from '@shared/format/common/colour-names';
 import type { SheetFrame } from '@shared/format/common/frames';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { ColourSwatches } from '@ui/controls/colour-swatches/colour-swatches';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
@@ -44,7 +44,7 @@ export function FrameMenu({ frame, frames, at, onClose }: FrameMenuProps) {
         <ColourSwatches
           swatches={COLOUR_NAMES.map((value, i) => ({
             value,
-            colour: themeColor(`nodeCanvas.colours.${value}`),
+            colour: themeCssColor(`nodeCanvas.colours.${value}`),
             hint: t('ui.colourN', { n: i + 1 }),
           }))}
           current={frameColour(frame)}

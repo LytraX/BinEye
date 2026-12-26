@@ -1,7 +1,7 @@
 .container {
   flex: 1;
   border-right: 1px solid var(--control-border-color);
-  // The set-bit colour (`SET_BIT_COLOR` in num-container.tsx)
+  // The set bit's colour, as the bit grid draws it (bits.tsx)
   --bitnum-selected-bit-color: var(--joy-colour-app-bits-set);
 
   &:last-child {

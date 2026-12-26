@@ -1332,7 +1332,7 @@ and in the picker (`glyphOf`, `portGlyph` in `node-ports.ts`; the library's `gly
 its colour mixed with the node's ground, 55 % of the colour (`FREE_STRENGTH`, `mixWithGround` in
 `connection-dot.tsx`), for the fill, the ring and a list's outline alike. Hollow and record shapes
 keep the node's ground inside. **The faded port is opaque**: nothing behind it (the node's border,
-a wire passing under it) shows through. The mix is computed in JS from the theme's colours (any
+a wire passing under it) shows through. The mix is computed in JS from the theme's colours, in the mode shown (any
 WebView draws it, macOS 12's too); CSS `color-mix` only when a colour isn't a plain one. Never
 opacity: with it the node's border line shows through a free port on the node's edge. A dragged wire
 over a free port lights it at full strength in the hover colour, as it lights any port.
