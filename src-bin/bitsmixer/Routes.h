@@ -6,7 +6,9 @@
 #include "Bindings.h"
 
 #include <cstdint>
+#include <functional>
 #include <string>
+#include <vector>
 #include <webview.h>
 
 namespace BitsMixerRoutes {
@@ -29,5 +31,21 @@ bool initSharedBuffer(webview::webview& w, uint64_t& size, std::string& error);
 // - Linux: org.freedesktop.FileManager1 ShowItems on the session bus, else xdg-open of the folder.
 // On the UI thread. The caller has checked the host knows the path (EngineHost, `known`).
 bool revealInFileManager(const std::string& utf8Path, std::string& error);
+
+#if defined(_WIN32)
+// WebView2 tells the paths of the page's `File`s that come with a message
+// (`postMessageWithAdditionalObjects`): `posted` gets them on the UI thread, "" for one of no file.
+void listenForFiles(webview::webview& w,
+                    std::function<void(std::vector<std::string> utf8Paths)> posted);
+#endif
+
+#if defined(__linux__) || defined(__APPLE__)
+// WebKitGTK gives a page neither the files dragged over it nor the clipboard's
+// (webkit.org/b/271957), WKWebView only their bytes: the paths of those of the drag over a window
+// of the app (Linux), of the drop just made (once), or of those copied in a file manager. On the UI
+// thread, `done` too, for the clipboard after the call.
+enum class Given { drag, drop, clipboard };
+void givenFiles(Given from, std::function<void(const std::vector<std::string>& utf8Paths)> done);
+#endif
 
 } // namespace BitsMixerRoutes

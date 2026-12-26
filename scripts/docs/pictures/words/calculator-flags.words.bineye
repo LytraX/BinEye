@@ -1,0 +1,108 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calculator",
+      "displayName": "Calculator A",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "id": "a",
+          "type": "number",
+          "x": 0,
+          "y": 0,
+          "refId": null,
+          "int": "0xc8",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "add",
+          "type": "operation",
+          "x": 274,
+          "y": 10,
+          "operation": "add",
+          "flags": [
+            "carry",
+            "overflow"
+          ],
+          "wrap": true
+        },
+        {
+          "id": "b",
+          "type": "number",
+          "x": 0,
+          "y": 200,
+          "refId": null,
+          "int": "0x64",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "carry",
+          "type": "monitor",
+          "x": 708,
+          "y": 1,
+          "monitorType": "led",
+          "name": "Carry"
+        },
+        {
+          "id": "overflow",
+          "type": "monitor",
+          "x": 708,
+          "y": 184,
+          "monitorType": "led",
+          "name": "Overflow"
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "a",
+            "port": "output"
+          },
+          "to": {
+            "node": "add",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "b",
+            "port": "output"
+          },
+          "to": {
+            "node": "add",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "add",
+            "port": "carry"
+          },
+          "to": {
+            "node": "carry",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "add",
+            "port": "overflow"
+          },
+          "to": {
+            "node": "overflow",
+            "port": "input"
+          }
+        }
+      ]
+    }
+  ]
+}

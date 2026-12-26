@@ -1,4 +1,5 @@
 #include "FileSystemBindings.h"
+#include "Base64.h"
 #include "FileWrite.h"
 #include "SaveName.h"
 #include "SidebarWindow.h"
@@ -814,65 +815,9 @@ std::string writeFile(const std::string& path, const std::string& data) {
     return writeBytes(path, data);
 }
 
-bool decodeBase64(const std::string& base64, std::string& out) {
-    // Value of each character, -1 for characters outside the alphabet
-    static const auto table = [] {
-        std::array<int, 256> t{};
-        t.fill(-1);
-        const char* alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        for (int i = 0; i < 64; ++i) {
-            t[static_cast<unsigned char>(alphabet[i])] = i;
-        }
-        return t;
-    }();
-
-    out.clear();
-    const size_t length = base64.size();
-    if (length % 4 != 0) {
-        return false;
-    }
-    out.reserve(length / 4 * 3);
-
-    for (size_t i = 0; i < length; i += 4) {
-        const bool last = i + 4 == length;
-        int values[4];
-        int padding = 0;
-        for (size_t j = 0; j < 4; ++j) {
-            const char c = base64[i + j];
-            if (c == '=') {
-                // Padding only at the end of the last quad: "xx==" or "xxx="
-                if (!last || j < 2) {
-                    return false;
-                }
-                values[j] = 0;
-                ++padding;
-            } else {
-                if (padding > 0) {
-                    return false;
-                }
-                values[j] = table[static_cast<unsigned char>(c)];
-                if (values[j] < 0) {
-                    return false;
-                }
-            }
-        }
-
-        const unsigned int triple = (values[0] << 18) | (values[1] << 12) | (values[2] << 6) | values[3];
-        out.push_back(static_cast<char>((triple >> 16) & 0xFF));
-        if (padding < 2) {
-            out.push_back(static_cast<char>((triple >> 8) & 0xFF));
-        }
-        if (padding < 1) {
-            out.push_back(static_cast<char>(triple & 0xFF));
-        }
-    }
-
-    return true;
-}
-
 std::string writeBinaryFile(const std::string& path, const std::string& base64) {
     std::string bytes;
-    if (!decodeBase64(base64, bytes)) {
+    if (!Base64::decode(base64, bytes)) {
         return createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS);
     }
     return writeBytes(path, bytes);

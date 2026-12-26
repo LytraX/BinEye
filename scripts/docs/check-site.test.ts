@@ -6,7 +6,7 @@
  */
 import type { DocNode } from '../../src-shared/typescript/docs/nodes-reference';
 import type { DocPage } from '../../src-shared/typescript/docs/page';
-import { errorWordProblems, nodeProblems, shortcutProblems } from './check-site';
+import { errorWordProblems, nodeProblems, pictureProblems, shortcutProblems } from './check-site';
 
 const values = { 'bytes.an.op': ['a', 'offset'], 'bytes.other.op': ['offset'] };
 
@@ -113,4 +113,18 @@ it('a shortcut needs its row, with what it does and its keys', () => {
   expect(problems([])).toContain('history.undo: a shortcut without a row');
   expect(problems(['history-undo']).join()).not.toContain('history.undo');
   expect(problems(['history-undo'], '')).toContain('history.undo: a row that misses its words');
+});
+
+it('a picture needs its scene, and a scene its document and a page that shows it', () => {
+  const scenes = { 'a.png': 'a.words.bineye', 'b.png': 'b.words.bineye' };
+  expect(pictureProblems(['a.png', 'b.png', 'a.png'], scenes)).toEqual([]);
+  expect(pictureProblems(['a.png', 'b.png', 'c.png'], scenes)).toEqual([
+    expect.stringMatching(/^c\.png: a picture without a scene/),
+  ]);
+  expect(pictureProblems(['a.png'], scenes)).toEqual([
+    'b.png: a scene whose picture no page shows',
+  ]);
+  expect(pictureProblems(['a.png'], { 'a.png': undefined })).toEqual([
+    expect.stringMatching(/^a\.png: a scene without a document/),
+  ]);
 });

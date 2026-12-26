@@ -211,6 +211,16 @@ export function refuse(refusal: ChainRefusal | null = null): void {
   }));
 }
 
+/**
+ * With a chain open, refuses a file before it's read, in the words its edit would be refused with:
+ * `file` as a File node, `inline` loaded into an Input. False with no chain open
+ */
+export function refuseFile(as: 'file' | 'inline'): boolean {
+  if (!isOpen()) return false;
+  refuse(shownReadOnly() ? null : { key: `tools.bitsmixer.chainEdit.refused.${as}`, values: {} });
+  return true;
+}
+
 // ---- the definition's own sources in the source store -----------------------------------------
 
 /** The Chain inputs' value editors' own sources (a field's text while it's edited) */

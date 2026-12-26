@@ -46,6 +46,14 @@ bool realPath(const std::string& utf8Path, std::string& real);
 // Whether `child` lies inside the folder `dir` (both real, normalised)
 bool inside(const std::string& dir, const std::string& child);
 
+// Whether a file is in a folder whose files are deleted by whoever put them there: the system's
+// temporary one, where a file dragged out of an archive or a mail is unpacked, and on Linux the
+// one a sandbox's portal lends files in
+bool isTemporary(const std::string& utf8Path);
+// Whether a file, or the folder it's in, is really in `folder`. Where the system can't tell a real
+// path (Windows, on some RAM disks), the path as it is counts
+bool leadsInto(const std::string& folder, const std::string& utf8Path);
+
 // The parent folder of a path, and a relative path ('/' separators) joined to a folder
 std::string parentOf(const std::string& utf8Path);
 std::string join(const std::string& dir, const std::string& relative);

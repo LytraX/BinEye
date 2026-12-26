@@ -6,6 +6,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { InputNode, ListInputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { INPUT_DEFAULT_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { isNode } from '@ui/owner-window';
+import { useDragGone } from '@ui/use-drag-gone';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import {
   MonitorViewBox,
@@ -23,11 +25,10 @@ import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
 import { ListProblem } from '@/bitsmixer/features/lists/list-problem';
 import { useListLines } from '@/bitsmixer/features/lists/use-list-lines';
 import {
-  DROP_FILES,
+  draggedCount,
   draggingFiles,
   dropFiles,
 } from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-files';
-import { dragFileCount } from '@/bitsmixer/features/sheets/bitsmixer-sheet/file-drop';
 import styles from './input-tab.module.scss';
 
 interface EditorProps<Node> {
@@ -45,23 +46,28 @@ function InputEditor({ node, place, box }: EditorProps<InputNode>) {
   const { fieldKey, field, fileInput, failure, load } = useInputFile(node, ref, place);
   useEditorHere(node.id, place);
   useFittedBar(ref, fieldKey);
+  useDragGone(
+    dropping > 0,
+    target => isNode(target) && !!ref.current?.contains(target),
+    () => setDropping(0)
+  );
 
   return (
     <div
       ref={ref}
       className={styles.editor}
       onDragOver={e => {
-        if (!DROP_FILES || !draggingFiles(e)) return;
+        if (!draggingFiles(e)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'copy';
-        setDropping(dragFileCount(e.dataTransfer.items));
+        setDropping(draggedCount(e));
       }}
       onDragLeave={e => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(0);
       }}
       onDrop={e => {
         setDropping(0);
-        if (!DROP_FILES || !draggingFiles(e)) return;
+        if (!draggingFiles(e)) return;
         e.preventDefault();
         // Of a canvas that isn't shown the engine has no size
         const at = engine.getNodeRect(node.id) ?? { ...INPUT_DEFAULT_SIZE, x: node.x, y: node.y };

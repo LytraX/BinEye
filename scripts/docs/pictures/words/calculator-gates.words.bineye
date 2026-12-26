@@ -1,0 +1,128 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calculator",
+      "displayName": "Calculator A",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "id": "a",
+          "type": "switch",
+          "x": 0,
+          "y": 4,
+          "on": true,
+          "name": "A"
+        },
+        {
+          "id": "b",
+          "type": "switch",
+          "x": 0,
+          "y": 124,
+          "on": true,
+          "name": "B"
+        },
+        {
+          "id": "xor",
+          "type": "operation",
+          "x": 280,
+          "y": 5,
+          "operation": "bitwise-xor",
+          "inputCount": 2
+        },
+        {
+          "id": "and",
+          "type": "operation",
+          "x": 280,
+          "y": 178,
+          "operation": "bitwise-and",
+          "inputCount": 2
+        },
+        {
+          "id": "sum",
+          "type": "monitor",
+          "x": 710,
+          "y": 0,
+          "monitorType": "led",
+          "name": "Sum"
+        },
+        {
+          "id": "carry",
+          "type": "monitor",
+          "x": 710,
+          "y": 175,
+          "monitorType": "led",
+          "name": "Carry"
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "a",
+            "port": "output"
+          },
+          "to": {
+            "node": "xor",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "b",
+            "port": "output"
+          },
+          "to": {
+            "node": "xor",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "a",
+            "port": "output"
+          },
+          "to": {
+            "node": "and",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "b",
+            "port": "output"
+          },
+          "to": {
+            "node": "and",
+            "port": "input-b"
+          }
+        },
+        {
+          "from": {
+            "node": "xor",
+            "port": "output"
+          },
+          "to": {
+            "node": "sum",
+            "port": "input"
+          }
+        },
+        {
+          "from": {
+            "node": "and",
+            "port": "output"
+          },
+          "to": {
+            "node": "carry",
+            "port": "input"
+          }
+        }
+      ]
+    }
+  ]
+}

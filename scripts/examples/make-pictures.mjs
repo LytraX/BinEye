@@ -12,6 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
 import { openApp, parseOptions } from '../e2e/cdp.mjs';
+import { exportSheet } from '../e2e/export-sheet.mjs';
 import { LIBRARY, openExample, readExamples } from './library.mjs';
 
 const options = parseOptions(process.argv.slice(2), {
@@ -26,30 +27,6 @@ const options = parseOptions(process.argv.slice(2), {
 /** Twice the size the start screen shows a card's picture in: see .picture in welcome.module.scss */
 const CARD = { width: 600, height: 360 };
 const WIDE = { width: 1230, height: 360 };
-
-/** In the page: the shown sheet's PNG, and the part of the sheet it has above its watermark */
-async function exportSheet(kind, scale) {
-  const { engine, mod } = window.__e2e;
-  const tools = '/features/tools/';
-  const { blob, scale: used } =
-    kind === 'bitsmixer'
-      ? await (
-          await mod(`${tools}bitsmixer/features/sheets/bitsmixer-sheet/export-sheet.ts`)
-        ).exportShownSheet(engine(), 'png', scale)
-      : await (
-          await mod(`${tools}words/features/calculator/export/export-sheet.ts`)
-        ).exportCalculatorSheet(engine(), { format: 'png', scale });
-  const { sceneBounds } = await mod('/features/node-canvas/export/scene.ts');
-  const nodes = [...document.querySelectorAll('[data-node-canvas-node]')]
-    .filter(node => node.getClientRects().length)
-    .map(node => engine().getNodeRect(node.dataset.nodeCanvasNode));
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let text = '';
-  for (let i = 0; i < bytes.length; i += 32768) {
-    text += String.fromCharCode(...bytes.subarray(i, i + 32768));
-  }
-  return { png: btoa(text), scale: used, bounds: sceneBounds(nodes) };
-}
 
 /** A part of the sheet at the picture's size; the sheet's background where the part leaves it */
 async function cut({ png, scale, bounds }, part, size) {
@@ -80,7 +57,8 @@ async function cut({ png, scale, bounds }, part, size) {
 }
 
 const page = await openApp(options);
-let total = 0;
+/** Written once all are taken: a dev server that watches the folder reloads the app at each one */
+const pictures = [];
 try {
   for (const { id, info } of readExamples(options.only)) {
     const size = info.featured ? WIDE : CARD;
@@ -98,11 +76,12 @@ try {
       continue;
     }
     const picture = await cut(sheet, info.picture, size);
-    writeFileSync(join(LIBRARY, id, 'picture.png'), picture);
-    total += picture.length;
+    pictures.push({ file: join(LIBRARY, id, 'picture.png'), picture });
     console.log(`${id}: ${picture.length} bytes`);
   }
 } finally {
   await page.close();
+  for (const { file, picture } of pictures) writeFileSync(file, picture);
 }
+const total = pictures.reduce((sum, { picture }) => sum + picture.length, 0);
 if (total > 0) console.log(`${total} bytes`);

@@ -395,6 +395,7 @@ export default {
       absent: 'This File’s file isn’t in the document: choose one',
       output: 'The file’s bytes',
       failed: 'The file couldn’t be opened: {{message}}',
+      unreadable: '{{name}} was moved or deleted, or can’t be read',
       embedded: 'in the sheet',
       linked: 'linked',
     },
@@ -2331,6 +2332,25 @@ export default {
     // A dropped folder: only files are taken
     dropFolders_one: 'The folder was left out: drop the files in it',
     dropFolders_other: '{{count}} folders were left out: drop the files in them',
+    pasteFolders_one: 'The folder was left out: copy the files in it',
+    pasteFolders_other: '{{count}} folders were left out: copy the files in them',
+    // A pasted picture's name, without its end (.png)
+    pastedPicture: 'Pasted picture',
+    fileTooLarge_one:
+      '{{name}} is {{size}}, too large to keep: add a File node and choose the file there',
+    fileTooLarge_other:
+      '{{count}} files are too large to keep: add File nodes and choose the files there',
+    // Dragged out of an archive or a mail
+    temporaryTooLarge_one:
+      '{{name}} is {{size}}, too large to keep. Save it to a folder first, then drop it from there.',
+    temporaryTooLarge_other:
+      '{{count}} files are too large to keep. Save them to a folder first, then drop them from there.',
+    filesFailed: '{{count}} files couldn’t be opened. The first: {{message}}',
+    pictureTooLarge: 'The picture is {{size}}, too large to paste: at most {{max}}',
+    textTooLarge: 'The text is {{size}}, too large to paste: at most {{max}}',
+    // The sheet shown changed before a large file was read
+    notAdded_one: 'The file wasn’t added: another sheet was opened first',
+    notAdded_other: 'The files weren’t added: another sheet was opened first',
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
     // The canvas's setting: bytes into a text port gets a Decode text chip

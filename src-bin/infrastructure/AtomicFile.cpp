@@ -762,11 +762,16 @@ ReplaceResult copyStaged(StagingFile& temp, const fs::path& target, std::string*
 }
 
 void sweepAbandoned(const fs::path& target) {
-    std::error_code ec;
 #ifdef _WIN32
     // The staged file may be the only copy after an interrupted replacement.
+    std::error_code ec;
     if (!fs::exists(fs::symlink_status(target, ec))) return;
 #endif
+    sweepUnpublished(target);
+}
+
+void sweepUnpublished(const fs::path& target) {
+    std::error_code ec;
     const auto targetName = target.filename().u8string();
     const std::string prefix(targetName.begin(), targetName.end());
     for (fs::directory_iterator it(target.parent_path(), ec), end; !ec && it != end;

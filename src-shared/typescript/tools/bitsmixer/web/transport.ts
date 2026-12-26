@@ -16,6 +16,7 @@
  * Files: the page gives the transport a File (an <input type="file">, a drop) or an OPFS file
  * handle; the worker reads it in place, never as a whole copy.
  */
+import { isBlob } from '../../../utils/is-file';
 import { BmError } from '../client/errors';
 import type {
   BmEngineEvent,
@@ -92,7 +93,7 @@ interface FileEntry {
 async function fileForm(
   source: BmFileSource
 ): Promise<{ source: BmFileSource } | { opfsPath: string[] }> {
-  if (source instanceof Blob) return { source };
+  if (isBlob(source)) return { source };
   try {
     structuredClone(source);
     return { source };
@@ -216,7 +217,7 @@ export class WorkerTransport implements BmTransport {
       throw new BmError('unavailable', 'the web opens files the user picked, never paths');
     const saveTarget = options.saveTarget === true;
     const writable = options.writable === true || saveTarget;
-    if (writable && source instanceof Blob)
+    if (writable && isBlob(source))
       throw new BmError('unavailable', 'a File the user picked is read-only');
     const file = `f${this.nextFile++}`;
     const form = await fileForm(source);
