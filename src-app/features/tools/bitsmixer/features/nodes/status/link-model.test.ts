@@ -1,6 +1,8 @@
 /** What a linked Number's mark says and offers in each state */
 import { i18n } from '@i18n';
 import type { WordsLink } from '@shared/format/bitsmixer/schema';
+import { documentValues } from '@shared/tools/words/document-values';
+import { createCalculatorSheet } from '@shared/tools/words/edit/sheets';
 import type { LinkAnswer, LinkedDocument } from '@/bitsmixer/stores/linked-values';
 import { linkView } from './link-model';
 
@@ -12,7 +14,7 @@ const PATH = 'C:\\Cases\\keys.words.bineye';
 const number = { text: '32', bits: 8, signed: false } as const;
 
 function view(state: LinkAnswer['state'], document: Partial<LinkedDocument> = {}) {
-  const read = { path: PATH, size: 10, mtime: null };
+  const read = { path: PATH, real: PATH, size: 10, mtime: null };
   const answer = {
     ...{ state, number, last: number, label: link.label, from: 'last' },
     document: { link, state, read, ...document },
@@ -39,7 +41,7 @@ it('says when the value is the open document’s, saved or not', () => {
 
 it.each([
   ['missing', {}, ['locate', 'breakLink']],
-  ['gone', {}, ['openInWords', 'pickAnother', 'breakLink']],
+  ['gone', {}, ['menuAnother', 'breakLink']],
   ['error', { detail: 'notWords' }, ['locate', 'retry', 'breakLink']],
   ['blocked', { detail: 'denied' }, ['retry', 'breakLink']],
   ['unsupported-here', { detail: 'tooLarge' }, ['locate', 'breakLink']],
@@ -52,10 +54,17 @@ it.each([
   for (const line of said) expect(line).not.toContain('tools.');
 });
 
+it('says that a document has no such value, and opens the sheet it was on if that is there', () => {
+  const open = (sheet: string) => documentValues([createCalculatorSheet(sheet, 'Keys')]);
+  expect(view('gone', { open: open('s') }).actions[0]).toBe('openInWords');
+  expect(view('gone', { open: open('other') }).actions).toEqual(['menuAnother', 'breakLink']);
+  expect(view('gone').said[0]).toBe('keys.words.bineye has no “Key length”');
+});
+
 it('doesn’t say that a value stays where the calculation has none', () => {
   for (const state of ['none', 'float', 'narrow'] as const) {
     expect(view(state).said).toHaveLength(1);
-    expect(view(state).actions).toEqual(['openInWords', 'pickAnother', 'breakLink']);
+    expect(view(state).actions).toEqual(['openInWords', 'menuAnother', 'breakLink']);
   }
 });
 

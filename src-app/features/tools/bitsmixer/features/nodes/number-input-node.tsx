@@ -33,6 +33,7 @@ import { CompactNumberView } from '@ui/controls/compact-number/compact-number-vi
 import { breakLink } from '@/bitsmixer/features/document/words-links';
 import { linkAnswer, useLinkAnswer, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { linkView } from './status/link-model';
 import { LinkStatus } from './status/link-status';
 import { useOpenInWords } from './status/open-in-words';
 import { useValuePicker } from './words-value-picker';
@@ -150,7 +151,7 @@ function LinkedNumber({ node }: { node: LinkedNumberNode }) {
         <CompactNumberView
           type="integer"
           base={10}
-          intValue={number ? BigInt(number.text) : 0n}
+          intValue={number ? numberInputInteger({ ...number, widthChosen: true }) : 0n}
           bits={number?.bits}
           signed={number?.signed}
           showBitDots={false}
@@ -174,7 +175,9 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
   const inChain = useOpenChain(s => s.levels.length > 0);
   const canLink = hasDesktopHost(globalThis) && !inChain;
   const openInWords = useOpenInWords();
-  const isRead = useLinkedValues(s => linked && !!linkAnswer(node, s).document?.read);
+  const inWords = useLinkedValues(
+    s => linked && linkView(linkAnswer(node, s), node.link).actions.includes('openInWords')
+  );
   const anchorRefs = useMemo(
     () => new Map<string, React.RefObject<HTMLElement | null>>([[FILE_OUT, outRef]]),
     []
@@ -204,7 +207,7 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
       width={WIDTH}
       mark={linked && <LinkStatus node={node} variant="header" />}
       menuItems={[
-        ...(linked && isRead
+        ...(linked && inWords
           ? [
               {
                 label: t('tools.bitsmixer.link.actions.openInWords'),

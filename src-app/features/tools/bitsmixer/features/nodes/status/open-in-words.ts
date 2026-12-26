@@ -26,7 +26,9 @@ export function useOpenInWords(): (node: LinkedNumberNode) => Promise<void> {
         return void showSnack(said, { variant: 'error' });
       }
     }
-    openWords()?.show(linkedPlace(node.link));
+    const words = openWords();
+    // Without the node, the sheet it was on
+    if (!words?.show(linkedPlace(node.link))) words?.show({ sheet: node.link.sheet });
     void navigate(TOOL_ROUTES.words);
   };
 }

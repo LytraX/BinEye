@@ -15,6 +15,16 @@ import { sayNotWords, useValuePicker } from '../words-value-picker';
 import { StatusPopover } from './status-popover';
 import { useOpenInWords } from './open-in-words';
 
+const LABELS = {
+  openInWords: 'link.actions.openInWords',
+  menuAnother: 'link.menuAnother',
+  breakLink: 'link.actions.breakLink',
+  allow: 'sources.actions.allow',
+  dontRead: 'sources.actions.dontRead',
+  retry: 'sources.actions.retry',
+  locate: 'sources.actions.locate',
+} as const satisfies Record<LinkAction, string>;
+
 type Tt = (key: string, values?: Record<string, unknown>) => string;
 
 interface LinkStatusProps {
@@ -39,7 +49,7 @@ function LinkStatusComponent({ node, variant, children }: LinkStatusProps) {
     dontRead: () => dontReadDocument(key),
     retry: () => retryDocument(key),
     locate: () => locateDocument(key).then(file => file === 'notWords' && sayNotWords()),
-    pickAnother: () => useValuePicker.getState().openFor(node.id),
+    menuAnother: () => useValuePicker.getState().openFor(node.id),
     breakLink: () => breakLink(node),
   };
   return (
@@ -54,7 +64,7 @@ function LinkStatusComponent({ node, variant, children }: LinkStatusProps) {
       location={view.location}
       actions={view.actions.map(id => ({
         id,
-        label: tt(`tools.bitsmixer.link.actions.${id}`),
+        label: t(`tools.bitsmixer.${LABELS[id]}`),
         run: () => {
           setOpen(false);
           void run[id]();

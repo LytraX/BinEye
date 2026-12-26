@@ -87,6 +87,19 @@ describe('linked to Words', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   }
 
+  it.each(['1.5', '1e3', 'abc', '-0x10', '', '9'.repeat(5000)])(
+    'is drawn whatever its text is, though no document gives it “%.20s”',
+    text => {
+      useLinkedValues.setState({ last: {}, documents: {} });
+      const node = {
+        ...{ id: 'value', kind: 'input.number', x: 0, y: 0, text, bits: 8, signed: false },
+        ...{ widthChosen: true, link: { ...link, value: text, label: 'x'.repeat(100_000) } },
+      };
+      render(<NumberInputNode {...({ node } as BmNodeProps<NumberInputModel>)} />);
+      expect(screen.getByText('From Words')).toBeInTheDocument();
+    }
+  );
+
   it('shows the value of now under its name of now, with nothing to type in', () => {
     show('ready', { value: 0xfffen, bits: 16, signed: true });
     expect(screen.getByText('Key size')).toBeInTheDocument();

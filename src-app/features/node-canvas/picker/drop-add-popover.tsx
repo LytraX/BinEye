@@ -24,8 +24,12 @@ export interface DropEntry extends PickerEntry {
   icon?: React.ReactNode;
   /** A quiet word after the title: the port the wire lands in, or why it can't be chosen */
   detail?: string;
+  /** Long text at the detail's start, as a number's digits: cut before the title is */
+  digits?: string;
   /** The heading it's listed under, over the first of those that follow each other */
   group?: string;
+  /** What the group is in (its file): before it in the heading, and cut before it is */
+  groupIn?: string;
   /** Offered above the rest (the junction), whatever the search says */
   pinned?: boolean;
   disabled?: boolean;
@@ -47,6 +51,9 @@ export interface DropAddPopoverProps<E extends DropEntry> {
 /** How far below the drop point the popover's top sits, and its margins from the window */
 const OFFSET = 6;
 const EDGE = 8;
+
+const isSameGroup = (a: DropEntry, b?: DropEntry) =>
+  a.group === b?.group && a.groupIn === b?.groupIn;
 
 export function DropAddPopover<E extends DropEntry>({
   carrying,
@@ -84,10 +91,11 @@ export function DropAddPopover<E extends DropEntry>({
   const first = nothing ? -1 : best ? shown.indexOf(best) : 0;
   useEffect(() => setActive(first), [query, first]);
 
-  // A chosen row scrolls into view when the arrows walk the list
+  // A chosen row scrolls into view when the arrows walk the list, the first one with its heading
   useEffect(() => {
-    const row = listRef.current?.querySelectorAll('[data-drop-add-row]')[active];
-    row?.scrollIntoView({ block: 'nearest' });
+    const list = listRef.current;
+    const row = list?.querySelectorAll('[data-drop-add-row]')[active];
+    (active === 0 ? list?.firstElementChild : row)?.scrollIntoView({ block: 'nearest' });
   }, [active]);
 
   // Keep it inside the window at the drop point: near an edge it flips to the other side
@@ -166,8 +174,16 @@ export function DropAddPopover<E extends DropEntry>({
         <div className={styles.list} ref={listRef}>
           {shown.map((entry, i) => (
             <Fragment key={entry.key}>
-              {entry.group && entry.group !== shown[i - 1]?.group && (
-                <div className={styles.group}>{entry.group}</div>
+              {entry.group && !isSameGroup(entry, shown[i - 1]) && (
+                <div className={styles.group}>
+                  {entry.groupIn !== undefined && (
+                    <>
+                      <span className={styles.groupIn}>{entry.groupIn}</span>
+                      <span>·</span>
+                    </>
+                  )}
+                  <span className={styles.name}>{entry.group}</span>
+                </div>
               )}
               <div
                 data-drop-add-row={entry.key}
@@ -181,7 +197,10 @@ export function DropAddPopover<E extends DropEntry>({
               >
                 <span className={styles.title}>{entry.title}</span>
                 {entry.detail !== undefined && (
-                  <span className={styles.detail}>{entry.detail}</span>
+                  <span className={cc([styles.detail, entry.digits && styles.long])}>
+                    {entry.digits && <span className={styles.digits}>{entry.digits}</span>}
+                    <span>{entry.detail}</span>
+                  </span>
                 )}
                 {/* The entry's mark at the row's right edge, in a column of its own:
                 the glyphs line up down the list, Reroute's mark with them */}

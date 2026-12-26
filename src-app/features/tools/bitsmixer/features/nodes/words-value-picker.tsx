@@ -19,7 +19,13 @@ import {
   type LinkedFile,
   type WordsFile,
 } from '@/bitsmixer/features/document/words-links';
-import { numberIn, useLinkedValues, type LinkedDocument } from '@/bitsmixer/stores/linked-values';
+import {
+  numberIn,
+  useLinkedValues,
+  valuesNow,
+  type LinkedDocument,
+} from '@/bitsmixer/stores/linked-values';
+import { linkedNumbers } from '@/bitsmixer/stores/sheets-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 
 interface Picking {
@@ -46,9 +52,20 @@ function besideNode(id: string): Picking['at'] {
   return box ? { x: box.left, y: box.bottom } : { x: innerWidth / 2, y: innerHeight / 3 };
 }
 
-const listedValues = ({ open, state, values }: LinkedDocument) =>
-  open ?? (state === 'ready' ? values : undefined);
-const isListed = (document: LinkedDocument) => !!listedValues(document);
+/** The documents with values that Numbers are linked to now, each file once; `own` goes first */
+function linkedDocuments(own?: string | null): LinkedDocument[] {
+  const { documents } = useLinkedValues.getState();
+  const order = (key: string) => (documents[key].open ? 2 : Number(key === own));
+  const keys = [...new Set(linkedNumbers().map(({ link }) => linkedFileKey(link)))]
+    .filter(key => documents[key] && valuesNow(documents[key]))
+    .sort((a, b) => order(b) - order(a));
+  const byFile = new Map<string, LinkedDocument>();
+  for (const key of keys) {
+    const file = documents[key].read?.real ?? key;
+    if (!byFile.has(file)) byFile.set(file, documents[key]);
+  }
+  return [...byFile.values()];
+}
 
 /** The document open in Words, unless it's one of those linked already */
 function wordsDocument(known: readonly LinkedDocument[]) {
@@ -62,8 +79,7 @@ export const useValuePicker = create<PickerState>((set, get) => ({
   picking: null,
   async openFor(node) {
     takeOpenWords();
-    const { documents } = useLinkedValues.getState();
-    if (!openWords() && !Object.values(documents).some(isListed)) return get().chooseFile(node);
+    if (!openWords() && !linkedDocuments().length) return get().chooseFile(node);
     set({ picking: { node, at: besideNode(node) } });
   },
   async chooseFile(node) {
@@ -122,12 +138,8 @@ function ValueList({ node: id, at, chosen }: Picking) {
   const node = useSheetStore(s => s.nodes.find(n => n.id === id));
   const own = node && isLinkedNumber(node) ? linkedFileKey(node.link) : null;
   const entries = useMemo((): Choice[] => {
-    // What Words has open is first, then the document the Number is linked to
-    const order = ([key, { open }]: [string, LinkedDocument]) => (open ? 2 : Number(key === own));
-    const known = Object.entries(documents)
-      .filter(([, document]) => isListed(document))
-      .sort((a, b) => order(b) - order(a));
-    const words = wordsDocument(known.map(([, document]) => document));
+    const known = linkedDocuments(own);
+    const words = wordsDocument(known);
     const { name = '', path = null, values } = words ?? {};
     const listed: { name: string; values?: DocumentValues; to: LinkedFile }[] = chosen
       ? [{ name: chosen.name, values: chosen.values, to: chosen }]
@@ -135,9 +147,9 @@ function ValueList({ node: id, at, chosen }: Picking) {
           ...(values && path !== null
             ? [{ name, values, to: { name, path, values, open: true } }]
             : []),
-          ...known.map(([, document]) => ({
+          ...known.map(document => ({
             name: document.link.name,
-            values: listedValues(document),
+            values: valuesNow(document),
             to: document.link,
           })),
         ];
@@ -150,10 +162,14 @@ function ValueList({ node: id, at, chosen }: Picking) {
         return {
           key: [name, value.sheet, value.node, value.port, k].join('\u0000'),
           title: value.label,
-          group: listed.length > 1 ? `${name} · ${sheet}` : sheet,
-          detail: refused
-            ? t(`tools.bitsmixer.link.refused.${number}`)
-            : t('tools.bitsmixer.link.valueOf', { value: cut(number.text), bits: number.bits }),
+          group: sheet,
+          ...(listed.length > 1 && { groupIn: name }),
+          ...(refused
+            ? { detail: t(`tools.bitsmixer.link.refused.${number}`) }
+            : {
+                digits: cut(number.text),
+                detail: t('tools.bitsmixer.link.width', { bits: number.bits }),
+              }),
           disabled: refused,
           about: [value.kind, sheet, name, refused ? '' : number.text].join(' '),
           pick: target => void linkNumber(target, to, value).catch(failed),
@@ -183,6 +199,7 @@ function ValueList({ node: id, at, chosen }: Picking) {
         pick: target => void chooseFile(target),
       },
     ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- documents: linkedDocuments reads them
   }, [documents, chosen, own, t, chooseFile]);
   if (!node) return null;
   return (

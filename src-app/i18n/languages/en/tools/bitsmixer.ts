@@ -2063,7 +2063,7 @@ export default {
     fromOpen: '“{{label}}” of {{name}}, open in Words',
     unread: 'The last value of “{{label}}” of {{name}}',
     kept: 'The Number keeps the last value',
-    gone: '{{name}} no longer has “{{label}}”',
+    gone: '{{name}} has no “{{label}}”',
     now: {
       none: '“{{label}}” of {{name}} has no value now',
       float: '“{{label}}” of {{name}} isn’t a whole number now',
@@ -2073,17 +2073,12 @@ export default {
     notWords: '{{name}} isn’t a Words document this BinEye can read',
     chosenNotWords: 'This isn’t a Words document this BinEye can read',
     anotherFile: 'Another file…',
-    valueOf: '{{value}} · {{bits}} bits',
+    width: ' · {{bits}} bits',
     saveFirst: 'save it in Words first',
     // Why a value can't be chosen, after its name
     refused: { none: 'no value', float: 'not a whole number', narrow: 'one bit' },
     actions: {
       openInWords: 'Open in Words',
-      allow: 'Allow',
-      dontRead: 'Don’t read',
-      retry: 'Retry',
-      locate: 'Locate…',
-      pickAnother: 'Pick another…',
       breakLink: 'Break link',
     },
   },

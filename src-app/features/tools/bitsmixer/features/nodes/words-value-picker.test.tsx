@@ -3,6 +3,7 @@ import '@i18n';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { parseDocument } from '@shared/format/words';
 import type { WordsLink } from '@shared/format/bitsmixer/schema';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { linkedFileKey } from '@shared/tools/bitsmixer/links/words-link';
 import { documentValues } from '@shared/tools/words/document-values';
 import { useLinkedValues } from '@/bitsmixer/stores/linked-values';
@@ -31,6 +32,14 @@ function values(sheets: object[]) {
   return documentValues(parsed.document.sheets);
 }
 const link: Pick<WordsLink, 'name' | 'path'> = { name: 'keys.words.bineye' };
+const place = { kind: 'words', sheet: 'a', node: 'key', port: 'output' } as const;
+const linked = (file: typeof link, id = 'm'): BmUiNode => ({
+  ...{ ...at, id, kind: 'input.number', text: '32', bits: 8, signed: false },
+  link: { ...place, ...file, label: 'Key length', value: '32' },
+});
+const own: BmUiNode = {
+  ...{ ...at, id: 'n', kind: 'input.number', text: '1', bits: 8, signed: false },
+};
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -52,9 +61,7 @@ beforeEach(() => {
       },
     },
   });
-  useSheetStore.setState({
-    nodes: [{ ...at, id: 'n', kind: 'input.number', text: '1', bits: 8, signed: false }],
-  });
+  useSheetStore.setState({ nodes: [own, linked(link)] });
   useValuePicker.setState({ picking: { node: 'n', at } });
   render(<WordsValuePicker />);
 });
@@ -91,6 +98,35 @@ it('finds letters of any alphabet whatever their accents, a number, and a sheet'
   expect(rows()).toEqual(['Μήκος3 · 8 bits', 'Another file…']);
 });
 
+it('has a file once, though its links lead to it in two ways, and none that has no link', () => {
+  const { documents } = useLinkedValues.getState();
+  const read = { path: 'C:\\k', real: 'C:\\k', size: 1, mtime: null };
+  const document = { ...documents[linkedFileKey(link)], read };
+  const full = { ...link, path: { absolute: 'C:\\k' } };
+  const old = { name: 'before.words.bineye' };
+  act(() => {
+    useSheetStore.setState({ nodes: [own, linked(link), linked(full, 'k')] });
+    useLinkedValues.setState({
+      documents: {
+        [linkedFileKey(old)]: { ...document, link: old, read: { ...read, real: 'C:\\old' } },
+        [linkedFileKey(link)]: document,
+        [linkedFileKey(full)]: { ...document, link: full },
+      },
+    });
+  });
+  expect(rows()).toHaveLength(5);
+});
+
+it('shows the first heading again when the arrows are back at the first row', () => {
+  const search = screen.getByPlaceholderText('Search…');
+  const scrolled = () =>
+    (Element.prototype.scrollIntoView as jest.Mock).mock.contexts.at(-1) as Element;
+  fireEvent.keyDown(search, { key: 'ArrowDown' });
+  expect(scrolled()).toHaveTextContent('DIVno value');
+  fireEvent.keyDown(search, { key: 'ArrowUp' });
+  expect(scrolled()).toHaveTextContent(/^Key length$/);
+});
+
 describe('with a document open in Words', () => {
   const open = (path: string | null) => {
     const opened = values([sheet('o', 'Sizes', [number('len', 'Length', '0x7')])]);
@@ -107,7 +143,7 @@ describe('with a document open in Words', () => {
     const { name, path, values: opened } = open('C:\\open.words.bineye');
     await list();
     expect(rows().slice(0, 2)).toEqual(['Length7 · 8 bits', 'Salt16 · 8 bits']);
-    expect(screen.getByText('open.words.bineye · Sizes')).toBeInTheDocument();
+    expect(screen.getByText('Sizes').parentElement).toHaveTextContent('open.words.bineye·Sizes');
     fireEvent.click(screen.getByText('Length'));
     expect(linkNumber).toHaveBeenCalledWith(
       'n',
@@ -130,7 +166,7 @@ describe('with a document open in Words', () => {
   });
 
   it('says to save one that has no file yet, and opens no dialog instead', async () => {
-    act(() => useLinkedValues.setState({ documents: {} }));
+    act(() => useSheetStore.setState({ nodes: [own] }));
     open(null);
     await list();
     expect(rows()).toEqual(['open.words.bineyesave it in Words first', 'Another file…']);

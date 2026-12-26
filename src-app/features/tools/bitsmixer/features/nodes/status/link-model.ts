@@ -4,7 +4,7 @@
  */
 import { unreadSourceLine, type SourceLine } from '@shared/tools/bitsmixer/links/unread-source';
 import type { WordsLink } from '@shared/format/bitsmixer/schema';
-import type { LinkAnswer } from '@/bitsmixer/stores/linked-values';
+import { valuesNow, type LinkAnswer } from '@/bitsmixer/stores/linked-values';
 import type { SourceGlyph, SourceLocation } from './source-model';
 
 export type LinkAction =
@@ -13,7 +13,7 @@ export type LinkAction =
   | 'dontRead'
   | 'retry'
   | 'locate'
-  | 'pickAnother'
+  | 'menuAnother'
   | 'breakLink';
 
 export interface LinkView {
@@ -58,7 +58,7 @@ export function linkView({ state, label, from, document }: LinkAnswer, link: Wor
       return {
         ...works,
         lines: [line(from === 'open' ? 'link.fromOpen' : 'link.from', { label, name })],
-        actions: state === 'ready' ? ['openInWords', 'pickAnother', 'breakLink'] : ['breakLink'],
+        actions: state === 'ready' ? ['openInWords', 'menuAnother', 'breakLink'] : ['breakLink'],
       };
     case 'unread':
       return { ...works, lines: [line('link.unread', { label, name })], actions: ['breakLink'] };
@@ -69,7 +69,7 @@ export function linkView({ state, label, from, document }: LinkAnswer, link: Wor
         ...works,
         glyph: 'dot',
         lines: [line(`link.now.${state}`, { label, name })],
-        actions: ['openInWords', 'pickAnother', 'breakLink'],
+        actions: ['openInWords', 'menuAnother', 'breakLink'],
       };
     case 'gone':
       return {
@@ -77,7 +77,13 @@ export function linkView({ state, label, from, document }: LinkAnswer, link: Wor
         glyph: 'brokenLink',
         alert: true,
         lines: [line('link.gone', { label, name }), kept],
-        actions: ['openInWords', 'pickAnother', 'breakLink'],
+        actions: [
+          ...(document && valuesNow(document)?.hasSheet(link.sheet)
+            ? (['openInWords'] as const)
+            : []),
+          'menuAnother',
+          'breakLink',
+        ],
       };
     case 'missing':
       return {

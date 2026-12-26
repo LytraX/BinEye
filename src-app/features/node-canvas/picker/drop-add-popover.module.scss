@@ -68,12 +68,26 @@
 }
 
 .group {
+  display: flex;
+  gap: 4px;
   padding: 8px 8px 2px;
-  overflow: hidden;
   color: var(--menu-text-secondary);
   font-size: 11px;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.name,
+.digits,
+.groupIn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Gives its room before the text beside it, which tells rows and headings apart
+.detail.long,
+.groupIn {
+  flex: 0 1000 auto;
 }
 
 .row {
@@ -111,10 +125,12 @@
 
 // The landing port label sits next to the title.
 .detail {
+  display: flex;
   flex: none;
   color: var(--menu-text-secondary);
   font-size: 12px;
-  white-space: nowrap;
+  // The space between the digits and the rest is the text's own
+  white-space: pre;
 }
 
 // The entry's mark (its port signature, or the Reroute's two dots and their wire) at the row's
