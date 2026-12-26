@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { nodeElement, setUpPage } from '@features/node-canvas/canvas/several-nodes-test-utils';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -39,13 +40,22 @@ const sheet = useSheetStore.getState;
 let hold: (() => void)[] | null;
 const opened: string[] = [];
 const closed: string[] = [];
+/** The desktop's host has a path open once, under one id */
+const ids = new Map<string, string>();
+/** The sizes of the files on the host's disk that aren't of 9 bytes */
+const sizes: Record<string, number> = {};
 const client = {
   openFile: async (file: File | string) => {
     if (hold) await new Promise<void>(go => hold?.push(go));
-    const { name, size } = typeof file === 'string' ? { name: file, size: 9 } : file;
+    const path = typeof file === 'string' ? file : null;
+    const { name, size } = typeof file === 'string' ? { name: file, size: sizes[file] ?? 9 } : file;
     if (name === 'broken.bin') throw new Error('it is broken');
+    if (name === '/home/gone.bin')
+      throw new BmError('refused', 'open failed (2)', { reason: 'open-failed' });
     opened.push(name);
-    return { file: `f${opened.length}`, size, writable: false };
+    const id = (path && ids.get(path)) ?? `f${opened.length}`;
+    if (path) ids.set(path, id);
+    return { file: id, size, writable: false };
   },
   closeFile: (file: string) => Promise.resolve(void closed.push(file)),
   fileQuick: () => Promise.resolve({ size: 1, quick: 'blake3:00' }),
@@ -108,6 +118,8 @@ beforeEach(() => {
   hold = null;
   opened.length = 0;
   closed.length = 0;
+  ids.clear();
+  for (const path of Object.keys(sizes)) delete sizes[path];
   mockSnack.mockClear();
   useBmSettings.getState().setEmbedAddedMaxBytes(16 * MIB);
   useSourceStore.getState().reset();
@@ -391,26 +403,60 @@ it('a file dropped on an Input goes into it', async () => {
   ]);
 });
 
+it('nothing over the canvas takes a file, and the frame goes when the drag is elsewhere', async () => {
+  act(() => void sheet().addNode({ kind: 'input' }, { x: 400, y: 100 }));
+  await settle();
+  const dataTransfer = clipboard([file('a.bin')]);
+  const framed = () => canvas().textContent?.includes('Drop to add the file');
+  const over = (on: Element | null) => fireEvent.dragOver(on as Element, { dataTransfer });
+  const minimap = [...canvas().querySelectorAll('canvas')].at(-1);
+  expect(minimap?.closest('[data-node-canvas-world]')).toBeNull();
+  for (const on of [document.querySelector('[data-bm-view-bar]'), minimap ?? null]) {
+    expect(over(canvas())).toBe(false);
+    expect(framed()).toBe(true);
+    expect(over(on)).toBe(true);
+    expect(framed()).toBe(false);
+    await drop([file('a.bin')], on as Element);
+  }
+  expect(sheet().nodes).toHaveLength(1);
+  for (const end of [() => over(document.body), () => fireEvent.pointerMove(document.body)]) {
+    over(canvas());
+    expect(framed()).toBe(true);
+    end();
+    expect(framed()).toBe(false);
+  }
+});
+
+interface Given {
+  path: string;
+  name: string;
+  folder: boolean;
+  size: number;
+  temporary: boolean;
+}
+const onDisk = (path: string, facts: Partial<Given> = {}): Given => ({
+  path,
+  name: path.split(/[\\/]/).pop() ?? '',
+  folder: false,
+  size: sizes[path] ?? 9,
+  temporary: false,
+  ...facts,
+});
+
 describe('with WebKitGTK, which gives the page no files', () => {
   const page = window as unknown as Record<string, unknown>;
-  const given: Record<string, { path: string; name: string; folder: boolean }[]> = {};
-  const one = (path: string, folder = false) => ({
-    path,
-    name: path.split('/').pop() ?? '',
-    folder,
-  });
+  const given: Record<string, Given[]> = {};
   /** What it tells of files, or of nothing it knows */
   const says = (...types: string[]) => ({ types, files: [], items: [], getData: () => '' });
 
   beforeEach(() => {
-    given.drag = [];
-    given.clipboard = [];
+    for (const from of ['drag', 'drop', 'clipboard']) given[from] = [];
     page.__bmCommand = () => undefined;
+    page.__bmDocFile = () => Promise.resolve({ ok: true });
     page.__bmGivenFiles = (from: string) => Promise.resolve({ ok: true, files: given[from] });
   });
   afterEach(() => {
-    delete page.__bmCommand;
-    delete page.__bmGivenFiles;
+    for (const name of ['__bmCommand', '__bmDocFile', '__bmGivenFiles']) delete page[name];
     Reflect.deleteProperty(navigator, 'clipboard');
   });
   const copied = (...types: string[]) =>
@@ -436,7 +482,11 @@ describe('with WebKitGTK, which gives the page no files', () => {
   });
 
   it('copied files are the host’s, by their paths', async () => {
-    given.clipboard = [one('/home/a.bin'), one('/home/src', true), one('/home/b.bin')];
+    given.clipboard = [
+      onDisk('/home/a.bin'),
+      onDisk('/home/src', { folder: true }),
+      onDisk('/home/b.bin'),
+    ];
     await pasteSaying('text/uri-list');
     expect(shown().map(([, ref]) => ref)).toEqual([
       expect.objectContaining({
@@ -457,12 +507,70 @@ describe('with WebKitGTK, which gives the page no files', () => {
       return !fireEvent.dragOver(canvas(), { dataTransfer });
     };
     expect(await over()).toBe(false);
-    given.drag = [one('/home/a.bin')];
+    given.drag = [onDisk('/home/passing.bin')];
+    given.drop = [onDisk('/home/a.bin')];
     expect(await over()).toBe(true);
-    fireEvent.drop(canvas(), { dataTransfer });
-    await settle();
+    await letGo();
     expect(opened).toEqual(['/home/a.bin']);
     expect(sheet().nodes).toHaveLength(1);
+  });
+  const letGo = async (on = canvas()) => {
+    fireEvent.drop(on, { dataTransfer: says('text/uri-list') });
+    await settle();
+  };
+
+  it('one let go of before the host has answered is taken, an address then is nothing', async () => {
+    fireEvent.dragEnter(canvas(), { dataTransfer: says('text/uri-list') });
+    await letGo();
+    expect(sheet().nodes).toEqual([]);
+    given.drop = [onDisk('/home/a.bin')];
+    fireEvent.dragEnter(canvas(), { dataTransfer: says('text/uri-list') });
+    await letGo();
+    expect(sheet().nodes).toHaveLength(1);
+  });
+
+  it('one that is deleted soon is kept in the document, or refused', async () => {
+    useBmSettings.getState().setEmbedAddedMaxBytes(0);
+    const path = '/tmp/archive/a.bin';
+    given.drop = [onDisk(path, { temporary: true }), onDisk('/home/b.bin')];
+    await letGo();
+    expect(shown().map(([, ref]) => ref?.mode)).toEqual(['embedded', 'linked']);
+    given.drop = [onDisk(path, { temporary: true, size: 20 * MIB })];
+    await letGo();
+    expect(sheet().nodes).toHaveLength(2);
+    expect(mockSnack.mock.calls).toEqual([
+      ['a.bin is 20 MiB, too large to keep: add a File node and choose the file there'],
+    ]);
+  });
+
+  it('one that is gone is said as elsewhere', async () => {
+    given.drop = [onDisk('/home/gone.bin', { size: 0 })];
+    await letGo();
+    expect(sheet().nodes).toEqual([]);
+    expect(mockSnack.mock.calls).toEqual([
+      ['The file couldn’t be opened: gone.bin was moved or deleted, or can’t be read'],
+    ]);
+  });
+
+  it('one refused doesn’t close what a node reads', async () => {
+    const path = '/home/large.bin';
+    sizes[path] = 20 * MIB;
+    given.drop = [onDisk(path)];
+    await letGo();
+    expect(shown()).toEqual([['file', expect.objectContaining({ mode: 'linked' })]]);
+    act(() => void sheet().addNode({ kind: 'input' }, { x: 400, y: 100 }));
+    await settle();
+    await letGo(nodeElement(sheet().nodes[1].id));
+    expect(opened).toEqual([path, path]);
+    // Nor one of a sheet that was left
+    hold = [];
+    fireEvent.drop(canvas(), { dataTransfer: says('text/uri-list') });
+    await settle();
+    act(() => void useSheetsStore.getState().select('b'));
+    for (const go of hold) go();
+    await settle();
+    expect(opened).toHaveLength(3);
+    expect(closed).toEqual([]);
   });
 });
 
@@ -473,6 +581,7 @@ describe('with WebView2, which tells the host where a file is', () => {
   beforeEach(() => {
     posted = [];
     page.__bmCommand = () => undefined;
+    page.__bmDocFile = () => Promise.resolve({ ok: true });
     page.chrome = {
       webview: {
         postMessageWithAdditionalObjects: (_: object, files: File[]) => {
@@ -484,15 +593,14 @@ describe('with WebView2, which tells the host where a file is', () => {
     page.__bmGivenFiles = () =>
       Promise.resolve({
         ok: true,
-        files: posted.shift()?.map(({ name }) => ({
-          path: `C:\\in\\${name}`,
-          name,
-          folder: false,
-        })),
+        files: posted
+          .shift()
+          ?.map(({ name }) => onDisk(`C:\\in\\${name}`, { temporary: name === 'unpacked.bin' })),
       });
   });
   afterEach(() => {
-    for (const name of ['__bmCommand', '__bmGivenFiles', 'chrome']) delete page[name];
+    for (const name of ['__bmCommand', '__bmDocFile', '__bmGivenFiles', 'chrome'])
+      delete page[name];
   });
 
   it('a file the document shouldn’t keep is linked by its path, a small one kept by its bytes', async () => {
@@ -501,6 +609,30 @@ describe('with WebView2, which tells the host where a file is', () => {
     expect([...opened].sort()).toEqual(['C:\\in\\a.bin', 'C:\\in\\b.bin', 'small.bin']);
     expect(shown().map(([, ref]) => ref?.name)).toEqual(['small.bin', 'a.bin', 'b.bin']);
     expect(mockSnack).not.toHaveBeenCalled();
+  });
+
+  it('one that is deleted soon is kept by its bytes, or refused', async () => {
+    useBmSettings.getState().setEmbedAddedMaxBytes(MIB);
+    await drop([file('unpacked.bin', '', 5 * MIB)]);
+    expect(opened).toEqual(['unpacked.bin']);
+    expect(shown()).toEqual([['file', expect.objectContaining({ mode: 'embedded' })]]);
+    await drop([file('unpacked.bin', '', 20 * MIB)]);
+    expect(sheet().nodes).toHaveLength(1);
+    expect(mockSnack).toHaveBeenCalledTimes(1);
+  });
+
+  it('one that is empty for the browser alone, as a link is, is taken by its path', async () => {
+    const [link, short] = ['C:\\in\\link.bin', 'C:\\in\\short.bin'];
+    sizes[link] = 20 * MIB;
+    sizes['C:\\in\\empty.bin'] = 0;
+    await drop([file('link.bin', '', 0), file('empty.bin', '', 0)]);
+    expect([...opened].sort()).toEqual([link, 'empty.bin']);
+    expect(shown().map(([, ref]) => ref?.mode)).toEqual(['linked', 'embedded']);
+    act(() => void sheet().addNode({ kind: 'input' }, { x: 400, y: 100 }));
+    await settle();
+    await drop([file('short.bin', '', 0)], nodeElement(sheet().nodes[2].id));
+    expect(opened).toContain(short);
+    expect(shown()[2][1]).toMatchObject({ mode: 'embedded', size: 9 });
   });
 
   it('one of no path is kept up to an Input’s limit, past it refused', async () => {

@@ -6,6 +6,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { InputNode, ListInputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { INPUT_DEFAULT_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { isNode } from '@ui/owner-window';
+import { useDragGone } from '@ui/use-drag-gone';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import {
   MonitorViewBox,
@@ -44,6 +46,11 @@ function InputEditor({ node, place, box }: EditorProps<InputNode>) {
   const { fieldKey, field, fileInput, failure, load } = useInputFile(node, ref, place);
   useEditorHere(node.id, place);
   useFittedBar(ref, fieldKey);
+  useDragGone(
+    dropping > 0,
+    target => isNode(target) && !!ref.current?.contains(target),
+    () => setDropping(0)
+  );
 
   return (
     <div
