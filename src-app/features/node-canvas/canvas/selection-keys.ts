@@ -60,13 +60,19 @@ export const sheetCovered = (): boolean =>
   document.querySelector('[data-drop-add-popover]') !== null;
 
 /** The sheet is on the screen: not behind another sheet or another page */
-function isShown(canvas: HTMLElement): boolean {
+export function isShown(canvas: HTMLElement): boolean {
   return (
     canvas.getClientRects().length > 0 &&
     getComputedStyle(canvas).visibility !== 'hidden' &&
     !canvas.closest('[aria-hidden="true"]')
   );
 }
+
+const KEYS_TAKEN = 'node-canvas-keys-taken';
+
+/** What the user just did was on the sheet, wherever the focus is: the next key is the canvas's */
+export const takeKeys = (canvas: HTMLElement): boolean =>
+  canvas.dispatchEvent(new Event(KEYS_TAKEN));
 
 /** Where the user last was in the page, by a press or by the focus */
 interface LastPlace {
@@ -151,12 +157,16 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
       last.pressed = false;
     };
 
-    /** After Ctrl+A the keys are the canvas's: a tab or a button in focus would keep Delete */
-    const takeAll = (element: HTMLElement) => {
-      selectAll();
+    /** A tab or a button in focus would keep Delete */
+    const onKeysTaken = () => {
       const held = document.activeElement;
-      if (held instanceof HTMLElement && !isSurface(held, element)) held.blur();
+      if (held instanceof HTMLElement && canvas.current && !isSurface(held, canvas.current))
+        held.blur();
       last.onCanvas = true;
+    };
+    const takeAll = () => {
+      selectAll();
+      onKeysTaken();
       last.allSelected = true;
     };
 
@@ -172,7 +182,7 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
       const element = canvas.current;
       if (!element || !isShown(element)) return;
       if (all) {
-        if (!last.pressed && !sheetCovered()) takeAll(element);
+        if (!last.pressed && !sheetCovered()) takeAll();
         return;
       }
       if (!last.allSelected && elsewhere?.(e)) return;
@@ -196,6 +206,8 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
       }
     };
 
+    const element = canvas.current;
+    element?.addEventListener(KEYS_TAKEN, onKeysTaken);
     window.addEventListener('pointerdown', onPress, true);
     window.addEventListener('pointerup', onRelease, true);
     window.addEventListener('pointercancel', onRelease, true);
@@ -204,6 +216,7 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
     window.addEventListener('keydown', beforeKeyDown, true);
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      element?.removeEventListener(KEYS_TAKEN, onKeysTaken);
       window.removeEventListener('pointerdown', onPress, true);
       window.removeEventListener('pointerup', onRelease, true);
       window.removeEventListener('pointercancel', onRelease, true);
