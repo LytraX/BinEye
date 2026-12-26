@@ -429,6 +429,26 @@ describe('the popover frame', () => {
     expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'reroute' }));
   });
 
+  it('a command is the first row with its keys, found by its words, and no pinned entry', () => {
+    const onPick = jest.fn();
+    const paste = { key: 'paste', title: 'Paste lines', command: ['Ctrl', 'V'] };
+    render(
+      <DropAddPopover entries={[...entries, paste]} at={at} onPick={onPick} onCancel={jest.fn()} />
+    );
+    const input = screen.getByRole('textbox');
+    const rows = () =>
+      Array.from(document.querySelectorAll('[data-drop-add-row]')).map(row => row.textContent);
+    expect(rows()).toEqual(['Paste linesCtrl+V', 'Reroute', 'Base64 decode', 'Split']);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'paste' }));
+    fireEvent.change(input, { target: { value: 'base' } });
+    expect(rows()).toEqual(['Reroute', 'Base64 decode']);
+    fireEvent.change(input, { target: { value: 'paste' } });
+    expect(rows()).toEqual(['Reroute', 'Paste linesCtrl+V']);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'paste' }));
+  });
+
   it('a press beside the search leaves it the focus', () => {
     render(
       <DropAddPopover

@@ -1,12 +1,24 @@
 /** When Ctrl+V is the sheet's, and when what is pasted belongs to what the user is in */
+import '@i18n';
 import { useRef, useState } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Popover } from '@ui/popover/popover';
 import { TabStrip } from '@ui/tab-strip';
+import { pasteOnSheet } from './paste-command';
 import { useSheetPaste } from './sheet-paste';
 import { setUpPage } from './several-nodes-test-utils';
 
-const onPaste = jest.fn(() => true);
+const mockSnack = jest.fn<undefined, [string]>();
+jest.mock('@shared/ui/snack', () => ({ showSnack: (text: string) => mockSnack(text) }));
+let mockVSCode = false;
+jest.mock('@utils/system', () => ({
+  ...jest.requireActual<object>('@utils/system'),
+  get isVSCode() {
+    return mockVSCode;
+  },
+}));
+
+const onPaste = jest.fn<boolean | Promise<boolean>, [DataTransfer, unknown]>(() => true);
 let show: (more: { popover?: boolean; behind?: boolean }) => void;
 
 function Page() {
@@ -218,7 +230,7 @@ it('keeps the key held down from pasting again and again, on the sheet alone', (
 it('says where the pointer is over the sheet, and nothing when it’s elsewhere', () => {
   const place = () => {
     paste();
-    return (onPaste.mock.calls as unknown[][])[0][1];
+    return onPaste.mock.calls[0][1];
   };
   expect(place()).toBeNull();
   fireEvent.pointerMove(canvas(), { clientX: 30, clientY: 40 });
@@ -228,4 +240,158 @@ it('says where the pointer is over the sheet, and nothing when it’s elsewhere'
   fireEvent.pointerMove(canvas(), { clientX: 30, clientY: 40 });
   fireEvent.pointerLeave(document.documentElement);
   expect(place()).toBeNull();
+});
+
+describe('the Paste command', () => {
+  const at = { x: 30, y: 40 };
+  const said = () => mockSnack.mock.calls.map(([text]) => text);
+  beforeEach(() => {
+    mockSnack.mockClear();
+    onPaste.mockClear();
+    onPaste.mockImplementation(() => true);
+  });
+
+  describe('on the desktop', () => {
+    /** What the host's web view does: a `paste` event where the focus is, or none */
+    let pastes: (() => unknown) | null;
+    beforeEach(() => {
+      pastes = () => paste();
+      window.pasteClipboard = jest.fn(() => {
+        if (pastes) setTimeout(pastes);
+        return Promise.resolve({ success: true });
+      });
+    });
+    afterEach(() => {
+      delete window.pasteClipboard;
+      jest.useRealTimers();
+    });
+
+    it('pastes on the sheet at its place, from a field too, and leaves the sheet the keys', async () => {
+      const field = screen.getByLabelText('Text');
+      click(field);
+      const taken = jest.fn();
+      canvas().addEventListener('node-canvas-keys-taken', taken);
+      await act(() => pasteOnSheet(at));
+      expect(onPaste.mock.calls).toEqual([[{ files: [] }, at]]);
+      expect(field).not.toHaveFocus();
+      expect(taken).toHaveBeenCalledTimes(1);
+      expect(said()).toEqual([]);
+      // The next one is the user's own again
+      click(field);
+      expect(paste()).toBe(false);
+    });
+
+    it('WebKit is told that the page takes it', async () => {
+      let takes = false;
+      pastes = () => {
+        fireEvent.pointerDown(canvas());
+        takes = takesBefore();
+        paste();
+        fireEvent.pointerUp(canvas());
+      };
+      await act(() => pasteOnSheet(null));
+      expect(takes).toBe(true);
+      expect(onPaste).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['the sheet can’t use it', () => (onPaste.mockImplementation(() => false), undefined)],
+      [
+        'what the host has of it is nothing',
+        () => (onPaste.mockImplementation(() => Promise.resolve(false)), undefined),
+      ],
+      ['no event comes', () => void (pastes = null)],
+      [
+        'the host can’t',
+        () => void (window.pasteClipboard = () => Promise.resolve({ success: false })),
+      ],
+    ])('says that there is nothing when %s', async (_, set) => {
+      set();
+      await act(() => pasteOnSheet(at));
+      expect(said()).toEqual(['Nothing on the clipboard can be pasted here']);
+      // Nothing waits for an event any more
+      click(screen.getByLabelText('Text'));
+      expect(paste()).toBe(false);
+    });
+  });
+
+  describe('in a browser', () => {
+    let read: jest.Mock;
+    const kept = Object.getOwnPropertyDescriptor(globalThis, 'DataTransfer');
+    const item = (content: Record<string, string>) => ({
+      types: Object.keys(content),
+      getType: (type: string) =>
+        Promise.resolve({ text: () => Promise.resolve(content[type]), type }),
+    });
+    beforeEach(() => {
+      read = jest.fn();
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read } });
+      // jsdom has none
+      globalThis.DataTransfer = class {
+        texts: Record<string, string> = {};
+        files: File[] = [];
+        items = { add: (file: File) => this.files.push(file) };
+        setData(type: string, text: string) {
+          this.texts[type] = text;
+        }
+      } as unknown as typeof DataTransfer;
+    });
+    afterEach(() => {
+      if (kept) Object.defineProperty(globalThis, 'DataTransfer', kept);
+      else delete (globalThis as { DataTransfer?: unknown }).DataTransfer;
+    });
+
+    it('gives the sheet what the browser gives of the clipboard', async () => {
+      read.mockResolvedValue([
+        item({ 'text/plain': 'a', 'text/html': '<b>a</b>', 'image/png': '' }),
+      ]);
+      await act(() => pasteOnSheet(at));
+      const [[data, place]] = onPaste.mock.calls as unknown as [
+        [{ texts: object; files: File[] }, unknown],
+      ];
+      expect(data.texts).toEqual({ 'text/plain': 'a', 'text/html': '<b>a</b>' });
+      expect(data.files.map(({ name, type }) => [name, type])).toEqual([
+        ['image.png', 'image/png'],
+      ]);
+      expect(place).toBe(at);
+      expect(said()).toEqual([]);
+    });
+
+    it('says which keys paste when the user refuses it, and when files may be there', async () => {
+      read.mockRejectedValueOnce(new DOMException('no', 'NotAllowedError'));
+      await act(() => pasteOnSheet(at));
+      expect(onPaste).not.toHaveBeenCalled();
+      read.mockResolvedValue([item({})]);
+      onPaste.mockImplementation(() => false);
+      await act(() => pasteOnSheet(at));
+      expect(said()).toEqual([
+        'Press Ctrl+V to paste',
+        'Nothing to paste. If you copied files, press Ctrl+V',
+      ]);
+    });
+
+    it('in VS Code its own command pastes, and the clipboard is read where that does nothing', async () => {
+      mockVSCode = true;
+      const command = jest.fn(() => paste());
+      document.execCommand = command;
+      await act(() => pasteOnSheet(at));
+      expect(command).toHaveBeenCalledWith('paste');
+      expect(onPaste).toHaveBeenCalledTimes(1);
+      expect(read).not.toHaveBeenCalled();
+      command.mockReturnValue(false);
+      read.mockResolvedValue([item({ 'text/plain': 'a' })]);
+      await act(() => pasteOnSheet(at));
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(said()).toEqual([]);
+      mockVSCode = false;
+      delete (document as Partial<Document>).execCommand;
+    });
+  });
+
+  it('with no sheet shown does nothing', async () => {
+    cleanup();
+    await pasteOnSheet(at);
+    expect(onPaste).not.toHaveBeenCalled();
+    expect(said()).toEqual([]);
+  });
 });

@@ -3,12 +3,14 @@ import '@i18n';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SnackbarProvider } from 'notistack';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import type { ClipboardKind } from '@shared/host/bindings';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { unsavedBitsMixerDocument } from '@features/tools/bitsmixer/open-request';
 import { markLoad } from '@utils/load-marks';
 import { BM_SESSION_KEY } from './session-record';
 import { hostStorage } from '@utils/store/host-storage';
 import { useDocStore, type DocState } from '@/bitsmixer/stores/doc-store';
+import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { DocBar } from './doc-bar';
 
 const mockDoc = {
@@ -37,9 +39,17 @@ jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
 jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
 jest.mock('./web-storage', () => ({ hasFilePickers: () => true }));
 
+const mockClipboard = jest
+  .requireActual<typeof import('zustand')>('zustand')
+  .create<{ kind: ClipboardKind }>()(() => ({ kind: 'unknown' }));
+jest.mock('@ui/clipboard-kind', () => ({
+  useClipboardKind: () => mockClipboard(({ kind }) => kind),
+}));
+const tell = (kind: ClipboardKind) => act(() => mockClipboard.setState({ kind }));
+
 const state = (p: Partial<DocState>) => act(() => useDocStore.getState().set(p));
 const SAVE_MENU = 'More ways to save';
-const button = (name: string) => screen.getByRole('button', { name });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const press = async (name: string) => {
   await act(async () => {
     fireEvent.click(button(name));
@@ -129,6 +139,32 @@ it('enables each as the document is', () => {
   expect(enabled()).toEqual(['New', 'Open', 'Close']);
   state({ reopen: null, hostMatch: 'older' });
   expect(enabled()).toEqual([]);
+});
+
+it('Paste says what is on the clipboard, and is off with nothing to paste or nowhere to', () => {
+  const paste = () => button(/^Paste/);
+  const shown = (kind: ClipboardKind) => {
+    tell(kind);
+    return [paste().getAttribute('aria-label'), !paste().hasAttribute('disabled')];
+  };
+  expect((['unknown', 'files', 'picture', 'text', 'both', 'none'] as const).map(shown)).toEqual([
+    ['Paste', true],
+    ['Paste files', true],
+    ['Paste picture', true],
+    ['Paste text', true],
+    ['Paste', true],
+    ['Paste', false],
+  ]);
+  tell('text');
+  state({ hostMatch: 'older' });
+  expect(paste()).toBeDisabled();
+  state({ hostMatch: 'same' });
+  const chain = { id: 'encode.fixture.hex', hash: 'sha256:0' };
+  const levels = [{ chain, instance: null, sourceIds: new Map<string, string>() }];
+  act(() => useOpenChain.setState({ levels }));
+  expect(paste()).toBeDisabled();
+  act(() => useOpenChain.setState({ levels: [] }));
+  expect(paste()).toBeEnabled();
 });
 
 describe('Close', () => {

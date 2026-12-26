@@ -13,6 +13,7 @@ import { useTranslation } from '@i18n';
 import { searchEntries, type PickerEntry } from './search';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import menuStyles from '@ui/menu/menu.module.scss';
+import { formatShortcut } from '@ui/menu/utils';
 import styles from './drop-add-popover.module.scss';
 
 /** One thing the popover offers; `key` is the tool's to recognise the choice by */
@@ -26,6 +27,11 @@ export interface DropEntry extends PickerEntry {
   detail?: string;
   /** Offered above the rest (the junction), whatever the search says */
   pinned?: boolean;
+  /**
+   * A command of the sheet, by its shortcut's keys: the first row while nothing is typed, apart from
+   * what can be added. A search finds it as it finds the others
+   */
+  command?: readonly string[];
   disabled?: boolean;
 }
 
@@ -61,13 +67,15 @@ export function DropAddPopover<E extends DropEntry>({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Pinned first (Reroute), then found-by-search, best first; the search never moves the pinned
+  const searching = query.trim() !== '';
+  // Commands, pinned (Reroute), then found-by-search, best first; the search never moves the pinned
   const shown = useMemo(() => {
+    const commands = entries.filter(entry => entry.command);
     const pinned = entries.filter(entry => entry.pinned);
-    const rest = entries.filter(entry => !entry.pinned);
-    const found = query.trim() === '' ? rest : search(rest, query.trim());
-    return [...pinned, ...found];
-  }, [entries, query, search]);
+    const rest = entries.filter(entry => !entry.pinned && !entry.command);
+    if (!searching) return [...commands, ...pinned, ...rest];
+    return [...pinned, ...search([...rest, ...commands], query.trim())];
+  }, [entries, query, search, searching]);
 
   // The search has the focus the moment the popover opens, and never loses it by itself
   useEffect(() => {
@@ -76,7 +84,6 @@ export function DropAddPopover<E extends DropEntry>({
 
   // Enter takes the best match: a pinned entry on top only when it is that, and nothing (-1) when
   // nothing is found
-  const searching = query.trim() !== '';
   const best = searching ? search(entries, query.trim())[0] : undefined;
   const nothing = searching && !best;
   const first = nothing ? -1 : best ? shown.indexOf(best) : 0;
@@ -170,6 +177,7 @@ export function DropAddPopover<E extends DropEntry>({
                 styles.row,
                 i === active && styles.active,
                 entry.disabled && styles.disabled,
+                entry.command && !searching && styles.command,
               ])}
               onMouseEnter={() => setActive(i)}
               onClick={() => pick(entry)}
@@ -179,6 +187,9 @@ export function DropAddPopover<E extends DropEntry>({
               {/* The entry's mark at the row's right edge, in a column of its own:
                 the glyphs line up down the list, Reroute's mark with them */}
               {entry.icon !== undefined && <span className={styles.glyphs}>{entry.icon}</span>}
+              {entry.command && (
+                <span className={styles.keys}>{formatShortcut(entry.command)}</span>
+              )}
             </div>
           ))}
           {(nothing || shown.length === 0) && (

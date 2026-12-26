@@ -39,9 +39,11 @@ import {
   useSelectionKeys,
   type SheetSelection,
 } from '@features/node-canvas/canvas/selection-keys';
+import { pasteOnSheet } from '@features/node-canvas/canvas/paste-command';
 import { useSheetPaste } from '@features/node-canvas/canvas/sheet-paste';
 import { frameSelection } from '@features/node-canvas/frames/canvas-frames';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
+import { PASTE_ENTRY, usePasteCommand } from '@features/node-canvas/ui/use-paste-command';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { ExportMenu } from '@features/node-canvas/ui/export-menu';
@@ -478,6 +480,11 @@ export function BitsMixerSheet() {
     () => (quickAdd ? everyCandidate(pickerEntries) : []),
     [quickAdd, pickerEntries]
   );
+  const { entries: pasteEntries } = usePasteCommand(useOpenChain(shownReadOnly));
+  const quickEntries = useMemo(
+    () => [...pasteEntries, ...quickChoices.map(c => c.entry)],
+    [pasteEntries, quickChoices]
+  );
   // --- An output's menu, from a right-click on its port, its twin socket or its result strip ---
   const [outputMenu, setOutputMenu] = useState<OutputMenuAt | null>(null);
   const closeOutputMenu = useCallback(() => setOutputMenu(null), []);
@@ -511,6 +518,7 @@ export function BitsMixerSheet() {
       if (!quickAdd) return;
       const cand = quickChoices.find(c => c.entry.key === entry.key);
       setQuickAdd(null);
+      if (entry.key === PASTE_ENTRY) void pasteOnSheet(quickAdd.client);
       if (!cand) return;
       // Where the right-click was, as a picker entry dropped there is placed
       const size = estimatedSize(cand.node);
@@ -790,7 +798,7 @@ export function BitsMixerSheet() {
       {outputMenu && <OutputMenu menu={outputMenu} engine={engine} onClose={closeOutputMenu} />}
       {quickAdd && (
         <DropAddPopover
-          entries={quickChoices.map(c => c.entry)}
+          entries={quickEntries}
           at={quickAdd.client}
           onPick={handleQuickPick}
           onCancel={closeQuickAdd}

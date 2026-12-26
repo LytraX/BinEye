@@ -1,0 +1,87 @@
+/** The kind of what is on the clipboard, as the desktop's host or the browser tells it */
+import type { ClipboardKind } from '@shared/host/bindings';
+
+let read: jest.Mock;
+
+/** The hook in a page just loaded: the module follows the clipboard once. With its own React */
+function newPage() {
+  jest.resetModules();
+  const { act, renderHook } = jest.requireActual<typeof import('@testing-library/react/pure')>(
+    '@testing-library/react/pure'
+  );
+  const { useClipboardKind } =
+    jest.requireActual<typeof import('./clipboard-kind')>('./clipboard-kind');
+  return { act, show: () => renderHook(() => useClipboardKind()).result };
+}
+
+beforeEach(() => {
+  read = jest.fn();
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: Object.assign(new EventTarget(), { read, readText: read }),
+  });
+});
+afterEach(() => {
+  expect(read).not.toHaveBeenCalled();
+  delete window.clipboardKind;
+  delete (window as Partial<Window>).bineye;
+});
+
+it('in a browser it’s unknown until the browser tells, and with no text or picture', () => {
+  const { act, show } = newPage();
+  const result = show();
+  const change = (types?: string[]) =>
+    act(
+      () =>
+        void navigator.clipboard.dispatchEvent(
+          Object.assign(new Event('clipboardchange'), types && { types })
+        )
+    );
+  expect(result.current).toBe('unknown');
+  for (const [types, kind] of [
+    [['text/plain', 'text/html'], 'text'],
+    [['image/png', 'text/html'], 'picture'],
+    [['image/png', 'text/plain'], 'both'],
+    [['text/html'], 'unknown'],
+    [['text/plain'], 'text'],
+    // Files, or nothing
+    [[], 'unknown'],
+  ] as const) {
+    change([...types]);
+    expect(result.current).toBe(kind);
+  }
+  change();
+  expect(result.current).toBe('unknown');
+});
+
+describe('on the desktop', () => {
+  let answer: (kind: ClipboardKind) => void;
+  let listened: jest.SpyInstance;
+  beforeEach(() => {
+    window.bineye = {};
+    window.clipboardKind = jest.fn(
+      () => new Promise(resolve => (answer = kind => resolve({ success: true, kind })))
+    );
+    listened = jest.spyOn(navigator.clipboard, 'addEventListener');
+  });
+
+  it('the host says what is there at the start, and each change, and the browser isn’t asked', async () => {
+    const { act, show } = newPage();
+    const result = show();
+    show();
+    expect(window.clipboardKind).toHaveBeenCalledTimes(1);
+    await act(() => Promise.resolve(answer('files')));
+    expect(result.current).toBe('files');
+    act(() => window.bineye.clipboard?.('none'));
+    expect(result.current).toBe('none');
+    expect(listened).not.toHaveBeenCalled();
+  });
+
+  it('a change told before the first answer is the newer', async () => {
+    const { act, show } = newPage();
+    const result = show();
+    act(() => window.bineye.clipboard?.('text'));
+    await act(() => Promise.resolve(answer('none')));
+    expect(result.current).toBe('text');
+  });
+});
