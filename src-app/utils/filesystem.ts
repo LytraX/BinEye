@@ -81,13 +81,18 @@ function fileTypes(filter?: FileFilter): FilePickerAcceptType[] | undefined {
     : undefined;
 }
 
-async function writeToHandle(handle: FileSystemFileHandle, content: string | Blob): Promise<void> {
+/** `isPicked`: a file the browser's picker has just given, which goes when it's left empty */
+async function writeToHandle(
+  handle: FileSystemFileHandle,
+  content: string | Blob,
+  isPicked = true
+): Promise<void> {
   try {
     const writable = await handle.createWritable();
     await writable.write(content);
     await writable.close();
   } catch (error) {
-    await removePicked(handle);
+    if (isPicked) await removePicked(handle);
     throw error;
   }
 }
@@ -219,20 +224,22 @@ export class FileSystemAdapter {
 
   /**
    * Save a file using the appropriate method for the platform. A string is written as text, a
-   * Blob as its bytes (`writeBinaryFile` on the desktop).
+   * Blob as its bytes (`writeBinaryFile` on the desktop). `own`: the document's file, which stays
+   * when it's the one the user picks and the write fails
    */
   async saveFile(
     content: string | Blob,
     fileHandle?: BinEyeFileHandle,
     suggestedName?: string,
-    filter?: FileFilter
+    filter?: FileFilter,
+    own?: BinEyeFileHandle | null
   ): Promise<SaveFileResult> {
     if (isCppBackend) {
       return this.saveFileCppBackend(content, fileHandle?.path, suggestedName, filter);
     } else if (isVSCode) {
       throw new Error('VSCode file saving should be handled by the extension');
     } else if (this.supportsFSA) {
-      return this.saveFileModern(content, fileHandle, suggestedName, filter);
+      return this.saveFileModern(content, fileHandle, suggestedName, filter, own);
     } else {
       return this.saveFileLegacy(content, suggestedName);
     }
@@ -505,9 +512,11 @@ export class FileSystemAdapter {
     content: string | Blob,
     fileHandle?: BinEyeFileHandle,
     suggestedName?: string,
-    filter?: FileFilter
+    filter?: FileFilter,
+    own?: BinEyeFileHandle | null
   ): Promise<SaveFileResult> {
     let handle = fileHandle?.handle;
+    let isPicked = false;
 
     // If no existing handle, show save dialog
     if (!handle) {
@@ -515,6 +524,7 @@ export class FileSystemAdapter {
         suggestedName: suggestedName || 'untitled',
         types: fileTypes(filter),
       });
+      isPicked = !(await own?.handle?.isSameEntry(handle).catch(() => false));
     } else {
       // A file that was opened may only be read until the user allows more. Asked here, as
       // `createWritable` throws the same error for a no and for a file that can't be written
@@ -526,7 +536,14 @@ export class FileSystemAdapter {
       }
     }
 
-    await writeToHandle(handle, content);
+    try {
+      await writeToHandle(handle, content, isPicked);
+    } catch (error) {
+      const isEmpty = !isPicked && (await handle.getFile().catch(() => null))?.size === 0;
+      if (!isEmpty) throw error;
+      console.error('BinEye: the document’s file, which is empty now', error);
+      return { success: false, error: 'own-file-emptied' };
+    }
 
     const file = await handle.getFile();
 

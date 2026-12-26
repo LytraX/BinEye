@@ -5,6 +5,7 @@ import { fileSystem, FileSystemAdapter, type SaveFileResult } from '@utils/files
 import { saveErrorText } from '@utils/save-error';
 import {
   historySnapshot,
+  markFileEmptied,
   markSaved,
   useDocumentStore,
   useViewStateStore,
@@ -43,9 +44,11 @@ export async function saveWordsAsUser(askForFile = false): Promise<boolean> {
         text,
         askForFile ? undefined : (file ?? undefined),
         file?.name,
-        BINEYE_FILE_FILTER
+        BINEYE_FILE_FILTER,
+        file
       );
       if (saved.success) return saved.fileHandle ?? file;
+      if (saved.error === 'own-file-emptied') markFileEmptied();
       // The desktop gives a cancelled dialog or a failed write as the result
       if (saved.error !== 'user-cancelled') failed(saved);
       return null;

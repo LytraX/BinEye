@@ -46,6 +46,16 @@ it('is waited for by the toolbar’s Close', async () => {
   expect(useViewStateStore.getState().isUnsaved).toBe(false);
 });
 
+it('a file left empty can be saved again, though nothing was changed', async () => {
+  openDocument(createEmptyDocument(), { name: 'first', path: 'C:/first' }, { unsaved: false });
+  const emptied = { success: false, error: 'own-file-emptied' };
+  jest.spyOn(fileSystem, 'saveFile').mockResolvedValue(emptied);
+  expect(await saveWordsAsUser(true)).toBe(false);
+  const said = 'Your file is empty until you save it again';
+  expect(showSnack).toHaveBeenLastCalledWith(said, { variant: 'error' });
+  expect(useViewStateStore.getState().isUnsaved).toBe(true);
+});
+
 it.each([
   ['file-read-only', 'This file is read-only'],
   ['folder-read-only', 'This folder is read-only'],

@@ -167,6 +167,12 @@ export function markHistorySaved(content: DocumentData): void {
   if (!isVSCode) useViewStateStore.getState().setUnsaved(!sameDocument(content, capture().content));
 }
 
+/** The file has nothing of the document any more, so it can be saved again */
+export function markFileEmptied(): void {
+  core.markSaved(undefined);
+  settleUnsaved();
+}
+
 /** The file's mark follows the document: undone back to what was saved, it's clean again */
 function settleUnsaved(): void {
   // The text document has the mark in VS Code
