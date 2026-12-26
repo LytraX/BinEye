@@ -203,6 +203,24 @@ describe('the strip of one output of several', () => {
     expect(s.text('first')).toBe('working…');
   });
 
+  it('says what a working node says while a cancelled one works for a node behind it', () => {
+    const none: StripResult = { head: new Uint8Array(0), size: null, known: 0, state: 'cancelled' };
+    const s = strips(LEB, none, {});
+    const says = (cancelled: boolean, state: 'running' | 'cancelled') => {
+      act(() => {
+        const engine = useEngineStore.getState();
+        engine.setCancelled([s.id], cancelled);
+        useEngineStore.setState({ status: { [s.id]: { state } } });
+      });
+      return s.text(specOf(LEB)?.outputs[0].id ?? '');
+    };
+    const working = says(false, 'running');
+    expect(working).toBe('working…');
+    expect(says(true, 'cancelled')).toBe('CancelledRun');
+    expect(says(true, 'running')).toBe(working);
+    expect(says(true, 'cancelled')).toBe('CancelledRun');
+  });
+
   it('waits for its input', () => {
     mockMissing.mockReturnValue('in');
     expect(strips(LEB, null, {}).text('rest')).toBe('no input');

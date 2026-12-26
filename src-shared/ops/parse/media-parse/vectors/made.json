@@ -9297,6 +9297,33 @@
       }
     },
     {
+      "name": "JPEG: a segment 14 bytes shorter than it says",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "jpeg-a-segment-14-bytes-shorter-than-it-says-2c43eea9.jpg"
+        }
+      },
+      "out": {
+        "media": {
+          "jsonSubset": {
+            "format": "jpeg",
+            "width": 24,
+            "height": 16,
+            "warnings": [
+              {
+                "code": "notMarker",
+                "offset": 40
+              }
+            ]
+          }
+        },
+        "formatName": {
+          "text": "jpeg"
+        }
+      }
+    },
+    {
       "name": "JPEG MPF: 2 images, little-endian, a large thumbnail",
       "params": {},
       "in": {

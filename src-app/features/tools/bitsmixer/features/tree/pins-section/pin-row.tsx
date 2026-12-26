@@ -24,7 +24,8 @@ import { errorText } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { PinType, TreePin } from '@shared/tools/bitsmixer/projection/sheet';
+import type { ListItem } from '@shared/tools/bitsmixer/list-types';
+import type { TreePin } from '@shared/tools/bitsmixer/projection/sheet';
 import { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
 import { numberText, pinPreview, pinStatus, type PinStatus } from '../pin-model';
 import { boolShown } from '@shared/tools/bitsmixer/value-text';
@@ -77,6 +78,8 @@ function StatusGlyph({ status }: { status: PinStatus }) {
         return t('tools.bitsmixer.nodes.tree.pins.notFound');
       case 'noData':
         return t('tools.bitsmixer.nodes.tree.pins.noData');
+      case 'cancelled':
+        return t('tools.bitsmixer.strip.cancelled');
       case 'pending':
         return t('tools.bitsmixer.nodes.tree.pins.pending');
       default:
@@ -86,7 +89,7 @@ function StatusGlyph({ status }: { status: PinStatus }) {
   const icon =
     status.state === 'notFound' ? (
       <LuSearchX />
-    ) : status.state === 'noData' ? (
+    ) : status.state === 'noData' || status.state === 'cancelled' ? (
       <LuCircleDashed />
     ) : status.state === 'several' ? (
       <LuLayers />
@@ -116,7 +119,7 @@ interface PinRowProps {
   /** An XML tree: the path is an XPath */
   xml?: boolean;
   /** A Tree view on a list: the pin is an item, of this type; its path an index */
-  item?: string;
+  item?: ListItem;
 }
 
 function PinRowComponent({
@@ -132,12 +135,13 @@ function PinRowComponent({
   const { t } = useTranslation();
   const node = pinNodeId(tree, pin.id);
   const result = useEngineStore(s => s.results[node]);
+  const cancelled = useEngineStore(s => s.cancelled[node] === true);
   // A list pin whose path isn't an index has no hidden op: its row says why
   const status: PinStatus =
     item && hasInput && listIndexOf(pin.path) === null
       ? { state: 'syntax', text: t('tools.bitsmixer.nodes.tree.pins.indexBad') }
-      : pinStatus(result, hasInput, node);
-  const shownType = (item ?? pin.type) as PinType;
+      : pinStatus(result, hasInput, node, cancelled);
+  const shownType = item ?? pin.type;
   const canvas = useNodeCanvasEngine();
   const [renaming, setRenaming] = useState(false);
   const missing = status.state === 'notFound';
@@ -267,7 +271,9 @@ function PinRowComponent({
       )}
       {item ? <IndexField tree={tree} pin={pin} /> : <PathField tree={tree} pin={pin} xml={xml} />}
       <span className={styles.preview} data-bm-pin-value={pin.id}>
-        {isList(shownType) ? (
+        {status.state === 'cancelled' ? (
+          t('tools.bitsmixer.strip.cancelled')
+        ) : isList(shownType) ? (
           <PinListPreview tree={tree} pin={pin} />
         ) : (
           pinPreview(shownType, result)

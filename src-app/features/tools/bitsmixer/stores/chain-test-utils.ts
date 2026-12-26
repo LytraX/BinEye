@@ -118,7 +118,7 @@ export function recipes(graph: BmGraph) {
     for (const p of Object.keys(params))
       if (inputs.some(i => i.startsWith(`${p}=`))) delete params[p as never];
     const sorted = Object.fromEntries(Object.entries(params).sort(([a], [b]) => (a < b ? -1 : 1)));
-    return `${node.op as string}${JSON.stringify(sorted)}(${inputs.join(',')}).${port}`;
+    return `${String(node.op)}${JSON.stringify(sorted)}(${inputs.join(',')}).${port}`;
   };
   return (end: string) => recipe(top, end);
 }

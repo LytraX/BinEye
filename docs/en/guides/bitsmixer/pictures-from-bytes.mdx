@@ -2,7 +2,7 @@
 title: Pictures from raw bytes
 description: See a frame buffer or a bitmap from memory as a picture, and save it as a PNG.
 order: 14
-words: PNG file, GIF, BMP, APNG, animated GIF, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
+words: JPEG, JPG, photo, PNG file, GIF, BMP, APNG, animated GIF, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
 ---
 
 A picture in memory is only numbers: there's no name, no size and no format in it. When you know those, or can guess
@@ -49,13 +49,13 @@ stand upright. The Image view stays where you are in the picture while you try.
 | It's upside down | **Bottom row first** |
 | Noise in the first rows, or everything moved to one side | a header before the pixels: take it off with <Op id="bytes.range.slice" /> |
 
-## The pixels of a PNG, a GIF or a BMP
+## The pixels of a picture file
 
 An Image view draws a picture file as a browser does. <Op id="image.file.decode" /> gives you what the file holds: a grey
 picture stays grey, a PNG's 16 bits stay 16, a palette stays a palette, and colours under a transparent pixel are
 still there.
 
-1. Drop a PNG, a GIF or a BMP on the sheet and wire it to <Op id="image.file.decode" />.
+1. Drop a JPEG, a PNG, a GIF or a BMP on the sheet and wire it to <Op id="image.file.decode" />.
 2. Wire its **Image** to a <Node id="bitsmixer/monitor.hex" /> to read the values, or to an
    <Node id="bitsmixer/monitor.image" /> to look at it.
 
@@ -65,12 +65,20 @@ A wire into an Image view gets none: the view shows the file itself.
 - **An animated GIF or PNG** gets **Frame**, with the picture of that frame, how long it's shown and where it lies. *As drawn*
   is the whole picture at that moment, *As stored* only the part the file has for it.
 - **A damaged file** is refused, with the place. **Keep damaged** gives the whole rows that are sure to be right: those
-  before a PNG's damage, unless a checksum is wrong, and those of a GIF or a BMP that ends too early. In most BMPs
-  they are the lower ones.
+  before a PNG's damage, unless a checksum is wrong, and those of a JPEG, a GIF or a BMP that ends too early. In
+  most BMPs they are the lower ones. A progressive JPEG has all its rows from the start, first coarse and then
+  finer, so there is often nothing to keep. A JPEG that has every row and only no end mark is read, and the node says
+  that the mark is missing.
+- **A JPEG has no checksum.** A wrong byte in it often gives a picture with other colours or shifted blocks from there
+  on, and nothing in the file says so.
+- **A JPEG's pixels** are worked out from what the file holds, and programs do it a little differently: most values are
+  the same or one apart, and more at the edge between two colours. These are the ones that libjpeg gives, which many
+  programs use.
 - **A BMP with 32 bits a pixel** often has a fourth byte that is no alpha. The picture is then opaque, and the node
   says that the byte is there. To read those bytes, wire the file to <Op id="bytes.range.stride" /> and set
   **Stride (n)** to `4` and **Offset** to `57`: the usual header has 54 bytes, and 3 come before the first of them.
-- **A colour profile, a gamma or a rotation** in the file is named on the node, and not applied.
+- **A colour profile, a gamma or a rotation** in the file is named on the node, and not applied. A phone's photo
+  taken upright often lies on its side here.
 
 The grid button in the bar of an Image view, **Show pixels**, puts <Op id="image.file.decode" /> between the file and the view for you.
 

@@ -172,6 +172,7 @@ export function CheckMonitorView({
         const info = infos.get(r.id);
         if (!info || info.why) return 'n';
         const ends = info.ends;
+        if (ends && s.cancelled[ends.final]) return 'n';
         const res = ends ? s.results[ends.final] : undefined;
         if (!ends || !res || s.status[ends.final]?.state === 'running') return 'r';
         if (res.error && !ofRow(node.id, r.id, res.error.node)) return 'n';

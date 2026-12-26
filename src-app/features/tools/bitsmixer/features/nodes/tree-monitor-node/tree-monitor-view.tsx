@@ -9,7 +9,7 @@
  *   (offset and length in the parsed value), and Copy the path.
  * - **The stale layer**, as the other monitors have: a new value keeps the old rows until it's read.
  */
-import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
+import { isList, listItemOf } from '@shared/tools/bitsmixer/list-types';
 import { ListTree } from '@/bitsmixer/features/lists/list-tree';
 import { readListCopy } from '@/bitsmixer/features/lists/list-copy';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -138,12 +138,13 @@ function TreeMonitorViewImpl({
   const sourceError = useEngineStore(s =>
     endNode && !sourcePort ? s.results[endNode]?.error : undefined
   );
+  const sourceCancelled = useEngineStore(s => !!endNode && s.cancelled[endNode] === true);
   const active = endNode !== null && !noInput;
   // A list: an array of its items, read from its index (ListTree), not a record
   const isListValue = useSheetStore(s => (edge ? isList(outputTypeOf(s, edge.from)) : false));
   // Its items' type: a pin on a list's row gives one item of it
   const listItem = useSheetStore(s =>
-    edge ? (itemOf(outputTypeOf(s, edge.from)) ?? undefined) : undefined
+    edge ? (listItemOf(outputTypeOf(s, edge.from)) ?? undefined) : undefined
   );
   const listPort = useSheetStore(s => {
     if (!edge || !endNode) return undefined;
@@ -497,6 +498,7 @@ function TreeMonitorViewImpl({
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.tree.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
+  else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
   else if (record.error?.node && record.error.node !== endNode)
     empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
   else if (record.error) empty = errorText(record.error);

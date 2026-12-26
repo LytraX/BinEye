@@ -340,7 +340,7 @@ export function turnIntoNode(engine: Canvas, edge: BmEdge): string | null {
 
 /** Decode image's output with the pixels, and the types of the files it reads */
 const PIXELS = 'image';
-export const DECODED_TYPES: ReadonlySet<ImageType> = new Set(['png', 'gif', 'bmp']);
+export const DECODED_TYPES: ReadonlySet<ImageType> = new Set(['png', 'jpeg', 'gif', 'bmp']);
 
 /**
  * *Show pixels* on an Image view of a file: the view shows what a Decode image makes of that file.
