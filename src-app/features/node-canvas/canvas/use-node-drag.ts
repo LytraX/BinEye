@@ -6,7 +6,7 @@ import type React from 'react';
 import { useCallback } from 'react';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { CanvasNode } from '../nodes/types';
-import { isDragFrom, preventSelectionStart, type PointerSession } from './pointer-session';
+import { isDragFrom, preventSelectionStart, type PointerSession } from '@ui/pointer-session';
 import { clickPressed, pressWaits, type CanvasSelection } from './selection';
 
 /** A node's new top-left corner */

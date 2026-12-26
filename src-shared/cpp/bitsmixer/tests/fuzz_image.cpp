@@ -6,6 +6,8 @@
 // - an image is refused by every op that reads one, or by none, whatever pieces it lies in;
 // - the ops run in steps, and on a rope cut at places, give the same bytes or the same error;
 // - the tiles hold the pixels RowReader gives, whole or by a window;
+// - Channels gives each pixel's channel as RowReader does, or 0, and an alpha of all ones, whatever
+//   layout the picture has; with all of them on it gives the value itself;
 // - Pixels to bytes gives a part of the value;
 // - Make image's value is one this reads, over the bytes it was given;
 // - Decode image gives an image, or an error, the same in steps and pieces, and what it keeps of a
@@ -134,6 +136,46 @@ void checkReaders(const Bytes& value, size_t cut) {
     part->read(0, got.size(), got.data());
     if (got.size() != n || std::memcmp(got.data(), &tiles.value[static_cast<size_t>(offset)], n))
         fail("a window of the tiles isn't their bytes");
+}
+
+const char* const kSwitches[] = {"none", "r",  "g",  "rg",  "b",  "rb",  "gb",  "rgb",
+                                 "a",    "ra", "ga", "rga", "ba", "rba", "gba", "rgba"};
+
+// `on`: a bit for each of red, green, blue and alpha
+void checkChannels(const Bytes& value, size_t cut, uint32_t on, bool asGrey) {
+    const RawParams params{{"channels", RawParam::ofString(kSwitches[on])},
+                           {"asGrey", RawParam::ofBool(asGrey)}};
+    const Rope whole = ropeOf(value, 0), pieces = ropeOf(value, cut);
+    const Out a = run("image.channels.select", params, whole, 0);
+    if (!(a == run("image.channels.select", params, pieces, 1 + cut * 7)))
+        fail("channels in steps and pieces, another result");
+    if (image::readInfo(whole).has_value() == (a.error.rfind("imageInvalid", 0) == 0))
+        fail("Channels and the reader don't agree on what an image is");
+    if (!a.error.empty()) return;
+    if (on == 15 && a.value != value) fail("all channels on changed the picture");
+    if (on == 15) return;
+    const Rope made = ropeOf(a.value, 0);
+    if (!image::readInfo(made)) fail("Channels made something else");
+    image::RowReader from(pieces), to(made);
+    const image::Info &was = from.info(), &is = to.info();
+    if (was.width != is.width || was.height != is.height || from.wide() != to.wide())
+        fail("Channels changed the picture's size or depth");
+    const size_t n = from.wide() ? 2 : 1;
+    const bool grey = asGrey && on && !(on & (on - 1));
+    const size_t only = on == 8 ? 3 : on >> 1;
+    Bytes p(size_t{was.width} * 4 * n), q(p.size());
+    for (uint32_t y = 0; y < was.height; ++y) {
+        from.rgba(y, 0, was.width, p.data());
+        to.rgba(y, 0, was.width, q.data());
+        for (size_t at = 0; at < p.size(); ++at) {
+            const size_t c = at / n % 4;
+            const uint8_t want = grey          ? (c == 3 ? 255 : p[at + only * n - c * n])
+                                 : on >> c & 1 ? p[at]
+                                 : c == 3      ? 255
+                                               : 0;
+            if (q[at] != want) fail("a channel isn't the picture's");
+        }
+    }
 }
 
 void checkMake(const uint8_t* c, const Bytes& body, size_t cut) {
@@ -394,5 +436,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     if (c[15] & 4) trailer[c[20] % image::kTrailer] ^= static_cast<uint8_t>(1u << (c[21] & 7));
     body.insert(body.end(), trailer, trailer + image::kTrailer);
     checkReaders(body, cut);
+    checkChannels(body, cut, c[23] & 15, c[23] & 16);
     return 0;
 }

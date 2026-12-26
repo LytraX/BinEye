@@ -33,6 +33,8 @@ export const ENCODE_TEXT = 'text.encoding.encode';
 export const FORMAT_JSON = 'format.json.format';
 export const PIXELS_TO_BYTES = 'image.raw.to-bytes';
 export const DECODE_IMAGE = 'image.file.decode';
+/** The op that switches a picture's channels: its node says what the picture became */
+export const CHANNELS_OP = 'image.channels.select';
 /** What an output of it says when a sound file just doesn't have that: no fault of the node */
 export const DECODE_LACKS: ReadonlySet<string> = new Set(
   ['noPalette', 'noDelay'].map(id => `${DECODE_IMAGE}.errors.${id}`)

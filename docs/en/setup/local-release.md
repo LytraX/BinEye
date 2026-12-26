@@ -7,6 +7,7 @@ testing before a release, without disturbing development:
 npm run build:release                          # build-release/BinEye.exe
 npm run build:release -- --installer --msix    # and the installer and the MSIX
 npm run build:release -- --portable            # and the portable exe, in build-release-portable/
+npm run build:release:force                    # closes the BinEye that runs from there first
 ```
 
 The installer files a release ships still come from CI: `gh workflow run build.yml -f
@@ -39,6 +40,7 @@ trying the app.
 | `--msix`      | The MSIX (the `msix` target): `<dir>/BinEye-<version>-win64.msix`. Needs vcvars's `VCToolsRedistDir` and the Windows SDK's `makeappx` and `MakePri`. Unsigned.                                                                      |
 | `--portable`  | The portable exe, in its own folder `<dir>-portable`: `x64-windows-static`, `-DBUILD_PORTABLE=ON`, the same bundle.                                                                                                                 |
 | `--clean`     | A fresh configure (`cmake --fresh`). Needed once for a folder another generator made, and best once for a `build-release/` the `release` preset made (its cache keeps the preset's `CMAKE_WIN32_EXECUTABLE`, which CI doesn't set). |
+| `--force`     | Closes every BinEye that runs from the build folder before its exe is written, as Windows can't write a running one. Agents' MCP servers too: connect them again after. Any other BinEye stays.                                     |
 | `--help`      | The options.                                                                                                                                                                                                                        |
 
 The environment: `VCPKG_ROOT` (default `C:/Dev/vcpkg`) and `WEBVIEW_SOURCE_DIR` (default

@@ -276,25 +276,26 @@ function handleOf(value: FileSystemFileHandle | string | null | undefined) {
   return value && typeof value !== 'string' ? value : null;
 }
 
-/** Read, edit and commit together so another tab cannot lose a different node's binding. */
-async function changeDestinations(doc: string, change: (map: WebBindings) => void) {
+/** Reads, edits and commits together, so another tab's change between them isn't lost */
+async function change<T>(
+  k: string,
+  edit: (kept: T | undefined, store: IDBObjectStore) => T | undefined
+): Promise<void> {
   const d = await db();
   try {
     await new Promise<void>((resolve, reject) => {
       const t = d.transaction(STORE, 'readwrite');
       const store = t.objectStore(STORE);
-      const k = destinationsKey(doc);
       const get = store.get(k);
       t.oncomplete = () => resolve();
-      t.onabort = () => reject(t.error ?? new Error('The save destination could not be stored.'));
+      t.onabort = () => reject(t.error ?? new Error('The file choice could not be stored.'));
       get.onsuccess = () => {
         try {
-          const map = (get.result as WebBindings | undefined) ?? new Map();
-          change(map);
-          if (map.size) store.put(map, k);
-          else store.delete(k);
+          const next = edit(get.result as T | undefined, store);
+          if (next === undefined) store.delete(k);
+          else store.put(next, k);
         } catch (e) {
-          reject(e instanceof Error ? e : new Error('The save destination could not be stored.'));
+          reject(e instanceof Error ? e : new Error('The file choice could not be stored.'));
           t.abort();
         }
       };
@@ -302,6 +303,14 @@ async function changeDestinations(doc: string, change: (map: WebBindings) => voi
   } finally {
     d.close();
   }
+}
+
+function changeDestinations(doc: string, edit: (map: WebBindings) => void): Promise<void> {
+  return change<WebBindings>(destinationsKey(doc), kept => {
+    const map = kept ?? (new Map() as WebBindings);
+    edit(map);
+    return map.size ? map : undefined;
+  });
 }
 
 /** The picked document's identity survives a Save As and a later Open of the original file. */
@@ -451,6 +460,79 @@ export async function deleteHandle(docId: string, sourceId: string): Promise<voi
   }
 }
 
+// ---- a link's files ------------------------------------------------------------------------------
+//
+// A browser gives no path, so a link's reference can't say which file it means: the handle kept for
+// its source does. An undo, a redo or changes that are discarded bring back a reference, and not the
+// handle, so each file a source had keeps its own, found by what the reference says of the file.
+
+/** What a link's reference, or an origin, says of its file */
+export interface FileFacts {
+  name: string;
+  fingerprint: { size: number | null; quick?: string | null };
+}
+
+/** The files a source had, the newest first; their number is bounded */
+type LinkFiles = { file: string; handle: FileSystemFileHandle }[];
+const LINK_FILES_MAX = 50;
+
+const linkFilesKey = (docId: string, sourceId: string) => `${key(docId, sourceId)}\n$files`;
+const fileKey = ({ name, fingerprint: { size, quick } }: FileFacts) =>
+  JSON.stringify([name, size, quick ?? null]);
+
+/** What this page read or kept, which also stands in for what could not be stored */
+const heldFiles = new Map<string, LinkFiles>();
+
+/** What a page's end does with the handles it holds, for tests */
+export function dropHeldHandles(): void {
+  held.clear();
+  heldFiles.clear();
+}
+
+/**
+ * The handle of the file a reference means. Not `known`: the reference is new here, as in a copy of
+ * the document from another place, and the handle is the last one the source had, whose file may be
+ * the reference's: its contents tell
+ */
+export async function getLinkHandle(
+  docId: string,
+  sourceId: string,
+  facts: FileFacts
+): Promise<{ handle: FileSystemFileHandle; known: boolean } | null> {
+  const k = linkFilesKey(docId, sourceId);
+  const file = fileKey(facts);
+  const used = heldFiles.get(k)?.find(one => one.file === file);
+  if (used) return { handle: used.handle, known: true };
+  const newest = await getHandle(docId, sourceId);
+  if (!newest) return null;
+  const files = await tx('readonly', s => s.get(k) as IDBRequest<LinkFiles | undefined>).catch(
+    () => []
+  );
+  // Kept before a source had several: the one file it had
+  if (!files) await putLinkHandle(docId, sourceId, facts, newest);
+  else heldFiles.set(k, files);
+  const known = files ? files.find(one => one.file === file)?.handle : newest;
+  return { handle: known ?? newest, known: !!known };
+}
+
+/** Keeps the handle of the file a source has now, beside those of the files it had */
+export async function putLinkHandle(
+  docId: string,
+  sourceId: string,
+  facts: FileFacts,
+  handle: FileSystemFileHandle
+): Promise<void> {
+  const k = linkFilesKey(docId, sourceId);
+  const one = { file: fileKey(facts), handle };
+  const withIt = (kept: LinkFiles = []) =>
+    [one, ...kept.filter(({ file }) => file !== one.file)].slice(0, LINK_FILES_MAX);
+  heldFiles.set(k, withIt(heldFiles.get(k)));
+  await change<LinkFiles>(k, (kept, store) => {
+    store.put(handle, key(docId, sourceId));
+    return withIt(kept);
+  }).catch(() => undefined); // Safari can't store a handle: it has none to keep anyway
+}
+
 // ---- slots: a working copy per (document id, file) ------------------------------------------------
 //
 // Every byte copy of a file has the same document id. A slot is one file's: its working copy
@@ -460,7 +542,8 @@ export async function deleteHandle(docId: string, sourceId: string): Promise<voi
 // file (`isSameEntry`): an Open with a handle takes the slot whose handle is the same file, else a
 // free one. A file without a handle (a drop, Firefox's input) is never matched: it gets a free slot.
 // The id's own slot from before (an old working copy, and the handle kept under the id) is simply
-// the first slot: nothing moves. Nothing here removes a slot.
+// the first slot: nothing moves. A slot goes only when its file is opened again over it
+// (`forgetSlot`).
 
 const DIRTY = '$dirty';
 
@@ -536,6 +619,37 @@ export async function setSlotDirty(slot: string, dirty: boolean): Promise<void> 
   }
 }
 
+/** The slot goes: its working copy, and its file's handle, so that the file never leads to it */
+export async function forgetSlot(slot: string): Promise<void> {
+  await deleteHandle(slot, DOC_HANDLE);
+  // One that is still held can't go, and stays marked as without changes
+  if (!(await removeEntry(workName(slot)))) return setSlotDirty(slot, false);
+  await tx('readwrite', s => s.delete(`${slot}\n${DIRTY}`)).catch(() => undefined);
+}
+
+/**
+ * A file that a Save As has replaced from `slot` leads to no other slot of the document any more,
+ * nor to the unsaved changes kept there. A slot that another tab has open stays that tab's
+ */
+export async function forgetReplaced(
+  docId: string,
+  slot: string,
+  handle: FileSystemFileHandle
+): Promise<void> {
+  for (const other of await slotsOf(docId)) {
+    if (other.slot === slot || !(await isSameFile(other.handle, handle))) continue;
+    if (await removeEntry(workName(other.slot))) await forgetSlot(other.slot);
+  }
+}
+
+/** Whether two handles are one file; without one, or when the browser can't tell, they aren't */
+export async function isSameFile(
+  a: FileSystemFileHandle | null,
+  b: FileSystemFileHandle | null
+): Promise<boolean> {
+  return !!a && !!b && (await a.isSameEntry(b).catch(() => false));
+}
+
 /** Changes kept in a slot's working copy: true, or not known (a slot from before) */
 export function keepsChanges(s: Slot): boolean {
   return s.work && s.dirty !== false;
@@ -544,26 +658,24 @@ export function keepsChanges(s: Slot): boolean {
 /**
  * The slot a file opened with `handle` belongs to: the one whose kept handle is the same file (one
  * with changes first), else a free one (no working copy, no handle). A file with no handle always
- * gets a free one. `others`: another slot of the document keeps changes (not `leaving`, the open
- * document's own, whose changes the user just discarded)
+ * gets a free one, and none gets `leaving`, the open document's own. `others`: another slot of the
+ * document keeps changes (not the open one's, when those are `discarded`)
  */
 export async function slotFor(
   docId: string,
   handle: FileSystemFileHandle | null,
-  leaving: string | null = null
+  { leaving = null, discarded = false }: { leaving?: string | null; discarded?: boolean } = {}
 ): Promise<{ slot: Slot; matched: boolean; others: boolean }> {
   const slots = await slotsOf(docId);
   let match: Slot | null = null;
   if (handle) {
     for (const s of slots) {
-      if (!s.handle) continue;
-      let same = false;
-      try {
-        same = await s.handle.isSameEntry(handle);
-      } catch {
-        same = false;
-      }
-      if (same && (!match || (keepsChanges(s) && !keepsChanges(match)))) match = s;
+      if (s.slot === leaving) continue;
+      if (
+        (await isSameFile(s.handle, handle)) &&
+        (!match || (keepsChanges(s) && !keepsChanges(match)))
+      )
+        match = s;
     }
   }
   let slot = match;
@@ -577,8 +689,30 @@ export async function slotFor(
   return {
     slot,
     matched: match !== null,
-    others: slots.some(s => s.slot !== chosen && s.slot !== leaving && keepsChanges(s)),
+    others: slots.some(
+      s => s.slot !== chosen && !(discarded && s.slot === leaving) && keepsChanges(s)
+    ),
   };
+}
+
+/**
+ * The file the browser's picker chose, when the save fails. Chromium empties a chosen file as the
+ * picker closes, and a write goes to a side file that replaces it only when the write commits, so
+ * after a failure the chosen file is empty: it's removed. A file that still holds bytes (a
+ * browser that leaves it as it was) isn't touched.
+ */
+export async function removePicked(
+  out: FileSystemFileHandle
+): Promise<'removed' | 'kept' | 'untouched'> {
+  try {
+    if ((await out.getFile()).size > 0) return 'untouched';
+    const h = out as FileSystemFileHandle & { remove?: () => Promise<void> };
+    if (!h.remove) return 'kept';
+    await h.remove();
+    return 'removed';
+  } catch {
+    return 'kept';
+  }
 }
 
 /** The File System Access API's pickers are here (Chromium) */

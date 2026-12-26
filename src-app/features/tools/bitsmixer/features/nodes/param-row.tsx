@@ -1,4 +1,4 @@
-import { historyTyping } from '@/bitsmixer/stores/history';
+import { againHistoryStep, flushHistory, historyTyping } from '@/bitsmixer/stores/history';
 /**
  * One parameter's row of an op node (bitsmixer-nodes.md 4.1, 4.2): its label left, with the
  * parameter's description as its hover text, and its control right, the one its spec names. A
@@ -22,7 +22,9 @@ import { DatePatternField } from './date-pattern-field';
 import { ParamAction } from './param-action';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import { alphabetProblem } from '@shared/tools/bitsmixer/alphabet';
+import { ChannelSwitches } from '@ui/controls/channel-switches/channel-switches';
 import { Segmented } from '@ui/controls/segmented/segmented';
+import { ALL_CHANNELS, isChannelSet } from '@shared/domain/channels';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { opText, valueTexts } from '@shared/tools/bitsmixer/ops';
@@ -106,6 +108,44 @@ function NoValue() {
 }
 
 /**
+ * What's wired into a parameter: the one value its row shows as its type reads, or what the row says
+ * `instead`: a pin's state, that nothing came, or a list's summary (the node runs per item, or takes
+ * the list whole).
+ */
+function useWiredParam(nodeId: string, port: string) {
+  const { t } = useTranslation();
+  const { source, result, value } = useWiredSource(nodeId, port);
+  const wiredList = !!source && isList(source.type) && !!result && !result.error;
+  const list = useListFacts(
+    source?.resultId ?? '',
+    source && !source.first ? source.port : undefined,
+    wiredList
+  );
+  let instead: React.ReactNode;
+  const pin = source?.pin ? pinStatus(result, true, source.resultId) : null;
+  if (pin && pin.state !== 'value') {
+    instead = (
+      <span className={styles.wiredState} data-bm-wired-state={pin.state}>
+        {t(`tools.bitsmixer.nodes.wired.pin.${pin.state}`)}
+        <HoverHint hint={() => t('tools.bitsmixer.nodes.wired.pinHint')} />
+      </span>
+    );
+  } else if (result?.error) {
+    instead = <NoValue />;
+  } else if (wiredList) {
+    instead =
+      list.state === 'value' ? (
+        <span className={styles.wiredState} data-bm-wired-list={list.facts.info.count}>
+          {t('tools.bitsmixer.list.summary', {
+            items: itemsWord(t, list.facts.info.item, list.facts.info.count),
+          })}
+        </span>
+      ) : null;
+  }
+  return { source, value, instead };
+}
+
+/**
  * A bytes parameter wired from another node: the wired value's first bytes and size, read from the
  * wire's source result (`useWiredSource`: a pin's is its hidden op's). Text goes
  * in as its UTF-8 bytes, so a text source shows those bytes and their size, as any other. A pin
@@ -122,20 +162,8 @@ function WiredBytes({
   label: string;
   constraint?: OpParam['constraint'];
 }) {
-  const { t } = useTranslation();
-  const { source, result, value } = useWiredSource(nodeId, port);
-  if (source?.pin) {
-    const status = pinStatus(result, true, source.resultId);
-    if (status.state !== 'value') {
-      return (
-        <span className={styles.wiredState} data-bm-wired-state={status.state}>
-          {t(`tools.bitsmixer.nodes.wired.pin.${status.state}`)}
-          <HoverHint hint={() => t('tools.bitsmixer.nodes.wired.pinHint')} />
-        </span>
-      );
-    }
-  }
-  if (result?.error) return <NoValue />;
+  const { value, instead } = useWiredParam(nodeId, port);
+  if (instead !== undefined) return instead;
   // The wired output's own bytes (another output than the source's first too)
   return (
     <BytesField
@@ -166,35 +194,8 @@ function WiredNumber({
   port: string;
   bytes?: boolean;
 }) {
-  const { t } = useTranslation();
-  const { source, result, value } = useWiredSource(nodeId, port);
-  const wiredList = !!source && isList(source.type) && !!result && !result.error;
-  const list = useListFacts(
-    source?.resultId ?? '',
-    source && !source.first ? source.port : undefined,
-    wiredList
-  );
-  if (source?.pin) {
-    const status = pinStatus(result, true, source.resultId);
-    if (status.state !== 'value') {
-      return (
-        <span className={styles.wiredState} data-bm-wired-state={status.state}>
-          {t(`tools.bitsmixer.nodes.wired.pin.${status.state}`)}
-          <HoverHint hint={() => t('tools.bitsmixer.nodes.wired.pinHint')} />
-        </span>
-      );
-    }
-  }
-  if (result?.error) return <NoValue />;
-  if (wiredList) {
-    return list.state === 'value' ? (
-      <span className={styles.wiredState} data-bm-wired-list={list.facts.info.count}>
-        {t('tools.bitsmixer.list.summary', {
-          items: itemsWord(t, list.facts.info.item, list.facts.info.count),
-        })}
-      </span>
-    ) : null;
-  }
+  const { source, value, instead } = useWiredParam(nodeId, port);
+  if (instead !== undefined) return instead;
   return (
     <span className={styles.wiredState} data-bm-wired-number>
       {value && source && isScalar(source.type) ? (
@@ -244,35 +245,8 @@ function WiredText({
   /** The parameter holds line breaks: the field's LINES chip, as when typed */
   lines: boolean;
 }) {
-  const { t } = useTranslation();
-  const { source, result, value } = useWiredSource(nodeId, port);
-  const wiredList = !!source && isList(source.type) && !!result && !result.error;
-  const list = useListFacts(
-    source?.resultId ?? '',
-    source && !source.first ? source.port : undefined,
-    wiredList
-  );
-  if (source?.pin) {
-    const status = pinStatus(result, true, source.resultId);
-    if (status.state !== 'value') {
-      return (
-        <span className={styles.wiredState} data-bm-wired-state={status.state}>
-          {t(`tools.bitsmixer.nodes.wired.pin.${status.state}`)}
-          <HoverHint hint={() => t('tools.bitsmixer.nodes.wired.pinHint')} />
-        </span>
-      );
-    }
-  }
-  if (result?.error) return <NoValue />;
-  if (wiredList) {
-    return list.state === 'value' ? (
-      <span className={styles.wiredState} data-bm-wired-list={list.facts.info.count}>
-        {t('tools.bitsmixer.list.summary', {
-          items: itemsWord(t, list.facts.info.item, list.facts.info.count),
-        })}
-      </span>
-    ) : null;
-  }
+  const { value, instead } = useWiredParam(nodeId, port);
+  if (instead !== undefined) return instead;
   return (
     <TextField
       value={value ? wiredText(value) : ''}
@@ -419,6 +393,24 @@ export const ParamRow = memo(function ParamRow({
             if (kept) useSheetStore.getState().fillParams(nodeId, paramId, kept);
             else setParam(v);
           }}
+        />
+      );
+      break;
+    case 'channels':
+      control = (
+        <ChannelSwitches
+          value={isChannelSet(value) ? value : ALL_CHANNELS}
+          label={label}
+          disabled={off}
+          onChange={v => {
+            if (useSheetStore.getState().loads !== loads) return;
+            setParam(v);
+            flushHistory();
+          }}
+          onReplace={v =>
+            useSheetStore.getState().loads === loads &&
+            againHistoryStep(nodeId, 'setParam', () => setParam(v))
+          }
         />
       );
       break;

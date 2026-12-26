@@ -5,18 +5,25 @@
 import '@i18n';
 import { TextDecoder, TextEncoder } from 'node:util';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { focusCheck, locate, pickFiles, reload, resolveOne } from './links';
+import { rewrittenRef } from '@/bitsmixer/stores/history';
+import { QUICK_WHOLE_BYTES } from './embed-limits';
+import { focusCheck, locate, pickFiles, reload, resolveAll, resolveOne } from './links';
 import * as vs from './vscode-host';
 
-const mockDocs = { host: 'desktop', docId: 'test-doc' };
+const mockDocs = {
+  host: 'desktop',
+  docId: 'test-doc',
+  withoutEdits: (change: () => void) => change(),
+};
 jest.mock('./document', () => ({ documents: mockDocs }));
 jest.mock('./vscode-host', () => ({ ...jest.requireActual('./vscode-host'), request: jest.fn() }));
 const mockHandles = new Map<string, unknown>();
 jest.mock('./web-storage', () => ({
   hasFilePickers: () => true,
-  putHandle: (_doc: string, id: string, handle: unknown) =>
+  putLinkHandle: (_doc: string, id: string, _facts: unknown, handle: unknown) =>
     Promise.resolve(void mockHandles.set(id, handle)),
-  getHandle: (_doc: string, id: string) => Promise.resolve(mockHandles.get(id) ?? null),
+  getLinkHandle: (_doc: string, id: string) =>
+    Promise.resolve(mockHandles.has(id) ? { handle: mockHandles.get(id), known: true } : null),
   removeEditorEntry: (name: string) => Promise.resolve(void mockEditor.delete(name)),
 }));
 const mockCopied: string[] = [];
@@ -332,6 +339,15 @@ it('takes one file of any name for Locate…', async () => {
   expect(now()).toEqual({ a: 'C:/new/else.bin different' });
 });
 
+it('keeps the reference that the undo steps know when the same file is picked again', async () => {
+  link('a', 'a.bin', 'aaa');
+  picks('C:/new/a.bin');
+  await locate('a');
+  const { ref } = useSourceStore.getState().sources.a;
+  await locate('a');
+  expect(useSourceStore.getState().sources.a.ref).toBe(ref);
+});
+
 it('keeps the file given while the old place was looked at', async () => {
   link('a', 'a.bin', 'aaa');
   let answer!: (r: object) => void;
@@ -415,4 +431,113 @@ it('asks VS Code for several, copies only those it needs, and gives the others b
   expect([...mockCopied].sort()).toEqual(['C:/new/a.bin', 'C:/two/same.bin']);
   const closed = asked.mock.calls.flatMap(([r]) => (r.op === 'close' ? [r.token] : []));
   expect(closed).toEqual(['t:C:/new/else.bin']);
+});
+
+describe('the same contents with another time', () => {
+  const NOW = '2026-05-04T03:02:01.000Z';
+  const LARGE = 'x'.repeat(QUICK_WHOLE_BYTES + 1);
+  /** The host's words of the file: its size and its time; `a.bin` is what it opens */
+  const answers = (size: number) => {
+    const file = {
+      state: 'ready',
+      file: 'a.bin',
+      token: 't:a.bin',
+      size,
+      mtime: NOW,
+      real: 'C:/new/a.bin',
+    };
+    const reply = (r: { op: string }) =>
+      Promise.resolve(r.op === 'stat' ? { exists: true, size, mtime: NOW } : file);
+    mockDocFile.mockImplementation(reply);
+    jest.mocked(vs.request).mockImplementation(reply);
+    const handle = {
+      getFile: () => Promise.resolve(new File(['x'.repeat(size)], 'a.bin', { lastModified: 0 })),
+    };
+    mockHandles.set('a', handle);
+  };
+  const ready = (was: string, mtime = '2020-01-01T00:00:00.000Z') => {
+    link('a', 'a.bin', was);
+    const s = useSourceStore.getState().sources.a;
+    Object.assign((s.ref as { fingerprint: object }).fingerprint, { mtime });
+    useSourceStore
+      .getState()
+      .patch('a', { state: 'ready', value: { file: 'was' }, resolvedPath: 'C:/new/a.bin' });
+    return s.ref;
+  };
+  const time = () =>
+    (useSourceStore.getState().sources.a.ref as { fingerprint: { mtime: string | null } })
+      .fingerprint.mtime;
+
+  it.each(['desktop', 'vscode', 'web'])('is the link’s at the focus: %s', async host => {
+    mockDocs.host = host;
+    mockDisk.set('a.bin', 'aaa');
+    answers(3);
+    const before = ready('aaa');
+    await focusCheck();
+    expect(now()).toEqual({ a: expect.stringMatching(/^a\.bin/) as string });
+    const expected = host === 'web' ? new Date(0).toISOString() : NOW;
+    expect(time()).toBe(expected);
+    // An undo step that holds the reference leads to the one of now: no change of the document's
+    expect(rewrittenRef(before)).toBe(useSourceStore.getState().sources.a.ref);
+    const { ref } = useSourceStore.getState().sources.a;
+    await focusCheck();
+    expect(useSourceStore.getState().sources.a.ref).toBe(ref);
+    // Another byte in it: changed
+    mockDisk.set('a.bin', 'aab');
+    ready('aaa');
+    await focusCheck();
+    expect(now()).toEqual({ a: 'changed' });
+  });
+
+  it.each(['desktop', 'vscode', 'web'])('is remembered when the document opens: %s', async host => {
+    mockDocs.host = host;
+    mockDisk.set('a.bin', LARGE);
+    answers(LARGE.length);
+    ready(LARGE);
+    useSourceStore.getState().patch('a', { state: 'resolving', value: null });
+    await resolveOne('a');
+    expect(now()).toEqual({ a: expect.stringMatching(/^a\.bin/) as string });
+    // So the focus finds nothing to say
+    await focusCheck();
+    expect(now()).toEqual({ a: expect.stringMatching(/^a\.bin/) as string });
+  });
+
+  it('doesn’t tell of a file the quick hash doesn’t read whole', async () => {
+    mockDisk.set('a.bin', LARGE);
+    answers(LARGE.length);
+    ready(LARGE);
+    await focusCheck();
+    expect(now()).toEqual({ a: 'changed' });
+  });
+});
+
+it('VS Code: a link that an undo brings back has its value, though its copy went', async () => {
+  mockDocs.host = 'vscode';
+  const file = (path: string) => ({ token: `t:${path}`, path, name: 'a.bin', mtime: '', size: 3 });
+  const other = 'C:/new/c.bin';
+  mockDisk.set(other, 'ccc');
+  let picked = 'C:/new/a.bin';
+  jest
+    .mocked(vs.request)
+    .mockImplementation(req =>
+      Promise.resolve(
+        req.op === 'pick'
+          ? file(picked)
+          : req.op === 'resolve'
+            ? { state: 'ready', token: 't:C:/new/a.bin', size: 3 }
+            : {}
+      )
+    );
+  link('a', 'a.bin', 'aaa');
+  await locate('a');
+  const before = useSourceStore.getState().sources.a;
+  picked = other;
+  await locate('a');
+  expect(now()).toEqual({ a: `${other} different` });
+  // The undo's restore, and what follows it
+  useSourceStore.getState().put('a', before);
+  await resolveAll();
+  const { state, value } = useSourceStore.getState().sources.a;
+  expect(state).toBe('ready');
+  expect(mockOpen).toContain((value as { file: string }).file);
 });

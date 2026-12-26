@@ -3,7 +3,7 @@
  * follows the pointer and which counts when it's let go over the sheet's canvas.
  */
 import { useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { isDragFrom } from '../canvas/pointer-session';
+import { isDragFrom } from '@ui/pointer-session';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { Point } from '@shared/domain/geometry';
 

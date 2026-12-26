@@ -61,7 +61,7 @@ function mockWindows(nodeId: string | null) {
 
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
 jest.mock('@/bitsmixer/features/document/web-storage', () => ({
-  getHandle: () => Promise.resolve(null),
+  getLinkHandle: () => Promise.resolve(null),
 }));
 jest.mock('@/bitsmixer/features/hex/use-hex-windows', () => ({
   useHexWindows: (node: string | null) => mockWindows(node),

@@ -107,6 +107,9 @@ const shortcuts: ShortcutsTexts = {
     'tabs.show': 'Show the tab in focus',
     'tabs.rename': 'Rename the tab, or keep it open when it is a temporary one',
     'tabs.close': 'Close the tab',
+    'tabs.drag': 'Move the tab to another place; Escape leaves it where it was',
+    'tab.left': 'Move the tab one place to the left',
+    'tab.right': 'Move the tab one place to the right',
 
     'menus.move': 'Move through the items',
     'menus.ends': 'Move to the first or the last item',

@@ -146,6 +146,7 @@ const sheetActions = [
   'setEntropyView',
   'setHideSpeedNotes',
   'setHoveredPortKey',
+  'setImageChannels',
   'setImageZoom',
   'setInputFields',
   'setMonitorEncoding',
@@ -164,7 +165,7 @@ const sheetActions = [
   'updateCheckRow',
   'updatePin',
 ];
-const sheetsActions = ['add', 'close', 'loadAll', 'rename', 'select'];
+const sheetsActions = ['add', 'close', 'loadAll', 'move', 'rename', 'select'];
 const chainsActions = [
   'forgetChain',
   'forgetKept',

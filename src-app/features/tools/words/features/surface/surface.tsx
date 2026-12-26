@@ -5,6 +5,7 @@ import { TabStrip } from '@ui/tab-strip';
 import { ToolSurface } from '@ui/tool-surface';
 import { BitsSheet, CalculatorSheet } from '@/words/features/sheets';
 import { MainToolbar } from '@/words/features/main-toolbar';
+import { wordsDocumentLoad } from '@/words/stores';
 import { NewSheetSelectionPopup } from './new-sheet-selection-popup';
 import { SheetTypeMenu } from './sheet-type-menu';
 import { useSurfaceHandler } from './use-surface-handler';
@@ -24,6 +25,7 @@ function SurfaceComponent() {
     documentFile,
     hasSheets,
     handleTabChange,
+    handleSheetMove,
     handleAddSheet,
     handleRemoveSheet,
     confirmClose,
@@ -45,6 +47,8 @@ function SurfaceComponent() {
         }))}
         activeId={activeSheet?.id ?? null}
         onActivate={handleTabChange}
+        onMove={handleSheetMove}
+        scope={String(wordsDocumentLoad())}
         size="regular"
         surfaceColor={activeNumber ? 'var(--tool-layout-background)' : undefined}
         surfaceTextColor={activeNumber ? 'var(--joy-palette-neutral-100)' : undefined}

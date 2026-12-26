@@ -330,13 +330,16 @@ async function runSequence(seed: number, events: number): Promise<number> {
       undo.length = 0;
       event = `open ${file ?? 'Untitled'}`;
     } else if (roll < 0.95) {
-      // Save As (a first save for an Untitled document): a new file, the old one's pins copied
-      const to = `file-${files++}`;
+      // Save As (a first save for an Untitled document): a new file or one there is, the old one's
+      // pins copied in place of its own
+      const over = files > 0 && rnd() < 0.5 ? Math.floor(rnd() * files) : files++;
+      const to = `file-${over}`;
       event = `save as ${to}`;
       const from = scope();
       if (from) device.copy(from, `scope:${to}`);
       doc.file = to;
-      tabs.identityChanged();
+      // The web doesn't tell of another file under a document that had one
+      if (!from || rnd() < 0.5) tabs.identityChanged();
       await settle();
       // Every sheet of the document this session has its pins in the new file
       for (const [k, m] of session) {

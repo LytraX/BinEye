@@ -4,14 +4,14 @@
  */
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
-import { projectAlone, projectGraph } from './graph-glue';
+import { projectAlone, projectGraph, wireSource } from './graph-glue';
 import type { EngineScope } from '@/bitsmixer/stores/open-chain';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { versionViews } from '@/bitsmixer/stores/pin-drafts';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import { specOf } from '@shared/tools/bitsmixer/ops';
-import type { BmGraph } from '@shared/tools/bitsmixer/client/types';
+import type { BmGraph, BmWire } from '@shared/tools/bitsmixer/client/types';
 import { converterId, converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
 import { valueKeys } from './value-keys';
 
@@ -49,18 +49,36 @@ export function downstreamOf(sheet: BmSheet, id: string): string[] {
 }
 
 /**
+ * The wires into the Reports of a sheet. The engine has none of them, as the page reads a Report's
+ * slots and gives the engine its HTML as an input: without them, the keys of a Report and of what
+ * comes after it stay the same whatever it reads
+ */
+function reportWires(sheet: BmSheet): BmWire[] {
+  const reports = new Set(sheet.nodes.filter(n => n.kind === 'monitor.report').map(n => n.id));
+  return sheet.edges.flatMap(edge => {
+    const from = reports.has(edge.to.node) && wireSource(sheet, edge);
+    // An end's port is what follows its last dot, and a slot's name may have dots
+    const port = edge.to.port.replace(/\./g, '~');
+    return from ? [{ from: `${from.node}.${from.port}`, to: `${edge.to.node}.${port}` }] : [];
+  });
+}
+
+/**
  * The graph the engine computes for a scope: the tab's, or a definition on its own. Each version
  * with a view of its own (a Text view's item or encoding, a copy's probe, kept by `versionViewKey`)
  * is projected with it, whatever level is shown: the engine computes one definition per version,
  * so the view is the same inside every instance, and leaving a level changes nothing the engine has
  * to compute. With `withViews=false`, the projection omits view choices so a change of what is
- * shown cannot restart cancelled upstream work.
+ * shown cannot restart cancelled upstream work, and has the wires into Reports: it's for
+ * `cancellationKeys`, never for the engine.
  */
 export function scopeGraph(scope: EngineScope, withViews = true): BmGraph {
-  if (!withViews)
-    return scope.alone
+  if (!withViews) {
+    const work = scope.alone
       ? projectAlone(scope.sheet, undefined, {}, false)
       : projectGraph(scope.sheet, undefined, {}, {}, {}, {}, {}, undefined, {}, {});
+    return { ...work, wires: [...(work.wires ?? []), ...reportWires(scope.sheet)] };
+  }
   const views = versionViews();
   const graph = scope.alone
     ? projectAlone(scope.sheet, undefined, (scope.base && views.get(scope.base.hash)) || {})

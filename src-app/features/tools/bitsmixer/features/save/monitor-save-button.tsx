@@ -40,18 +40,21 @@ export function MonitorSaveButton({
   formats,
   input,
   item,
+  label: ownLabel,
 }: {
   node: string;
   formats?: readonly SaveFormat[];
   input?: BmEdge['to'];
   /** A view on a list: the item it shows, saved in place of the list; null while it has none */
   item?: SaveItem | null;
+  /** In place of the usual words, when the file holds more than the view shows */
+  label?: string;
 }) {
   const { t } = useTranslation();
   const reasonCode = useMonitorSaveBlocked(node, input);
   const blocked = formats ? null : (reasonCode ?? (item === null ? 'noItem' : null));
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
-  const label = t('tools.bitsmixer.sources.actions.saveDataAs');
+  const label = ownLabel ?? t('tools.bitsmixer.sources.actions.saveDataAs');
   const reason = blocked ? t(`tools.bitsmixer.nodes.menu.save.${blocked}Hint`) : undefined;
   return (
     <>

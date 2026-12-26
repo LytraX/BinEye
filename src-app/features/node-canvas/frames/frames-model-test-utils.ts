@@ -302,10 +302,23 @@ class Run {
     const { nodes = [], frames = [] } = this.sheet();
     const instance = nodes.find(({ type }) => type === 'chain');
     const inside = instance && side.chains?.inside(instance.id);
-    if (!instance || !inside || !side.chains?.expand(instance.id)) return;
+    if (!instance || !inside) return;
+    const held = side.chains?.nodesIn(frames) ?? [];
+    if (!side.chains?.expand(instance.id)) return;
     this.did();
     const { nodes: after = [], frames: now = [] } = this.sheet();
-    expect(now.slice(0, frames.length)).toEqual(frames);
+    // A frame that had the chain has its nodes too now, and the others stay
+    const has = side.chains.nodesIn(now.slice(0, frames.length));
+    const came = after.map(({ id }) => id).filter(id => !nodes.some(n => n.id === id));
+    frames.forEach((frame, k) => {
+      if (!held[k].includes(instance.id)) return expect(now[k]).toEqual(frame);
+      const { x, y, width, height, ...look } = frame;
+      expect(now[k]).toMatchObject(look);
+      expect(now[k].x <= x && now[k].x + now[k].width >= x + width).toBe(true);
+      expect(now[k].y <= y && now[k].y + now[k].height >= y + height).toBe(true);
+      const kept = held[k].filter(id => id !== instance.id);
+      expect(has[k]).toEqual(expect.arrayContaining([...kept, ...came]));
+    });
     // They lie around the chain's nodes as they did in it
     const brought = now.slice(frames.length);
     const added = new Set(after.map(({ id }) => id));

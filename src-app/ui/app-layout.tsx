@@ -9,7 +9,7 @@
  * section to another) keeps the page mounted, without the page's fade-in, its list's scroll and
  * focus as they were. A tool may also be drawn under another page, unseen (`useDrawnTool`).
  */
-import { Activity, useState, type ReactNode } from 'react';
+import { Activity, useLayoutEffect, useState, type ReactNode } from 'react';
 import { useLocation, useOutlet, Outlet } from 'react-router';
 import { AnimatePresence } from 'framer-motion';
 import { TOOL_ROUTES, toolOfPath, type Tool } from '@shared/domain/tools';
@@ -49,6 +49,16 @@ export function AppLayout({ pages }: { pages?: Record<Tool, ReactNode> }) {
         : [...kept, entry]
     );
   }
+
+  // Text selected in a page goes with it: all of it, by Ctrl+A in the help, is selected in the
+  // tools behind it too
+  useLayoutEffect(
+    () => () => {
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed) selection.removeAllRanges();
+    },
+    [location.pathname]
+  );
 
   return (
     <AnimatePresence initial={false}>

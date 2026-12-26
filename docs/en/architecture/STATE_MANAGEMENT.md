@@ -55,7 +55,7 @@ extraction, shifts, masks that work at 1024 bits) are in `src-shared/typescript/
 
 Actions that change both the document and the view state are in `stores/sheet-actions.ts`:
 `openDocument` (Open, start arguments, VS Code), `newDocument`, `closeDocument`, `addSheet`,
-`removeSheet`, `renameSheet`, `setActiveSheet`, `showActiveSheet`, `setNumberResolution` (the
+`removeSheet`, `renameSheet`, `moveSheet`, `setActiveSheet`, `showActiveSheet`, `setNumberResolution` (the
 document change, then the focus is cleared when its block no longer exists) and `markSaved`
 (Save).
 

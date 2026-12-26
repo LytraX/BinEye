@@ -60,6 +60,19 @@ empty file: on every Save As, and when the web saves into the user's file. The d
 (compact when it passes 25 % of the file or 256 MiB) needs the user's file written into a temp file
 renamed over it, which isn't built: the desktop's Save appends, and Save As compacts.
 
+**A source that no node uses** isn't written into the file by a save. It stays in the page, where undo
+can bring back a node that uses it, and in the working copy. On the desktop, whose sheet reads its
+entries in the file, a save first copies such a source's entry into the container that keeps what the
+undo steps need. A source that a node of a newer version
+names anywhere, or whose kind this version doesn't know, counts as used.
+
+**A Save As that fails** leaves no empty file. The desktop: it goes into a file beside the chosen
+one, which it replaces when whole, as a node's *Save* does (HOST.md), so a file that was there keeps
+what it held. The web: a browser empties the file that is chosen, so the copy is made first (for
+1.5 s at most, as a picker opens only a few seconds after the press), and a file that is empty after
+a failure is removed, which the message says. The document's own file, chosen again, stays instead,
+and the document counts as changed, so that Save writes it again.
+
 **Bounded against a hostile file** (7.3). Each refusal is a code (the engine's `ContainerError`; the
 hosts answer `{ ok: false, error: { code: "document", reason: <code> } }`):
 
@@ -433,16 +446,18 @@ the app rounds and clamps. An op's `params` are the op's (below).
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
     build doesn't know `monitorType: "diff"`, and keeps it the same way, its wires with it. A
     document without a Diff opens and saves as before.
-- **The Image view**, `monitor` with `monitorType: "image"`: its size and its zoom, left out at
-  Fit:
+- **The Image view**, `monitor` with `monitorType: "image"`: its size, its zoom, left out at
+  Fit, and the channels it draws of an image, left out while all are on:
 
   ```jsonc
   { "id": "n10", "type": "monitor", "monitorType": "image", "kindVersion": 1,
-    "x": 380, "y": 20, "width": 360, "height": 360, "zoom": 3 }
+    "x": 380, "y": 20, "width": 360, "height": 360, "zoom": 3, "channels": "rgb" }
   ```
 
   - **`zoom`** is a whole number, 1 to 16 (screen pixels per image pixel); another value reads as
     Fit. **The picture is never saved:** it's decoded again from the value wired in.
+  - **`channels`** has the letters of the channels that are on, in the order `rgba`, or is `none`; another
+    value reads as all of them. An older build draws all, and writes the key back.
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
     build doesn't know `monitorType: "image"`, and keeps it the same way, its wires with it.
 - **The Reroute**, `reroute`, stores its position and its two outward socket angles.
@@ -1046,8 +1061,12 @@ approves for the session what its own dialog returned, one file or several). The
 is still missing, and a line under it how many were found.
 
 **Change detection** (3.1 (b)): focus and visibility checks use the host's `stat` (desktop and
-VS Code) or `getFile()` (Chromium). A different size or modification time is `changed`. A touch
-with identical bytes counts. Gone is `missing`, and a missing link that's back is ready again.
+VS Code) or `getFile()` (Chromium). A different size is `changed`. A different modification time is
+too, unless the file has the size the reference says and is no larger than 192 KiB, which the quick
+hash reads whole: then it's read, and one with the same contents stays ready. Gone is `missing`. A
+missing link that's back, and a changed one that has its contents back, are ready again. Wherever a
+file with the fingerprint's size and hash is found (the document opened, a focus, a pick, *Reload*),
+its new time goes into the reference; that alone doesn't mark the document as changed.
 Whole-op steps and finished streaming reads also check their sources. Desktop reads check the
 open handle against its size and modification time at open. Chromium and Safari check the File
 snapshot with an uncached read. A snapshot read error names the File node and carries the file's
@@ -1062,7 +1081,12 @@ Without a browser handle, Reload asks the user to pick the file again. The new f
 the next run. `snapshot` is the only `follow`; `auto-reload` and watchers wait.
 
 **The web's files** (2.4, 6): Chromium keeps each link's `FileSystemFileHandle` in IndexedDB
-(`bineye-bitsmixer`, keyed by document id and source id), never in the file. After a reload the
+(`bineye-bitsmixer`, keyed by document id and source id), never in the file. A reference can't name
+its file there, so every file a source had keeps its own handle, found by the reference's name, size
+and quick hash: after an undo, a redo or changes that were discarded, *Reload* reads the file the
+reference means ([the keys](../formats/OTHER_PERSISTED_DATA.md#the-webs-file-handles-bineye-bitsmixer)).
+A reference that is new to the browser gets the source's last handle only when that file has the
+contents the reference says, and else asks for the file. After a reload the
 permission is `prompt` (`needs-permission`). Firefox and Safari have no handles: a link there reads
 the picked `File` for the session, and is `unsupported-here` ("Pick the file again") after a
 reload. Firefox copies a picked linked file into the origin's private file system at once (its
@@ -1198,23 +1222,27 @@ flush this record synchronously through `pagehide`.
 - **A window started for an agent** keeps its record under a key of its own, with the working copy it names
   ([State management](../STATE_MANAGEMENT.md), "A window started for an agent's document"), so neither it
   nor a reload touches what the user's own session holds.
-- **A file that doesn't reopen forgets nothing** (the desktop). When the
+- **A document that doesn't reopen forgets nothing.** When the
   session's file can't be opened at start (gone, held by another program, denied, damaged, or
-  another document), the sheet says why in words and waits
+  another document), or a working copy can't be read (also on the web, and of a document with no file
+  yet), the sheet says why in words and waits
   (`features/sheets/bitsmixer-sheet/reopen-notice.tsx`). The session's record and the working copy
   stay, and nothing is written meanwhile. The choices:
   - *Retry*, once the cause is undone;
   - *Locate…*, the file where it went (a file holding another document leaves the record as it
-    was);
-  - *Open the unsaved edits* (when the working copy has any), without the file: Save then asks
-    where;
+    was), and *Open the unsaved edits* (when the working copy has any), without the file: Save then
+    asks where. Both only for a file of the desktop;
   - *New sheet*, or the toolbar's New and ×, which alone drop the record and the working copy,
     asking first when unsaved edits would go. A working copy whose edits couldn't be read isn't in
     that question, so it stays, for its file's next open.
 - Leaving a document from the toolbar (New, Open, ×) asks first when it has changes; its working
   copy then goes. × leaves a new document nobody touched in its place, so the record names nothing
   to reopen. A file handed over (the command line, a double-click, Words' Open, macOS's open
-  event) asks nothing, so on the desktop the document left keeps its working copy.
+  event) asks nothing, so on the desktop the document left keeps its working copy. When it is the open
+  document's own file, that stays as it is while it has changes, and is read again when it has none.
+- **The open document stays until the other one is shown** (`inPlace`): whatever fails in an Open or a
+  New, it is there as it was, with its containers open. Only then is it let go of. The sheet the engine
+  still computes reads its containers, so they are closed with their files (`docClose` with `keep`).
 - **A working copy is its file's** (the desktop). Every byte copy of a file (the
   Explorer's or the Finder's, a file sent and sent back, Save As) has the same id, since the id is
   in the manifest. Keyed by the id alone, opening the copy deleted the original's working copy,
@@ -1227,11 +1255,14 @@ flush this record synchronously through `pagehide`.
     can't be found (gone, or a junction moved) is matched by the note that names it;
   - the restore opens the session's file's working copy, a remove touches only its file's, and an
     Open shows the opened file's own working copy (its changes kept from before: another
-    instance's, a document left with no question, a crash). One the engine can't open, because
-    another instance writes it or it's damaged, stays as it is, and the file is shown alone;
+    instance's, a document left with no question, a crash). With one that another instance
+    writes, or a damaged one, the file is shown alone. One that can't be read for another reason
+    fails the open, as the first change made over the file alone would replace it;
   - Save As: the working copy this session wrote goes, under the old file's name (or the id's),
     and the note follows the new file. The old file's note stays; a document with no file had
-    only this session's, and it goes. The id doesn't change;
+    only this session's, and it goes. The id doesn't change. A working copy that the chosen file
+    had goes as soon as the file is replaced, or its next open would show those changes in the
+    place of what was saved. When another window has it open, it stays that window's;
   - *Locate…* moves the working copy and its note to the file picked (`workMove`), and back when
     that file holds another document; *Open the unsaved edits* moves them to the id's name.
   - **Old names** (`<doc id>.*`, from before a working copy had its file's name) are moved at the
@@ -1247,16 +1278,21 @@ flush this record synchronously through `pagehide`.
       first), else a free one; a file without a handle (a drop, Firefox's input) always gets a
       free one, so it never takes another slot's working copy. Nothing of another slot is touched.
     - A slot that keeps changes shows them, as the restore does; any other gets the file
-      compacted into it. When another slot of the document keeps changes, the toolbar says
+      compacted into it. Kept changes that can't be read just now, though they aren't damaged, fail
+      the open. When another slot of the document keeps changes, the toolbar says
       "Unsaved changes of another file of this document are kept", with no dialog.
     - The slot's working copy is taken before the open document is left: another tab that has
       the file open refuses it ("This document is open in another BinEye tab"), and nothing is
       left behind.
+    - The open document's own file, opened again, gets another slot, as the sheet still reads the
+      working copy of the one it has. That one goes, with its handle, once the file is shown.
     - The session's record names the slot (`slot`); a record from before names none, read as the
       id's. An old `<doc id>` working copy with a handle kept under the id is that handle's file's
       slot already, so nothing moves; one without a handle stays the id's.
-    - Nothing sweeps the working copies: a slot goes only when its own document is left after the
-      toolbar's question (its working copy; its handle stays, so its file's next Open reuses it).
+    - A Save As over a file that has a slot of its own drops that slot, unless another tab has it
+      open.
+    - Nothing else sweeps the working copies: one goes only when its own document is left after the
+      toolbar's question (its handle stays, so its file's next Open reuses the slot).
       Leftovers of files opened without a handle stay until the user opens that file again.
   - **VS Code's are per editor** (`<key>/work-<generation>`, a lock per editor), so two editors
     never share one.
@@ -1294,7 +1330,7 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   **Use it here** adopts that one binding. **Forget the file** removes the current binding.
 - **The per-device map** holds two kinds of entry under the same owner: a Save to file
   node's destination, keyed by the node's id, and a sheet's **monitor sidebar pins**, keyed
-  `pins:<sheet id>`, its value the pinned monitors' ids in pin order separated by single spaces
+  `pins:<sheet id>`, its value the pinned monitors' ids in the tabs' order separated by single spaces
   (ids of letters, digits, `.`, `_` and `-`; no node id has a colon, so the keys never meet).
   The sidebar's own window (every host's but VS Code's) has pins of its own, keyed
   `window-pins:<sheet id>` in the same map and under the same rules. They are those of all its panes, one
@@ -1311,7 +1347,7 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   the web in IndexedDB beside its file handles
   (`src-shared/typescript/tools/bitsmixer/links/save-bindings.ts`, the hosts' `Links.cpp`,
   `save-destinations.ts`, `web-storage.ts`).
-  - **Save As** copies every entry, pins included, to the new owner.
+  - **Save As** copies every entry, pins included, to the new owner. The pins of a file that it replaces go.
   - **Opening** prunes destinations of nodes the document lacks and, given each sheet's monitors,
     pins of sheets it lacks and pinned ids that aren't a sidebar monitor on their sheet (Save to
     file never is; an id's forms with a mode or a lock count as it). An emptied entry goes.

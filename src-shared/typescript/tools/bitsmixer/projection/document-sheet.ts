@@ -13,6 +13,7 @@ import { readFrames } from '../../../format/common/frames';
 import { readJunctionDirections } from '../../../format/common/junction';
 import { converterRules } from './converters';
 import { readRepeat } from './repeat-form';
+import { ALL_CHANNELS, isChannelSet } from '../../../domain/channels';
 import { extraOf } from '../../../format/common/extra-fields';
 import { lettersUsed, type CheckRow } from './check';
 import {
@@ -74,7 +75,18 @@ const KNOWN: Record<string, string[]> = {
     'blockSize',
     'mode',
   ],
-  monitorImage: ['id', 'type', 'monitorType', 'kindVersion', 'x', 'y', 'width', 'height', 'zoom'],
+  monitorImage: [
+    'id',
+    'type',
+    'monitorType',
+    'kindVersion',
+    'x',
+    'y',
+    'width',
+    'height',
+    'zoom',
+    'channels',
+  ],
   monitorDiff: [
     'id',
     'type',
@@ -384,7 +396,7 @@ function fieldsFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
         };
       }
       if (m.monitorType === 'image') {
-        // The Image view: a zoom out of range is Fit
+        // The Image view: a zoom out of range is Fit, channels it doesn't know are all
         const extra = extraOf(raw, KNOWN.monitorImage);
         const zoom = typeof m.zoom === 'number' ? m.zoom : NaN;
         return {
@@ -395,6 +407,9 @@ function fieldsFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
           width: m.width,
           height: m.height,
           zoom: Number.isInteger(zoom) && zoom >= 1 && zoom <= IMAGE_ZOOM_MAX ? zoom : 'fit',
+          ...(isChannelSet(m.channels) && m.channels !== ALL_CHANNELS
+            ? { channels: m.channels }
+            : {}),
           ...(extra ? { extra } : {}),
         };
       }

@@ -64,6 +64,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - The monitor sidebar's own window shows up to four monitors at once, in BitsMixer and in Words:
   *Split right* or *Split down* in a tab's menu gives the tab a pane of its own, with its own lock. Drag the
   line between two panes to resize them. The panes are there again the next time.
+- Tabs can be put in another order: drag them, or press Ctrl+Shift+Left or Right on the focused one. The
+  order of the sheets is saved in the document, in Words and in BitsMixer, and Undo takes it back. The tabs of the
+  monitor sidebar have theirs on this device.
+- In the monitor sidebar's own window, drag a tab to another pane, or to an edge of one to give it a pane
+  there. The place it would take is shown while you drag, and Escape leaves all as it was.
 - BitsMixer: *Edit in sidebar* and *Edit in window*, in the menu of an Input and of a List, open it in a tab of
   the monitor sidebar or of its window, with room for a long text. The node shows what you type there.
   BinEye in VS Code has *Edit in sidebar*.
@@ -91,6 +96,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Decode image** gives the pixels of a PNG, a GIF or a BMP as the file has them: greys, a PNG's
   16 bits, a palette and the colours under transparent pixels. Such a file wired into a node that takes a
   picture is decoded by itself.
+- BitsMixer: an Image view's bar has **R**, **G**, **B** and **A** for a picture's channels: click one to switch it off,
+  double-click it to see it alone. Alpha off shows what a transparent area still has in it. The new operation
+  **Channels** does the same to the picture itself, and *Show pixels* in the view of a PNG, a GIF or a BMP file
+  puts Decode image before it.
 - BitsMixer: Decode image picks any frame of an animated PNG or GIF, as it's drawn or as it's stored, and
   gives how many there are, how long each is shown and the palette.
 - BitsMixer: Decode image reads BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded ones and
@@ -140,6 +149,32 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: Inputs or Lists under each other no longer change their heights without end. This kept the
   computer busy, and with Inputs it could end the window with "Something went wrong", again after each
   *Reload*.
+- BitsMixer: in the web app, opening the document that is open already works again when it has a value over
+  4 KiB. It said that the document was open in another tab, and nothing could be saved from then on.
+- BitsMixer: when a document can't be opened, the one that is open stays, and can still be saved.
+- BitsMixer: a *Save As* over another document that can't be finished, as on a full disk, no longer
+  leaves an empty or unfinished file. The desktop app leaves the other document as it was; in the
+  browser, which empties it as it is chosen, it is removed and BinEye says so.
+- BitsMixer: opening a chain inside a chain no longer changes the document. It added an undo step *Edit*
+  and a copy of what was typed inside the outer chain, which a save kept in the file even after every
+  node was deleted. The next save removes such a copy.
+- BitsMixer: in the web app, *Reload* on a linked file reads the right file after another pick was
+  undone, redone or discarded. It gave the other file's contents under the old name.
+- BitsMixer: a linked file whose time changed and whose contents didn't, as after a copy or a sync,
+  keeps its value. It was marked as changed when the window got the focus. A file over 192 KiB still
+  is when its time changes while the document is open.
+- BitsMixer: when the last document can't be read at the start, BinEye says so, keeps it, and *Retry*
+  opens it again. What was typed in the empty sheet then could take its place.
+- BitsMixer: after a *Save As* over a file that had unsaved changes of its own, those old changes are
+  gone. They were shown again at the next start as if they were the saved sheet, and the next *Save*
+  wrote them over it.
+- BitsMixer: when the unsaved changes kept for a file can't be read, the file isn't opened, and says
+  why. It opened without them, and in the web app they were lost.
+- BitsMixer: exporting a chain over an existing file leaves that file as it was when the export can't be
+  finished, as on a full disk. In the browser, which empties it as it is chosen, it is removed and
+  BinEye says so.
+- BitsMixer: tabs pinned in the sidebar don't come back after they were closed and the document was
+  saved with *Save As* over an older copy that had them.
 - BitsMixer: Parse media gave the delay that a GIF has for a plain text to the frame after the text.
 - BitsMixer: an operation no longer uses the value typed on a parameter while a wire comes into it and
   brings nothing, as from a missing file. It gave a wrong result without a word, an XOR with the typed
@@ -272,6 +307,35 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   sheet is being worked out.
 - The scrollbars of BitsMixer's Hex, Text, Tree and Diff views keep the normal arrow, without the hand. The hand on
   Words' minimap closes while you drag it.
+- BitsMixer: a Report in the monitor sidebar is where you left it when you come back to its tab, or move the tab
+  to another pane. It started at the top.
+- BitsMixer: in the desktop app, a node could stay without its value when a node after it was changed or
+  deleted at the moment it began to run.
+- BitsMixer: a value changed, undone and redone in quick succession, or a node deleted and put back, shows the right
+  result. On a busy computer a node could keep its old value, an error about a node that is there, or "working…"
+  until the next change.
+- BitsMixer: when a node was cancelled, a Report after it goes on once a value it shows is changed, and so do the nodes
+  after the Report. They stayed cancelled until *Run*.
+- BitsMixer: a Template that runs for each item of a list says that a slot has nothing when the operation wired into
+  it failed. It filled the slot with nothing and gave a text. When what failed is the list itself, it gives that
+  reason, where it said "not a list this BitsMixer reads".
+- BitsMixer: a chain that runs for each item of a list shows that list in its result row, as an
+  operation does: "list · 3 items (bytes)" and the first one. It showed the bytes the list is kept as,
+  or a single *true* or number. A list wired into a field that takes bytes, such as a *Key*, shows there
+  as a list too.
+- BitsMixer: a bypassed node has no *each* beside its title, as it doesn't run. A node whose list is
+  gone no longer says how many items the list had, and a node that repeats and failed in its first pass
+  no longer says *×0*.
+- BitsMixer: a Query after a parser that fails no longer shows the parser's error in red as its own.
+- BitsMixer: a Hex or Text view some nodes after the one that failed says which one that is, as the
+  other views do.
+- Text selected in the help or in Settings, as Ctrl+A selects all of it, is no longer selected in the
+  tool you go back to.
+- Space presses a control on a node that Tab or an arrow key brought the focus to, as Enter does: it
+  opens the list of an Input's encodings, for one. After a click it still moves the sheet, and it
+  never presses a node's ×.
+- BitsMixer: after a quick undo, a parser's row could show the size of its tree in bytes, without its
+  format and its number of items, until the next change.
 
 ## 4.3.0 – 2026-12-22
 

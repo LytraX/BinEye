@@ -11,21 +11,25 @@
  *   (it closes from its menu, a middle click or Delete). One that can't be pinned has only the close
  *   button.
  * - **Pointer:** a click activates, a double-click renames or pins a temporary tab, a middle click
- *   or the close button closes, a right-click opens the tab's menu (its owner draws it).
+ *   or the close button closes, a right-click opens the tab's menu (its owner draws it). A press
+ *   that moves is a drag, where the owner takes a new order (`onMove`, use-tab-drag.tsx).
  * - **Keys** (a roving focus: one tab in the page's Tab order): Left and Right move between tabs,
  *   Home and End to the first and last, Enter or Space activate, Delete closes, Shift+F10 or the
- *   context menu key open the tab's menu.
- * - The active tab is scrolled into view when it changes, and kept there when the strip gets narrower,
- *   unless the reader has scrolled it out.
+ *   context menu key open the tab's menu. Ctrl+Shift+Left and Right move the tab itself.
+ * - The active tab is scrolled into view when it changes and when an undo, or whatever isn't a move made in
+ *   the strip, puts the tabs in another order. It's kept there when the strip gets narrower, unless the
+ *   reader has scrolled it out.
  */
 import React, {
   type CSSProperties,
   type ReactNode,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import cc from 'classcat';
 import { LuPin, LuPlus, LuX } from 'react-icons/lu';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
@@ -39,6 +43,10 @@ import {
 import { useEditPopper } from '@ui/edit-popper';
 import { FlexyScrollbar, type FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { isElement, ownerWindowOf } from '@ui/owner-window';
+import { TabDragLayer } from './tab-drag-layer';
+import { TabFace } from './tab-face';
+import { lastPlace } from './tab-place';
+import { useTabDrag, type TabDropZone } from './use-tab-drag';
 import styles from './tab-strip.module.scss';
 
 type DataAttributes = Record<`data-${string}`, string>;
@@ -91,6 +99,12 @@ export type TabStripProps = RenameProps & {
   onPin?: (id: string) => void;
   /** A pinned tab's pin button */
   onUnpin?: (id: string) => void;
+  /** A tab dragged or moved by its keys: its new place among the others. The temporary one stays last */
+  onMove?: (id: string, index: number) => void;
+  /** Where else than between the strip's own tabs one can be dragged: it's asked for the strip too */
+  dropZone?: TabDropZone;
+  /** What the tabs are of: another one ends a drag */
+  scope?: string;
   /** The tab's menu: at the tab (keys) or at the pointer (right-click) */
   onMenu?: (id: string, at: TabMenuAnchor) => void;
   /** The strip's name for screen readers */
@@ -125,6 +139,9 @@ export function TabStrip({
   add,
   onPin,
   onUnpin,
+  onMove,
+  dropZone,
+  scope,
   onMenu,
   label,
   temporaryLabel,
@@ -142,6 +159,7 @@ export function TabStrip({
   surfaceTextColor,
 }: TabStripProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
   const scrollbarRef = useRef<FlexyScrollbarHandle>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
   /** The tab the button went down on: let go over another one, it closes neither */
@@ -173,7 +191,14 @@ export function TabStrip({
     }
   };
   useEffect(revealActive, [activeId, shown]);
-  useActiveKeptInView(listRef, activeInView, tabs.length, revealActive);
+  const revealKept = () => {
+    if (!drag.isDragging()) revealActive();
+  };
+  useActiveKeptInView(listRef, activeInView, tabs.length, revealKept);
+  const movesOwn = useRef(false);
+  useOnReorder(tabs, () => {
+    if (!movesOwn.current) revealKept();
+  });
 
   // Restore focus after the owner removes a tab that had focus, including after a confirmation.
   const closingFocusedTab = useRef<string | null>(null);
@@ -208,6 +233,33 @@ export function TabStrip({
     scrollbarRef.current?.ensureVisible(tab, { behavior: 'instant' });
   };
 
+  /** The focus stays on a tab that moves: a browser takes it from an element put elsewhere */
+  const moved = (id: string, change: () => void) => {
+    const tab = tabEl(id);
+    const hadFocus = tab !== null && tab === tab.ownerDocument.activeElement;
+    movesOwn.current = true;
+    flushSync(change);
+    movesOwn.current = false;
+    if (hadFocus) focusTab(id);
+  };
+  const drag = useTabDrag({
+    listRef,
+    rowRef,
+    tabs,
+    scope,
+    zone: dropZone,
+    onMove,
+    apply: moved,
+  });
+  const draggedTab = drag.dragged && tabs.find(tab => tab.id === drag.dragged?.id);
+
+  const moveBy = (at: number, step: -1 | 1) => {
+    const tab = tabs[at];
+    const to = at + step;
+    const others = tabs.filter(other => other !== tab);
+    if (to >= 0 && to <= lastPlace(tab, others)) moved(tab.id, () => onMove?.(tab.id, to));
+  };
+
   const rename = (tab: TabStripItem, anchorEl: HTMLElement) => {
     if (!onRename) return;
     openEditPopper({
@@ -230,7 +282,11 @@ export function TabStrip({
     const i = tabs.findIndex(t => t.id === id);
     if (i < 0) return;
     let handled = true;
-    if (e.key === 'ArrowLeft') {
+    if (onMove && isShortcut(e, 'tab.left')) {
+      moveBy(i, -1);
+    } else if (onMove && isShortcut(e, 'tab.right')) {
+      moveBy(i, 1);
+    } else if (e.key === 'ArrowLeft') {
       if (i > 0) focusTab(tabs[i - 1].id);
     } else if (e.key === 'ArrowRight') {
       if (i < tabs.length - 1) focusTab(tabs[i + 1].id);
@@ -256,6 +312,7 @@ export function TabStrip({
   return (
     <div
       {...data}
+      ref={rowRef}
       hidden={!shown}
       className={cc([styles.row, size === 'regular' && styles.regular, className])}
       style={
@@ -293,11 +350,13 @@ export function TabStrip({
                   active && styles.active,
                   tab.temporary && styles.temporary,
                   tab.color && styles.accent,
+                  tab === draggedTab && styles.dragged,
                 ])}
                 style={{ '--tab-accent': tab.color } as CSSProperties}
                 data-tab-id={tab.id}
                 data-tab-temporary={tab.temporary ? '' : undefined}
                 data-tab-pinned={tab.pinned ? '' : undefined}
+                data-tab-dragged={tab === draggedTab ? '' : undefined}
                 onFocus={() => setFocusId(tab.id)}
                 onMouseDownCapture={() => {
                   pressed.current = tab.id;
@@ -305,6 +364,7 @@ export function TabStrip({
                 onMouseDown={e => {
                   // The middle button closes; its press mustn't start the browser's autoscroll
                   if (e.button === 1 && close) e.preventDefault();
+                  drag.press(e, tab.id);
                 }}
                 onMouseUp={e => {
                   if (e.button === 1 && pressed.current === tab.id) requestClose(tab.id);
@@ -317,25 +377,15 @@ export function TabStrip({
                   else rename(tab, e.currentTarget);
                 }}
                 onContextMenu={e => {
+                  // On a Mac, Ctrl and a press open the menu with the button still down
+                  drag.giveUp();
                   if (!onMenu) return;
                   e.preventDefault();
                   onMenu(tab.id, { x: e.clientX, y: e.clientY });
                 }}
                 onKeyDown={e => onKeyDown(e, tab.id)}
               >
-                {tab.icon && (
-                  <span className={styles.icon} aria-hidden>
-                    {tab.icon}
-                  </span>
-                )}
-                <span className={styles.title} data-tab-text>
-                  {tab.title}
-                </span>
-                {tab.description && (
-                  <span className={styles.description} data-tab-description data-tab-text>
-                    {tab.description}
-                  </span>
-                )}
+                <TabFace tab={tab} />
                 {tab.note && (
                   <span className={styles.note} data-tab-text>
                     {tab.note}
@@ -435,6 +485,9 @@ export function TabStrip({
         </button>
       )}
       {trail}
+      {drag.dragged && draggedTab && (
+        <TabDragLayer dragged={drag.dragged} tab={draggedTab} ghostRef={drag.ghostRef} />
+      )}
     </div>
   );
 }
@@ -484,6 +537,18 @@ function useActiveKeptInView(
       observer.disconnect();
     };
   }, [listRef, inView]);
+}
+
+/** Runs when the tabs that were there have another order, not as tabs come and go */
+function useOnReorder(tabs: readonly { id: string }[], onReorder: () => void) {
+  const last = useRef<string[]>([]);
+  useLayoutEffect(() => {
+    const now = tabs.map(tab => tab.id);
+    const were = last.current.filter(id => now.includes(id));
+    const kept = now.filter(id => last.current.includes(id));
+    last.current = now;
+    if (kept.some((id, i) => id !== were[i])) onReorder();
+  });
 }
 
 /** The parts of a tab with hover texts of their own: its pin, close and status */

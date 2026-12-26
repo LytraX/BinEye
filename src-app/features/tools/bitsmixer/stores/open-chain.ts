@@ -237,11 +237,14 @@ export function adoptScratch(id: string): void {
 
 /** Whether a source of the store is an open definition's own (never the document's) */
 export function isScopedSource(id: string): boolean {
-  if (scratch.has(id)) return true;
-  const { levels } = useOpenChain.getState();
+  if (scratch.has(id) || awaySources.has(id)) return true;
+  const { levels, above } = useOpenChain.getState();
+  if (!levels.length) return false;
   if (levels.some(l => [...l.sourceIds.values()].includes(id))) return true;
-  // An Input added inside the definition shown
-  return levels.length > 0 && useSheetStore.getState().nodes.some(n => nodeSources(n).includes(id));
+  // An Input added inside a definition: the one shown, or one that waits above it
+  return [useSheetStore.getState(), ...above.slice(1)].some(({ nodes }) =>
+    nodes.some(n => nodeSources(n).includes(id))
+  );
 }
 
 function putSources(definition: ChainDoc): Map<string, string> {
@@ -847,6 +850,8 @@ export function commitShownNow(): boolean {
 
 /** The levels left for a moment (`leaveForNow`): their versions stay in the document meanwhile */
 let away: readonly OpenLevel[] = [];
+/** Their own sources, which are no more the document's while the levels are left */
+let awaySources: ReadonlySet<string> = new Set();
 
 /**
  * Shows the tab's own sheet for a moment, and gives what brings the definitions open over it back
@@ -862,6 +867,7 @@ export function leaveForNow(): () => void {
   const shown = heldShown();
   const kept = { committed, before };
   away = levels;
+  awaySources = new Set(Object.keys(useSourceStore.getState().sources).filter(isScopedSource));
   useOpenChain.setState({ levels: [], above: [], refusal: null });
   quietly(() => showHeld(above[0]));
   committed = null;
@@ -872,6 +878,7 @@ export function leaveForNow(): () => void {
     quietly(() => showHeld(shown));
     ({ committed, before } = kept);
     away = [];
+    awaySources = new Set();
   };
 }
 
@@ -1047,6 +1054,7 @@ const VIEW_ACTIONS: ReadonlySet<SheetAction> = new Set<SheetAction>([
   'resizeNode',
   'setMonitorEncoding',
   'setEntropyView',
+  'setImageChannels',
   'setImageZoom',
   'setAdvanced',
 ]);
@@ -1601,6 +1609,7 @@ setOpenHooks({
     committed = null;
     before = null;
     away = [];
+    awaySources = new Set();
   },
 });
 

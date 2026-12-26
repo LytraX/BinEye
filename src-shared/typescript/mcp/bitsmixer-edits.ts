@@ -7,7 +7,7 @@
 import type { ChainDoc } from '../format/bitsmixer/schema';
 import { NO_FRAMES } from '../format/common/frames';
 import type { EdgeSockets, PortRef } from '../domain/edges';
-import type { NodeRects } from '../domain/frames';
+import type { FrameOver, NodeRects } from '../domain/frames';
 import type { GivenEnds } from '../domain/wire-paths';
 import type { BmParam } from '../tools/bitsmixer/client/types';
 import * as edits from '../tools/bitsmixer/edit/document-edits';
@@ -33,7 +33,7 @@ import { typedIntoNumber, typedText } from '../headless/bitsmixer/inputs';
 import { runAnswers, wasRun } from '../headless/commands/run-result';
 import { ToolRefusal } from './tool';
 import { EditFailure, fail, number, text } from './edit-values';
-import { FRAME_FIELDS, FrameEdits, rectsOf, type FramesAdded } from './frame-edits';
+import { FRAME_FIELDS, FrameEdits, type FramesAdded } from './frame-edits';
 import { ValueProblem, type OpenDocument } from '../headless/document';
 import { say } from '../headless/texts';
 import { NODE_TYPE_IDS } from '@shared/tools/words/node-types/type-ids';
@@ -44,6 +44,7 @@ import {
   behindOn,
   placesOf,
   Placing,
+  rectsOf,
   settle,
   type BehindWire,
   type Found,
@@ -125,6 +126,7 @@ export interface BmApplied {
   over: NodeOver[];
   behind: BehindWire[];
   frames: FramesAdded;
+  framesOver: FrameOver[];
 }
 
 /** The document as its placing asks for it */
@@ -188,6 +190,7 @@ class Calls {
     places: {},
     over: [],
     behind: [],
+    framesOver: [],
     frames: this.frames.added,
   };
 
@@ -630,8 +633,13 @@ export async function applyBmEdits(
     }
   }
   const placed = placedIn(doc);
-  Object.assign(calls.applied, settle(calls.placing, placed));
-  calls.frames.settle(id => nodeRects(doc, id));
+  const { frames } = calls;
+  Object.assign(
+    calls.applied,
+    settle(calls.placing, placed, (sheet, node, rects) => frames.apart(sheet, node, rects))
+  );
+  frames.settle(id => nodeRects(doc, id));
+  calls.applied.framesOver = frames.over(id => nodeRects(doc, id));
   calls.applied.places = placesOf(placed, calls.applied.nodes);
   return calls.applied;
 }

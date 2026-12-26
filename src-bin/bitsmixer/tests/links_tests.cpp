@@ -172,6 +172,12 @@ int main() {
         check(saves.pins(c, "s1", PinsPlace::Window) == Ids{"n2", "n5..preview..lock"} &&
                   saves.pins(c, "s1") == Ids{"n1"} && saves.get(c, "save-1") == link,
               "Save As copies the window's pins too");
+        saves.setPins(c, "s2", {"n8"});
+        saves.setPins(c, "s3", {"n9"}, PinsPlace::Window);
+        saves.copy(a, c);
+        check(saves.pins(c, "s2").empty() && saves.pins(c, "s3", PinsPlace::Window).empty() &&
+                  saves.pins(c, "s1") == Ids{"n1"} && saves.get(c, "save-1") == link,
+              "Save As over a file takes its pins away");
         saves.prune(a, {"save-1"});
         check(saves.pins(a, "gone", PinsPlace::Window) == Ids{"n3"},
               "a prune without the sheets keeps the window's pins");

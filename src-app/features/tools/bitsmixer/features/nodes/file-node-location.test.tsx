@@ -16,7 +16,7 @@ void i18n;
 // The document's links and the browser's kept handles (which Jest doesn't load): not acted on here
 jest.mock('@/bitsmixer/features/document/links', () => ({ parentDir: (p: string) => p }));
 jest.mock('@/bitsmixer/features/document/web-storage', () => ({
-  getHandle: () => Promise.resolve(null),
+  getLinkHandle: () => Promise.resolve(null),
 }));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   ...jest.requireActual('@/bitsmixer/engine/runtime'),

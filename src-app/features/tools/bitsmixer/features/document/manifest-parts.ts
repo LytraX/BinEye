@@ -31,3 +31,12 @@ export function pinnableMonitors(manifest: ManifestDoc): Record<string, string[]
     ])
   );
 }
+
+/**
+ * Whether the document's sheets name a source: by its id as a whole text, wherever it is, so a
+ * place that only a newer version knows counts too. A chain's definition names its own sources only
+ */
+export function sourceUse({ sources: _sources, chains: _chains, ...rest }: ManifestDoc) {
+  const text = JSON.stringify(rest);
+  return (id: string): boolean => text.includes(JSON.stringify(id));
+}

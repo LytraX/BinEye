@@ -23,13 +23,11 @@ import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import type { Documents } from './document';
+import { QUICK_WHOLE_BYTES } from './embed-limits';
 import { linkedFileValue, noteLinkCopy, parentDir, relativePath } from './links';
 import * as vs from './vscode-host';
 import { copyOpened } from './vscode-pick';
 import * as web from './web-storage';
-
-/** Up to this size the quick hash's three 64 KiB samples read every byte */
-export const QUICK_WHOLE_BYTES = 3 * 64 * 1024;
 
 /** What an origin says of its file */
 export interface OriginFacts {
@@ -198,8 +196,9 @@ async function readOrigin(id: string, o: OriginFacts, d: Documents): Promise<Rea
     };
   }
   // The web: the handle kept at the pick, with the browser's permission (the click's gesture)
-  const h = await web.getHandle(d.docId, id);
-  if (!h) return pickWeb();
+  const kept = await web.getLinkHandle(d.docId, id, o);
+  if (!kept?.known) return pickWeb();
+  const h = kept.handle;
   const perm = h as FileSystemFileHandle & {
     queryPermission?(o: { mode: string }): Promise<PermissionState>;
     requestPermission?(o: { mode: string }): Promise<PermissionState>;
@@ -343,7 +342,8 @@ export function updateFromFile(id: string): Promise<OriginOutcome> {
             ...(typeof ref.encoding === 'string' ? { encoding: ref.encoding } : {}),
           }
         : {};
-    if (d.host === 'web' && r.handle) await web.putHandle(d.docId, id, r.handle);
+    if (d.host === 'web' && r.handle)
+      await web.putLinkHandle(d.docId, id, { name: o.name, fingerprint: r }, r.handle);
     useSourceStore.getState().put(id, {
       ...next,
       ref: { ...next.ref, ...look, origin: nextOrigin(s, o, r) } as SourceDoc,
@@ -387,7 +387,7 @@ export function linkToOrigin(id: string): Promise<OriginOutcome> {
       const input = await linkedFileValue(r.file);
       d.forget(id);
       if (r.copy) noteLinkCopy(id, r.copy);
-      if (d.host === 'web' && r.handle) await web.putHandle(d.docId, id, r.handle);
+      if (d.host === 'web' && r.handle) await web.putLinkHandle(d.docId, id, ref, r.handle);
       useSourceStore.getState().put(id, {
         ref,
         state: 'ready',
@@ -416,7 +416,13 @@ export function linkToOrigin(id: string): Promise<OriginOutcome> {
 export async function recordOrigin(
   id: string,
   file: string,
-  picked: { source: unknown; path?: string; mtime?: string; handle?: FileSystemFileHandle | null }
+  picked: {
+    name: string;
+    source: unknown;
+    path?: string;
+    mtime?: string;
+    handle?: FileSystemFileHandle | null;
+  }
 ): Promise<{ size: number; mtime: string | null; quick: string } | null> {
   try {
     const d = await docs();
@@ -443,7 +449,8 @@ export async function recordOrigin(
       mtime = picked.mtime ?? null;
     } else if (picked.source instanceof File) {
       mtime = new Date(picked.source.lastModified).toISOString();
-      if (picked.handle) await web.putHandle(d.docId, id, picked.handle);
+      const facts = { name: picked.name, fingerprint: q };
+      if (picked.handle) await web.putLinkHandle(d.docId, id, facts, picked.handle);
     }
     return { size: q.size, mtime, quick: q.quick };
   } catch (error) {

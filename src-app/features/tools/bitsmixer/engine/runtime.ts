@@ -79,6 +79,7 @@ import { isCheckStripNode } from '@shared/tools/bitsmixer/projection/check';
 import { diffPatchOwner, isDiffPickNode } from '@shared/tools/bitsmixer/projection/diff';
 import { isProbeNode } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { ValueAsks } from './value-asks';
 import { valueKeys, windowValueKey } from './value-keys';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { reportStartFailure } from '@ui/start-loader/start-status';
@@ -137,8 +138,7 @@ class Runtime {
   /** Strips' answers waiting for the next turn (`inTurn`); null when none came just now */
   private answers: (() => boolean)[] | null = null;
   private strips = new Map<string, BmRequest>();
-  /** The keys of values the engine had between two syncs, where they weren't the shown ones */
-  private passedKeys = new Map<string, string>();
+  private readonly asks = new ValueAsks();
   /** Engine restarts since the last result: two in a row and the sheet says so */
   private goneStreak = 0;
   private statsTimer: ReturnType<typeof setInterval> | null = null;
@@ -221,7 +221,8 @@ class Runtime {
         ? new ReportRuntime(
             () => this.rawClient(),
             () => this.probesChanged?.(),
-            true
+            true,
+            () => !!this.sync?.settled
           )
         : undefined;
       this.probes.set(name, { graph, report, runtime });
@@ -294,7 +295,9 @@ class Runtime {
     this.started = true;
     const reports = (this.reports = new ReportRuntime(
       () => this.rawClient(),
-      () => this.reportsChanged?.()
+      () => this.reportsChanged?.(),
+      false,
+      () => !!this.sync?.settled
     ));
     const pace = new FramePace(path => {
       const { prefix } = this.scope;
@@ -305,22 +308,14 @@ class Runtime {
     });
     this.sync = new GraphSync(() => this.rawClient(), {
       hold: (edits, sent) => pace.hold(edits, sent),
+      sending: graph => this.asks.engineGets(graph),
       synced: () => {
         pace.told();
         const store = useEngineStore.getState();
         if (store.problem?.kind === 'load') store.setProblem(null);
         for (const check of [...this.sentWaiters]) check();
         this.syncChanged();
-        reports.synced();
-        for (const probe of this.probes.values()) probe.runtime?.synced();
         this.refreshAll();
-      },
-      passed: () => {
-        const graph = this.sync?.engineGraph;
-        if (!graph) return;
-        const shown = useEngineStore.getState().keys;
-        for (const [id, key] of Object.entries(this.scopedKeys(graph)))
-          if (shown[id] !== key) this.passedKeys.set(id, key);
       },
       refused: (edit, error) => {
         const target = editNode(edit);
@@ -332,6 +327,8 @@ class Runtime {
         (isProbeNode(target) ? this.probeRefusals : this.batchRefusals).set(target, why);
       },
       settled: () => {
+        reports.synced();
+        for (const probe of this.probes.values()) probe.runtime?.synced();
         const graph = this.sync?.engineGraph;
         if (graph) {
           const contents = reports.contentInUse();
@@ -346,7 +343,7 @@ class Runtime {
         const refused = Object.fromEntries([...this.probeRefusals, ...this.batchRefusals]);
         this.batchRefusals.clear();
         useEngineStore.getState().settle(refused);
-        if (this.refreshWanted) this.refreshAll();
+        if (this.refreshWanted || this.asks.ended.size) this.refreshAll();
         this.syncChanged();
       },
       loadRefused: error => {
@@ -404,6 +401,7 @@ class Runtime {
       if (!reuseProjection) lastBase = scopeGraph(this.scope);
       const graph = this.projectReports(lastBase);
       const work = reuseProjection ? lastWork : scopeGraph(this.scope, false);
+      let resumed: string[] = [];
       if (work !== lastWork && JSON.stringify(work) !== JSON.stringify(lastWork)) {
         const before = cancellationKeys(lastWork, prevScope.prefix);
         const after = cancellationKeys(work, this.scope.prefix);
@@ -425,7 +423,7 @@ class Runtime {
         );
         if (clear.length) {
           engine.setCancelled(clear, false);
-          reports.run(clear.map(id => this.scope.prefix + id));
+          resumed = clear.map(id => this.scope.prefix + id);
         }
         lastWork = work;
       }
@@ -443,6 +441,9 @@ class Runtime {
         if (this.sync?.syncing) this.refreshWanted = true;
         else this.refreshAll();
       }
+      // After `update`: until it has the new graph, the sync says that the engine has the one wanted,
+      // and the slots would be read from the graph before
+      if (resumed.length) reports.run(resumed);
       if (this.sync?.engineGraph && !this.sync.syncing) reports.synced();
     };
     this.probesChanged = () => this.sync?.update(combined(lastGraph), lastGraph);
@@ -545,8 +546,11 @@ class Runtime {
         changed(true);
         return;
       }
-      const kept = keptResults(last.nodes, Object.keys(useEngineStore.getState().results));
+      const results = Object.keys(useEngineStore.getState().results);
+      const kept = keptResults(last.nodes, results);
       useEngineStore.getState().prune(kept);
+      // A node deleted and put back before its delete was sent changes nothing in the engine
+      if (results.some(id => !kept.has(id))) this.refreshWanted = true;
       changed();
     });
     // The levels above a definition shown (the tab's sheet, its instances' versions) change
@@ -618,11 +622,7 @@ class Runtime {
    */
   async ensureClient(): Promise<BmClient> {
     const client = await this.rawClient();
-    this.scoped ??= scopedClient(
-      client,
-      () => this.scope.prefix,
-      node => this.valueNamed(node)
-    );
+    this.scoped ??= scopedClient(client, () => this.scope.prefix, this.asks);
     return this.scoped;
   }
 
@@ -639,7 +639,7 @@ class Runtime {
 
   /** Another sheet is shown: the strips asked for the one before are cancelled, its results go */
   private forgetNodes(): void {
-    this.passedKeys.clear();
+    this.asks.pageHas(null);
     this.keyed.clear();
     for (const r of this.strips.values()) r.cancel();
     this.strips.clear();
@@ -762,11 +762,8 @@ class Runtime {
     return n && n.type === 'input' ? n.value : null;
   }
 
-  /**
-   * Each shown input node's value under the key the engine store has for the node, and its name in
-   * the sync (`inputTaken`)
-   */
-  private keyed = new Map<string, { key: string; value: BmInputValue; taken: string | null }>();
+  /** Each shown input node's value under the key the engine store has for the node */
+  private keyed = new Map<string, { key: string; value: BmInputValue }>();
 
   /** The value an input node has under this key (`EngineState.keys`): a window's, asked under it */
   inputUnder(id: string, key: string | undefined): BmInputValue | null {
@@ -774,27 +771,13 @@ class Runtime {
     return known !== undefined && known.key === key ? known.value : null;
   }
 
-  /**
-   * Whether what is asked of an engine node now is of the value its key names: an input node's
-   * value can be on its way to the engine, or taken by it and not in the store yet. The name of
-   * that value; null when it isn't known, undefined for a node whose value the sync doesn't name
-   */
-  private valueNamed(node: string): string | null | undefined {
-    const { prefix } = this.scope;
-    const known = node.startsWith(prefix) ? this.keyed.get(node.slice(prefix.length)) : undefined;
-    if (!known) return undefined;
-    const taken = this.sync?.inputTaken(node) ?? null;
-    return taken === known.taken ? taken : null;
-  }
-
-  private keyInputs(keys: Record<string, string>): void {
+  /** Gives the engine store the keys of the graph that the engine has */
+  private setKeys(keys: Record<string, string>): void {
     this.keyed.clear();
-    for (const [id, node] of Object.entries(this.engineNodes() ?? {})) {
-      const key = keys[id];
-      if (node.type !== 'input' || key === undefined) continue;
-      const taken = this.sync?.inputTaken(this.scope.prefix + id) ?? null;
-      this.keyed.set(id, { key, value: node.value, taken });
-    }
+    for (const [id, node] of Object.entries(this.engineNodes() ?? {}))
+      if (node.type === 'input' && keys[id] !== undefined)
+        this.keyed.set(id, { key: keys[id], value: node.value });
+    useEngineStore.getState().setKeys(keys);
   }
 
   /** An engine node's parameters as the engine has them (the last sync), or null */
@@ -916,7 +899,7 @@ class Runtime {
     return this.toCome.keys;
   }
 
-  /** The shown nodes changed while the graph's own change was on its way to the engine */
+  /** Something shown is to be asked again though the next sync may have nothing to send */
   private refreshWanted = false;
 
   refreshAll(): void {
@@ -927,23 +910,20 @@ class Runtime {
     // The keys first: what reads a node's value asks again only when its key changed
     const store = useEngineStore.getState();
     const keys = this.scopedKeys(graph);
-    const back = [...this.passedKeys].filter(([id]) => keys[id] && keys[id] === store.keys[id]);
-    this.passedKeys.clear();
-    if (back.length) {
-      // Changed and changed back between two syncs: the page has to see the key in between, or a
-      // read that went stale meanwhile isn't asked again. React renders it in a microtask before
-      // this one
-      this.keyInputs(keys);
-      for (const [id] of back) {
-        const known = this.keyed.get(id);
-        if (known) this.keyed.set(id, { ...known, key: '', taken: null });
-      }
-      store.setKeys({ ...keys, ...Object.fromEntries(back) });
+    const back = new Set(
+      [...this.asks.ended].filter(id => keys[id] && keys[id] === store.keys[id])
+    );
+    this.asks.pageHas(graph, back);
+    if (back.size) {
+      // Changed and changed back between two syncs: the page has to see that the key was gone, or
+      // a read that ended as stale meanwhile isn't asked again. React renders it in a microtask
+      // before this one
+      for (const id of back) delete keys[id];
+      this.setKeys(keys);
       queueMicrotask(() => this.refreshAll());
       return;
     }
-    this.keyInputs(keys);
-    store.setKeys(keys);
+    this.setKeys(keys);
     if (this.client) useEngineStore.getState().setSynced(this.client.generation);
     this.detectTreeBytes();
     this.sizeAsked.clear();
@@ -990,10 +970,9 @@ class Runtime {
       seen.add(token);
       if (this.treeDetections.get(token) === key) return;
       this.treeDetections.set(token, key);
-      const request = client.request(id, 'content', 0, 4, {
-        priority: STRIP_PRIORITY,
-        ...stepOptions(id),
-      });
+      const request = this.asks.ask(id, id, 'content', () =>
+        client.request(id, 'content', 0, 4, { priority: STRIP_PRIORITY, ...stepOptions(id) })
+      );
       void request.result.then(
         window => {
           if (
@@ -1014,7 +993,9 @@ class Runtime {
             (error.code === 'stale' || error.code === 'engine-gone')
           ) {
             this.treeDetections.delete(token);
-            if (error.code === 'stale' && this.client === client) this.detectTreeBytes();
+            // Ended for an edit under way: asked again once that one is synced
+            if (error.code === 'stale' && this.client === client && !this.asks.ended.has(id))
+              this.detectTreeBytes();
           }
         }
       );
@@ -1135,11 +1116,13 @@ class Runtime {
     const format =
       !!node && !!first && outputTypeOf(sheetNow, { node: id, port: first }) === 'bytes';
     const end = engineEnd(this.scope.prefix, id, chain ? first : undefined);
-    const r = client.request(end.node, end.port, 0, STRIP_WINDOW, {
-      priority: STRIP_PRIORITY,
-      ...(format ? { format: true } : {}),
-      ...stepOptions(end.node),
-    });
+    const r = this.asks.ask(id, end.node, end.port, () =>
+      client.request(end.node, end.port, 0, STRIP_WINDOW, {
+        priority: STRIP_PRIORITY,
+        ...(format ? { format: true } : {}),
+        ...stepOptions(end.node),
+      })
+    );
     const key = useEngineStore.getState().keys[id];
     this.strips.set(id, r);
     r.result.then(
@@ -1197,6 +1180,7 @@ class Runtime {
       case 'stale':
         // An edit made it stale, and the sync after it asks again. Or the node ran as one job with
         // a node after it that failed, which gives up the values before it: nothing else asks
+        if (this.asks.ended.has(id)) return;
         this.retryTimers.set(
           id,
           setTimeout(() => this.refreshStrip(id), 20)

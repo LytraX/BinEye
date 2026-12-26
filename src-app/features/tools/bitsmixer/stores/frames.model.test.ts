@@ -76,7 +76,11 @@ const side: FramesSide = {
       const comes = inner.nodes.filter(
         n => own.includes(n) || (n.kind === 'chainInput' && n.raw.default)
       );
-      const first = own.length ? own : inner.nodes;
+      // A framed Chain input's place counts too, wired or not
+      const isFramed = (n: BmUiNode) =>
+        n.kind === 'chainInput' &&
+        inner.frames.some(frame => nodesInFrame(frame, rectsOf([n])).length > 0);
+      const first = own.length ? [...own, ...inner.nodes.filter(isFramed)] : inner.nodes;
       return {
         frames: inner.frames,
         counts: inner.frames.map(frame => nodesInFrame(frame, rectsOf(comes)).length),

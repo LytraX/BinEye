@@ -82,7 +82,7 @@ test('the large embed confirmation focuses Keep the link by default', async () =
   await waitFor(() => expect(decided).toHaveBeenCalledWith(false));
 });
 jest.mock('@/bitsmixer/features/document/web-storage', () => ({
-  getHandle: () => Promise.resolve(null),
+  getLinkHandle: () => Promise.resolve(null),
 }));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   ...jest.requireActual('@/bitsmixer/engine/runtime'),

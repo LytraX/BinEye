@@ -33,6 +33,8 @@ import {
   REPEAT_SIZE_LIMIT,
 } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { repeating } from '@shared/tools/bitsmixer/edit/repeat';
+import { isBypassed } from '@shared/tools/bitsmixer/edit/bypass';
+import { nothingRuns } from '@/bitsmixer/stores/ports';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { allowedActions } from '@/bitsmixer/features/library/library-actions';
@@ -64,10 +66,10 @@ function errorTarget(nodeId: string, state: StatusState) {
   return error?.node ? chainErrorTarget(nodeId, error.node) : null;
 }
 
-/** The badge's count: the last pass that counts, or the pass under way; null before a run */
+/** The badge's count: the last pass that counts, or the pass under way; null while there's none */
 function badgeCount(facts: BmRepeatFacts | undefined): number | null {
   if (!facts) return null;
-  if (facts.last !== undefined) return facts.last;
+  if (facts.last !== undefined) return facts.last || null;
   return facts.passes > 0 ? facts.passes : null;
 }
 
@@ -97,10 +99,15 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
     const n = s.nodes.find(x => x.id === nodeId);
     return repeating(n) ? n.repeat : null;
   });
-  const status = useEngineStore(s => s.status[nodeId]);
+  // When nothing runs, the engine's status is of a run before
+  const idle = useSheetStore(s => nothingRuns(s, nodeId));
+  const engineStatus = useEngineStore(s => s.status[nodeId]);
+  const status = idle ? undefined : engineStatus;
   const result = useEngineStore(s => s.results[nodeId]);
-  // Run per item: the ports that get a list, for the each badge
-  const lifted = useSheetStore(s => liftedPorts(s, nodeId).join(','));
+  // Run per item: the ports that get a list, for the each badge. A bypassed node doesn't run
+  const lifted = useSheetStore(s =>
+    isBypassed(s.nodes.find(n => n.id === nodeId)) ? '' : liftedPorts(s, nodeId).join(',')
+  );
   // While it runs the status's facts (the pass under way), else the value's (statusStates' rule)
   const facts = mode
     ? status?.state === 'running'

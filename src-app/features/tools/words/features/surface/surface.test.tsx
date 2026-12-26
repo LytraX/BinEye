@@ -1,8 +1,9 @@
 import '@i18n';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { openDocument } from '@/words/stores';
 import { useDocumentStore } from '@/words/stores/document-store';
+import { applyHistory, flushHistory } from '@/words/stores/history';
 import { createCalculatorSheet, createNumberSheet } from '@shared/tools/words/edit/sheets';
 import { parseFixture } from '@/words/stores/format-test-utils';
 import { Surface } from './surface';
@@ -31,7 +32,7 @@ const gestures = {
   },
 };
 
-function openSheets(linkCount = 0) {
+function sheetsDocument(linkCount = 0) {
   const document = parseFixture('feature-calculator/document.words.bineye');
   document.sheets = [
     { ...createNumberSheet('value', 'Number with a value'), int: 1n },
@@ -43,7 +44,11 @@ function openSheets(linkCount = 0) {
       nodes: [{ id: 'link', type: 'number' as const, x: 0, y: 0, refId: 'zero' }],
     })),
   ];
-  openDocument(document);
+  return document;
+}
+
+function openSheets(linkCount = 0) {
+  openDocument(sheetsDocument(linkCount));
   render(
     <>
       <Surface />
@@ -135,4 +140,34 @@ it.each([
       sheetsBefore[`linked-${index}`]
     );
   }
+});
+
+it('moves a sheet by its tab’s keys, and an undo puts it back', () => {
+  openSheets();
+  const order = () => useDocumentStore.getState().sheetOrder;
+  const first = order();
+  const shown = screen.getByRole('tab', { selected: true }).textContent;
+  const last = screen.getByRole('tab', { name: 'Empty calculator' });
+  act(() => last.focus());
+  fireEvent.keyDown(last, { key: 'ArrowLeft', ctrlKey: true, shiftKey: true });
+  expect(order()).toEqual([...first.slice(0, -2), 'canvas', 'zero']);
+  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent(shown ?? '');
+  expect(last).toHaveFocus();
+  act(() => {
+    flushHistory();
+    applyHistory('undo');
+  });
+  expect(order()).toEqual(first);
+});
+
+it('ends a sheet’s drag when another document is opened, with sheets of the same ids', () => {
+  openSheets();
+  const at = { button: 0, buttons: 1, clientY: 5 };
+  const [first] = screen.getAllByRole('tab');
+  fireEvent.mouseDown(first, { ...at, clientX: 5 });
+  fireEvent.mouseMove(first, { ...at, clientX: 60 });
+  const ghost = () => document.querySelector('[data-tab-ghost]');
+  expect(ghost()).not.toBeNull();
+  act(() => openDocument(sheetsDocument()));
+  expect(ghost()).toBeNull();
 });

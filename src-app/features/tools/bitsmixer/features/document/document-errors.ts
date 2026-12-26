@@ -21,6 +21,28 @@ export function readError(e: ManifestReadError): string {
   }
 }
 
+/** A Save As that failed after its file was chosen, which the browser had emptied: it's removed */
+export class ChosenFileRemoved extends Error {
+  constructor(
+    readonly reason: unknown,
+    readonly fileName: string
+  ) {
+    super('the document was not written, and the chosen file was removed');
+    this.name = 'ChosenFileRemoved';
+  }
+}
+
+/** A Save As whose file is whole, but which the document couldn't go on from: it stays on its own */
+export class SavedNotOpened extends Error {
+  constructor(
+    readonly reason: unknown,
+    readonly fileName: string
+  ) {
+    super('the document was written, and its new file did not open');
+    this.name = 'SavedNotOpened';
+  }
+}
+
 /**
  * A container's refusal, a host's or the engine's, in words (DOCUMENT.md, "Errors"): never the
  * error's own text, which goes to the log (a host's "this desktop host opens no documents" would
@@ -29,6 +51,14 @@ export function readError(e: ManifestReadError): string {
 export function docErrorText(error: unknown): string {
   // The save's guard: its own words, the node and its sheet
   if (error instanceof LostValueError) return error.message;
+  if (error instanceof ChosenFileRemoved) {
+    const name = error.fileName;
+    return `${docErrorText(error.reason)} ${i18n.t('tools.bitsmixer.document.chosenRemoved', { name })}`;
+  }
+  if (error instanceof SavedNotOpened) {
+    const name = error.fileName;
+    return `${i18n.t('tools.bitsmixer.document.savedNotOpened', { name })} ${docErrorText(error.reason)}`;
+  }
   if (error instanceof BmError && error.code === 'document') {
     const key = `tools.bitsmixer.document.container.${String(error.reason)}`;
     return i18n.exists(key)
@@ -57,7 +87,11 @@ export function docErrorText(error: unknown): string {
     const byCode = `tools.bitsmixer.document.failed.${error.code}`;
     if (i18n.exists(byCode)) return i18n.t(byCode);
   }
-  if (error instanceof DOMException && error.name === 'NotAllowedError') {
+  // SecurityError: a picker that opened too long after the press
+  if (
+    error instanceof DOMException &&
+    (error.name === 'NotAllowedError' || error.name === 'SecurityError')
+  ) {
     return i18n.t('tools.bitsmixer.document.failed.notAllowed');
   }
   if (error instanceof DOMException && error.name === 'QuotaExceededError') {

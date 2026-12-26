@@ -228,6 +228,9 @@ void runImageBench(const std::string& path) {
             Rope made = time(label, "image.raw.make", raw,
                              {{"width", RawParam::ofInt(w)}, {"alpha", RawParam::ofBool(false)}});
             time(label, "image.raw.to-bytes", made, {});
+            for (const char* channels : {"gba", "r"})
+                time(label + ", " + channels, "image.channels.select", made,
+                     {{"channels", RawParam::ofString(channels)}});
             time(label, "image.view.fit", made, {});
             time(label, "image.view.tiles", made, {});
             Rope png = time(label, "image.file.encode", made, {});

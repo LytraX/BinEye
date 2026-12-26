@@ -9,7 +9,7 @@
  *   them, under the same rules. A pin's entry says more of its tab in the id's own letters
  *   (`pinEntry`, domain/pin-entry.ts), so every host keeps it as it keeps an id: a Report's mode, and the lock on the
  *   view shown.
- * Save As copies every entry to the new owner; an open prunes the entries of nodes, sheets and
+ * Save As copies every entry to the new owner, whose own pins go first; an open prunes the entries of nodes, sheets and
  * monitors the document doesn't have.
  */
 import { isPinsValue, pinEntry, pinsFromValue } from '../../../domain/pin-entry';
@@ -73,6 +73,9 @@ export function unbindDestination<T>(map: SaveBindings<T>, owner: string, node: 
 
 export function copyDestinations<T>(map: SaveBindings<T>, from: string, to: string) {
   if (from === to) return;
+  // The file saved over may have pins of its own, also on sheets that have none now
+  for (const key of [...(map.get(to)?.keys() ?? [])])
+    if (isPinsKey(key)) unbindDestination(map, to, key);
   for (const [node, file] of map.get(from) ?? []) bindDestination(map, to, node, file);
 }
 
