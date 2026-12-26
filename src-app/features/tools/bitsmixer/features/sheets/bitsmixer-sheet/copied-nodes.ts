@@ -8,8 +8,11 @@ import type { CopyingSheet } from '@features/node-canvas/canvas/copy-nodes';
 import { writeCopied } from '@features/node-canvas/canvas/copied-content';
 import { isEmbedded, type EmbeddedSourceDoc, type ManifestDoc } from '@shared/format/bitsmixer';
 import { writeCopiedNodes } from '@shared/format/bitsmixer/copied-nodes';
+import { nodesInFrame } from '@shared/domain/frames';
+import type { Rect } from '@shared/domain/placement';
 import { readFrames } from '@shared/format/common/frames';
 import { copiedDocument, wiresOutside } from '@shared/tools/bitsmixer/edit/copy-nodes';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { showSnack } from '@shared/ui/snack';
 import { hexToBytes } from '@shared/utils/hex';
 import { isStillOwnCopy } from '@ui/clipboard-kind';
@@ -34,18 +37,34 @@ import { addCopies } from './paste-nodes';
 import { shownCanvas } from './shown-sheet';
 import { keepCopy, lastCopy, placeNow, type TakenNodes } from './taken-nodes';
 
+/** Every node's place, as it's drawn */
+function drawnRects(nodes: readonly BmUiNode[]): Map<string, Rect> {
+  const drawn = shownCanvas.engine?.getNodeRects();
+  return new Map(nodes.map(n => [n.id, drawn?.get(n.id) ?? sheetNodeRect(n)]));
+}
+
+type Selected = Pick<
+  ReturnType<typeof useSheetStore.getState>,
+  'nodes' | 'frames' | 'selected' | 'selectedFrame'
+>;
+
+/** The nodes selected; with a frame selected, those in it, so that it comes along */
+export function selectedNodes({ nodes, frames, selected, selectedFrame }: Selected) {
+  const frame = frames.find(f => f.id === selectedFrame);
+  return frame ? nodesInFrame(frame, drawnRects(nodes)) : selected;
+}
+
 function taken(ids: readonly string[]): TakenNodes {
   flushInputs();
   commitPendingTyping();
   const sheet = useSheetStore.getState();
   const { sources } = useSourceStore.getState();
   const { versions, unreadable } = useChainsStore.getState();
-  const drawn = shownCanvas.engine?.getNodeRects();
   const document = copiedDocument(
     sheet.zStack.filter(id => ids.includes(id)),
     {
       sheet,
-      rects: new Map(sheet.nodes.map(n => [n.id, drawn?.get(n.id) ?? sheetNodeRect(n)])),
+      rects: drawnRects(sheet.nodes),
       sourceOf(id) {
         const source = sources[id];
         return source && (isOpen() ? sourceForChain(source) : linkAsFound(source));
@@ -127,8 +146,9 @@ function remove(ids: readonly string[]): void {
 }
 
 export const sheetCopies: CopyingSheet = {
+  any: () => selectedNodes(useSheetStore.getState()).length > 0,
   selected(how) {
-    const { selected } = useSheetStore.getState();
+    const selected = selectedNodes(useSheetStore.getState());
     if (how === 'copy' || !selected.length || !shownReadOnly()) return selected;
     refuse();
     return [];

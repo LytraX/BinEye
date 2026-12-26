@@ -29,6 +29,7 @@ import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import '@utils/blob-test-utils';
 import { BitsMixerSheet } from './bitsmixer-sheet';
+import { selectedNodes } from './copied-nodes';
 
 jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
 jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
@@ -594,6 +595,41 @@ it('a frame comes with its nodes when all of them do, with its title', async () 
   await press('copy');
   await press('paste');
   expect(sheet().frames.map(f => f.title)).toEqual(['Both', 'Both']);
+});
+
+describe('a selected frame', () => {
+  const frame = (x: number) =>
+    act(() => void sheet().addFrame({ x, y: -60, width: 1200, height: 500 }));
+
+  it('is copied, cut and duplicated with all that is in it', async () => {
+    const [input, a, b] = [add({ kind: 'input' }, -2000), add(REVERSE), add(REVERSE, 400)];
+    connect(input, a);
+    connect(a, b);
+    frame(-40);
+    const [{ id }] = sheet().frames;
+    const choose = () => act(() => sheet().selectFrame(id));
+    act(() => flushHistory());
+    choose();
+    expect(selectedNodes(sheet())).toEqual([a, b]);
+    pressKey('d', { ctrlKey: true });
+    await settle();
+    expect([sheet().nodes.length, sheet().frames.length]).toEqual([5, 2]);
+    act(() => void applyHistory('undo'));
+    choose();
+    expect(await press('cut')).toBe(true);
+    expect([sheet().nodes.map(n => n.id), sheet().frames]).toEqual([[input], []]);
+    await press('paste');
+    expect([sheet().nodes.length, sheet().frames.length]).toEqual([3, 1]);
+    expect(wires()).toHaveLength(2);
+  });
+
+  it('with nothing in it there is nothing to copy', async () => {
+    add(REVERSE);
+    frame(5000);
+    expect(sheet().selectedFrame).not.toBeNull();
+    expect(selectedNodes(sheet())).toEqual([]);
+    expect(await press('copy')).toBe(false);
+  });
 });
 
 it('five hundred nodes are pasted at once, each with its wire', async () => {

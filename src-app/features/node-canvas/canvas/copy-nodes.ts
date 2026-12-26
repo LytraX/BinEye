@@ -6,6 +6,8 @@ import { formatShortcut } from '@ui/menu/utils';
 import { writeCopied } from './copied-content';
 
 export interface CopyingSheet {
+  /** Whether any nodes are selected, whatever can be done with them */
+  any(): boolean;
   /** The selected nodes; none where the sheet can't be changed so, which the tool says */
   selected(how: 'copy' | 'cut' | 'duplicate'): readonly string[];
   /** The nodes as a text, which a paste gives the tool back */
