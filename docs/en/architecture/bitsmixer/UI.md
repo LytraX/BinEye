@@ -600,7 +600,8 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
   key's own effect before anything else sees it.
 - **A drag selects no text of the interface.** `ui/no-drag-select.ts` refuses it once for every drag, at the
   press: on what is `user-select: none`, and on the canvas and in the sidebar where no text is pressed. Text is
-  selected from a field, from a text pressed, and from anywhere in what has `data-selects-text` (a Report's page).
+  selected from a field, from a text pressed or a press close beside it on its line, and from anywhere in what
+  has `data-selects-text` (a Report's page).
 - **Delete** (on a Mac Backspace too) takes the selected nodes away, each as its own delete does, in
   one undo step (`removeNodes`), and doesn't ask. In a built-in chain's definition it's refused and
   the bar's line flashes once. It works only when the keys are the sheet's:
