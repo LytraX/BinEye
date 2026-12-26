@@ -476,14 +476,23 @@ async function run(name: 'web' | 'desktop', seed: number, steps: number): Promis
             }
             cancel?.();
           };
+          let ended = '';
           try {
             await doc.saveAs();
+          } catch (error) {
+            ended = String(error);
           } finally {
             compaction.during = null;
             clocks.mockRestore();
           }
           expect(cancel).toBeDefined();
-          expect(textAt(file)).toBe(was);
+          if (host.desktop) expect([ended, textAt(file)]).toEqual(['', was]);
+          else {
+            // The browser had emptied the chosen file: it's removed, and that is said
+            expect(ended).toContain('ChosenFileRemoved');
+            expect(textAt(file)).toBeUndefined();
+            if (was !== undefined) write(file, was);
+          }
         },
         () => model,
       ];
