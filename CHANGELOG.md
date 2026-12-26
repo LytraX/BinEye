@@ -114,8 +114,16 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   text, and their version, error correction and place in the picture. It reads codes that are turned,
   mirrored, light on dark or seen from an angle, says how far the search is, and says which encoding
   the text is in and why.
+- BitsMixer: Ctrl+V on the sheet makes a node of what you copied: a picture from a browser or a screenshot
+  becomes a File, a text an Input, and copied files a File each. Text that can only be hex, such as
+  `89 50 4E 47`, comes as those bytes. In an open chain it goes into the chain.
+- BitsMixer: files can be dropped on the sheet and on an Input in the desktop app too, and in VS Code,
+  up to the size that a document keeps.
 
 ### Changed
+
+- BitsMixer: dropping files on the sheet is one step of the undo, and a file that can't be read is said and
+  leaves no empty node.
 
 - *Move* and *Select* replace *Drag Lock* in the toolbar. Your choice is kept: on is *Move*, off is
   *Select*. In the settings it is *Drag moves the sheet*.

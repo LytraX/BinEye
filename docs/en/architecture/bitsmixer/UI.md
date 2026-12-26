@@ -611,6 +611,12 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
   - nothing is open over the sheet, no mouse button is held, and the key isn't repeating;
   - in a field, on a control in a node's body, on a sheet tab, in the sidebars and in the toolbar
     it's that place's key, or no one's.
+- **Ctrl+V** makes a node of what is on the clipboard ([Files dropped and
+  pasted](#files-dropped-and-pasted)). It's the sheet's unless the user is where a paste, or a key, is
+  something else's (`sheet-paste.ts`): in a field or an editor, in a view or a tree (also one that
+  takes no paste), with anything open over the sheet, or with a mouse button held. A press on the sheet
+  gives it back. A button, a tab, a checkbox and an entry of the operations hold nothing to paste into,
+  so there it's the sheet's too.
 - **Escape:** an open popover or menu takes it first. Otherwise it clears a selection first, then
   goes up one level, a button focused or not. Only a field keeps it (one typed into, or one left
   by Escape: it keeps the focus, and Escape there is the field's), and the controls with keys of
@@ -2149,7 +2155,7 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
   allowed). Anything else opens in Hex, so a text head over binary bytes past 64 KiB is Hex. A file
   past 1 MiB is decided from its first 64 KiB (a character cut at their end forgiven) and saved in
   Text, but its field is windowed, which edits in Hex only (above).
-- **A file dropped on an Input** (the web) loads into it as _Load file…_ does: the Input's own
+- **A file dropped on an Input** loads into it as _Load file…_ does: the Input's own
   `load` (`inputDrops`, `input-node.tsx`; in the sidebar, the tab's own), so the same Text or Hex rule, "from ‹name›", failure
   messages and one undo step. While a drag of files is over an Input, the sheet's drop frame is
   drawn around that node instead of the sheet, in amber, with its words under it on their own
@@ -5616,17 +5622,47 @@ for a name ending in `.xml`, `.svg`, `.xsd`, `.xsl`, `.xslt`, `.pom`, `.csproj` 
 whose first thing is `<?xml`, a comment, the doctype or a tag, or UTF-16 with a BOM and a `<`.
 
 **The empty sheet** says where to start, quietly (`features/sheets/bitsmixer-sheet/empty-hint.tsx`):
-the picker on the left, and, on the web, dropping a file. It goes with the first node. **A file
-dropped on the sheet** (the web) becomes a File node where it was dropped, opened for the engine
-(`engine/files.ts`, shared with the File node); one dropped on an Input loads into it (above, "A
-file dropped on an Input"). **A dropped folder is left out**, on the sheet and on an Input alike
+the picker on the left, and dropping a file. It goes with the first node.
+
+### Files dropped and pasted
+
+**A file dropped on the sheet** becomes a File node where it was dropped; one dropped on an Input loads
+into it (above, "A file dropped on an Input"). Its bytes are read first and its node made after
+(`add-files.ts`), so the two are one step of the undo, and a file that can't be read leaves no empty node:
+the snackbar says why. When another sheet was shown meanwhile, nothing is added, and it says so.
+**A dropped folder is left out**, on the sheet and on an Input alike
 (`droppedFiles`, `file-drop.ts`): the browser gives it as a File too (empty on Windows,
 unreadable elsewhere), which would load as a value "from ‹folder›". Its item says it's a directory
 (`webkitGetAsEntry`), read in the drop event. The snackbar says how many were left out; a drop of
 only folders does nothing else. While dragging, the items can't be told apart yet, so the frame's
-words count a folder as a file. The desktop's webview gives the page no path for a dropped file, and its
-engine opens only what the host opened, so there the open dialog stays the way in: the sheet takes
-no drop there, nor in VS Code (`DROP_FILES`), on an Input either.
+words count a folder as a file.
+
+**A large file.** On the web a file above *Embed added files up to* is linked, with its handle where the
+browser gives one. On the desktop and in VS Code a page gets a dropped file's bytes and never its path, and
+a link there is by the path. So a file is kept in the document up to what an Input takes (16 MiB, or the
+setting when it's higher), and a larger one is refused in one sentence, which says to choose it in a File
+node: the dialog gives the path. The desktop's engine gets the bytes through the host (HOST.md, "Files
+without a path").
+
+**Ctrl+V on the sheet** makes nodes of what is on the clipboard, by the page's `paste` event, which asks
+for no permission. `pastedKind` (`pasted.ts`) says what it is, in this order:
+
+| On the clipboard | Becomes |
+| --- | --- |
+| Files, copied in a file manager | A File node each, as a drop makes them. A folder is left out. The names or paths that some systems put beside them as text are passed over |
+| Text, also with a picture of it or HTML beside it, as spreadsheets and word processors give | An Input with the text, its line ends LF. When the text can only be hex, in **Hex** with its bytes |
+| A picture and no text (_Copy image_, a screenshot) | A File node with the picture in the document, *Pasted picture.png*. It's of no file, so it has no origin and is never linked: one too large is refused, with the size. A picture's own address beside it isn't text |
+| Anything else | Nothing, and nothing is said |
+
+- **Hex** is three or more pairs of digits apart by spaces, line breaks, colons or hyphens, one letter
+  at least among them (`89 50 4E 47`), two or more bytes marked `\x` or `0x`, or `0x` and an even
+  number of digits for at least 4 bytes. `20271`, `deadbeef` and `12:30:45` are text: they can be
+  something else, and **Hex** on the node is one click.
+- **Where:** at the pointer, held by its header as a drop is; in the middle of what is shown when the
+  pointer isn't over the sheet. A node that would lie exactly on another goes 24 px down and right of it.
+- The new nodes are selected, and a paste is one step of the undo. In an open chain they go into the
+  chain, by the rules of any other node added there.
+- Text above 1 MiB is an entry of the document, as a loaded file of that size is.
 
 ### Pins
 
