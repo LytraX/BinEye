@@ -62,7 +62,10 @@ describe('the search', () => {
   });
 
   it('shows on the first output, and on that one alone', () => {
-    const id = useSheetStore.getState().addNode({ kind: 'op', op: READ_QR }, { x: 0, y: 0 });
+    const sheet = useSheetStore.getState();
+    const picture = sheet.addNode({ kind: 'input', mode: 'hex' }, { x: 0, y: 0 });
+    const id = sheet.addNode({ kind: 'op', op: READ_QR }, { x: 400, y: 0 });
+    sheet.connect({ node: picture, port: 'out' }, { node: id, port: 'in' });
     act(() => {
       useEngineStore.getState().setKeys({ [id]: 'k1' });
       useEngineStore.setState({
