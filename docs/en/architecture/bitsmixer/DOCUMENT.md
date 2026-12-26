@@ -104,7 +104,7 @@ hosts answer `{ ok: false, error: { code: "document", reason: <code> } }`):
 | `directoryTooLarge` | a directory over 64 MiB |
 | `tooManyEntries` | over 100,000 entries |
 | `badName` | an empty name or part, an absolute name, `.` or `..`, a backslash, a colon, a control byte, not UTF-8, over 1,024 bytes |
-| `duplicateName` | two entries of one name |
+| `duplicateName` | two entries of one name; also a save or a compaction given one twice, before it writes anything |
 | `badEntry` | no local header at an entry's offset, or one naming another entry |
 | `entryOutside` | an entry's header or bytes past the directory (ZIP64 sizes are checked against the file) |
 | `entriesOverlap` | two entries' bytes overlapping |
