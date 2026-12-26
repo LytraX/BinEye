@@ -2063,6 +2063,9 @@ export default {
       edit: 'Edit',
       addNode: 'Add',
       removeNode: 'Delete',
+      cut: 'Cut',
+      paste: 'Paste',
+      duplicate: 'Duplicate',
       moveNode: 'Move',
       addFrame: 'Add frame',
       renameFrame: 'Rename frame',
@@ -2351,6 +2354,15 @@ export default {
     // The sheet shown changed before a large file was read
     notAdded_one: 'The file wasn’t added: another sheet was opened first',
     notAdded_other: 'The files weren’t added: another sheet was opened first',
+    // Copied nodes
+    nodesNewer:
+      'These nodes were copied in a newer version of BinEye (format {{version}}): update BinEye to paste them',
+    nodesDamaged: 'The copied nodes are damaged, so none were pasted',
+    nodesTooLarge:
+      'The copied nodes hold {{size}}. More than {{max}} can only be pasted in the document they were copied from',
+    nodesNotAdded: 'The nodes weren’t added: another sheet was opened first',
+    portsInChains: 'Chain inputs and outputs can only be pasted in a chain',
+    copiedHere: 'Copied for this window only. Copy again to paste in another one',
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
     // The canvas's setting: bytes into a text port gets a Decode text chip

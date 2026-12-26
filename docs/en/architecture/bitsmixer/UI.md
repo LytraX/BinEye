@@ -621,12 +621,14 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
     it's that place's key, or no one's.
 - **Ctrl+V** makes a node of what is on the clipboard ([Files dropped and
   pasted](#files-dropped-and-pasted)). It's the sheet's unless the user is where a paste, or a key, is
-  something else's (`sheet-paste.ts`): in a field or an editor, in a view or a tree (also one that
+  something else's (`sheet-clipboard.ts`): in a field or an editor, in a view or a tree (also one that
   takes no paste), with anything open over the sheet, or with a mouse button held. A press on the sheet
   gives it back, also one that leaves the caret in the operations' search (on a port, on a node), until
   something is typed there. A button, a tab, a checkbox and an entry of the operations hold nothing to
   paste into, so there it's the sheet's too; _Hex_ and _Text_ in an Input's bar give the caret to its
   editor.
+- **Ctrl+C, Ctrl+X and Ctrl+D** copy, cut and duplicate the selected nodes ([Copied nodes](#copied-nodes)) where
+  Ctrl+V is the sheet's and no text is selected on the page: a selected text is what the user copies.
 - **Escape:** an open popover or menu takes it first. Otherwise it clears a selection first, then
   goes up one level, a button focused or not. Only a field keeps it (one typed into, or one left
   by Escape: it keeps the focus, and Escape there is the field's), and the controls with keys of
@@ -5696,6 +5698,7 @@ for no permission. WebKitGTK's says nothing of a picture and hides files: there 
 
 | On the clipboard | Becomes |
 | --- | --- |
+| Nodes, copied in BinEye | The nodes ([Copied nodes](#copied-nodes)) |
 | Files, copied in a file manager | A File node each, as a drop makes them. A folder is left out. The names or paths that some systems put beside them as text are passed over |
 | Text, also with a picture of it or HTML beside it, as spreadsheets and word processors give | An Input with the text, its line ends LF. When the text can only be hex, in **Hex** with its bytes |
 | A picture and no text, or only blanks (_Copy image_, a screenshot) | A File node with the picture in the document, *Pasted picture.png*. It's of no file, so it has no origin and is never linked: one too large is refused, with the size. A picture's own address beside it isn't text |
@@ -5720,8 +5723,8 @@ for no permission. WebKitGTK's says nothing of a picture and hides files: there 
 (`pasteOnSheet`, `node-canvas/canvas/paste-command.ts`): from the button in the middle of what is shown, from
 Quick add where that was opened.
 
-- **Its words say what comes** (`useClipboardKind`, `ui/clipboard-kind.ts`): _Paste picture_, _Paste files_,
-  _Paste text_, and _Paste_ when that isn't known, or when there's a picture with a text. The host or the
+- **Its words say what comes** (`useClipboardKind`, `ui/clipboard-kind.ts`): _Paste nodes_, _Paste
+  picture_, _Paste files_, _Paste text_, and _Paste_ when that isn't known, or when there's a picture with a text. The host or the
   browser tells the kind ([Paste](../HOST.md#paste)).
 - **Off** when the clipboard has nothing a sheet takes, and inside a built-in chain: grey in the toolbar, no row
   in Quick add. Not known is on. In the desktop app a press that found nothing (an empty text) turns it off until
@@ -5736,6 +5739,49 @@ Quick add where that was opened.
   `paste` event. A sheet that isn't shown any more by then gets nothing, and nothing is said.
 - **A press that gives nothing says so** in the snackbar. In a browser it can't read copied files, and the user can
   refuse the clipboard: the sentence then says to press Ctrl+V, which needs no permission.
+
+### Copied nodes
+
+**Copy** and **Cut** (Ctrl+C, Ctrl+X, the toolbar, the nodes' menu) put the selected nodes on the clipboard, a paste
+adds them, and **Duplicate** (Ctrl+D, the menu) adds them beside the selection without the clipboard. The keys are
+the page's `copy` and `cut` events, which ask for no permission; a button's copy is `execCommand('copy')`. What is
+on the clipboard: [Copied nodes](../formats/CLIPBOARD.md).
+
+`copy-nodes.ts` (shared, `edit/`) makes a document of the nodes and nodes of the document, without the stores.
+`copied-nodes.ts` takes them from the sheet, `paste-nodes.ts` adds them.
+
+**What comes along:**
+
+- All of a node: its settings, name, size, folded parts, bypass and the order of its rows. Ids are new, and what
+  names a copied node by its id (a Report's or a Template's slot) names the copy; one that names another node still
+  does, and says that it's gone where it is.
+- A frame, when all nodes in it are copied, with its title and colour. A cut takes such a frame away.
+- The chains that the nodes use, as a document brings them: a version that is there is taken once, another version
+  of the same chain comes beside it. Never more than the nodes need.
+- The values kept in the document. In the document they were copied in the copy's source names the same entry, so
+  nothing is written twice; elsewhere the bytes come from the clipboard, up to _Embed added files up to_ for all
+  together. Nodes with more are refused there in one sentence.
+- A link stays a link. The document it comes into looks for the file and has its own approvals: the clipboard
+  approves nothing. Its path from the other document's folder is left out, as it could be another file here. In a
+  browser the file's handle comes along in the same window; elsewhere the node says what is missing.
+
+**Wires:**
+
+| Pasted | The wires |
+| --- | --- |
+| Anywhere | Those between the copied nodes, with their conversions |
+| In the sheet they were copied in | Also those into them from nodes that weren't copied, while the node and its output are still there |
+| After a cut, in the sheet they were cut in | Also those from them into nodes left behind, where that input is still empty, and never one that closes a circle |
+
+`wiresOutside` keeps them with the copy and `wiresInPlace` makes them, both in `copy-nodes.ts`. The same sheet
+is the same sheet of the document as it's open now. In another one these inputs are empty.
+
+- **All or nothing:** a source, a chain or a place that refuses leaves the sheet as it was, and says why. One step of
+  the undo.
+- **In an open chain** the rules are those of adding a node; what can't go in refuses the paste as a whole. A chain's
+  inputs and outputs can only be pasted in a chain. In a built-in chain nodes can be copied, not cut or pasted.
+- **Where:** as any paste, the arrangement held together. Pasted again in the same place, it goes 24 px on.
+- **The menu's or the toolbar's copy shows a check** where it was pressed. A browser that refuses it is named the key.
 
 ### Pins
 

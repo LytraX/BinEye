@@ -6,7 +6,7 @@ import { useClipboardKind } from '@ui/clipboard-kind';
 import { Popover } from '@ui/popover/popover';
 import { TabStrip } from '@ui/tab-strip';
 import { pasteOnSheet } from './paste-command';
-import { useSheetPaste } from './sheet-paste';
+import { useSheetClipboard } from './sheet-clipboard';
 import { setUpPage } from './several-nodes-test-utils';
 
 const mockSnack = jest.fn<undefined, [string]>();
@@ -29,7 +29,7 @@ function Page() {
   const [{ popover = false, behind = false }, setMore] = useState<Parameters<typeof show>[0]>({});
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   show = more => act(() => setMore(more));
-  useSheetPaste(canvas, onPaste, current);
+  useSheetClipboard(canvas, onPaste, current);
   return (
     <main>
       <TabStrip

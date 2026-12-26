@@ -9,7 +9,10 @@ import type { IconType } from 'react-icons';
 import { LuTrash2 } from 'react-icons/lu';
 import { connectedNodes, type Edge } from '@shared/domain/edges';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
+import { showCopied } from '@ui/copy-feedback';
 import { ContextMenu } from '@ui/menu';
+import { copyNodes, type CopyingSheet } from '../canvas/copy-nodes';
+import { nodeMenuControl } from './copy-id-item';
 
 /** An action on the selection's bar too, in shorter words */
 export interface BarAction {
@@ -54,6 +57,39 @@ export function connectAction(
   };
 }
 
+/** Copy, Cut and Duplicate of the nodes. `copied`: they are on the clipboard now */
+export function copyActions(
+  ids: readonly string[],
+  sheet: CopyingSheet,
+  copied: () => void,
+  refused?: SelectionAction['refused']
+): SelectionAction[] {
+  return [
+    {
+      id: 'copy',
+      label: i18n.t('ui.copyNodes.copy'),
+      keys: shortcutKeys('selection.copy'),
+      run: () => {
+        if (copyNodes(sheet, ids, 'copy')) copied();
+      },
+    },
+    {
+      id: 'cut',
+      label: i18n.t('ui.copyNodes.cut'),
+      keys: shortcutKeys('selection.cut'),
+      refused,
+      run: () => void copyNodes(sheet, ids, 'cut'),
+    },
+    {
+      id: 'duplicate',
+      label: i18n.t('ui.copyNodes.duplicate'),
+      keys: shortcutKeys('selection.duplicate'),
+      refused,
+      run: () => sheet.duplicate(ids),
+    },
+  ];
+}
+
 /** The selected nodes away, as the Delete key does it */
 export function deleteAction(
   ids: readonly string[],
@@ -73,10 +109,10 @@ export function deleteAction(
 /** How a tool's selected nodes are offered what they can do */
 export interface SelectionOffer {
   selected(): readonly string[];
-  /** For several nodes */
-  actions(ids: readonly string[]): SelectionAction[];
+  /** For several nodes. `copied` shows on the menu's node that they were copied */
+  actions(ids: readonly string[], copied: () => void): SelectionAction[];
   /** For a node alone, among its own items */
-  alone(ids: readonly string[]): SelectionAction[];
+  alone(ids: readonly string[], copied: () => void): SelectionAction[];
 }
 
 export interface NodeSelectionItems {
@@ -92,10 +128,15 @@ export const nodeSelectionItems =
   (nodeId: string, close: () => void): NodeSelectionItems => {
     const selected = offer.selected();
     const item = (action: SelectionAction) => selectionActionItem(action, close);
+    const copied = () => showCopied(nodeMenuControl(nodeId));
     if (selected.length < 2 || !selected.includes(nodeId))
-      return { several: false, block: [], own: offer.alone([nodeId]).map(item) };
+      return { several: false, block: [], own: offer.alone([nodeId], copied).map(item) };
     const divider = <ContextMenu.Divider key="selection-divider" />;
-    return { several: true, block: [...offer.actions(selected).map(item), divider], own: [] };
+    return {
+      several: true,
+      block: [...offer.actions(selected, copied).map(item), divider],
+      own: [],
+    };
   };
 
 export function selectionActionItem(action: SelectionAction, close: () => void): ReactElement {

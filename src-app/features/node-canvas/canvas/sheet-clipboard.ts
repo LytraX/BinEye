@@ -1,15 +1,17 @@
 /**
- * Ctrl+V on a sheet, for every tool on the node canvas: when the paste is the sheet's, and where the
- * pointer is. What it makes of the clipboard is the tool's.
+ * Ctrl+C, X, V and D on a sheet, for every tool on the node canvas: when they are the sheet's, and
+ * where the pointer is. What is copied and what a paste makes of the clipboard is the tool's.
  *
- * It comes as the page's own `paste` event, which brings pictures and files too and asks for no
- * permission.
+ * All but Ctrl+D come as the page's own `copy`, `cut` and `paste` events, which have pictures and
+ * files too and ask for no permission.
  */
 import { type RefObject, useEffect, useRef } from 'react';
 import type { Point } from '@shared/domain/geometry';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { isElement } from '@ui/owner-window';
 import { isTyping } from '@utils/typing-target';
+import { putCopied } from './copied-content';
+import type { CopyingSheet } from './copy-nodes';
 import { CANVAS_NODE, CONTROL } from './node-surface';
 import { followPasteCommand, type Taken } from './paste-command';
 import { BUTTONS, isShown, sheetCovered, takeKeys } from './selection-keys';
@@ -36,12 +38,13 @@ function leavesPaste(place: Element | null, canvas: HTMLElement): boolean {
 /**
  * `onPaste` gets what is on the clipboard and the pointer's place in the window, null when it isn't
  * over the sheet; it says whether it took it. `current` tells one sheet from another, for a paste that
- * comes after its command. Both stable functions
+ * comes after its command. All stable
  */
-export function useSheetPaste(
+export function useSheetClipboard(
   canvas: RefObject<HTMLElement | null>,
   onPaste: (data: DataTransfer, at: Point | null) => Taken,
-  current: () => unknown
+  current: () => unknown,
+  copying?: CopyingSheet
 ): void {
   const pointer = useRef<Point | null>(null);
   useEffect(() => {
@@ -103,6 +106,12 @@ export function useSheetPaste(
       if (isShortcut(e, 'sheet.paste')) {
         // The key held down would paste thirty times a second
         if (e.repeat && isSheets()) e.preventDefault();
+      } else if (isShortcut(e, 'selection.duplicate')) {
+        if (!copying || !isSheets()) return;
+        const ids = copying.selected('duplicate');
+        if (!ids.length) return;
+        e.preventDefault();
+        if (!e.repeat) copying.duplicate(ids);
       } else if (isElement(target) && isTyping(target) && !MODIFIERS.includes(key)) last = target;
     };
     const take = (data: DataTransfer, at: Point | null): Taken => {
@@ -129,6 +138,21 @@ export function useSheetPaste(
       if (take(clipboardData, over && element.contains(over) ? at : null)) e.preventDefault();
     };
 
+    /** A text selected in a view, or anywhere on the page, is what the user copies */
+    const isNodes = () => document.getSelection()?.type !== 'Range' && isSheets();
+    const onBeforeCopy = (e: Event) => {
+      if (copying && isNodes()) e.preventDefault();
+    };
+    const onCopy = (e: ClipboardEvent) => {
+      if (!copying || e.defaultPrevented || !e.clipboardData || !isNodes()) return;
+      const how = e.type === 'cut' ? 'cut' : 'copy';
+      const ids = copying.selected(how);
+      if (!ids.length) return;
+      putCopied(e.clipboardData, copying.copy(ids), ids.length);
+      e.preventDefault();
+      if (how === 'cut') copying.remove(ids);
+    };
+
     const root = document.documentElement;
     window.addEventListener('pointerdown', onPress, true);
     window.addEventListener('pointerup', onRelease, true);
@@ -140,6 +164,10 @@ export function useSheetPaste(
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('beforepaste', onBeforePaste);
     window.addEventListener('paste', paste);
+    window.addEventListener('beforecopy', onBeforeCopy);
+    window.addEventListener('beforecut', onBeforeCopy);
+    window.addEventListener('copy', onCopy);
+    window.addEventListener('cut', onCopy);
     return () => {
       command.stop();
       window.removeEventListener('pointerdown', onPress, true);
@@ -152,6 +180,10 @@ export function useSheetPaste(
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('beforepaste', onBeforePaste);
       window.removeEventListener('paste', paste);
+      window.removeEventListener('beforecopy', onBeforeCopy);
+      window.removeEventListener('beforecut', onBeforeCopy);
+      window.removeEventListener('copy', onCopy);
+      window.removeEventListener('cut', onCopy);
     };
-  }, [canvas, onPaste, current]);
+  }, [canvas, onPaste, current, copying]);
 }

@@ -120,6 +120,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   what you copied: a picture from a browser or a screenshot becomes a File, a text an Input, and copied files
   a File each. Text that can only be hex, such as `89 50 4E 47`, comes as those bytes. In an open chain a text
   goes into the chain.
+- BitsMixer: nodes can be copied, cut and pasted, in the same sheet, another sheet or document, and another
+  window, with the wires between them, their frames, the chains they use and the data they hold. Ctrl+C,
+  Ctrl+X and Ctrl+V, the toolbar and the nodes' menu do it, and Ctrl+D (Cmd on a Mac) makes a copy beside the
+  nodes. Pasted in the same sheet, a node stays wired to the input it was wired to.
 - BitsMixer: files can be dropped on the sheet and on an Input in the desktop app too, and in VS Code while
   you hold Shift. In VS Code up to the size that a document keeps.
 

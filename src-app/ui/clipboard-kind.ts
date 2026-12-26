@@ -12,20 +12,41 @@ import type { ClipboardKind } from '@shared/host/bindings';
 import { detectPlatform, isVSCode } from '@utils/system';
 import { OsPlatforms } from '@utils/types';
 
-const useKind = create<{ kind: ClipboardKind }>()(() => ({ kind: 'unknown' }));
-const tell = (kind: ClipboardKind) => useKind.setState({ kind });
+interface Known {
+  kind: ClipboardKind;
+  /** How many nodes, where this window put them there */
+  nodes: number | null;
+}
+
+const useKind = create<Known>()(() => ({ kind: 'unknown', nodes: null }));
+
+/** Word of this window's own copy comes at once: any later one is of another */
+const OWN_MS = 1000;
+let copiedAt = -OWN_MS;
+
+const tell = (kind: ClipboardKind) =>
+  useKind.setState(({ nodes }) => ({
+    kind,
+    nodes: kind === 'nodes' && performance.now() - copiedAt < OWN_MS ? nodes : null,
+  }));
+
+export function noteCopiedNodes(nodes: number): void {
+  copiedAt = performance.now();
+  useKind.setState({ nodes });
+}
 
 /**
  * The kind by the types a browser tells. It names a text, HTML and PNG only: with none of them there
  * may be files, or nothing. The file managers of Linux and macOS put the files' names beside them, so
- * a plain text alone may be files there
+ * a plain text alone may be files there. Copied nodes are HTML with no text beside it
  */
 export function kindOfTypes(types: readonly string[], os: string): ClipboardKind {
   const text = types.includes('text/plain');
   const picture = types.includes('image/png');
   if (text && picture) return 'both';
   if (text) return os === OsPlatforms.Windows || types.includes('text/html') ? 'text' : 'unknown';
-  return picture ? 'picture' : 'unknown';
+  if (picture) return 'picture';
+  return types.includes('text/html') ? 'nodes' : 'unknown';
 }
 
 /**
@@ -71,3 +92,8 @@ export function useClipboardKind(): ClipboardKind {
   useEffect(follow, []);
   return useKind(s => s.kind);
 }
+
+/** Whether the clipboard still has the nodes this window put there, as far as it's told */
+export const isStillOwnCopy = (): boolean => useKind.getState().nodes !== null;
+
+export const useCopiedNodes = (): number | null => useKind(s => s.nodes);

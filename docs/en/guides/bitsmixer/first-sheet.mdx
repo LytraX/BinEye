@@ -2,7 +2,7 @@
 title: Your first BitsMixer sheet
 description: Decode a Base64 text in three nodes, and see how bytes go through a sheet.
 order: 1
-words: getting started, tutorial, wire, node, input, frame, group, title, colour
+words: getting started, tutorial, wire, node, input, copy, paste, cut, duplicate, frame, group, title, colour
 ---
 
 A BitsMixer sheet is a set of nodes joined by wires. Bytes come in at one end, each node does one
@@ -58,6 +58,21 @@ toolbar, **Move** and **Select**, choose what a drag there does without Shift. <
 A blue square is an output and a pink one is an input. The shape says what goes through: a filled
 square is bytes, a hollow one is text.
 </Note>
+
+## Copy nodes
+
+Select nodes and press <Keys id="selection.copy" />, then <Keys id="sheet.paste" /> where you want them: in the same sheet, in another one, or
+in another BinEye window. The wires between them, their settings and the chains they use come along.
+
+- <Keys id="selection.cut" /> takes the nodes away, to paste them elsewhere.
+- <Keys id="selection.duplicate" /> makes a copy beside the nodes.
+- Pasted in the same sheet, a node stays wired to the input it was wired to. In another sheet you wire it again.
+
+**Cut**, **Copy** and **Paste** are in the toolbar too, and in the menu of a node. With a text selected in a view,
+<Keys id="selection.copy" /> copies the text.
+
+A file that a node reads stays where it is: in another document, BinEye may ask you to find it. Nodes with a lot of
+data in the document can only be pasted in that document.
 
 ## Put a frame around nodes
 

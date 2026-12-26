@@ -1,0 +1,195 @@
+/**
+ * Random nodes of the documents that the repository ships, copied, cut and duplicated through the
+ * stores: what each copy reads is what its original reads (`readsOf` tells it as a recipe).
+ */
+import '@i18n';
+import { copiedText, putCopied } from '@features/node-canvas/canvas/copied-content';
+import { createManifest, isEmbedded, type ManifestDoc } from '@shared/format/bitsmixer';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
+import { shippedDocuments } from '@shared/tools/bitsmixer/edit/copied-documents-test-utils';
+import { fromManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { bytesToHex } from '@shared/utils/hex';
+import '@utils/blob-test-utils';
+import { runtime } from '@/bitsmixer/engine/runtime';
+import { documents } from '@/bitsmixer/features/document/document';
+import { readsOf } from '@/bitsmixer/stores/chain-test-utils';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
+import { Rng } from '@/bitsmixer/stores/rng-test-utils';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
+import { sheetCopies } from './copied-nodes';
+import { pasteNodes } from './paste-nodes';
+
+const sheet = useSheetStore.getState;
+const ROUNDS = 12;
+
+/** Each opened file's bytes, by the id the engine would give it */
+const files = new Map<string, Uint8Array>();
+const client = {
+  async openFile(file: File) {
+    const id = `f${files.size + 1}`;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    files.set(id, bytes);
+    return { file: id, size: bytes.length, writable: false };
+  },
+  closeFile: () => Promise.resolve(),
+  readInputBytes: ({ file }: { file: string }, at: number, length: number) =>
+    Promise.resolve(files.get(file)?.subarray(at, at + length) ?? new Uint8Array(0)),
+} as unknown as BmClient;
+
+/** Embedded values are of bytes that only their entry's name says, so none is taken for another */
+function sourceOf(ref: ManifestDoc['sources'][number]): SourceRuntime {
+  if (!isEmbedded(ref)) return documents.runtimeOf(ref);
+  const bytes = Uint8Array.from({ length: ref.size }, (_, i) => ref.entry.charCodeAt(i % 14) ^ i);
+  return { ref, state: 'ready', value: { hex: bytesToHex(bytes) }, size: ref.size };
+}
+
+function open(document: ManifestDoc, tab: number): void {
+  const { sources, chains, sheets } = fromManifest(document);
+  useSourceStore.getState().replaceAll(Object.fromEntries(sources.map(s => [s.id, sourceOf(s)])));
+  useChainsStore.getState().loadRead(chains);
+  useSheetsStore.getState().loadAll(sheets, sheets[tab].id);
+  resetHistory();
+}
+
+const settle = async () => {
+  for (let i = 0; i < 30; i++) await Promise.resolve();
+  flushHistory();
+};
+
+/** On the clipboard and back, as `copy` and `paste` events have it */
+function carried(text: string): string {
+  const types = new Map<string, string>();
+  putCopied({ setData: (type: string, value: string) => types.set(type, value) } as never, text, 1);
+  return copiedText({ getData: type => types.get(type) ?? '' }) ?? '';
+}
+const paste = async (text: string) => {
+  await pasteNodes(carried(text), () => ({ x: 5000, y: 5000 }));
+  await settle();
+};
+
+/** What the engine gets: a file's bytes as they are, so two sources with the same are alike */
+function reads(ids: readonly string[]) {
+  const { sources } = useSourceStore.getState();
+  const held = Object.fromEntries(
+    Object.entries(sources).map(([id, source]) => {
+      const { value } = source;
+      const bytes = value && 'file' in value ? files.get(value.file) : undefined;
+      return [id, bytes ? { ...source, value: { hex: bytesToHex(bytes) } } : source];
+    })
+  );
+  useSourceStore.setState({ sources: held });
+  try {
+    const read = readsOf(sheet(), useChainsStore.getState().versions, [...ids]);
+    return ids.map(id => read[id]);
+  } finally {
+    useSourceStore.setState({ sources });
+  }
+}
+
+const kindsOf = (ids: readonly string[]) =>
+  ids.map(id => sheet().nodes.find(n => n.id === id)?.kind);
+
+/** The nodes whose whole way up is among the chosen: they read the same anywhere */
+function whole(ids: readonly string[]): string[] {
+  const chosen = new Set(ids);
+  const { edges } = sheet();
+  const isWhole = (id: string): boolean =>
+    chosen.has(id) && edges.every(e => e.to.node !== id || isWhole(e.from.node));
+  return ids.filter(isWhole);
+}
+
+/** Random nodes, back to front, and what reads each */
+function chosen(rng: Rng): string[] {
+  const some = rng.weighted([
+    [0.2, 2],
+    [0.6, 3],
+    [1, 1],
+  ] as const);
+  const { zStack } = sheet();
+  const ids = zStack.filter(() => rng.next() < some);
+  return ids.length ? ids : [rng.pick(zStack)];
+}
+
+beforeAll(() => {
+  registerOpTexts();
+  jest.spyOn(runtime, 'ensureClient').mockResolvedValue(client);
+});
+afterAll(() => jest.restoreAllMocks());
+
+const cases = shippedDocuments().flatMap(([name, document]) =>
+  document.sheets.flatMap((s, tab) => (s.nodes.length ? [[name, tab, document] as const] : []))
+);
+
+describe.each(cases)('%s, sheet %i', (_name, tab, document) => {
+  const seed = [..._name].reduce((sum, c) => sum * 31 + c.charCodeAt(0), tab) % 1e9;
+  const rounds = Array.from({ length: ROUNDS }, (_, k) => new Rng(seed + k));
+
+  it('reads the same pasted in another document, where all it needs came with it', async () => {
+    for (const rng of rounds) {
+      open(document, tab);
+      const ids = chosen(rng);
+      const text = sheetCopies.copy(ids);
+      const same = whole(ids);
+      const before = reads(same);
+      const kinds = kindsOf(ids);
+      open(createManifest('doc-empty'), 0);
+      await paste(text);
+      const made = sheet().selected;
+      expect(kindsOf(made)).toEqual(kinds);
+      expect(reads(same.map(id => made[ids.indexOf(id)]))).toEqual(before);
+      // Nothing of the other document's, and one step
+      expect(sheet().nodes).toHaveLength(ids.length);
+      applyHistory('undo');
+      expect(sheet().nodes).toEqual([]);
+      expect(Object.keys(useSourceStore.getState().sources)).toEqual([]);
+      applyHistory('redo');
+      expect(reads(same.map(id => made[ids.indexOf(id)]))).toEqual(before);
+    }
+  });
+
+  it('reads what the original reads, pasted and duplicated in the same sheet', async () => {
+    for (const rng of rounds) {
+      open(document, tab);
+      const ids = chosen(rng);
+      const before = reads(ids);
+      const wires = sheet().edges;
+      await paste(sheetCopies.copy(ids));
+      expect(reads(sheet().selected)).toEqual(before);
+      sheetCopies.duplicate(ids);
+      await settle();
+      expect(reads(sheet().selected)).toEqual(before);
+      // The originals keep every wire of theirs
+      expect(sheet().edges.slice(0, wires.length)).toEqual(wires);
+      expect(reads(ids)).toEqual(before);
+    }
+  });
+
+  it('is as it was after a cut and a paste in the same sheet', async () => {
+    for (const rng of rounds) {
+      open(document, tab);
+      const all = sheet().nodes.map(n => n.id);
+      const before = reads(all);
+      const ids = chosen(rng);
+      const text = sheetCopies.copy(ids);
+      sheetCopies.remove(ids);
+      await settle();
+      const now = async () => {
+        await paste(text);
+        const made = sheet().selected;
+        const ofCopy = new Map(ids.map((id, i) => [id, made[i]]));
+        return reads(all.map(id => ofCopy.get(id) ?? id));
+      };
+      expect(await now()).toEqual(before);
+      // The cut undone, and made again
+      applyHistory('undo');
+      applyHistory('undo');
+      expect(reads(all)).toEqual(before);
+      applyHistory('redo');
+      expect(await now()).toEqual(before);
+    }
+  });
+});

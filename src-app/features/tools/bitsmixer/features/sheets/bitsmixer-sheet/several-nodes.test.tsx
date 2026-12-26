@@ -238,6 +238,9 @@ it('every kind of node offers the same for a selection it is in', () => {
       `Bypass the ${count} selected`,
       'Select connected nodes, Nothing to add (greyed)',
       'Frame',
+      'Copy',
+      'Cut',
+      'Duplicate',
       'Delete the selected nodes',
     ]);
   }
@@ -252,6 +255,9 @@ it('what can’t be done to the selection is greyed, and says why', () => {
     'Bypass, No eligible nodes (greyed)',
     'Select connected nodes, Nothing to add (greyed)',
     'Frame',
+    'Copy',
+    'Cut',
+    'Duplicate',
     'Delete the selected nodes',
   ]);
 });

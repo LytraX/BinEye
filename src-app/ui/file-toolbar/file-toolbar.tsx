@@ -17,6 +17,7 @@ import {
   type SplitButtonItem,
   type SplitButtonMenu,
 } from '@ui/controls/flat-button/split-button';
+import { CopyIndicator } from '@ui/copy-feedback';
 import { DocumentName } from './document-name';
 import { useSaveKey, type SaveKey } from './use-save-key';
 import styles from './file-toolbar.module.scss';
@@ -31,7 +32,8 @@ export interface FileToolbarAction {
 }
 
 /** An icon that always has its hover (undo, redo, paste) */
-export interface FileToolbarIcon extends FileToolbarAction {
+export interface FileToolbarIcon extends Omit<FileToolbarAction, 'onClick'> {
+  onClick: (button: HTMLElement) => void;
   label: string;
   hint: string;
   icon: ReactNode;
@@ -112,8 +114,13 @@ function HintedIcon({ label, hint, icon, onClick, disabled, data }: FileToolbarI
   return (
     <Tooltip title={hint} variant="plain">
       <span className={styles.tip}>
-        <FlatButton aria-label={label} disabled={disabled} onClick={onClick} {...data}>
-          {icon}
+        <FlatButton
+          aria-label={label}
+          disabled={disabled}
+          onClick={e => onClick(e.currentTarget)}
+          {...data}
+        >
+          <CopyIndicator>{icon}</CopyIndicator>
         </FlatButton>
       </span>
     </Tooltip>

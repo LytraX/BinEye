@@ -1,0 +1,288 @@
+/** Copied nodes added to the sheet, with their sources, chains and frames: all of it, or nothing */
+import i18n from 'i18next';
+import { hull } from '@shared/domain/frames';
+import type { Point } from '@shared/domain/geometry';
+import type { Rect } from '@shared/domain/placement';
+import {
+  isEmbedded,
+  type EmbeddedSourceDoc,
+  type LinkedFileDoc,
+  type ManifestDoc,
+  type SourceDoc,
+} from '@shared/format/bitsmixer';
+import { readCopiedNodes, type CopiedNodes } from '@shared/format/bitsmixer/copied-nodes';
+import { chainSource } from '@shared/tools/bitsmixer/edit/collapse-env';
+import { copiedSheet, placedCopies, wiresInPlace } from '@shared/tools/bitsmixer/edit/copy-nodes';
+import type { LoadedSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
+import { refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { specOf } from '@shared/tools/bitsmixer/ops';
+import { wiredInto } from '@shared/tools/bitsmixer/param-rows';
+import { showSnack } from '@shared/ui/snack';
+import { formatSize } from '@shared/utils/format-size';
+import { dropTaken, takeFile, type TakenFile } from '@/bitsmixer/engine/files';
+import { runtime } from '@/bitsmixer/engine/runtime';
+import { documents } from '@/bitsmixer/features/document/document';
+import {
+  isLinked,
+  linkedRuntime,
+  parentDir,
+  relativePath,
+  resolveAll,
+} from '@/bitsmixer/features/document/links';
+import { getLinkHandle, putLinkHandle } from '@/bitsmixer/features/document/web-storage';
+import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { rewrittenRef } from '@/bitsmixer/stores/history';
+import {
+  bringVersions,
+  editShownWith,
+  isOpen,
+  refuse,
+  shownReadOnly,
+} from '@/bitsmixer/stores/open-chain';
+import { newBoundary, selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import {
+  captureSource,
+  emptyInlineSource,
+  heldSource,
+  useSourceStore,
+  type SourceRuntime,
+} from '@/bitsmixer/stores/source-store';
+import { freePlaces, sayFailed } from './add-files';
+import { ownCopy, placeNow, type TakenNodes } from './taken-nodes';
+
+type Size = Pick<Rect, 'width' | 'height'>;
+
+interface CopiesFrom extends Partial<TakenNodes> {
+  document: ManifestDoc;
+  /** The bytes that came with them, by the entries' names */
+  entries?: CopiedNodes['entries'];
+  /** They are of the document that is open, and it still has all their values */
+  isHere: boolean;
+}
+
+/** `cornerOf`: where the pointer or the middle has something of a size */
+export async function pasteNodes(text: string, cornerOf: (size: Size) => Point): Promise<void> {
+  if (shownReadOnly()) return refuse();
+  const own = ownCopy(text);
+  if (own?.place.load === placeNow().load)
+    return addCopies({ ...own, isHere: true }, 'paste', cornerOf);
+
+  const read = readCopiedNodes(text, { isEffectOp: op => specOf(op)?.purity === 'effect' });
+  if ('error' in read) {
+    const { error } = read;
+    const said =
+      error.code === 'newerVersion'
+        ? i18n.t('tools.bitsmixer.sheet.nodesNewer', { version: error.version })
+        : i18n.t('tools.bitsmixer.sheet.nodesDamaged');
+    return void showSnack(said, { variant: 'warning' });
+  }
+  const { document, entries, size } = read;
+  if (!document) {
+    const sizes = { size: formatSize(size), max: formatSize(inputFileLimit()) };
+    return void showSnack(i18n.t('tools.bitsmixer.sheet.nodesTooLarge', sizes), {
+      variant: 'warning',
+    });
+  }
+  return addCopies({ ...own, document, entries, isHere: false }, 'paste', cornerOf);
+}
+
+/** Without `cornerOf` they go beside those they were made of */
+export async function addCopies(
+  from: CopiesFrom,
+  how: 'paste' | 'duplicate',
+  cornerOf?: (size: Size) => Point
+): Promise<void> {
+  const copied = copiedSheet(from.document);
+  const isPort = copied.nodes.some(n => n.kind === 'chainInput' || n.kind === 'chainOutput');
+  if (isPort && !isOpen())
+    return void showSnack(i18n.t('tools.bitsmixer.sheet.portsInChains'), { variant: 'warning' });
+
+  const { loads } = useSheetStore.getState();
+  const made = new Map<string, MadeSource>();
+  try {
+    for (const ref of from.document.sources) {
+      const source = await sourceCopy(ref, from);
+      if (source) made.set(ref.id, source);
+    }
+  } catch (error) {
+    await dropAll(made);
+    return sayFailed([error]);
+  }
+  if (useSheetStore.getState().loads !== loads) {
+    showSnack(i18n.t('tools.bitsmixer.sheet.nodesNotAdded'), { variant: 'warning' });
+    return dropAll(made);
+  }
+  const by = distance(copied, from.document.sources, cornerOf);
+  if (put(copied, made, { by, how, from })) void resolveAll();
+  else await dropAll(made);
+}
+
+const dropAll = async (made: ReadonlyMap<string, MadeSource>): Promise<void> => {
+  await Promise.all([...made.values()].filter(one => one.isTaken).map(dropTaken));
+};
+
+/** How far the copies go, never onto a node that is there */
+function distance(
+  { nodes, edges, frames }: LoadedSheet,
+  sources: readonly SourceDoc[],
+  cornerOf?: (size: Size) => Point
+): Point {
+  const sourceOf = (id: string) => sources.find(s => s.id === id);
+  const [first, ...more] = [
+    ...nodes.map(n => {
+      const size = estimatedSize(n, { sourceOf, wired: wiredInto(edges, n.id) });
+      return { x: n.x, y: n.y, ...size };
+    }),
+    ...frames,
+  ];
+  const all = hull(first, ...more);
+  const corner = cornerOf?.(all) ?? all;
+  const by = { x: Math.round(corner.x - all.x), y: Math.round(corner.y - all.y) };
+  const places = nodes.map(({ x, y }) => ({ x: x + by.x, y: y + by.y }));
+  const [free] = freePlaces(places, useSheetStore.getState().nodes);
+  return { x: free.x - nodes[0].x, y: free.y - nodes[0].y };
+}
+
+/** All in one change; false when the open chain refused it, which it says */
+function put(
+  copied: ReturnType<typeof copiedSheet>,
+  made: ReadonlyMap<string, MadeSource>,
+  { by, how, from }: { by: Point; how: 'paste' | 'duplicate'; from: CopiesFrom }
+): boolean {
+  const { edges, frames, versions, unreadable } = copied;
+  // A file that didn't come is one to be chosen
+  const nodes = copied.nodes.map(n =>
+    n.kind === 'file' && n.source && !made.has(n.source) ? { ...n, source: null } : n
+  );
+  let ids: string[] = [];
+  const add = () => {
+    for (const { id, source } of made.values()) useSourceStore.getState().put(id, source);
+    const sheet = useSheetStore.getState();
+    const placed = placedCopies(
+      { nodes, edges, frames },
+      {
+        nodes: sheet.nodes,
+        frames: sheet.frames,
+        nextId: sheet.nextId,
+        by,
+        sourceOf: id => made.get(id)?.id ?? emptyInlineSource('text'),
+        boundary: newBoundary,
+      }
+    );
+    if (!placed) return;
+    const { wires, place, isMoved = false } = from;
+    const isSameSheet = from.isHere && place?.sheet === placeNow().sheet;
+    sheet.addPlaced(
+      wires && isSameSheet
+        ? { ...placed, edges: wiresInPlace(sheet, placed, wires, isMoved) }
+        : placed,
+      how
+    );
+    ids = placed.nodes.map(n => n.id);
+  };
+  if (isOpen()) {
+    if (!editShownWith(add, body => body, versions)) return false;
+  } else {
+    if (versions.length) bringVersions(versions[0], versions.slice(1));
+    add();
+  }
+  useChainsStore.getState().addUnreadable(unreadable);
+  useSheetStore.getState().setSelected(ids);
+  selectionSettled();
+  return true;
+}
+
+// ---- their sources --------------------------------------------------------------------------------
+
+interface MadeSource extends TakenFile {
+  /** The engine opened a file for it */
+  isTaken?: boolean;
+}
+
+/** A source of the copies' own; null when its bytes didn't come */
+async function sourceCopy(ref: SourceDoc, from: CopiesFrom): Promise<MadeSource | null> {
+  const known = from.sources?.get(ref.id);
+  if (isOpen()) return inChain(ref, known, from);
+  if (isLinked(ref)) return linkCopy(ref, known, from);
+  if (from.isHere && known) return sameValue(known);
+  if (isEmbedded(ref)) return embeddedCopy(ref, from.entries?.get(ref.entry));
+  return inDocument({ ...ref, id: useSourceStore.getState().newId() });
+}
+
+const inDocument = (ref: SourceDoc): MadeSource => ({
+  id: ref.id,
+  source: documents.runtimeOf(ref),
+});
+
+/** The document has the value: the copy names the same entry */
+function sameValue(known: SourceRuntime): MadeSource {
+  const id = useSourceStore.getState().newId();
+  const made = inDocument({ ...rewrittenRef(known.ref), id });
+  // Not written into the working copy yet
+  return made.source.value || !known.value
+    ? made
+    : { id, source: { ...known, ref: made.source.ref } };
+}
+
+/** A chain's constants are in its definition */
+async function inChain(
+  ref: SourceDoc,
+  known: SourceRuntime | undefined,
+  { entries, isHere }: CopiesFrom
+): Promise<MadeSource> {
+  const id = useSourceStore.getState().newId();
+  if (!isEmbedded(ref)) return inDocument({ ...ref, id });
+  const bytes =
+    entries?.get(ref.entry) ??
+    (isHere && known && (await captureSource(await runtime.ensureClient(), known, ref.size)));
+  const held = known ? heldSource(known) : {};
+  return inDocument({ ...chainSource({ ...held, ref, ...(bytes && { captured: bytes }) }), id });
+}
+
+async function embeddedCopy(
+  ref: EmbeddedSourceDoc,
+  bytes: Uint8Array | undefined
+): Promise<MadeSource | null> {
+  if (!bytes) return null;
+  const name = ref.name ?? '';
+  const file = new File([Uint8Array.from(bytes)], name);
+  const taken = await takeFile('file', { source: file, name }, { withoutOrigin: true, keep: true });
+  const { id, source } = taken;
+  if (!isEmbedded(source.ref)) return { ...taken, isTaken: true };
+  const { entry, masking } = source.ref;
+  // The bytes have the edits that its own document keeps as a patch
+  const whole = refWithPatch({ ...ref, id, entry, masking }, [], ref.size);
+  return { id, source: { ...source, ref: whole }, isTaken: true };
+}
+
+/** Looked for again, by the rules of this document: nothing is approved by what the clipboard says */
+async function linkCopy(
+  ref: LinkedFileDoc,
+  known: SourceRuntime | undefined,
+  { docId, isHere }: CopiesFrom
+): Promise<MadeSource> {
+  const id = useSourceStore.getState().newId();
+  const next = { ...ref, id, ...(isHere || !ref.path ? {} : { path: pathHere(ref.path) }) };
+  if (documents.host !== 'web' || !known || docId === undefined)
+    return { id, source: linkedRuntime(next) };
+  const kept = await getLinkHandle(docId, known.ref.id, ref);
+  if (kept) await putLinkHandle(documents.docId, id, next, kept.handle);
+  // A browser without handles has the file for as long as the page is open
+  else if (isHere) return { id, source: { ...known, ref: next } };
+  return { id, source: linkedRuntime(next) };
+}
+
+type LinkPath = NonNullable<LinkedFileDoc['path']>;
+
+/** The file's place from this document's folder: from the other's, it can be another file */
+function pathHere({ relative: _elsewhere, ...path }: LinkPath): LinkPath {
+  void _elsewhere;
+  const { path: docPath } = useDocStore.getState();
+  const { absolute, platform } = path;
+  if (!docPath || !absolute) return path;
+  const relative = relativePath(parentDir(docPath), absolute, platform === 'windows');
+  return relative ? { ...path, relative } : path;
+}

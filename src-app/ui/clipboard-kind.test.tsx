@@ -42,7 +42,8 @@ it('in a browser it’s unknown until the browser tells, and with no text or pic
     [['text/plain', 'text/html'], 'text'],
     [['image/png', 'text/html'], 'picture'],
     [['image/png', 'text/plain'], 'both'],
-    [['text/html'], 'unknown'],
+    // BinEye's nodes have no text beside them
+    [['text/html'], 'nodes'],
     // Files, or nothing
     [[], 'unknown'],
   ] as const) {
@@ -60,6 +61,33 @@ it('a plain text alone may be the names of files, but on Windows', () => {
     expect(kindOfTypes(['text/plain'], os)).toBe('unknown');
     expect(kindOfTypes(['text/plain', 'text/html'], os)).toBe('text');
   }
+});
+
+it('how many nodes there are is known of this window’s own copy alone', () => {
+  jest.useFakeTimers();
+  jest.resetModules();
+  const { act, renderHook } = jest.requireActual<typeof import('@testing-library/react/pure')>(
+    '@testing-library/react/pure'
+  );
+  const { isStillOwnCopy, noteCopiedNodes, useClipboardKind, useCopiedNodes } =
+    jest.requireActual<typeof import('./clipboard-kind')>('./clipboard-kind');
+  const { result } = renderHook(() => [useClipboardKind(), useCopiedNodes()]);
+  const change = () =>
+    act(
+      () =>
+        void navigator.clipboard.dispatchEvent(
+          Object.assign(new Event('clipboardchange'), { types: ['text/html'] })
+        )
+    );
+  act(() => noteCopiedNodes(1));
+  change();
+  expect(result.current).toEqual(['nodes', 1]);
+  expect(isStillOwnCopy()).toBe(true);
+  act(() => void jest.advanceTimersByTime(5000));
+  change();
+  expect(result.current).toEqual(['nodes', null]);
+  expect(isStillOwnCopy()).toBe(false);
+  jest.useRealTimers();
 });
 
 it('VS Code on Linux isn’t listened to', () => {

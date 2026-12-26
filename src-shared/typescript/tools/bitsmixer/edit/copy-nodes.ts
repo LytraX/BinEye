@@ -2,6 +2,7 @@
  * Copying nodes: what goes with those chosen, as a document of one sheet, and that sheet's nodes
  * added to another under ids of its own. Pure; the clipboard and *Duplicate* both go through it.
  */
+import { edgeTo, samePort, wouldCreateLoop, type PortRef } from '@shared/domain/edges';
 import type { Point } from '@shared/domain/geometry';
 import { framesOfNodes, nextFrameId, type NodeRects } from '@shared/domain/frames';
 import {
@@ -17,13 +18,16 @@ import { FRAMES_MAX, type SheetFrame } from '@shared/format/common/frames';
 import { withoutDocumentFlags } from '@shared/tools/bitsmixer/chain-edit';
 import { portNames } from '@shared/tools/bitsmixer/projection/node-names';
 import { mapNodeSources, nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
-import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { numberedName } from '@shared/utils/names';
 import { withNodeId } from './collapse';
 import { patchOfRef, refWithPatch } from './input-value';
 import { sheetFromDoc, sheetToDoc, type LoadedSheet } from './manifest-glue';
 import type { BoundaryMaker } from './new-node';
 import { nodesRemoved } from './sheet-edits';
+import { portOf } from './wires';
+
+type SheetGraph = Pick<BmSheet, 'nodes' | 'edges'>;
 
 export interface CopyFrom {
   sheet: LoadedSheet;
@@ -35,10 +39,7 @@ export interface CopyFrom {
   unreadable: readonly unknown[];
 }
 
-/**
- * The wires that go with copied nodes: those between two of them. An input wired from a node left
- * behind comes empty
- */
+/** The wires that go with copied nodes wherever they go. The others: `wiresOutside` */
 const isBetween =
   (copied: ReadonlySet<string>) =>
   ({ from, to }: Pick<BmEdge, 'from' | 'to'>): boolean =>
@@ -140,6 +141,8 @@ export interface CopyInto {
 }
 
 export interface PlacedCopies {
+  /** The copies' ids, by those of the nodes copied */
+  ids: ReadonlyMap<string, string>;
   /** The copies alone, back to front, with the wires between them and their frames */
   nodes: BmUiNode[];
   edges: BmEdge[];
@@ -154,12 +157,14 @@ export function placedCopies(
 ): PlacedCopies | null {
   const { by } = into;
   let { nextId } = into;
+  const taken = new Set(into.nodes.map(n => n.id));
   const ids = new Map<string, string>();
   const nodes: BmUiNode[] = [];
   for (const node of copied.nodes) {
     // Where a Save to file may write is kept by its id, for the whole document
     const isSave =
       node.kind === 'monitor.save' || (node.kind === 'opaque' && node.id.startsWith('save-'));
+    while (taken.has(`n${nextId}`)) nextId++;
     const id = isSave ? `save-${crypto.randomUUID()}` : `n${nextId++}`;
     ids.set(node.id, id);
     const copy = withNodeId(mapNodeSources(node, into.sourceOf), id, by.x, by.y);
@@ -186,5 +191,80 @@ export function placedCopies(
     frames.push({ ...frame, id, x: frame.x + by.x, y: frame.y + by.y });
   }
   const edges = copied.edges.map(e => ({ ...e, from: end(e.from), to: end(e.to) }));
-  return { nodes, edges, frames, nextId };
+  return { ids, nodes, edges, frames, nextId };
+}
+
+// ---- in the sheet they are of ---------------------------------------------------------------------
+
+/** The wires between nodes taken from a sheet and those left there */
+export interface WiresOutside {
+  into: readonly BmEdge[];
+  outOf: readonly BmEdge[];
+  /** The nodes left at their other ends, by id, as they were */
+  left: ReadonlyMap<string, BmUiNode>;
+}
+
+export function wiresOutside(sheet: SheetGraph, taken: readonly string[]): WiresOutside {
+  const isTaken = new Set(taken);
+  const into = sheet.edges.filter(e => isTaken.has(e.to.node) && !isTaken.has(e.from.node));
+  const outOf = sheet.edges.filter(e => isTaken.has(e.from.node) && !isTaken.has(e.to.node));
+  const ends = new Set([...into.map(e => e.from.node), ...outOf.map(e => e.to.node)]);
+  return {
+    into,
+    outOf,
+    left: new Map(sheet.nodes.flatMap(n => (ends.has(n.id) ? [[n.id, n]] : []))),
+  };
+}
+
+/**
+ * The copies' wires in the sheet they are of: also those from the nodes left there, where these are
+ * still. An input takes one wire, so those into the nodes left there are made only for a cut
+ * (`isMoved`), into inputs that are empty since
+ */
+export function wiresInPlace(
+  sheet: SheetGraph,
+  placed: PlacedCopies,
+  { into, outOf, left }: WiresOutside,
+  isMoved: boolean
+): BmEdge[] {
+  const nodes = new Map(sheet.nodes.map(n => [n.id, n]));
+  const copies = new Set(placed.ids.values());
+  let edges = [...sheet.edges, ...placed.edges];
+  /** An id can be another node's since, after an undo */
+  const has = ({ node, port }: PortRef): boolean => {
+    const now = nodes.get(node);
+    const then = left.get(node);
+    return !!now && !!then && isSameNode(now, then) && portOf(now, port) !== undefined;
+  };
+  const ofCopy = (end: PortRef): PortRef => ({
+    ...end,
+    node: placed.ids.get(end.node) ?? end.node,
+  });
+  /** Whether a Reroute left behind brings what a copy gives out */
+  const bringsCopies = (from: PortRef): boolean => {
+    const wire =
+      nodes.get(from.node)?.kind === 'reroute' && edges.find(e => e.to.node === from.node);
+    return !!wire && (copies.has(wire.from.node) || bringsCopies(wire.from));
+  };
+  const add = (wire: BmEdge) => {
+    if (wouldCreateLoop(edges, wire.from, wire.to)) return;
+    edges = [...edges.filter(e => !samePort(e.to, wire.to)), wire];
+  };
+  for (const wire of isMoved ? outOf : [])
+    if (has(wire.to) && !edgeTo(edges, wire.to)) add({ ...wire, from: ofCopy(wire.from) });
+  for (const wire of into) {
+    const to = ofCopy(wire.to);
+    // Past a Reroute left behind, two copies are wired to each other
+    if (has(wire.from) && (!edgeTo(edges, to) || bringsCopies(wire.from))) add({ ...wire, to });
+  }
+  return edges.filter(e => copies.has(e.from.node) || copies.has(e.to.node));
+}
+
+const isSameNode = (a: BmUiNode, b: BmUiNode): boolean =>
+  a.kind === b.kind && identity(a) === identity(b);
+
+function identity(node: BmUiNode): string | null {
+  if (node.kind === 'op') return node.op;
+  if (node.kind === 'chain') return node.definition.id;
+  return 'source' in node && typeof node.source === 'string' ? node.source : null;
 }

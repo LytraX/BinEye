@@ -60,6 +60,7 @@ import {
   type BoundaryMaker,
   type NewNode,
 } from '@shared/tools/bitsmixer/edit/new-node';
+import type { PlacedCopies } from '@shared/tools/bitsmixer/edit/copy-nodes';
 import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 import { type CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import { treeOutline, treePorts, treeSockets } from '@shared/tools/bitsmixer/projection/tree-rows';
@@ -181,6 +182,8 @@ export interface SheetState extends BmSheet, FrameActions {
   removeNode(id: string): void;
   /** Several nodes with their wires, in one change */
   removeNodes(ids: readonly string[]): void;
+  /** Copies of nodes with their wires and frames, in one change */
+  addPlaced(copies: PlacedCopies, how: 'paste' | 'duplicate'): void;
   moveNode(id: string, x: number, y: number): void;
   /** Several nodes to new places, in one change */
   moveNodes(moves: readonly NodeMove[]): void;
@@ -416,6 +419,17 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
       selected: selectionLeft(s.selected, id => !going.has(id)),
     }));
     for (const source of new Set(gone.flatMap(nodeSources))) dropUnread(source);
+  },
+
+  addPlaced({ nodes, edges, frames, nextId }, how) {
+    if (!editable(how)) return;
+    set(s => ({
+      nodes: [...s.nodes, ...nodes],
+      edges: [...s.edges, ...edges],
+      frames: frames.length ? [...s.frames, ...frames] : s.frames,
+      zStack: [...s.zStack, ...nodes.map(n => n.id)],
+      nextId,
+    }));
   },
 
   addFrame(place, others) {
@@ -1152,10 +1166,13 @@ export type SheetAction =
   | 'addNode'
   | 'addPin'
   | 'connect'
+  | 'cut'
   | 'disconnect'
+  | 'duplicate'
   | 'duplicateCheckRow'
   | 'moveCheckRow'
   | 'moveNode'
+  | 'paste'
   | 'removeCheckRow'
   | 'removeNode'
   | 'removePin'
@@ -1191,6 +1208,8 @@ let boundaryMaker: BoundaryMaker = () => null;
 export function setBoundaryMaker(fn: BoundaryMaker): void {
   boundaryMaker = fn;
 }
+
+export const newBoundary: BoundaryMaker = (kind, nodes) => boundaryMaker(kind, nodes);
 
 /** `newNodeOf` with the Chain input and output of the definition shown */
 export function newSheetNode(

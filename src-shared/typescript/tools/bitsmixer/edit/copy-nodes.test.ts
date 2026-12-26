@@ -7,7 +7,14 @@ import {
   writeCopiedNodes,
 } from '@shared/format/bitsmixer/copied-nodes';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
-import { copiedDocument, copiedSheet, placedCopies, type PlacedCopies } from './copy-nodes';
+import {
+  copiedDocument,
+  copiedSheet,
+  placedCopies,
+  wiresInPlace,
+  wiresOutside,
+  type PlacedCopies,
+} from './copy-nodes';
 import { documentOf, shippedDocuments } from './copied-documents-test-utils';
 import { sheetFromDoc, sheetToDoc, type LoadedSheet } from './manifest-glue';
 import { estimatedSize } from './node-sizes';
@@ -167,6 +174,60 @@ it('gives new ids, and one of its own to a Save to file', () => {
   expect(nodes.map(n => n.id)).toEqual(['n7', 'n8', expect.stringMatching(/^save-(?!1$)/)]);
   expect(nextId).toBe(9);
   expect(edges).toMatchObject([wire('n8', nodes[2].id)]);
+});
+
+describe('in the sheet they are of', () => {
+  const op = (id: string) => ({ ...at, id, ...decode });
+  const sheetOf = (nodes: object[], edges: object[]) =>
+    sheetFromDoc(documentOf({ nodes, edges }).sheets[0], chainsOf([]), false);
+  const NODES = [op('a'), op('b'), op('c')];
+  const EDGES = [wire('a', 'b'), wire('b', 'c')];
+
+  /** The wires with the copies, named b' and so on, of `ids` taken from `was`, in the sheet `now` */
+  function wires(ids: string[], now: LoadedSheet, isMoved: boolean, was = sheetOf(NODES, EDGES)) {
+    const document = copiedDocument(ids, {
+      sheet: was,
+      rects: rectsOf(was),
+      sourceOf: () => undefined,
+      versions: [],
+      unreadable: [],
+    });
+    const copies = placed(document, { nodes: now.nodes });
+    const names = new Map([...copies.ids].map(([id, copy]) => [copy, `${id}'`]));
+    const named = ({ node }: { node: string }) => names.get(node) ?? node;
+    return wiresInPlace(now, copies, wiresOutside(was, ids), isMoved)
+      .map(({ from, to }) => `${named(from)}-${named(to)}`)
+      .sort();
+  }
+  const cut = sheetOf([op('a'), op('c')], []);
+
+  it('keeps a copy’s wire from the node left there, and gives none away', () => {
+    expect(wires(['b'], sheetOf(NODES, EDGES), false)).toEqual(["a-b'"]);
+    expect(wires(['b'], cut, false)).toEqual(["a-b'"]);
+  });
+
+  it('wires a cut node as it was, but into no input wired since', () => {
+    expect(wires(['b'], cut, true)).toEqual(["a-b'", "b'-c"]);
+    expect(wires(['b'], sheetOf([op('a'), op('c')], [wire('a', 'c')]), true)).toEqual(["a-b'"]);
+    expect(wires(['b'], sheetOf(NODES, EDGES), true)).toEqual(["a-b'"]);
+  });
+
+  it('closes no circle with what was wired since', () => {
+    expect(wires(['b'], sheetOf([op('a'), op('c')], [wire('c', 'a')]), true)).toEqual(["b'-c"]);
+  });
+
+  it('leaves an input empty when the node is gone, or another has its id', () => {
+    expect(wires(['b'], sheetOf([op('c')], []), false)).toEqual([]);
+    const other = { ...op('a'), op: 'encode.hex.encode' };
+    expect(wires(['b'], sheetOf([other, op('c')], []), false)).toEqual([]);
+  });
+
+  it('goes by the Reroute left behind once the cut nodes are back on both its sides', () => {
+    const dot = { ...at, id: 'r', type: 'reroute' };
+    const was = sheetOf([op('a'), op('b'), dot], [wire('a', 'r'), wire('r', 'b')]);
+    expect(wires(['a', 'b'], sheetOf([dot], []), true, was)).toEqual(["a'-r", "r-b'"]);
+    expect(wires(['a', 'b'], was, false, was)).toEqual(["a'-b'"]);
+  });
 });
 
 // ---- chains -------------------------------------------------------------------------------------

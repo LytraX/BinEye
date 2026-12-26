@@ -1234,7 +1234,9 @@ export class Documents {
       }
       refs.push(ref);
       const p = this.pending.get(id);
-      if (p && (p.before === s.ref || (isEmbedded(ref) && p.entry === ref.entry)))
+      const isWaiting = p && (p.before === s.ref || (isEmbedded(ref) && p.entry === ref.entry));
+      // The source of a copied node names the entry of the one it was copied from
+      if (isWaiting && !add.some(entry => entry.name === p.entry))
         add.push({ name: p.entry, from: p.from, mask: p.mask });
     }
     const manifest = toManifest(this.manifest, sheets, activeId, refs);
