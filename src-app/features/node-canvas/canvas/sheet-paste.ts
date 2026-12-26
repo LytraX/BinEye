@@ -23,6 +23,8 @@ const PRESSED_ONLY = [
   'label, summary, input, [data-picker-list-wrap] *',
 ].join(', ');
 
+const MODIFIERS = ['Control', 'Meta', 'Shift', 'Alt', 'AltGraph'];
+
 /** Whether a paste is the sheet's with the user at `place`, by the focus or the last press */
 function leavesPaste(place: Element | null, canvas: HTMLElement): boolean {
   if (isTyping(place)) return false;
@@ -43,9 +45,13 @@ export function useSheetPaste(
     /** Where the user last was: not every press moves the focus, nor is it always after one */
     let last: Element | null = null;
     let pressed = false;
+    /** What had the focus last, and whether the window lost it and nothing was done in it since */
+    let held: Element | null = null;
+    let away = false;
 
     const onPress = ({ target }: Event) => {
       pressed = true;
+      away = false;
       // A menu's item or a dialog's button is gone with it, and says nothing of the place
       if (isElement(target) && target.closest('main')) last = target;
     };
@@ -57,8 +63,16 @@ export function useSheetPaste(
     };
     const onFocus = ({ target }: Event) => {
       if (!isElement(target) || !(target.closest('main') || isTyping(target))) return;
+      // The window is back, and gives it back where it was: more than once, in some
+      const back = away && target === held;
+      held = target;
+      if (back) return;
       // A press on what can't take the focus gives it to what is around it: the press says more
       if (!pressed || !last || !target.contains(last)) last = target;
+    };
+    const onWindowBlur = () => {
+      pressed = false;
+      away = true;
     };
     const onMove = ({ clientX: x, clientY: y }: PointerEvent) => {
       pointer.current = { x, y };
@@ -67,28 +81,36 @@ export function useSheetPaste(
       pointer.current = null;
     };
 
+    /**
+     * A press on a node or a port leaves the focus where it was, in the list's search even, and what
+     * comes next is for the sheet all the same
+     */
+    const fieldLeft = (field: Element, element: HTMLElement): boolean =>
+      !element.contains(field) && !!last?.isConnected && element.contains(last);
     const isSheets = (): boolean => {
       const element = canvas.current;
       if (!element || pressed || !isShown(element) || sheetCovered()) return false;
       const focused = document.activeElement;
-      return (
-        !isTyping(focused) &&
-        leavesPaste(last?.isConnected && !isTyping(last) ? last : focused, element)
-      );
+      if (focused && isTyping(focused) && !fieldLeft(focused, element)) return false;
+      return leavesPaste(last?.isConnected && !isTyping(last) ? last : focused, element);
     };
-    // The key held down would paste thirty times a second
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat && isShortcut(e, 'sheet.paste') && isSheets()) e.preventDefault();
+      const { target, key } = e;
+      if (!MODIFIERS.includes(key)) away = false;
+      if (isShortcut(e, 'sheet.paste')) {
+        // The key held down would paste thirty times a second
+        if (e.repeat && isSheets()) e.preventDefault();
+      } else if (isElement(target) && isTyping(target) && !MODIFIERS.includes(key)) last = target;
     };
     // WebKit has a Paste command away from a field only where this is refused
     const onBeforePaste = (e: Event) => {
-      if (!isTyping(e.target) && isSheets()) e.preventDefault();
+      if (isSheets()) e.preventDefault();
     };
     const paste = (e: ClipboardEvent) => {
       const { clipboardData } = e;
       const element = canvas.current;
       if (e.defaultPrevented || !clipboardData || !element) return;
-      if (isTyping(e.target) || !isSheets()) return;
+      if (!isSheets()) return;
       const at = pointer.current;
       const over = at && document.elementFromPoint(at.x, at.y);
       if (!onPaste(clipboardData, over && element.contains(over) ? at : null)) return;
@@ -101,7 +123,7 @@ export function useSheetPaste(
     window.addEventListener('pointerdown', onPress, true);
     window.addEventListener('pointerup', onRelease, true);
     window.addEventListener('pointercancel', onRelease, true);
-    window.addEventListener('blur', onRelease);
+    window.addEventListener('blur', onWindowBlur);
     window.addEventListener('focusin', onFocus, true);
     window.addEventListener('pointermove', onMove, true);
     root.addEventListener('pointerleave', onLeave);
@@ -112,7 +134,7 @@ export function useSheetPaste(
       window.removeEventListener('pointerdown', onPress, true);
       window.removeEventListener('pointerup', onRelease, true);
       window.removeEventListener('pointercancel', onRelease, true);
-      window.removeEventListener('blur', onRelease);
+      window.removeEventListener('blur', onWindowBlur);
       window.removeEventListener('focusin', onFocus, true);
       window.removeEventListener('pointermove', onMove, true);
       root.removeEventListener('pointerleave', onLeave);

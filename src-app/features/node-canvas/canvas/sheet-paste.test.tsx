@@ -134,6 +134,41 @@ it.each(['Text', 'Lines', 'Rich', 'Choice', 'Search', 'Left editor', 'View', 'Sh
   }
 );
 
+it('is the sheet’s after a press on it that left the focus in the operations’ search', () => {
+  const search = screen.getByLabelText<HTMLInputElement>('Search');
+  const pressNode = () => {
+    fireEvent.pointerDown(screen.getByTestId('node'));
+    fireEvent.pointerUp(screen.getByTestId('node'));
+  };
+  click(search);
+  pressNode();
+  expect(search).toHaveFocus();
+  // Another window is gone to for something to copy, and the focus comes back
+  act(() => {
+    fireEvent.blur(window);
+    fireEvent.focusIn(search);
+    fireEvent.focusIn(search);
+  });
+  fireEvent.keyDown(search, { key: 'Control', ctrlKey: true });
+  expect(takesBefore()).toBe(true);
+  expect(paste()).toBe(true);
+  // Typed in again, by a press or without one
+  pressNode();
+  fireEvent.keyDown(search, { key: 'a', ctrlKey: true });
+  expect(paste()).toBe(false);
+  pressNode();
+  click(search);
+  expect(paste()).toBe(false);
+  // Or by a shortcut that goes there
+  pressNode();
+  act(() => {
+    fireEvent.keyDown(search, { key: 'k', ctrlKey: true });
+    search.blur();
+    search.focus();
+  });
+  expect(paste()).toBe(false);
+});
+
 it('is the sheet’s once a field is left and nothing has the focus', () => {
   click(screen.getByLabelText('Text'));
   act(() => (document.activeElement as HTMLElement).blur());
