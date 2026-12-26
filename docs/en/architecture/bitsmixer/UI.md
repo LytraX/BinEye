@@ -1526,7 +1526,9 @@ wiring, monitors, then the categories, each in its order; `everyCandidate`), the
 a definition that includes _Chain input_ and _Chain output_ among the inputs (and leaves File out,
 as the picker does). The chosen entry is added where the right-click was, as a picker entry
 dropped there is placed (its top left `Math.min(40, width / 2)` px left and 12 px up of the
-point). Escape or a click outside closes it. Inside a built-in chain
+point). Escape or a click outside closes it. While nothing is typed
+_Paste_ is its first row, with its keys at the right and a line under it ([Files dropped and
+pasted](#files-dropped-and-pasted)); a search finds it as an entry. Inside a built-in chain
 the right-click opens nothing: the add is refused, the bar's line flashing. A right-click on a node,
 a wire or a port keeps what it does.
 
@@ -5714,6 +5716,27 @@ for no permission. WebKitGTK's says nothing of a picture and hides files: there 
   why: the clipboard still has it for a sheet.
 - Text above 1 MiB is an entry of the document, as a loaded file of that size is.
 
+***Paste*** is a button of the toolbar, and the first row of Quick add on the empty sheet. It's the same paste
+(`pasteOnSheet`, `node-canvas/canvas/paste-command.ts`): from the button in the middle of what is shown, from
+Quick add where that was opened.
+
+- **Its words say what comes** (`useClipboardKind`, `ui/clipboard-kind.ts`): _Paste picture_, _Paste files_,
+  _Paste text_, and _Paste_ when that isn't known, or when there's a picture with a text. The host or the
+  browser tells the kind ([Paste](../HOST.md#paste)).
+- **Off** when the clipboard has nothing a sheet takes, and inside a built-in chain: grey in the toolbar, no row
+  in Quick add. Not known is on. In the desktop app a press that found nothing (an empty text) turns it off until
+  the next copy. In a browser nothing on the clipboard and copied files look the same, so
+  it's on there.
+- **On Linux and macOS a browser names copied files as text only** (their names), so a plain text alone counts as
+  not known there. _Paste_ on copied files gives an Input with their names or paths; Ctrl+V gives the
+  files.
+- **In Quick add** the row is there or not as the clipboard was when the list opened; only its words follow.
+  Ctrl+V in the list's search pastes as the row does, but a text goes into the search.
+- **One press at a time:** another one does nothing while the first waits for the browser's question or for its
+  `paste` event. A sheet that isn't shown any more by then gets nothing, and nothing is said.
+- **A press that gives nothing says so** in the snackbar. In a browser it can't read copied files, and the user can
+  refuse the clipboard: the sentence then says to press Ctrl+V, which needs no permission.
+
 ### Pins
 
 Any entry, an op or a source or a view, can be pinned: a pin (`LuPin`, the Tree view's pin, its
@@ -5756,8 +5779,9 @@ they're off; the row has the look, the words and the icons. From the left:
   too, with the kinds of sheet a new document can start with; BitsMixer has one kind, so its New has
   none. The two halves of such a button (`SplitButton`) read as one until the pointer is on it or its
   menu is open.
-- Undo and Redo (`historyButton`, [Undo and redo](../STATE_MANAGEMENT.md#undo-and-redo)), between the
-  row's only two separators.
+- Undo and Redo (`historyButton`, [Undo and redo](../STATE_MANAGEMENT.md#undo-and-redo)), between two
+  separators. In BitsMixer _Paste_ is beside them, after one more
+  ([Files dropped and pasted](#files-dropped-and-pasted)).
 - The document: a dot while it has unsaved changes (an image named "Unsaved changes"), the name with
   its path on hover, and × to close it. The dot's place is kept while there's none, so the name
   doesn't move. A long name is cut at its end and never pushes the × or the actions out.

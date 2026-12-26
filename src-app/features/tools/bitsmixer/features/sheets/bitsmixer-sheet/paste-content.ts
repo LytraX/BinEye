@@ -1,6 +1,7 @@
 /** What is on the clipboard as nodes of the sheet (pasted.ts tells what it is) */
 import i18n from 'i18next';
 import { heldCorner } from '@features/node-canvas/canvas/drop-place';
+import type { Taken } from '@features/node-canvas/canvas/paste-command';
 import type { Point } from '@shared/domain/geometry';
 import { CHAIN_CONSTANT_MAX_BYTES } from '@shared/format/bitsmixer/chains';
 import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
@@ -41,7 +42,7 @@ function cornerOf(node: NewNode, { point, isMiddle }: PastePlace): Point {
 }
 
 /** The clipboard's content, in the paste's own event; whether there was anything to take */
-export function pasteContent(data: DataTransfer, place: PastePlace): boolean {
+export function pasteContent(data: DataTransfer, place: PastePlace): Taken {
   const { handles, onFile } = keepHandles();
   const pasted = pastedKind(data, onFile);
   if (!pasted) return hostGivesFiles() && pasteUnsaid(data, place);
@@ -58,15 +59,15 @@ export function pasteContent(data: DataTransfer, place: PastePlace): boolean {
  * WebKitGTK's paste says nothing of a picture, and of files only that there are some. The page may
  * read the picture in the paste's own event, without asking the user; the host knows the files
  */
-function pasteUnsaid(data: DataTransfer, place: PastePlace): boolean {
-  if (Array.from(data.types).includes('text/uri-list'))
-    void givenFiles('clipboard').then(({ files, folders }) => addCopied(files, folders, place));
-  else
-    void copiedPicture().then(
-      picture => picture && addPicture(picture, place),
-      () => undefined
-    );
-  return true;
+async function pasteUnsaid(data: DataTransfer, place: PastePlace): Promise<boolean> {
+  if (Array.from(data.types).includes('text/uri-list')) {
+    const { files, folders } = await givenFiles('clipboard');
+    addCopied(files, folders, place);
+    return files.length + folders > 0;
+  }
+  const picture = await copiedPicture().catch(() => null);
+  if (picture) addPicture(picture, place);
+  return picture !== null;
 }
 
 async function copiedPicture(): Promise<Blob | null> {

@@ -11,6 +11,7 @@ import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { isElement } from '@ui/owner-window';
 import { isTyping } from '@utils/typing-target';
 import { CANVAS_NODE, CONTROL } from './node-surface';
+import { followPasteCommand, type Taken } from './paste-command';
 import { BUTTONS, isShown, sheetCovered, takeKeys } from './selection-keys';
 
 /**
@@ -34,11 +35,13 @@ function leavesPaste(place: Element | null, canvas: HTMLElement): boolean {
 
 /**
  * `onPaste` gets what is on the clipboard and the pointer's place in the window, null when it isn't
- * over the sheet; it says whether it took it. A stable function
+ * over the sheet; it says whether it took it. `current` tells one sheet from another, for a paste that
+ * comes after its command. Both stable functions
  */
 export function useSheetPaste(
   canvas: RefObject<HTMLElement | null>,
-  onPaste: (data: DataTransfer, at: Point | null) => boolean
+  onPaste: (data: DataTransfer, at: Point | null) => Taken,
+  current: () => unknown
 ): void {
   const pointer = useRef<Point | null>(null);
   useEffect(() => {
@@ -102,21 +105,28 @@ export function useSheetPaste(
         if (e.repeat && isSheets()) e.preventDefault();
       } else if (isElement(target) && isTyping(target) && !MODIFIERS.includes(key)) last = target;
     };
+    const take = (data: DataTransfer, at: Point | null): Taken => {
+      const element = canvas.current;
+      const taken = !!element && onPaste(data, at);
+      // Delete takes away what was just pasted
+      if (taken) takeKeys(element);
+      return taken;
+    };
+    /** A paste command's own paste is the sheet's wherever the user is, and goes where it said */
+    const command = followPasteCommand({ canvas: () => canvas.current, paste: take, current });
     // WebKit has a Paste command away from a field only where this is refused
     const onBeforePaste = (e: Event) => {
-      if (isSheets()) e.preventDefault();
+      if (command.isCommands(e.target) || isSheets()) e.preventDefault();
     };
     const paste = (e: ClipboardEvent) => {
       const { clipboardData } = e;
       const element = canvas.current;
       if (e.defaultPrevented || !clipboardData || !element) return;
+      if (command.answer(e, clipboardData)) return e.preventDefault();
       if (!isSheets()) return;
       const at = pointer.current;
       const over = at && document.elementFromPoint(at.x, at.y);
-      if (!onPaste(clipboardData, over && element.contains(over) ? at : null)) return;
-      e.preventDefault();
-      // Delete takes away what was just pasted
-      takeKeys(element);
+      if (take(clipboardData, over && element.contains(over) ? at : null)) e.preventDefault();
     };
 
     const root = document.documentElement;
@@ -131,6 +141,7 @@ export function useSheetPaste(
     window.addEventListener('beforepaste', onBeforePaste);
     window.addEventListener('paste', paste);
     return () => {
+      command.stop();
       window.removeEventListener('pointerdown', onPress, true);
       window.removeEventListener('pointerup', onRelease, true);
       window.removeEventListener('pointercancel', onRelease, true);
@@ -142,5 +153,5 @@ export function useSheetPaste(
       window.removeEventListener('beforepaste', onBeforePaste);
       window.removeEventListener('paste', paste);
     };
-  }, [canvas, onPaste]);
+  }, [canvas, onPaste, current]);
 }

@@ -13,6 +13,7 @@ import { useTranslation } from '@i18n';
 import { searchEntries, type PickerEntry } from './search';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import menuStyles from '@ui/menu/menu.module.scss';
+import { formatShortcut } from '@ui/menu/utils';
 import styles from './drop-add-popover.module.scss';
 
 /** One thing the popover offers; `key` is the tool's to recognise the choice by */
@@ -26,6 +27,11 @@ export interface DropEntry extends PickerEntry {
   detail?: string;
   /** Offered above the rest (the junction), whatever the search says */
   pinned?: boolean;
+  /**
+   * A command of the sheet, by its shortcut's keys: the first row while nothing is typed, apart from
+   * what can be added. A search finds it after the others that fit as well
+   */
+  command?: readonly string[];
   disabled?: boolean;
 }
 
@@ -40,6 +46,8 @@ export interface DropAddPopoverProps<E extends DropEntry> {
   search?: (entries: readonly E[], query: string) => E[];
   onPick: (entry: E) => void;
   onCancel: () => void;
+  /** A paste in the search: true when it's the tool's, and the field gets nothing */
+  onPaste?: (data: DataTransfer) => boolean;
 }
 
 /** How far below the drop point the popover's top sits, and its margins from the window */
@@ -53,35 +61,44 @@ export function DropAddPopover<E extends DropEntry>({
   search = searchEntries,
   onPick,
   onCancel,
+  onPaste,
 }: DropAddPopoverProps<E>) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Pinned first (Reroute), then found-by-search, best first; the search never moves the pinned
-  const shown = useMemo(() => {
+  const searching = query.trim() !== '';
+  // Commands, pinned (Reroute), then found-by-search, best first; the search never moves the pinned.
+  // A command found is after the entries that fit as well
+  const { shown, best } = useMemo(() => {
+    const commands = entries.filter(entry => entry.command);
     const pinned = entries.filter(entry => entry.pinned);
-    const rest = entries.filter(entry => !entry.pinned);
-    const found = query.trim() === '' ? rest : search(rest, query.trim());
-    return [...pinned, ...found];
-  }, [entries, query, search]);
+    const adds = entries.filter(entry => !entry.command);
+    if (!searching) {
+      const opened = [...commands, ...pinned, ...adds.filter(entry => !entry.pinned)];
+      // The row that Enter takes in a list just opened
+      return { shown: opened, best: opened.at(0) };
+    }
+    const found = search([...adds, ...commands], query.trim());
+    // The best match: a pinned entry on top only when it is that, and none when nothing is found
+    return { shown: [...pinned, ...found.filter(entry => !entry.pinned)], best: found.at(0) };
+  }, [entries, query, search, searching]);
+
+  // The highlighted row, by its key: the entries can change while the list is open
+  const [held, setHeld] = useState<{ query: string; key: string | undefined } | null>(null);
+  const highlight = (entry: E | undefined) => setHeld({ query, key: entry?.key });
+  if (held?.query !== query) highlight(best);
+  const kept = shown.findIndex(entry => entry.key === held?.key);
+  const active = kept < 0 && best ? shown.indexOf(best) : kept;
 
   // The search has the focus the moment the popover opens, and never loses it by itself
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
-  // Enter takes the best match: a pinned entry on top only when it is that, and nothing (-1) when
-  // nothing is found
-  const searching = query.trim() !== '';
-  const best = searching ? search(entries, query.trim())[0] : undefined;
   const nothing = searching && !best;
-  const first = nothing ? -1 : best ? shown.indexOf(best) : 0;
-  useEffect(() => setActive(first), [query, first]);
-
   // A chosen row scrolls into view when the arrows walk the list
   useEffect(() => {
     const row = listRef.current?.children[active] as HTMLElement | undefined;
@@ -127,10 +144,10 @@ export function DropAddPopover<E extends DropEntry>({
       onCancel();
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActive(i => Math.min(i + 1, shown.length - 1));
+      highlight(shown[Math.min(active + 1, shown.length - 1)]);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActive(i => Math.max(i - 1, 0));
+      highlight(shown[Math.max(active - 1, 0)]);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       pick(shown[active]);
@@ -156,6 +173,9 @@ export function DropAddPopover<E extends DropEntry>({
         value={query}
         placeholder={t('ui.dropAdd.searchPlaceholder')}
         onChange={e => setQuery(e.target.value)}
+        onPaste={e => {
+          if (onPaste?.(e.clipboardData)) e.preventDefault();
+        }}
         spellCheck={false}
       />
       {carrying !== undefined && <div className={styles.carrying}>{carrying}</div>}
@@ -170,8 +190,9 @@ export function DropAddPopover<E extends DropEntry>({
                 styles.row,
                 i === active && styles.active,
                 entry.disabled && styles.disabled,
+                entry.command && !searching && styles.command,
               ])}
-              onMouseEnter={() => setActive(i)}
+              onMouseEnter={() => highlight(entry)}
               onClick={() => pick(entry)}
             >
               <span className={styles.title}>{entry.title}</span>
@@ -179,6 +200,9 @@ export function DropAddPopover<E extends DropEntry>({
               {/* The entry's mark at the row's right edge, in a column of its own:
                 the glyphs line up down the list, Reroute's mark with them */}
               {entry.icon !== undefined && <span className={styles.glyphs}>{entry.icon}</span>}
+              {entry.command && (
+                <span className={styles.keys}>{formatShortcut(entry.command)}</span>
+              )}
             </div>
           ))}
           {(nothing || shown.length === 0) && (
