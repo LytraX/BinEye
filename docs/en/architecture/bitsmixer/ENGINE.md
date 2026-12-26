@@ -9128,8 +9128,9 @@ with `past` in the facts.
 - **Stepping back:** a run's facts are kept by its passes' recipe (pass 1's key with the stop rules,
   not `pass`). Another `pass` then computes that pass's key through the recipes of the passes
   before it, no values read, and takes its value from the cache: one hit. When the value is gone,
-  the passes are walked again from pass 1 up to that one, hits as far as the cache holds them, and
-  the facts are the first run's.
+  the passes run again up to it, from the nearest pass before it that the cache holds, and the facts
+  are the first run's. The first look into the middle runs the passes from the 1,024th on, and the
+  pass after the one given last is one run. A probe of a pass (`passAgain`) goes the same way.
 - **What's kept of the passes** doesn't grow with their number: the first 1,024 and the latest
   1,024 (`kPassesKept`) stay in the cache with their counts, the ones between are forgotten as the
   passes go on (`forgetPass`), but for one whose value another node gives too. A pass of 32 bytes

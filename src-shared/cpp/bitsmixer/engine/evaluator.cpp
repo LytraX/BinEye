@@ -1651,7 +1651,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     rr.begun = true;
                     rr.started = Clock::now();
                     if (auto done = fromPasses(j)) return *done;
-                    rr.pass = 1;
+                    if (rr.pass == 0) rr.pass = 1;
                     rr.cur = planPass(j);
                 }
                 // A pass whose job gave it up (a cancel): planned again
@@ -1767,21 +1767,45 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // Under mu. Passes run before (another `pass`): the pass asked for, from the cache, keyed
     // through the passes before it (their recipes, no values). When it isn't there the passes run
-    // again, up to that one.
+    // again up to it, from the nearest one before it that is: their values don't depend on where
+    // the walk began, and why it ended is known.
     std::optional<StepResult> fromPasses(Job& j) {
         Stage& head = *j.stages[0];
         RepeatJob& rr = *j.repeat;
-        auto memo = passMemos.find(passesKey(head.node, rr.mode));
-        if (memo == passMemos.end() || memo->second.facts.last == 0) return std::nullopt;
-        const RepeatStatus& known = memo->second.facts;
-        if (known.stop == "time") return std::nullopt; // the machine's: run again
-        uint64_t want = rr.mode.pass == 0 || rr.mode.pass > known.last ? known.last : rr.mode.pass;
+        auto memo = passMemos.end();
+        uint64_t want = rr.mode.max; // of a probe's: it ran, within the limits
+        uint64_t limit = UINT64_MAX;
+        if (!rr.forProbe) {
+            memo = passMemos.find(passesKey(head.node, rr.mode));
+            if (memo == passMemos.end() || memo->second.facts.last == 0) return std::nullopt;
+            const RepeatStatus& known = memo->second.facts;
+            if (known.stop == "time") return std::nullopt; // the machine's: run again
+            want = rr.mode.pass == 0 || rr.mode.pass > known.last ? known.last : rr.mode.pass;
+            limit = memo->second.sizeLimit;
+        }
         const Node& n = *graph.node(head.node);
+        const auto to = static_cast<size_t>(rr.to);
         ValueKey rk = baseRunKey(head.node);
+        uint64_t near = 0;
+        ValueKey nearKey;
         for (uint64_t k = 1; k < want; ++k) {
-            ValueKey out = outputKey(rk, static_cast<size_t>(rr.to));
+            ValueKey out = outputKey(rk, to);
+            if (cache.contains(out)) {
+                near = k;
+                nearKey = out;
+            }
             rk = opKey(head.node, &out);
         }
+        const auto goOn = [&]() -> std::optional<StepResult> {
+            Rope v;
+            if (near == 0 || !cache.get(nearKey, v)) return std::nullopt;
+            rr.prev.assign(outCount(n), nullptr); // a pass reads the pair's output alone
+            rr.prev[to] = completeRun(nearKey, head.node, to, std::move(v));
+            rr.pass = near + 1;
+            rr.knownLimit = limit; // pass 1's input, which gives it, isn't read
+            return std::nullopt;
+        };
+        if (rr.forProbe) return goOn();
         std::vector<RunPtr> outs;
         for (size_t p = 0; p < outCount(n); ++p) {
             ValueKey vk = outputKey(rk, p);
@@ -1793,7 +1817,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (!cache.get(vk, v)) {
                 rr.known = memo->second;
                 rr.stopAt = want;
-                return std::nullopt;
+                return goOn();
             }
             outs.push_back(completeRun(vk, head.node, p, std::move(v)));
             if (auto c = cutInfo.find(vk); c != cutInfo.end()) {
@@ -1884,7 +1908,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         f.passes = rr.pass;
         f.errorKey = failure.key;
         f.errorValues = failure.values;
-        if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1 && endsRepeat(failure.key))
+        // Passes run again had their end before: a failure now is this run's
+        if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1 && !rr.known &&
+            endsRepeat(failure.key))
             return finishRepeat(j, rr.prev, rr.pass - 1, "fails", false);
         if (const Node* n = graph.node(head.node); n && keptChain(*n)) {
             // A chain's pass failing: the inner node's error, with the pass
@@ -5058,7 +5084,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         // doesn't stop them
         auto passesLive = [&](const Job& j) {
             for (auto* v : {&j.repeat->cur, &j.repeat->prev, &j.repeat->chosen}) {
-                for (auto& r : *v) live[r->key] = true;
+                for (auto& r : *v) {
+                    if (r) live[r->key] = true;
+                }
             }
         };
         for (auto& j : jobs) {

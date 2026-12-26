@@ -2188,6 +2188,12 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
         t.check(ev.totals().runs - runs > 0 && ev.totals().runs - runs < 5000,
                 "the passes ran again up to it: " + std::to_string(ev.totals().runs - runs));
         t.check(ev.cache().count() < 8000, "held after it: " + held());
+        runs = ev.totals().runs;
+        c = give("5001");
+        t.check(hexValue(c.window) ==
+                        "aae0d8079c8397055adf9a1c12878ed69392edee491cc6e6286fc30d988f6b36" &&
+                    ev.totals().runs == runs + 1,
+                "the pass after a kept one is one run: " + std::to_string(ev.totals().runs - runs));
     });
 
     // The same for a node inside a repeated chain: its value in a pass whose input isn't kept
