@@ -330,6 +330,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   never presses a node's ×.
 - BitsMixer: after a quick undo, a parser's row could show the size of its tree in bytes, without its
   format and its number of items, until the next change.
+- A drag that starts on a view's bar, on a node's edge or in the empty room of a node no longer selects
+  the texts of the whole sheet, and a click on the sheet clears a selected text in *Move* too.
 - The hover text of a button that moves away as you click it, such as *Open the operations panel*,
   no longer stays on the screen on a Mac.
 - On a Mac the hand is closed while you drag the sheet or its minimap.
