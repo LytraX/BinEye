@@ -104,6 +104,12 @@ const inSelector = pattern =>
 const OWNER_WINDOW_MESSAGE =
   'The sidebar can be drawn into another window: use useOwnerWindow() or ownerWindowOf(el) from @ui/owner-window, or say why the main page’s is meant (eslint-disable-next-line).';
 
+/** A cast there can hide a text's missing key, or a value nobody expected */
+const CAST_IN_TEMPLATE = {
+  selector: 'TemplateLiteral > TSAsExpression',
+  message: 'No cast in a template string: give the value its type where it’s declared.',
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -183,6 +189,8 @@ export default tseslint.config(
           caughtErrorsIgnorePattern: '^_',
         },
       ],
+      // A block below that sets this rule again replaces it, so each of them lists the cast too
+      'no-restricted-syntax': ['error', CAST_IN_TEMPLATE],
     },
   },
 
@@ -245,6 +253,7 @@ export default tseslint.config(
         'error',
         { selector: inSelector(INTO_APP), message: FROM_APP_MESSAGE },
         { selector: inSelector(REACT), message: REACT_MESSAGE },
+        CAST_IN_TEMPLATE,
       ],
     },
   },
@@ -258,6 +267,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         { selector: inSelector(INTO_APP), message: FROM_APP_MESSAGE },
+        CAST_IN_TEMPLATE,
       ],
     },
   },
@@ -304,6 +314,7 @@ export default tseslint.config(
           message:
             'A file dropped in another window is that window’s: use isFile or isBlob from @shared/utils/is-file.',
         },
+        CAST_IN_TEMPLATE,
       ],
     },
   },

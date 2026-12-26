@@ -545,7 +545,7 @@ export function convertToRgb(type: CssColorViewType, value: number[]): RGBColor 
       break;
     }
     default:
-      throw new Error(`Unsupported color type: ${type as string}`);
+      throw new Error(`Unsupported color type: ${String(type)}`);
   }
 
   return {
