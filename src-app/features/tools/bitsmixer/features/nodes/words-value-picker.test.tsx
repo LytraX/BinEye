@@ -1,19 +1,22 @@
 /** The list a Number is linked from: its sheets, what can't be chosen, and the search */
 import '@i18n';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { parseDocument } from '@shared/format/words';
 import type { WordsLink } from '@shared/format/bitsmixer/schema';
 import { linkedFileKey } from '@shared/tools/bitsmixer/links/words-link';
 import { documentValues } from '@shared/tools/words/document-values';
 import { useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { linkNumber } from '@/bitsmixer/features/document/words-links';
+import { chooseWordsFile, linkNumber } from '@/bitsmixer/features/document/words-links';
+import { openWords } from '@features/tools/open-words';
 import { useValuePicker, WordsValuePicker } from './words-value-picker';
 
 jest.mock('@/bitsmixer/features/document/words-links', () => ({
-  linkNumber: jest.fn(),
+  linkNumber: jest.fn(() => Promise.resolve()),
   chooseWordsFile: jest.fn(() => Promise.resolve(null)),
+  takeOpenWords: jest.fn(),
 }));
+jest.mock('@features/tools/open-words', () => ({ openWords: jest.fn(() => null) }));
 
 const at = { x: 0, y: 0 };
 const number = (id: string, name: string, int: string) => ({
@@ -30,6 +33,8 @@ function values(sheets: object[]) {
 const link: Pick<WordsLink, 'name' | 'path'> = { name: 'keys.words.bineye' };
 
 beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(openWords).mockReturnValue(null);
   Element.prototype.scrollIntoView = jest.fn();
   useLinkedValues.setState({
     last: {},
@@ -84,4 +89,53 @@ it('finds letters of any alphabet whatever their accents, a number, and a sheet'
   expect(rows()[0]).toBe('Salt16 · 8 bits');
   type('κεφαλιδα');
   expect(rows()).toEqual(['Μήκος3 · 8 bits', 'Another file…']);
+});
+
+describe('with a document open in Words', () => {
+  const open = (path: string | null) => {
+    const opened = values([sheet('o', 'Sizes', [number('len', 'Length', '0x7')])]);
+    const words = { name: 'open.words.bineye', path, values: opened, show: () => true };
+    jest.mocked(openWords).mockReturnValue(words);
+    return words;
+  };
+  const list = async () => {
+    act(() => useValuePicker.setState({ picking: null }));
+    await act(() => useValuePicker.getState().openFor('n'));
+  };
+
+  it('has it first, and links to its file', async () => {
+    const { name, path, values: opened } = open('C:\\open.words.bineye');
+    await list();
+    expect(rows().slice(0, 2)).toEqual(['Length7 · 8 bits', 'Salt16 · 8 bits']);
+    expect(screen.getByText('open.words.bineye · Sizes')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Length'));
+    expect(linkNumber).toHaveBeenCalledWith(
+      'n',
+      { name, path, values: opened, open: true },
+      expect.objectContaining({ node: 'len' })
+    );
+  });
+
+  it('has it once when it’s one that is linked already, with its values of now', async () => {
+    const { values: opened } = open('C:\\keys.words.bineye');
+    act(() =>
+      useLinkedValues.setState(({ documents }) => ({
+        documents: {
+          [linkedFileKey(link)]: { ...documents[linkedFileKey(link)], open: opened },
+        },
+      }))
+    );
+    await list();
+    expect(rows()).toEqual(['Length7 · 8 bits', 'Another file…']);
+  });
+
+  it('says to save one that has no file yet, and opens no dialog instead', async () => {
+    act(() => useLinkedValues.setState({ documents: {} }));
+    open(null);
+    await list();
+    expect(rows()).toEqual(['open.words.bineyesave it in Words first', 'Another file…']);
+    expect(chooseWordsFile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('open.words.bineye'));
+    expect(linkNumber).not.toHaveBeenCalled();
+  });
 });

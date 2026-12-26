@@ -31,9 +31,10 @@ import { isLinkedNumber, type LinkedNumberNode } from '@shared/tools/bitsmixer/l
 import { LuLink2 } from 'react-icons/lu';
 import { CompactNumberView } from '@ui/controls/compact-number/compact-number-view';
 import { breakLink } from '@/bitsmixer/features/document/words-links';
-import { linkAnswer, useLinkedValues } from '@/bitsmixer/stores/linked-values';
+import { linkAnswer, useLinkAnswer, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { LinkStatus } from './status/link-status';
+import { useOpenInWords } from './status/open-in-words';
 import { useValuePicker } from './words-value-picker';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
@@ -132,7 +133,7 @@ function TypedNumber({ node }: { node: NumberInputModel }) {
 /** The value of a Words document: read here, changed there */
 function LinkedNumber({ node }: { node: LinkedNumberNode }) {
   const { t } = useTranslation();
-  const { number, state, label } = linkAnswer(node, useLinkedValues());
+  const { number, state, label } = useLinkAnswer(node);
   const why = state === 'float' || state === 'narrow' ? state : 'none';
   return (
     <>
@@ -172,6 +173,8 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
   // A chain reads no document
   const inChain = useOpenChain(s => s.levels.length > 0);
   const canLink = hasDesktopHost(globalThis) && !inChain;
+  const openInWords = useOpenInWords();
+  const isRead = useLinkedValues(s => linked && !!linkAnswer(node, s).document?.read);
   const anchorRefs = useMemo(
     () => new Map<string, React.RefObject<HTMLElement | null>>([[FILE_OUT, outRef]]),
     []
@@ -201,6 +204,14 @@ function NumberInputNodeComponent(props: BmNodeProps<NumberInputModel>) {
       width={WIDTH}
       mark={linked && <LinkStatus node={node} variant="header" />}
       menuItems={[
+        ...(linked && isRead
+          ? [
+              {
+                label: t('tools.bitsmixer.link.actions.openInWords'),
+                onAction: () => void openInWords(node),
+              },
+            ]
+          : []),
         ...(canLink
           ? [
               {

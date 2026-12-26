@@ -1,6 +1,6 @@
 import '@i18n';
-import { fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { Activity, type ReactNode } from 'react';
 import type { NumberInputNode as NumberInputModel } from '@shared/tools/bitsmixer/projection/sheet';
 import type { BmNodeProps } from './bm-node-frame';
 import { NumberInputNode } from './number-input-node';
@@ -105,7 +105,37 @@ describe('linked to Words', () => {
     expect(screen.queryByText('32')).toBeNull();
   });
 
-  it('shows the last value while the document can’t be read', () => {
+  it('shows the value that came while the tool was hidden', () => {
+    const has = (value: bigint) => {
+      const values = {
+        at: () => ({ label: 'Key length', value: { value, bits: 8, signed: false } }),
+        list: () => [],
+      };
+      const document = { link, state: 'ready', values } as unknown as LinkedDocument;
+      useLinkedValues.setState({ last: {}, documents: { [linkedFileKey(link)]: document } });
+    };
+    has(48n);
+    const node = {
+      ...{ id: 'value', kind: 'input.number', x: 0, y: 0, text: '32', bits: 8, signed: false },
+      ...{ widthChosen: true, link },
+    };
+    const number = (selected: boolean) => (
+      <NumberInputNode {...({ node, selected } as unknown as BmNodeProps<NumberInputModel>)} />
+    );
+    const page = (mode: 'visible' | 'hidden', shown: ReactNode) => (
+      <Activity mode={mode}>{shown}</Activity>
+    );
+    const { rerender } = render(page('visible', number(false)));
+    // Drawn again with the value it had, as when it's selected
+    const selected = number(true);
+    rerender(page('visible', selected));
+    rerender(page('hidden', selected));
+    act(() => has(7n));
+    rerender(page('visible', selected));
+    expect(screen.getByText('7')).toBeInTheDocument();
+  });
+
+  it('shows the last value while the document canâ€™t be read', () => {
     show('missing');
     expect(screen.getByText('32')).toBeInTheDocument();
     expect(screen.getByText('Key length')).toBeInTheDocument();

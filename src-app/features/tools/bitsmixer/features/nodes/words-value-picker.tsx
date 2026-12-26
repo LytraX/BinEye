@@ -1,18 +1,21 @@
 /**
- * The list a Number is linked from: the values of the Words documents at hand, sheet by sheet,
- * then *Another file…*. One list for the canvas, opened by a node's menu or its link's popover
+ * The list a Number is linked from: the values of the document open in Words and of those this one
+ * is linked to, sheet by sheet, then *Another file…*. One list for the canvas, opened by a node's
+ * menu or its link's popover
  */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
 import { create } from 'zustand';
-import type { DocumentValue } from '@shared/tools/words/document-values';
+import type { DocumentValue, DocumentValues } from '@shared/tools/words/document-values';
 import { isLinkedNumber, linkedFileKey } from '@shared/tools/bitsmixer/links/words-link';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { showSnack } from '@shared/ui/snack';
+import { openWords } from '@features/tools/open-words';
 import {
   chooseWordsFile,
   linkNumber,
+  takeOpenWords,
   type LinkedFile,
   type WordsFile,
 } from '@/bitsmixer/features/document/words-links';
@@ -43,13 +46,24 @@ function besideNode(id: string): Picking['at'] {
   return box ? { x: box.left, y: box.bottom } : { x: innerWidth / 2, y: innerHeight / 3 };
 }
 
-const isListed = (document: LinkedDocument) => document.state === 'ready' && !!document.values;
+const listedValues = ({ open, state, values }: LinkedDocument) =>
+  open ?? (state === 'ready' ? values : undefined);
+const isListed = (document: LinkedDocument) => !!listedValues(document);
+
+/** The document open in Words, unless it's one of those linked already */
+function wordsDocument(known: readonly LinkedDocument[]) {
+  return known.some(({ open }) => open) ? null : openWords();
+}
+
+const failed = (error: unknown) =>
+  void showSnack(error instanceof Error ? error.message : String(error), { variant: 'error' });
 
 export const useValuePicker = create<PickerState>((set, get) => ({
   picking: null,
   async openFor(node) {
+    takeOpenWords();
     const { documents } = useLinkedValues.getState();
-    if (!Object.values(documents).some(isListed)) return get().chooseFile(node);
+    if (!openWords() && !Object.values(documents).some(isListed)) return get().chooseFile(node);
     set({ picking: { node, at: besideNode(node) } });
   },
   async chooseFile(node) {
@@ -59,7 +73,7 @@ export const useValuePicker = create<PickerState>((set, get) => ({
       if (chosen === 'notWords') return sayNotWords();
       if (chosen) set({ picking: { node, at: besideNode(node), chosen } });
     } catch (error) {
-      showSnack(error instanceof Error ? error.message : String(error), { variant: 'error' });
+      failed(error);
     }
   },
   close: () => set({ picking: null }),
@@ -108,11 +122,26 @@ function ValueList({ node: id, at, chosen }: Picking) {
   const node = useSheetStore(s => s.nodes.find(n => n.id === id));
   const own = node && isLinkedNumber(node) ? linkedFileKey(node.link) : null;
   const entries = useMemo((): Choice[] => {
+    // What Words has open is first, then the document the Number is linked to
+    const order = ([key, { open }]: [string, LinkedDocument]) => (open ? 2 : Number(key === own));
     const known = Object.entries(documents)
       .filter(([, document]) => isListed(document))
-      .sort(([a], [b]) => Number(b === own) - Number(a === own))
-      .map(([, { link, values }]) => ({ name: link.name, values, to: link }));
-    const listed = chosen ? [{ name: chosen.name, values: chosen.values, to: chosen }] : known;
+      .sort((a, b) => order(b) - order(a));
+    const words = wordsDocument(known.map(([, document]) => document));
+    const { name = '', path = null, values } = words ?? {};
+    const listed: { name: string; values?: DocumentValues; to: LinkedFile }[] = chosen
+      ? [{ name: chosen.name, values: chosen.values, to: chosen }]
+      : [
+          ...(values && path !== null
+            ? [{ name, values, to: { name, path, values, open: true } }]
+            : []),
+          ...known.map(([, document]) => ({
+            name: document.link.name,
+            values: listedValues(document),
+            to: document.link,
+          })),
+        ];
+    const unsaved = !chosen && words && path === null;
     const choice =
       (name: string, sheet: string, to: LinkedFile) =>
       (value: DocumentValue, k: number): Choice => {
@@ -127,10 +156,22 @@ function ValueList({ node: id, at, chosen }: Picking) {
             : t('tools.bitsmixer.link.valueOf', { value: cut(number.text), bits: number.bits }),
           disabled: refused,
           about: [value.kind, sheet, name, refused ? '' : number.text].join(' '),
-          pick: target => void linkNumber(target, to, value),
+          pick: target => void linkNumber(target, to, value).catch(failed),
         };
       };
     return [
+      ...(unsaved
+        ? [
+            {
+              key: 'never-saved',
+              title: name,
+              detail: t('tools.bitsmixer.link.saveFirst'),
+              disabled: true,
+              about: '',
+              pick: () => undefined,
+            },
+          ]
+        : []),
       ...listed.flatMap(({ name, values, to }) =>
         (values?.list() ?? []).flatMap(sheet => sheet.values.map(choice(name, sheet.name, to)))
       ),

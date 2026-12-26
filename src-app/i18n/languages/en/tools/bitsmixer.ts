@@ -2047,6 +2047,7 @@ export default {
     // Under _No value_, in place of the width
     caption: { none: 'IN WORDS', float: 'NOT A WHOLE NUMBER', narrow: 'ONE BIT' },
     from: '“{{label}}” of {{name}}',
+    fromOpen: '“{{label}}” of {{name}}, open in Words',
     unread: 'The last value of “{{label}}” of {{name}}',
     kept: 'The Number keeps the last value',
     gone: '{{name}} no longer has “{{label}}”',
@@ -2060,9 +2061,11 @@ export default {
     chosenNotWords: 'This isn’t a Words document this BinEye can read',
     anotherFile: 'Another file…',
     valueOf: '{{value}} · {{bits}} bits',
+    saveFirst: 'save it in Words first',
     // Why a value can't be chosen, after its name
     refused: { none: 'no value', float: 'not a whole number', narrow: 'one bit' },
     actions: {
+      openInWords: 'Open in Words',
       allow: 'Allow',
       dontRead: 'Don’t read',
       retry: 'Retry',

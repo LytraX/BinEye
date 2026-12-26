@@ -46,6 +46,8 @@ export const alone = new Set<string>();
 export const away = new Set<string>();
 /** Linked files that nobody allowed the document yet */
 export const notAllowed = new Set<string>();
+/** Other ways to a file, as the letters' case or a mapped drive: the path -> where it leads */
+export const leadsTo = new Map<string, string>();
 export const writes = jest.fn();
 /**
  * The paths the user gave since BinEye started: with a dialog, on the command line, or through a
@@ -122,11 +124,13 @@ function readLinked(
 ): Record<string, unknown> {
   const beside = relative && docPath.replace(/[^\\]*$/, relative.split('/').join('\\'));
   const tried = [beside, absolute].filter(path => !!path) as string[];
-  const path = tried.find(at => disk.files.has(at) && !away.has(at));
+  const realOf = (path: string) => leadsTo.get(path) ?? path;
+  const path = tried.find(at => disk.files.has(realOf(at)) && !away.has(at));
   if (path === undefined) return { ok: true, state: 'missing', tried };
   if (notAllowed.has(path)) return { ok: true, state: 'awaiting-approval', path };
   if (busy.has(path)) return { ok: true, state: 'blocked', path, why: 'denied' };
-  const found = { path, real: path, data: base64Of(path), ...statOf(path) };
+  const real = realOf(path);
+  const found = { path, real, data: base64Of(real), ...statOf(real) };
   return { ok: true, state: 'ready', ...found };
 }
 
@@ -323,7 +327,8 @@ export const runtime = { ensureClient: () => Promise.resolve(engine) };
 
 /** Another computer: nothing is kept and nothing is open */
 export function resetDesktopHost(): void {
-  for (const kept of [...Object.values(disk), handles, staged, documents.containers]) kept.clear();
+  for (const kept of [...Object.values(disk), handles, staged, leadsTo, documents.containers])
+    kept.clear();
   for (const said of [busy, refused, full, readOnly, alone, away, approved, notAllowed])
     said.clear();
   ops.length = 0;

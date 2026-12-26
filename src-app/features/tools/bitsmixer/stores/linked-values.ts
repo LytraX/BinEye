@@ -42,6 +42,8 @@ export interface LinkedDocument {
   /** The file as it was read last: where it really is, and what tells that it changed since */
   read?: { path: string; size: number; mtime: string | null };
   values?: DocumentValues;
+  /** Its values while Words has it open here, saved or not: they stand in place of the file's */
+  open?: DocumentValues;
 }
 
 interface LinkedValuesState {
@@ -66,7 +68,7 @@ export interface LinkAnswer {
   /** The value's name of now, or the one it had */
   label: string;
   /** Where `number` is from */
-  from: 'file' | 'last';
+  from: 'open' | 'file' | 'last';
   document?: LinkedDocument;
 }
 
@@ -87,23 +89,40 @@ function given(values: DocumentValues, place: ValueAddress): LinkedNumber | NotW
   return found ? numberIn(found.value) : 'gone';
 }
 
+/** The document's own values: null while only the last ones are known */
+const valuesNow = ({ open, state, values }: LinkedDocument) =>
+  open ?? (state === 'ready' ? values : undefined);
+
 export function linkAnswer(
   node: LinkedNumberNode,
   { documents, last }: LinkedValuesState = useLinkedValues.getState()
 ): LinkAnswer {
   const document = documents[linkedFileKey(node.link)];
   const had = last[linkedValueKey(node.link)] ?? fieldsOf(node);
-  const { label } = document?.values?.at(linkedPlace(node.link)) ?? node.link;
+  const values = document && (document.open ?? document.values);
+  const { label } = values?.at(linkedPlace(node.link)) ?? node.link;
   const kept = { number: had, last: had, label, from: 'last', document } as const;
   if (!document) return { ...kept, state: 'unread' };
-  if (document.state !== 'ready' || !document.values) return { ...kept, state: document.state };
-  const value = given(document.values, linkedPlace(node.link));
+  const now = valuesNow(document);
+  // Read but not here yet: the state that a file without values has is said by its own
+  if (!now) return { ...kept, state: document.state };
+  const value = given(now, linkedPlace(node.link));
   if (value === 'gone') return { ...kept, state: value };
-  const read = { last: had, label, from: 'file', document } as const;
+  const read = { last: had, label, from: document.open ? 'open' : 'file', document } as const;
   return typeof value === 'string'
     ? { ...read, state: value, number: null }
     : { ...read, state: 'ready', number: value };
 }
+
+/**
+ * A link's answer for a node on the canvas. React looks for a change made while the tool was hidden
+ * only where a render gives the store a new selector: hence one that selects nothing
+ */
+export const useLinkAnswer = (node: LinkedNumberNode): LinkAnswer =>
+  linkAnswer(
+    node,
+    useLinkedValues(state => state)
+  );
 
 /** A Number as it is now, a linked one with its link's; null while that has no number */
 export function shownNumber(
@@ -115,12 +134,15 @@ export function shownNumber(
   return number && withLinkedNumber(node, number, node.link);
 }
 
-/** The linked Numbers that have no number now, as a key for what is computed from it */
-export function numbersWithout(nodes: readonly BmUiNode[], state: LinkedValuesState): string {
-  return nodes
-    .filter(node => isLinkedNumber(node) && !linkAnswer(node, state).number)
-    .map(node => node.id)
-    .join(' ');
+/** The numbers that linked ones show, as a key for what is computed from them */
+export function numbersKey(
+  nodes: readonly BmUiNode[],
+  state: LinkedValuesState = useLinkedValues.getState()
+): string {
+  const shown = nodes
+    .filter(isLinkedNumber)
+    .map(node => [node.id, Object.values(linkAnswer(node, state).number ?? {})]);
+  return shown.length ? JSON.stringify(shown) : '';
 }
 
 export function patchDocument(key: string, fields: Partial<LinkedDocument>): void {
@@ -140,13 +162,19 @@ export function setDocument(
 ): void {
   useLinkedValues.setState(state => {
     const last = { ...state.last };
-    for (const values of [state.documents[key]?.values, document.values])
+    const before = state.documents[key];
+    for (const values of [before?.open ?? before?.values, document.open ?? document.values])
       for (const { link } of links) {
         const value = values && linkedFileKey(link) === key && given(values, linkedPlace(link));
         if (value && typeof value === 'object') last[linkedValueKey(link)] = value;
       }
     return { documents: { ...state.documents, [key]: document }, last };
   });
+}
+
+/** The number a new link was made with: its last one, whatever another link to that value had */
+export function rememberNumber(link: WordsLink, number: LinkedNumber): void {
+  useLinkedValues.setState(({ last }) => ({ last: { ...last, [linkedValueKey(link)]: number } }));
 }
 
 /** Another document in BitsMixer: its links are its own, and allowed on their own */

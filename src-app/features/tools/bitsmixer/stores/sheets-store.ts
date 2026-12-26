@@ -31,7 +31,11 @@ import { setSourceIdNamed, useSourceStore } from './source-store';
 import { useCheckResults } from './check-results';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { WordsLink } from '@shared/format/bitsmixer/schema';
-import { isLinkedNumber, linkedFileKey } from '@shared/tools/bitsmixer/links/words-link';
+import {
+  isLinkedNumber,
+  linkedFileKey,
+  type LinkedNumberNode,
+} from '@shared/tools/bitsmixer/links/words-link';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { nextSheetId, nextSheetName } from '@shared/tools/bitsmixer/edit/sheet-names';
 
@@ -305,6 +309,10 @@ export function allSheets(): DocSheet[] {
     };
   });
 }
+
+/** The Numbers linked to Words, of every sheet */
+export const linkedNumbers = (): LinkedNumberNode[] =>
+  allSheets().flatMap(({ nodes }) => nodes.filter(isLinkedNumber));
 
 /**
  * Changes nodes of the sheets that aren't shown: the held ones, and the active tab's own under a

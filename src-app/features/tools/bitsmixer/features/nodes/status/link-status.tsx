@@ -9,10 +9,11 @@ import {
   locateDocument,
   retryDocument,
 } from '@/bitsmixer/features/document/words-links';
-import { linkAnswer, useLinkedValues } from '@/bitsmixer/stores/linked-values';
+import { useLinkAnswer } from '@/bitsmixer/stores/linked-values';
 import { linkView, type LinkAction } from './link-model';
 import { sayNotWords, useValuePicker } from '../words-value-picker';
 import { StatusPopover } from './status-popover';
+import { useOpenInWords } from './open-in-words';
 
 type Tt = (key: string, values?: Record<string, unknown>) => string;
 
@@ -25,14 +26,15 @@ interface LinkStatusProps {
 function LinkStatusComponent({ node, variant, children }: LinkStatusProps) {
   const { t } = useTranslation();
   const tt = t as unknown as Tt;
-  const state = useLinkedValues();
   const [open, setOpen] = useState(false);
+  const openInWords = useOpenInWords();
   const { link } = node;
-  const answer = linkAnswer(node, state);
+  const answer = useLinkAnswer(node);
   const view = linkView(answer, link);
   if (variant === 'header' && !view.glyph) return null;
   const key = linkedFileKey(link);
   const run: Record<LinkAction, () => unknown> = {
+    openInWords: () => openInWords(node),
     allow: () => allowDocument(key),
     dontRead: () => dontReadDocument(key),
     retry: () => retryDocument(key),

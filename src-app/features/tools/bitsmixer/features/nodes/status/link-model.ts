@@ -7,7 +7,14 @@ import type { WordsLink } from '@shared/format/bitsmixer/schema';
 import type { LinkAnswer } from '@/bitsmixer/stores/linked-values';
 import type { SourceGlyph, SourceLocation } from './source-model';
 
-export type LinkAction = 'allow' | 'dontRead' | 'retry' | 'locate' | 'pickAnother' | 'breakLink';
+export type LinkAction =
+  | 'openInWords'
+  | 'allow'
+  | 'dontRead'
+  | 'retry'
+  | 'locate'
+  | 'pickAnother'
+  | 'breakLink';
 
 export interface LinkView {
   /** In the header: what needs the user. A link that works shows none */
@@ -23,7 +30,7 @@ const line = (key: string, values: SourceLine['values'] = {}): SourceLine => ({ 
 
 const sourceLine = ({ key, values }: SourceLine) => line(`sources.${key}`, values);
 
-export function linkView({ state, label, document }: LinkAnswer, link: WordsLink): LinkView {
+export function linkView({ state, label, from, document }: LinkAnswer, link: WordsLink): LinkView {
   const { name } = link;
   const where = document?.read?.path ?? document?.path ?? link.path?.absolute ?? null;
   const location: SourceLocation | null = document?.read
@@ -50,8 +57,8 @@ export function linkView({ state, label, document }: LinkAnswer, link: WordsLink
     case 'resolving':
       return {
         ...works,
-        lines: [line('link.from', { label, name })],
-        actions: state === 'ready' ? ['pickAnother', 'breakLink'] : ['breakLink'],
+        lines: [line(from === 'open' ? 'link.fromOpen' : 'link.from', { label, name })],
+        actions: state === 'ready' ? ['openInWords', 'pickAnother', 'breakLink'] : ['breakLink'],
       };
     case 'unread':
       return { ...works, lines: [line('link.unread', { label, name })], actions: ['breakLink'] };
@@ -62,7 +69,7 @@ export function linkView({ state, label, document }: LinkAnswer, link: WordsLink
         ...works,
         glyph: 'dot',
         lines: [line(`link.now.${state}`, { label, name })],
-        actions: ['pickAnother', 'breakLink'],
+        actions: ['openInWords', 'pickAnother', 'breakLink'],
       };
     case 'gone':
       return {
@@ -70,7 +77,7 @@ export function linkView({ state, label, document }: LinkAnswer, link: WordsLink
         glyph: 'brokenLink',
         alert: true,
         lines: [line('link.gone', { label, name }), kept],
-        actions: ['pickAnother', 'breakLink'],
+        actions: ['openInWords', 'pickAnother', 'breakLink'],
       };
     case 'missing':
       return {

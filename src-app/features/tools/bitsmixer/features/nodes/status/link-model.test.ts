@@ -30,9 +30,16 @@ it('has no mark where the link works, and says where the value is from', () => {
   }
 });
 
+it('says when the value is the open document’s, saved or not', () => {
+  const answer = { state: 'ready', number, last: number, label: link.label } as const;
+  const said = (from: LinkAnswer['from']) =>
+    linkView({ ...answer, from } as LinkAnswer, link).lines.map(({ key }) => key);
+  expect([said('open'), said('file')]).toEqual([['link.fromOpen'], ['link.from']]);
+});
+
 it.each([
   ['missing', {}, ['locate', 'breakLink']],
-  ['gone', {}, ['pickAnother', 'breakLink']],
+  ['gone', {}, ['openInWords', 'pickAnother', 'breakLink']],
   ['error', { detail: 'notWords' }, ['locate', 'retry', 'breakLink']],
   ['blocked', { detail: 'denied' }, ['retry', 'breakLink']],
   ['unsupported-here', { detail: 'tooLarge' }, ['locate', 'breakLink']],
@@ -48,7 +55,7 @@ it.each([
 it('doesn’t say that a value stays where the calculation has none', () => {
   for (const state of ['none', 'float', 'narrow'] as const) {
     expect(view(state).said).toHaveLength(1);
-    expect(view(state).actions).toEqual(['pickAnother', 'breakLink']);
+    expect(view(state).actions).toEqual(['openInWords', 'pickAnother', 'breakLink']);
   }
 });
 

@@ -23,7 +23,7 @@ import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { checkGraphsOf } from '@/bitsmixer/engine/graph-glue';
 import { sourcesWithValue, useSourceStore } from '@/bitsmixer/stores/source-store';
-import { numbersWithout, useLinkedValues } from '@/bitsmixer/stores/linked-values';
+import { numbersKey, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -101,11 +101,11 @@ export function CheckMonitorView({
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
   const withValue = useSourceStore(sourcesWithValue);
-  const withoutNumber = useLinkedValues(state => numbersWithout(nodes, state));
+  const numbers = useLinkedValues(state => numbersKey(nodes, state));
   const graph = useMemo(
     () => checkGraphsOf({ nodes, edges }).get(node.id),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- withValue, withoutNumber: checkGraphsOf reads the values itself
-    [nodes, edges, node.id, withValue, withoutNumber]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- withValue, numbers: checkGraphsOf reads the values itself
+    [nodes, edges, node.id, withValue, numbers]
   );
   // Each letter's type, as a key: the rows get the same typing while the types don't change
   const typesKey = JSON.stringify(

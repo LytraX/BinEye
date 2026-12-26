@@ -1,9 +1,11 @@
 /**
  * The Words documents that Numbers are linked to: found, allowed and read by the rules of linked
  * files (links.ts; the host's `resolve`), and read again as soon as they change. What the links
- * give is stores/linked-values.ts's to say. Only the desktop reads them for now: elsewhere the
- * last number stands.
+ * give is stores/linked-values.ts's to say. While Words has one open in this window, its values
+ * there stand in place of the file's (`takeOpenWords`). Only the desktop reads them for now:
+ * elsewhere the last number stands.
  */
+import debounce from 'lodash.debounce';
 import {
   isLinkedNumber,
   linkedFileKey,
@@ -16,12 +18,15 @@ import type { DesktopBindings } from '@shared/host/bindings';
 import { docFile } from '@shared/tools/bitsmixer/client/desktop';
 import { documentValues, type DocumentValue } from '@shared/tools/words/document-values';
 import { baseName } from '@shared/utils/path';
+import { onOpenWords, openWords } from '@features/tools/open-words';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import {
   clearLinkedValues,
   linkAnswer,
   numberIn,
+  numbersKey,
   patchDocument,
+  rememberNumber,
   savedNumbers,
   setDocument,
   useLinkedValues,
@@ -29,7 +34,7 @@ import {
   type LinkedFileState,
 } from '@/bitsmixer/stores/linked-values';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { allSheets, relinkNumbers, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { linkedNumbers, relinkNumbers, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { parentDir, platformName, relativePath } from './links';
 
 type Values = NonNullable<LinkedDocument['values']>;
@@ -39,6 +44,8 @@ export interface WordsFile {
   name: string;
   path: string;
   values: Values;
+  /** Words has it open here: the user chose the file there */
+  open?: boolean;
 }
 
 /** What a Number is linked to: a chosen document, or the one a link names already */
@@ -50,11 +57,14 @@ const notRead = new Set<string>();
 const reads = new Map<string, number>();
 /** The folder that the open document's relative paths are from */
 let folder: string | null = null;
+/** The file Words has open, and where its path leads: a link's file is known by its real path */
+let wordsFile: { path: string; real: string | null } | null = null;
+
+/** Words' document changes at every step of a drag: it's followed when it rests, and now and then before */
+const FOLLOW_MS = 100;
+const FOLLOW_MOST_MS = 500;
 
 const documents = () => import('./document').then(m => m.documents);
-
-const linkedNumbers = (): LinkedNumberNode[] =>
-  allSheets().flatMap(({ nodes }) => nodes.filter(isLinkedNumber));
 
 async function ask(op: string, fields: object) {
   const { docId } = await documents();
@@ -74,10 +84,10 @@ function valuesOf(data: unknown): Values | null {
 
 /** Offers a save when a number that a link shows isn't the one it showed: no edit of the user's */
 function arrive(change: () => void): void {
-  const shown = () => JSON.stringify(linkedNumbers().map(node => linkAnswer(node).number));
-  const before = shown();
+  const linked = linkedNumbers();
+  const before = numbersKey(linked);
   change();
-  if (shown() !== before) void documents().then(d => d.viewChanged());
+  if (numbersKey(linked) !== before) void documents().then(d => d.viewChanged());
 }
 
 const inDocumentFolder = () => {
@@ -113,8 +123,61 @@ async function read(key: string): Promise<void> {
   }
   // The document was replaced, or its file looked for again, while this one was read
   if (reads.get(key) !== turn || !useLinkedValues.getState().documents[key]) return;
-  arrive(() => setDocument(key, next, linkedNumbers()));
+  arrive(() => setDocument(key, { ...next, open: openValuesOf(next) }, linkedNumbers()));
 }
+
+/** Null too where the host can't tell: a file that was moved while Words has it open */
+async function lookForWordsFile(path: string): Promise<void> {
+  const host = globalThis as unknown as Partial<DesktopBindings>;
+  const real = (await host.lookForFile?.(path).catch(() => null))?.path ?? null;
+  if (wordsFile?.path !== path) return;
+  wordsFile = { path, real };
+  takeOpenWords();
+}
+
+const samePath = (a: string, b: string) =>
+  platformName() === 'windows' ? a.toLowerCase() === b.toLowerCase() : a === b;
+
+/** The values Words has of a link's document. Never of one that isn't allowed here yet */
+function openValuesOf({ state, read: file, path }: LinkedDocument): Values | undefined {
+  const words = openWords();
+  if (!words?.path || !file || state === 'awaiting-approval') return undefined;
+  if (wordsFile?.path !== words.path) {
+    wordsFile = { path: words.path, real: null };
+    void lookForWordsFile(words.path);
+  }
+  const known = [wordsFile.path, ...(wordsFile.real === null ? [] : [wordsFile.real])];
+  const isIt = (at?: string) => !!at && known.some(other => samePath(at, other));
+  return isIt(file.path) || isIt(path) ? words.values : undefined;
+}
+
+/** Words may have saved a file again that wasn't there: until it's read it isn't known as Words' */
+const isBack = ({ state, read: file, link }: LinkedDocument) =>
+  state === 'missing' && !file && samePath(link.path?.absolute ?? '', openWords()?.path ?? '');
+
+/**
+ * Words' document as it is now, for the Numbers linked to it. The file of one that was closed, or
+ * saved under another name, is read again: only the last number is known until it's here
+ */
+export function takeOpenWords(): void {
+  followWords.cancel();
+  const known = Object.entries(useLinkedValues.getState().documents);
+  if (!known.length) return;
+  const left: string[] = [];
+  arrive(() => {
+    const linked = linkedNumbers();
+    for (const [key, document] of known) {
+      const open = openValuesOf(document);
+      if (isBack(document)) left.push(key);
+      if (open === document.open) continue;
+      if (!open) left.push(key);
+      const closed = { ...document, state: 'resolving', open, values: undefined } as const;
+      setDocument(key, open ? { ...document, open } : closed, linked);
+    }
+  });
+  for (const key of left) void read(key);
+}
+const followWords = debounce(takeOpenWords, FOLLOW_MS, { maxWait: FOLLOW_MOST_MS });
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -176,6 +239,7 @@ export async function checkLinkedDocuments(): Promise<void> {
 
 /** A document is shown: none of the one before is known, and its own links are looked for */
 export function followWordsLinks(): void {
+  followWords.cancel();
   clearLinkedValues();
   notRead.clear();
   const { path } = useDocStore.getState();
@@ -194,6 +258,15 @@ export function watchWordsLinks(isOff: () => boolean): void {
   useSheetsStore.subscribe((state, before) => {
     if (state.held !== before.held && !isOff()) follow();
   });
+  let path = openWords()?.path;
+  onOpenWords(() => {
+    const before = path;
+    path = openWords()?.path;
+    if (isOff() || !Object.keys(useLinkedValues.getState().documents).length) return;
+    // Another file is read at once: a save may have written the one that a link is to
+    if (path === before) followWords();
+    else takeOpenWords();
+  });
 }
 
 /**
@@ -201,6 +274,7 @@ export function watchWordsLinks(isOff: () => boolean): void {
  * Numbers with the numbers they show, and the way to their documents from there
  */
 export function withNumbersNow(sheets: DocSheet[], docPath: string | null): DocSheet[] {
+  followWords.flush();
   const pathFrom = (absolute: string): LinkPath => {
     const platform = platformName();
     const relative = docPath && relativePath(parentDir(docPath), absolute, platform === 'windows');
@@ -249,12 +323,14 @@ export async function chooseWordsFile(): Promise<WordsFile | 'notWords' | null> 
 }
 
 /** The link to a file the user chose, which allows it: the one the document has to it already */
-async function linkTo({ name, path }: WordsFile): Promise<LinkedDocument['link']> {
+async function linkTo({ name, path, open }: WordsFile): Promise<LinkedDocument['link']> {
+  const host = globalThis as unknown as Partial<DesktopBindings>;
+  // The host knows the files chosen since it started: Words may have had this one open before
+  if (open) await host.approveRecent?.(path);
   await ask('linkCreated', { path });
-  const same = (other: string) =>
-    platformName() === 'windows' ? other.toLowerCase() === path.toLowerCase() : other === path;
   const { documents: known } = useLinkedValues.getState();
-  const link = Object.values(known).find(({ read: was }) => was && same(was.path))?.link ?? {
+  const link = Object.values(known).find(({ read: was }) => was && samePath(was.path, path))
+    ?.link ?? {
     name,
     path: { absolute: path, platform: platformName() },
   };
@@ -276,6 +352,7 @@ export async function linkNumber(
   if (typeof number === 'string') return;
   const { name, path } = 'values' in file ? await linkTo(file) : file;
   const link: WordsLink = { kind: 'words', name, path, sheet, node, port, label, value: '' };
+  rememberNumber(link, number);
   useSheetStore.getState().linkNumber(id, number, link);
 }
 
