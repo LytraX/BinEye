@@ -544,8 +544,13 @@ export class ReportRuntime {
   }
 
   private stopped(entry: Entry, cell: Cell): boolean {
-    const stops = this.stops.get(this.context) ?? [];
-    return !!cell.cancelled || [...stops].some(path => this.matches(entry, cell, path));
+    if (cell.cancelled) return true;
+    // A chain that's open has cancellations of its own: its nodes work though its instance, or what
+    // that one reads, is cancelled outside
+    const inside = entry.path.startsWith(this.shownPrefix) ? this.shownPrefix : '';
+    return [...(this.stops.get(this.context) ?? [])].some(
+      path => path.startsWith(inside) && this.matches(entry, cell, path)
+    );
   }
 
   cancel(paths: readonly string[]): void {

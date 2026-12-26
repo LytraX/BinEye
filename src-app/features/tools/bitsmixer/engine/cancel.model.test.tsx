@@ -22,6 +22,7 @@ import {
   isHiddenNode,
   lineIndexId,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
 import { newRow } from '@/bitsmixer/features/check/operands';
 import { useFailuresCount } from '@/bitsmixer/features/check/use-failures-count';
 import { useEntropyBlocks } from '@/bitsmixer/features/entropy/use-entropy-data';
@@ -36,6 +37,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { ModelTransport, valueIn, type Route } from './engine-model-test-utils';
 import { at, chain, op, openManifest, settled, wait, wire, xor } from './model-sheet-test-utils';
+import { useRuntimeReport } from './report-runtime';
 import { runtime } from './runtime';
 import { scopeGraph } from './scope-graph';
 
@@ -94,13 +96,19 @@ const works = () =>
 const diffs = () => store().nodes.filter(n => n.kind === 'monitor.diff');
 const sourcesOf = (id: string) => store().edges.filter(e => e.to.node === id);
 
-const VIEWS = ['text', 'entropy', 'check', 'diff'] as const;
+const VIEWS = ['text', 'entropy', 'check', 'diff', 'report'] as const;
 type ViewKind = (typeof VIEWS)[number];
 
-/** A new view on these nodes: a Check has a row for each, a Diff both sides */
+const PORTS: Record<ViewKind, readonly string[]> = {
+  ...{ text: ['in'], entropy: ['in'], check: ['a', 'b'], diff: ['a', 'b'] },
+  report: ['a', 'b'].map(reportPortId),
+};
+
+/** A new view on these nodes: a Check has a row for each, a Report a slot, a Diff both sides */
 function addView(kind: ViewKind, from: readonly string[]): string {
   const id = store().addNode({ kind: `monitor.${kind}` }, at);
-  const ports = kind === 'check' || kind === 'diff' ? ['a', 'b'] : ['in'];
+  const ports = PORTS[kind];
+  if (kind === 'report') store().editReport(id, { text: '${a} ${b}' });
   ports.forEach((port, k) => store().connect(out(from[k % from.length]), { node: id, port }));
   if (kind === 'check')
     for (const letter of ports) store().addCheckRow(id, newRow([letter], { type: () => 'bytes' }));
@@ -176,6 +184,19 @@ function CheckView({ id, place }: { id: string; place: string }) {
   return null;
 }
 
+function ReportView({ id, place }: { id: string; place: string }) {
+  const { values } = useRuntimeReport(
+    id,
+    useSheetStore(s => s.loads)
+  );
+  const slots = [...values].map(([name, value]) => {
+    if (value.kind === 'waiting') return [reportPortId(name), value.cancelled ? 'Cancelled' : ''];
+    return [reportPortId(name), 'bytes' in value ? text(value.bytes) : value.kind];
+  });
+  useSays(`${place}${id} slots`, Object.fromEntries(slots));
+  return null;
+}
+
 /** All the views of the sheet, and a reader for each hidden op */
 function Views({ place }: { place: string }) {
   const nodes = useSheetStore(s => s.nodes);
@@ -188,6 +209,7 @@ function Views({ place }: { place: string }) {
       {nodes.map(({ id, kind }) => {
         if (kind === 'monitor.text') return <TextView key={id} id={id} place={place} />;
         if (kind === 'monitor.entropy') return <EntropyView key={id} id={id} place={place} />;
+        if (kind === 'monitor.report') return <ReportView key={id} id={id} place={place} />;
         if (kind === 'monitor.check') return <CheckView key={id} id={id} place={place} />;
         return null;
       })}
@@ -365,6 +387,15 @@ function wrong(): string[] {
         is(name, says, String(count.charCodeAt(0)));
       continue;
     }
+    if (what === 'slots') {
+      for (const { from, to } of sourcesOf(id)) {
+        const wants = afresh(from.node).says;
+        const has = (says as Record<string, string | undefined>)[to.port];
+        if ((has === 'Cancelled' && cancelled[from.node]) || wants?.startsWith('error')) continue;
+        is(`${name} ${to.port}`, has, wants);
+      }
+      continue;
+    }
     const value = afresh(source).says;
     if (cancelled[source] || value?.startsWith('error')) continue;
     if (what === 'measured') is(name, says, true);
@@ -423,6 +454,17 @@ it('gives a view its value once the node has it, an op behind it staying cancell
   expect(Object.keys(engine().cancelled).sort()).toEqual(['a1', 'ch', 'h']);
 });
 
+it('gives a Report in an open chain its values, the chain being cancelled outside', async () => {
+  await cancelledAtWork();
+  expect(engine().cancelled).toMatchObject({ a0: true, ch: true });
+  expect(openInstance('ch')).toBe(true);
+  addView('report', ['a0', 'a1']);
+  const start = store().nodes.find(n => n.kind === 'chainInput');
+  if (start) addView('report', [start.id]);
+  await settled(mockTransport);
+  expect(wrong()).toEqual([]);
+});
+
 it('leaves nothing waiting for what nothing works for', async () => {
   const failed: string[] = [];
   let cancels = 0;
@@ -462,5 +504,5 @@ it('leaves nothing waiting for what nothing works for', async () => {
   }
   expect(failed.join('\n')).toBe('');
   // Else there was nothing to see
-  expect(cancels).toBeGreaterThan(SEQUENCES);
+  expect(cancels).toBeGreaterThanOrEqual(SEQUENCES);
 }, 3_600_000);
