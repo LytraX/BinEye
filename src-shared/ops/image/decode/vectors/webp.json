@@ -1587,6 +1587,38 @@
       }
     },
     {
+      "name": "lossy, an alpha after the picture",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "524946466e00000057454250565038580a0000001000000005000004000056503820280000007001009d012a0600050001402625a0027401400000feed4ddffc831fe86bfc15e00e309a48ec0000414c50481f000000004840554304b4081b0e72ae704aa9b9e736a17deee4078f0ec8e686bccc3100"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff5b7828ff424d4931010004000600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
       "name": "says: nothing",
       "params": {},
       "in": {
@@ -1839,6 +1871,166 @@
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"profile\":\"Display P3\",\"orientation\":6}"
+        }
+      }
+    },
+    {
+      "name": "says: the end is zeros",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRj4DAABXRUJQVlA4TDEDAAAvD8ABEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnryl1v//a8hIdPfVhi0vyQCC3+D2Mz/lkK4/fV1Nfnrn8z092zV4i+6L8/fYbCWv6Jhln+9zq/+GnXh/a0Sxvz7t4j41zh/9a8hTtVfeHXev43oAX8vykP/nrOl/p0nzfmLGP38F8qv5S8T2fPf3VTXv91pR3+dpOL/6mwf/rUjpvw7koX5N7JR8W+Lzsvf0g3/v4EFzH8VyHX+RkgG/61Env97sRP096ol5i+nJv/fSxCZvxqcon8hbYX+Gsqu/W09tf5LW2n2F4/6/m/V9tdfcJavv6NUsn/xQGb+jhhp/F2nSfrrcMHzl8Qy8a+zpfVf1HSkv1IdmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "3bff5ff761ff2132b5ff0c1624ff40d082ff3667a5ff08767dff75647fff9332e6ffd56817ff7d3cc3ff06b445ff86697affe7ea62ffba1eaaff4319feffd11163ff9fd561ff1caa0fff573db1ff1780e8ffa785e7ff3695cfff259c11ff8bf30aff7eb432ff26f3ddff9575bbff96e272ff4a8f5cffdbe16eff2329c4ff9a1989ffb151b4ff5cf4a5ffd87f81ffa03350ff275c88ff4983a9ff13cfe8ffdc82eaffb48c39ff593fe9ff044c58ff394509ff6d4261ff4dd6b5ffe56b2dffa9661eff2befaaffdbfa07ff34fac5ff2a4d1eff04ccc4ff6258d7ff2c9270ffe83c24ff699173ff696b15ff97124affb8190000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000424d4931010004001000000008000000400000000000000000000000000000000000000000000000000000000000000009000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"emptyEnd\":true}"
+        }
+      }
+    },
+    {
+      "name": "says: the end is zeros, 15 of them read",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRmYDAABXRUJQVlA4TFkDAAAvD8ABEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnryl1v//a8hIdPfVhi0vyQCC3+D2Mz/lkK4/fV1Nfnrn8z092zV4i+6L8/fYbCWv6Jhln+9zq/+GnXh/a0Sxvz7t4j41zh/9a8hTtVfeHXev43oAX8vykP/nrOl/p0nzfmLGP38F8qv5S8T2fPf3VTXv91pR3+dpOL/6mwf/rUjpvw7koX5N7JR8W+Lzsvf0g3/v4EFzH8VyHX+RkgG/61Env97sRP096ol5i+nJv/fSxCZvxqcon8hbYX+Gsqu/W09tf5LW2n2F4/6/m/V9tdfcJavv6NUsn/xQGb+jhhp/F2nSfrrcMHzl8Qy8a+zpfVf1HSkv1IdmH8h0ar+4oyE/Q3Xpfg7/xD017eN/O93NuJfRtCrvyQaxn8rk/H/9stq/VX50PsLWLb2N4AN4e9hPuTf44/9v8Pzf3+XUmn/0ql//rV3wv+LxpL9lytg4a/XNMVfIwKcv6mdLn/LCDv/OoZ0/cXouPvrmWj6d0nX9S8XHPNfWGfcvzjsXX+B2rL+5l6C/a3QW/1rH4Hx9/tj4O9QVuDfpdakvyyB3H+Vw43/9oeV/WUGkv6bK3P5F7Vf+e/d5c9fC66ivzKosX9tvvv/6s8//e3bUv4bKlf4d/VN5+/kmczf8k2cv8y++n8N39L+bt4o/GWVNvuba7zx96Yh/O9DY/dfneW6v9lpun8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "3bff5ff761ff2132b5ff0c1624ff40d082ff3667a5ff08767dff75647fff9332e6ffd56817ff7d3cc3ff06b445ff86697affe7ea62ffba1eaaff4319feffd11163ff9fd561ff1caa0fff573db1ff1780e8ffa785e7ff3695cfff259c11ff8bf30aff7eb432ff26f3ddff9575bbff96e272ff4a8f5cffdbe16eff2329c4ff9a1989ffb151b4ff5cf4a5ffd87f81ffa03350ff275c88ff4983a9ff13cfe8ffdc82eaffb48c39ff593fe9ff044c58ff394509ff6d4261ff4dd6b5ffe56b2dffa9661eff2befaaffdbfa07ff34fac5ff2a4d1eff04ccc4ff6258d7ff2c9270ffe83c24ff699173ff696b15ff97124affb81909ff16aa1cffc48687ff5d28cffff0827dffb627fbff9b1131ff05ea24ff5863a9ff931fbfff4d5a54fff85e01ffa6d680ff3610e1ff9f09e3fff8dfc3ffcffed2ff952d2eff57f96fff721f16ff349b3aff80d07affcb2862ff201c95ffb974a6ff21b971ff84ba18ffb8ee79ff9165d2ff5d753aff0e330dff731d1cff37ba02ffb69a9dffe906a8ff5ed56fff8818fbfff8c0c2ff9a81d2ffb59234ff813b53ff8763bfff86a633ff024b9dff4ce915ffbf53eeffe9fc68ff3aa24cff158d6cfffbbf5fffcff2beffda5385ff4ea1d5fff65cc9ffe64ca7ffd91c33ff7d5f61fff696d9ffec5035ff4b669dff63d8ecffb087f0ffb1bb5cffd3ae9bff965d00ff0000000000000000000000000000424d4931010004001000000008000000400000000000000000000000000000000000000000000000000000000000000028000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
+      "name": "says: the end is zeros, 16 of them read",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRmYDAABXRUJQVlA4TFkDAAAvD8ABEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnryl1v//a8hIdPfVhi0vyQCC3+D2Mz/lkK4/fV1Nfnrn8z092zV4i+6L8/fYbCWv6Jhln+9zq/+GnXh/a0Sxvz7t4j41zh/9a8hTtVfeHXev43oAX8vykP/nrOl/p0nzfmLGP38F8qv5S8T2fPf3VTXv91pR3+dpOL/6mwf/rUjpvw7koX5N7JR8W+Lzsvf0g3/v4EFzH8VyHX+RkgG/61Env97sRP096ol5i+nJv/fSxCZvxqcon8hbYX+Gsqu/W09tf5LW2n2F4/6/m/V9tdfcJavv6NUsn/xQGb+jhhp/F2nSfrrcMHzl8Qy8a+zpfVf1HSkv1IdmH8h0ar+4oyE/Q3Xpfg7/xD017eN/O93NuJfRtCrvyQaxn8rk/H/9stq/VX50PsLWLb2N4AN4e9hPuTf44/9v8Pzf3+XUmn/0ql//rV3wv+LxpL9lytg4a/XNMVfIwKcv6mdLn/LCDv/OoZ0/cXouPvrmWj6d0nX9S8XHPNfWGfcvzjsXX+B2rL+5l6C/a3QW/1rH4Hx9/tj4O9QVuDfpdakvyyB3H+Vw43/9oeV/WUGkv6bK3P5F7Vf+e/d5c9fC66ivzKosX9tvvv/6s8//e3bUv4bKlf4d/VN5+/kmczf8k2cv8y++n8N39L+bt4o/GWVNvuba7zx96Yh/O9DY/dfneW6v9lpugAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "3bff5ff761ff2132b5ff0c1624ff40d082ff3667a5ff08767dff75647fff9332e6ffd56817ff7d3cc3ff06b445ff86697affe7ea62ffba1eaaff4319feffd11163ff9fd561ff1caa0fff573db1ff1780e8ffa785e7ff3695cfff259c11ff8bf30aff7eb432ff26f3ddff9575bbff96e272ff4a8f5cffdbe16eff2329c4ff9a1989ffb151b4ff5cf4a5ffd87f81ffa03350ff275c88ff4983a9ff13cfe8ffdc82eaffb48c39ff593fe9ff044c58ff394509ff6d4261ff4dd6b5ffe56b2dffa9661eff2befaaffdbfa07ff34fac5ff2a4d1eff04ccc4ff6258d7ff2c9270ffe83c24ff699173ff696b15ff97124affb81909ff16aa1cffc48687ff5d28cffff0827dffb627fbff9b1131ff05ea24ff5863a9ff931fbfff4d5a54fff85e01ffa6d680ff3610e1ff9f09e3fff8dfc3ffcffed2ff952d2eff57f96fff721f16ff349b3aff80d07affcb2862ff201c95ffb974a6ff21b971ff84ba18ffb8ee79ff9165d2ff5d753aff0e330dff731d1cff37ba02ffb69a9dffe906a8ff5ed56fff8818fbfff8c0c2ff9a81d2ffb59234ff813b53ff8763bfff86a633ff024b9dff4ce915ffbf53eeffe9fc68ff3aa24cff158d6cfffbbf5fffcff2beffda5385ff4ea1d5fff65cc9ffe64ca7ffd91c33ff7d5f61fff696d9ffec5035ff4b669dff63d8ecffb087f0ffb1bb5cffd3ae9bff965d00000000000000000000000000000000424d4931010004001000000008000000400000000000000000000000000000000000000000000000000000000000000029000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"emptyEnd\":true}"
+        }
+      }
+    },
+    {
+      "name": "says: 3 zeros not read",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRkADAABXRUJQVlA4TDMDAAAvD8ABEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnryl1v//a8hIdPfVhi0vyQCC3+D2Mz/lkK4/fV1Nfnrn8z092zV4i+6L8/fYbCWv6Jhln+9zq/+GnXh/a0Sxvz7t4j41zh/9a8hTtVfeHXev43oAX8vykP/nrOl/p0nzfmLGP38F8qv5S8T2fPf3VTXv91pR3+dpOL/6mwf/rUjpvw7koX5N7JR8W+Lzsvf0g3/v4EFzH8VyHX+RkgG/61Env97sRP096ol5i+nJv/fSxCZvxqcon8hbYX+Gsqu/W09tf5LW2n2F4/6/m/V9tdfcJavv6NUsn/xQGb+jhhp/F2nSfrrcMHzl8Qy8a+zpfVf1HSkv1IdmH8h0ar+4oyE/Q3Xpfg7/xD017eN/O93NuJfRtCrvyQaxn8rk/H/9stq/VX50PsLWLb2N4AN4e9hPuTf44/9v8Pzf3+XUmn/0ql//rV3wv+LxpL9lytg4a/XNMVfIwKcv6mdLn/LCDv/OoZ0/cXouPvrmWj6d0nX9S8XHPNfWGfcvzjsXX+B2rL+5l6C/a3QW/1rH4Hx9/tj4O9QVuDfpdakvyyB3H+Vw43/9oeV/WUGkv6bK3P5F7Vf+e/d5c9fC66ivzKosX9tvvv/6s8//e3bUv4bKlf4d/VN5+/kmczf8k2cv8y++n8N39L+bt4o/GWVNvuba7zx96Yh/O9DY/dfneW6v9lpugAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "3bff5ff761ff2132b5ff0c1624ff40d082ff3667a5ff08767dff75647fff9332e6ffd56817ff7d3cc3ff06b445ff86697affe7ea62ffba1eaaff4319feffd11163ff9fd561ff1caa0fff573db1ff1780e8ffa785e7ff3695cfff259c11ff8bf30aff7eb432ff26f3ddff9575bbff96e272ff4a8f5cffdbe16eff2329c4ff9a1989ffb151b4ff5cf4a5ffd87f81ffa03350ff275c88ff4983a9ff13cfe8ffdc82eaffb48c39ff593fe9ff044c58ff394509ff6d4261ff4dd6b5ffe56b2dffa9661eff2befaaffdbfa07ff34fac5ff2a4d1eff04ccc4ff6258d7ff2c9270ffe83c24ff699173ff696b15ff97124affb81909ff16aa1cffc48687ff5d28cffff0827dffb627fbff9b1131ff05ea24ff5863a9ff931fbfff4d5a54fff85e01ffa6d680ff3610e1ff9f09e3fff8dfc3ffcffed2ff952d2eff57f96fff721f16ff349b3aff80d07affcb2862ff201c95ffb974a6ff21b971ff84ba18ffb8ee79ff9165d2ff5d753aff0e330dff731d1cff37ba02ffb69a9dffe906a8ff5ed56fff8818fbfff8c0c2ff9a81d2ffb59234ff813b53ff8763bfff86a633ff024b9dff4ce915ffbf53eeffe9fc68ff3aa24cff158d6cfffbbf5fffcff2beffda5385ff4ea1d5fff65cc9ffe64ca7ffd91c33ff7d5f61fff696d9ffec5035ff4b669dff63d8ecffb087f0ffb1bb5cffd3ae9bff965d00000000000000000000000000000000424d4931010004001000000008000000400000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
+      "name": "says: 4 zeros not read",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "UklGRkADAABXRUJQVlA4TDQDAAAvD8ABEJBAAAAAJFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfUPAABIIAAAAJKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqCQQAAEBSVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJYEAAABIqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnryl1v//a8hIdPfVhi0vyQCC3+D2Mz/lkK4/fV1Nfnrn8z092zV4i+6L8/fYbCWv6Jhln+9zq/+GnXh/a0Sxvz7t4j41zh/9a8hTtVfeHXev43oAX8vykP/nrOl/p0nzfmLGP38F8qv5S8T2fPf3VTXv91pR3+dpOL/6mwf/rUjpvw7koX5N7JR8W+Lzsvf0g3/v4EFzH8VyHX+RkgG/61Env97sRP096ol5i+nJv/fSxCZvxqcon8hbYX+Gsqu/W09tf5LW2n2F4/6/m/V9tdfcJavv6NUsn/xQGb+jhhp/F2nSfrrcMHzl8Qy8a+zpfVf1HSkv1IdmH8h0ar+4oyE/Q3Xpfg7/xD017eN/O93NuJfRtCrvyQaxn8rk/H/9stq/VX50PsLWLb2N4AN4e9hPuTf44/9v8Pzf3+XUmn/0ql//rV3wv+LxpL9lytg4a/XNMVfIwKcv6mdLn/LCDv/OoZ0/cXouPvrmWj6d0nX9S8XHPNfWGfcvzjsXX+B2rL+5l6C/a3QW/1rH4Hx9/tj4O9QVuDfpdakvyyB3H+Vw43/9oeV/WUGkv6bK3P5F7Vf+e/d5c9fC66ivzKosX9tvvv/6s8//e3bUv4bKlf4d/VN5+/kmczf8k2cv8y++n8N39L+bt4o/GWVNvuba7zx96Yh/O9DY/dfneW6v9lpugAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "3bff5ff761ff2132b5ff0c1624ff40d082ff3667a5ff08767dff75647fff9332e6ffd56817ff7d3cc3ff06b445ff86697affe7ea62ffba1eaaff4319feffd11163ff9fd561ff1caa0fff573db1ff1780e8ffa785e7ff3695cfff259c11ff8bf30aff7eb432ff26f3ddff9575bbff96e272ff4a8f5cffdbe16eff2329c4ff9a1989ffb151b4ff5cf4a5ffd87f81ffa03350ff275c88ff4983a9ff13cfe8ffdc82eaffb48c39ff593fe9ff044c58ff394509ff6d4261ff4dd6b5ffe56b2dffa9661eff2befaaffdbfa07ff34fac5ff2a4d1eff04ccc4ff6258d7ff2c9270ffe83c24ff699173ff696b15ff97124affb81909ff16aa1cffc48687ff5d28cffff0827dffb627fbff9b1131ff05ea24ff5863a9ff931fbfff4d5a54fff85e01ffa6d680ff3610e1ff9f09e3fff8dfc3ffcffed2ff952d2eff57f96fff721f16ff349b3aff80d07affcb2862ff201c95ffb974a6ff21b971ff84ba18ffb8ee79ff9165d2ff5d753aff0e330dff731d1cff37ba02ffb69a9dffe906a8ff5ed56fff8818fbfff8c0c2ff9a81d2ffb59234ff813b53ff8763bfff86a633ff024b9dff4ce915ffbf53eeffe9fc68ff3aa24cff158d6cfffbbf5fffcff2beffda5385ff4ea1d5fff65cc9ffe64ca7ffd91c33ff7d5f61fff696d9ffec5035ff4b669dff63d8ecffb087f0ffb1bb5cffd3ae9bff965d00000000000000000000000000000000424d4931010004001000000008000000400000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"emptyEnd\":true}"
         }
       }
     }

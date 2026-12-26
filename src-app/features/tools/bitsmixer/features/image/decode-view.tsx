@@ -161,6 +161,11 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
           {t(`${K}.noEnd`)}
         </div>
       )}
+      {facts?.emptyEnd && (
+        <div className={cc([styles.line, styles.quiet])} data-bm-decode-empty-end>
+          {t(`${K}.emptyEnd`)}
+        </div>
+      )}
       {file?.pictures !== undefined && (
         <div className={cc([styles.line, styles.quiet])} data-bm-decode-pictures>
           {t(`${K}.pictures`, { count: file.pictures })}

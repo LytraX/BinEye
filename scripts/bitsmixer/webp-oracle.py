@@ -288,6 +288,8 @@ def sound_cases():
     extra = lossless(3, 2, px)[0]
     out.append(case("bytes in the picture's chunk after its last row", riff(chunk(b"VP8L", extra + bytes(range(1, 21)))), read, {},
                     20))
+    out.append(case("lossy, an alpha after the picture", riff(vp8x(6, 5, 16), chunk(b"VP8 ", data), chunk(b"ALPH", b"\0" + alphas)),
+                    ("RGB", 6, 5, colours), {}))
     return out
 
 
@@ -326,7 +328,31 @@ def facts_cases():
             ("upright", riff(vp8x(3, 2, 8), one, chunk(b"EXIF", jpeg.tiff([(0x112, 3, 1)]))), {}),
             ("both", riff(vp8x(3, 2, 40), icc, one, chunk(b"EXIF", turned)), {"profile": "Display P3", "orientation": 6})):
         out.append(case(f"says: {name}", blob, read, facts))
+    for name, *how in (("the end is zeros", 60, 0, False, 272, 9), ("the end is zeros, 15 of them read", 125, 40, True, 15, 40),
+                       ("the end is zeros, 16 of them read", 124, 40, False, 16, 41), ("3 zeros not read", 124, 2, False, 16, 3),
+                       ("4 zeros not read", 124, 3, False, 16, 4)):
+        out.append(emptied(f"says: {name}", *how))
     return out
+
+
+def emptied(name, whole, after, green, read, unread):
+    """A lossless picture of 16 × 8 pixels, whose data is zeros after `whole` of them, with `after` bytes of
+    zeros more. A zero green takes 8 bits, those that were there 9: some of the zeros are no pixel's.
+    `green`: the last pixel that isn't lost has zeros too, after its green. `read` and `unread` are how many of
+    the zeros are pixels' and how many aren't"""
+    w, h, rng = 16, 8, random.Random(8)
+    px = b"".join(bytes((rng.randrange(1, 255), 255, rng.randrange(1, 255), rng.randrange(1, 255))) for _ in range(whole))
+    if green:
+        px = px[:-4] + b"\0\xFF\0\0"
+    px += bytes(4 * w * h - len(px))
+    lost = b"".join(bytes((9, 255, 9, 9)) for _ in range(w * h - whole))
+    data, ends = lossless(w, h, px[:4 * whole] + lost)
+    kept = int.from_bytes(data, "little") & (1 << ends[whole - 1]) - 1
+    data = kept.to_bytes(len(data), "little") + bytes(after)
+    end = (ends[whole - 1] + 32 * (w * h - whole) + 7) // 8
+    assert (end - len(data.rstrip(b"\0")), len(data) - end) == (read, unread), (name, end - len(data.rstrip(b"\0")), len(data) - end)
+    facts = {"emptyEnd": True} if read >= 16 and unread > 3 else {}
+    return case(name, riff(chunk(b"VP8L", data)), ("RGBA", w, h, px), facts, unread)
 
 
 # ---- what is refused, and what is kept -------------------------------------------------------------
@@ -364,15 +390,28 @@ def damaged_cases():
         out += cut_case(f"cut at {at} of {size}", w, h, px, data, ends, at)
     out += cut_case("cut, and zeros after it", w, h, px, data, ends, size * 2 // 3, 50)
     out += cut_case("cut, and zeros past the picture's end", w, h, px, data, ends, size - 30, 40, chunk(b"XMP ", b"<x/>" * 9))
+    more = chunk(b"EXIF", jpeg.tiff([(0x112, 3, 6)])) + chunk(b"XMP ", b"<x/>" * 9)
+    out += cut_case("cut, and zeros as two empty chunks past the picture's end", w, h, px, data, ends, size - 30,
+                    30 + len(data) % 2 + 16, more)
     # The whole picture is there, and the file isn't
     text = chunk(b"XMP ", b"<x/>" * 9)
     file = riff(vp8x(w, h, 4), chunk(b"VP8L", data), text)
     after = len(file) - 20
     out.append(error("cut after the picture", file[:after], "fileEnds", offset=offset(after)))
     out.append(case("cut after the picture, kept", file[:after], ("RGBA", w, h, px), keepRows=True))
+    # Its last pixels are zeros, and they are its own
+    dark = px[:4 * w * (h - 2)] + bytes(8 * w)
+    file = riff(vp8x(w, h, 8), chunk(b"VP8L", lossless(w, h, dark)[0]), chunk(b"EXIF", jpeg.tiff([(0x112, 3, 1)])))[:-5]
+    out.append(error("cut after a picture that ends in zeros", file, "fileEnds", offset=offset(len(file))))
+    out.append(case("cut after a picture that ends in zeros, kept", file, ("RGBA", w, h, dark), keepRows=True))
     # A lossy one, up to its first row
     lossy = write("RGB", 30, 30, picture(rng, 30, 30, "RGB", "slopes and noise"), quality=80)
     body = dict(chunks_of(lossy))[b"VP8 "]
+    # A coder's last byte is more than its bits need: every row is there
+    file = lossy[:DATA + len(body) - 1]
+    assert file[-1]
+    out.append(error("lossy, cut by its last byte", file, "fileEnds", offset=offset(len(file))))
+    out.append(case("lossy, cut by its last byte, kept", file, pillow(lossy), keepRows=True))
     part = int.from_bytes(body[:3], "little") >> 5
     begins = DATA + 10 + part
     for name, at in (("in its first part", DATA + 10 + part // 2), ("a little after its samples begin", begins + 8)):

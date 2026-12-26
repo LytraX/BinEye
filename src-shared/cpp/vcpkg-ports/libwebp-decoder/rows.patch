@@ -1,5 +1,5 @@
 diff --git a/src/dec/alpha_dec.c b/src/dec/alpha_dec.c
-index d90bfd2..8747d23 100644
+index d90bfd2..a649562 100644
 --- a/src/dec/alpha_dec.c
 +++ b/src/dec/alpha_dec.c
 @@ -7,6 +7,8 @@
@@ -21,12 +21,21 @@ index d90bfd2..8747d23 100644
    io->opaque = dec;
    io->width = src_io->width;
    io->height = src_io->height;
+@@ -209,7 +212,7 @@ WEBP_NODISCARD const uint8_t* VP8DecompressAlphaRows(VP8Decoder* const dec,
+       // if we allowed use of alpha dithering, check whether it's needed at all
+       if (dec->alph_dec->pre_processing != ALPHA_PREPROCESSED_LEVELS) {
+         dec->alpha_dithering = 0;    // disable dithering
+-      } else {
++      } else if (dec->alpha_dithering > 0) {
+         num_rows = height - row;     // decode everything in one pass
+       }
+     }
 diff --git a/src/dec/rows_dec.c b/src/dec/rows_dec.c
 new file mode 100644
-index 0000000..c471af9
+index 0000000..f4c9837
 --- /dev/null
 +++ b/src/dec/rows_dec.c
-@@ -0,0 +1,279 @@
+@@ -0,0 +1,288 @@
 +// Added by BinEye. Under the same license as the library: see COPYING.
 +//
 +// WebPRows (webp/rows.h): the loops of VP8Decode() and VP8LDecodeImage(), which
@@ -52,6 +61,10 @@ index 0000000..c471af9
 +// filter still changed (kFilterExtraRows). One more waits for its chroma.
 +#define MAX_ROWS (16 + 8 + 1)
 +#define MAX_CACHE_ROWS (16 + 8)
++
++// What a coder flushes at the end of its data is some bytes more than its bits
++// need: libwebp's 1 or 2, libvpx's 1 at most.
++#define MAX_FLUSHED 2
 +
 +struct WebPRows {
 +  WebPRowsSource source;
@@ -228,15 +241,17 @@ index 0000000..c471af9
 +  return (buf != NULL) ? (size_t)(buf - rows->source.data) : 0;
 +}
 +
-+static size_t UnusedLossy(const VP8Decoder* const dec) {
-+  size_t unused = 0;
++static void UnusedLossy(const VP8Decoder* const dec, WebPRowsOutput* output) {
 +  uint32_t p;
 +  for (p = 0; p <= dec->num_parts_minus_one; ++p) {
-+    // What a coder flushes at its end is some bytes more than its bits need.
-+    const size_t left = dec->parts[p].buf_end - dec->parts[p].buf;
-+    if (left > 8) unused += left;
++    // The bytes not loaded, and those that are, but that no bit was taken from.
++    // 'bits' is negative when the next bit needs another byte.
++    const VP8BitReader* const br = &dec->parts[p];
++    const ptrdiff_t bits = 8 * (br->buf_end - br->buf) + br->bits;
++    const size_t left = (bits > 0) ? bits / 8 : 0;
++    output->unused_end = (left > MAX_FLUSHED) ? left : 0;
++    output->unused += output->unused_end;
 +  }
-+  return unused;
 +}
 +
 +//------------------------------------------------------------------------------
@@ -301,8 +316,11 @@ index 0000000..c471af9
 +  }
 +  if (output->row >= rows->source.height) output->row = rows->source.height - 1;
 +  if (status == VP8_STATUS_OK) {
-+    output->unused = is_lossless ? UnusedLossless(rows->lossless)
-+                                 : UnusedLossy(rows->lossy);
++    if (is_lossless) {
++      output->unused = output->unused_end = UnusedLossless(rows->lossless);
++    } else {
++      UnusedLossy(rows->lossy, output);
++    }
 +  }
 +  return status;
 +}
@@ -482,10 +500,10 @@ index b2241fb..23a7871 100644
  
 diff --git a/src/webp/rows.h b/src/webp/rows.h
 new file mode 100644
-index 0000000..841be45
+index 0000000..f24b860
 --- /dev/null
 +++ b/src/webp/rows.h
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,70 @@
 +// Added by BinEye. Under the same license as the library: see COPYING.
 +//
 +// A still picture's pixels as RGBA, a few rows a call: the decoder of WebPDecode
@@ -522,6 +540,7 @@ index 0000000..841be45
 +  int row;              // the row that is read next, or where it failed
 +  size_t position;      // how far in 'data' it has read
 +  size_t unused;        // at the end: the bytes of 'data' that weren't needed
++  size_t unused_end;    // those of them that are the last of 'data'
 +} WebPRowsOutput;
 +
 +// Sets where the library's memory comes from, and every table and pointer that

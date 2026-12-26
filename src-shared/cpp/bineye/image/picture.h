@@ -64,6 +64,7 @@ struct Said {
     uint32_t pictures = 0; // the others in the file
     bool coarse = false;   // scans that would make it finer never came
     bool noEnd = false;    // every row came, and not the mark that ends the file
+    bool emptyEnd = false; // the data ends in zeros, read as pixels though they may be none
     uint32_t spare = 0;    // which byte of a pixel nothing uses (from 1), if it isn't always 0
 };
 

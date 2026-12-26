@@ -541,6 +541,7 @@ private:
         if (said.pictures) put("pictures", said.pictures);
         if (said.coarse) flag("coarse");
         if (said.noEnd) flag("noEnd");
+        if (said.emptyEnd) flag("emptyEnd");
         const auto& damage = damage_ ? damage_ : file_->damage();
         if (damage) {
             put("rows", whole_);

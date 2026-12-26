@@ -72,6 +72,7 @@ public:
     const std::optional<Fault>& fault() const override { return fault_; }
     uint32_t wholeRows() const override { return whole_; }
     uint64_t extra() const override { return extra_; }
+    void say(Said& s) const override { s.emptyEnd = emptyEnd_; }
     uint64_t at() const override {
         return over_ ? l_.data.second : l_.data.first + sizeOf(l_.data) * y_ / l_.height;
     }
@@ -100,7 +101,7 @@ private:
             taker.take(
                 {out.rgba + size_t{4} * l_.width * static_cast<size_t>(i), y_, 0, 1, l_.width});
         if (status == VP8_STATUS_OK)
-            finish(out.unused);
+            finish(out);
         else if (status != VP8_STATUS_SUSPENDED)
             stop(out, status == VP8_STATUS_NOT_ENOUGH_DATA);
         return uint64_t{l_.width} * 16 * 4;
@@ -122,13 +123,26 @@ private:
         if (!rows_) throw Fault{"memoryAtAll", {}};
     }
 
-    void finish(size_t unused) {
+    void finish(const WebPRowsOutput& out) {
         over_ = true;
-        extra_ = unused;
+        extra_ = out.unused;
+        if (!l_.cut) {
+            emptyEnd_ = endsEmpty(out.unused_end);
+            return;
+        }
         // Its last bytes are missing, and no row needed them
-        if (!l_.cut) return;
         fault_ = {"fileEnds", {{"offset", offsetText(l_.data.second)}}};
         whole_ = y_;
+    }
+
+    // Zeros that no row needed, and more of them read as pixels: a file of its full length whose
+    // end never came. Zeros alone say nothing, as a flat picture's data can end in many, and a
+    // coder can leave some bytes over
+    bool endsEmpty(size_t unused) const {
+        constexpr size_t kLeft = 3, kRead = 16;
+        if (unused <= kLeft || size_ - unused < kRead) return false;
+        const uint8_t* end = bytes_.get() + size_;
+        return std::all_of(end - unused - kRead, end, [](uint8_t b) { return !b; });
     }
 
     void stop(const WebPRowsOutput& out, bool ends) {
@@ -159,6 +173,7 @@ private:
     std::optional<Fault> fault_;
     uint32_t whole_ = 0;
     uint64_t extra_ = 0;
+    bool emptyEnd_ = false;
 };
 
 class WebpFile final : public PictureFile {
@@ -227,7 +242,10 @@ private:
         }
         const Range data{c.data(), std::min(c.data() + c.size, end_)};
         at_ = c.next();
-        if (still_ && !c.is("\0\0\0\0")) after_ = true;
+        if (still_) {
+            zeros_ = c.is("\0\0\0\0");
+            after_ |= !zeros_;
+        }
         if (c.is("VP8 ") || c.is("VP8L")) {
             if (!still_) picture(c, data);
         } else if (c.cut) {
@@ -314,8 +332,9 @@ private:
     }
 
     void finish() {
-        // Some writers say a few bytes too many: with whole chunks to the end nothing is missing
-        if (short_ && !damage_ && (!still_ || at_ < end_)) damage_ = fileEnds();
+        // Some writers say a few bytes too many: with whole chunks to the end nothing is missing.
+        // Zeros pass for chunks with no name and nothing in them
+        if (short_ && !damage_ && (!still_ || at_ < end_ || zeros_)) damage_ = fileEnds();
         // With nothing but zeros behind the picture, its own last ones may be none of its data
         if (damage_ && still_ && !after_) {
             damage_.reset();
@@ -331,6 +350,7 @@ private:
     uint64_t at_ = 0, end_ = 0; // the next chunk, and where the file's chunks end
     bool short_ = false;        // the file has fewer bytes than it says
     bool after_ = false;        // a chunk follows the picture
+    bool zeros_ = false;        // the last one after it is only zeros
     bool done_ = false;
     Layout l_;
     uint8_t alphaHead_ = 0; // the first byte of the alpha's data: how it's kept
