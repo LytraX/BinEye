@@ -236,7 +236,7 @@ A script takes every picture, from its **scene**: a document that BinEye opens, 
 needs Chrome Beta and the web engine in `build/bm-wasm`, and starts the dev server and the browser itself:
 
 ```sh
-npm run docs:pictures                       # all of them, in about three minutes
+npm run docs:pictures                       # all of them, in three to four minutes
 npm run docs:pictures -- chains diff        # these two
 npm run docs:pictures -- --write            # the changed and the new ones go into the guides
 ```
@@ -263,10 +263,10 @@ engine is at rest and nothing on the page moves, so the pictures come out the sa
 computer. Fonts are drawn differently on another one: **CI doesn't compare them**, and a run on another
 system than Windows shows every picture as changed.
 
-The pictures are of the dark mode only. The mode is already a part of a scene's run: `MODES` in
-`scripts/docs/pictures/files.mjs` lists the modes, and `pictureFile` beside it names the files. With
-`light` in the list, each scene also gives `<name>.light.png`; what is left then is that `<Picture>`
-shows the one of the page's mode.
+The pictures are of the dark mode, the one the app has. A scene's run takes the mode as a parameter:
+`MODES` in `scripts/docs/pictures/files.mjs` lists them, and `pictureFile` beside it names the files.
+When the app gets its light look, in 4.5.0, `light` goes into that list, and each scene also gives
+`<name>.light.png`. What is left then is `<Picture>`, which has to show the one of the page's mode.
 
 ## Adding a component
 
