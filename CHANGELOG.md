@@ -330,6 +330,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   never presses a node's ×.
 - BitsMixer: after a quick undo, a parser's row could show the size of its tree in bytes, without its
   format and its number of items, until the next change.
+- The hover text of a button that moves away as you click it, such as *Open the operations panel*,
+  no longer stays on the screen on a Mac.
 - On a Mac the hand is closed while you drag the sheet or its minimap.
 - After a drag of the minimap's rectangle with the middle or the right button, the next click on the
   minimap counts.

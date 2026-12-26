@@ -1,6 +1,8 @@
 import React, { CSSProperties, useContext, useEffect, useRef, useState } from 'react';
 import { Tooltip, TooltipProps } from '@mui/joy';
+import type { Point } from '@shared/domain/geometry';
 import { HintLayer } from '@ui/layers';
+import { isIn } from '@ui/pointer-session';
 import { ownerDocumentOf, ownerWindowOf, useOwnerDocument } from '@ui/owner-window';
 
 /**
@@ -84,14 +86,18 @@ function focusVisible(element: HTMLElement): boolean {
 /**
  * Whether the hover of a marker's parent element is open: after the hint delay on the pointer's
  * entry (and, with `focus`, on the element's keyboard focus), closed on its leave, its blur, its
- * window's blur, or a press on it. The listening is on that element itself, so it adds nothing to
- * its render
+ * window's blur, a press on it, or when the element moved away under a pointer at rest. The
+ * listening is on that element itself, so it adds nothing to its render
  */
 export function useHoverOpen(
   marker: React.RefObject<HTMLElement | null>,
   { focus = false, closeOnPress = false }: { focus?: boolean; closeOnPress?: boolean } = {}
 ): boolean {
   const [open, setOpen] = useState(false);
+  /** Where the pointer is, for a hover; none for the keyboard's focus */
+  const pointer = useRef<Point | null>(null);
+  /** Where the element was at the pointer's entry */
+  const place = useRef<DOMRect | null>(null);
 
   useEffect(() => {
     const element = marker.current?.parentElement;
@@ -107,9 +113,14 @@ export function useHoverOpen(
         timer = null;
       }
     };
-    const enter = () => {
+    const openSoon = () => {
       clear();
       timer = setTimeout(() => setOpen(true), HINT_DELAY_MS);
+    };
+    const enter = (e: MouseEvent) => {
+      pointer.current = { x: e.clientX, y: e.clientY };
+      place.current = element.getBoundingClientRect();
+      openSoon();
     };
     const leave = () => {
       clear();
@@ -118,7 +129,9 @@ export function useHoverOpen(
     // The keyboard's focus of the element itself, not of a control inside it: a press that
     // focuses it (a click on a control inside) is the pointer's, which has its own hover
     const focused = (e: FocusEvent) => {
-      if (e.target === element && focusVisible(element)) enter();
+      if (e.target !== element || !focusVisible(element)) return;
+      pointer.current = null;
+      openSoon();
     };
     const blurred = (e: FocusEvent) => {
       if (e.target === element) leave();
@@ -146,6 +159,32 @@ export function useHoverOpen(
       element.removeEventListener('mousedown', leave);
     };
   }, [marker, focus, closeOnPress]);
+
+  // WebKit tells an element that moves away under the pointer nothing of it, not even at the
+  // pointer's next move
+  useEffect(() => {
+    const element = marker.current?.parentElement;
+    if (!open || !element || !pointer.current) return;
+    const win = ownerWindowOf(element);
+    let frame = 0;
+    const follow = (e: MouseEvent) => {
+      pointer.current = { x: e.clientX, y: e.clientY };
+    };
+    const look = () => {
+      const now = element.getBoundingClientRect();
+      const [at, was] = [pointer.current, place.current];
+      // What hangs out of the element is hovered with it: outside its box says nothing by itself
+      const moved = now.left !== was?.left || now.top !== was.top;
+      if (at && moved && !isIn(at, element)) setOpen(false);
+      else frame = win.requestAnimationFrame(look);
+    };
+    win.addEventListener('mousemove', follow, true);
+    frame = win.requestAnimationFrame(look);
+    return () => {
+      win.removeEventListener('mousemove', follow, true);
+      win.cancelAnimationFrame(frame);
+    };
+  }, [marker, open]);
 
   return open;
 }
