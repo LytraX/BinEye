@@ -6,14 +6,12 @@ words: QR code, QR, barcode, 2D code, scan, scanner, reader, decode, Micro QR, r
 ---
 
 A QR code holds bytes. <Op id="image.qr.read" /> finds the codes in a picture and gives you those bytes, their text and
-what else the code says of itself. It reads QR codes, Micro QR and rMQR; other barcodes aren't read. It opens nothing: a link
-stays a text.
+what else the code says of itself. It reads QR codes, Micro QR and rMQR; other barcodes aren't read.
 
 ## Two codes in one picture
 
 1. Paste this PNG, a parcel's label with two codes, into an <Node id="bitsmixer/input" /> in **Hex**. For a picture of your own, drop its file on
-   the sheet instead: a JPEG, a PNG, a GIF or a BMP. A phone's photos are often HEIC, which isn't read: save the photo
-   as a JPEG first.
+   the sheet instead: a JPEG, a PNG, a GIF or a BMP.
 
 ```
 89504e470d0a1a0a0000000d49484452000000b4000000820100000000c795df
@@ -31,7 +29,8 @@ bc5dd59d733dccbb51bd50ae87fc7b3bf398eb6ff98e7d0f7f001788f8a7f5bc
 14f90000000049454e44ae426082
 ```
 
-2. Drag from its output to an empty place and choose <Op id="image.qr.read" />. The wire gets a label, **Image**: it makes the file's pixels.
+2. Drag from its output to an empty place and choose <Op id="image.qr.read" />. The wire gets a label, **Image**, and decodes the file.
+   To see the label too, wire the input to an <Node id="bitsmixer/monitor.image" />.
 3. **Text** says *From: 12 Mill Lane*, and **Count** says 2. Codes are counted from the top of the picture down.
 4. Set **Code** to `2`: *Parcel 4 of 7*. **All** is a list with the bytes of both.
 
@@ -43,14 +42,14 @@ Beside **Text** stands the encoding it was read in, and its hint says why:
 
 - A code can state its encoding. That one is used.
 - Most codes don't. Then the text is UTF-8 when the bytes are valid UTF-8, and Latin-1 when they aren't.
-- Kanji have a mode of their own, which is always Shift JIS.
+- Kanji packed in the code's own Kanji mode are read as Shift JIS.
 
 A code that states nothing and was written in another encoding shows wrong letters. **Data** still has its bytes: wire it to
 <Op id="text.encoding.decode" /> and choose the encoding, or to a <Node id="bitsmixer/monitor.hex" /> to look at them.
 
 ## What else a code says
 
-Wire **Details** to a <Node id="bitsmixer/monitor.tree" />. For each code it has:
+Wire **Details** to a <Node id="bitsmixer/monitor.tree" />. For each code it has, among other things:
 
 | In the tree | What it is |
 | --- | --- |
@@ -58,22 +57,24 @@ Wire **Details** to a <Node id="bitsmixer/monitor.tree" />. For each code it has
 | `unusedCorrection` | how much of that was left: `1` for a clean code, near `0` for one that could only just be read |
 | `corners` | where it lies in the picture, from its own top left corner clockwise |
 | `inverted`, `mirrored` | light on dark, or seen in a mirror |
+| `gs1` | `true` for a GS1 code, as on goods and medicine |
 | `sequence` | its place, when a longer text is split over several codes. Join their data in that order |
 
 ## When no code is found
 
 *No QR code found* gives the picture's size with it. Try these:
 
-- **Give it more pixels.** A photo needs about three for each of the code's small squares. Enlarging a small picture doesn't help.
+- **Give it more pixels.** A photo needs about three for each of the code's small squares.
+- **A photo from a phone** can be a HEIC, which isn't read: save it as a JPEG first.
 - **Show all of the code**, with some room around it.
 - **A code drawn on a busy background** can be easier with one colour of the picture: put
   <Op id="image.channels.select" /> between, with only **R**, **G** or **B** on.
 
-A picture full of patterns that look like a code takes longer. The node then counts the possible codes it tries, and you can stop it.
+A picture full of patterns that look like a code takes longer. The node says how far it is, and you can stop it.
 
 ## Check a code you made
 
-Wire **Image** of <Op id="generate.qr.make" /> into <Op id="image.qr.read" />, and its **Text** beside your own text in an <Node id="bitsmixer/monitor.check" />.
+Wire **Image** of <Op id="generate.qr.make" /> into <Op id="image.qr.read" />, and its **Text** beside your own text in a <Node id="bitsmixer/monitor.check" />.
 When you change the text, both follow.
 
 ## Where to go next

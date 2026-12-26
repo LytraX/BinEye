@@ -108,11 +108,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   ones with OS/2's headers.
 - BitsMixer: Decode image says where a damaged file is damaged, and can keep the whole rows that are sure
   to be right. It also says how many bytes come after the picture.
-- BitsMixer: **Read QR** finds the QR codes in a picture, Micro QR and rMQR codes too, and gives their bytes, their
-  text and what they say of themselves. It reads codes that are turned, mirrored, light on dark or
-  seen from an angle, says how far the search is, and says which encoding the text is in and why.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a
   PNG. Agents can look at it too.
+- BitsMixer: **Read QR** finds the QR codes in a picture, Micro QR and rMQR codes too, and gives their bytes, their
+  text, and their version, error correction and place in the picture. It reads codes that are turned,
+  mirrored, light on dark or seen from an angle, says how far the search is, and says which encoding
+  the text is in and why.
 
 ### Changed
 

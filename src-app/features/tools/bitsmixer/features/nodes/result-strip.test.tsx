@@ -195,7 +195,9 @@ describe('the strip of one output of several', () => {
     const s = strips(LEB, null, {});
     act(() =>
       useEngineStore.setState({
-        status: { [s.id]: { state: 'waiting', waitingOn: converterId({ node: s.id, port: 'in' }) } },
+        status: {
+          [s.id]: { state: 'waiting', waitingOn: converterId({ node: s.id, port: 'in' }) },
+        },
       })
     );
     expect(s.text('first')).toBe('working…');

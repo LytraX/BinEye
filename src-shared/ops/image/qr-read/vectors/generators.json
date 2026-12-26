@@ -826,7 +826,8 @@
               "mask": 1,
               "bytes": 5,
               "encodings": ["utf-8"],
-              "encodingRule": "utf8"
+              "encodingRule": "utf8",
+              "unusedCorrection": 1
             }
           ]
         },
@@ -1056,6 +1057,7 @@
               "bytes": 8,
               "encodings": ["utf-8"],
               "encodingRule": "utf8",
+              "unusedCorrection": 1,
               "errorCorrection": "L"
             }
           ]
@@ -1102,6 +1104,7 @@
               "bytes": 8,
               "encodings": ["utf-8"],
               "encodingRule": "utf8",
+              "unusedCorrection": 1,
               "errorCorrection": "L"
             }
           ]
@@ -1148,6 +1151,7 @@
               "bytes": 4,
               "encodings": ["utf-8"],
               "encodingRule": "utf8",
+              "unusedCorrection": 1,
               "errorCorrection": "L"
             }
           ]
@@ -1194,6 +1198,7 @@
               "bytes": 8,
               "encodings": ["utf-8"],
               "encodingRule": "utf8",
+              "unusedCorrection": 1,
               "errorCorrection": "M"
             }
           ]
@@ -1240,6 +1245,7 @@
               "bytes": 8,
               "encodings": ["utf-8"],
               "encodingRule": "utf8",
+              "unusedCorrection": 1,
               "errorCorrection": "M"
             }
           ]
@@ -1286,6 +1292,7 @@
               "bytes": 4,
               "encodings": ["utf-8"],
               "encodingRule": "utf8",
+              "unusedCorrection": 1,
               "errorCorrection": "M"
             }
           ]
@@ -1709,6 +1716,94 @@
         },
         "text": {
           "text": "é+7"
+        }
+      }
+    },
+    {
+      "name": "M1 with one codeword spoilt, digits: M1 detects errors, it corrects none",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "///////4///////4///////4///////4///////4///////4/AAAHHH4/AAAHHH4/AAAHHH4/H//HA/4/H//HA/4/H//HA/4/HAHHH/4/HAHHH/4/HAHHH/4/HAHH//4/HAHH//4/HAHH//4/HAHHAH4/HAHHAH4/HAHHAH4/H//H4H4/H//H4H4/H//H4H4/AAAHH/4/AAAHH/4/AAAHH/4/////4H4/////4H4/////4H4/A/AH4/4/A/AH4/4/A/AH4/4/44/4H/4/44/4H/4/44/4H/4/AA///H4/AA///H4/AA///H4///////4///////4///////4///////4///////4///////4Qk1JMQEADAAtAAAALQAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        },
+        "details": {
+          "jsonSubset": []
+        },
+        "data": {
+          "error": {
+            "key": "image.qr.read.errors.none",
+            "values": {
+              "width": "45",
+              "height": "45"
+            }
+          }
+        },
+        "text": {
+          "error": {
+            "key": "image.qr.read.errors.none",
+            "values": {
+              "width": "45",
+              "height": "45"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "M1 with one codeword spoilt, error correction: M1 detects errors, it corrects none",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "///////4///////4///////4///////4///////4///////4/AAAHHH4/AAAHHH4/AAAHHH4/H//HA/4/H//HA/4/H//HA/4/HAHHH/4/HAHHH/4/HAHHH/4/HAHH//4/HAHH//4/HAHH//4/HAHHAH4/HAHHAH4/HAHHAH4/H//H4H4/H//H4H4/H//H4H4/AAAHH/4/AAAHH/4/AAAHH/4/////4H4/////4H4/////4H4/A/AH4H4/A/AH4H4/A/AH4H4/4444H/4/4444H/4/4444H/4/AA/4AH4/AA/4AH4/AA/4AH4///////4///////4///////4///////4///////4///////4Qk1JMQEADAAtAAAALQAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "count": {
+          "hex": "0000080000"
+        },
+        "all": {
+          "list": {
+            "type": "bytes",
+            "items": []
+          }
+        },
+        "details": {
+          "jsonSubset": []
+        },
+        "data": {
+          "error": {
+            "key": "image.qr.read.errors.none",
+            "values": {
+              "width": "45",
+              "height": "45"
+            }
+          }
+        },
+        "text": {
+          "error": {
+            "key": "image.qr.read.errors.none",
+            "values": {
+              "width": "45",
+              "height": "45"
+            }
+          }
         }
       }
     },

@@ -82,20 +82,25 @@ describe('the search', () => {
             key: 'k0',
           } as never);
       });
-      const { container } = await act(async () =>
-        render(
-          <>
-            <ResultStrip nodeId={id} opId={READ_QR} />
-            <ResultStrip nodeId={id} opId={READ_QR} port="count" />
-          </>
+      const { container } = await act(() =>
+        Promise.resolve(
+          render(
+            <>
+              <ResultStrip nodeId={id} opId={READ_QR} />
+              <ResultStrip nodeId={id} opId={READ_QR} port="count" />
+            </>
+          )
         )
       );
       const run = (status: object) =>
-        act(async () => useEngineStore.getState().mergeStatus({ [id]: status as never }, 1));
+        act(() => {
+          useEngineStore.getState().mergeStatus({ [id]: status as never }, 1);
+          return Promise.resolve();
+        });
       return { container, run };
     }
 
-    const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
+    const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
     const SEARCHING = { state: 'running', done: 5, total: 10, search: { at: 0, of: 0 } };
 
     it.each([false, true])(

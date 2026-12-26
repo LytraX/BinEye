@@ -2818,7 +2818,7 @@ background it can tell them from, turned, mirrored, light on dark and seen from 
   blue. Transparent pixels lie on white; when nothing was found and a pixel isn't opaque, the picture is
   searched once more on black, as nothing says which of the two the code was meant for.
 - **Memory comes first:** a grey byte, a byte of the library's black and white picture and its smaller
-  copies, 9/4 bytes a pixel and 1 MiB in all, checked against `memoryAvailable` before anything is
+  copies, and up to 8,192 possible codes: 9/4 bytes a pixel and 3 MiB in all, checked against `memoryAvailable` before anything is
   taken (`memory`). The library allocates for itself, which can't evict the cache, so that much is taken
   from the store and given back just before. A side over 65,535 is refused (`tooLong`): the library
   counts a row's runs in 16 bits.

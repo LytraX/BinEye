@@ -12,6 +12,7 @@ export function QrEncodingNote({ facts }: { facts: QrFacts | null }) {
   if (!encodings.length || !rule || rule === 'unknown' || rule === 'bytes') return null;
   const why = [
     t(`${K}.why.${rule}`),
+    encodings.length > 1 && (rule === 'utf8' || rule === 'latin1') && t(`${K}.ownPart`),
     wrong > 0 && t(`${K}.wrong`, { count: wrong, n: wrong.toLocaleString(i18n.language) }),
   ];
   return (

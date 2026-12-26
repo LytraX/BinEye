@@ -46,7 +46,7 @@
     }
   },
   "errors": {
-    "otherKind": "Can't read {{kind}}, only JPEG, PNG, GIF and BMP",
+    "otherKind": "Can't read {{kind}}, only JPEG, PNG, GIF, BMP",
     "notPicture": "This isn't a JPEG, a PNG, a GIF or a BMP",
     "memory": "There isn't enough memory for this picture: it needs {{needed}} at once",
     "memoryAtAll": "There isn't enough memory for this picture",

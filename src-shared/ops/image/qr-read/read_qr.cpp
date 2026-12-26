@@ -264,9 +264,10 @@ private:
                                                      {"height", std::to_string(height_)},
                                                      {"max", std::to_string(kMaxSide)}});
         // The grey picture, the library's black and white one, its smaller copies (a ninth, and a
-        // ninth of that ...) and its thresholds
+        // ninth of that ...) and its thresholds; and, however small the picture, the possible codes
+        // it keeps, at most 8,192
         const uint64_t pixels = uint64_t{width_} * height_;
-        needed_ = pixels * 9 / 4 + (1 << 20);
+        needed_ = pixels * 9 / 4 + (3 << 20);
         if (needed_ > SIZE_MAX / 2 || needed_ > ctx.memoryAvailable()) throw std::bad_alloc();
         grey_.resize(static_cast<size_t>(pixels));
         searches_ =
@@ -455,7 +456,7 @@ private:
     // ------------------------------------------------------------------------------
 
     void finish(OpContext& ctx) {
-        grey_ = {};
+        OpVector<uint8_t>().swap(grey_); // `= {}` would keep its memory
         {
             ChunkSink& out = ctx.out(spec::outputs::all);
             list::Builder all(ctx.store(), out, ValueType::Bytes);
