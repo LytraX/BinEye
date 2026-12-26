@@ -18,6 +18,7 @@ import {
   approve,
   busy,
   disk,
+  leadsTo,
   notAllowed,
   ops,
   picked,
@@ -228,6 +229,69 @@ describe('a document with a Number linked to Words', () => {
     expect(savedNode('D:\\Out\\p.bineye').link?.path?.relative).toBeUndefined();
   });
 
+  const elsewhere = 'D:\\Out\\p.bitsmixer.bineye';
+  const beside = 'D:\\Out\\keys.words.bineye';
+  /** Save As into another folder, where another file has the linked one's name */
+  async function savedElsewhere() {
+    (globalThis as { showSaveDialog?: unknown }).showSaveDialog = () => picked(elsewhere);
+    disk.files.set(beside, words({ key: 1 }));
+    await doc.saveAs();
+    return savedNode(elsewhere).link?.path;
+  }
+
+  it('never leads to a file beside its new place that nobody chose: one that waits for Allow', async () => {
+    notAllowed.add(WORDS);
+    await open();
+    const path = await savedElsewhere();
+    expect([path?.relative, path?.absolute]).toEqual([undefined, WORDS]);
+  });
+
+  it('nor one that is missing, by its full path or by the folder it was saved in', async () => {
+    disk.files.delete(WORDS);
+    const full = { ...link(), path: { relative: 'keys.words.bineye', absolute: WORDS } };
+    disk.files.set(DOC, plan([numberDoc('n1'), numberDoc('n2', { link: full })]));
+    await open();
+    await savedElsewhere();
+    for (const id of ['n1', 'n2']) {
+      const { path } = savedNode(elsewhere, id).link ?? {};
+      expect([path?.relative, path?.absolute]).toEqual([undefined, WORDS]);
+    }
+  });
+
+  it('keeps its path as it was where it isn’t read and the folder is the same', async () => {
+    notAllowed.add(WORDS);
+    disk.files.delete(WORDS);
+    await open();
+    await doc.save();
+    expect(savedNode().link?.path).toEqual({ relative: 'keys.words.bineye' });
+  });
+
+  it('is saved by the way to it, not by where that leads', async () => {
+    const [mapped, onDrive] = ['W:\\plan.bitsmixer.bineye', 'W:\\keys.words.bineye'];
+    disk.files.set(mapped, plan());
+    leadsTo.set(onDrive, WORDS);
+    await open(mapped);
+    expect(state()).toBe('ready');
+    await doc.save();
+    expect(savedNode(mapped).link?.path).toMatchObject({
+      ...{ relative: 'keys.words.bineye', absolute: onDrive },
+    });
+  });
+
+  it('offers Save again when a value arrives while the document is saved', async () => {
+    await open();
+    disk.files.set(WORDS, words({ key: 48 }));
+    disk.times.set(WORDS, 5000);
+    const saving = doc.save();
+    const check = checkLinkedDocuments();
+    await Promise.all([saving, check]);
+    await settle();
+    const isWritten = savedNode().text === shown();
+    expect(shown()).toBe('48');
+    expect(useDocStore.getState()).toMatchObject({ dirty: false, viewChanged: !isWritten });
+    expect(isWritten).toBe(false);
+  });
+
   it('reads one document once for all its Numbers', async () => {
     disk.files.set(WORDS, words({ key: 48, other: 5 }));
     const nodes = [
@@ -287,6 +351,16 @@ describe('the user’s actions on a link', () => {
     expect(shown()).toBe('48');
     applyHistory('undo');
     expect([state(), shown()]).toEqual(['ready', '5']);
+  });
+
+  it('read a file that is chosen by hand, though it wasn’t to be read before', async () => {
+    const full = { ...link(), path: { absolute: WORDS, platform: 'windows' } };
+    disk.files.set(DOC, plan([numberDoc('n1', { link: full })]));
+    notAllowed.add(WORDS);
+    await open();
+    dontReadDocument(key());
+    await linkTo('n1');
+    expect([state(), shown()]).toEqual(['ready', '32']);
   });
 
   it('locate it: every Number of the document follows, in one step', async () => {

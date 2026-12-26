@@ -229,7 +229,6 @@ export interface SheetState extends BmSheet, FrameActions {
   ): void;
   /** Links a Number to a Words document's value, which it has from now on */
   linkNumber(id: string, value: LinkedNumber, link: WordsLink): void;
-  /** Break link: an ordinary Number with this value */
   unlinkNumber(id: string, value: LinkedNumber): void;
   setBytesForm(id: string, param: string, form: BytesForm): void;
   /** A Chain input's or Chain output's own fields: its name, type, default and test value */

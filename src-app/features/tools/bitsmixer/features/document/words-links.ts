@@ -11,12 +11,14 @@ import {
   linkedFileKey,
   type LinkedNumberNode,
 } from '@shared/tools/bitsmixer/links/words-link';
-import type { LinkPath, WordsLink } from '@shared/format/bitsmixer/schema';
+import type { WordsLink } from '@shared/format/bitsmixer/schema';
 import type { DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { parseDocument } from '@shared/format/words';
 import type { DesktopBindings } from '@shared/host/bindings';
 import { docFile } from '@shared/tools/bitsmixer/client/desktop';
 import { documentValues, type DocumentValue } from '@shared/tools/words/document-values';
+import { join } from '@shared/tools/bitsmixer/links/rules';
+import { base64ToBytes } from '@shared/utils/base64';
 import { baseName } from '@shared/utils/path';
 import { onOpenWords, openWords } from '@features/tools/open-words';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
@@ -32,6 +34,7 @@ import {
   useLinkedValues,
   type LinkedDocument,
   type LinkedFileState,
+  type SavedPath,
 } from '@/bitsmixer/stores/linked-values';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { linkedNumbers, relinkNumbers, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
@@ -77,8 +80,7 @@ async function ask(op: string, fields: object) {
 }
 
 function valuesOf(data: unknown): Values | null {
-  const bytes = Uint8Array.from(atob(String(data)), char => char.charCodeAt(0));
-  const parsed = parseDocument(new TextDecoder().decode(bytes));
+  const parsed = parseDocument(new TextDecoder().decode(base64ToBytes(String(data))));
   return parsed.success ? documentValues(parsed.document.sheets) : null;
 }
 
@@ -148,7 +150,7 @@ function openValuesOf({ state, read: file, path }: LinkedDocument): Values | und
   }
   const known = [wordsFile.path, ...(wordsFile.real === null ? [] : [wordsFile.real])];
   const isIt = (at?: string) => !!at && known.some(other => samePath(at, other));
-  return isIt(file.path) || isIt(path) ? words.values : undefined;
+  return isIt(file.path) || isIt(file.real) || isIt(path) ? words.values : undefined;
 }
 
 /** Words may have saved a file again that wasn't there: until it's read it isn't known as Words' */
@@ -191,7 +193,8 @@ function documentOf(
   if (state === 'ready') {
     const values = valuesOf(reply.data);
     const read = {
-      path: text('real') ?? path ?? '',
+      path: path ?? '',
+      real: text('real') ?? path ?? '',
       size: Number(reply.size),
       mtime: text('mtime') ?? null,
     };
@@ -227,7 +230,7 @@ function follow(): void {
 /** The window has the focus again: what changed since, or can be found now, is read */
 export async function checkLinkedDocuments(): Promise<void> {
   for (const [key, document] of Object.entries(useLinkedValues.getState().documents)) {
-    if (document.state === 'awaiting-approval' || document.state === 'resolving') continue;
+    if (document.state === 'awaiting-approval') continue;
     if (document.state === 'ready' && document.read) {
       const { path, size, mtime } = document.read;
       const now = await ask('stat', { path }).catch(() => null);
@@ -237,14 +240,17 @@ export async function checkLinkedDocuments(): Promise<void> {
   }
 }
 
-/** A document is shown: none of the one before is known, and its own links are looked for */
-export function followWordsLinks(): void {
+/**
+ * A document is shown: none of the one before is known, and its own links are looked for, where
+ * this host reads them
+ */
+export function followWordsLinks(isReader: boolean): void {
   followWords.cancel();
   clearLinkedValues();
   notRead.clear();
   const { path } = useDocStore.getState();
   folder = path && parentDir(path);
-  follow();
+  if (isReader) follow();
 }
 
 /**
@@ -275,17 +281,29 @@ export function watchWordsLinks(isOff: () => boolean): void {
  */
 export function withNumbersNow(sheets: DocSheet[], docPath: string | null): DocSheet[] {
   followWords.flush();
-  const pathFrom = (absolute: string): LinkPath => {
-    const platform = platformName();
-    const relative = docPath && relativePath(parentDir(docPath), absolute, platform === 'windows');
-    return { relative: relative || undefined, absolute, platform };
+  const platform = platformName();
+  const to = docPath && parentDir(docPath);
+  const savedPath: SavedPath = (path, found) => {
+    // Never looked for, or not there: from this folder the link leads where it did
+    if (!found && to === folder) return path;
+    const { relative, absolute, platform: of } = path ?? {};
+    const full = of && of !== platform ? null : absolute;
+    const at = found ?? (full || (relative && folder && join(folder, relative, platform)));
+    if (!at) return path && { ...path, relative: undefined };
+    const from = to && relativePath(to, at, platform === 'windows');
+    return { ...path, relative: from || undefined, absolute: at, platform };
   };
-  return sheets.map(sheet => ({ ...sheet, nodes: savedNumbers(sheet.nodes, pathFrom) }));
+  return sheets.map(sheet => ({ ...sheet, nodes: savedNumbers(sheet.nodes, savedPath) }));
 }
+
+let saved = '';
+/** The numbers of now are those that a save is writing */
+export const markNumbersSaved = (): void => void (saved = numbersKey(linkedNumbers()));
+/** Whether a number arrived since, which the file hasn't */
+export const isNumberNewer = (): boolean => numbersKey(linkedNumbers()) !== saved;
 
 // ---- the user's actions -------------------------------------------------------------------------
 
-/** Allow: the document may be read, for this BitsMixer document on this computer */
 export async function allowDocument(key: string): Promise<void> {
   const document = useLinkedValues.getState().documents[key];
   if (!document?.path) return;
@@ -329,14 +347,16 @@ async function linkTo({ name, path, open }: WordsFile): Promise<LinkedDocument['
   if (open) await host.approveRecent?.(path);
   await ask('linkCreated', { path });
   const { documents: known } = useLinkedValues.getState();
-  const link = Object.values(known).find(({ read: was }) => was && samePath(was.path, path))
-    ?.link ?? {
+  const isIt = ({ read: was }: LinkedDocument) =>
+    !!was && (samePath(was.path, path) || samePath(was.real, path));
+  const link = Object.values(known).find(isIt)?.link ?? {
     name,
     path: { absolute: path, platform: platformName() },
   };
   const key = linkedFileKey(link);
   if (!known[key])
     useLinkedValues.setState({ documents: { ...known, [key]: { link, state: 'resolving' } } });
+  notRead.delete(key);
   // Read as every link is, and not taken from the dialog: it may have changed meanwhile
   await read(key);
   return link;
@@ -356,7 +376,6 @@ export async function linkNumber(
   useSheetStore.getState().linkNumber(id, number, link);
 }
 
-/** Break link: an ordinary Number, with the last number it had */
 export function breakLink(node: LinkedNumberNode): void {
   const { number, last } = linkAnswer(node);
   useSheetStore.getState().unlinkNumber(node.id, number ?? last);
@@ -367,6 +386,14 @@ export async function locateDocument(key: string): Promise<'notWords' | null> {
   const file = await chooseWordsFile();
   if (!file || file === 'notWords') return file;
   const link = await linkTo(file);
+  const numbers = linkedNumbers().filter(node => linkedFileKey(node.link) === key);
+  const shown = numbers.map(node => [node, linkAnswer(node)] as const);
   relinkNumbers(key, link);
+  // The number shown stays the last one where the file there has none
+  for (const [node, { number, last }] of shown) {
+    const led = { ...node, link: { ...node.link, ...link } };
+    if (linkAnswer(led).from === 'last' || !linkAnswer(led).number)
+      rememberNumber(led.link, number ?? last);
+  }
   return null;
 }

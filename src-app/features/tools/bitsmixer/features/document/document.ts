@@ -157,6 +157,8 @@ import {
   checkLinkedDocuments,
   followWordsLinks,
   watchWordsLinks,
+  isNumberNewer,
+  markNumbersSaved,
   withNumbersNow,
 } from './words-links';
 import { parseManifest, pinnableMonitors, saveNodeIds, sourceUse } from './manifest-parts';
@@ -941,7 +943,7 @@ export class Documents {
       this.loading--;
     }
     if (resolve) void resolveAll();
-    if (this.host === 'desktop') followWordsLinks();
+    followWordsLinks(this.host === 'desktop');
   }
 
   /** The embedded sources read from the containers they are in now */
@@ -1182,6 +1184,7 @@ export class Documents {
   ): { manifest: ManifestDoc; add: BmDocAdd[] } {
     const sources = useSourceStore.getState().sources;
     const sheets = withNumbersNow(this.guard(target), path);
+    if (target === 'save') markNumbersSaved();
     const add: BmDocAdd[] = [];
     const refs: SourceDoc[] = [];
     const { activeId } = useSheetsStore.getState();
@@ -2474,10 +2477,10 @@ export class Documents {
     for (const name of drop) if (this.homes.get(name) === doc) this.homes.delete(name);
   }
 
-  private recordSave(snapshot: HistorySnapshot): boolean {
+  private recordSave(snapshot: HistorySnapshot): Partial<DocState> {
     markHistorySaved(snapshot);
     flushHistory();
-    return historyDirty();
+    return { dirty: historyDirty(), ...(isNumberNewer() && { viewChanged: true }) };
   }
 
   /** Resolves once a save under way has ended, whether it wrote the file or not */
@@ -2588,7 +2591,7 @@ export class Documents {
       this.applyWritten(add, r.entries);
       this.revalue();
       useDocStore.getState().set({
-        dirty: this.recordSave(checkpoint),
+        ...this.recordSave(checkpoint),
         savedFileBytes: r.fileSize,
         lastWrite: {
           to: 'file',
@@ -2803,7 +2806,7 @@ export class Documents {
       name: baseName(path),
       path,
       hasFile: true,
-      dirty: this.recordSave(checkpoint),
+      ...this.recordSave(checkpoint),
       savedFileBytes: res.fileSize,
       lastWrite: {
         to: 'file',
@@ -2945,7 +2948,7 @@ export class Documents {
         this.webSourceStamp = webFileStamp(saved);
         useDocStore.getState().set({ isNew: false });
         useDocStore.getState().set({
-          dirty: this.recordSave(checkpoint),
+          ...this.recordSave(checkpoint),
           hasFile: true,
           name: saved.name,
           savedFileBytes: total,
@@ -3024,7 +3027,7 @@ export class Documents {
       }, 60_000);
       useDocStore.getState().set({ isNew: false });
       useDocStore.getState().set({
-        dirty: this.recordSave(checkpoint),
+        ...this.recordSave(checkpoint),
         savedFileBytes: file.size,
         lastWrite: { to: 'file', bytes: file.size, ms: Math.round(performance.now() - t0) },
       });
@@ -3426,7 +3429,7 @@ export class Documents {
       ...(a.name ? { name: a.name } : {}),
       ...(a.path ? { path: a.path } : {}),
       hasFile: true,
-      dirty: this.recordSave(p.checkpoint),
+      ...this.recordSave(p.checkpoint),
       lastWrite: {
         to: 'file',
         bytes: Number(a.size ?? 0),

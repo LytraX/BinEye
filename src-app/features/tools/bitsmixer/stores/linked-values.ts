@@ -39,8 +39,8 @@ export interface LinkedDocument {
   /** Where the file is, or the place that waits for Allow */
   path?: string;
   network?: boolean;
-  /** The file as it was read last: where it really is, and what tells that it changed since */
-  read?: { path: string; size: number; mtime: string | null };
+  /** The file as it was read last: the way to it, where it really is, and what tells a change */
+  read?: { path: string; real: string; size: number; mtime: string | null };
   values?: DocumentValues;
   /** Its values while Words has it open here, saved or not: they stand in place of the file's */
   open?: DocumentValues;
@@ -90,7 +90,7 @@ function given(values: DocumentValues, place: ValueAddress): LinkedNumber | NotW
 }
 
 /** The document's own values: none while only the last ones are known */
-const valuesNow = ({ open, state, values }: LinkedDocument) =>
+export const valuesNow = ({ open, state, values }: LinkedDocument) =>
   open ?? (state === 'ready' ? values : undefined);
 
 export function linkAnswer(
@@ -181,22 +181,21 @@ export function clearLinkedValues(): void {
   useLinkedValues.setState({ documents: {}, last: {} });
 }
 
-/** A saved link's path: from the document's folder when it has one, and in full */
-export type PathFrom = (absolute: string) => LinkPath;
+/** A link's path as it's saved: `found` is where its file was read, or waits for Allow */
+export type SavedPath = (path: LinkPath | undefined, found?: string) => LinkPath | undefined;
 
 /**
  * The nodes as a save writes them: each linked Number with the number it shows, the value's name of
  * now, and the file where it was found
  */
-export function savedNumbers(nodes: BmUiNode[], pathFrom: PathFrom): BmUiNode[] {
+export function savedNumbers(nodes: BmUiNode[], savedPath: SavedPath): BmUiNode[] {
   if (!nodes.some(isLinkedNumber)) return nodes;
   const state = useLinkedValues.getState();
   return nodes.map(node => {
     if (!isLinkedNumber(node)) return node;
     const { number, last, label, document } = linkAnswer(node, state);
     const { link } = node;
-    const found = document?.read?.path;
-    const path = found ? { ...link.path, ...pathFrom(found) } : link.path;
+    const path = savedPath(link.path, document?.read?.path ?? document?.path);
     return withLinkedNumber(node, number ?? last, { ...link, label, ...(path ? { path } : {}) });
   });
 }
