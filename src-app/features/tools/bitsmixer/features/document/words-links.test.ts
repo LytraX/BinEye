@@ -25,6 +25,7 @@ import {
   resetDesktopHost,
 } from './desktop-host-test-utils';
 import * as documentModule from './document';
+import { putAgentContent } from './agent-content';
 import {
   allowDocument,
   breakLink,
@@ -314,6 +315,22 @@ describe('a document with a Number linked to Words', () => {
     release();
     await older;
     expect(shown()).toBe('50');
+  });
+
+  it('is read too when an agent brings the link into the open document', async () => {
+    disk.files.set(WORDS, words({ key: 48 }));
+    disk.files.set(DOC, plan([numberDoc('n1', { link: undefined })]));
+    await open();
+    expect([state(), Object.keys(useLinkedValues.getState().documents)]).toEqual([
+      'not linked',
+      [],
+    ]);
+    putAgentContent(plan(), 'Agent', {
+      runtimeOf: ref => doc.runtimeOf(ref),
+      forget: source => doc.forget(source),
+    });
+    await settle();
+    expect([state(), shown()]).toEqual(['ready', '48']);
   });
 
   it('reads one document once for all its Numbers', async () => {
