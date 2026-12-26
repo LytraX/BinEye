@@ -280,6 +280,8 @@ export const NumberInputNodeSchema = looseObject({
   bits: NumberInputBits,
   signed: boolean(),
   widthChosen: optional(boolean()),
+  /** Where the number comes from (WordsLinkSchema). Any other shape is kept as it is */
+  link: optional(zUnknown()),
 });
 
 /**
@@ -834,6 +836,24 @@ export const LinkPathSchema = looseObject({
   platform: optional(nullable(string())),
 });
 export type LinkPath = zInfer<typeof LinkPathSchema>;
+
+/**
+ * A Number's link to a value of a Words document: the file, found as a linked file's is, and the
+ * value's place in it (no `node`: a number sheet's own number; no `port`: what a monitor shows).
+ * `label` and `value` are what they were at the last save: a node whose `text` isn't `value` had
+ * another number typed by a BinEye that doesn't know links, and that number stands
+ */
+export const WordsLinkSchema = looseObject({
+  kind: literal('words'),
+  name: string(),
+  path: optional(LinkPathSchema),
+  sheet: string(),
+  node: optional(string()),
+  port: optional(string()),
+  label: string(),
+  value: string(),
+});
+export type WordsLink = zInfer<typeof WordsLinkSchema>;
 
 export const MaskingRefSchema = nullable(looseObject({ seed: string() }));
 

@@ -136,6 +136,7 @@ function fieldsToDoc(n: BmUiNode): NodeDoc {
         bits: n.bits,
         signed: n.signed,
         ...(n.widthChosen && { widthChosen: true }),
+        ...(n.link && { link: n.link }),
         ...n.extra,
       };
     case 'input.list':

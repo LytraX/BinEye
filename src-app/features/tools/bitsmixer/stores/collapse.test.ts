@@ -63,6 +63,11 @@ function putInline(id: string, fields: Partial<InlineDataDoc>): void {
   });
 }
 
+const linkedNumber = (id: string): BmUiNode => ({
+  ...{ id, x: 0, y: 0, kind: 'input.number', text: '2', bits: 8, signed: false },
+  link: { kind: 'words', name: 'keys.words.bineye', sheet: 's', label: 'Length', value: '2' },
+});
+
 let sourceCount = 0;
 function input(
   id: string,
@@ -575,12 +580,24 @@ describe('Collapse', () => {
     expect(r.definition.sheet.nodes.some(n => n.type === 'source')).toBe(false);
   });
 
-  it('collapses all of a sheet but its File nodes', () => {
+  it('collapses all of a sheet but its File nodes and Numbers linked to Words', () => {
+    const file = { id: 'f', x: 0, y: 0, kind: 'file', source: null } as const;
     const sheet: CollapseSheet = {
-      nodes: [{ id: 'f', x: 0, y: 0, kind: 'file', source: null }, ...sample().nodes],
+      nodes: [file, linkedNumber('n'), ...sample().nodes],
       edges: sample().edges,
     };
     expect(collapseAllIds(sheet)).toEqual(['in', 'key', 'xor', 'rev', 'view', 'view2']);
+  });
+
+  it('leaves a Number linked to Words outside, feeding the parameter of the chain', () => {
+    const sheet: CollapseSheet = {
+      nodes: [linkedNumber('n'), input('in', 0, 100, 'abc'), op('t', 'bytes.range.slice', 400, 0)],
+      edges: [wire('in', 't'), wire('n', 't', 'length')],
+    };
+    const r = collapsed(sheet, ['n', 'in', 't']);
+    expect(r.outer.nodes.find(n => n.id === 'n')).toEqual(linkedNumber('n'));
+    expect(r.outer.edges.filter(({ from }) => from.node === 'n')).toHaveLength(1);
+    expect(r.definition.sheet.nodes.some(n => n.type === 'numberInput')).toBe(false);
   });
 });
 
