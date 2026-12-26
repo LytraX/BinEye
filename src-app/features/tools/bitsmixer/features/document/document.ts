@@ -958,7 +958,9 @@ export class Documents {
     const store = useSourceStore.getState();
     for (const [id, s] of Object.entries(store.sources)) {
       if (!isEmbedded(s.ref) || this.pending.has(id)) continue;
-      const value = this.embeddedValue(s.ref) ?? (s.value && 'file' in s.value ? s.value : null);
+      // One that no container has yet still holds its own bytes
+      const own = s.value && !('entry' in s.value) ? s.value : null;
+      const value = this.embeddedValue(s.ref) ?? own;
       if (JSON.stringify(value) !== JSON.stringify(s.value)) {
         store.patch(
           id,
@@ -2497,13 +2499,13 @@ export class Documents {
   /**
    * The nodes whose value isn't in the file just written, since its entry is in nothing that is open
    * any more. The rest is saved: refusing it would keep the user from saving anything. One that came
-   * while the save wrote waits for the next (`pending`)
+   * while the save wrote still has its value from elsewhere, and waits for the next
    */
   private sayUnsaved(): void {
     const { sources } = useSourceStore.getState();
-    const isLost = (ref: SourceDoc) =>
-      isEmbedded(ref) && !this.homes.has(ref.entry) && !this.pending.has(ref.id);
-    const written = Object.values(sources).flatMap(({ ref }) => (isLost(ref) ? [] : ref.id));
+    const isLost = ({ ref, value }: SourceRuntime) =>
+      isEmbedded(ref) && !this.homes.has(ref.entry) && (!value || 'entry' in value);
+    const written = Object.values(sources).flatMap(s => (isLost(s) ? [] : s.ref.id));
     const lost = lostValues(allSheets(), new Set(written), this.absentAtOpen);
     if (lost.length)
       useDocStore

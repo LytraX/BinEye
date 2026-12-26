@@ -189,6 +189,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: in the desktop app, *Save* writes the document again when its file was deleted or moved, and
   asks first when another program has put its own file there. Such a save went into the old file, where
   nobody would find it.
+- BitsMixer: a picture added to a Report while *Save* writes the file stays in the Report, in the desktop app
+  and in VS Code. It was lost when the save was done.
 - BitsMixer: closing the window during a long *Save As* waits until the file is written, and what you typed
   meanwhile is there at the next start. The save was lost, and so was the text.
 - BitsMixer: on macOS and Linux, a *Save As* over an existing file and a view's data saved over one keep the

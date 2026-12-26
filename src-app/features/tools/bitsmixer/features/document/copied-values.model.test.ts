@@ -353,6 +353,18 @@ describe('a value that only the clipboard still has', () => {
     ]);
   });
 
+  /** The user's save, with something done while the file is written */
+  async function saveDuring(during: () => Promise<void>): Promise<void> {
+    const client = await runtime.ensureClient();
+    const { docSave } = client;
+    const saving = jest.spyOn(client, 'docSave').mockImplementation(async (into, spec) => {
+      if (String(into).startsWith('base')) await during();
+      return docSave(into, spec);
+    });
+    await doc.save();
+    saving.mockRestore();
+  }
+
   it('pasted while a save writes, it’s there for the next one and not said to be lost', async () => {
     await begin();
     const id = add(`copied${LONG}`);
@@ -362,19 +374,51 @@ describe('a value that only the clipboard still has', () => {
     disk.files.set(OTHER, contentWith(serializeManifest(createManifest()), new Map()));
     await doc.openPath(OTHER);
     add('an edit');
-    const client = await runtime.ensureClient();
-    const { docSave } = client;
     let pasted: string[] = [];
-    const saving = jest.spyOn(client, 'docSave').mockImplementation(async (into, spec) => {
-      if (String(into).startsWith('base')) pasted = await paste();
-      return docSave(into, spec);
-    });
-    await doc.save();
-    saving.mockRestore();
+    await saveDuring(async () => void (pasted = await paste()));
     expect(pasted).toHaveLength(1);
     expect(useDocStore.getState().message).toBeNull();
     await doc.save();
     expect(inFile(OTHER)).toContainEqual([pasted[0], clip[0]]);
+  });
+
+  it('added and duplicated while a save writes, both are there for the next one', async () => {
+    await begin();
+    add('an edit');
+    let id = '';
+    await saveDuring(async () => {
+      id = sheet().addNode({ kind: 'input' }, { x: 0, y: 0 });
+      const picked = doc.embedBytes(sourceOf(id), 'in.bin', Buffer.from('dropped'));
+      useSourceStore.getState().put(sourceOf(id), picked);
+      sheetCopies.duplicate([id]);
+      await settle();
+    });
+    const { length } = inputs();
+    expect(length).toBe(3);
+    expect(useDocStore.getState()).toMatchObject({ dirty: true, message: null });
+    await doc.save();
+    expect(inFile(FILE).filter(([, value]) => value === 'dropped')).toHaveLength(2);
+  });
+
+  it('a Report’s picture added while a save writes is in the file after the next one', async () => {
+    await begin();
+    const report = sheet().addNode({ kind: 'monitor.report' }, { x: 0, y: 0 });
+    let source = '';
+    await saveDuring(async () => {
+      const store = useSourceStore.getState();
+      source = store.newId();
+      store.put(source, doc.embedBytes(source, 'a.png', Buffer.from('picture')));
+      sheet().editReport(report, { images: [{ url: 'a.png', source, size: 7 }] });
+      flushHistory();
+      await settle();
+    });
+    expect(useSourceStore.getState().sources[source].state).toBe('ready');
+    expect(useDocStore.getState()).toMatchObject({ dirty: true, message: null });
+    await doc.save();
+    const { ref } = useSourceStore.getState().sources[source];
+    const { entries } = containerOf(disk.files.get(FILE) ?? '');
+    expect(entries.get(isEmbedded(ref) ? ref.entry : '')).toBe('picture');
+    expect(readValue(source)).toBe('picture');
   });
 
   it('a save says which node it had no value for, and saves the rest', async () => {
