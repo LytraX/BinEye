@@ -61,25 +61,64 @@ describe('the search', () => {
     expect(at(999, 37, 1210)).toBe('Trying possible code 37 of 1,210');
   });
 
-  it('shows on the first output, and on that one alone', () => {
-    const sheet = useSheetStore.getState();
-    const picture = sheet.addNode({ kind: 'input', mode: 'hex' }, { x: 0, y: 0 });
-    const id = sheet.addNode({ kind: 'op', op: READ_QR }, { x: 400, y: 0 });
-    sheet.connect({ node: picture, port: 'out' }, { node: id, port: 'in' });
-    act(() => {
-      useEngineStore.getState().setKeys({ [id]: 'k1' });
-      useEngineStore.setState({
-        status: { [id]: { state: 'running', done: 5, total: 10, search: { at: 0, of: 0 } } },
+  describe('on the strips', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    /** Data's and Count's strips of a Read QR with a picture wired in, the last one's result there */
+    async function strips(before: boolean) {
+      const sheet = useSheetStore.getState();
+      const picture = sheet.addNode({ kind: 'input', mode: 'hex' }, { x: 0, y: 0 });
+      const id = sheet.addNode({ kind: 'op', op: READ_QR }, { x: 400, y: 0 });
+      sheet.connect({ node: picture, port: 'out' }, { node: id, port: 'in' });
+      act(() => {
+        useEngineStore.getState().setKeys({ [id]: 'k1' });
+        if (before)
+          useEngineStore.getState().setResult(id, {
+            head: new Uint8Array([0xab, 0xcd]),
+            size: null,
+            known: 0,
+            state: 'done',
+            key: 'k0',
+          } as never);
       });
-    });
-    const { container } = render(
-      <>
-        <ResultStrip nodeId={id} opId={READ_QR} />
-        <ResultStrip nodeId={id} opId={READ_QR} port="count" />
-      </>
+      const { container } = await act(async () =>
+        render(
+          <>
+            <ResultStrip nodeId={id} opId={READ_QR} />
+            <ResultStrip nodeId={id} opId={READ_QR} port="count" />
+          </>
+        )
+      );
+      const run = (status: object) =>
+        act(async () => useEngineStore.getState().mergeStatus({ [id]: status as never }, 1));
+      return { container, run };
+    }
+
+    const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
+    const SEARCHING = { state: 'running', done: 5, total: 10, search: { at: 0, of: 0 } };
+
+    it.each([false, true])(
+      'shows on the first output alone, once the run has lasted (with an old result: %s)',
+      async before => {
+        const { container, run } = await strips(before);
+        const old = container.textContent;
+        await run(SEARCHING);
+        await wait(200);
+        expect(container.textContent).toBe(old);
+        await wait(150);
+        expect(container.textContent).toBe('Searching: 50%working…');
+      }
     );
-    expect(container).toHaveTextContent('Searching: 50%');
-    expect(container.textContent?.match(/Searching/g)).toHaveLength(1);
+
+    it('stays away from an op that doesn’t search', async () => {
+      const { container, run } = await strips(true);
+      const old = container.textContent;
+      await run({ state: 'running', done: 5, total: 10 });
+      await wait(900);
+      expect(container.textContent).toBe(old);
+      expect(old).toMatch(/ab cd/);
+    });
   });
 });
 

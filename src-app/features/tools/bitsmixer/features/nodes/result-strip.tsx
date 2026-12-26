@@ -34,7 +34,9 @@ import { ScalarSummary } from './scalar-value';
 import { ownOutputsAsked, usePortHeadResult } from './use-wired-source';
 import { useErrorNodeTitle } from './error-node-title';
 import { searchLine } from './status/state-line';
+import { RUNNING_DELAY_MS, useRunClock } from './status/use-run-clock';
 import { asTr } from '@shared/tools/bitsmixer/tr';
+import type { BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
 import { useRecordFacts } from './record-facts';
 import type { RecordFacts } from '@shared/tools/bitsmixer/record/record-facts';
 import { RecordChip, recordChipText } from './record-in-view';
@@ -121,6 +123,17 @@ function textLine(head: Uint8Array, size: number | null, facts: RecordFacts | nu
   return line.more ? `${line.text} …` : line.text;
 }
 
+/** The status of a search that has run as long as the status icon's ring waits; null for any other run */
+function useLastingSearch(nodeId: string): BmNodeStatus | null {
+  const search = useEngineStore(s => {
+    const status = s.status[nodeId];
+    return status?.state === 'running' && status.search ? status : null;
+  });
+  const since = useEngineStore(s => (search ? s.runningSince[nodeId] : undefined));
+  const now = useRunClock(since);
+  return since !== undefined && now - since >= RUNNING_DELAY_MS ? search : null;
+}
+
 export const ResultStrip = memo(function ResultStrip({
   nodeId,
   opId,
@@ -152,6 +165,7 @@ export const ResultStrip = memo(function ResultStrip({
   const listOut = isList(type ?? listType);
   const otherPort = port !== undefined && port !== firstPort;
   const status = useEngineStore(s => s.status[nodeId]);
+  const searching = useLastingSearch(nodeId);
   const cancelled = useEngineStore(s => s.cancelled[nodeId] === true);
   const missing = useSheetStore(s => missingInput(s, nodeId, shownPort));
   const noInput = missing !== null;
@@ -300,6 +314,13 @@ export const ResultStrip = memo(function ResultStrip({
           {t('tools.bitsmixer.strip.run')}
         </NodeActionButton>
       </>
+    );
+  } else if (searching) {
+    // In place of the last run's values, which would stand beside another input
+    content = (
+      <span className={styles.stripQuiet}>
+        {otherPort ? t('tools.bitsmixer.strip.working') : searchLine(asTr(t), searching)}
+      </span>
     );
   } else if (error && errorKind(error.key) === 'noInput') {
     content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.noInput')}</span>;
@@ -452,13 +473,7 @@ export const ResultStrip = memo(function ResultStrip({
       </>
     );
   } else {
-    content = (
-      <span className={styles.stripQuiet} data-bm-search={status?.search ? '' : undefined}>
-        {status?.search && !otherPort
-          ? searchLine(asTr(t), status)
-          : t('tools.bitsmixer.strip.working')}
-      </span>
-    );
+    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
     working = true;
   }
   if (waitingOn) tone = styles.stripWaiting;
