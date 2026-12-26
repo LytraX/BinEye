@@ -117,13 +117,18 @@ export function useHoverOpen(
       clear();
       timer = setTimeout(() => setOpen(true), HINT_DELAY_MS);
     };
-    const enter = (e: MouseEvent) => {
+    const follow = (e: MouseEvent) => {
       pointer.current = { x: e.clientX, y: e.clientY };
+    };
+    const enter = (e: MouseEvent) => {
+      follow(e);
+      element.addEventListener('mousemove', follow);
       place.current = element.getBoundingClientRect();
       openSoon();
     };
     const leave = () => {
       clear();
+      element.removeEventListener('mousemove', follow);
       setOpen(false);
     };
     // The keyboard's focus of the element itself, not of a control inside it: a press that
@@ -151,6 +156,7 @@ export function useHoverOpen(
 
     return () => {
       clear();
+      element.removeEventListener('mousemove', follow);
       element.removeEventListener('mouseenter', enter);
       element.removeEventListener('mouseleave', leave);
       win.removeEventListener('blur', leave);
@@ -167,9 +173,6 @@ export function useHoverOpen(
     if (!open || !element || !pointer.current) return;
     const win = ownerWindowOf(element);
     let frame = 0;
-    const follow = (e: MouseEvent) => {
-      pointer.current = { x: e.clientX, y: e.clientY };
-    };
     const look = () => {
       const now = element.getBoundingClientRect();
       const [at, was] = [pointer.current, place.current];
@@ -178,12 +181,8 @@ export function useHoverOpen(
       if (at && moved && !isIn(at, element)) setOpen(false);
       else frame = win.requestAnimationFrame(look);
     };
-    win.addEventListener('mousemove', follow, true);
     frame = win.requestAnimationFrame(look);
-    return () => {
-      win.removeEventListener('mousemove', follow, true);
-      win.cancelAnimationFrame(frame);
-    };
+    return () => win.cancelAnimationFrame(frame);
   }, [marker, open]);
 
   return open;

@@ -52,6 +52,18 @@ describe('HoverHint', () => {
     expect(screen.queryByText('Lock this view')).toBeNull();
   });
 
+  it('stays while the element moves and the pointer, moved since it came, is still on it', () => {
+    const button = hover();
+    fireEvent.mouseLeave(button);
+    button.getBoundingClientRect = () => new DOMRect(0, 0, 28, 28);
+    fireEvent.mouseEnter(button, { clientX: 1, clientY: 10 });
+    fireEvent.mouseMove(button, { clientX: 14, clientY: 10 });
+    wait();
+    button.getBoundingClientRect = () => new DOMRect(6, 0, 28, 28);
+    wait();
+    expect(screen.queryByText('Lock this view')).not.toBeNull();
+  });
+
   it('closes when the element moved before the hint was there', () => {
     const button = hover();
     fireEvent.mouseLeave(button);
