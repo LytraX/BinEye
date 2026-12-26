@@ -4,7 +4,7 @@
  * pictures, generated boxes.
  */
 import { registerCanvasExport } from './canvas-export';
-import { CHAR, el, LINE, stubLayout, walked } from './layout-test-utils';
+import { CHAR, el, icon, LINE, stubLayout, walked } from './layout-test-utils';
 import type { ClipPrimitive, ImagePrimitive, ScenePrimitive, TextPrimitive } from './scene';
 
 let mockDev = true;
@@ -41,6 +41,16 @@ const written = (list: ScenePrimitive[]) => texts(list).map(p => p.text);
 const clips = (list: ScenePrimitive[]): ClipPrimitive[] =>
   list.flatMap(p => (p.type === 'clip' ? [p, ...clips(p.primitives)] : []));
 const boxes = (list: ScenePrimitive[]) => flat(list).filter(p => p.type === 'box');
+
+it('writes an icon’s colours as values: a file has no theme to read a variable from', () => {
+  const css = { color: RED, '--joy-colour-a': ' #0f172a' };
+  const markup = '<path stroke="var(--joy-colour-a)"/><path fill="currentColor"/>';
+  const [drawn] = flat(walked([icon({ at: [0, 0, 12, 12], css }, markup)]));
+  expect(drawn).toMatchObject({
+    type: 'icon',
+    content: '<path stroke="#0f172a"/><path fill="#ff0000"/>',
+  });
+});
 
 describe('boxes that cut their content', () => {
   it('cuts what reaches past the box, once', () => {

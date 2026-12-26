@@ -4,8 +4,8 @@
   right: 12px;
   border-radius: 6px;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--joy-colour-nodeCanvas-minimap-ground);
+  border: 1px solid var(--joy-colour-nodeCanvas-minimap-line);
   z-index: 10;
   pointer-events: auto;
 }
@@ -18,9 +18,9 @@
   position: absolute;
   top: 0;
   left: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border: 1.5px solid var(--joy-colour-nodeCanvas-minimap-viewLine);
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--joy-colour-nodeCanvas-minimap-viewGround);
   cursor: grab;
   pointer-events: auto;
 

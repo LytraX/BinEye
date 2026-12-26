@@ -73,7 +73,7 @@
   &:hover,
   &[aria-expanded='true'],
   &[aria-pressed='true'] {
-    background-color: #0000002d;
+    background-color: var(--joy-colour-nodeCanvas-nodes-headerPressed);
   }
 }
 

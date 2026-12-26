@@ -12,7 +12,7 @@ import React, {
 } from 'react';
 import { frameColour, framesInDrawOrder, type FrameEdge } from '@shared/domain/frames';
 import type { SheetFrame } from '@shared/format/common/frames';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { useNodeCanvasEngine } from '../engine/engine-context';
 import { selectedOutline } from '../nodes/selected-outline';
 import { renameFrame, type CanvasFrames } from './canvas-frames';
@@ -57,7 +57,7 @@ const FrameView = memo(function FrameView({
       className={styles.frame}
       style={
         {
-          '--frame-colour': themeColor(`nodeCanvas.colours.${frameColour(frame)}`),
+          '--frame-colour': themeCssColor(`nodeCanvas.colours.${frameColour(frame)}`),
         } as React.CSSProperties
       }
       data-node-canvas-frame={id}

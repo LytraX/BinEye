@@ -14,10 +14,10 @@
   width: 18px;
   height: 18px;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--swatch) 70%, #000);
+  border: 1px solid color-mix(in srgb, var(--swatch) 70%, var(--joy-colour-app-swatch-shade));
   border-radius: 50%;
   background: var(--swatch);
-  color: rgba(0, 0, 0, 0.75);
+  color: var(--joy-colour-app-swatch-mark);
   font-size: 12px;
   cursor: pointer;
   &:hover:not(:disabled) {
@@ -31,7 +31,7 @@
 }
 
 .swatchOn {
-  outline: 2px solid var(--joy-palette-primary-400);
+  outline: 2px solid var(--joy-colour-app-accent-line);
   outline-offset: 1px;
 }
 

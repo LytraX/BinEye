@@ -16,7 +16,7 @@
 
   &:hover,
   &.open {
-    background-color: #0000002d; // the header buttons' pressed tone (node-header.module.scss)
+    background-color: var(--joy-colour-nodeCanvas-nodes-headerPressed);
   }
 
   // The keyboard's focus: a ring of its own, the icon at full strength
@@ -135,12 +135,12 @@
   border-radius: 4px;
   font-family: var(--font-family-monospace, monospace);
   font-size: 11px;
-  color: var(--bm-status-check-color, #fca5a5);
+  color: var(--joy-colour-app-status-errorPale);
   cursor: pointer;
 
   &:hover,
   &:focus-visible {
-    background: rgb(255 255 255 / 0.08);
+    background: var(--joy-colour-tools-bitsmixer-status-rowHover);
   }
 }
 
@@ -164,7 +164,7 @@
   appearance: none;
   border: none;
   background: transparent;
-  color: var(--joy-palette-primary-300);
+  color: var(--joy-palette-primary-plainColor);
   font: inherit;
   font-size: 12px;
   padding: 1px 4px;
@@ -205,15 +205,15 @@
   height: 2px;
   z-index: 1;
   overflow: hidden;
-  background-color: rgba(148, 163, 184, 0.35);
+  background-color: var(--joy-colour-tools-bitsmixer-status-barTrack);
   pointer-events: none;
 }
 
 .barFill {
   display: block;
   height: 100%;
-  background-color: #f8fafc;
-  box-shadow: 0 0 4px rgba(248, 250, 252, 0.7);
+  background-color: var(--joy-colour-tools-bitsmixer-status-bar);
+  box-shadow: 0 0 4px var(--joy-colour-tools-bitsmixer-status-barGlow);
   transition: width 0.2s linear;
 }
 
@@ -222,8 +222,8 @@
   top: 0;
   bottom: 0;
   width: 30%;
-  background-color: #f8fafc;
-  box-shadow: 0 0 4px rgba(248, 250, 252, 0.7);
+  background-color: var(--joy-colour-tools-bitsmixer-status-bar);
+  box-shadow: 0 0 4px var(--joy-colour-tools-bitsmixer-status-barGlow);
   animation: slide 1.2s ease-in-out infinite;
 }
 
@@ -305,7 +305,7 @@
 
 .locationFailure {
   font-size: 12px;
-  color: #f87171;
+  color: var(--joy-colour-app-status-error);
 }
 
 // An action's answer: the links' Allow asked in place (a file read again, a folder
@@ -361,7 +361,7 @@
   &:hover,
   &.open {
     opacity: 1;
-    background-color: #0000002d;
+    background-color: var(--joy-colour-nodeCanvas-nodes-headerPressed);
   }
 
   &:focus {
@@ -441,7 +441,7 @@
     height: 10px;
     margin-top: -5px;
     border-radius: 2px;
-    background-color: var(--joy-palette-primary-300);
+    background-color: var(--joy-palette-primary-plainColor);
   }
 }
 

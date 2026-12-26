@@ -46,7 +46,7 @@
   background: var(--menu-bg-primary);
   border: 1px solid var(--menu-border);
   border-radius: var(--menu-border-radius);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 2px 8px var(--joy-colour-app-shadow-menu);
   min-width: 160px;
   width: max-content;
   padding: 4px 0;
@@ -294,7 +294,7 @@
 
 .menuHeader {
   font-size: 11px;
-  color: #858585;
+  color: var(--joy-colour-app-menu-secondaryText);
   position: relative;
   top: -4px;
 }

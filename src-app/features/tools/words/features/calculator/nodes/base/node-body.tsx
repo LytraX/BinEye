@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useMemo } from 'react';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { BaseNode, type BaseNodeProps } from '@features/node-canvas/nodes/base-node';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
@@ -20,7 +20,7 @@ type NodeBodyProps = Omit<
   titleRef: RefObject<HTMLElement | null>;
 };
 
-const NODE_GROUND = themeColor('tools.words.sheets.calculator.nodes.background');
+const NODE_GROUND = themeCssColor('tools.words.sheets.calculator.nodes.background');
 
 /** The header's More and Close, 20 px each at 4 px from its ends */
 const HEADER_BUTTONS = 24;

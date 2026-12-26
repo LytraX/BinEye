@@ -4,7 +4,7 @@
  */
 import { MemoryRouter } from 'react-router';
 import { fireEvent, render } from '@testing-library/react';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { CalculatorPortLegend } from './calculator-port-legend';
 
 it('has a row for each thing a port says', () => {
@@ -34,7 +34,7 @@ it('has a row for each thing a port says', () => {
     ['invalid', 'circle receiver wired'],
   ]);
   const invalid = panel.querySelector<HTMLElement>('[data-legend-row="invalid"] [data-port-glyph]');
-  expect(invalid?.dataset.portColor).toBe(themeColor('nodeCanvas.connections.invalid'));
+  expect(invalid?.dataset.portColor).toBe(themeCssColor('nodeCanvas.connections.invalid'));
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(document.querySelector('[data-port-legend]')).toBeNull();
 });

@@ -11,6 +11,7 @@ const cores = availableParallelism();
 const lintWorkers = Math.min(4, Math.floor(cores / 4));
 const CHECKS = [
   ['check-comments'],
+  ['check-colours'],
   ['check-op-docs'],
   ['check-docs'],
   ['typecheck'],

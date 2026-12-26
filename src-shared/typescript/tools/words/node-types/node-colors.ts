@@ -4,7 +4,7 @@
  * such a sheet. They are paths, so a colour changed in the theme changes in both places.
  * Table: docs/en/architecture/sheets/calculator/NODE_KINDS.md, "Colours".
  */
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 
 const ACCENTS = {
   number: 'tools.bitsmixer.categories.input',
@@ -24,12 +24,12 @@ const ACCENTS = {
 export type NodeColorToken = keyof typeof ACCENTS;
 
 export function nodeAccentColor(token: NodeColorToken): string {
-  return themeColor(ACCENTS[token]);
+  return themeCssColor(ACCENTS[token]);
 }
 
 /** The header's text: dark on the light colours, light on the monitors' dark one */
 export function nodeHeaderTextColor(token: NodeColorToken): string {
-  return themeColor(
+  return themeCssColor(
     token === 'monitor'
       ? 'tools.bitsmixer.nodes.monitorText'
       : 'tools.words.sheets.calculator.nodes.text'

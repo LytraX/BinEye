@@ -4,15 +4,15 @@
  * before any script, and the React component imports it, so the page takes the loader over in the
  * same place and size. Plain global classes for that reason, not a CSS module.
  *
- * Joy's tokens where React has set them, Joy's own dark values before it (the app is dark).
+ * The theme's colours where React has set them, their dark values before it (the app is dark).
  */
 .bineye-loader {
   --bineye-loader-bg: var(--joy-palette-background-surface, #0b0d0e);
-  --bineye-loader-border: var(--joy-palette-neutral-700, #32383e);
+  --bineye-loader-border: var(--joy-palette-neutral-outlinedBorder, #32383e);
   --bineye-loader-text: var(--joy-palette-text-secondary, #cdd7e1);
-  --bineye-loader-track: rgba(205, 215, 225, 0.12);
-  --bineye-loader-fill: var(--joy-palette-primary-400, #4393e4);
-  --bineye-loader-danger: var(--joy-palette-danger-300, #f09898);
+  --bineye-loader-track: var(--joy-colour-app-loader-track, rgba(205, 215, 225, 0.12));
+  --bineye-loader-fill: var(--joy-colour-app-accent-line, #4393e4);
+  --bineye-loader-danger: var(--joy-palette-danger-plainColor, #f09898);
   position: fixed;
   left: 50%;
   /* A little above the centre: clear of BitsMixer's empty-sheet hint, which is at the sheet's */
@@ -117,7 +117,7 @@
 }
 
 .bineye-loader__retry:hover {
-  background-color: rgba(205, 215, 225, 0.08);
+  background-color: var(--joy-colour-app-loader-buttonHover, rgba(205, 215, 225, 0.08));
 }
 
 .bineye-loader__retry:focus-visible {

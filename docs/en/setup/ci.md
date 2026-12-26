@@ -37,7 +37,8 @@ together: its web app and its `.vsix` have the engine, or the build fails
 
 1. `npm ci` for the app and for the extension (`src-vscode`).
 2. `npm run set-version -- --check`: every copy of the version matches `package.json`.
-3. `npm run check`: no task references in comments and in the docs, the ops' texts, the
+3. `npm run check`: no task references in comments and in the docs, no colour outside the app's
+   [table](../architecture/COLOURS.md), the ops' texts, the
    [documentation](../architecture/DOCS.md#checks)'s pages, the type-check of the app and the
    extension, lint (`eslint`; warnings don't fail it, errors do) and the tests (`jest`). They run side
    by side from 8 cores up, else one after the other.

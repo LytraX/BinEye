@@ -51,7 +51,7 @@ function SurfaceComponent() {
         scope={String(wordsDocumentLoad())}
         size="regular"
         surfaceColor={activeNumber ? 'var(--tool-layout-background)' : undefined}
-        surfaceTextColor={activeNumber ? 'var(--joy-palette-neutral-100)' : undefined}
+        surfaceTextColor={activeNumber ? 'var(--joy-palette-text-primary)' : undefined}
         shown={Boolean(documentFile)}
         label={t('ui.sheetTabs.label')}
         closeLabel={t('ui.sheetTabs.close')}

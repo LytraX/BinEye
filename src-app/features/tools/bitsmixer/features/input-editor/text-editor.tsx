@@ -35,6 +35,7 @@ import {
 } from '@shared/tools/bitsmixer/input-field-layout';
 import { joinLineEnds, splitLineEnds, type LineEnd } from '@shared/tools/bitsmixer/line-ends';
 import { useSettled } from '@/bitsmixer/features/nodes/use-corner-resize';
+import { caretAt } from '@ui/caret-at';
 import { isElement, ownerWindowOf } from '@ui/owner-window';
 import { sameBytes } from '@shared/utils/same-bytes';
 import { EditorTextArea } from './text-area';
@@ -106,24 +107,10 @@ function textIndexAt(
   y: number,
   segments: DecodedSegment[]
 ): number | null {
-  const doc = view.ownerDocument as Document & {
-    caretRangeFromPoint?: (x: number, y: number) => Range | null;
-    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
-  };
-  let node: Node | null = null;
-  let offset = 0;
-  const pos = doc.caretPositionFromPoint?.(x, y);
-  if (pos) {
-    node = pos.offsetNode;
-    offset = pos.offset;
-  } else {
-    const r = doc.caretRangeFromPoint?.(x, y);
-    if (r) {
-      node = r.startContainer;
-      offset = r.startOffset;
-    }
-  }
-  const span = (isElement(node) ? node : node?.parentElement)?.closest('[data-seg]');
+  const caret = caretAt(view.ownerDocument, x, y);
+  if (!caret) return null;
+  const { node, offset } = caret;
+  const span = (isElement(node) ? node : node.parentElement)?.closest('[data-seg]');
   if (!span) return null;
   const seg = Number(span.getAttribute('data-seg'));
   let index = 0;

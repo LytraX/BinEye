@@ -9,7 +9,7 @@
 // The shape itself (`PortShape`): on a node, in the picker, in the legend
 .dot {
   transform-origin: center center;
-  border: 2px solid #1e293b;
+  border: 2px solid var(--joy-colour-nodeCanvas-connections-inlineEdge);
   border-radius: 50%;
   // Never `all`: with visibility in it, the ports would outlast the sheet that hides them
   transition-duration: 0.2s;
@@ -23,6 +23,7 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
+  border-color: var(--node-background-color, var(--joy-colour-nodeCanvas-nodes-background));
 }
 
 // In a line of text (the picker's signatures, the legend)

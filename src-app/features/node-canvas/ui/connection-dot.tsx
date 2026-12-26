@@ -1,8 +1,9 @@
 import React from 'react';
 import { useTranslation } from '@i18n';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { parseRgb } from '@utils/color/parse';
+import { drawnColor, useThemeMode } from '@ui/theme-mode';
 import cc from 'classcat';
 import {
   twinPortId,
@@ -37,12 +38,13 @@ export function listOutlineShadow(color: string): string {
 export const FREE_STRENGTH = 0.55;
 
 /**
- * `color` mixed with `ground`, `share` of it (0-1), as an opaque colour: computed when both are
- * plain colours (any WebView draws it), else CSS `color-mix` on the node's ground
+ * `color` mixed with `ground`, `share` of it (0-1), as an opaque colour: computed in the mode that's
+ * shown when both have a plain value (any WebView draws it), else CSS `color-mix` on the node's
+ * ground
  */
 export function mixWithGround(color: string, ground: string | undefined, share: number): string {
-  const a = parseRgb(color);
-  const b = ground ? parseRgb(ground) : null;
+  const a = parseRgb(drawnColor(color));
+  const b = ground ? parseRgb(drawnColor(ground)) : null;
   if (a && b) {
     const [r, g, bl] = a.map((v, i) => Math.round(v * share + b[i] * (1 - share)));
     return `rgb(${r}, ${g}, ${bl})`;
@@ -56,13 +58,13 @@ export function portColor(
   subType?: PortSubtype,
   state: { invalid?: boolean; active?: boolean; hovered?: boolean } = {}
 ): string {
-  if (state.invalid) return themeColor('nodeCanvas.connections.invalid');
-  if (state.active) return themeColor('nodeCanvas.connections.active');
-  if (state.hovered) return themeColor('nodeCanvas.connections.hover');
-  if (type === 'transmitter') return themeColor('nodeCanvas.connections.transmitter');
+  if (state.invalid) return themeCssColor('nodeCanvas.connections.invalid');
+  if (state.active) return themeCssColor('nodeCanvas.connections.active');
+  if (state.hovered) return themeCssColor('nodeCanvas.connections.hover');
+  if (type === 'transmitter') return themeCssColor('nodeCanvas.connections.transmitter');
   return subType === 'mapper'
-    ? themeColor('nodeCanvas.connections.mapper')
-    : themeColor('nodeCanvas.connections.receiver');
+    ? themeCssColor('nodeCanvas.connections.mapper')
+    : themeCssColor('nodeCanvas.connections.receiver');
 }
 
 export interface PortShapeProps {
@@ -74,7 +76,7 @@ export interface PortShapeProps {
   stacked?: boolean;
   /** Full strength when wired, faded (`FREE_STRENGTH`) when free; full by default */
   wired?: boolean;
-  /** The ground a faded port's colour is mixed with: the node's (a plain colour) */
+  /** The ground a faded port's colour is mixed with: the node's */
   ground?: string;
   /** The shape's radius, in CSS px */
   radius: number;
@@ -109,6 +111,8 @@ export function PortShape({
   cursor,
   onMouseDown,
 }: PortShapeProps) {
+  // The mix is of the mode that's shown: worked out again when that changes
+  useThemeMode();
   const side = color ?? portColor(type, subType);
   const c = wired ? side : mixWithGround(side, ground, FREE_STRENGTH);
   const diamond = glyph === 'diamond';
@@ -260,7 +264,7 @@ function ConnectionDotComponent({
   // Place the label beside dots on the left/right edges, otherwise above/below
   const getLabelStyle = (): React.CSSProperties => {
     const style: React.CSSProperties = {
-      color: themeColor('nodeCanvas.connections.label'),
+      color: themeCssColor('nodeCanvas.connections.label'),
       opacity: 0.9,
     };
     const edgeOffset = maxRadius + LABEL_OFFSET;

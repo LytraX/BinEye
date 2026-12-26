@@ -2,7 +2,7 @@
 // fade (12.23) left the inline `opacity: 0` in place one frame after its animation ended, so every
 // page blinked out at the end of the fade.
 .layout {
-  --tool-layout-background: #282c34;
+  --tool-layout-background: var(--joy-colour-app-toolGround);
   overflow: hidden;
   background-color: var(--tool-layout-background);
   animation: fade-in 0.3s ease-out;

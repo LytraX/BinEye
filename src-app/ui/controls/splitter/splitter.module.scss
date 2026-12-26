@@ -18,13 +18,13 @@ $grab: 7px;
   }
 
   &:hover::after {
-    background-color: var(--joy-palette-neutral-500);
+    background-color: var(--joy-colour-app-line-grip);
     transition-delay: 0.15s;
   }
 
   &.dragging::after,
   &:focus-visible::after {
-    background-color: var(--joy-palette-primary-400);
+    background-color: var(--joy-colour-app-accent-line);
     transition-delay: 0s;
   }
 }

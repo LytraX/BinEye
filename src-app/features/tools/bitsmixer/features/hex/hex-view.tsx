@@ -10,6 +10,7 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { useThemeMode } from '@ui/theme-mode';
 import { offsetDigits } from '@shared/tools/bitsmixer/byte-text';
 import {
   clampFirstRow,
@@ -32,9 +33,8 @@ import { ROW_HEIGHT } from '@shared/tools/bitsmixer/hex-layout';
 import { hexLayout } from '@shared/tools/bitsmixer/hex-layout';
 import type { HexWindows } from './use-hex-windows';
 import styles from './hex-view.module.scss';
-import { coverForDrag } from '@ui/drag-cover';
-import { ownerWindowOf } from '@ui/owner-window';
 import { onOwnWheel } from '@ui/own-wheel';
+import { dragScrollbar } from '@ui/scrollbar-drag';
 
 export const SCROLLBAR_WIDTH = 10;
 
@@ -83,8 +83,8 @@ function HexViewComponent({
   onPick,
 }: HexViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
   const scale = useCanvasScale();
+  const mode = useThemeMode();
   const [hover, setHover] = useState<number | null>(null);
   const rows = rowsFor(height);
   const totalRows = rowCount(bytes, rowBytes);
@@ -128,6 +128,7 @@ function HexViewComponent({
     canvasWidth,
     height,
     scale,
+    mode,
     firstRow,
     rows,
     totalRows,
@@ -223,35 +224,16 @@ function HexViewComponent({
   const track = height;
   const thumb = thumbOf({ firstRow, rows }, totalRows, track);
   const scrollable = totalRows > rows;
-  const onThumbDown = (e: React.MouseEvent) => {
-    const win = ownerWindowOf(e.currentTarget as Node);
-    e.preventDefault();
-    e.stopPropagation();
-    const startY = e.clientY;
-    const startTop = thumb.top;
-    const zoom = (trackRef.current?.getBoundingClientRect().height ?? track) / track;
-    const uncover = coverForDrag(e.currentTarget, 'default');
-    const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return end();
-      const top = startTop + (ev.clientY - startY) / zoom;
-      onFirstRow(rowForThumb(top, { firstRow, rows }, totalRows, track));
-    };
-    const end = () => {
-      uncover();
-      win.removeEventListener('mousemove', move);
-      win.removeEventListener('mouseup', end);
-      win.removeEventListener('blur', end);
-    };
-    win.addEventListener('mousemove', move);
-    win.addEventListener('mouseup', end);
-    win.addEventListener('blur', end);
-  };
   const onTrackDown = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const rect = e.currentTarget.getBoundingClientRect();
-    const y = ((e.clientY - rect.top) / rect.height) * track;
-    onFirstRow(rowForThumb(y - thumb.height / 2, { firstRow, rows }, totalRows, track));
+    dragScrollbar(e, {
+      track: e.currentTarget,
+      length: track,
+      start: thumb.top,
+      size: thumb.height,
+      onMove: top => onFirstRow(rowForThumb(top, { firstRow, rows }, totalRows, track)),
+    });
   };
 
   const leave = useCallback(() => {
@@ -297,7 +279,6 @@ function HexViewComponent({
       />
       <div
         data-node-control
-        ref={trackRef}
         className={styles.track}
         style={{ width: SCROLLBAR_WIDTH, visibility: scrollable ? 'visible' : 'hidden' }}
         onMouseDown={onTrackDown}
@@ -306,7 +287,6 @@ function HexViewComponent({
           data-node-control
           className={styles.thumb}
           style={{ top: thumb.top, height: thumb.height }}
-          onMouseDown={onThumbDown}
         />
       </div>
     </div>

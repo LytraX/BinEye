@@ -1,10 +1,9 @@
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { Box } from '@mui/joy';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { BlocksMinimap } from '@/words/ui/blocks-minimap';
 import { BlocksMinimapProps } from '@/words/ui/blocks-minimap';
 import { NumberRows, useFocusedRowIndex } from '@/words/stores/number-sheet-hooks';
-import { BitGridColorsContext, createBitGridColorsReader } from '../../bitnum/bit-grid-colors';
 import { NumGroup, rowScrollKey } from '../../num-group';
 import { BitsSheetToolbar } from './bits-sheet-toolbar';
 import { useBitsSheetHandler } from './use-bits-sheet-handler';
@@ -49,66 +48,62 @@ function BitsSheetComponent() {
     handleRowScroll,
     handleVerticalScroll,
   } = useBitsSheetHandler();
-  // The grids' theme colours, read once for the view (at the first grid drawn)
-  const [readGridColors] = useState(createBitGridColorsReader);
 
   return (
-    <BitGridColorsContext value={readGridColors}>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateRows: 'auto 1fr',
-          gridTemplateColumns: '1fr auto',
-          width: '100%',
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateRows: 'auto 1fr',
+        gridTemplateColumns: '1fr auto',
+        width: '100%',
+      }}
+    >
+      <BitsSheetToolbar sheetId={sheetId} sx={{ gridColumn: '1 / -1' }} />
+      <Box
+        ref={blocksScrollableRef}
+        data-scrollable="true"
+        sx={{
+          overflowY: 'auto',
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none',
+          px: 1,
         }}
       >
-        <BitsSheetToolbar sheetId={sheetId} sx={{ gridColumn: '1 / -1' }} />
-        <Box
-          ref={blocksScrollableRef}
-          data-scrollable="true"
-          sx={{
-            overflowY: 'auto',
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none',
-            px: 1,
-          }}
-        >
-          {rows.integers.map(({ bits, blocksCount, visible }) => (
-            <NumGroup
-              ref={setNumberRef(rowScrollKey('integer', bits))}
-              key={`bitnum-${bits}`}
-              sheetId={sheetId}
-              type="integer"
-              bits={bits}
-              blocksCount={blocksCount}
-              isVisible={visible}
-              restoreKey={shown}
-              onRowScroll={handleRowScroll}
-            />
-          ))}
+        {rows.integers.map(({ bits, blocksCount, visible }) => (
           <NumGroup
-            ref={setNumberRef(rowScrollKey('color32', 32))}
+            ref={setNumberRef(rowScrollKey('integer', bits))}
+            key={`bitnum-${bits}`}
             sheetId={sheetId}
-            type="color32"
-            bits={32}
-            blocksCount={rows.color.blocksCount}
-            isVisible={rows.color.visible}
+            type="integer"
+            bits={bits}
+            blocksCount={blocksCount}
+            isVisible={visible}
             restoreKey={shown}
             onRowScroll={handleRowScroll}
           />
-        </Box>
-        <VerticalMinimap
+        ))}
+        <NumGroup
+          ref={setNumberRef(rowScrollKey('color32', 32))}
           sheetId={sheetId}
-          rows={rows}
-          contentRef={blocksScrollableRef}
-          savedPosition={savedVerticalPosition}
+          type="color32"
+          bits={32}
+          blocksCount={rows.color.blocksCount}
+          isVisible={rows.color.visible}
           restoreKey={shown}
-          hasScroll={hasVerticalScroll}
-          setHasScroll={setHasVerticalScroll}
-          onScroll={handleVerticalScroll}
+          onRowScroll={handleRowScroll}
         />
-      </div>
-    </BitGridColorsContext>
+      </Box>
+      <VerticalMinimap
+        sheetId={sheetId}
+        rows={rows}
+        contentRef={blocksScrollableRef}
+        savedPosition={savedVerticalPosition}
+        restoreKey={shown}
+        hasScroll={hasVerticalScroll}
+        setHasScroll={setHasVerticalScroll}
+        onScroll={handleVerticalScroll}
+      />
+    </div>
   );
 }
 

@@ -1,8 +1,10 @@
 import { memo, useEffect, useLayoutEffect, useRef, useCallback, useState } from 'react';
 import { useTranslation } from '@i18n';
 import { BitIntResolution } from '@shared/domain/blocks';
+import { themeCssColor } from '@shared/theme/theme';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { useDrawnColors } from '@ui/theme-mode';
 import { ownerWindowOf } from '@ui/owner-window';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import styles from './compact-bits.module.scss';
@@ -21,6 +23,11 @@ export interface CompactBitsColors {
   fillColor: string;
   emptyColor: string;
 }
+
+const COLORS: CompactBitsColors = {
+  fillColor: themeCssColor('app.bits.set'),
+  emptyColor: themeCssColor('app.bits.unsetLine'),
+};
 
 export function computeCompactBitsLayout(
   bits: BitIntResolution,
@@ -110,6 +117,7 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
   const [hoveredBitIndex, setHoveredBitIndex] = useState<number | null>(null);
   const layoutRef = useRef<CompactBitsLayout | null>(null);
   const canvasScale = useCanvasScale();
+  const colors = useDrawnColors(COLORS);
   const { t } = useTranslation();
 
   const computeLayout = useCallback(() => {
@@ -128,16 +136,9 @@ function CompactBitsComponent({ bits, intValue, onBitToggle, onBitHover }: Compa
     const ctx = prepareCanvas(canvas, canvasWidth, canvasHeight, canvasScale);
     if (!ctx) return;
 
-    const win = ownerWindowOf(canvas);
-    const rootStyles = win.getComputedStyle(win.document.documentElement);
-    const colors: CompactBitsColors = {
-      fillColor: rootStyles.getPropertyValue('--bitnum-selected-bit-color')?.trim() || '#f9e65c',
-      emptyColor: rootStyles.getPropertyValue('--control-border-color')?.trim() || '#555',
-    };
-
     drawCompactBits(ctx, bits, intValue, layout, colors, hoveredBitIndex);
     registerCanvasExport(canvas, svg => drawCompactBits(svg, bits, intValue, layout, colors, null));
-  }, [computeLayout, bits, intValue, hoveredBitIndex, canvasScale]);
+  }, [computeLayout, bits, intValue, hoveredBitIndex, canvasScale, colors]);
 
   // Before the paint and before a canvas node is measured: until it's drawn, the canvas has the
   // browser's own size (300 × 150), and a new node would be placed by that

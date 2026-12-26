@@ -2,6 +2,7 @@ import { Block } from './block';
 import { BlocksMinimapProps } from './types';
 import { useBlocksMinimapHandler } from './use-blocks-minimap-handler';
 import styles from './blocks-minimap.module.scss';
+import { themeCssColor } from '@shared/theme/theme';
 
 export function BlocksMinimap({
   ref,
@@ -17,8 +18,8 @@ export function BlocksMinimap({
   rotateLabels = false,
   focusedBlockIndex = null,
   signs,
-  thumbColor = 'rgba(100, 100, 100, 0.2)',
-  thumbHoverColor = 'rgba(100, 100, 100, 0.4)',
+  thumbColor = themeCssColor('tools.words.minimap.thumb'),
+  thumbHoverColor = themeCssColor('tools.words.minimap.thumbHover'),
   backgroundColor = 'transparent',
   onScroll,
 }: BlocksMinimapProps) {
@@ -29,7 +30,7 @@ export function BlocksMinimap({
     isHorizontal,
     boxes,
     handleThumbMouseDown,
-    handleScrollbarClick,
+    handleTrackMouseDown,
   } = useBlocksMinimapHandler({
     ref,
     contentRef,
@@ -45,7 +46,7 @@ export function BlocksMinimap({
     <div
       ref={scrollbarRef}
       className={styles.track}
-      onClick={handleScrollbarClick}
+      onMouseDown={handleTrackMouseDown}
       style={
         {
           width: !hasScroll ? 0 : isHorizontal ? '100%' : size,

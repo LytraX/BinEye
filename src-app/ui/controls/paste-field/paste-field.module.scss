@@ -40,11 +40,11 @@
 }
 
 .warning {
-  color: var(--app-warning-color, #dfb674);
+  color: var(--joy-colour-app-status-notice);
 }
 
 .problem {
-  color: var(--app-error-color, #f39898);
+  color: var(--joy-colour-app-status-problem);
 }
 
 .actions {

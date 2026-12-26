@@ -7,7 +7,8 @@
  * Pure drawing on a 2D context the caller prepared (`prepareCanvas`); positions are CSS px.
  */
 import type { DrawingContext } from '@utils/graphics/draw-context';
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
+import { drawnColors } from '@ui/theme-mode';
 import { asciiOf } from '@shared/tools/bitsmixer/byte-text';
 import { hexOffset } from '@shared/utils/hex';
 import {
@@ -23,20 +24,20 @@ export const HEADER_HEIGHT = 20;
 export const HEX_FONT = '12px ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace';
 
 export const HEX_COLORS = {
-  offset: themeColor('tools.bitsmixer.hex.offset'),
-  byte: themeColor('tools.bitsmixer.hex.byte'),
-  zero: themeColor('tools.bitsmixer.hex.zero'),
-  ascii: themeColor('tools.bitsmixer.hex.ascii'),
-  pending: themeColor('tools.bitsmixer.hex.pending'),
-  rule: themeColor('tools.bitsmixer.hex.rule'),
+  offset: themeCssColor('tools.bitsmixer.hex.offset'),
+  byte: themeCssColor('tools.bitsmixer.hex.byte'),
+  zero: themeCssColor('tools.bitsmixer.hex.zero'),
+  ascii: themeCssColor('tools.bitsmixer.hex.ascii'),
+  pending: themeCssColor('tools.bitsmixer.hex.pending'),
+  rule: themeCssColor('tools.bitsmixer.hex.rule'),
   // The view's own ground, darker than the node's: a screen the bytes are shown on
-  view: themeColor('tools.bitsmixer.hex.view'),
-  hover: 'rgba(245, 158, 11, 0.22)',
-  hoverText: '#fbbf24',
+  view: themeCssColor('tools.bitsmixer.hex.view'),
+  hover: themeCssColor('tools.bitsmixer.hex.hover'),
+  hoverText: themeCssColor('tools.bitsmixer.hex.hoverText'),
   // The editor's selection: amber in the column being typed in, quieter in the other one
-  selection: 'rgba(245, 158, 11, 0.32)',
-  selectionOther: 'rgba(245, 158, 11, 0.16)',
-  caret: '#fbbf24',
+  selection: themeCssColor('tools.bitsmixer.hex.selection'),
+  selectionOther: themeCssColor('tools.bitsmixer.hex.selectionOther'),
+  caret: themeCssColor('tools.bitsmixer.hex.caret'),
 };
 
 /** A row as drawn: its offset and its bytes as hex (`??` for a byte not here yet) */
@@ -110,7 +111,7 @@ export function drawHexRows(ctx: DrawingContext, spec: HexRowsSpec, cw: number):
   const { layout: l, top, digits, bytes, rows, firstRow } = spec;
   const xHex = (i: number) => xHexOf(l, cw, i);
   const xAscii = (i: number) => xAsciiOf(l, cw, i);
-  const C = HEX_COLORS;
+  const C = drawnColors(HEX_COLORS);
   const rowBytes = l.rowBytes;
 
   if (spec.header) {

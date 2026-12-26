@@ -290,6 +290,15 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
+/** An icon as a component draws one, with this markup in it */
+export function icon(options: Laid, markup: string): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 12 12');
+  svg.innerHTML = markup;
+  laid.set(svg, options);
+  return svg;
+}
+
 /** What the walker makes of a node of 400×300 at the sheet's (0, 0) that holds `children` */
 export function walked(
   children: (Node | string)[],

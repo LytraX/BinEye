@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from 'react';
 import { ownerWindowOf } from '@ui/owner-window';
 import { onOwnWheel } from '@ui/own-wheel';
+import { dragScrollbar } from '@ui/scrollbar-drag';
 import cc from 'classcat';
 import styles from './flexy-scrollbar.module.scss';
+import { themeCssColor } from '@shared/theme/theme';
 
 /** How long the bar stays after the content's last scroll, when it shows while scrolling */
 const SCROLLING_SHOWN_MS = 900;
@@ -47,7 +49,7 @@ export function FlexyScrollbar({
   visibleWhileScrolling = false,
   overlay = false,
   wheelToHorizontal = true,
-  backgroundColor = '#202020',
+  backgroundColor = themeCssColor('app.scrollbar.overlayGround'),
 }: FlexyScrollbarProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
@@ -299,90 +301,35 @@ export function FlexyScrollbar({
     };
   }, [updateScrollbar, isHorizontal, contentRef, visibleWhileScrolling, wheelToHorizontal]);
 
-  const handleTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!contentRef.current || !trackRef.current) return;
-
-    if (e.target === trackRef.current) {
-      const rect = trackRef.current.getBoundingClientRect();
-
-      if (isHorizontal) {
-        const clickRatio = (e.clientX - rect.left) / rect.width;
-        contentRef.current.scrollLeft =
-          clickRatio * (contentRef.current.scrollWidth - contentRef.current.clientWidth);
-      } else {
-        const clickRatio = (e.clientY - rect.top) / rect.height;
-        contentRef.current.scrollTop =
-          clickRatio * (contentRef.current.scrollHeight - contentRef.current.clientHeight);
-      }
-    }
-  };
-
-  const handleThumbMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    // A press on the bar never takes the focus from where it is (a search box, a text area)
     e.preventDefault();
+    const content = contentRef.current;
+    const track = trackRef.current;
+    const thumb = thumbRef.current?.getBoundingClientRect();
+    if (e.button !== 0 || !content || !track || !thumb) return;
+
+    const rect = track.getBoundingClientRect();
+    const [length, size, start] = isHorizontal
+      ? [rect.width, thumb.width, thumb.left - rect.left]
+      : [rect.height, thumb.height, thumb.top - rect.top];
     setIsDragging(true);
-
-    if (!thumbRef.current || !trackRef.current || !contentRef.current) return;
-
-    const thumbRect = thumbRef.current.getBoundingClientRect();
-    const trackRect = trackRef.current.getBoundingClientRect();
-    // The drag goes on in the bar's own document
-    const doc = trackRef.current.ownerDocument;
-
-    if (isHorizontal) {
-      const offsetX = e.clientX - thumbRect.left;
-
-      const handleMouseMove = (moveEvent: MouseEvent) => {
-        if (!contentRef.current) return;
-
-        const trackWidth = trackRect.width;
-        const thumbWidth = thumbRect.width;
-        const maxThumbPos = trackWidth - thumbWidth;
-
-        let thumbPos = moveEvent.clientX - trackRect.left - offsetX;
-        thumbPos = Math.max(0, Math.min(thumbPos, maxThumbPos));
-
-        const scrollRatio = thumbPos / maxThumbPos;
-        const maxScroll = contentRef.current.scrollWidth - contentRef.current.clientWidth;
-        contentRef.current.scrollLeft = scrollRatio * maxScroll;
-      };
-
-      const handleMouseUp = () => {
+    dragScrollbar(e, {
+      track,
+      horizontal: isHorizontal,
+      length,
+      start,
+      size,
+      onMove: to => {
+        const ratio = to / Math.max(1, length - size);
+        if (isHorizontal) content.scrollLeft = ratio * (content.scrollWidth - content.clientWidth);
+        else content.scrollTop = ratio * (content.scrollHeight - content.clientHeight);
+      },
+      onOver: () => {
         setIsDragging(false);
         setIsThumbHovered(false);
-        doc.removeEventListener('mousemove', handleMouseMove);
-        doc.removeEventListener('mouseup', handleMouseUp);
-      };
-
-      doc.addEventListener('mousemove', handleMouseMove);
-      doc.addEventListener('mouseup', handleMouseUp);
-    } else {
-      const offsetY = e.clientY - thumbRect.top;
-
-      const handleMouseMove = (moveEvent: MouseEvent) => {
-        if (!contentRef.current) return;
-
-        const trackHeight = trackRect.height;
-        const thumbHeight = thumbRect.height;
-        const maxThumbPos = trackHeight - thumbHeight;
-
-        let thumbPos = moveEvent.clientY - trackRect.top - offsetY;
-        thumbPos = Math.max(0, Math.min(thumbPos, maxThumbPos));
-
-        const scrollRatio = thumbPos / maxThumbPos;
-        const maxScroll = contentRef.current.scrollHeight - contentRef.current.clientHeight;
-        contentRef.current.scrollTop = scrollRatio * maxScroll;
-      };
-
-      const handleMouseUp = () => {
-        setIsDragging(false);
-        setIsThumbHovered(false);
-        doc.removeEventListener('mousemove', handleMouseMove);
-        doc.removeEventListener('mouseup', handleMouseUp);
-      };
-
-      doc.addEventListener('mousemove', handleMouseMove);
-      doc.addEventListener('mouseup', handleMouseUp);
-    }
+      },
+    });
   };
 
   const trackClasses = cc([
@@ -401,9 +348,7 @@ export function FlexyScrollbar({
   return (
     <div
       ref={trackRef}
-      // A press on the bar never takes the focus from where it is (a search box, a text area)
-      onMouseDown={e => e.preventDefault()}
-      onClick={handleTrackClick}
+      onMouseDown={handleMouseDown}
       className={trackClasses}
       style={trackStyle}
       data-node-control
@@ -414,7 +359,6 @@ export function FlexyScrollbar({
       <div
         data-node-control
         ref={thumbRef}
-        onMouseDown={handleThumbMouseDown}
         onMouseEnter={() => setIsThumbHovered(true)}
         onMouseLeave={() => setIsThumbHovered(false)}
         className={styles.scrollbarThumb}

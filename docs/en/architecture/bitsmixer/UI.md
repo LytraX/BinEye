@@ -598,6 +598,12 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
   it's the field's. With a menu, a list, a popover or a dialog open, and in the sidebar's own window, it does
   nothing. The interface's text is never selected by it, in any window: `ui/no-text-select-all.ts` refuses the
   key's own effect before anything else sees it.
+- **A drag selects within one value, or nothing.** `ui/no-drag-select.ts` decides it once for every drag, at
+  the press. On the canvas and in the sidebar, a drag from a text, or from up to 16 px beside it on its line,
+  selects in that text's box alone (`ui/text-value.ts`: a size in a bar, a row, a message), however far the
+  pointer goes and in either direction. From the room between, and from what is `user-select: none`, it
+  selects nothing. A field, and what has `data-selects-text` (a Report's page), select as the browser does; so
+  do a double click and Shift+click.
 - **Delete** (on a Mac Backspace too) takes the selected nodes away, each as its own delete does, in
   one undo step (`removeNodes`), and doesn't ask. In a built-in chain's definition it's refused and
   the bar's line flashes once. It works only when the keys are the sheet's:
@@ -1331,7 +1337,7 @@ and in the picker (`glyphOf`, `portGlyph` in `node-ports.ts`; the library's `gly
 its colour mixed with the node's ground, 55 % of the colour (`FREE_STRENGTH`, `mixWithGround` in
 `connection-dot.tsx`), for the fill, the ring and a list's outline alike. Hollow and record shapes
 keep the node's ground inside. **The faded port is opaque**: nothing behind it (the node's border,
-a wire passing under it) shows through. The mix is computed in JS from the theme's colours (any
+a wire passing under it) shows through. The mix is computed in JS from the theme's colours, in the mode shown (any
 WebView draws it, macOS 12's too); CSS `color-mix` only when a colour isn't a plain one. Never
 opacity: with it the node's border line shows through a free port on the node's edge. A dragged wire
 over a free port lights it at full strength in the hover colour, as it lights any port.
@@ -2562,11 +2568,11 @@ resolution, the theme's colours, nothing in the DOM per byte): the column header
 offset, 16 bytes in two groups of 8 and their text (printable ASCII, else a dot), or 8 bytes when
 16 don't fit (below). Zero bytes are
 dimmer; a byte whose window hasn't come yet is a dim `··`; the byte under the pointer is lit in both
-columns and its offset shows in the bar. The scrollbar is the minimaps' thumb: a drag or a click on
-the track moves the view. The wheel scrolls rows; with Ctrl it zooms the sheet, as over every node
-([the wheel rule](../node-canvas/README.md#interactions)). The arrow keys, Page Up and Down, Home and
-End move it when it has the focus. The canvas keeps the rows it drew last (`bmRows`), for checks to
-read.
+columns and its offset shows in the bar. The scrollbar is the minimaps' thumb: a press on the track moves
+the view there, and a drag goes on from it (`ui/scrollbar-drag.ts`, for every scrollbar). The wheel scrolls
+rows; with Ctrl it zooms the sheet, as over every node ([the wheel rule](../node-canvas/README.md#interactions)).
+The arrow keys, Page Up and Down, Home and End move it when it has the focus. The canvas keeps the rows it drew
+last (`bmRows`), for checks to read.
 
 **16 bytes a row, or 8**: the Input node's rule, one function for both
 (`fitRowBytes` in `hex-layout.ts`). A row is 16 bytes when the
@@ -5563,7 +5569,7 @@ still the main way to an op:
   [Controls](../node-canvas/README.md#controls)): 200 px to 420 px, 232 px by default; a
   double-click on the edge goes back to 232. A few pixels to grab, the `col-resize` cursor, and a
   quiet line on hover (after a short delay) and in the search's focus colour while dragging; it is
-  laid over the border, so it moves nothing. While dragging, a cover over the page keeps the cursor,
+  laid on the border and past it, so it moves nothing and leaves the scrollbar its whole width. While dragging, a cover over the page keeps the cursor,
   so the sheet's canvas doesn't pan or select and no text is selected. The limits are CSS pixels,
   so at 200 % the panel is twice as wide on screen, as everything else is. Dragged past a limit, it
   stops there: it never closes by a drag.

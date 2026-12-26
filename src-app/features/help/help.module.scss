@@ -77,7 +77,7 @@ $breakpoint-large: 1200px;
     font-family: var(--joy-fontFamily-code, monospace);
     font-size: 0.875em;
     background: var(--joy-palette-background-level1);
-    border: 1px solid var(--joy-palette-neutral-outlinedBorder, var(--joy-palette-neutral-500));
+    border: 1px solid var(--joy-palette-neutral-outlinedBorder);
     border-radius: 4px;
     padding: 0.1em 0.4em;
     // A long name wraps on a narrow page, with its frame on each line
@@ -87,7 +87,7 @@ $breakpoint-large: 1200px;
   }
 
   table {
-    --line: 1px solid var(--joy-palette-neutral-outlinedBorder, var(--joy-palette-neutral-500));
+    --line: 1px solid var(--joy-palette-neutral-outlinedBorder);
     width: 100%;
     margin: 1.25em 0;
     border: var(--line);
@@ -128,7 +128,7 @@ $breakpoint-large: 1200px;
   pre {
     color: var(--joy-palette-text-primary);
     background: var(--joy-palette-background-level1);
-    border: 1px solid var(--joy-palette-neutral-outlinedBorder, var(--joy-palette-neutral-500));
+    border: 1px solid var(--joy-palette-neutral-outlinedBorder);
     border-radius: 6px;
     padding: 10px 14px;
     overflow-x: auto;

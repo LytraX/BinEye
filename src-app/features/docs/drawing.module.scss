@@ -5,7 +5,7 @@
   overflow: auto hidden;
   scrollbar-width: thin;
   background-color: var(--sheet-ground);
-  border: 1px solid var(--joy-palette-neutral-800);
+  border: 1px solid var(--joy-colour-app-line-part);
   border-radius: 8px;
 }
 
@@ -141,7 +141,7 @@
   font-size: 0.75rem;
   color: var(--joy-palette-text-primary);
   white-space: nowrap;
-  border-top: 1px solid var(--joy-palette-neutral-800);
+  border-top: 1px solid var(--joy-colour-app-line-part);
 }
 
 // A name alone stands by its port
@@ -161,10 +161,10 @@
   font-family: monospace;
   font-size: 12px;
   line-height: 18px;
-  color: #f8fafc;
+  color: var(--joy-colour-app-text-value);
   white-space: pre;
   tab-size: 4;
-  background-color: rgb(0 0 0 / 22%);
+  background-color: var(--joy-colour-app-card-valueGround);
   border: 0;
   border-radius: 0;
 }
@@ -179,11 +179,11 @@
   }
 
   &.good {
-    color: var(--joy-palette-success-300);
+    color: var(--joy-palette-success-plainColor);
   }
 
   &.bad {
-    color: var(--joy-palette-danger-300);
+    color: var(--joy-palette-danger-plainColor);
   }
 
   &.quiet {
@@ -200,11 +200,11 @@
 }
 
 .error {
-  background-color: rgb(0 0 0 / 22%);
+  background-color: var(--joy-colour-app-card-valueGround);
   padding: 8px 12px;
   font-size: 12px;
   line-height: 18px;
-  color: var(--joy-palette-danger-300);
+  color: var(--joy-palette-danger-plainColor);
   white-space: nowrap;
 }
 

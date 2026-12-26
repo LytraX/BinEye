@@ -20,7 +20,7 @@ export function UpdateNotice({ updates }: { updates: UpdateChecker }) {
   return (
     <SidebarNotice
       title={t('ui.updates.available', { version })}
-      icon={<LuCircleArrowUp size={20} color="var(--joy-palette-primary-300)" />}
+      icon={<LuCircleArrowUp size={20} color="var(--joy-palette-primary-plainColor)" />}
       data-update-notice={version}
     >
       {close => {

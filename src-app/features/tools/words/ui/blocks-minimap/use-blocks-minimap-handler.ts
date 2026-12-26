@@ -340,8 +340,8 @@ export function useBlocksMinimapHandler({
     document.addEventListener('touchend', handleEnd);
   };
 
-  // Click on the track: jump there
-  const handleScrollbarClick = (e: React.MouseEvent<HTMLDivElement>): void => {
+  // A press on the track: it jumps there, with the thumb under the pointer, and the drag goes on
+  const handleTrackMouseDown = (e: React.MouseEvent<HTMLDivElement>): void => {
     const controller = controllerRef.current;
     const metrics = controller?.read();
     const content = contentRef.current;
@@ -351,7 +351,7 @@ export function useBlocksMinimapHandler({
       return;
     }
 
-    if (thumbRef.current && thumbRef.current.contains(e.target as Node)) {
+    if (e.button !== 0 || thumbRef.current?.contains(e.target as Node)) {
       return;
     }
 
@@ -365,6 +365,7 @@ export function useBlocksMinimapHandler({
     } else {
       content.scrollTop = px;
     }
+    handleThumbMouseDown(e);
   };
 
   return {
@@ -374,6 +375,6 @@ export function useBlocksMinimapHandler({
     isHorizontal,
     boxes: boxes ?? measuredBoxes,
     handleThumbMouseDown,
-    handleScrollbarClick,
+    handleTrackMouseDown,
   };
 }

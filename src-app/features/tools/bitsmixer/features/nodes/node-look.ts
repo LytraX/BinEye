@@ -1,5 +1,5 @@
 /** A node's colour and title: an op's from its category and texts, the other kinds' own */
-import { themeColor } from '@shared/theme/theme';
+import { themeCssColor } from '@shared/theme/theme';
 import { cardCategory, cardColour } from '@shared/format/bitsmixer/schema';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -18,9 +18,12 @@ export function outputLabel(node: BmUiNode, port: string): string {
 /** The header's text colour: dark on the light headers, light on the monitors' dark one */
 export function headerTextColor(node: BmUiNode): string {
   return isMonitorNode(node)
-    ? themeColor('tools.bitsmixer.nodes.monitorText')
-    : themeColor('tools.bitsmixer.nodes.text');
+    ? themeCssColor('tools.bitsmixer.nodes.monitorText')
+    : themeCssColor('tools.bitsmixer.nodes.text');
 }
+
+/** A chain's header text, its colour one of the user's choice */
+export const CHAIN_TEXT = themeCssColor('tools.bitsmixer.nodes.chainText');
 
 export function isMonitorNode(node: BmUiNode): node is Extract<BmUiNode, { kind: MonitorKind }> {
   return isMonitorKind(node.kind);
@@ -30,7 +33,7 @@ export function chainColor(card: { category?: unknown; colour?: unknown }): stri
   const category = cardCategory(card);
   const colour = cardColour(card);
   if (category && !colour) return categoryColor(category);
-  return themeColor(`nodeCanvas.colours.${colour ?? 'c1'}`);
+  return themeCssColor(`nodeCanvas.colours.${colour ?? 'c1'}`);
 }
 
 export function nodeAccent(node: BmUiNode): string {
@@ -44,12 +47,12 @@ export function nodeAccent(node: BmUiNode): string {
     node.kind === 'input.list'
   )
     return categoryColor('input');
-  if (node.kind === 'opaque') return themeColor('tools.bitsmixer.nodes.line');
+  if (node.kind === 'opaque') return themeCssColor('tools.bitsmixer.nodes.line');
   // The Reroute: the dot carries no category colour, just the sheet's line
-  if (node.kind === 'reroute') return themeColor('tools.bitsmixer.nodes.line');
+  if (node.kind === 'reroute') return themeCssColor('tools.bitsmixer.nodes.line');
   if (isMonitorNode(node)) return categoryColor('monitor');
   const spec = specOf(node.op);
-  return spec ? categoryColor(spec.category) : themeColor('tools.bitsmixer.nodes.line');
+  return spec ? categoryColor(spec.category) : themeCssColor('tools.bitsmixer.nodes.line');
 }
 
 /** The word a new Chain input is called by (open-chain.ts): the port's name until someone names it */
