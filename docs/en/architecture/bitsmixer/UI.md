@@ -615,8 +615,9 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
   pasted](#files-dropped-and-pasted)). It's the sheet's unless the user is where a paste, or a key, is
   something else's (`sheet-paste.ts`): in a field or an editor, in a view or a tree (also one that
   takes no paste), with anything open over the sheet, or with a mouse button held. A press on the sheet
-  gives it back. A button, a tab, a checkbox and an entry of the operations hold nothing to paste into,
-  so there it's the sheet's too.
+  gives it back, also one that leaves the caret in the operations' search (on a port, on a node), until
+  something is typed there. A button, a tab, a checkbox and an entry of the operations hold nothing to
+  paste into, so there it's the sheet's too.
 - **Escape:** an open popover or menu takes it first. Otherwise it clears a selection first, then
   goes up one level, a button focused or not. Only a field keeps it (one typed into, or one left
   by Escape: it keeps the focus, and Escape there is the field's), and the controls with keys of
@@ -5639,13 +5640,21 @@ words count a folder as a file.
 
 **A large file.** On the web a file above *Embed added files up to* is linked, with its handle where the
 browser gives one. On the desktop and in VS Code a page gets a dropped file's bytes and never its path, and
-a link there is by the path. So a file is kept in the document up to what an Input takes (16 MiB, or the
-setting when it's higher), and a larger one is refused in one sentence, which says to choose it in a File
-node: the dialog gives the path. The desktop's engine gets the bytes through the host (HOST.md, "Files
-without a path").
+a link there is by the path. The desktop's host can tell the path on Windows and Linux (HOST.md, "Files
+without a path"), and the file is linked as on the web. Elsewhere it is kept in the document up to what an
+Input takes (16 MiB, or the setting when it's higher), and a larger one is refused in one sentence, which
+says to choose it in a File node: the dialog gives the path.
+
+**In VS Code** a drag from the system reaches the page only while Shift is held: without it VS Code opens
+the file in a tab. One from VS Code's own Explorer never does, with Shift either: the page gets no event.
+
+**Dropped anywhere else** in the app, a file does nothing (`ui/no-stray-drops.ts`). A browser or a webview
+would open it in the app's place.
 
 **Ctrl+V on the sheet** makes nodes of what is on the clipboard, by the page's `paste` event, which asks
-for no permission. `pastedKind` (`pasted.ts`) says what it is, in this order:
+for no permission. WebKitGTK's says nothing of a picture and hides files: there the picture is read from
+`navigator.clipboard` in the paste's own event, and the host tells the files (`pasteUnsaid`,
+`paste-content.ts`). `pastedKind` (`pasted.ts`) says what it is, in this order:
 
 | On the clipboard | Becomes |
 | --- | --- |

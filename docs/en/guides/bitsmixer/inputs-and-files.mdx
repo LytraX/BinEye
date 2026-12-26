@@ -38,7 +38,10 @@ A file of up to 16 MiB goes into the sheet, and a larger one is linked. The sett
 <Setting id="bitsmixer.embedAddedFilesUpTo" /> changes that size. For one file, press **linked** or **in the sheet** on its node: there
 you can embed a linked file, or save an embedded one as a file again.
 
-In the desktop app and in VS Code, a file too large to go into the sheet can't be dropped or pasted: add a **File** and
+In VS Code, hold **Shift** while you drop a file: without it, VS Code opens the file in a tab of its own. Drag it from your
+system's file manager, because a file dragged from VS Code's Explorer doesn't reach the sheet.
+
+In VS Code and in the macOS app, a file too large to go into the sheet can't be dropped or pasted: add a **File** and
 choose the file there.
 
 After a reload, a browser may ask before it lets BinEye read a linked file again. The sheet says so at its

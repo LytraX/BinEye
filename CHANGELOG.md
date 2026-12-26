@@ -117,14 +117,13 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: Ctrl+V on the sheet makes a node of what you copied: a picture from a browser or a screenshot
   becomes a File, a text an Input, and copied files a File each. Text that can only be hex, such as
   `89 50 4E 47`, comes as those bytes. In an open chain it goes into the chain.
-- BitsMixer: files can be dropped on the sheet and on an Input in the desktop app too, and in VS Code,
-  up to the size that a document keeps.
+- BitsMixer: files can be dropped on the sheet and on an Input in the desktop app too, and in VS Code while
+  you hold Shift. In VS Code and on macOS up to the size that a document keeps.
 
 ### Changed
 
 - BitsMixer: dropping files on the sheet is one step of the undo, and a file that can't be read is said and
   leaves no empty node.
-
 - *Move* and *Select* replace *Drag Lock* in the toolbar. Your choice is kept: on is *Move*, off is
   *Select*. In the settings it is *Drag moves the sheet*.
 - Ctrl+A, or Cmd+A on a Mac, selects all the nodes of a sheet. It selected the text of the whole window.
@@ -159,6 +158,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Fixed
 
+- A file dropped where nothing takes it does nothing. It was opened in BinEye's place, or in another window.
 - BitsMixer: an Input with more than 1 MiB shows the new file when another one is loaded into it, and
   after an undo. It could go on showing rows of the file before, and a digit typed there saved half a
   byte of that file.
