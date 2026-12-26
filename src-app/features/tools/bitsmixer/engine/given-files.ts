@@ -4,11 +4,15 @@
  * - Windows: the page has their bytes, and WebView2 tells the host where they are.
  */
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
+import { isFile } from '@shared/utils/is-file';
 import { everyWindow } from '@ui/owner-window';
 
 export interface HostFile {
   path: string;
   name: string;
+  size: number;
+  /** In a folder whose files are deleted soon, as one dragged out of an archive is: no link lasts */
+  temporary: boolean;
 }
 
 export interface GivenFiles {
@@ -25,16 +29,17 @@ function host() {
 /** The host has to be asked for what is dragged and copied: the page isn't told */
 export const hostGivesFiles = (): boolean => host() !== null && !host()?.chrome?.webview;
 
-async function ask(from: 'drag' | 'clipboard' | 'posted') {
+async function ask(from: 'drag' | 'drop' | 'clipboard' | 'posted') {
   const reply = await host()
     ?.__bmGivenFiles?.(from)
     .catch(() => null);
   return reply?.ok ? reply.files : [];
 }
 
-export async function givenFiles(from: 'drag' | 'clipboard'): Promise<GivenFiles> {
+/** The files of the drop just made, or of the clipboard */
+export async function givenFiles(from: 'drop' | 'clipboard'): Promise<GivenFiles> {
   const all = await ask(from);
-  const files = all.filter(file => !file.folder).map(({ path, name }) => ({ path, name }));
+  const files = all.filter(file => !file.folder);
   return { files, folders: all.length - files.length };
 }
 
@@ -49,7 +54,18 @@ export async function pathOf(file: File): Promise<HostFile | null> {
     return null;
   }
   const [found] = await ask('posted');
-  return found?.path ? { path: found.path, name: file.name } : null;
+  return found?.path ? { ...found, name: file.name } : null;
+}
+
+/**
+ * A file as it is on the disk. The browser says a link to a file, and one whose path is too long for
+ * it, is empty: the host, where it can tell the path, knows better. One that is empty for both may be
+ * gone (`checkReadable`)
+ */
+export async function behindEmpty(file: File | HostFile): Promise<File | HostFile> {
+  if (!isFile(file) || file.size) return file;
+  const found = await pathOf(file);
+  return found?.size ? found : file;
 }
 
 let dragged = 0;
@@ -60,7 +76,7 @@ export const draggedFromHost = (): number => dragged;
 // From one element to the next too: WebKit doesn't tell them apart
 const onEnter = () => {
   if (!hostGivesFiles()) return;
-  void givenFiles('drag').then(({ files, folders }) => (dragged = files.length + folders));
+  void ask('drag').then(files => (dragged = files.length));
 };
 everyWindow(win => {
   win.addEventListener('dragenter', onEnter, true);

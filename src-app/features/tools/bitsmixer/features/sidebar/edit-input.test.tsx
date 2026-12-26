@@ -246,7 +246,7 @@ describe('the tab', () => {
     const files = ['a.bin', 'b.bin'].map(name => new File(['x'], name));
     const target = container.querySelector('[data-bm-input-field]') as Element;
     fireEvent.drop(target, { dataTransfer: { types: ['Files'], files } });
-    expect(mockOpened).toEqual([{ node: id, name: 'a.bin' }]);
+    await waitFor(() => expect(mockOpened).toEqual([{ node: id, name: 'a.bin' }]));
     await waitFor(() =>
       expect(sheet().nodes.filter(n => n.kind === 'file')).toMatchObject([{ source: 'of b.bin' }])
     );

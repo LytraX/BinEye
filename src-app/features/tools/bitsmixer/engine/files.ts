@@ -7,6 +7,7 @@
  *   size Text edits in memory, past that (windowed, edited in Hex) its first 64 KiB. Else in Hex.
  */
 import i18n from 'i18next';
+import { closeUnread } from './close-unread';
 import { runtime } from './runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import { linkPicked } from '@/bitsmixer/features/document/links';
@@ -25,6 +26,7 @@ import {
 } from '@shared/tools/bitsmixer/edit/input-value';
 import { MEMORY_EDIT_MAX } from '@/bitsmixer/features/input-editor/use-input-bytes';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 
 export interface PickedFile {
   /** A path (the desktop), a File (the web), or (VS Code) the copy of the picked file in the
@@ -103,7 +105,10 @@ export async function takeFile(
     await checkReadable(picked.source);
   }
   const client = await runtime.ensureClient();
-  const ref = await client.openFile(picked.source);
+  const ref = await client.openFile(picked.source).catch((error: unknown) => {
+    if (typeof picked.source !== 'string') throw error;
+    throw error instanceof BmError && error.reason === 'open-failed' ? unreadable(picked) : error;
+  });
   try {
     refuseAbove(ref.size);
     const id = useSourceStore.getState().newId();
@@ -125,7 +130,7 @@ export async function takeFile(
       : made;
     return { id, source: withoutOrigin ? source : withOrigin(source, picked, fp) };
   } catch (error) {
-    await client.closeFile(ref.file).catch(() => undefined);
+    await closeUnread(ref.file);
     throw error;
   }
 }
@@ -133,9 +138,7 @@ export async function takeFile(
 /** Lets a taken file go that no node came to read */
 export async function dropTaken({ id, source }: TakenFile): Promise<void> {
   documents.forget(id);
-  if (!source.file) return;
-  const client = await runtime.ensureClient();
-  await client.closeFile(source.file).catch(() => undefined);
+  if (source.file) await closeUnread(source.file);
 }
 
 /**
@@ -146,9 +149,12 @@ async function checkReadable(file: File): Promise<void> {
   try {
     await (file.size ? file.slice(0, 1) : file).arrayBuffer();
   } catch {
-    throw new Error(i18n.t('tools.bitsmixer.nodes.file.unreadable', { name: file.name }));
+    throw unreadable(file);
   }
 }
+
+const unreadable = ({ name }: { name: string }): Error =>
+  new Error(i18n.t('tools.bitsmixer.nodes.file.unreadable', { name }));
 
 /** Opens the file for the engine and makes it the node's source; the failure's message, or null */
 export async function openFileInto(nodeId: string, picked: PickedFile): Promise<string | null> {

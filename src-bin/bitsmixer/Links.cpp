@@ -210,6 +210,26 @@ bool inside(const std::string& dir, const std::string& child) {
     return c.size() > d.size() && c.compare(0, d.size(), d) == 0;
 }
 
+bool isTemporary(const std::string& p) {
+    std::error_code ec;
+    std::vector<std::string> folders{u8s(fs::temp_directory_path(ec))};
+#ifndef _WIN32
+    folders.emplace_back("/tmp");
+    if (const char* runtime = std::getenv("XDG_RUNTIME_DIR"))
+        folders.push_back(join(runtime, "doc"));
+#endif
+    // A link in it is as short-lived as a file in it
+    std::string file, parent;
+    if (!realPath(p, file)) file = p;
+    if (!realPath(parentOf(p), parent)) parent = parentOf(p);
+    parent = join(parent, u8s(u8(p).filename()));
+    return std::any_of(folders.begin(), folders.end(), [&](const std::string& folder) {
+        std::string real;
+        if (folder.empty() || !realPath(folder, real)) return false;
+        return inside(real, file) || inside(real, parent);
+    });
+}
+
 std::string parentOf(const std::string& p) {
     return u8s(u8(p).parent_path());
 }

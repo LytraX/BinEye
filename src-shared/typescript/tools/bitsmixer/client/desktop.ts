@@ -47,9 +47,9 @@ export interface BmHostWindow {
    */
   __bmReveal?(req: Json): Promise<Json>;
   /** Files the user dropped or pasted, by their paths (HOST.md, "Files without a path") */
-  __bmGivenFiles?(from: 'drag' | 'clipboard' | 'posted'): Promise<{
+  __bmGivenFiles?(from: 'drag' | 'drop' | 'clipboard' | 'posted'): Promise<{
     ok: boolean;
-    files: { path: string; name: string; folder: boolean }[];
+    files: { path: string; name: string; folder: boolean; size: number; temporary: boolean }[];
   }>;
   __bmSharedInit?(): Promise<Json>;
   __bineyeBm?: { onEvent(e: BmEngineEvent): void };

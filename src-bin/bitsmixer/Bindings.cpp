@@ -5,6 +5,7 @@
 #include "Bindings.h"
 
 #include "EngineHost.h"
+#include "Links.h"
 #include "Routes.h"
 
 #include <json-c/json.h>
@@ -56,21 +57,27 @@ std::string errorJson(const std::string& code, const std::string& message) {
 }
 
 #if defined(__linux__) || defined(_WIN32)
-// Files the user dropped or pasted, as __bmGivenFiles tells them. They picked them by it, as by a
-// dialog. "" is one of no file
-std::string givenJson(const std::vector<std::string>& paths) {
+// The files of __bmGivenFiles. `chosen`: the user dropped or pasted them, and picked them by it, as
+// by a dialog. "" is one of no file
+std::string givenJson(const std::vector<std::string>& paths, bool chosen = true) {
     json_object* files = json_object_new_array();
     for (const auto& path : paths) {
         const auto p = std::filesystem::u8path(path);
         const auto name = p.filename().u8string();
         std::error_code ec;
         const bool folder = std::filesystem::is_directory(p, ec);
-        if (!folder) approveHandedFile(path);
+        if (!folder && chosen) approveHandedFile(path);
+        const auto size = folder ? 0 : std::filesystem::file_size(p, ec);
         json_object* one = json_object_new_object();
         json_object_object_add(one, "path", json_object_new_string(path.c_str()));
         json_object_object_add(
             one, "name", json_object_new_string(std::string(name.begin(), name.end()).c_str()));
         json_object_object_add(one, "folder", json_object_new_boolean(folder));
+        json_object_object_add(one, "size",
+                               json_object_new_int64(ec ? 0 : static_cast<int64_t>(size)));
+        json_object_object_add(
+            one, "temporary",
+            json_object_new_boolean(!folder && bineye::bitsmixer::links::isTemporary(path)));
         json_object_array_add(files, one);
     }
     json_object* o = json_object_new_object();
@@ -327,11 +334,17 @@ void registerBindings(webview::webview& w, const Options& options) {
     w.bind(
         "__bmGivenFiles",
         [wp, alive](const std::string& id, const std::string& req, void*) {
-            const auto from = firstString(req) == "clipboard" ? BitsMixerRoutes::Given::clipboard
-                                                              : BitsMixerRoutes::Given::drag;
-            BitsMixerRoutes::givenFiles(from, [wp, id, alive](const std::vector<std::string>& got) {
-                if (alive->load()) wp->resolve(id, 0, givenJson(got));
-            });
+            using BitsMixerRoutes::Given;
+            const auto asked = firstString(req);
+            const auto from = asked == "clipboard" ? Given::clipboard
+                              : asked == "drop"    ? Given::drop
+                                                   : Given::drag;
+            // A drag may only pass over the window
+            const bool chosen = from != Given::drag;
+            BitsMixerRoutes::givenFiles(
+                from, [wp, id, alive, chosen](const std::vector<std::string>& got) {
+                    if (alive->load()) wp->resolve(id, 0, givenJson(got, chosen));
+                });
         },
         nullptr);
 #elif defined(_WIN32)

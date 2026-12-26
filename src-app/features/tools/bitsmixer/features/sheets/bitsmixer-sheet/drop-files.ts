@@ -5,8 +5,10 @@ import type { Point } from '@shared/domain/geometry';
 import type { Rect } from '@shared/domain/placement';
 import { showSnack } from '@shared/ui/snack';
 import { isFile } from '@shared/utils/is-file';
+import { isTyping } from '@utils/typing-target';
 import type { PickedFile } from '@/bitsmixer/engine/files';
 import {
+  behindEmpty,
   draggedFromHost,
   givenFiles,
   hostGivesFiles,
@@ -16,9 +18,12 @@ import { addFiles, pickedOf, willLink, type ArrivingFile } from './add-files';
 import { dragFileCount, droppedFiles, planDrop, type DropItem } from './file-drop';
 
 /** Whether a drag carries files; an address dragged from a browser is none */
-export function draggingFiles({ dataTransfer: { types } }: DragEvent): boolean {
-  if (Array.from(types).includes('Files')) return true;
-  return Array.from(types).includes('text/uri-list') && draggedFromHost() > 0;
+export function draggingFiles({ dataTransfer, type, target }: DragEvent): boolean {
+  const types = Array.from(dataTransfer.types);
+  if (types.includes('Files')) return true;
+  if (!types.includes('text/uri-list')) return false;
+  // One let go of at once can be faster than the host's answer: the drop asks it again
+  return draggedFromHost() > 0 || (type === 'drop' && hostGivesFiles() && !isTyping(target));
 }
 
 /** How many, as far as can be told before they're dropped */
@@ -55,7 +60,7 @@ export function dropFiles(
     if (folders) showSnack(i18n.t('tools.bitsmixer.sheet.dropFolders', { count: folders }));
     if (!files.length) return;
     const { load, fileNodes } = planDrop(files, point, input?.rect ?? null);
-    if (load) input?.load(pickedOf(load));
+    if (load) void behindEmpty(load).then(file => input?.load(pickedOf(file)));
     if (fileNodes.length)
       void addFiles(
         fileNodes.map(({ file, at }) => ({
@@ -67,5 +72,5 @@ export function dropFiles(
   };
   const { files, folders } = droppedFiles(data, onFile);
   if (files.length || folders || !hostGivesFiles()) take(files, folders);
-  else void givenFiles('drag').then(given => take(given.files, given.folders));
+  else void givenFiles('drop').then(given => take(given.files, given.folders));
 }

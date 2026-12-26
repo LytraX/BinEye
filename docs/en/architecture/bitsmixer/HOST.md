@@ -163,24 +163,34 @@ match.
 
 **Files without a path.** No webview tells the page where a dropped or a pasted file is, only its
 bytes. The host may know, and the page asks it with `__bmGivenFiles(from)`, answered
-`{ ok: true, files: [{ path, name, folder }] }`. A file it names is approved, as one picked in the open
-dialog is.
+`{ ok: true, files: [{ path, name, folder, size, temporary }] }`. A file it names is approved, as one picked
+in the open dialog is, but not while it's only dragged over the window (`"drag"`).
 
-- **Windows:** the page posts a `File` with
-  `chrome.webview.postMessageWithAdditionalObjects({ bineyeFile }, [file])`, which throws for one of no
-  file, and asks for it as `"posted"` in the same go. WebView2 gives the host its path. The page asks only
-  for a file the document won't keep, to link it.
-- **Linux:** WebKitGTK gives the page no files at all: a drag of files shows as `text/uri-list` with
-  nothing in it, and so does a paste ([webkit.org/b/271957](https://webkit.org/b/271957)). The host reads
-  the addresses GTK hands the web view as a drag comes in (`"drag"`), and the clipboard's (`"clipboard"`).
-  A drop there is always by the path.
+`temporary` (`links::isTemporary`) is a file in the system's temporary folder, or on Linux in `/tmp` or in
+the folder a sandbox's portal lends files in (`$XDG_RUNTIME_DIR/doc`). A file dragged out of a ZIP folder,
+an archiver or a mail program is unpacked there and deleted later, so a link to it would soon find nothing:
+the page keeps it in the document as one with no path, or refuses it when it's too large.
+
+- **Windows:** the page posts a `File` with `chrome.webview.postMessageWithAdditionalObjects({ bineyeFile },
+  [file])`, which throws for one of no file, and asks for it as `"posted"` in the same go. WebView2 gives the
+  host its path. The page asks for a file the document won't keep, to link it, and for one of 0 bytes:
+  Chromium gives a symbolic link its own size, 0, and the host the size of what it points to. When the host
+  has a larger one, the file is taken by its path.
+- **Linux:** WebKitGTK gives the page no files at all: a drag of files shows as `text/uri-list` with nothing
+  in it, and so does a paste ([webkit.org/b/271957](https://webkit.org/b/271957)). The host reads the
+  addresses GTK hands any web view of the app, the sidebar's own window's too, as a drag comes in: those of
+  the drag over it (`"drag"`, for their number), of the drop just made (`"drop"`, once), and the clipboard's
+  (`"clipboard"`). A drag's files are forgotten when it leaves and when another comes (`DraggedFiles.h`), so
+  a drop never gets another one's (`bm-given-files-tests`). An address that names another computer is left
+  out. A drop there is always by the path.
 - **macOS and VS Code:** no path. The binding isn't there.
 
-A file with no path comes as its bytes. The host writes the pieces of `take` into a file of its own
-beside the working copies, opens it to read as it does a picked one, and removes its name at once: the
-bytes last as long as a handle of them, so neither a crash nor an engine started again leaves or loses anything. The document has
-them in its working copy at its next write. Such a file can't be linked, having no path, so the page
-sends only what the document will keep (UI.md, "Files dropped and pasted").
+A file with no path comes as its bytes. The host writes the pieces of `take` into a file of its own beside
+the working copies (`added.<pid>-<random>.tmp`), opens it to read as it does a picked one, and removes its
+name at once: the bytes last as long as a handle of them, so neither a crash nor an engine started again
+leaves or loses anything. A crash before the last piece leaves the file, and the next start of BinEye
+removes it. The document has them in its working copy at its next write. Such a file can't be linked, having
+no path, so the page sends only what the document will keep (UI.md, "Files dropped and pasted").
 
 **A save over a file.** A Save to file node's Write and a save through the save dialog (a monitor's
 value, a Diff's or a Report's text, an embedded source's data) go the same way: the destination

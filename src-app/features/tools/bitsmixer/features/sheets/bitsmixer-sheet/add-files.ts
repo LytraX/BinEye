@@ -12,7 +12,7 @@ import { formatSize } from '@shared/utils/format-size';
 import { isFile } from '@shared/utils/is-file';
 import { isVSCode } from '@utils/system';
 import { dropTaken, takeFile, type PickedFile, type TakenFile } from '@/bitsmixer/engine/files';
-import { pathOf, type HostFile } from '@/bitsmixer/engine/given-files';
+import { behindEmpty, pathOf, type HostFile } from '@/bitsmixer/engine/given-files';
 import { inputFileLimit, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { editShownWith, isOpen, refuseFile } from '@/bitsmixer/stores/open-chain';
 import { selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -94,10 +94,11 @@ export const pickedOf = (file: File | HostFile): PickedFile => ({
 
 /** One that the document shouldn't keep comes by its path, where the host can tell it */
 async function withPath(arriving: ArrivingFile): Promise<ArrivingFile> {
-  const { file, picture } = arriving;
-  if (!isFile(file) || picture !== undefined) return arriving;
-  if (linksFiles() || isKept(file.size, true)) return arriving;
-  return { ...arriving, file: (await pathOf(file)) ?? file };
+  if (arriving.picture !== undefined) return arriving;
+  const file = await behindEmpty(arriving.file);
+  if (!isFile(file) || linksFiles() || isKept(file.size, true)) return { ...arriving, file };
+  const found = await pathOf(file);
+  return { ...arriving, file: found && !found.temporary ? found : file };
 }
 
 /**
@@ -113,16 +114,14 @@ export async function isStillShown(loads: number, taken: readonly TakenFile[]): 
   return false;
 }
 
-/** One that has to be kept and is larger than what is */
-type TooLarge = ArrivingFile & { file: File };
+/** Whether nothing can read it again later: the document has to keep it, or can't have it */
+const hasToKeep = ({ file, picture }: ArrivingFile): boolean =>
+  isFile(file) ? !linksFiles() || picture !== undefined : file.temporary;
 
-function isTooLarge(arriving: ArrivingFile): arriving is TooLarge {
-  const { file, picture } = arriving;
-  const linkable = linksFiles() && picture === undefined;
-  return isFile(file) && !linkable && !isKept(file.size, false);
-}
+const isTooLarge = (arriving: ArrivingFile): boolean =>
+  hasToKeep(arriving) && !isKept(arriving.file.size, false);
 
-function sayTooLarge(files: readonly TooLarge[]): void {
+function sayTooLarge(files: readonly ArrivingFile[]): void {
   const [{ file, picture }] = files;
   const size = formatSize(file.size);
   showSnack(
@@ -136,7 +135,8 @@ function sayTooLarge(files: readonly TooLarge[]): void {
   );
 }
 
-async function take({ file, handle, picture }: ArrivingFile): Promise<TakenFile> {
+async function take(arriving: ArrivingFile): Promise<TakenFile> {
+  const { file, handle, picture } = arriving;
   const held = await handle?.catch(() => null);
   const picked: PickedFile = {
     ...pickedOf(file),
@@ -145,7 +145,7 @@ async function take({ file, handle, picture }: ArrivingFile): Promise<TakenFile>
   };
   return takeFile('file', picked, {
     withoutOrigin: picture !== undefined,
-    keep: isFile(file) && (!linksFiles() || picture !== undefined),
+    keep: hasToKeep(arriving),
   });
 }
 

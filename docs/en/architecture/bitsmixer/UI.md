@@ -5638,11 +5638,15 @@ the picker on the left, and dropping a file. It goes with the first node.
 
 ### Files dropped and pasted
 
-**A file dropped on the sheet** becomes a File node where it was dropped; one dropped on an Input loads
-into it (above, "A file dropped on an Input"). Its bytes are read first and its node made after
-(`add-files.ts`), so the two are one step of the undo, and a file that can't be read leaves no empty node:
-the snackbar says why. One that was moved or deleted since is such a file: Chrome gives it with 0 bytes, so
-one byte is read before it's taken (`checkReadable`, `files.ts`). When another sheet was shown meanwhile, nothing is added, and it says so.
+**A file dropped on the sheet** becomes a File node where it was dropped; one dropped on an Input loads into
+it (above, "A file dropped on an Input"). What lies over the canvas (the view bar, the minimap, a notice, an
+open menu) takes none, and the frame goes as soon as the drag is elsewhere or has ended
+(`ui/use-drag-gone.ts`). A file's bytes are read first and its node made after (`add-files.ts`), so the two are
+one step of the undo, and a file that can't be read leaves no empty node: the snackbar says why. One that
+was moved or deleted since is such a file: Chrome gives it with 0 bytes, so one byte is read before it's
+taken (`checkReadable`, `files.ts`), after the desktop's host was asked whether an empty one is a link to a
+file (`behindEmpty`, `given-files.ts`). When another sheet was shown meanwhile, nothing is added, and it
+says so.
 **A dropped folder is left out**, on the sheet and on an Input alike
 (`droppedFiles`, `file-drop.ts`): the browser gives it as a File too (empty on Windows,
 unreadable elsewhere), which would load as a value "from ‹folder›". Its item says it's a directory
@@ -5653,9 +5657,10 @@ words count a folder as a file.
 **A large file.** On the web a file above *Embed added files up to* is linked, with its handle where the
 browser gives one. On the desktop and in VS Code a page gets a dropped file's bytes and never its path, and
 a link there is by the path. The desktop's host can tell the path on Windows and Linux (HOST.md, "Files
-without a path"), and the file is linked as on the web. Elsewhere it is kept in the document up to what an
-Input takes (16 MiB, or the setting when it's higher), and a larger one is refused in one sentence, which
-says to choose it in a File node: the dialog gives the path.
+without a path"), and the file is linked as on the web, unless it's in a folder for temporary files: one
+dragged out of an archive or a mail is deleted soon. Such a file, and elsewhere every file, is kept in the
+document up to what an Input takes (16 MiB, or the setting when it's higher), and a larger one is refused in
+one sentence, which says to choose it in a File node: the dialog gives the path.
 
 **In VS Code** a drag from the system reaches the page only while Shift is held: without it VS Code opens
 the file in a tab. One from VS Code's own Explorer never does, with Shift either: the page gets no event.

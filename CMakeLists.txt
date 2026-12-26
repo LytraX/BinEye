@@ -456,6 +456,15 @@ add_executable(bm-links-tests EXCLUDE_FROM_ALL
 )
 target_link_libraries(bm-links-tests PRIVATE json-c::json-c)
 
+# The dropped files a page asks the host for: which drag's, and whether they last. Built only when
+# asked for (`--target bm-given-files-tests`), never shipped
+add_executable(bm-given-files-tests EXCLUDE_FROM_ALL
+  src-bin/bitsmixer/tests/given_files_tests.cpp
+  src-bin/bitsmixer/Links.cpp
+  src-bin/infrastructure/AtomicFile.cpp
+)
+target_link_libraries(bm-given-files-tests PRIVATE json-c::json-c)
+
 # BitsMixer's working copies by owner (the id and the file's real path; the old names
 # moved): built only when asked for (`--target bm-work-tests`), never shipped
 add_executable(bm-work-tests EXCLUDE_FROM_ALL
