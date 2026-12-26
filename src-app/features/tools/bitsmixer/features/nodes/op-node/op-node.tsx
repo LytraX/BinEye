@@ -94,7 +94,7 @@ function OpBody({
   const isQr = spec.id === READ_QR;
   const qr = useQrFacts(isQr ? node.id : null);
   // Read QR's Code is one of those the picture has, while that is known
-  const codes = useMemo(() => ({ first: 1, last: qr?.count || null }), [qr?.count]);
+  const codes = useMemo(() => ({ first: 1, last: qr?.count ?? null }), [qr?.count]);
   const outputsShown = useMemo(
     () => outputsShownOf(spec, shownParams, wiredOuts, many),
     [spec, shownParams, wiredOuts, many]
