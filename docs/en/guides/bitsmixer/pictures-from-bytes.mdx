@@ -73,7 +73,9 @@ A wire into an Image view gets none: the view shows the file itself.
   on, and nothing in the file says so.
 - **A JPEG's pixels** are worked out from what the file holds, and programs do it a little differently: most values are
   the same or one apart, and more at the edge between two colours. These are the ones that libjpeg gives, which many
-  programs use. A WebP that loses detail is read as browsers read it, and a lossless one is exact.
+  programs use.
+- **A WebP's pixels** are those that browsers show when it loses detail, and exact when it's lossless. The node says when
+  the end of the file is empty, only zeros: the last rows may then be missing.
 - **A BMP with 32 bits a pixel** often has a fourth byte that is no alpha. The picture is then opaque, and the node
   says that the byte is there. To read those bytes, wire the file to <Op id="bytes.range.stride" /> and set
   **Stride (n)** to `4` and **Offset** to `57`: the usual header has 54 bytes, and 3 come before the first of them.
