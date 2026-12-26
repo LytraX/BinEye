@@ -12,6 +12,7 @@ import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { usePinDrafts, type VersionView } from '@/bitsmixer/stores/pin-drafts';
 import { type PinDraft, type CopyProbe } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { sourcesWithValue, sourceValue, useSourceStore } from '@/bitsmixer/stores/source-store';
+import { numbersWithout, shownNumber, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import type { PatchNames } from '@shared/tools/bitsmixer/projection/diff';
 import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
 import { specOf } from '@shared/tools/bitsmixer/ops';
@@ -43,6 +44,7 @@ export function projectGraph(
     checks,
     detected,
     patches,
+    numberOf: shownNumber,
   });
 }
 
@@ -138,7 +140,10 @@ export function checkGraphsOf(
     byEdges = new WeakMap();
     checksMemo.set(sheet.nodes, byEdges);
   }
-  const withValue = sourcesWithValue(useSourceStore.getState());
+  const withValue = [
+    sourcesWithValue(useSourceStore.getState()),
+    numbersWithout(sheet.nodes, useLinkedValues.getState()),
+  ].join('\n');
   const known = byEdges.get(sheet.edges);
   if (known?.withValue === withValue) return known.graphs;
   const graphs = new Map<string, CheckGraph>();

@@ -57,6 +57,7 @@ import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet'
 import { OpNode } from '@/bitsmixer/features/nodes/op-node/op-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
+import { WordsValuePicker } from '@/bitsmixer/features/nodes/words-value-picker';
 import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
 import { InputNode, inputDrops } from '@/bitsmixer/features/nodes/input-node';
 import { ChainNode } from '@/bitsmixer/features/nodes/chain-node';
@@ -788,6 +789,7 @@ export function BitsMixerSheet() {
         )}
       </NodeCanvas>
       {outputMenu && <OutputMenu menu={outputMenu} engine={engine} onClose={closeOutputMenu} />}
+      <WordsValuePicker />
       {quickAdd && (
         <DropAddPopover
           entries={quickChoices.map(c => c.entry)}

@@ -30,6 +30,8 @@ import { EMPTY_DRAFTS, useParamDrafts, type DraftsSnapshot } from './param-draft
 import { setSourceIdNamed, useSourceStore } from './source-store';
 import { useCheckResults } from './check-results';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { WordsLink } from '@shared/format/bitsmixer/schema';
+import { isLinkedNumber, linkedFileKey } from '@shared/tools/bitsmixer/links/words-link';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { nextSheetId, nextSheetName } from '@shared/tools/bitsmixer/edit/sheet-names';
 
@@ -305,38 +307,26 @@ export function allSheets(): DocSheet[] {
 }
 
 /**
+ * Changes nodes of the sheets that aren't shown: the held ones, and the active tab's own under a
+ * definition shown over it. `change` gives a node back when it isn't one to change
+ */
+function changeHeldNodes(change: (node: BmUiNode) => BmUiNode): void {
+  const changed = (sheet: HeldSheet): HeldSheet => {
+    const nodes = sheet.nodes.map(change);
+    return nodes.some((n, i) => n !== sheet.nodes[i]) ? { ...sheet, nodes } : sheet;
+  };
+  const { held } = useSheetsStore.getState();
+  const next = Object.fromEntries(Object.entries(held).map(([id, h]) => [id, changed(h)]));
+  if (Object.keys(held).some(id => next[id] !== held[id])) useSheetsStore.setState({ held: next });
+  openHooks.updateRoot(changed);
+}
+
+/**
  * The file nodes of every sheet that read a source lose it (Remove the link): the held sheets'
  * here, the active one's by its store
  */
 export function unsetSourceEverywhere(source: string): void {
-  const { held } = useSheetsStore.getState();
-  let changed = false;
-  const next: Record<string, HeldSheet> = {};
-  for (const [id, h] of Object.entries(held)) {
-    if (!h.nodes.some(n => n.kind === 'file' && n.source === source)) {
-      next[id] = h;
-      continue;
-    }
-    changed = true;
-    next[id] = {
-      ...h,
-      nodes: h.nodes.map(n =>
-        n.kind === 'file' && n.source === source ? { ...n, source: null } : n
-      ),
-    };
-  }
-  if (changed) useSheetsStore.setState({ held: next });
-  // A definition shown over the active tab: the tab's own File nodes, held under it
-  openHooks.updateRoot(h =>
-    h.nodes.some(n => n.kind === 'file' && n.source === source)
-      ? {
-          ...h,
-          nodes: h.nodes.map(n =>
-            n.kind === 'file' && n.source === source ? { ...n, source: null } : n
-          ),
-        }
-      : h
-  );
+  changeHeldNodes(n => (n.kind === 'file' && n.source === source ? { ...n, source: null } : n));
   const sheet = useSheetStore.getState();
   for (const n of sheet.nodes) {
     if (n.kind === 'file' && n.source === source) sheet.setSource(n.id, null);
@@ -349,4 +339,15 @@ export function unsetSourceEverywhere(source: string): void {
   ) {
     useSourceStore.getState().remove(source);
   }
+}
+
+/** Every Number linked to a value of one document is led to another file (Locate…) */
+export function relinkNumbers(key: string, file: Pick<WordsLink, 'name' | 'path'>): void {
+  const lead = (node: BmUiNode): BmUiNode =>
+    isLinkedNumber(node) && linkedFileKey(node.link) === key
+      ? { ...node, link: { ...node.link, ...file } }
+      : node;
+  nameHistoryEdit('relinkNumbers');
+  changeHeldNodes(lead);
+  useSheetStore.setState(({ nodes }) => ({ nodes: nodes.map(lead) }));
 }

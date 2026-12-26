@@ -67,6 +67,15 @@
   color: var(--menu-text-secondary);
 }
 
+.group {
+  padding: 8px 8px 2px;
+  overflow: hidden;
+  color: var(--menu-text-secondary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .row {
   // Opaque: a mark's middle is painted with it over the mark's outline
   --row-ground: var(--menu-bg-primary);

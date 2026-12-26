@@ -6,11 +6,9 @@
  * linked is one click away without a glyph on every node. The Input node opens this popover from its
  * quiet "from <name>" mark.
  */
-import React, { memo, useEffect, useRef, useState } from 'react';
-import cc from 'classcat';
+import React, { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialogSystem } from '@shared/ui/dialog-system';
-import { ContextMenu } from '@ui/menu';
 import type { TranslationKey } from '@i18n';
 import { engineHost } from '@/bitsmixer/engine/engine-client';
 import { isVSCode } from '@utils/system';
@@ -20,11 +18,9 @@ import * as web from '@/bitsmixer/features/document/web-storage';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { formatSize } from '@shared/utils/format-size';
 import { sourceView } from './source-model';
-import styles from './status.module.scss';
-import { Glyph } from './source-glyph';
 import { act, ORIGIN_ACTIONS } from './source-actions';
 import { Answer } from './source-answer';
-import { LocationBlock } from './source-location';
+import { StatusPopover } from './status-popover';
 
 type Tt = (key: TranslationKey, v?: Record<string, unknown>) => string;
 
@@ -62,7 +58,6 @@ function SourceStatusComponent({ sourceId, variant, children, flush }: SourceSta
     st => Object.values(st.sources).filter(x => x.state === 'awaiting-approval').length
   );
   const [open, setOpen] = useState(false);
-  const anchor = useRef<HTMLSpanElement>(null);
   const host = isVSCode ? 'vscode' : engineHost();
   // The web: whether the browser kept the picked file's handle (Update, or Pick again…), known
   // before the popover opens so its actions don't change under the pointer
@@ -116,122 +111,76 @@ function SourceStatusComponent({ sourceId, variant, children, flush }: SourceSta
   };
   if (!view) return variant === 'mode' ? <>{children}</> : null;
   if (variant === 'header' && !view.glyph) return null;
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
   const tt = t as unknown as Tt;
-  const label = t('tools.bitsmixer.sources.label');
   return (
-    <>
-      <span
-        ref={anchor}
-        className={
-          variant === 'header'
-            ? cc([styles.icon, view.alert ? styles.alert : styles.quiet, open && styles.open])
-            : cc([styles.modeLabel, flush && styles.flush, open && styles.open])
-        }
-        role="button"
-        aria-label={label}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        data-bm-source-state={s.state}
-        onMouseDown={stop}
-        onClick={e => {
-          e.stopPropagation();
-          setOpen(o => !o);
-        }}
-      >
-        {variant === 'header' && view.glyph ? <Glyph kind={view.glyph} /> : children}
-      </span>
-      <ContextMenu
-        open={open}
-        anchorEl={anchor.current}
-        placement="bottom-start"
-        onClose={() => setOpen(false)}
-      >
-        <ContextMenu.Surface>
-          <div
-            className={styles.popover}
-            role="dialog"
-            aria-label={label}
-            onMouseDown={stop}
-            data-bm-source-popover={s.state}
-          >
-            {view.lines.map((line, k) => (
-              <div key={k} className={styles.line}>
-                <span className={styles.lineGlyph}>
-                  {k === 0 && view.glyph ? (
-                    <Glyph kind={view.glyph} />
-                  ) : (
-                    <span className={styles.noGlyph} />
-                  )}
-                </span>
-                <span className={styles.lineText}>
-                  {tt(`tools.bitsmixer.sources.${line.key}` as TranslationKey, line.values)}
-                </span>
-              </div>
-            ))}
-            {view.location && <LocationBlock location={view.location} />}
-            {view.actions.length > 0 && (
-              <div className={styles.sourceActions}>
-                {view.actions.map(a => (
-                  <button
-                    key={a}
-                    type="button"
-                    className={styles.action}
-                    data-bm-source-action={a}
-                    disabled={view.disabled?.includes(a) || busy}
-                    onClick={() => {
-                      const origin = ORIGIN_ACTIONS[a];
-                      if (origin) {
-                        setAnswer(null);
-                        settle(origin(sourceId));
-                        return;
-                      }
-                      setOpen(false);
-                      act(sourceId, a, confirmEmbed);
-                    }}
-                  >
-                    {tt(`tools.bitsmixer.sources.actions.${a}` as TranslationKey, {
-                      size: formatSize(s.size ?? 0),
-                      name: view.location?.name ?? '',
-                    })}
-                  </button>
-                ))}
-              </div>
-            )}
-            {answer?.kind === 'ask' && (
-              <Answer
-                text={tt(`tools.bitsmixer.sources.origin.${answer.ask}` as TranslationKey, {
-                  path: answer.path,
-                  real: answer.real ?? '',
-                })}
-                yes={
-                  answer.ask === 'differs'
-                    ? t('tools.bitsmixer.sources.origin.linkAnyway')
-                    : t('tools.bitsmixer.sources.actions.allow')
-                }
-                no={
-                  answer.ask === 'differs'
-                    ? t('tools.bitsmixer.sources.origin.cancel')
-                    : t('tools.bitsmixer.sources.actions.dontRead')
-                }
-                busy={busy}
-                onYes={() => settle(answer.proceed())}
-                onNo={() => setAnswer(null)}
-              />
-            )}
-            {answer?.kind === 'done' && answer.note === 'unchanged' && (
-              <Answer text={t('tools.bitsmixer.sources.origin.unchanged')} />
-            )}
-            {answer?.kind === 'failed' && (
-              <Answer
-                alert
-                text={tt(`tools.bitsmixer.sources.${answer.key}` as TranslationKey, answer.values)}
-              />
-            )}
-          </div>
-        </ContextMenu.Surface>
-      </ContextMenu>
-    </>
+    <StatusPopover
+      variant={variant}
+      flush={flush}
+      label={t('tools.bitsmixer.sources.label')}
+      state={s.state}
+      glyph={view.glyph}
+      alert={view.alert}
+      lines={view.lines.map(line =>
+        tt(`tools.bitsmixer.sources.${line.key}` as TranslationKey, line.values)
+      )}
+      location={view.location}
+      actions={view.actions.map(a => ({
+        id: a,
+        label: tt(`tools.bitsmixer.sources.actions.${a}` as TranslationKey, {
+          size: formatSize(s.size ?? 0),
+          name: view.location?.name ?? '',
+        }),
+        disabled: view.disabled?.includes(a) || busy,
+        run: () => {
+          const origin = ORIGIN_ACTIONS[a];
+          if (origin) {
+            setAnswer(null);
+            settle(origin(sourceId));
+            return;
+          }
+          setOpen(false);
+          act(sourceId, a, confirmEmbed);
+        },
+      }))}
+      open={open}
+      onOpen={setOpen}
+      answer={
+        <>
+          {answer?.kind === 'ask' && (
+            <Answer
+              text={tt(`tools.bitsmixer.sources.origin.${answer.ask}` as TranslationKey, {
+                path: answer.path,
+                real: answer.real ?? '',
+              })}
+              yes={
+                answer.ask === 'differs'
+                  ? t('tools.bitsmixer.sources.origin.linkAnyway')
+                  : t('tools.bitsmixer.sources.actions.allow')
+              }
+              no={
+                answer.ask === 'differs'
+                  ? t('tools.bitsmixer.sources.origin.cancel')
+                  : t('tools.bitsmixer.sources.actions.dontRead')
+              }
+              busy={busy}
+              onYes={() => settle(answer.proceed())}
+              onNo={() => setAnswer(null)}
+            />
+          )}
+          {answer?.kind === 'done' && answer.note === 'unchanged' && (
+            <Answer text={t('tools.bitsmixer.sources.origin.unchanged')} />
+          )}
+          {answer?.kind === 'failed' && (
+            <Answer
+              alert
+              text={tt(`tools.bitsmixer.sources.${answer.key}` as TranslationKey, answer.values)}
+            />
+          )}
+        </>
+      }
+    >
+      {children}
+    </StatusPopover>
   );
 }
 

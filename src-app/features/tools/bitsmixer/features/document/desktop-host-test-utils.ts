@@ -44,6 +44,8 @@ export const full = new Set<string>();
 export const alone = new Set<string>();
 /** Paths on a drive that is gone */
 export const away = new Set<string>();
+/** Linked files that nobody allowed the document yet */
+export const notAllowed = new Set<string>();
 export const writes = jest.fn();
 /**
  * The paths the user gave since BinEye started: with a dialog, on the command line, or through a
@@ -111,6 +113,23 @@ const statOf = (path: string) => ({
   mtime: new Date(disk.times.get(path) ?? 0).toISOString(),
 });
 
+const base64Of = (path: string) => Buffer.from(disk.files.get(path) ?? '').toString('base64');
+
+/** `resolve` with `read`: the bytes, from the document's folder first, and after Allow alone */
+function readLinked(
+  { absolute, relative }: { absolute?: string; relative?: string },
+  docPath: string
+): Record<string, unknown> {
+  const beside = relative && docPath.replace(/[^\\]*$/, relative.split('/').join('\\'));
+  const tried = [beside, absolute].filter(path => !!path) as string[];
+  const path = tried.find(at => disk.files.has(at) && !away.has(at));
+  if (path === undefined) return { ok: true, state: 'missing', tried };
+  if (notAllowed.has(path)) return { ok: true, state: 'awaiting-approval', path };
+  if (busy.has(path)) return { ok: true, state: 'blocked', path, why: 'denied' };
+  const found = { path, real: path, data: base64Of(path), ...statOf(path) };
+  return { ok: true, state: 'ready', ...found };
+}
+
 function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
   ops.push(req);
   const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -140,15 +159,21 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
       return { ok: true };
     case 'approvalsCopy':
     case 'savePrune':
-    case 'linkCreated':
       return { ok: true };
+    case 'allow':
+    case 'linkCreated':
+      notAllowed.delete(str(req.path));
+      return { ok: true };
+    case 'head':
+      if (!req.whole || !approved.has(str(req.path))) return refuse('not-approved');
+      return { ok: true, data: base64Of(str(req.path)) };
     case 'stat': {
       const path = str(req.path);
       return { ok: true, exists: disk.files.has(path), ...statOf(path) };
     }
-    // Every path is an approved one here
     case 'resolve': {
-      const { path } = req.ref as { path: { absolute?: string } };
+      const { path } = req.ref as { path: { absolute?: string; relative?: string } };
+      if (req.read) return readLinked(path, docPath);
       if (!path.absolute) return { ok: true, state: 'unsupported-here', why: 'noPath' };
       const link = disk.files.get(path.absolute);
       if (link === undefined) return { ok: true, state: 'missing', tried: [path.absolute] };
@@ -299,7 +324,8 @@ export const runtime = { ensureClient: () => Promise.resolve(engine) };
 /** Another computer: nothing is kept and nothing is open */
 export function resetDesktopHost(): void {
   for (const kept of [...Object.values(disk), handles, staged, documents.containers]) kept.clear();
-  for (const said of [busy, refused, full, readOnly, alone, away, approved]) said.clear();
+  for (const said of [busy, refused, full, readOnly, alone, away, approved, notAllowed])
+    said.clear();
   ops.length = 0;
   writes.mockClear();
   adopted = false;

@@ -6,7 +6,7 @@
  * take what the wire carries, each with its glyph and the port the wire would land in. The tool
  * decides its own ordering (the pinned ones first); the search finds by title or alias.
  */
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import cc from 'classcat';
 import { useTranslation } from '@i18n';
@@ -24,6 +24,8 @@ export interface DropEntry extends PickerEntry {
   icon?: React.ReactNode;
   /** A quiet word after the title: the port the wire lands in, or why it can't be chosen */
   detail?: string;
+  /** The heading it's listed under, over the first of those that follow each other */
+  group?: string;
   /** Offered above the rest (the junction), whatever the search says */
   pinned?: boolean;
   disabled?: boolean;
@@ -84,7 +86,7 @@ export function DropAddPopover<E extends DropEntry>({
 
   // A chosen row scrolls into view when the arrows walk the list
   useEffect(() => {
-    const row = listRef.current?.children[active] as HTMLElement | undefined;
+    const row = listRef.current?.querySelectorAll('[data-drop-add-row]')[active];
     row?.scrollIntoView({ block: 'nearest' });
   }, [active]);
 
@@ -163,23 +165,29 @@ export function DropAddPopover<E extends DropEntry>({
       <div className={styles.listWrap}>
         <div className={styles.list} ref={listRef}>
           {shown.map((entry, i) => (
-            <div
-              key={entry.key}
-              data-drop-add-row={entry.key}
-              className={cc([
-                styles.row,
-                i === active && styles.active,
-                entry.disabled && styles.disabled,
-              ])}
-              onMouseEnter={() => setActive(i)}
-              onClick={() => pick(entry)}
-            >
-              <span className={styles.title}>{entry.title}</span>
-              {entry.detail !== undefined && <span className={styles.detail}>{entry.detail}</span>}
-              {/* The entry's mark at the row's right edge, in a column of its own:
+            <Fragment key={entry.key}>
+              {entry.group && entry.group !== shown[i - 1]?.group && (
+                <div className={styles.group}>{entry.group}</div>
+              )}
+              <div
+                data-drop-add-row={entry.key}
+                className={cc([
+                  styles.row,
+                  i === active && styles.active,
+                  entry.disabled && styles.disabled,
+                ])}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => pick(entry)}
+              >
+                <span className={styles.title}>{entry.title}</span>
+                {entry.detail !== undefined && (
+                  <span className={styles.detail}>{entry.detail}</span>
+                )}
+                {/* The entry's mark at the row's right edge, in a column of its own:
                 the glyphs line up down the list, Reroute's mark with them */}
-              {entry.icon !== undefined && <span className={styles.glyphs}>{entry.icon}</span>}
-            </div>
+                {entry.icon !== undefined && <span className={styles.glyphs}>{entry.icon}</span>}
+              </div>
+            </Fragment>
           ))}
           {(nothing || shown.length === 0) && (
             <div className={styles.none}>

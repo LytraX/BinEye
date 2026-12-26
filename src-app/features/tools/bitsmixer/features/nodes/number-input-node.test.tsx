@@ -4,13 +4,13 @@ import type { ReactNode } from 'react';
 import type { NumberInputNode as NumberInputModel } from '@shared/tools/bitsmixer/projection/sheet';
 import type { BmNodeProps } from './bm-node-frame';
 import { NumberInputNode } from './number-input-node';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useLinkedValues, type LinkedDocument } from '@/bitsmixer/stores/linked-values';
+import { linkedFileKey } from '@shared/tools/bitsmixer/links/words-link';
+import type { WordsLink } from '@shared/format/bitsmixer/schema';
 
 const mockSetInputFields = jest.fn();
 
-jest.mock('@/bitsmixer/stores/sheet-store', () => ({
-  useSheetStore: { getState: () => ({ setInputFields: mockSetInputFields }) },
-}));
-jest.mock('@/bitsmixer/stores/history', () => ({ historyTyping: jest.fn() }));
 jest.mock('./bm-node-frame', () => ({
   BmNodeFrame: ({ children }: { children: ReactNode }) => children,
 }));
@@ -18,6 +18,7 @@ jest.mock('./result-strip', () => ({ ResultStrip: () => null }));
 
 beforeEach(() => {
   mockSetInputFields.mockClear();
+  useSheetStore.setState({ setInputFields: mockSetInputFields });
 });
 
 function showFloat(text: string, widthChosen = false) {
@@ -65,4 +66,48 @@ it('keeps a finite Float when its exact integer needs more than 1024 bits in Aut
   expect(mockSetInputFields).not.toHaveBeenCalled();
   expect(screen.getByRole('radio', { name: 'Float' })).toBeChecked();
   expect(screen.getByRole('alert')).toHaveTextContent('1,024 bits');
+});
+
+describe('linked to Words', () => {
+  const link: WordsLink = {
+    ...{ kind: 'words', name: 'keys.words.bineye', sheet: 's', node: 'k', port: 'output' },
+    ...{ label: 'Key length', value: '32' },
+  };
+  function show(state: LinkedDocument['state'], value?: object | null) {
+    const at = () =>
+      value === undefined ? undefined : { sheet: 's', node: 'k', label: 'Key size', value };
+    const document = { link, state, values: { at, list: () => [] } } as unknown as LinkedDocument;
+    useLinkedValues.setState({ last: {}, documents: { [linkedFileKey(link)]: document } });
+    const node = {
+      ...{ id: 'value', kind: 'input.number', x: 0, y: 0 },
+      ...{ text: '32', bits: 8, signed: false, widthChosen: true, link },
+    };
+    render(<NumberInputNode {...({ node } as BmNodeProps<NumberInputModel>)} />);
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  }
+
+  it('shows the value of now under its name of now, with nothing to type in', () => {
+    show('ready', { value: 0xfffen, bits: 16, signed: true });
+    expect(screen.getByText('Key size')).toBeInTheDocument();
+    expect(screen.getByText('-2')).toBeInTheDocument();
+    expect(screen.getByText('16 BIT')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['no value', null, 'IN WORDS'],
+    ['a float', { value: 1n, bits: 64, signed: false, float: 'binary64' }, 'NOT A WHOLE NUMBER'],
+    ['one bit', { value: 1n, bits: 1, signed: false }, 'ONE BIT'],
+  ])('says that it has none for %s', (_what, value, why) => {
+    show('ready', value);
+    expect(screen.getByText('No value')).toBeInTheDocument();
+    expect(screen.getByText(why)).toBeInTheDocument();
+    expect(screen.queryByText('32')).toBeNull();
+  });
+
+  it('shows the last value while the document can’t be read', () => {
+    show('missing');
+    expect(screen.getByText('32')).toBeInTheDocument();
+    expect(screen.getByText('Key length')).toBeInTheDocument();
+  });
 });

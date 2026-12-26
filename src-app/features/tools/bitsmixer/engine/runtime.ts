@@ -28,6 +28,8 @@ import {
 import { useSheetStore, currentSheet, movedPositionsOnly } from '@/bitsmixer/stores/sheet-store';
 import { finishTemplateBytes, finishTreeBytes } from '@/bitsmixer/stores/history';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { useLinkedValues } from '@/bitsmixer/stores/linked-values';
+import { isLinkedNumber } from '@shared/tools/bitsmixer/links/words-link';
 import { ReportRuntime } from './report-runtime';
 import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -613,6 +615,9 @@ class Runtime {
       if (state.sources === sources) return;
       sources = state.sources;
       changed();
+    });
+    useLinkedValues.subscribe(() => {
+      if (last.nodes.some(isLinkedNumber)) changed();
     });
   }
 

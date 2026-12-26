@@ -153,6 +153,12 @@ import {
   SaveFailed,
   setTrusted,
 } from './links';
+import {
+  checkLinkedDocuments,
+  followWordsLinks,
+  watchWordsLinks,
+  withNumbersNow,
+} from './words-links';
 import { parseManifest, pinnableMonitors, saveNodeIds, sourceUse } from './manifest-parts';
 import {
   DEAD_MAX,
@@ -537,7 +543,8 @@ export class Documents {
       }
       this.changed(historyDirty());
     });
-    installFocusChecks();
+    installFocusChecks(checkLinkedDocuments);
+    if (this.host === 'desktop') watchWordsLinks(() => this.loading > 0 || this.retired);
     if (this.host === 'vscode') {
       let tokens: string[] = [];
       useSourceStore.subscribe((state, previous) => {
@@ -934,6 +941,7 @@ export class Documents {
       this.loading--;
     }
     if (resolve) void resolveAll();
+    if (this.host === 'desktop') followWordsLinks();
   }
 
   /** The embedded sources read from the containers they are in now */
@@ -1169,10 +1177,11 @@ export class Documents {
    */
   private current(
     fold: 'due' | 'all' = 'due',
-    target: 'save' | 'work' = 'work'
+    target: 'save' | 'work' = 'work',
+    path = useDocStore.getState().path
   ): { manifest: ManifestDoc; add: BmDocAdd[] } {
     const sources = useSourceStore.getState().sources;
-    const sheets = this.guard(target);
+    const sheets = withNumbersNow(this.guard(target), path);
     const add: BmDocAdd[] = [];
     const refs: SourceDoc[] = [];
     const { activeId } = useSheetsStore.getState();
@@ -1275,7 +1284,7 @@ export class Documents {
     }
     const manifest = toManifest(
       this.manifest,
-      allSheets(),
+      withNumbersNow(allSheets(), useDocStore.getState().path),
       useSheetsStore.getState().activeId,
       refs
     );
@@ -2744,7 +2753,7 @@ export class Documents {
       }
     });
     const checkpoint = historySnapshot();
-    const { manifest, add: waiting } = this.current('all', 'save');
+    const { manifest, add: waiting } = this.current('all', 'save', path);
     await this.preserveHistoryEntries(manifest);
     const into = this.nextId('base');
     const out = this.nextId('out');
