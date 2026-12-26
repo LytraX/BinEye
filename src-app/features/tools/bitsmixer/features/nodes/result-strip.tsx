@@ -187,9 +187,11 @@ export const ResultStrip = memo(function ResultStrip({
   });
   const ownAbsent = useSourceStore(s => !!ownSource && !s.sources[ownSource]);
   const waitingOn = status?.state === 'waiting' ? status.waitingOn : undefined;
-  // Null for a node deleted while the engine still says that this one waits for it
+  // Null for a node deleted while the engine still says that this one waits for it, and for a step
+  // of this node's own work (Read QR's facts), which would name the node on itself
   const waitingTitle = useSheetStore(s => {
-    const on = waitingOn && s.nodes.find(n => n.id === (hiddenOwner(waitingOn) || waitingOn));
+    const owner = waitingOn && (hiddenOwner(waitingOn) || waitingOn);
+    const on = owner && owner !== nodeId && s.nodes.find(n => n.id === owner);
     return on ? nodeTitle(on) : null;
   });
   // A `text` value shows its first line, not hex (bitsmixer-nodes.md 4.1); so does a `record`,
