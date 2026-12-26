@@ -2,7 +2,7 @@ import colors from '@config/theme/colors.json';
 import { themeColor, themeCssColor, themeValue } from '@shared/theme/theme';
 import { appTheme } from './app-theme';
 
-type Entry = { dark?: string; light?: string } & { [name: string]: unknown };
+type Entry = { dark?: string; light?: string } & Record<string, unknown>;
 
 function paths(table: Entry, at: string[] = []): string[] {
   return Object.entries(table).flatMap(([name, entry]) => {
