@@ -130,7 +130,15 @@ int main(int argc, char** argv) {
     cfg.test = true; // the alloc frame (a large engine)
     cfg.spillRoot = u8s(dir / "spill");
     host.configure(cfg);
+    // A run that was killed while it took a file's bytes leaves them, and the next start removes
+    // them
+    const auto leave = [&](const std::string& name) { std::ofstream(dir / name) << "bytes"; };
+    leave("added.2147483647-0123456789ab.tmp");
+    leave("added.2147483647-0123456789ab.txt");
     host.setWorkDir(u8s(dir / "work"));
+    check(!fs::exists(dir / "added.2147483647-0123456789ab.tmp"), "a killed run's bytes go");
+    check(fs::exists(dir / "added.2147483647-0123456789ab.txt"), "nothing else does");
+    fs::remove(dir / "added.2147483647-0123456789ab.txt");
     host.approvePath(path);
 
     const std::string work =

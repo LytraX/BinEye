@@ -852,6 +852,12 @@ void EngineHost::approveSavePath(const std::string& utf8Path) {
     impl_->saveApproved.insert(utf8Path);
 }
 
+// The target the taken files' temp files are named after, itself never written. Beside the working
+// copies' folder, which holds documents only
+static std::filesystem::path takenBeside(const std::string& workDir) {
+    return std::filesystem::u8path(workDir).parent_path() / "added";
+}
+
 void EngineHost::setWorkDir(const std::string& utf8Dir) {
     std::lock_guard<std::mutex> l(impl_->mu);
     impl_->workDir = utf8Dir;
@@ -860,6 +866,8 @@ void EngineHost::setWorkDir(const std::string& utf8Dir) {
         (std::filesystem::u8path(utf8Dir).parent_path() / "approvals.json").u8string());
     impl_->destinations.setFile(
         (std::filesystem::u8path(utf8Dir).parent_path() / "save-destinations.json").u8string());
+    // What a run that crashed was still taking from its page
+    AtomicFile::sweepUnpublished(takenBeside(utf8Dir));
 }
 
 void EngineHost::setLibraryDir(const std::string& utf8Dir) {
@@ -2120,10 +2128,8 @@ std::string EngineHost::takeBytes(const std::string& id, const std::string& base
         auto it = d->taking.find(id);
         if (it == d->taking.end()) {
             if (!id.empty()) return hostError("not-found", "no such file is being taken");
-            // Beside the working copies' folder, which holds documents only
-            const auto beside = u8path(d->workDir).parent_path() / "added";
+            const auto beside = takenBeside(d->workDir);
             fs::create_directories(beside.parent_path(), ec);
-            AtomicFile::sweepAbandoned(beside);
             const auto temp = AtomicFile::reserve(beside, ec);
             if (temp.path.empty())
                 return hostError(ec == std::errc::no_space_on_device ? "disk-full" : "open-failed",
@@ -2157,7 +2163,7 @@ std::string EngineHost::takeBytes(const std::string& id, const std::string& base
     OpenedFile f;
     std::string error;
     const bool opened = openForEngine(u8string(path), f, error);
-    // Its name goes now and its bytes with the last handle, so a crash leaves nothing behind
+    // Its name goes now and its bytes with the last handle, so a crash from here on leaves nothing
     fs::remove(path, ec);
     if (!opened) return hostError("open-failed", error);
     // Under a name no file has: another may get the one it had
