@@ -44,6 +44,7 @@ const mockClipboard = jest
   .requireActual<typeof import('zustand')>('zustand')
   .create<{ kind: ClipboardKind }>()(() => ({ kind: 'unknown' }));
 jest.mock('@ui/clipboard-kind', () => ({
+  ...jest.requireActual<object>('@ui/clipboard-kind'),
   useClipboardKind: () => mockClipboard(({ kind }) => kind),
 }));
 const tell = (kind: ClipboardKind) => act(() => mockClipboard.setState({ kind }));
