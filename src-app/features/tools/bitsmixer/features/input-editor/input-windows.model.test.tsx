@@ -519,7 +519,11 @@ it.each([
   }
 );
 
-it.each(Array.from({ length: 6 }, (_, i) => i + 1))(
+/** More of them for a longer look: INPUT_WINDOWS_SEEDS, from INPUT_WINDOWS_FIRST */
+const SEEDS = Number(process.env.INPUT_WINDOWS_SEEDS ?? 6);
+const FIRST = Number(process.env.INPUT_WINDOWS_FIRST ?? 1);
+
+it.each(Array.from({ length: SEEDS }, (_, i) => FIRST + i))(
   'shows the value’s bytes or none yet, however late its windows come (seed %i)',
   async seed => {
     await run(seed, 40);
