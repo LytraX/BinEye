@@ -47,7 +47,7 @@ import {
 import { hexCopyText } from '@shared/tools/bitsmixer/hex-paste';
 import { FIELD_BAR_HEIGHT, FIELD_LEAST } from '@shared/tools/bitsmixer/input-field-layout';
 import { EditedElsewhere, useEditHere } from './edited-elsewhere';
-import { useEditorFocus, type EditorPlace } from './editor-place';
+import { askEditorFocus, useEditorFocus, type EditorPlace } from './editor-place';
 import { EncodingChip } from './encoding-chip';
 import { TextEditor } from './text-editor';
 import { unheldBytes, useUnheldText } from './unheld-text';
@@ -418,7 +418,14 @@ function InputFieldComponent({
             />
           )}
           {!readOnly && (
-            <span className={nodeStyles.entropyMode}>
+            <span
+              className={nodeStyles.entropyMode}
+              // What is typed or pasted next is meant for here. A press by a key is no click of any
+              // count, and keeps the focus on the button
+              onClick={e => {
+                if (e.detail && value.state === 'ready') askEditorFocus(nodeId, place);
+              }}
+            >
               <Segmented<InputMode>
                 options={[
                   {
