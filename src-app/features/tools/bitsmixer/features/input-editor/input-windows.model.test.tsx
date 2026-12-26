@@ -509,9 +509,15 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-it('shows another large file’s own bytes, though windows of the one before come after it', async () => {
-  await run(2, 8, ['load a file', 'scroll', 'undo', 'redo']);
-});
+it.each([
+  ['load a file', 1],
+  ['bytes put in', 20],
+])(
+  'shows a value’s own bytes after an undo and a redo, whatever windows come late: %s',
+  async (way, seed) => {
+    await run(seed, 30, [way, 'undo', 'redo', 'scroll']);
+  }
+);
 
 it.each(Array.from({ length: 6 }, (_, i) => i + 1))(
   'shows the value’s bytes or none yet, however late its windows come (seed %i)',
