@@ -48,6 +48,9 @@ const EXCEPTIONS = {
   'src-app/features/tools/bitsmixer/features/docs/examples.ts': 'pictures in the examples',
   'src-shared/typescript/tools/words/node-types/monitor-led/model.ts':
     'the names of an LED’s lights, as a document has them',
+  'scripts/docs/pictures/scenes.mjs': 'a value in a picture’s document',
+  // A script's own picture
+  'scripts/docs/pictures/compare.mjs': 'the ground between the old and the new picture',
 };
 
 const inScope = file =>

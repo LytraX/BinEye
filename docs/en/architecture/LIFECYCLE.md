@@ -54,7 +54,7 @@ examples that run it and the start screen's examples with it. It changes and jud
 | **Its examples**: results that changed, and whether the new behaviour deserves one | Results: the tests. A new one: you |
 | **Other ops' examples** that run it: their results and captions | Results: the tests. Captions: you |
 | **The guides**: read each listed place, and do its steps in the app when the behaviour or the look changed | That what they name exists: `npm run check-docs`. The text: you |
-| **The guides' pictures**: take them again when what they show looks different ([A guide's picture](DOCS.md#a-guides-picture)) | You |
+| **The guides' pictures**: when a guide that names it has one, `npm run docs:pictures -- <name>` says whether it changed. Look at the difference, and write the new one with `--write` ([A guide's picture](DOCS.md#a-guides-picture)) | That a picture has its scene: `npm run check-docs`. The rest: you |
 | **The start screen's examples**: values and pictures ([START_SCREEN.md](START_SCREEN.md#the-examples)) | Words' values: Jest. BitsMixer's: `node scripts/examples/check-values.mjs`, by hand. Pictures: you |
 | **The architecture pages** that describe it | You |
 | **The changelog**: a line, under *Fixed* when a released version had the bug. A wrong result says what was wrong, so people know which of theirs to check | You |

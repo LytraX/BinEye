@@ -1,0 +1,41 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "number-a",
+      "displayName": "Number A",
+      "type": "number",
+      "int": "0xff",
+      "intResolution": 64,
+      "signMap": {},
+      "numberDefinitions": [
+        {
+          "type": "integer",
+          "bits": 64,
+          "visible": true
+        },
+        {
+          "type": "integer",
+          "bits": 32,
+          "visible": true
+        },
+        {
+          "type": "integer",
+          "bits": 16,
+          "visible": true
+        },
+        {
+          "type": "integer",
+          "bits": 8,
+          "visible": true
+        },
+        {
+          "type": "color32",
+          "bits": 32,
+          "visible": true
+        }
+      ]
+    }
+  ]
+}

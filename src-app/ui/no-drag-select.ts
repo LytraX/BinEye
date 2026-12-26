@@ -44,13 +44,6 @@ function follow(
   return over;
 }
 
-function isSelectedAt(selection: Selection, { clientX, clientY }: MouseEvent): boolean {
-  if (selection.isCollapsed) return false;
-  return [...selection.getRangeAt(0).getClientRects()].some(
-    box => clientX >= box.left && clientX < box.right && clientY >= box.top && clientY < box.bottom
-  );
-}
-
 /** A value can get shorter while it's pressed, and a place past its end throws */
 const within = ([text, offset]: [Text, number]) => [text, Math.min(offset, text.length)] as const;
 
@@ -59,6 +52,8 @@ export function noDragSelect(): () => void {
     let over: (() => void) | undefined;
 
     const selectWithin = (value: Text[], down: MouseEvent, selection: Selection) => {
+      // Else a press on it is the browser's to drag it, or in WebKit to select from without a limit
+      if (!selection.isCollapsed) selection.removeAllRanges();
       const anchor = caretIn(value, down.clientX, down.clientY);
       let [focus, frame, held] = [anchor, 0, true];
       // The browser goes on by itself from a selection set here too, whatever was refused: after
@@ -109,8 +104,8 @@ export function noDragSelect(): () => void {
       if (written && pressed.closest(`${BUTTON}, ${DRAGGED}`)) return;
       const value = written ? textsOf(pressed) : valueBeside(pressed, e.clientX, e.clientY, BUTTON);
       if (!value) return selectNothing(pressed, onSurface, selection);
-      // By words, on from what is selected, or a drag of it: the browser's
-      if (e.detail > 1 || e.shiftKey || isSelectedAt(selection, e)) return;
+      // By words, or on from what is selected: the browser's
+      if (e.detail > 1 || e.shiftKey) return;
       selectWithin(value, e, selection);
     };
 

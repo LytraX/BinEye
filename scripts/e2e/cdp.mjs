@@ -5,6 +5,7 @@
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +35,20 @@ export const EMPTY_FIXTURE = {
 };
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** The app or its browser isn't there: whatever a script does next would fail as well */
+export class NotThere extends Error {}
+
+/** A port that nothing listens on at `host` */
+export function freePort(host = '127.0.0.1') {
+  return new Promise((ok, fail) => {
+    const server = createServer().once('error', fail);
+    server.listen(0, host, () => {
+      const { port } = server.address();
+      server.close(() => ok(port));
+    });
+  });
+}
 
 /** `--name value` and `--flag` options; unknown options are an error */
 export function parseOptions(argv, spec) {
@@ -68,9 +83,9 @@ async function json(url, init) {
 
 /**
  * A browser to run in: Chrome launched with a scratch profile (deleted by `close`), or the one
- * listening on `port`, in a new tab (closed by `close`).
+ * listening on `port`, in a new tab (closed by `close`). `flags`: more of Chrome's own switches.
  */
-export async function openBrowser({ port, chrome = DEFAULT_CHROME, headless = false }) {
+export async function openBrowser({ port, chrome = DEFAULT_CHROME, headless = false, flags = [] }) {
   if (port) {
     const base = `http://127.0.0.1:${port}`;
     const tab = await json(`${base}/json/new?about:blank`, { method: 'PUT' });
@@ -83,7 +98,7 @@ export async function openBrowser({ port, chrome = DEFAULT_CHROME, headless = fa
     };
   }
 
-  if (!existsSync(chrome)) throw new Error(`Chrome not found: ${chrome} (use --chrome <path>)`);
+  if (!existsSync(chrome)) throw new NotThere(`Chrome not found: ${chrome} (use --chrome <path>)`);
   const profile = mkdtempSync(join(tmpdir(), 'bineye-e2e-'));
   const args = [
     '--remote-debugging-port=0',
@@ -95,7 +110,13 @@ export async function openBrowser({ port, chrome = DEFAULT_CHROME, headless = fa
     '--disable-backgrounding-occluded-windows',
     '--disable-renderer-backgrounding',
     '--disable-background-timer-throttling',
+    // Chrome would load its own parts from the network and leave them in the temp folder, and install
+    // the extensions that this computer has for every profile
+    '--disable-component-update',
+    '--disable-background-networking',
+    '--disable-extensions',
     ...(headless ? ['--headless=new'] : []),
+    ...flags,
     'about:blank',
   ];
   const child = spawn(chrome, args, { stdio: 'ignore' });
@@ -126,7 +147,7 @@ export async function openBrowser({ port, chrome = DEFAULT_CHROME, headless = fa
     child.kill();
     await exited;
     await removeProfile();
-    throw new Error('Chrome did not open its debugging port');
+    throw new NotThere('Chrome did not open its debugging port');
   }
 
   const base = `http://127.0.0.1:${activePort}`;
@@ -142,8 +163,10 @@ export async function openBrowser({ port, chrome = DEFAULT_CHROME, headless = fa
         await new Promise((ok, fail) => ((ws.onopen = ok), (ws.onerror = fail)));
         ws.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
         await Promise.race([exited, sleep(10000)]);
+      } catch {
+        // It has ended by itself: its profile is still there
       } finally {
-        if (child.exitCode === null) child.kill();
+        if (child.exitCode === null && child.signalCode === null) child.kill();
         await exited;
         await removeProfile();
       }
@@ -157,6 +180,13 @@ export async function connectPage(target) {
   await new Promise((ok, fail) => ((ws.onopen = ok), (ws.onerror = fail)));
   let id = 0;
   const pending = new Map();
+  let closing = false;
+  ws.onclose = () => {
+    // What a script leaves unanswered when it closes the page itself is no fault
+    if (closing) return;
+    for (const { fail } of pending.values()) fail(new NotThere('Chrome has closed'));
+    pending.clear();
+  };
   ws.onmessage = e => {
     const msg = JSON.parse(e.data);
     if (msg.id && pending.has(msg.id)) {
@@ -168,6 +198,7 @@ export async function connectPage(target) {
   };
   const send = (method, params = {}) =>
     new Promise((ok, fail) => {
+      if (ws.readyState !== WebSocket.OPEN) throw new NotThere('Chrome has closed');
       const i = ++id;
       pending.set(i, { ok, fail });
       ws.send(JSON.stringify({ id: i, method, params }));
@@ -192,7 +223,11 @@ export async function connectPage(target) {
     });
     return r.data;
   };
-  return { send, evaluate, screenshot, close: () => ws.close() };
+  const close = () => {
+    closing = true;
+    ws.close();
+  };
+  return { send, evaluate, screenshot, close };
 }
 
 /**
@@ -402,6 +437,33 @@ function pageHelpers() {
   };
 }
 
+/** In the page: the store that the Words helpers use has loaded */
+const WORDS_LOADED = `performance.getEntriesByType('resource')
+  .some(e => e.name.includes('/stores/sheet-actions.ts'))`;
+
+/**
+ * Load a route of the app in the browser's page and install the page helpers. `loaded`: true in the
+ * page once what the route shows is there, which it has `patience` milliseconds for
+ */
+export async function loadApp(
+  page,
+  { url = DEFAULT_URL, route = '/tools/words', loaded = WORDS_LOADED, patience = 20_000 } = {}
+) {
+  const { errorText } = await page.send('Page.navigate', { url: url + route });
+  const until = Date.now() + patience;
+  let ready = false;
+  while (!errorText && !ready && Date.now() < until) {
+    await sleep(200);
+    ready = await page.evaluate(`document.readyState === 'complete' && ${loaded}`).catch(error => {
+      if (error instanceof NotThere) throw error;
+      return false;
+    });
+  }
+  if (!ready) throw new NotThere(`The app did not load from ${url} (is the dev server running?)`);
+  await page.evaluate(`window.__e2eRoot = ${JSON.stringify(ROOT.replace(/\\/g, '/'))}`);
+  await page.evaluate(`(${pageHelpers.toString()})(); __e2e.init()`);
+}
+
 /**
  * Open the app in the browser's page at a fixed viewport, with the page helpers installed. Returns
  * the page client; `close` closes it and the browser (or the tab).
@@ -416,20 +478,7 @@ export async function openApp({ url = DEFAULT_URL, ...browserOptions }) {
       deviceScaleFactor: 1,
       mobile: false,
     });
-    await page.send('Page.navigate', { url: `${url}/tools/words` });
-    let ready = false;
-    for (let i = 0; i < 100 && !ready; i++) {
-      await sleep(200);
-      ready = await page
-        .evaluate(
-          `document.readyState === 'complete' && performance.getEntriesByType('resource')` +
-            `.some(e => e.name.includes('/stores/sheet-actions.ts'))`
-        )
-        .catch(() => false);
-    }
-    if (!ready) throw new Error(`The app did not load from ${url} (is the dev server running?)`);
-    await page.evaluate(`window.__e2eRoot = ${JSON.stringify(ROOT.replace(/\\/g, '/'))}`);
-    await page.evaluate(`(${pageHelpers.toString()})(); __e2e.init()`);
+    await loadApp(page, { url });
   } catch (e) {
     page?.close();
     await browser.close();

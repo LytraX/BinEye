@@ -1,0 +1,84 @@
+{
+  "tool": "words",
+  "version": 2,
+  "sheets": [
+    {
+      "id": "calculator",
+      "displayName": "Calculator A",
+      "type": "calculator",
+      "zoom": 1,
+      "pan": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "id": "five",
+          "type": "number",
+          "x": 0,
+          "y": 0,
+          "refId": null,
+          "int": "0x5",
+          "intResolution": 8,
+          "signMap": {}
+        },
+        {
+          "id": "not-8",
+          "type": "operation",
+          "x": 260,
+          "y": 2,
+          "operation": "bitwise-not"
+        },
+        {
+          "id": "wide",
+          "type": "operation",
+          "x": 260,
+          "y": 174,
+          "operation": "zero-extend",
+          "targetBits": 32
+        },
+        {
+          "id": "not-32",
+          "type": "operation",
+          "x": 260,
+          "y": 410,
+          "operation": "bitwise-not"
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "five",
+            "port": "output"
+          },
+          "to": {
+            "node": "not-8",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "five",
+            "port": "output"
+          },
+          "to": {
+            "node": "wide",
+            "port": "input-a"
+          }
+        },
+        {
+          "from": {
+            "node": "wide",
+            "port": "output"
+          },
+          "to": {
+            "node": "not-32",
+            "port": "input-a"
+          },
+          "fromTwin": true,
+          "toTwin": true
+        }
+      ]
+    }
+  ]
+}

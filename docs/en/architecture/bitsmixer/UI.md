@@ -601,7 +601,8 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
 - **A drag selects within one value, or nothing.** `ui/no-drag-select.ts` decides it once for every drag, at
   the press. On the canvas and in the sidebar, a drag from a text, or from up to 16 px beside it on its line,
   selects in that text's box alone (`ui/text-value.ts`: a size in a bar, a row, a message), however far the
-  pointer goes and in either direction. From the room between, and from what is `user-select: none`, it
+  pointer goes and in either direction. A drag from what is selected already selects anew: the selected
+  letters can't be dragged away there. From the room between, and from what is `user-select: none`, it
   selects nothing. A field, and what has `data-selects-text` (a Report's page), select as the browser does; so
   do a double click and Shift+click.
 - **Delete** (on a Mac Backspace too) takes the selected nodes away, each as its own delete does, in
