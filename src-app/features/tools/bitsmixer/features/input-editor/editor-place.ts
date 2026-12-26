@@ -86,10 +86,15 @@ function focusInView(area: HTMLTextAreaElement): void {
 
 /**
  * The focus asked for this editor, given to `area` as soon as it's there, the caret where it was in the
- * editor left, else at the text's end: null when there's nothing to focus yet (a value still read),
- * asked again at the next render
+ * editor left, else at the text's end (`caretToEnd`, for an editor that draws its own). `area` gives null
+ * when there's nothing to focus yet (a value still read), and is asked again at the next render
  */
-export function useEditorFocus(node: string, place: EditorPlace | 'node', area: Area): void {
+export function useEditorFocus(
+  node: string,
+  place: EditorPlace | 'node',
+  area: Area,
+  caretToEnd?: () => void
+): void {
   const latest = useRef(area);
   latest.current = area;
   useLayoutEffect(() => {
@@ -112,5 +117,6 @@ export function useEditorFocus(node: string, place: EditorPlace | 'node', area: 
       at.setSelectionRange(start, end);
       focusInView(at);
     } else at.focus({ preventScroll: true });
+    if (anew !== 'start') caretToEnd?.();
   });
 }

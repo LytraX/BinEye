@@ -380,6 +380,28 @@ describe('with a chain open', () => {
   });
 });
 
+it.each([
+  ['a press on Hex', 'text'],
+  ['one more', 'hex'],
+])('after %s a paste is added to the value of an Input', async (_, mode) => {
+  await paste(clipboard([], 'abc'));
+  const node = nodeElement(sheet().nodes[0].id);
+  const press = async (which: string) => {
+    fireEvent.click(node.querySelector(`[data-bm-input-mode="${which}"]`) as Element, {
+      detail: 1,
+    });
+    await settle();
+  };
+  await press(mode);
+  await press('hex');
+  const keys = node.querySelector('[data-bm-input-keys]') as Element;
+  expect(keys).toHaveFocus();
+  expect(keys.parentElement).toHaveAttribute('data-bm-caret', '3');
+  fireEvent.paste(keys, { clipboardData: clipboard([], '31 32') });
+  await settle();
+  expect(inlineBytes(shown()[0][1] as never)).toEqual(new TextEncoder().encode('abc12'));
+});
+
 it('Hex or Text pressed on an Input puts the caret in its editor, by a key it stays there', async () => {
   act(() => void sheet().addNode({ kind: 'input' }, { x: 400, y: 100 }));
   await settle();

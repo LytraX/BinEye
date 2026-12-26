@@ -2135,8 +2135,8 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
   the right, in the order the views have theirs: what the text is read as (the encoding, the
   Text view's encoding control, then the line ends, `ChoiceChip`, both Text mode only), then
   **Hex | Text** (`Segmented`, the Entropy view's mode switch; pressed with the mouse it puts the caret
-  in the editor, so that a paste after it goes into this Input, and pressed by a key it keeps the
-  focus), then the actions: _Load file…_
+  in the editor, in Hex after the last byte, so that a paste after it is added to this Input; pressed by
+  a key it keeps the focus), then the actions: _Load file…_
   (`LuFolderOpen`), _Clear_ (`LuEraser`, while there's something to clear) and Copy last, as in
   every view (hex in Hex, `de ad be ef`; the text in Text; up to 1 MiB; the button turns into a
   check). The order is the same in both modes: Text only adds its two chips before the switch.

@@ -33,7 +33,7 @@ import { HEX_COLORS } from '@/bitsmixer/features/hex/hex-render';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { formatSize } from '@shared/utils/format-size';
 import type { EditState } from './hex-edit-model';
-import { HexEditor } from './hex-editor';
+import { HexEditor, type HexEditorHandle } from './hex-editor';
 import { lookOf, type InputLook, type InputMode } from '@shared/tools/bitsmixer/input-look';
 import { exactText } from '@shared/tools/bitsmixer/edit/input-value';
 import { LineEndsChip } from './line-ends-chip';
@@ -108,6 +108,7 @@ function InputFieldComponent({
   const ref = useSourceStore(s => s.sources[sourceId]?.ref);
   const look = lookOf(ref);
   const rootRef = useRef<HTMLDivElement>(null);
+  const hexRef = useRef<HexEditorHandle>(null);
   const value = useInputBytes(nodeId, sourceId, look, rootRef);
   const readOnly = editedIn !== undefined;
   const editHere = useEditHere(onEditHere);
@@ -193,13 +194,18 @@ function InputFieldComponent({
     if (readOnly) flush();
   }, [readOnly, flush]);
   const reading = value.state === 'loading' || (value.state === 'ready' && !value.bytes);
-  useEditorFocus(nodeId, place, () => {
-    if (readOnly || reading) return null;
-    const root = rootRef.current;
-    // A text with its bad bytes marked is typed over once it has the focus
-    const marked = root?.querySelector('[data-seg]');
-    return marked ? root : root?.querySelector('textarea');
-  });
+  useEditorFocus(
+    nodeId,
+    place,
+    () => {
+      if (readOnly || reading) return null;
+      const root = rootRef.current;
+      // A text with its bad bytes marked is typed over once it has the focus
+      const marked = root?.querySelector('[data-seg]');
+      return marked ? root : root?.querySelector('textarea');
+    },
+    () => hexRef.current?.caretToEnd()
+  );
 
   const onCaret = useCallback((s: EditState) => setInsert(s.insert), []);
 
@@ -269,6 +275,7 @@ function InputFieldComponent({
   } else if (mode === 'hex') {
     body = (
       <HexEditor
+        ref={hexRef}
         value={value}
         encoding={look.encoding}
         width={width}
