@@ -136,6 +136,21 @@ it.each([true, false])('the window is closed meanwhile, cancelled: %s', async ca
   Reflect.deleteProperty(window, 'closeAsks');
 });
 
+it('shows no Cancel while the host puts the file in its place', async () => {
+  takesLong();
+  const seen: unknown[] = [];
+  compaction.during = () => seen.push(progress());
+  const host = globalThis as unknown as { __bmDocFile: (req: { op: string }) => unknown };
+  const { __bmDocFile } = host;
+  host.__bmDocFile = req => {
+    if (req.op === 'saveCommit') seen.push(progress());
+    return __bmDocFile(req);
+  };
+  await doc.saveAs();
+  host.__bmDocFile = __bmDocFile;
+  expect(seen).toEqual([expect.objectContaining({ done: 1, total: 2 }), null]);
+});
+
 it('cancelled in a folder that allows no other file: it says that the file has a part', async () => {
   alone.add(OTHER);
   takesLong();

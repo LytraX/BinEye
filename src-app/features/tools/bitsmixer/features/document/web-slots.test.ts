@@ -1123,6 +1123,17 @@ describe('Save As', () => {
       expect(useDocStore.getState()).toMatchObject(cancelled);
     });
 
+    it('no Cancel while the browser puts the file in its place', async () => {
+      const { t } = await opened();
+      const disk: Disk = { text: 'what it held' };
+      const seen: boolean[] = [];
+      const see = () => void seen.push(useDocStore.getState().progress !== null);
+      const createWritable = () => new WritableStream({ write: see, close: see });
+      picks(disk, { ...chosen(disk), createWritable } as never);
+      await t.saveAs();
+      expect(seen).toEqual([true, false]);
+    });
+
     it('a Save’s Cancel leaves the file as it was, and one over its own file says it is empty', async () => {
       const { t } = await opened();
       const disk: Disk = { text: '' };

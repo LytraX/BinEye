@@ -2670,10 +2670,10 @@ export class Documents {
       const spec = { manifest: serializeManifest(manifest), add, drop };
       saved = await client.docCompact(from.doc, out, file, spec, watch);
       await client.docClose(out);
+      // The host puts the file in its place next, which nothing cancels
+      useDocStore.getState().set({ progress: null });
     };
     await fillChosen(path, fill, watch.signal);
-    // The file is in its place: nothing is left to cancel
-    useDocStore.getState().set({ progress: null });
     const res = saved as unknown as BmDocSaved;
     await this.dropReplaced(path).catch((error: unknown) =>
       console.warn('bitsmixer: the unsaved changes of the file that was replaced', error)
@@ -2809,11 +2809,12 @@ export class Documents {
             progress(done, total);
             ctl.enqueue(chunk);
           },
+          // The browser puts the file in its place next, which nothing cancels
+          flush: () => useDocStore.getState().set({ progress: null }),
         });
         signal.throwIfAborted();
         const writable = await handle.createWritable();
         await file.stream().pipeThrough(count).pipeTo(writable, { signal });
-        useDocStore.getState().set({ progress: null });
         await this.cacheSavedWebView();
         try {
           if (copy && (await web.hasWebSaveDestinations(this.docId))) {
