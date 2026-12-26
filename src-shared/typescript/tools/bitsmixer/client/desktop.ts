@@ -75,9 +75,10 @@ export const SHARED_SLOT = 4 << 20;
  * host's engine takes a patched input, which this page sends for a large Input value's edits.
  * 4: the working copies are named by the document's file (`docPath`), and `workMove`.
  * 5: the chain library (`library`). 7: `__bmCommand` takes `valueWrite`.
- * 8: `docCompact` in steps. 9: `__bmDocFile`'s `take`, and `__bmGivenFiles`
+ * 8: `docCompact` in steps. 9: `__bmDocFile`'s `take`, and `__bmGivenFiles`.
+ * 10: a linked or a picked file's bytes for the page (`resolve` with `read`, `head` with `whole`)
  */
-export const BM_HOST_BINDINGS = 9;
+export const BM_HOST_BINDINGS = 10;
 
 /** How the host's bindings compare with this page's: the same, older (or without a version), newer */
 export type HostMatch = 'same' | 'older' | 'newer';

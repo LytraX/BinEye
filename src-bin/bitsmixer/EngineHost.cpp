@@ -908,6 +908,10 @@ bool isDocumentName(const std::string& path) {
 
 const char* kOk = "{\"ok\":true}";
 
+// The most of a file the page is given whole, in a binding's reply: a Words document, thousands of
+// times smaller. More would hold up every other reply of the window
+constexpr uint64_t kMostForThePage = 64ull << 20;
+
 } // namespace
 
 std::string EngineHost::documentOwner(const std::string& doc, const std::string& docPath) {
@@ -1606,6 +1610,25 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(hostError("not-approved", "only a file the user picked"));
             return;
         }
+        if (flag("whole")) {
+            OpenedFile opened;
+            std::string error, bytes;
+            if (!openForEngine(path, opened, error)) {
+                done(hostError("open", error));
+                return;
+            }
+            const bool fits = opened.size <= kMostForThePage;
+            const bool read = fits && readOpened(opened, bytes, error);
+            closeOpened(opened);
+            if (!read) {
+                done(hostError(fits ? "open" : "too-large", fits ? error : "a file this large"));
+                return;
+            }
+            Json r = Json::object();
+            r.setB("ok", true).set("data", Base64::encode(bytes));
+            done(r.dump());
+            return;
+        }
         std::ifstream f(u8path(path), std::ios::binary);
         char buf[512];
         f.read(buf, sizeof buf);
@@ -1933,7 +1956,9 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(r.dump());
             return;
         }
-        // resolve: { doc, docPath?, ref: { name, path?: { relative?, absolute?, platform? } } }
+        // resolve: { doc, docPath?, ref: { name, path?: { relative?, absolute?, platform? } },
+        //   read? }; with `read`, the page gets the file's bytes (a link to a value in a Words
+        //   document) and the engine nothing
         std::string docPath = in.str("docPath");
         json_object* ref = in.get("ref");
         auto refStr = [&](json_object* o, const char* k) {
@@ -2030,6 +2055,25 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     r.set("state", "unsupported-here").set("why", "notRegular");
                 else
                     r.set("why", "denied");
+                done(r.dump());
+                return;
+            }
+            if (flag("read")) {
+                std::string bytes;
+                const bool fits = f.size <= kMostForThePage;
+                const bool read = fits && readOpened(f, bytes, error);
+                closeOpened(f);
+                Json r = Json::object();
+                r.setB("ok", true).set("path", c.path);
+                if (!fits) {
+                    r.set("state", "unsupported-here").set("why", "tooLarge");
+                } else if (!read) {
+                    r.set("state", "blocked").set("why", "denied").set("reason", error);
+                } else {
+                    r.set("state", "ready").setU("size", f.size).set("real", real);
+                    r.set("mtime", bineye::bitsmixer::links::stampTime(f.stamp));
+                    r.set("data", Base64::encode(bytes));
+                }
                 done(r.dump());
                 return;
             }
