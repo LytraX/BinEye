@@ -5,7 +5,15 @@
  * selection in both columns. The field grows with the value up to `maxHeight`, then scrolls; with
  * `fill` it is that high whatever the value, the rows whole and the rest of it ground.
  */
-import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { encodingOf, type EncodingId } from '@shared/tools/bitsmixer/encodings/encodings';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
@@ -60,7 +68,13 @@ let pasteHintShown = false;
 
 type HexCanvas = HTMLCanvasElement & { bmRows?: DrawnRow[] };
 
+export interface HexEditorHandle {
+  /** After the last byte, where typing and pasting add; the rows shown stay */
+  caretToEnd: () => void;
+}
+
 export interface HexEditorProps {
+  ref?: React.Ref<HexEditorHandle>;
   value: InputBytes;
   encoding: EncodingId;
   width: number;
@@ -86,6 +100,7 @@ export interface HexEditorProps {
 }
 
 function HexEditorComponent({
+  ref,
   value,
   encoding,
   width,
@@ -239,6 +254,13 @@ function HexEditorComponent({
     editRef.current = dropHalf(editRef.current, bytes);
     setEdit(editRef.current);
   };
+
+  useImperativeHandle(ref, () => ({
+    caretToEnd: () => {
+      dropDigit();
+      if (bytes) setEdit(s => ({ ...INITIAL_EDIT, insert: s.insert, caret: bytes.length }));
+    },
+  }));
 
   const encode = useCallback(
     (text: string): Uint8Array | null => {

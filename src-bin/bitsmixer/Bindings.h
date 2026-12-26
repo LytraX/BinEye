@@ -19,6 +19,12 @@
 //   __bmReveal(req)       Show in folder: { path, doc?, docPath? }; the file
 //                         manager opens with the file selected, for a path the host knows (a
 //                         file picked, handed over or saved to this session, an approved link)
+//   __bmGivenFiles(from)  dropped or pasted files by their paths: { files: [{ path, name,
+//                         folder, size, temporary }] }. Linux: those of the "drag" over a window
+//                         (path and name alone), of the "drop" just made or on the "clipboard",
+//                         which WebKitGTK keeps from the page. macOS: those of the "drop" or on the
+//                         "clipboard", which the page has the bytes of. Windows: those the page
+//                         posted with chrome.webview.postMessageWithAdditionalObjects just before
 //   __bmSharedInit()      E only: posts the SharedBuffer to the page
 //   __bmTest(op)          the self-test only (BinEye --bm-selftest)
 // Events come as window.__bineyeBm.onEvent({ event: "engine" | "status", ... }).
@@ -47,7 +53,9 @@ constexpr const char* kScheme = "bineye-bm";
 // - 6: __bmHistoryMenu, the macOS Edit menu state.
 // - 7: __bmCommand takes `valueWrite`, which __bmCancel cancels by its `rid`.
 // - 8: `docCompact` takes a `step`, and `docCompactMore` goes on.
-constexpr int kBindingsVersion = 8;
+// - 9: __bmDocFile's `take`: the bytes of a dropped or a pasted file, which has no path for the
+//   page; and __bmGivenFiles.
+constexpr int kBindingsVersion = 9;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a

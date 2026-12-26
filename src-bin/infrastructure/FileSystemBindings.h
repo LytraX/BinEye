@@ -54,9 +54,6 @@ std::string readFile(const std::string& path);
 std::string writeFile(const std::string& path, const std::string& data);
 std::string writeBinaryFile(const std::string& path, const std::string& base64);
 
-// Decode standard base64 (padding required, no line breaks); false for invalid input
-bool decodeBase64(const std::string& base64, std::string& out);
-
 // Register bindings with webview
 void registerBindings(webview::webview& w);
 

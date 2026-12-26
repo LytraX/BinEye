@@ -601,7 +601,8 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
 - **A drag selects within one value, or nothing.** `ui/no-drag-select.ts` decides it once for every drag, at
   the press. On the canvas and in the sidebar, a drag from a text, or from up to 16 px beside it on its line,
   selects in that text's box alone (`ui/text-value.ts`: a size in a bar, a row, a message), however far the
-  pointer goes and in either direction. From the room between, and from what is `user-select: none`, it
+  pointer goes and in either direction. A drag from what is selected already selects anew: the selected
+  letters can't be dragged away there. From the room between, and from what is `user-select: none`, it
   selects nothing. A field, and what has `data-selects-text` (a Report's page), select as the browser does; so
   do a double click and Shift+click.
 - **Delete** (on a Mac Backspace too) takes the selected nodes away, each as its own delete does, in
@@ -617,6 +618,14 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
   - nothing is open over the sheet, no mouse button is held, and the key isn't repeating;
   - in a field, on a control in a node's body, on a sheet tab, in the sidebars and in the toolbar
     it's that place's key, or no one's.
+- **Ctrl+V** makes a node of what is on the clipboard ([Files dropped and
+  pasted](#files-dropped-and-pasted)). It's the sheet's unless the user is where a paste, or a key, is
+  something else's (`sheet-paste.ts`): in a field or an editor, in a view or a tree (also one that
+  takes no paste), with anything open over the sheet, or with a mouse button held. A press on the sheet
+  gives it back, also one that leaves the caret in the operations' search (on a port, on a node), until
+  something is typed there. A button, a tab, a checkbox and an entry of the operations hold nothing to
+  paste into, so there it's the sheet's too; _Hex_ and _Text_ in an Input's bar give the caret to its
+  editor.
 - **Escape:** an open popover or menu takes it first. Otherwise it clears a selection first, then
   goes up one level, a button focused or not. Only a field keeps it (one typed into, or one left
   by Escape: it keeps the focus, and Escape there is the field's), and the controls with keys of
@@ -2125,7 +2134,9 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
   way when the node is narrow (an ellipsis, then nothing; its popover names the file). The tools on
   the right, in the order the views have theirs: what the text is read as (the encoding, the
   Text view's encoding control, then the line ends, `ChoiceChip`, both Text mode only), then
-  **Hex | Text** (`Segmented`, the Entropy view's mode switch), then the actions: _Load file…_
+  **Hex | Text** (`Segmented`, the Entropy view's mode switch; pressed with the mouse it puts the caret
+  in the editor, in Hex after the last byte, so that a paste after it is added to this Input; pressed by
+  a key it keeps the focus), then the actions: _Load file…_
   (`LuFolderOpen`), _Clear_ (`LuEraser`, while there's something to clear) and Copy last, as in
   every view (hex in Hex, `de ad be ef`; the text in Text; up to 1 MiB; the button turns into a
   check). The order is the same in both modes: Text only adds its two chips before the switch.
@@ -2155,7 +2166,7 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
   allowed). Anything else opens in Hex, so a text head over binary bytes past 64 KiB is Hex. A file
   past 1 MiB is decided from its first 64 KiB (a character cut at their end forgiven) and saved in
   Text, but its field is windowed, which edits in Hex only (above).
-- **A file dropped on an Input** (the web) loads into it as _Load file…_ does: the Input's own
+- **A file dropped on an Input** loads into it as _Load file…_ does: the Input's own
   `load` (`inputDrops`, `input-node.tsx`; in the sidebar, the tab's own), so the same Text or Hex rule, "from ‹name›", failure
   messages and one undo step. While a drag of files is over an Input, the sheet's drop frame is
   drawn around that node instead of the sheet, in amber, with its words under it on their own
@@ -2163,7 +2174,9 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
   into it and each other one becomes a File node right of it, stacked (`planDrop`,
   `file-drop.ts`); the words say so while they're dragged. None of them is lost, and the Input
   takes one value as it does from _Load file…_. A drop anywhere else (the empty sheet, any other
-  node) makes File nodes where it's dropped, as before.
+  node) makes File nodes where it's dropped, as before. In the sidebar's own window the file is of that
+  window's `File`, so a file is known by `isFile` (`shared/utils/is-file.ts`), never by `instanceof`:
+  ESLint refuses it.
 - **A new value is read once the engine has it** for the node (`use-input-bytes.ts`,
   `runtime.inputSent`). Until then a window of the node's value would be another value's bytes:
   the old value cut to the new size, the same entry laid out by an older patch, or, while
@@ -5622,17 +5635,67 @@ for a name ending in `.xml`, `.svg`, `.xsd`, `.xsl`, `.xslt`, `.pom`, `.csproj` 
 whose first thing is `<?xml`, a comment, the doctype or a tag, or UTF-16 with a BOM and a `<`.
 
 **The empty sheet** says where to start, quietly (`features/sheets/bitsmixer-sheet/empty-hint.tsx`):
-the picker on the left, and, on the web, dropping a file. It goes with the first node. **A file
-dropped on the sheet** (the web) becomes a File node where it was dropped, opened for the engine
-(`engine/files.ts`, shared with the File node); one dropped on an Input loads into it (above, "A
-file dropped on an Input"). **A dropped folder is left out**, on the sheet and on an Input alike
+the picker on the left, and dropping a file. It goes with the first node.
+
+### Files dropped and pasted
+
+**A file dropped on the sheet** becomes a File node where it was dropped; one dropped on an Input loads into
+it (above, "A file dropped on an Input"). What lies over the canvas (the view bar, the minimap, a notice, an
+open menu) takes none, and the frame goes as soon as the drag is elsewhere or has ended
+(`ui/use-drag-gone.ts`). A file's bytes are read first and its node made after (`add-files.ts`), so the two are
+one step of the undo, and a file that can't be read leaves no empty node: the snackbar says why. One that
+was moved or deleted since is such a file: Chrome gives it with 0 bytes, so one byte is read before it's
+taken (`checkReadable`, `files.ts`), after the desktop's host was asked whether an empty one is a link to a
+file (`behindEmpty`, `given-files.ts`). When another sheet was shown meanwhile, nothing is added, and it
+says so.
+**A dropped folder is left out**, on the sheet and on an Input alike
 (`droppedFiles`, `file-drop.ts`): the browser gives it as a File too (empty on Windows,
 unreadable elsewhere), which would load as a value "from ‹folder›". Its item says it's a directory
 (`webkitGetAsEntry`), read in the drop event. The snackbar says how many were left out; a drop of
 only folders does nothing else. While dragging, the items can't be told apart yet, so the frame's
-words count a folder as a file. The desktop's webview gives the page no path for a dropped file, and its
-engine opens only what the host opened, so there the open dialog stays the way in: the sheet takes
-no drop there, nor in VS Code (`DROP_FILES`), on an Input either.
+words count a folder as a file.
+
+**A large file.** On the web a file above *Embed added files up to* is linked, with its handle where the
+browser gives one. On the desktop and in VS Code a page gets a dropped file's bytes and never its path, and
+a link there is by the path. The desktop's host can tell the path (HOST.md, "Files without a path"), and the
+file is linked as on the web, unless it's in a folder for temporary files: one dragged out of an archive or
+a mail is deleted soon. Such a file, and in VS Code every file, is kept in the document up to what an Input
+takes (16 MiB, or the setting when it's higher), and a larger one is refused in one sentence, which says to
+choose it in a File node, as the dialog gives the path, or, for one in a temporary folder, to save it to a
+folder first.
+
+**In VS Code** a drag from the system reaches the page only while Shift is held: without it VS Code opens
+the file in a tab. One from VS Code's own Explorer never does, with Shift either: the page gets no event.
+
+**Dropped anywhere else** in the app, a file does nothing (`ui/no-stray-drops.ts`). A browser or a webview
+would open it in the app's place.
+
+**Ctrl+V on the sheet** makes nodes of what is on the clipboard, by the page's `paste` event, which asks
+for no permission. WebKitGTK's says nothing of a picture and hides files: there the picture is read from
+`navigator.clipboard` in the paste's own event, and the host tells the files (`pasteUnsaid`,
+`paste-content.ts`). `pastedKind` (`pasted.ts`) says what it is, in this order:
+
+| On the clipboard | Becomes |
+| --- | --- |
+| Files, copied in a file manager | A File node each, as a drop makes them. A folder is left out. The names or paths that some systems put beside them as text are passed over |
+| Text, also with a picture of it or HTML beside it, as spreadsheets and word processors give | An Input with the text, its line ends LF. When the text can only be hex, in **Hex** with its bytes |
+| A picture and no text, or only blanks (_Copy image_, a screenshot) | A File node with the picture in the document, *Pasted picture.png*. It's of no file, so it has no origin and is never linked: one too large is refused, with the size. A picture's own address beside it isn't text |
+| Anything else | Nothing, and nothing is said |
+
+- **Hex** (`hexOnly`, `hex-paste.ts`) is three or more pairs of digits apart by spaces, line breaks,
+  colons or hyphens, one letter at least among them (`89 50 4E 47`), two or more bytes marked `\x` or
+  `0x`, or `0x` and an even number of digits for at least 4 bytes. `20271`, `deadbeef` and `12:30:45`
+  are text: they can be something else, and **Hex** on the node is one click. So are the cells of a
+  table: pairs with a tab between them, or one pair a line (a column of `BE`, `DE`, `CA`).
+- **It is read in one pass over the characters,** as the hex column's own paste is: an expression with a
+  repeated group overflows the stack at some millions of bytes, and one for each pair takes seconds.
+- **Where:** at the pointer, held by its header as a drop is; in the middle of what is shown when the
+  pointer isn't over the sheet. A node that would lie exactly on another goes 24 px down and right of it.
+- The new nodes are selected, and a paste is one step of the undo.
+- **In an open chain** a text goes into the chain, up to the 64 KiB that a constant there holds. A longer
+  one, a picture and a file are refused, before anything is read or added, and the line at the top says
+  why: the clipboard still has it for a sheet.
+- Text above 1 MiB is an entry of the document, as a loaded file of that size is.
 
 ### Pins
 

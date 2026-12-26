@@ -26,8 +26,10 @@
 #import <WebKit/WebKit.h>
 
 #include <dispatch/dispatch.h>
+#include <objc/runtime.h>
 
 #include <set>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -143,6 +145,39 @@ namespace BitsMixerRoutes {
 
 namespace {
 BmSchemeHandler* g_handler = nil;
+
+using PerformDrop = BOOL (*)(id, SEL, id<NSDraggingInfo>);
+PerformDrop g_performDrop = nullptr; // WebKit's
+std::vector<std::string> g_dropped;
+
+std::vector<std::string> pathsOn(NSPasteboard* board) {
+    std::vector<std::string> paths;
+    NSArray* urls = [board readObjectsForClasses:@[ [NSURL class] ]
+                                         options:@{
+                                             NSPasteboardURLReadingFileURLsOnlyKey : @YES
+                                         }];
+    for (NSURL* url in urls)
+        // The Finder's can say a file by its number
+        if (const char* path = url.filePathURL.path.UTF8String) paths.emplace_back(path);
+    return paths;
+}
+
+BOOL performDrop(id view, SEL command, id<NSDraggingInfo> drag) {
+    @autoreleasepool {
+        g_dropped = pathsOn(drag.draggingPasteboard);
+    }
+    return g_performDrop(view, command, drag);
+}
+
+// The files of a drop are read as it's made, before its page hears of it: the pasteboard has those
+// of a drag that was let go of elsewhere, and of the next one. In every web view: the sidebar's own
+// window has another one than the app's
+void listenForDrops() {
+    Method drop = class_getInstanceMethod([WKWebView class], @selector(performDragOperation:));
+    if (drop && !g_performDrop)
+        g_performDrop = reinterpret_cast<PerformDrop>(
+            method_setImplementation(drop, reinterpret_cast<IMP>(performDrop)));
+}
 } // namespace
 
 const char* routeName() {
@@ -160,11 +195,20 @@ void prepareScheme(const BitsMixerBindings::Options& options) {
         // The self-test leaves nothing behind: no website data on disk
         if (selfTest) config.websiteDataStore = [WKWebsiteDataStore nonPersistentDataStore];
     };
+    listenForDrops();
 }
 
 bool initSharedBuffer(webview::webview&, uint64_t&, std::string& error) {
     error = "WKWebView uses the custom scheme";
     return false;
+}
+
+void givenFiles(Given from, std::function<void(const std::vector<std::string>&)> done) {
+    @autoreleasepool {
+        if (from == Given::drop) return done(std::exchange(g_dropped, {}));
+        done(from == Given::clipboard ? pathsOn([NSPasteboard generalPasteboard])
+                                      : std::vector<std::string>{});
+    }
 }
 
 bool revealInFileManager(const std::string& utf8Path, std::string& error) {

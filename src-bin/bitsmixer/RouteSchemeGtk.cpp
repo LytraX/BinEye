@@ -8,12 +8,14 @@
 
 #include "Routes.h"
 
+#include "DraggedFiles.h"
 #include "EngineHost.h"
 #include "SchemeCommon.h"
 
 #include <gtk/gtk.h>
 #include <webkit2/webkit2.h>
 
+#include <memory>
 #include <string>
 
 namespace BitsMixerRoutes {
@@ -22,6 +24,85 @@ namespace {
 
 BitsMixerBindings::Options g_options;
 WebKitWebView* g_view = nullptr; // the app's own, from the webview fork's configure hook
+
+GdkDragContext* g_drag = nullptr; // held, so that no later drag has the same address
+DraggedFiles g_dragged;
+
+// An address may name the computer its path is on
+bool isHere(const gchar* host) {
+    return !host || !*host || g_ascii_strcasecmp(host, "localhost") == 0 ||
+           g_ascii_strcasecmp(host, g_get_host_name()) == 0;
+}
+
+// A path that is no UTF-8 can't be said in JSON, and is left out
+std::vector<std::string> pathsOf(gchar** uris) {
+    std::vector<std::string> paths;
+    for (gchar** uri = uris; uri && *uri; ++uri) {
+        gchar* host = nullptr;
+        gchar* path = g_filename_from_uri(*uri, &host, nullptr);
+        if (path && isHere(host) && g_utf8_validate(path, -1, nullptr)) paths.emplace_back(path);
+        g_free(host);
+        g_free(path);
+    }
+    return paths;
+}
+
+GdkDragContext* dragOf(const GValue* params) {
+    auto* drag = GDK_DRAG_CONTEXT(g_value_get_object(params + 1));
+    g_set_object(&g_drag, drag);
+    return drag;
+}
+
+// WebKit asks for the data as the drag comes in, before the page hears of it, and again each time
+// it comes back
+void onDragData(const GValue* params) {
+    auto* drag = dragOf(params);
+    auto* data = static_cast<GtkSelectionData*>(g_value_get_boxed(params + 4));
+    if (gchar** uris = gtk_selection_data_get_uris(data)) {
+        g_dragged.bring(drag, pathsOf(uris));
+        g_strfreev(uris);
+    } else {
+        // It's asked for in each form the drag has, one after another
+        g_dragged.over(drag);
+    }
+}
+void onDragMotion(const GValue* params) {
+    g_dragged.over(dragOf(params));
+}
+void onDragDrop(const GValue* params) {
+    g_dragged.drop(dragOf(params));
+}
+void onDragLeave(const GValue*) {
+    g_dragged.leave();
+    // After WebKit's own timer for the same, which has a higher priority
+    g_idle_add(
+        [](gpointer) -> gboolean {
+            g_dragged.settle();
+            return G_SOURCE_REMOVE;
+        },
+        nullptr);
+}
+
+// Of every web view: the sidebar's own window has another one than the app's
+template <void (*handle)(const GValue*)>
+gboolean onAnyView(GSignalInvocationHint*, guint, const GValue* params, gpointer) {
+    if (WEBKIT_IS_WEB_VIEW(g_value_get_object(params))) handle(params);
+    return TRUE;
+}
+
+void listenForDrags() {
+    // The signals exist once the class does
+    static gpointer widgets = g_type_class_ref(GTK_TYPE_WIDGET);
+    (void)widgets;
+    const auto on = [](const char* signal, GSignalEmissionHook hook) {
+        g_signal_add_emission_hook(g_signal_lookup(signal, GTK_TYPE_WIDGET), 0, hook, nullptr,
+                                   nullptr);
+    };
+    on("drag-data-received", onAnyView<onDragData>);
+    on("drag-motion", onAnyView<onDragMotion>);
+    on("drag-leave", onAnyView<onDragLeave>);
+    on("drag-drop", onAnyView<onDragDrop>);
+}
 
 struct Finish {
     WebKitURISchemeRequest* request;
@@ -118,11 +199,25 @@ void prepareScheme(const BitsMixerBindings::Options& options) {
     webkit_security_manager_register_uri_scheme_as_cors_enabled(
         webkit_web_context_get_security_manager(ctx), BitsMixerBindings::kScheme);
     webview::configure_hook() = [](void* native) { g_view = static_cast<WebKitWebView*>(native); };
+    listenForDrags();
 }
 
 bool initSharedBuffer(webview::webview&, uint64_t&, std::string& error) {
     error = "WebKitGTK uses the custom scheme";
     return false;
+}
+
+void givenFiles(Given from, std::function<void(const std::vector<std::string>&)> done) {
+    if (from == Given::drag) return done(g_dragged.files());
+    if (from == Given::drop) return done(g_dragged.takeDropped());
+    using Done = decltype(done);
+    gtk_clipboard_request_uris(
+        gtk_clipboard_get(GDK_SELECTION_CLIPBOARD),
+        [](GtkClipboard*, gchar** uris, gpointer p) {
+            std::unique_ptr<Done> done(static_cast<Done*>(p));
+            (*done)(pathsOf(uris));
+        },
+        new Done(std::move(done)));
 }
 
 bool revealInFileManager(const std::string& utf8Path, std::string& error) {

@@ -26,12 +26,13 @@ const OLD_LINES = [
   'const html = el instanceof HTMLElement;',
   'const anyElement = target instanceof Element;',
   'const anyNode = target instanceof Node;',
+  'const anyFile = given instanceof File;',
 ];
 const OLD_CODE = [
-  'export function old(el: HTMLElement, target: EventTarget, move: () => void, up: () => void,',
+  'export function old(el: HTMLElement, target: EventTarget, given: unknown, move: () => void, up: () => void,',
   '  handleMouseMove: () => void, handleMouseUp: () => void) {',
   ...OLD_LINES.map(line => `  ${line}`),
-  '  return [now, body, style, style2, narrow, ro, io, mo, html, anyElement, anyNode];',
+  '  return [now, body, style, style2, narrow, ro, io, mo, html, anyElement, anyNode, anyFile];',
   '}',
   '',
 ].join('\n');

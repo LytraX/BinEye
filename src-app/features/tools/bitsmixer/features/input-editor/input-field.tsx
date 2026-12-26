@@ -33,7 +33,7 @@ import { HEX_COLORS } from '@/bitsmixer/features/hex/hex-render';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { formatSize } from '@shared/utils/format-size';
 import type { EditState } from './hex-edit-model';
-import { HexEditor } from './hex-editor';
+import { HexEditor, type HexEditorHandle } from './hex-editor';
 import { lookOf, type InputLook, type InputMode } from '@shared/tools/bitsmixer/input-look';
 import { exactText } from '@shared/tools/bitsmixer/edit/input-value';
 import { LineEndsChip } from './line-ends-chip';
@@ -47,7 +47,7 @@ import {
 import { hexCopyText } from '@shared/tools/bitsmixer/hex-paste';
 import { FIELD_BAR_HEIGHT, FIELD_LEAST } from '@shared/tools/bitsmixer/input-field-layout';
 import { EditedElsewhere, useEditHere } from './edited-elsewhere';
-import { useEditorFocus, type EditorPlace } from './editor-place';
+import { askEditorFocus, useEditorFocus, type EditorPlace } from './editor-place';
 import { EncodingChip } from './encoding-chip';
 import { TextEditor } from './text-editor';
 import { unheldBytes, useUnheldText } from './unheld-text';
@@ -108,6 +108,7 @@ function InputFieldComponent({
   const ref = useSourceStore(s => s.sources[sourceId]?.ref);
   const look = lookOf(ref);
   const rootRef = useRef<HTMLDivElement>(null);
+  const hexRef = useRef<HexEditorHandle>(null);
   const value = useInputBytes(nodeId, sourceId, look, rootRef);
   const readOnly = editedIn !== undefined;
   const editHere = useEditHere(onEditHere);
@@ -193,13 +194,18 @@ function InputFieldComponent({
     if (readOnly) flush();
   }, [readOnly, flush]);
   const reading = value.state === 'loading' || (value.state === 'ready' && !value.bytes);
-  useEditorFocus(nodeId, place, () => {
-    if (readOnly || reading) return null;
-    const root = rootRef.current;
-    // A text with its bad bytes marked is typed over once it has the focus
-    const marked = root?.querySelector('[data-seg]');
-    return marked ? root : root?.querySelector('textarea');
-  });
+  useEditorFocus(
+    nodeId,
+    place,
+    () => {
+      if (readOnly || reading) return null;
+      const root = rootRef.current;
+      // A text with its bad bytes marked is typed over once it has the focus
+      const marked = root?.querySelector('[data-seg]');
+      return marked ? root : root?.querySelector('textarea');
+    },
+    () => hexRef.current?.caretToEnd()
+  );
 
   const onCaret = useCallback((s: EditState) => setInsert(s.insert), []);
 
@@ -269,6 +275,7 @@ function InputFieldComponent({
   } else if (mode === 'hex') {
     body = (
       <HexEditor
+        ref={hexRef}
         value={value}
         encoding={look.encoding}
         width={width}
@@ -418,7 +425,15 @@ function InputFieldComponent({
             />
           )}
           {!readOnly && (
-            <span className={nodeStyles.entropyMode}>
+            <span
+              className={nodeStyles.entropyMode}
+              data-node-control
+              // What is typed or pasted next is meant for here. A press by a key is no click of any
+              // count, and keeps the focus on the button
+              onClick={e => {
+                if (e.detail && value.state === 'ready') askEditorFocus(nodeId, place);
+              }}
+            >
               <Segmented<InputMode>
                 options={[
                   {
