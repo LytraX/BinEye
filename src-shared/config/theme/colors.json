@@ -523,10 +523,6 @@
       }
     },
     "junction": {
-      "ground": {
-        "dark": "#0f172a",
-        "light": "#fff"
-      },
       "line": {
         "dark": "#64748b",
         "light": "#fff"
@@ -718,6 +714,14 @@
         },
         "operation": {
           "dark": "#77c4c5",
+          "light": "#fff"
+        },
+        "operationHover": {
+          "dark": "rgb(83, 180, 182)",
+          "light": "#fff"
+        },
+        "operationPressed": {
+          "dark": "rgb(137, 204, 205)",
           "light": "#fff"
         },
         "tool": {

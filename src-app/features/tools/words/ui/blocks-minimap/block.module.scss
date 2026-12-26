@@ -4,7 +4,7 @@
   box-sizing: content-box;
   justify-content: center;
   align-items: center;
-  color: #9c9c9c;
+  color: var(--joy-colour-tools-words-minimap-text);
   font-size: 12px;
   user-select: none;
   border-color: var(--control-border-color);
@@ -38,7 +38,7 @@
       border: 1px solid var(--control-border-color);
       border-left: 0;
       padding: 2px 4px;
-      background-color: #161616;
+      background-color: var(--joy-colour-tools-words-minimap-block);
       opacity: 0.7;
 
       &:first-of-type {
@@ -61,7 +61,7 @@
 
 .focused {
   > div > span {
-    color: #000;
-    background-color: rgb(86 233 82 / 80%);
+    color: var(--joy-colour-tools-words-minimap-focusedText);
+    background-color: var(--joy-colour-tools-words-minimap-focusedBlock);
   }
 }

@@ -15,7 +15,7 @@
   font-size: 0.8rem;
   font-family: 'Courier New', Courier, monospace;
   border: 0;
-  color: #979797;
+  color: var(--joy-colour-tools-words-number-label);
   background-color: transparent;
 
   > span {
@@ -69,14 +69,14 @@
 }
 
 .containerFocused {
-  background-color: #000000;
+  background-color: var(--joy-colour-tools-words-number-labelFocusedGround);
 }
 
 .inputFocused {
   // background-color: #b1b0b0;
-  color: #d6d6d6;
+  color: var(--joy-colour-tools-words-number-labelFocused);
 }
 
 .inputAltered {
-  color: #bb1b1b;
+  color: var(--joy-colour-tools-words-number-altered);
 }
