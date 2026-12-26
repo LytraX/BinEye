@@ -1199,6 +1199,50 @@ index 0000000..205999f
 +constexpr int STEP_PIXELS = 1 << 16;
 +
 +} // ZXing
+diff --git a/core/src/qrcode/QRBitMatrixParser.cpp b/core/src/qrcode/QRBitMatrixParser.cpp
+index 2679892..378d1f0 100644
+--- a/core/src/qrcode/QRBitMatrixParser.cpp
++++ b/core/src/qrcode/QRBitMatrixParser.cpp
+@@ -4,6 +4,7 @@
+ * Copyright 2023 gitlost
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: a Micro QR's codeword of 4 bits
+ 
+ #include "QRBitMatrixParser.h"
+ 
+@@ -231,7 +232,8 @@ static ByteArray ReadMQRCodewords(const BitMatrix& bitMatrix, const QRCode::Vers
+ 					++bitsRead;
+ 					// If we've made a whole byte, save it off; save early if 2x2 data block.
+ 					if (bitsRead == 8 || (bitsRead == 4 && hasD4mBlock && Size(result) == d4mBlockIndex - 1)) {
+-						result.push_back(std::exchange(currentByte, 0));
++						// the 4 bits are the upper half of their codeword: error correction counts zeros after them
++						result.push_back(std::exchange(currentByte, 0) << (8 - bitsRead));
+ 						bitsRead = 0;
+ 					}
+ 				}
+diff --git a/core/src/qrcode/QRDecoder.cpp b/core/src/qrcode/QRDecoder.cpp
+index f4aa3c0..d6158a6 100644
+--- a/core/src/qrcode/QRDecoder.cpp
++++ b/core/src/qrcode/QRDecoder.cpp
+@@ -3,6 +3,7 @@
+ * Copyright 2016 ZXing authors
+ */
+ // SPDX-License-Identifier: Apache-2.0
++// Changed by BinEye: Micro QR M1's error correction codewords only detect
+ 
+ #include "QRDecoder.h"
+ 
+@@ -350,7 +351,8 @@ DecoderResult Decode(const BitMatrix& bits)
+ 		int numDataCodewords = dataBlock.numDataCodewords();
+ 		auto blockUEC = ReedSolomonDecode(RSField::QRCode, codewordBytes, Size(codewordBytes) - numDataCodewords);
+ 
+-		if (!blockUEC)
++		// M1's two are for detecting alone (ISO/IEC 18004): correcting with them gives other digits
++		if (!blockUEC || (version.isMicro() && version.versionNumber() == 1 && *blockUEC < 1))
+ 			error = ChecksumError();
+ 
+ 		uec = std::min(uec, blockUEC.value_or(0.0));
 diff --git a/core/src/qrcode/QRDetector.cpp b/core/src/qrcode/QRDetector.cpp
 index db68c28..5902e4f 100644
 --- a/core/src/qrcode/QRDetector.cpp

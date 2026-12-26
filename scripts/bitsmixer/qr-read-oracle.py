@@ -329,7 +329,8 @@ def micro_bits(mode, data, version, level):
     return bits, [v >> k & 1 for v in qr.ec_codewords(words, ec) for k in range(7, -1, -1)]
 
 
-def micro(mode, data, version, level, mask):
+def micro(mode, data, version, level, mask, spoil=()):
+    """`spoil`: the bits of data and error correction that are turned over"""
     n = 9 + 2 * version
     m = [[0] * n for _ in range(n)]
     free = [[x > 0 and y > 0 and not (x < 9 and y < 9) for x in range(n)] for y in range(n)]
@@ -339,7 +340,7 @@ def micro(mode, data, version, level, mask):
     for i in range(8, n):
         m[0][i] = m[i][0] = 1 - i % 2
     a, b = micro_bits(mode, data, version, level)
-    rest = iter(a + b)
+    rest = iter([bit ^ (i in spoil) for i, bit in enumerate(a + b)])
     for i, x in enumerate(range(n - 1, 0, -2)):
         for y in range(n) if i % 2 else reversed(range(n)):
             for col in (x, x - 1):
@@ -359,6 +360,9 @@ class Micro:
         self.bytes, self.text, self.fault = data, data.decode("utf-8"), None
         self.details = {"kind": "Micro QR", "version": f"M{version}", "mask": mask,
                         "bytes": len(data), "encodings": ["utf-8"], "encodingRule": "utf8"}
+        # With a codeword of 4 bits, which costs no correction
+        if version % 2:
+            self.details["unusedCorrection"] = 1
         if level:
             self.details["errorCorrection"] = level
 
@@ -877,10 +881,13 @@ def other_cases():
                 room = {1: 5, 2: 5 if i else 8, 3: 8, 4: 16}[version]
                 c = Micro(mode, data[:room], version, level, (version + i) % 4)
                 out.append(case(f"M{version}{level and '-' + level}, {mode}", grey1(flat(c.m, 3, 2)), [c]))
-    micro = Drawn("segno, Micro QR")
-    beside = placed(placed(blank(150, 70), ink(Code("QR")), 0, 0), flat(micro.m, 2), 90, 10)
-    out.append(case("a Micro QR code beside a QR code", grey1(beside), [Code("QR"), micro]))
-    out.append(case("Micro QR in a mirror", grey1(flat(mirrored(micro.m), 3)), [micro], mirrored=True))
+    for what, spoil in (("digits", (1, 4)), ("error correction", (22, 23, 27))):
+        out.append(case(f"M1 with one codeword spoilt, {what}: M1 detects errors, it corrects none",
+                        grey1(flat(micro("numeric", b"12345", 1, "", 2, spoil), 3, 2)), []))
+    micro_qr = Drawn("segno, Micro QR")
+    beside = placed(placed(blank(150, 70), ink(Code("QR")), 0, 0), flat(micro_qr.m, 2), 90, 10)
+    out.append(case("a Micro QR code beside a QR code", grey1(beside), [Code("QR"), micro_qr]))
+    out.append(case("Micro QR in a mirror", grey1(flat(mirrored(micro_qr.m), 3)), [micro_qr], mirrored=True))
     return out
 
 
