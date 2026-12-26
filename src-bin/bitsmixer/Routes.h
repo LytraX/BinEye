@@ -39,11 +39,11 @@ void listenForFiles(webview::webview& w,
                     std::function<void(std::vector<std::string> utf8Paths)> posted);
 #endif
 
-#if defined(__linux__)
+#if defined(__linux__) || defined(__APPLE__)
 // WebKitGTK gives a page neither the files dragged over it nor the clipboard's
-// (webkit.org/b/271957): the paths of those of the drag over a window of the app, of the drop just
-// made (once), or of those copied in a file manager. On the UI thread, `done` too, for the
-// clipboard after the call.
+// (webkit.org/b/271957), WKWebView only their bytes: the paths of those of the drag over a window
+// of the app (Linux), of the drop just made (once), or of those copied in a file manager. On the UI
+// thread, `done` too, for the clipboard after the call.
 enum class Given { drag, drop, clipboard };
 void givenFiles(Given from, std::function<void(const std::vector<std::string>& utf8Paths)> done);
 #endif

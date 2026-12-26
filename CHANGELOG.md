@@ -118,7 +118,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   becomes a File, a text an Input, and copied files a File each. Text that can only be hex, such as
   `89 50 4E 47`, comes as those bytes. In an open chain a text goes into the chain.
 - BitsMixer: files can be dropped on the sheet and on an Input in the desktop app too, and in VS Code while
-  you hold Shift. In VS Code and on macOS up to the size that a document keeps.
+  you hold Shift. In VS Code up to the size that a document keeps.
 
 ### Changed
 

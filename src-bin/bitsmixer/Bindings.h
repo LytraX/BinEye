@@ -22,7 +22,8 @@
 //   __bmGivenFiles(from)  dropped or pasted files by their paths: { files: [{ path, name,
 //                         folder, size, temporary }] }. Linux: those of the "drag" over a window,
 //                         of the "drop" just made or on the "clipboard", which WebKitGTK keeps
-//                         from the page. Windows: those the page posted with
+//                         from the page. macOS: those of the "drop" or on the "clipboard",
+//                         which the page has the bytes of. Windows: those the page posted with
 //                         chrome.webview.postMessageWithAdditionalObjects just before
 //   __bmSharedInit()      E only: posts the SharedBuffer to the page
 //   __bmTest(op)          the self-test only (BinEye --bm-selftest)

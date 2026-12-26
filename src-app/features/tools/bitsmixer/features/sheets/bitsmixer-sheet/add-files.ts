@@ -12,7 +12,7 @@ import { formatSize } from '@shared/utils/format-size';
 import { isFile } from '@shared/utils/is-file';
 import { isVSCode } from '@utils/system';
 import { dropTaken, takeFile, type PickedFile, type TakenFile } from '@/bitsmixer/engine/files';
-import { behindEmpty, pathOf, type HostFile } from '@/bitsmixer/engine/given-files';
+import { askPaths, behindEmpty, pathOf, type HostFile } from '@/bitsmixer/engine/given-files';
 import { inputFileLimit, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { editShownWith, isOpen, refuseFile } from '@/bitsmixer/stores/open-chain';
 import { selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -33,6 +33,11 @@ function isKept(size: number, linkable: boolean): boolean {
 
 /** Whether a dropped or pasted file will be linked, so its handle is worth asking for */
 export const willLink = (file: File): boolean => linksFiles() && !isKept(file.size, true);
+
+/** The files a drop or a paste brought, in its own event: where they are is asked if it's needed */
+export function askWhere(files: readonly File[], from: 'drop' | 'clipboard'): void {
+  if (files.some(({ size }) => !size || !isKept(size, true))) askPaths(files, from);
+}
 
 /** How far a node goes from one that is just where it would be */
 const NUDGE = 24;

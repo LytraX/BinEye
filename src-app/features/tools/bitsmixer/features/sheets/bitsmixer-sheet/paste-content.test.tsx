@@ -27,6 +27,12 @@ jest.mock('@/bitsmixer/engine/engine-client', () => ({
   ...jest.requireActual<object>('@/bitsmixer/engine/engine-client'),
   engineClient: () => new Promise(() => undefined),
 }));
+jest.mock('@utils/system', () => ({
+  ...jest.requireActual<object>('@utils/system'),
+  get isMacOS() {
+    return window.bineye?.os?.platform === 'macos';
+  },
+}));
 const mockSnack = jest.fn();
 jest.mock('@shared/ui/snack', () => ({
   ...jest.requireActual<object>('@shared/ui/snack'),
@@ -644,5 +650,94 @@ describe('with WebView2, which tells the host where a file is', () => {
     expect(mockSnack.mock.calls).toEqual([
       ['nowhere.bin is 20 MiB, too large to keep: add a File node and choose the file there'],
     ]);
+  });
+});
+
+describe('with WKWebView, whose host reads where the page’s files are', () => {
+  const page = window as unknown as Record<string, unknown>;
+  /** What the host reads, once for each drop or paste */
+  let known: Given[];
+  let asked: string[];
+
+  beforeEach(() => {
+    page.bineye = { os: { platform: 'macos' } };
+    known = [];
+    asked = [];
+    page.__bmCommand = () => undefined;
+    page.__bmDocFile = () => Promise.resolve({ ok: true });
+    page.__bmGivenFiles = (from: string) => {
+      asked.push(from);
+      return Promise.resolve({ ok: true, files: known.splice(0) });
+    };
+  });
+  afterEach(() => {
+    for (const name of ['bineye', '__bmCommand', '__bmDocFile', '__bmGivenFiles'])
+      delete page[name];
+  });
+  const large = (name: string) => file(name, '', 20 * MIB);
+  const largeOnDisk = (path: string, facts?: Partial<Given>) => {
+    sizes[path] = 20 * MIB;
+    return onDisk(path, facts);
+  };
+  const at = (path: string) =>
+    expect.objectContaining({
+      mode: 'linked',
+      path: expect.objectContaining({ absolute: path }) as unknown,
+    }) as unknown;
+
+  it('a large file is linked by its path, two of one name each by its own', async () => {
+    known = [
+      onDisk('/a/small.bin', { size: 1 }),
+      largeOnDisk('/a/one.bin'),
+      onDisk('/a/folder', { folder: true, size: 0 }),
+      largeOnDisk('/b/one.bin'),
+    ];
+    await drop([file('small.bin'), large('one.bin'), large('one.bin')]);
+    expect([...opened].sort()).toEqual(['/a/one.bin', '/b/one.bin', 'small.bin']);
+    expect(shown()).toEqual([
+      ['file', expect.objectContaining({ mode: 'embedded', name: 'small.bin' })],
+      ['file', at('/a/one.bin')],
+      ['file', at('/b/one.bin')],
+    ]);
+    expect(mockSnack).not.toHaveBeenCalled();
+  });
+
+  it('a copied one too', async () => {
+    known = [largeOnDisk('/a/one.bin')];
+    await paste(clipboard([large('one.bin')]));
+    expect(asked).toEqual(['clipboard']);
+    expect(opened).toEqual(['/a/one.bin']);
+  });
+
+  it('the host isn’t asked for what is kept, nor for a picture or a text', async () => {
+    await drop([file('small.bin')]);
+    await paste(clipboard([file('small.bin')]));
+    await paste(picture());
+    await paste(clipboard([], 'text'));
+    await paste(clipboard([]));
+    expect(asked).toEqual([]);
+    expect(sheet().nodes).toHaveLength(4);
+  });
+
+  it('files the host has others for, or none, have no path', async () => {
+    known = [largeOnDisk('/a/other.bin', { size: 21 * MIB })];
+    await drop([large('one.bin')]);
+    known = [largeOnDisk('/a/one.bin'), largeOnDisk('/a/two.bin')];
+    await drop([large('one.bin')]);
+    await drop([large('one.bin')]);
+    known = [largeOnDisk('/tmp/one.bin', { temporary: true })];
+    await drop([large('one.bin')]);
+    expect(opened).toEqual([]);
+    expect(mockSnack.mock.calls).toEqual(
+      Array(4).fill([
+        'one.bin is 20 MiB, too large to keep: add a File node and choose the file there',
+      ])
+    );
+  });
+
+  it('a link, empty for the page, is what it points to', async () => {
+    known = [largeOnDisk('/a/link.bin')];
+    await drop([file('link.bin', '', 0)]);
+    expect(shown()).toEqual([['file', at('/a/link.bin')]]);
   });
 });

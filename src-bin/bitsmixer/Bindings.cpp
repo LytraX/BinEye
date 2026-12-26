@@ -56,7 +56,6 @@ std::string errorJson(const std::string& code, const std::string& message) {
     return s;
 }
 
-#if defined(__linux__) || defined(_WIN32)
 // The files of __bmGivenFiles. `chosen`: the user dropped or pasted them, and picked them by it, as
 // by a dialog. "" is one of no file
 std::string givenJson(const std::vector<std::string>& paths, bool chosen = true) {
@@ -87,7 +86,6 @@ std::string givenJson(const std::vector<std::string>& paths, bool chosen = true)
     json_object_put(o);
     return s;
 }
-#endif
 
 std::mutex testMu;
 TestHandler testHandler;
@@ -329,8 +327,8 @@ void registerBindings(webview::webview& w, const Options& options) {
         },
         nullptr);
 
-#if defined(__linux__)
-    // The files of a drag or of the clipboard, which the page isn't given
+#if defined(__linux__) || defined(__APPLE__)
+    // The files of a drag or of the clipboard: the page isn't given them, or not where they are
     w.bind(
         "__bmGivenFiles",
         [wp, alive](const std::string& id, const std::string& req, void*) {

@@ -1,11 +1,13 @@
 /**
  * Dropped and pasted files the desktop's host knows the path of (HOST.md, "Files without a path"):
  * - Linux: WebKitGTK gives the page neither a drag's files nor the clipboard's, and the host says all;
- * - Windows: the page has their bytes, and WebView2 tells the host where they are.
+ * - Windows: the page has their bytes, and WebView2 tells the host where they are;
+ * - macOS: the page has their bytes, and the host knows the paths of those dropped or copied last.
  */
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isFile } from '@shared/utils/is-file';
 import { everyWindow } from '@ui/owner-window';
+import { isMacOS } from '@utils/system';
 
 export interface HostFile {
   path: string;
@@ -27,7 +29,8 @@ function host() {
 }
 
 /** The host has to be asked for what is dragged and copied: the page isn't told */
-export const hostGivesFiles = (): boolean => host() !== null && !host()?.chrome?.webview;
+export const hostGivesFiles = (): boolean =>
+  host() !== null && !host()?.chrome?.webview && !isMacOS;
 
 async function ask(from: 'drag' | 'drop' | 'clipboard' | 'posted') {
   const reply = await host()
@@ -43,8 +46,29 @@ export async function givenFiles(from: 'drop' | 'clipboard'): Promise<GivenFiles
   return { files, folders: all.length - files.length };
 }
 
+/** macOS: the host's answer for each file of a drop or a paste */
+const asked = new WeakMap<File, Promise<HostFile | null>>();
+
+/**
+ * Asks macOS's host for `pathOf`, in the event of the drop or the paste: it knows the files of the
+ * last one only. `files` are all it brought but the folders, in their order, which tells two of one
+ * name apart
+ */
+export function askPaths(files: readonly File[], from: 'drop' | 'clipboard'): void {
+  if (!host() || !isMacOS) return;
+  const given = givenFiles(from);
+  files.forEach((file, i) => {
+    const found = given.then(({ files: known }) => {
+      const one = known.length === files.length ? known[i] : null;
+      return one && (!file.size || one.size === file.size) ? { ...one, name: file.name } : null;
+    });
+    asked.set(file, found);
+  });
+}
+
 /** Where a file of the page's is; null for one of no file, and where no host can tell */
 export async function pathOf(file: File): Promise<HostFile | null> {
+  if (isMacOS) return asked.get(file) ?? null;
   const webview = host()?.chrome?.webview;
   if (!webview?.postMessageWithAdditionalObjects) return null;
   try {

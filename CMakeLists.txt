@@ -549,6 +549,25 @@ if(BINEYE_ENGINE)
   target_include_directories(bm-save-target-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
   target_link_libraries(bm-save-target-tests PRIVATE bineye_json_check json-c::json-c)
   target_compile_definitions(bm-save-target-tests PRIVATE BM_SAVE_TARGET_TEST_HOOKS)
+
+  # The files of a drop on macOS, given to web views. Built only when asked for
+  # (`--target bm-dropped-files-tests`), never shipped
+  if(APPLE)
+    add_executable(bm-dropped-files-tests EXCLUDE_FROM_ALL
+      src-bin/bitsmixer/tests/dropped_files_tests.mm
+      src-bin/bitsmixer/RouteSchemeMac.mm
+      src-bin/bitsmixer/EngineHost.cpp
+      src-bin/bitsmixer/Library.cpp
+      src-bin/infrastructure/AtomicFile.cpp
+      src-bin/infrastructure/FileLock.cpp
+      src-bin/bitsmixer/Links.cpp
+      src-bin/bitsmixer/WorkCopies.cpp
+      src-bin/bitsmixer/Process.cpp
+    )
+    target_include_directories(bm-dropped-files-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
+    target_link_libraries(bm-dropped-files-tests PRIVATE
+      webview::core bineye_json_check json-c::json-c "-framework AppKit")
+  endif()
 endif()
 
 if(NOT BUILD_PORTABLE)

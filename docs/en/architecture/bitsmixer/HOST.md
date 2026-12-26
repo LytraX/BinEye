@@ -183,7 +183,15 @@ the page keeps it in the document as one with no path, or refuses it when it's t
   (`"clipboard"`). A drag's files are forgotten when it leaves and when another comes (`DraggedFiles.h`), so
   a drop never gets another one's (`bm-given-files-tests`). An address that names another computer is left
   out. A drop there is always by the path.
-- **macOS and VS Code:** no path. The binding isn't there.
+- **macOS:** the page has the bytes, and the paths are on the pasteboard WebKit reads them from. The one of
+  drags keeps the last drag's files after its end, and has the next one's as soon as that starts: so the
+  host reads it in WebKit's own `performDragOperation:`, in any web view of the app, before the page hears of
+  the drop (`RouteSchemeMac.mm`, `bm-dropped-files-tests`). The page asks in the event of the drop (`"drop"`,
+  once) or of the paste (`"clipboard"`, read then), and only when a file is one the document won't keep or
+  is of 0 bytes (`askPaths`, `given-files.ts`). The two lists are in one order, which tells two files of one
+  name apart. When they differ in length, as with a mail's attachment that has no file yet, or in a file's
+  size, there is no path.
+- **VS Code:** no path. The binding isn't there.
 
 A file with no path comes as its bytes. The host writes the pieces of `take` into a file of its own beside
 the working copies (`added.<pid>-<random>.tmp`), opens it to read as it does a picked one, and removes its

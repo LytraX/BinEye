@@ -20,7 +20,7 @@ import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { isOpen, refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { addFiles, addSelected, isStillShown, sayFailed } from './add-files';
+import { addFiles, addSelected, askWhere, isStillShown, sayFailed } from './add-files';
 import { keepHandles } from './drop-files';
 import { DROP_STEP } from './file-drop';
 import { pastedKind } from './pasted';
@@ -47,7 +47,10 @@ export function pasteContent(data: DataTransfer, place: PastePlace): boolean {
   if (!pasted) return hostGivesFiles() && pasteUnsaid(data, place);
   if (pasted.kind === 'text') void addText(pasted.text, pasted.hex, place);
   else if (pasted.kind === 'picture') addPicture(pasted.file, place);
-  else addCopied(pasted.files, pasted.folders, place, handles);
+  else {
+    askWhere(pasted.files, 'clipboard');
+    addCopied(pasted.files, pasted.folders, place, handles);
+  }
   return true;
 }
 

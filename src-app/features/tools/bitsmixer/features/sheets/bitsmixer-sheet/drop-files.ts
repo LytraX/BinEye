@@ -14,7 +14,7 @@ import {
   hostGivesFiles,
   type HostFile,
 } from '@/bitsmixer/engine/given-files';
-import { addFiles, pickedOf, willLink, type ArrivingFile } from './add-files';
+import { addFiles, askWhere, pickedOf, willLink, type ArrivingFile } from './add-files';
 import { dragFileCount, droppedFiles, planDrop, type DropItem } from './file-drop';
 
 /** Whether a drag carries files; an address dragged from a browser is none */
@@ -71,6 +71,7 @@ export function dropFiles(
       );
   };
   const { files, folders } = droppedFiles(data, onFile);
+  askWhere(files, 'drop');
   if (files.length || folders || !hostGivesFiles()) take(files, folders);
   else void givenFiles('drop').then(given => take(given.files, given.folders));
 }
