@@ -2496,13 +2496,14 @@ export class Documents {
 
   /**
    * The nodes whose value isn't in the file just written, since its entry is in nothing that is open
-   * any more. The rest is saved: refusing it would keep the user from saving anything
+   * any more. The rest is saved: refusing it would keep the user from saving anything. One that came
+   * while the save wrote waits for the next (`pending`)
    */
   private sayUnsaved(): void {
     const { sources } = useSourceStore.getState();
-    const written = Object.values(sources).flatMap(({ ref }) =>
-      isEmbedded(ref) && !this.homes.has(ref.entry) ? [] : ref.id
-    );
+    const isLost = (ref: SourceDoc) =>
+      isEmbedded(ref) && !this.homes.has(ref.entry) && !this.pending.has(ref.id);
+    const written = Object.values(sources).flatMap(({ ref }) => (isLost(ref) ? [] : ref.id));
     const lost = lostValues(allSheets(), new Set(written), this.absentAtOpen);
     if (lost.length)
       useDocStore

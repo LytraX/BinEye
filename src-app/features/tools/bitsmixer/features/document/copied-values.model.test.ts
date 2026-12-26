@@ -34,6 +34,7 @@ import {
   notAllowed,
   readValue,
   resetDesktopHost,
+  runtime,
 } from './desktop-host-test-utils';
 import * as documentModule from './document';
 import { linkedRuntime, resolveAll } from './links';
@@ -350,6 +351,30 @@ describe('a value that only the clipboard still has', () => {
     expect(mockSaid.mock.calls).toEqual([
       ['The data of the copied nodes isn’t there any more, so none were pasted'],
     ]);
+  });
+
+  it('pasted while a save writes, it’s there for the next one and not said to be lost', async () => {
+    await begin();
+    const id = add(`copied${LONG}`);
+    await doc.flush();
+    copy([id]);
+    await settle();
+    disk.files.set(OTHER, contentWith(serializeManifest(createManifest()), new Map()));
+    await doc.openPath(OTHER);
+    add('an edit');
+    const client = await runtime.ensureClient();
+    const { docSave } = client;
+    let pasted: string[] = [];
+    const saving = jest.spyOn(client, 'docSave').mockImplementation(async (into, spec) => {
+      if (String(into).startsWith('base')) pasted = await paste();
+      return docSave(into, spec);
+    });
+    await doc.save();
+    saving.mockRestore();
+    expect(pasted).toHaveLength(1);
+    expect(useDocStore.getState().message).toBeNull();
+    await doc.save();
+    expect(inFile(OTHER)).toContainEqual([pasted[0], clip[0]]);
   });
 
   it('a save says which node it had no value for, and saves the rest', async () => {
