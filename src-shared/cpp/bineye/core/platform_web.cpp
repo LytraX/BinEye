@@ -405,10 +405,14 @@ void chunkFree(uint8_t* p, size_t n) {
     if (!p) return;
     g_chunkBytes -= n;
     if (n == g_poolSize) {
-        g_pool.push_back(p);
-    } else {
-        free(p);
+        try {
+            g_pool.push_back(p);
+            return;
+        } catch (const std::bad_alloc&) {
+            // Freeing never fails: it goes back to malloc instead
+        }
     }
+    free(p);
 }
 
 // The worker's heap numbers (worker_main.cpp's bm_heap): chunk buffers out, and pooled

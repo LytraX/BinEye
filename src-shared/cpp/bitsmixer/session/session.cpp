@@ -107,7 +107,7 @@ Session::~Session() {
 void Session::addFile(const std::string& id, std::shared_ptr<const ChunkSource> source,
                       const std::string& stamp) {
     std::lock_guard<std::mutex> l(filesMu_);
-    files_[id] = FileEntry{std::move(source), stamp, nullptr, false};
+    files_[id] = FileEntry(std::move(source), stamp);
 }
 
 bool Session::removeFile(const std::string& id) {
@@ -425,7 +425,7 @@ void Session::request(uint64_t rid, const Request& rq, uint64_t tag) {
     TicketPtr t = eval_->request(rq);
     {
         std::lock_guard<std::mutex> l(mu_);
-        pending_[rid] = Pending{std::move(t), tag, rq.node, nullptr};
+        pending_[rid] = Pending(std::move(t), tag, rq.node);
     }
     std::lock_guard<std::mutex> l(listenerMu_);
     if (listener_) listener_();
@@ -551,10 +551,16 @@ size_t Session::cancelNode(const std::string& node) {
 }
 
 std::vector<Completion> Session::takeCompletions() {
-    startWrites();
     std::vector<Completion> out;
+    out.reserve(pendingCount());
+    takeCompletions(out);
+    return out;
+}
+
+void Session::takeCompletions(std::vector<Completion>& out) {
+    startWrites();
     std::lock_guard<std::mutex> l(mu_);
-    for (auto it = pending_.begin(); it != pending_.end();) {
+    for (auto it = pending_.begin(); it != pending_.end() && out.size() < out.capacity();) {
         const TicketPtr& t = it->second.ticket;
         const ValueWrite* w = it->second.write.get();
         auto outcome = t ? t->outcome() : Ticket::Outcome::Value;
@@ -568,26 +574,34 @@ std::vector<Completion> Session::takeCompletions() {
         c.rid = it->first;
         c.tag = it->second.tag;
         c.outcome = outcome;
-        if (w) {
-            c.isWrite = true;
-            c.failure = w->failure;
-            c.written = w->written;
-            if (w->cancelled && !w->failure) c.outcome = Ticket::Outcome::Cancelled;
-            if (t) c.size = t->valueSize();
-        } else if (outcome == Ticket::Outcome::Value) {
-            c.window = t->window();
-            c.size = t->valueSize();
-            try {
-                c.formats = t->formats();
-            } catch (const OpError&) {
-                // A tail read can fail independently of the requested window.
+        try {
+            if (w) {
+                c.isWrite = true;
+                c.failure = w->failure;
+                c.written = w->written;
+                if (w->cancelled && !w->failure) c.outcome = Ticket::Outcome::Cancelled;
+                if (t) c.size = t->valueSize();
+            } else if (outcome == Ticket::Outcome::Value) {
+                c.window = t->window();
+                c.size = t->valueSize();
+                try {
+                    c.formats = t->formats();
+                } catch (const OpError&) {
+                    // A tail read can fail independently of the requested window.
+                }
             }
+            if (t) c.status = t->status();
+        } catch (const std::bad_alloc&) {
+            // Answered all the same: whoever asked waits for it
+            c.outcome = Ticket::Outcome::Error;
+            c.window = Rope();
+            c.status = NodeStatus();
+            c.status.state = NodeState::Error;
+            c.status.errorKey = std::move(it->second.noMemory);
         }
-        if (t) c.status = t->status();
         out.push_back(std::move(c));
         it = pending_.erase(it);
     }
-    return out;
 }
 
 size_t Session::pendingCount() const {

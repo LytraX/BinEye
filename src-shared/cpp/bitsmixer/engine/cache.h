@@ -66,8 +66,11 @@ public:
     explicit Cache(Store& store) : pool_(store) {}
 
     bool get(const ValueKey& key, Rope& out) { return pool_.get(key, out); }
-    void put(const ValueKey& key, const Rope& value) { pool_.put(key, value); }
+    void put(const ValueKey& key, const Rope& value, const ValueKey& run = {}) {
+        pool_.put(key, value, run);
+    }
     bool contains(const ValueKey& key) { return pool_.contains(key); }
+    bool forget(const ValueKey& key) { return pool_.forget(key); }
     void hold(const ValueKey& key) { pool_.hold(key); }
     void release(const ValueKey& key) { pool_.release(key); }
     void tag(const ValueKey& key, const std::vector<std::string>& sources) {

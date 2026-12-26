@@ -171,7 +171,10 @@ The store's rules:
   (`outOfMemory` while the store held 101 MB of its 448 MiB). A chunk's allocation, and a spilled
   chunk's read back, now evict chunks one at a time until one fits (`Store::allocEvicting`):
   each evicted buffer goes back whole to the pool, or to malloc beside its neighbours. Idle chunks
-  that can't be spilled go with the cached values that hold them (`Store::dropIdle`).
+  that can't be spilled go with the cached values that hold them (`Store::dropIdle`). When no piece
+  is large enough after that, cached values are dropped until one is: a great many short values
+  leave what the engine keeps of each between the gaps, also with their bytes in the spill
+  (`evaluator/no-piece`, and `evaluator/no-piece-small` for the engine's own small allocations).
 - **An op's own memory** (`core/op_memory.h`): a library an op calls, and an op's large arrays,
   take memory outside the store's chunks, so results kept only to be quick would leave it none. It
   counts in the store's budget beside the chunks for as long as it's held, on every host: chunks and
@@ -203,7 +206,23 @@ The store's rules:
     until it fits; C++'s `new` has this through a new-handler.
   - A thread that holds the store's or the value pool's lock can't evict (`NoEviction`), and an
     eviction that runs out of memory itself ends without one: it never throws to the library, and
-    never ends the engine.
+    never ends the engine. Dropping values takes no memory (`ValuePool::relieve`), nor does a pin's
+    end: a chunk owns its place in the LRU, as a destructor can't fail.
+  - **The engine's own small allocations** are in such a scope too: a slice from its first line to
+    its last, and each call of the web worker. One that fails with nothing left to drop ends its run
+    with `limitNoMemory`, and what the exception left half done is put right (`settle`): a run that
+    ended before its requests were answered answers them, a run planned without its job fails, a job
+    whose wait is over goes on. Otherwise the engine would be busy for good with nothing to run. A
+    value there's no memory to keep isn't kept (`ValuePool::put`).
+  - **Saying so takes no memory**, as the next allocation may fail as well: a run and a request have
+    room for that error's name from their start (`failForMemory`, `refuseForMemory`), and a
+    request's end, a destructor, marks what's still needed on the runs themselves (`needed`).
+    `evaluator/new-fails` lets every seventh allocation of a sheet fail, alone and with the one
+    after it, one a run (`BM_NEW_FAILS_EVERY=1`: each of them; `BM_NEW_FAILS_ROW=7`: seven in a row
+    instead).
+  - **A struct that owns something gets a constructor** where a later member can throw. GCC 11, which
+    builds the Linux releases, leaks the members already made of a braced one (`Entry{key, value,
+    readsOf(value)}`); a chunk leaked so ends the program with its store.
   - **With nothing left to evict** the node fails with `limitNoMemory`, whatever C++ code asked
     (`std::bad_alloc`, evaluator item `evaluator/no-memory`).
 - **A small value holds only what it uses:** a chunk is made at its full size, as the output's size
@@ -9021,6 +9040,13 @@ garbage collection). Natively the slices are as before: 4 chunks, now counted at
 in the store's LRU and spill under pressure; whole values are dropped, least recently used first,
 when the spill reaches its cap. A pinned window's chunks stay in memory.
 
+**It keeps 16,384 values at most** (`kValuesKept`), the least recently used dropped first, but never
+one of the current graph's or a held one. The budget doesn't bound short values: it counts 32 bytes
+for a digest, which takes about 8 KiB of the web worker's 512 MB (its chunk's page, the gap beside
+it, its keys), in memory or in the spill. So 16,384 of them take up to 128 MB. What the engine keeps
+beside the values (a Repeat's and a list's facts, counts, cuts, texts' checks) goes with the last
+value of its run (`sweepFacts`). `evaluator/repeat-typed` types above a Repeat and counts both.
+
 **The key** of an op node's output is BLAKE3 of:
 
 - the op's id and `version` (what it counts is below);
@@ -9170,7 +9196,17 @@ with `past` in the facts.
 - **Stepping back:** a run's facts are kept by its passes' recipe (pass 1's key with the stop rules,
   not `pass`). Another `pass` then computes that pass's key through the recipes of the passes
   before it, no values read, and takes its value from the cache: one hit. When the value is gone,
-  the passes are walked again from pass 1, hits as far as the cache holds them.
+  the passes run again up to it, from the nearest pass before it that the cache holds, and the facts
+  are the first run's. The first look into the middle runs the passes from the 1,024th on, and the
+  pass after the one given last is one run. A probe of a pass (`passAgain`) goes the same way.
+- **What's kept of the passes** doesn't grow with their number: the first 1,024 and the latest
+  1,024 (`kPassesKept`) stay in the cache with their counts, the ones between are forgotten as the
+  passes go on (`forgetPass`), but for one whose value another node gives too. A pass of 32 bytes
+  takes about 8 KiB of the web worker's memory (its chunk's page, the gap beside it, 600 bytes of
+  keys and counts), so 64,000 of them would fill its 512 MB. 200,000 passes of SHA-2 end with 22 MB
+  there, and with 23 MB in the engine's native test program (`evaluator/repeat-many`). Each edit
+  above the node leaves such a run in the cache, which bounds them together ("The cache and its
+  key").
 - A change upstream (an input, a parameter, a wire) changes pass 1's key: the passes run again from
   pass 1.
 
@@ -9494,7 +9530,8 @@ once.
 **One item, one pass** (`Request::item`, `pass`, from 1; 0 for the first): a request on a node
 inside a group node (a path under it, `groupOf`, the outermost) is a probe: a group job that runs
 that item's program (the pass's, its input found through the passes' keys, after the node's Repeat
-when it hasn't run) with every value kept, gives the node asked for, and caches the others of that
+when it hasn't run, and after the passes up to it again when that one isn't kept, `passAgain`) with
+every value kept, gives the node asked for, and caches the others of that
 item under their own probe keys for the monitors beside it. A Chain input inside gives the item's
 value of its port. Nested group nodes inside show their first item and their last pass. Past the
 list: `chainNoItem` (`node`, `item`, `items`); past the passes: `chainNoPass` (`node`, `pass`,
