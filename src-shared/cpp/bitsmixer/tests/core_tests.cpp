@@ -5,6 +5,7 @@
 #include "core/number_text.h"
 #include "core/numeric.h"
 #include "core/op_memory.h"
+#include "core/small_blocks_web.h"
 #include "core/wide.h"
 #include "engine/op.h"
 #include "engine/params.h"
@@ -14,6 +15,7 @@
 #include "engine/value_pool.h"
 #include "uuid/uuid.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -21,7 +23,10 @@
 #include <future>
 #include <new>
 #include <numeric>
+#include <random>
+#include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace bineye::bitsmixer::test {
@@ -899,6 +904,94 @@ void errorValues(Tally& t) {
             "an error caps its values where it is made");
 }
 
+#ifdef __EMSCRIPTEN__
+// Small blocks lie together, away from the large ones (small_blocks_web.cpp)
+void smallBlocks(Tally& t) {
+    constexpr size_t kLarge = 1 << 20, kPairs = 64;
+    std::vector<void*> large, small;
+    const auto freeAll = [](std::vector<void*>& all) {
+        for (void* p : all) std::free(p);
+        all.clear();
+    };
+    for (size_t i = 0; i < kPairs; ++i) {
+        large.push_back(std::malloc(kLarge));
+        small.push_back(std::malloc(i % 2 ? 40 : 3000));
+        small.push_back(std::calloc(1, 65'536));
+        small.push_back(new std::string(100, 'x'));
+    }
+    const auto [from, to] = std::minmax_element(large.begin(), large.end());
+    const auto between =
+        std::count_if(small.begin(), small.end(), [&](void* p) { return p > *from && p < *to; });
+    t.check(between == 0, "small blocks between the large ones: " + std::to_string(between));
+    freeAll(large);
+    for (size_t i = 3; i <= small.size(); i += 3)
+        delete static_cast<std::string*>(std::exchange(small[i - 1], nullptr));
+    freeAll(small);
+
+    // More of them than the first region holds: the others go back
+    const uint64_t before = plat::webSmallFree();
+    std::vector<uint64_t> left;
+    for (int round = 0; round < 3; ++round) {
+        for (size_t i = 0; i < 400'000; ++i) small.push_back(std::malloc(100));
+        freeAll(small);
+        left.push_back(plat::webSmallFree());
+    }
+    t.check(left[0] <= before && left[0] + 4 * kLarge > before && left[2] == left[0],
+            "free in the small blocks' regions: " + std::to_string(before) + ", then " +
+                std::to_string(left[0]) + " and " + std::to_string(left[2]));
+
+    // Each keeps its bytes, whatever is taken, changed in size and given back around it
+    struct Block {
+        uint8_t* at;
+        size_t size;
+        uint8_t fill;
+    };
+    std::vector<Block> held;
+    std::mt19937 random(330);
+    const auto size = [&]() -> size_t {
+        const size_t top[] = {40, 300, 2100, 10'000, 140'000};
+        return random() % top[random() % std::size(top)];
+    };
+    size_t wrong = 0;
+    const auto check = [&](const Block& b, size_t n) {
+        for (size_t i = 0; i < n; ++i) wrong += b.at[i] != b.fill;
+    };
+    const auto take = [&](uint8_t* p, size_t n) {
+        wrong += !p || reinterpret_cast<uintptr_t>(p) % 8;
+        const auto fill = static_cast<uint8_t>(random());
+        std::memset(p, fill, n);
+        held.push_back({p, n, fill});
+    };
+    for (int step = 0; step < 60'000; ++step) {
+        const size_t n = size();
+        const size_t what = random() % 8;
+        if (held.empty() || (what < 4 && held.size() < 3000)) {
+            auto* p = static_cast<uint8_t*>(what ? std::malloc(n) : std::calloc(n, 1));
+            for (size_t i = 0; !what && i < n; ++i) wrong += p[i] != 0;
+            take(p, n);
+            continue;
+        }
+        std::swap(held[random() % held.size()], held.back());
+        const Block b = held.back();
+        held.pop_back();
+        check(b, b.size);
+        if (what < 6) {
+            std::free(b.at);
+            continue;
+        }
+        auto* p = static_cast<uint8_t*>(std::realloc(b.at, n + 1));
+        check({p, b.size, b.fill}, std::min(b.size, n + 1));
+        take(p, n + 1);
+    }
+    for (const Block& b : held) {
+        check(b, b.size);
+        std::free(b.at);
+    }
+    t.check(wrong == 0 && plat::webSmallFree() + 8 * kLarge > before,
+            "blocks taken and given back at random: " + std::to_string(wrong) + " wrong bytes");
+}
+#endif
+
 void runCoreTests(Tally& t, const std::string& spillRoot, const TestItem& item) {
     // Each group on its own: an unexpected exception fails that group, not the run
     auto group = [&](const char* name, auto&& f) {
@@ -917,6 +1010,9 @@ void runCoreTests(Tally& t, const std::string& spillRoot, const TestItem& item) 
     group("source-keys-bounded", [&] { sourceKeysBounded(t, spillRoot); });
     group("op-memory", [&] { opMemory(t, spillRoot); });
     group("op-memory-count", [&] { opMemoryCount(t, spillRoot); });
+#ifdef __EMSCRIPTEN__
+    group("small-blocks", [&] { smallBlocks(t); });
+#endif
     group("sink", [&] { sink(t, spillRoot); });
     group("params", [&] { params(t); });
     group("cancel", [&] { cancel(t, spillRoot); });

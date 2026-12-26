@@ -10,6 +10,7 @@
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <utility>
 
 #include <webp/rows.h>
 
@@ -24,7 +25,16 @@ constexpr uint64_t kMostSaid = 4 << 20;
 // tells them apart
 thread_local bool refused = false;
 
+// The library's block for a lossless picture's pixels, 4 bytes each, taken before the file is read.
+// What the reader takes on the way would lie in the only piece of memory that is large enough
+struct PixelBlock {
+    void* block = nullptr;
+    size_t size = 0;
+};
+thread_local PixelBlock* pixels = nullptr;
+
 void* take(size_t n) {
+    if (pixels && pixels->block && pixels->size == n) return std::exchange(pixels->block, nullptr);
     void* p = opAlloc(n);
     refused |= !p;
     return p;
@@ -58,10 +68,19 @@ class WebpRows final : public PictureRows {
 public:
     WebpRows(const Rope& file, const Layout& l)
         : l_(l), in_(file), size_(static_cast<size_t>(sizeOf(l.alpha) + sizeOf(l.data))) {
+        if (l.lossless) {
+            // AllocateInternalBuffers32b()'s: the pixels, and 16 rows and 1
+            pixels_.size = size_t{4} * l.width * (size_t{l.height} + 17);
+            pixels_.block = opAlloc(pixels_.size);
+        }
         // One block, as the library reads its data from
         bytes_.reset(static_cast<uint8_t*>(opAlloc(size_)));
-        if (!bytes_) throw std::bad_alloc();
+        if (!bytes_ || (l.lossless && !pixels_.block)) {
+            opFree(pixels_.block);
+            throw std::bad_alloc();
+        }
     }
+    ~WebpRows() override { opFree(pixels_.block); }
 
     bool step(uint64_t bytes, RunTaker& taker) override {
         for (uint64_t done = 0; !over_ && done < bytes;)
@@ -95,7 +114,9 @@ private:
         refused = false;
         if (!rows_) start();
         WebPRowsOutput out;
+        pixels = &pixels_;
         const VP8StatusCode status = WebPRowsNext(rows_.get(), &out);
+        pixels = nullptr;
         if (refused) throw Fault{"memoryAtAll", {}};
         for (int i = 0; i < out.count; ++i, ++y_)
             taker.take(
@@ -165,6 +186,7 @@ private:
 
     Layout l_;
     media::Bytes in_;
+    PixelBlock pixels_;
     std::unique_ptr<uint8_t, OpFree> bytes_; // the alpha's data, then the picture's
     size_t size_ = 0, there_ = 0;            // how much that is, and how much is read
     std::unique_ptr<WebPRows, FreeRows> rows_;

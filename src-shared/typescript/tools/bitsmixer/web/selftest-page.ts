@@ -21,7 +21,7 @@
  */
 import { BmClient } from '../client/client';
 import { BmError } from '../client/errors';
-import type { BmFileRef, BmGraph, BmInputValue } from '../client/types';
+import type { BmFileRef, BmGraph, BmInputValue, BmNode } from '../client/types';
 import {
   equal,
   INPUT_SIZE,
@@ -599,6 +599,68 @@ async function failures(t: Selftest): Promise<void> {
       seen
     );
     m.opMemory = seen;
+    c.dispose();
+  }
+
+  t.step('a large picture again and again');
+  // A lossless WebP of 50 megapixels wants 191 MiB in one block. The small results made while it's
+  // held stay when it goes, and the next one finds such a piece again
+  {
+    const tr = makeTransport();
+    extraTransports.push(tr);
+    const c = new BmClient(tr);
+    // No transforms, and five codes of one symbol: all of its pixels are 0
+    const picture = async (width: number, height: number): Promise<BmInputValue> => {
+      const webp = new Uint8Array(28);
+      const view = new DataView(webp.buffer);
+      webp.set(new TextEncoder().encode('RIFF....WEBPVP8L'));
+      view.setUint32(4, webp.length - 8, true);
+      view.setUint32(16, 8, true);
+      webp[20] = 0x2f;
+      view.setUint32(21, (width - 1) | ((height - 1) << 14), true);
+      webp.set([0x88, 0x88, 0x08], 25);
+      return { file: (await c.openFile(new Blob([webp]))).file };
+    };
+    const op = (id: string): BmNode => ({ type: 'op', op: id, opVersion: 1, params: {} });
+    const small = Array.from({ length: 10 }, (_, i) => i);
+    // None of a run is kept for the next: the picture is a row shorter, the small values are others
+    const inputs = async (run: number): Promise<Record<string, BmInputValue>> => ({
+      file: await picture(8660, 5774 - run),
+      ...Object.fromEntries(small.map(i => [`text${i}`, { hex: `0${run}0${i}` }])),
+    });
+    const first = Object.entries(await inputs(0));
+    await c.load({
+      nodes: {
+        ...Object.fromEntries(first.map(([id, value]) => [id, { type: 'input', value }])),
+        ...Object.fromEntries(small.map(i => [`small${i}`, op('encode.base64.encode')])),
+        picture: op('image.file.decode'),
+        shown: op('image.view.fit'),
+      },
+      wires: [
+        { from: 'file.out', to: 'picture.in' },
+        { from: 'picture.image', to: 'shown.in' },
+        ...small.map(i => ({ from: `text${i}.out`, to: `small${i}.in` })),
+      ],
+    });
+    const seen: unknown[] = [];
+    for (let run = 0; run < 5; run++) {
+      if (run)
+        for (const [node, value] of Object.entries(await inputs(run)))
+          await c.edit({ setInput: { node, value } });
+      const t0 = performance.now();
+      // What a node shows of it: the picture made smaller, and the head of its own output
+      for (const node of ['shown', 'picture', ...small.map(i => `small${i}`)])
+        await c
+          .request(node, undefined, 0, KB64, { priority: 10 })
+          .result.catch((e: unknown) => seen.push(String((e as BmError).key ?? e)));
+      seen.push(round(performance.now() - t0));
+    }
+    t.check(
+      'a picture that takes most of the memory is read again and again, by the same worker',
+      seen.every(ms => typeof ms === 'number') && tr.pid === 1,
+      { seen, heap: (await slices(tr)).heap }
+    );
+    m.largePicture = seen;
     c.dispose();
   }
 

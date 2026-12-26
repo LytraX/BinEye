@@ -532,7 +532,29 @@ void noRoom(Tally& t, Store& store) {
     setOpMemoryCeiling(0, 1u << 20);
     said = refusal(webpOf({1600, 1200, true}, codes));
     setOpMemoryCeiling(0);
-    t.check(said == "memoryAtAll", "a lossless WebP with the memory in gaps: " + said);
+    t.check(said == "memory", "a lossless WebP with the memory in gaps: " + said);
+
+    // Its block is taken before its data is read: what the reading takes would lie in the only
+    // piece of memory that's large enough
+    struct Watched : CountedFile {
+        Watched(const Bytes& b, Store& s) : CountedFile(b), store(s) {}
+        bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
+            held.push_back(store.opUsed());
+            return CountedFile::readAt(offset, dst, n);
+        }
+        Store& store;
+        mutable std::vector<uint64_t> held;
+    };
+    Bytes long_ = codes;
+    long_.resize(3 << 20);
+    const Bytes large = webpOf({1600, 1200, true}, long_);
+    const auto watched = std::make_shared<Watched>(large, store);
+    said = result(store, InputValue::source(store, watched, "watched")->rope,
+                  asked(1, false, false), nullptr, 0);
+    t.check(said.rfind("image ", 0) == 0 && watched->held.size() > 2 &&
+                watched->held.back() >= large.size() + uint64_t{1600} * 1200 * 4,
+            "a lossless WebP's block and its data's, " + std::to_string(watched->held.back()) +
+                " bytes as its end is read: " + said);
 
     // Whichever of its library's allocations fails, and there's enough at last
     Bytes alpha(1 + 200 * 180, 7);

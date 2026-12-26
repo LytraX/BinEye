@@ -418,6 +418,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a file dropped, or a file, a picture or a text pasted, in the first moment after BinEye
   starts is added to the document that opens then. A file was left out, with "another sheet was opened
   first", and a text was lost without a word.
+- BitsMixer: in the web app and in VS Code, a node that needs much memory at once, as for a large
+  picture, no longer says that there isn't enough of it when most of it is free. Results that are kept
+  stay then too, such as beside a scrypt of 128 MiB, and aren't worked out again.
 
 ## 4.3.0 – 2026-12-22
 
