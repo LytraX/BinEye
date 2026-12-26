@@ -3,7 +3,14 @@ import { addOwnerWindow } from '@ui/owner-window';
 import { noDragSelect } from './no-drag-select';
 
 let stop: () => void;
+/** jsdom draws nothing: what is where, by x, and the place of each text */
+let drawn: Record<number, Element>;
+let line: DOMRect;
 beforeEach(() => {
+  drawn = {};
+  line = new DOMRect(20, 0, 0, 10);
+  document.elementFromPoint = x => drawn[x] ?? null;
+  Range.prototype.getClientRects = () => [line] as unknown as DOMRectList;
   stop = noDragSelect();
 });
 afterEach(() => {
@@ -80,6 +87,36 @@ it('lets a text, a field and a text to read be selected', () => {
     expect(may('selectstart', pressed)).toBe(true);
     release();
   }
+});
+
+it('takes a press close beside a text for one on it, and not beside a button', () => {
+  const words = page();
+  const border = screen.getByTestId('border');
+  const mayFrom = (x: number) => {
+    fireEvent.mouseDown(border, { clientX: x });
+    const answer = may('selectstart', words);
+    release();
+    return answer;
+  };
+  drawn = { 20: screen.getByText('Its value') };
+  expect(mayFrom(16)).toBe(true);
+  expect(mayFrom(28)).toBe(true);
+  expect(mayFrom(40)).toBe(false);
+  // In the middle of a wide element
+  line = new DOMRect(100, 0, 40, 10);
+  expect(mayFrom(16)).toBe(false);
+  // On the line below it
+  line = new DOMRect(20, -10, 40, 10);
+  expect(mayFrom(16)).toBe(false);
+
+  line = new DOMRect(20, 0, 40, 10);
+  screen.getByText('Its value').style.userSelect = 'none';
+  expect(mayFrom(16)).toBe(false);
+  drawn = { 20: screen.getByText('Copy') };
+  expect(mayFrom(16)).toBe(false);
+  // Another element's
+  drawn = { 20: words };
+  expect(mayFrom(16)).toBe(false);
 });
 
 it('drags no selected text from a tab, and lets what is meant to be dragged go', () => {
