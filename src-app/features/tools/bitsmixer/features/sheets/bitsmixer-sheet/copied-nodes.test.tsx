@@ -403,6 +403,44 @@ describe('with values', () => {
     expect(new TextDecoder().decode(files.get(file))).toBe('xbcde');
   });
 
+  it('two copies of one value, one of them edited, come each with its own', async () => {
+    files.set('kept', new TextEncoder().encode('abcde'));
+    const ref = {
+      kind: 'data',
+      kindVersion: 1,
+      mode: 'embedded',
+      form: 'text',
+      size: 5,
+      entry: 'sources/first/1.bin',
+      masking: null,
+    };
+    const put = (id: string, more: object, file: string) => {
+      const input = add({ kind: 'input' });
+      act(() => {
+        useSourceStore
+          .getState()
+          .put(id, { ref: { ...ref, id, ...more }, state: 'ready', value: { file }, size: 5 });
+        sheet().setSource(input, id);
+      });
+      return input;
+    };
+    files.set('edited', new TextEncoder().encode('xbcde'));
+    const first = put('first', {}, 'kept');
+    const patch = [{ at: 0, delete: 1, hex: '78' }];
+    select(first, put('second', { kindVersion: 2, patch }, 'edited'), put('third', {}, 'kept'));
+    await press('copy');
+    openAnother();
+    await press('paste');
+    const { sources } = useSourceStore.getState();
+    const texts = sheet().selected.map(id => {
+      const made = node(id);
+      const value = made?.kind === 'input' ? sources[made.source].value : null;
+      return new TextDecoder().decode(files.get(value && 'file' in value ? value.file : ''));
+    });
+    expect(texts).toEqual(['abcde', 'xbcde', 'abcde']);
+    expect(said()).toEqual([]);
+  });
+
   it('a linked file is named by the place it was found at', async () => {
     const id = add({ kind: 'file' });
     const ref: SourceDoc = {

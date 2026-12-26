@@ -89,9 +89,14 @@ export function copiedDocument(ids: readonly string[], from: CopyFrom): Manifest
   };
 }
 
-/** The bytes go with the edits over them made */
-const withoutPatch = (ref: SourceDoc): SourceDoc =>
-  isEmbedded(ref) && patchOfRef(ref).length ? refWithPatch(ref, [], ref.size) : ref;
+/**
+ * The bytes go with the edits over them made, so under a name of their own: another copy of the same
+ * value names the entry too, without these edits
+ */
+const withoutPatch = (ref: SourceDoc): SourceDoc => {
+  if (!isEmbedded(ref) || !patchOfRef(ref).length) return ref;
+  return { ...refWithPatch(ref, [], ref.size), entry: `sources/${ref.id}/copied.bin` };
+};
 
 /** The versions the nodes name and those they hold, on every path */
 function usedChains(
