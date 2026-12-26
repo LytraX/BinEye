@@ -32,6 +32,7 @@ import {
   disk,
   hexOfText,
   notAllowed,
+  picked,
   readValue,
   resetDesktopHost,
   runtime,
@@ -237,13 +238,12 @@ it.each(Array.from({ length: 24 }, (_, i) => i + 1))('each value stays, seed %i'
   }
 });
 
-it('a link is one that its new document has to allow, by its place from there', async () => {
-  await begin();
-  const linked = 'C:\\Cases\\in.bin';
-  const elsewhere = 'C:\\Else\\C.bitsmixer.bineye';
+const linked = 'C:\\Cases\\in.bin';
+const elsewhere = 'C:\\Else\\C.bitsmixer.bineye';
+
+/** A File linked to a file beside the document */
+async function addLinked(): Promise<string> {
   disk.files.set(linked, 'linked');
-  disk.files.set(elsewhere, contentWith(serializeManifest(createManifest()), new Map()));
-  approve(elsewhere);
   const ref: SourceDoc = {
     id: 'link',
     kind: 'file',
@@ -258,7 +258,25 @@ it('a link is one that its new document has to allow, by its place from there', 
   sheet().setSource(id, ref.id);
   await resolveAll();
   expect(useSourceStore.getState().sources.link).toMatchObject({ state: 'ready' });
-  copy([id]);
+  return id;
+}
+
+it('a link has the place its document gave it since, after a Save As into another folder', async () => {
+  await begin();
+  copy([await addLinked()]);
+  Object.assign(window, { showSaveDialog: () => picked(elsewhere) });
+  await doc.saveAs();
+  await paste();
+  const refs = Object.values(useSourceStore.getState().sources).map(({ ref }) => ref);
+  const path = { relative: '../Cases/in.bin', absolute: linked };
+  expect(refs).toMatchObject([{ path }, { path }]);
+});
+
+it('a link is one that its new document has to allow, by its place from there', async () => {
+  await begin();
+  disk.files.set(elsewhere, contentWith(serializeManifest(createManifest()), new Map()));
+  approve(elsewhere);
+  copy([await addLinked()]);
   await doc.openPath(elsewhere);
   notAllowed.add(linked);
   await paste();

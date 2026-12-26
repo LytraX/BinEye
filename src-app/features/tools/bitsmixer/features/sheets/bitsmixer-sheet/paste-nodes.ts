@@ -285,7 +285,12 @@ async function linkCopy(
   { docId, isHere }: CopiesFrom
 ): Promise<MadeSource> {
   const id = useSourceStore.getState().newId();
-  const next = { ...ref, id, ...(isHere || !ref.path ? {} : { path: pathHere(ref.path) }) };
+  // A Save As into another folder has led the document's links there since the copy
+  const own = isHere && known && rewrittenRef(known.ref);
+  const next =
+    own && isLinked(own)
+      ? { ...own, id }
+      : { ...ref, id, ...(ref.path && { path: pathHere(ref.path) }) };
   if (documents.host !== 'web' || !known || docId === undefined)
     return { id, source: linkedRuntime(next) };
   const kept = await getLinkHandle(docId, known.ref.id, ref);
