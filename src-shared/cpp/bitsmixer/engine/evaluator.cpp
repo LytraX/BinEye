@@ -5274,6 +5274,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     for (auto& st : pj->stages) {
                         s.done = st->progress.done();
                         s.total = st->progress.total();
+                        s.search = st->progress.search();
                     }
                     if (pj->phase == Job::Phase::Waiting && pj->waitingOn &&
                         pj->waitingOn->node != id) {
@@ -5288,6 +5289,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     if (st->node == id) {
                         s.done = st->progress.done();
                         s.total = st->progress.total();
+                        s.search = st->progress.search();
                     }
                 }
                 if (j->phase == Job::Phase::Waiting) {

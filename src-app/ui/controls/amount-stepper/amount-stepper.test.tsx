@@ -80,6 +80,20 @@ describe('AmountStepper', () => {
     expect(onAmount).toHaveBeenCalledWith(2);
   });
 
+  it('with nothing to step through, both buttons are off and a number can still be typed', () => {
+    const onAmount = jest.fn();
+    render(<AmountStepper control={control(2, 9)} min={1} still typeable onAmount={onAmount} />);
+    expect(minus()).toBeDisabled();
+    expect(plus()).toBeDisabled();
+    const field = screen.getByRole('textbox');
+    act(() => field.focus());
+    fireEvent.keyDown(field, { key: 'ArrowUp' });
+    expect(onAmount).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: '5' } });
+    act(() => field.blur());
+    expect(onAmount).toHaveBeenCalledWith(5);
+  });
+
   it('the Words calculator’s stepper (not typeable) is a plain number, never red', () => {
     render(<AmountStepper control={control(4, 8)} onAmount={jest.fn()} />);
     expect(screen.queryByRole('textbox')).toBeNull();

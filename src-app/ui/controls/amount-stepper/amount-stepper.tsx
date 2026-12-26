@@ -83,7 +83,9 @@ export const AmountStepper: React.FC<{
   label?: string;
   /** The amount picks one of so many: "‹ 7 / 48 ›", as a list's items are stepped through */
   of?: number | null;
-}> = ({ control, onAmount, min = 0, typeable = false, label, of }) => {
+  /** There is nothing to step through now: the buttons are off, and a number can still be typed */
+  still?: boolean;
+}> = ({ control, onAmount, min = 0, typeable = false, label, of, still = false }) => {
   const { t } = useTranslation();
   const { shown, max } = control;
   const [focused, setFocused] = useState(false);
@@ -102,6 +104,7 @@ export const AmountStepper: React.FC<{
   const cancelled = useRef(false);
 
   const step = (steps: number) => {
+    if (still) return;
     // From the number being typed, not from the one before it
     const from = waits && /^-?\d+$/.test(typed) ? Number(typed) : shown;
     let next: number | null = null;
@@ -223,7 +226,7 @@ export const AmountStepper: React.FC<{
     <ButtonGroup variant="plain" size="sm" sx={SX_STEPPER}>
       <IconButton
         size="sm"
-        disabled={control.disabled || stepAmount(shown, -1, min, max) === null}
+        disabled={control.disabled || still || stepAmount(shown, -1, min, max) === null}
         onClick={() => step(-1)}
         sx={SX_BUTTON}
         aria-label={t('controls.amountStepper.decrease')}
@@ -238,7 +241,7 @@ export const AmountStepper: React.FC<{
       {typeof of === 'number' && <span className={styles.amountOf}>{`/ ${of}`}</span>}
       <IconButton
         size="sm"
-        disabled={control.disabled || stepAmount(shown, 1, min, max) === null}
+        disabled={control.disabled || still || stepAmount(shown, 1, min, max) === null}
         onClick={() => step(1)}
         sx={SX_BUTTON}
         aria-label={t('controls.amountStepper.increase')}

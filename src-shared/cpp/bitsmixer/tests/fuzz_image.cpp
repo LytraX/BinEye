@@ -13,7 +13,10 @@
 // - Decode image gives an image, or an error, the same in steps and pieces, and what it keeps of a
 //   sound file is all of it, and what a run keeps for the next changes no result. Its files are the
 //   fuzzer's own, a PNG with the right CRCs, or made of the choices: the headers of a PNG, a GIF or
-//   a BMP, a palette, frames, and the body as their data.
+//   a BMP, a palette, frames, and the body as their data;
+// - Read QR gives the same in steps and pieces and for a code asked for before another, stops at
+// any
+//   step with no memory held, and its progress never goes back.
 #include "core/errors.h"
 #include "core/store.h"
 #include "engine/op_spec.h"
@@ -393,6 +396,79 @@ void checkDecode(const uint8_t* c, const Bytes& file, size_t cut) {
     }
 }
 
+// Every output of Read QR, or its error
+std::string readQr(const Rope& in, int64_t code, uint64_t step, KeptValues* kept = nullptr) {
+    RunOptions o;
+    Progress progress;
+    uint64_t last = 0;
+    o.progress = &progress;
+    o.kept = kept;
+    o.stepBytes = step;
+    o.afterStep = [&] {
+        if (progress.done() < last || progress.done() > progress.total())
+            fail("Read QR's progress went back, or past its end");
+        last = progress.done();
+    };
+    std::string s;
+    const auto error = [&](const std::string& key, const std::vector<ErrorValue>& values) {
+        s += key;
+        for (const auto& v : values) s += " " + v.name + "=" + v.value;
+    };
+    try {
+        const RunResult r = runOp(store(), *findOp("image.qr.read"),
+                                  {{"code", RawParam::ofInt(code)}}, {{"in", in}}, o);
+        for (size_t i = 0; i < r.outputs.size(); ++i) {
+            const size_t n = static_cast<size_t>(r.outputs[i].size());
+            s += " " + std::to_string(i) + ":" + std::to_string(n) + ":";
+            if (const auto f = r.failures.find(i); f != r.failures.end()) {
+                error(f->second.first, f->second.second);
+            } else if (n) {
+                Bytes b(n);
+                r.outputs[i].read(0, n, b.data());
+                s.append(b.begin(), b.end());
+            }
+        }
+    } catch (const OpError& e) {
+        error(e.id().name, e.values());
+    }
+    return s;
+}
+
+// The body as a picture's pixels, 1 or 8 bits each
+void checkQr(const uint8_t* c, Bytes body, size_t cut) {
+    image::Info info;
+    info.format = c[9] & 1 ? image::PixelFormat::Grey8 : image::PixelFormat::Grey1;
+    info.width = 1 + (c[10] | uint32_t{c[11]} % 4 << 8);
+    info.rowBytes = image::packedRow(info.format, info.width);
+    info.height = static_cast<uint32_t>(body.size() / info.rowBytes);
+    if (!info.height) return;
+    uint8_t trailer[image::kTrailer];
+    image::writeTrailer(trailer, info);
+    body.insert(body.end(), trailer, trailer + image::kTrailer);
+    const Rope whole = ropeOf(body, 0);
+    const uint64_t step = 1 + cut * 7;
+    const std::string first = readQr(whole, 1, 0), second = readQr(whole, 2, 0);
+    if (readQr(ropeOf(body, cut), 1, step) != first) fail("a code read in steps, another result");
+    test::KeptMap kept;
+    if (readQr(whole, 2, step, &kept) != second || readQr(whole, 1, 0, &kept) != first)
+        fail("a code asked for after another isn't the same");
+
+    CancelToken cancel;
+    RunOptions o;
+    o.cancel = &cancel;
+    o.stepBytes = 1 + c[12];
+    int left = c[13];
+    o.afterStep = [&] {
+        if (cancel.cancelled()) fail("a step after the cancel");
+        if (!left--) cancel.cancel();
+    };
+    try {
+        runOp(store(), *findOp("image.qr.read"), {}, {{"in", whole}}, o);
+    } catch (const Cancelled&) {
+    }
+    if (store().opUsed()) fail("a stopped search holds memory");
+}
+
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
@@ -409,6 +485,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
                                   : madeFile(c, body);
         if (!(c[22] & 2) && !(c[22] & 4)) fixSums(file);
         checkDecode(c, file, cut);
+        return 0;
+    }
+    if (c[22] & 32) {
+        checkQr(c, std::move(body), cut);
         return 0;
     }
     checkMake(c, body, cut);

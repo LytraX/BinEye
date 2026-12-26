@@ -74,6 +74,8 @@ find_package(liblzma CONFIG REQUIRED)
 find_package(zstd CONFIG REQUIRED)
 # Generate QR's encoder: Nayuki's QR Code generator (MIT), C++ with exceptions
 find_package(unofficial-nayuki-qr-code-generator CONFIG REQUIRED)
+# Read QR's reader: ZXing-C++ (Apache-2.0), vcpkg-ports/zxing-cpp
+find_package(ZXing CONFIG REQUIRED)
 find_package(Threads)
 
 # ---- compile settings, for both libraries and everything built on them --------------------------

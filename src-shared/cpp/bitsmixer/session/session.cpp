@@ -656,6 +656,7 @@ json Session::statusToJson(const NodeStatus& s) {
         out["done"] = s.done;
         out["total"] = s.total;
     }
+    if (s.search.on) out["search"] = json{{"at", s.search.at}, {"of", s.search.of}};
     if (!s.waitingOn.empty()) out["waitingOn"] = s.waitingOn;
     if (!s.errorKey.empty()) out["error"] = errorJson(s.errorKey, s.errorValues, s.errorNode);
     if (!s.inner.empty()) {
