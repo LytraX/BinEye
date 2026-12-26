@@ -134,9 +134,16 @@ describe('the facts of the picture', () => {
     };
     for (const key of ['endsInRow', 'damagedRow', 'badIndex', 'checksum', 'fileEnds', 'notChunk'])
       expect([key, fails(key)]).toEqual([key, true]);
-    for (const key of ['noData', 'pastRow', 'pastPicture'])
+    for (const key of [
+      'noData',
+      'pastRow',
+      'pastPicture',
+      'endsInScan',
+      'damagedScan',
+      'badSegment',
+    ])
       expect([key, fails(key)]).toEqual([key, true]);
-    for (const key of ['oneFrame', 'tooLarge', 'packing', 'mask'])
+    for (const key of ['oneFrame', 'tooLarge', 'packing', 'mask', 'arithmetic', 'inks'])
       expect([key, fails(key)]).toEqual([key, false]);
   });
 
@@ -232,7 +239,7 @@ it('says what isn’t applied, and the rows kept of a damaged file', () => {
   };
   render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
   expect(
-    screen.getByText('Not applied: Display P3, gamma 0.45455, Exif orientation 6')
+    screen.getByText('Not applied: Display P3, gamma 0.45455, turned right by 90°')
   ).toBeInTheDocument();
   expect(
     screen.getByText('1,511 rows kept. The data ends in row 1,512 of 3,024, at offset 0x1A2F40')
@@ -246,6 +253,15 @@ it('says what a BMP has that its pixels don’t show', () => {
   expect(screen.getByText('1,200 left-out pixels have colour 0')).toBeInTheDocument();
   rerender(<DecodeNotes opId={DECODE} facts={facts} file={{ ...facts, spare: 1 }} />);
   expect(screen.getByText('The first byte of each pixel isn’t used')).toBeInTheDocument();
+});
+
+it('says what a JPEG has besides its pixels', () => {
+  const facts: DecodeFacts = { frames: 1, first: 1, coarse: true, pictures: 1 };
+  const { rerender } = render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
+  expect(screen.getByText('The file stops before its finest details')).toBeInTheDocument();
+  expect(screen.getByText('One more picture in the file isn’t read')).toBeInTheDocument();
+  rerender(<DecodeNotes opId={DECODE} facts={null} file={{ ...facts, pictures: 3 }} />);
+  expect(screen.getByText('3 more pictures in the file aren’t read')).toBeInTheDocument();
 });
 
 it('writes the thousands of a size, also of one below zero', () => {

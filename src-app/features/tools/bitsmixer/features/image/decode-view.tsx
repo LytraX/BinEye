@@ -106,7 +106,8 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
         file.profile,
         file.gamma !== undefined && t(`${K}.gamma`, { gamma: file.gamma }),
         file.hdr !== undefined && t(`${K}.hdr`, { kind: file.hdr }),
-        file.orientation !== undefined && t(`${K}.orientation`, { n: file.orientation }),
+        file.orientation !== undefined &&
+          t(`${K}.orientation.${file.orientation as 2 | 3 | 4 | 5 | 6 | 7 | 8}`),
       ].filter(Boolean)
     : [];
   return (
@@ -146,6 +147,16 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
             count: facts.skipped,
             pixels: facts.skipped.toLocaleString(i18n.language),
           })}
+        </div>
+      )}
+      {facts?.coarse && (
+        <div className={cc([styles.line, styles.quiet])} data-bm-decode-coarse>
+          {t(`${K}.coarse`)}
+        </div>
+      )}
+      {file?.pictures !== undefined && (
+        <div className={cc([styles.line, styles.quiet])} data-bm-decode-pictures>
+          {t(`${K}.pictures`, { count: file.pictures })}
         </div>
       )}
     </>

@@ -23,6 +23,9 @@ const DAMAGE = new Set(
   [
     'endsInRow',
     'damagedRow',
+    'endsInScan',
+    'damagedScan',
+    'badSegment',
     'badIndex',
     'checksum',
     'fileEnds',
@@ -62,6 +65,10 @@ export interface DecodeFacts {
   spare?: number;
   /** Pixels that a run-length encoded picture leaves out */
   skipped?: number;
+  /** Other pictures in the file, which aren't read */
+  pictures?: number;
+  /** The scans that would make the picture finer aren't all there */
+  coarse?: boolean;
   /** The whole rows before the damage, and the picture's */
   rows?: number;
   of?: number;
