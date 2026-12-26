@@ -40,7 +40,7 @@
 
 .example {
   overflow: hidden;
-  border: 1px solid var(--joy-palette-neutral-800);
+  border: 1px solid var(--joy-colour-app-line-part);
   border-radius: 8px;
 
   figcaption {
@@ -49,7 +49,7 @@
     align-items: flex-start;
     justify-content: space-between;
     padding: 10px 10px 10px 14px;
-    border-bottom: 1px solid var(--joy-palette-neutral-800);
+    border-bottom: 1px solid var(--joy-colour-app-line-part);
   }
 
   p {
@@ -76,12 +76,12 @@
   color: var(--joy-palette-text-primary);
   cursor: pointer;
   background: none;
-  border: 1px solid var(--joy-palette-neutral-700);
+  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
   border-radius: 6px;
 
   &:hover {
     background-color: var(--joy-palette-neutral-plainHoverBg);
-    border-color: var(--joy-palette-neutral-500);
+    border-color: var(--joy-colour-app-line-hover);
   }
 
   &:focus-visible {
@@ -103,7 +103,7 @@
   color: var(--joy-palette-text-primary);
   white-space: nowrap;
   background-color: var(--joy-palette-background-level1);
-  border: 1px solid var(--joy-palette-neutral-600);
+  border: 1px solid var(--joy-colour-app-line-strong);
   border-bottom-width: 2px;
   border-radius: 4px;
 }
@@ -113,14 +113,14 @@
   gap: 12px;
   padding: 10px 14px;
   margin: 1.25rem 0;
-  background-color: color-mix(in srgb, var(--joy-palette-primary-500) 10%, transparent);
-  border-left: 3px solid var(--joy-palette-primary-400);
+  background-color: color-mix(in srgb, var(--joy-colour-app-accent-tint) 10%, transparent);
+  border-left: 3px solid var(--joy-colour-app-accent-line);
   border-radius: 4px;
 
   > svg {
     flex: none;
     margin-top: 4px;
-    color: var(--joy-palette-primary-400);
+    color: var(--joy-colour-app-accent-line);
   }
 
   p:first-child {
