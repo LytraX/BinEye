@@ -779,6 +779,8 @@ export default {
         latin1: 'The code states no encoding, and its bytes aren’t valid UTF-8',
         mode: 'The code’s Kanji or Hanzi are written in this encoding',
       },
+      /** After why, where only a part of the code is Kanji or Hanzi */
+      ownPart: 'Its Kanji or Hanzi have an encoding of their own',
       wrong_one: '{{n}} place in it isn’t valid and shows as �',
       wrong_other: '{{n}} places in it aren’t valid and show as �',
     },
