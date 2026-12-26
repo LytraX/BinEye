@@ -89,7 +89,7 @@ function given(values: DocumentValues, place: ValueAddress): LinkedNumber | NotW
   return found ? numberIn(found.value) : 'gone';
 }
 
-/** The document's own values: null while only the last ones are known */
+/** The document's own values: none while only the last ones are known */
 const valuesNow = ({ open, state, values }: LinkedDocument) =>
   open ?? (state === 'ready' ? values : undefined);
 
@@ -104,7 +104,6 @@ export function linkAnswer(
   const kept = { number: had, last: had, label, from: 'last', document } as const;
   if (!document) return { ...kept, state: 'unread' };
   const now = valuesNow(document);
-  // Read but not here yet: the state that a file without values has is said by its own
   if (!now) return { ...kept, state: document.state };
   const value = given(now, linkedPlace(node.link));
   if (value === 'gone') return { ...kept, state: value };
