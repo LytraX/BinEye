@@ -25,7 +25,7 @@
     { "id": "text", "type": "text" },
     { "id": "all", "type": "list", "items": ["bytes"] },
     { "id": "count", "type": "number" },
-    { "id": "details", "type": "record" },
+    { "id": "details", "type": "record", "ownBytes": true },
     { "id": "facts", "type": "text", "internal": true }
   ],
   "params": [
