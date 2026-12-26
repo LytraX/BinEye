@@ -1284,9 +1284,12 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   values and node; `stale` (an edit made it so) and `cancelled` are left for the next sync.
 - **Cancel** (`runtime.cancel(node)`, the ring's ×) marks the node and every node after it
   cancelled, and cancels their requests, the reads of their other outputs among them
-  (`usePortHeadResult`); the monitors after it cancel theirs. Nothing is asked for
+  (`usePortHeadResult`); the monitors after it cancel theirs. Whatever else reads them, as a Decode image's
+  notes, a Channels or a Read QR do, is withdrawn and waits in `engine/value-asks.ts`: one read left would
+  keep the work going. Nothing is asked for
   them again until **Run** (the strip's button), a change to their engine inputs or parameters,
-  or a terminal result from work that finished as the node was cancelled. For a Report, what is wired
+  or a terminal result from work that finished as the node was cancelled. The "done" of a value that was made
+  before, and again because its bytes had been dropped, isn't such a result (`engine-store.ts`). For a Report, what is wired
   into its slots counts as its engine inputs, though the engine has no such wires. A cancellation belongs
   to the loaded document and the level where it happened. Opening, creating or reloading a document
   clears them. Switching levels keeps them for nodes whose engine work stays the same. Run on an
