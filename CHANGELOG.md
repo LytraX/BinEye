@@ -338,6 +338,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - After a drag of the minimap's rectangle with the middle or the right button, the next click on the
   minimap counts.
 - On a Mac the small buttons of an Input's and a view's bar show which one has the keyboard's focus.
+- The whole width of the operations panel's scrollbar can be dragged. The panel's resize edge covered
+  half of it.
 
 ## 4.3.0 – 2026-12-22
 

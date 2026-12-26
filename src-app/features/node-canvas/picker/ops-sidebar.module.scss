@@ -17,6 +17,16 @@
   user-select: none;
 }
 
+// The splitter, all outside: on the edge's middle it covers half of the scrollbar. Twice the class,
+// over the splitter's own place
+.edge.edge {
+  right: -7px;
+
+  &::after {
+    left: 0;
+  }
+}
+
 .search {
   display: flex;
   align-items: center;

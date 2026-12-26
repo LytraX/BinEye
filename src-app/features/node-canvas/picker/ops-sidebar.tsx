@@ -233,6 +233,7 @@ export function OpsSidebar<E extends SidebarEntry>({
         label={t('ui.opsSidebar.resize')}
         title={t('ui.opsSidebar.resizeHint')}
         controls={panelId}
+        className={styles.edge}
         onChange={value => onSetting('width', value)}
       />
       {ghost && (

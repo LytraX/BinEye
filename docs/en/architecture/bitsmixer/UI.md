@@ -5533,7 +5533,7 @@ still the main way to an op:
   [Controls](../node-canvas/README.md#controls)): 200 px to 420 px, 232 px by default; a
   double-click on the edge goes back to 232. A few pixels to grab, the `col-resize` cursor, and a
   quiet line on hover (after a short delay) and in the search's focus colour while dragging; it is
-  laid over the border, so it moves nothing. While dragging, a cover over the page keeps the cursor,
+  laid on the border and past it, so it moves nothing and leaves the scrollbar its whole width. While dragging, a cover over the page keeps the cursor,
   so the sheet's canvas doesn't pan or select and no text is selected. The limits are CSS pixels,
   so at 200 % the panel is twice as wide on screen, as everything else is. Dragged past a limit, it
   stops there: it never closes by a drag.
