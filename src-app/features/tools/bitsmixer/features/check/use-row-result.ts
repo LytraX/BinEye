@@ -8,5 +8,8 @@ export function useRowResult(t: Tr, check: string, row: CheckRow, info: RowInfo)
   const ends = info.ends;
   const final = useEngineStore(s => (ends ? s.results[ends.final] : undefined));
   const running = useEngineStore(s => (ends ? s.status[ends.final]?.state === 'running' : false));
+  const cancelled = useEngineStore(s => !!ends && s.cancelled[ends.final] === true);
+  if (cancelled && !row.disabled && !info.why)
+    return { state: 'notChecked', line: t('tools.bitsmixer.strip.cancelled'), error: false };
   return rowResult(t, check, row, info, final, running);
 }

@@ -10,6 +10,7 @@
 #include <cstring>
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -585,6 +586,14 @@ void readXmpTags(Ctx& c, const std::string& packet, uint64_t offset);
 void parseIptc(Ctx& c, uint64_t offset, uint64_t size);
 // Photoshop's image resources (APP13's "Photoshop 3.0\0", a TIFF's tag 34377) at [offset, +size)
 void parsePhotoshop(Ctx& c, uint64_t offset, uint64_t size);
+// What an ICC profile calls itself, its desc tag's text; none when it isn't text that can be read
+enum class IccStep : uint8_t { Read, NotProfile, BadTags, BadText };
+struct IccDescription {
+    IccStep step;
+    uint64_t tags; // how many it has
+    std::optional<std::string> text;
+};
+IccDescription iccDescription(const std::string& profile);
 // An ICC profile's facts from its bytes (joined or inflated): its size and its description
 void readIcc(Ctx& c, const std::string& profile, uint64_t offset);
 

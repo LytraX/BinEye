@@ -2,7 +2,8 @@
  * The text monitor's line numbers (UI.md, "The text monitor's line index"): the newlines in each
  * 64 KiB block, counted by the engine (the hidden op `<monitor>~lines`, projection/hidden-ids.ts) and
  * read here as 4 bytes a block, never the value itself. Asked in order from block 0, 1024 blocks
- * (64 MiB of the value) a request, up to the blocks `wanted`; a new value starts again. Until a
+ * (64 MiB of the value) a request, up to the blocks `wanted`; a new value starts again, and so does
+ * the same one read in another encoding, whose newlines are other bytes. Until a
  * block's count before it is known, its lines show byte offsets instead (`before` is null). The
  * requests are shared reads (engine/shared-reads.ts): a monitor shown on the canvas and in the
  * sidebar asks each chunk of counts once, and a chunk already answered is kept.
@@ -13,6 +14,8 @@ import type { BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { lineIndexId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { forgetWindow, sharedRequest } from '@/bitsmixer/engine/shared-reads';
+import { useValueKey } from '@/bitsmixer/stores/engine-store';
+import { useHeld } from '@/bitsmixer/stores/use-held';
 import { INDEX_CHUNK } from '@shared/tools/bitsmixer/line-index';
 
 const PRIORITY = 4;
@@ -51,8 +54,8 @@ export interface LineIndex {
 }
 
 interface Counts {
-  /** The value they're of (`epoch`): nothing is asked from another value's counts */
-  epoch: number;
+  /** What they're of, the index's value key: nothing is asked from another one's counts */
+  key: string | undefined;
   /** prefix[b]: newlines before block b; prefix.length - 1 blocks counted */
   prefix: number[];
   complete: boolean;
@@ -63,7 +66,6 @@ interface Counts {
  * @param active the monitor has a value in the engine
  * @param wanted how many blocks to count: the value's own when its size is known (`exact`), else
  *   as many as there are (the counts end where the value does)
- * @param epoch changes with each new value: the counts start again
  * @param paused no more counting for now; what's counted stays
  */
 export function useLineIndex(
@@ -71,10 +73,10 @@ export function useLineIndex(
   active: boolean,
   wanted: number,
   exact: boolean,
-  epoch: number,
   paused = false
 ): LineIndex {
-  const [counts, setCounts] = useState<Counts>({ epoch, prefix: [0], complete: false });
+  const key = useHeld(useValueKey(lineIndexId(monitor)), paused);
+  const [counts, setCounts] = useState<Counts>({ key, prefix: [0], complete: false });
   const [counting, setCounting] = useState(false);
   const [retry, setRetry] = useState(0);
   const pending = useRef<BmRequest | null>(null);
@@ -86,14 +88,14 @@ export function useLineIndex(
     pending.current = null;
     shortTries.current = 0;
     setCounting(false);
-    setCounts({ epoch, prefix: [0], complete: false });
-  }, [monitor, active, epoch]);
+    setCounts({ key, prefix: [0], complete: false });
+  }, [monitor, active, key]);
 
   useEffect(() => {
     const have = counts.prefix.length - 1;
     // Counts that ended before the value's size was known, short of it: counted on from there
     const ended = counts.complete && !(exact && have < wanted);
-    if (!active || paused || counts.epoch !== epoch || ended || pending.current) return;
+    if (!active || paused || counts.key !== key || ended || pending.current) return;
     if (have >= wanted) return;
     const blocks = Math.min(INDEX_CHUNK, wanted - have);
     let gone = false;
@@ -159,7 +161,7 @@ export function useLineIndex(
     return () => {
       gone = true;
     };
-  }, [monitor, active, paused, wanted, exact, epoch, counts, retry]);
+  }, [monitor, active, paused, wanted, exact, key, counts, retry]);
 
   // Unmount: nothing left pending
   useEffect(() => () => pending.current?.cancel(), []);

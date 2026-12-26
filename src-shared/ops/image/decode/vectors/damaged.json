@@ -1275,21 +1275,6 @@
       }
     },
     {
-      "name": "a JPEG",
-      "params": {},
-      "in": {
-        "in": {
-          "hex": "ffd8ffe000104a46494600010100000100010000ffd9"
-        }
-      },
-      "error": {
-        "key": "image.file.decode.errors.otherKind",
-        "values": {
-          "kind": "JPEG"
-        }
-      }
-    },
-    {
       "name": "a TIFF",
       "params": {},
       "in": {

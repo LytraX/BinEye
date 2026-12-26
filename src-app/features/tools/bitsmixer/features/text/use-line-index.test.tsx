@@ -2,7 +2,7 @@
  * The line index's counts are shared reads: a text monitor shown on the canvas and in the sidebar
  * asks the engine for each chunk of counts once, and both get the counts.
  */
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { create } from 'zustand';
 import { lineIndexId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -28,8 +28,8 @@ beforeEach(() => {
 });
 
 it('asks the engine once for a monitor shown in two places', async () => {
-  const canvas = renderHook(() => useLineIndex('t1', true, 3, true, 0));
-  const sidebar = renderHook(() => useLineIndex('t1', true, 3, true, 0));
+  const canvas = renderHook(() => useLineIndex('t1', true, 3, true));
+  const sidebar = renderHook(() => useLineIndex('t1', true, 3, true));
   await waitFor(() => expect(canvas.result.current.total).toBe(7));
   await waitFor(() => expect(sidebar.result.current.total).toBe(7));
   expect(sidebar.result.current.before(2)).toBe(2);
@@ -46,7 +46,7 @@ it('asks the engine again after a short answer, which is not kept', async () => 
     result: Promise.resolve({ bytes: COUNTS.subarray(0, 8), size: COUNTS.length }),
     cancel: () => undefined,
   }));
-  const { result } = renderHook(() => useLineIndex('t1', true, 3, true, 0));
+  const { result } = renderHook(() => useLineIndex('t1', true, 3, true));
   await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
   expect(result.current.total).toBeNull();
   await waitFor(() => expect(result.current.total).toBe(7), { timeout: 2000 });
@@ -56,14 +56,11 @@ it('asks the engine again after a short answer, which is not kept', async () => 
 it('counts a new value from its start when its size changes with it', async () => {
   const id = lineIndexId('t2');
   useEngineStore.getState().setKeys({ [id]: 'value-1' });
-  const value = create(() => ({ wanted: 3, epoch: 0 }));
-  const { result } = renderHook(() => {
-    const { wanted, epoch } = value();
-    return useLineIndex('t2', true, wanted, true, epoch);
-  });
+  const value = create(() => ({ wanted: 3 }));
+  const { result } = renderHook(() => useLineIndex('t2', true, value().wanted, true));
   await waitFor(() => expect(result.current.total).toBe(7));
   mockRequest.mockClear();
-  // A longer value: its size and its epoch come in one render
+  // A longer value: its size and its key come in one render
   const longer = new Uint8Array(16).fill(1);
   mockRequest.mockImplementation((node, port, offset) => ({
     id: 3,
@@ -78,8 +75,26 @@ it('counts a new value from its start when its size changes with it', async () =
   const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
   env.IS_REACT_ACT_ENVIRONMENT = false;
   useEngineStore.getState().setKeys({ [id]: 'value-2' });
-  value.setState({ wanted: 4, epoch: 1 });
+  value.setState({ wanted: 4 });
   await waitFor(() => expect(result.current.total).toBe(4 * 0x01010101));
   env.IS_REACT_ACT_ENVIRONMENT = true;
   expect(mockRequest.mock.calls.map(c => c[2])).toEqual([0]);
+});
+
+it('counts again when the same value is read in another encoding', async () => {
+  const id = lineIndexId('t3');
+  useEngineStore.getState().setKeys({ [id]: 'as UTF-16' });
+  mockRequest.mockImplementation((node, port, offset) => {
+    const none = useEngineStore.getState().keys[id] === 'as UTF-16';
+    const counts = none ? new Uint8Array(12) : COUNTS;
+    return {
+      id: 4,
+      result: Promise.resolve({ bytes: counts.subarray(offset), size: counts.length }),
+      cancel: () => undefined,
+    };
+  });
+  const { result } = renderHook(() => useLineIndex('t3', true, 3, true));
+  await waitFor(() => expect(result.current.total).toBe(0));
+  act(() => useEngineStore.getState().setKeys({ [id]: 'as UTF-8' }));
+  await waitFor(() => expect(result.current.total).toBe(7));
 });

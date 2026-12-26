@@ -3,6 +3,7 @@
 // 4.2, its records 1 and 2 named) and an ICC profile's description (ICC.1:2022 for v4's mluc,
 // ICC.1:2001-04 for v2's desc). Each reads only its block's own bytes.
 #include "media/internal.h"
+#include "record/scalar_text.h"
 
 #include <algorithm>
 
@@ -243,85 +244,85 @@ void parsePhotoshop(Ctx& c, uint64_t offset, uint64_t size) {
     }
 }
 
-void readIcc(Ctx& c, const std::string& p, uint64_t offset) {
+namespace {
+
+// A desc tag's text: v2's textDescriptionType, ASCII, or the first of v4's
+// multiLocalizedUnicodeType
+std::optional<std::string> descText(std::string_view tag) {
+    const auto* t = reinterpret_cast<const uint8_t*>(tag.data());
+    const uint64_t ts = tag.size();
+    std::string out;
+    if (std::memcmp(t, "desc", 4) == 0) {
+        // Its count has its NUL in it
+        const uint64_t count = std::min<uint64_t>(be32(t + 8), ts - 12);
+        out = tag.substr(12, static_cast<size_t>(count));
+        if (!std::all_of(out.begin(), out.end(),
+                         [](char ch) { return static_cast<unsigned char>(ch) < 0x80; }))
+            return std::nullopt;
+    } else if (std::memcmp(t, "mluc", 4) == 0 && ts >= 16) {
+        const uint64_t records = be32(t + 8), rs = be32(t + 12);
+        if (records == 0 || rs < 12 || 16 + rs > ts) return std::nullopt;
+        const uint64_t len = be32(t + 16 + 4), off = be32(t + 16 + 8);
+        if (off > ts || len > ts - off || (len & 1)) return std::nullopt;
+        for (uint64_t k = 0; k + 1 < len; k += 2) {
+            uint32_t cu = be16(t + off + k);
+            if (cu >= 0xD800 && cu <= 0xDBFF && k + 3 < len) {
+                const uint32_t lo = be16(t + off + k + 2);
+                if (lo < 0xDC00 || lo > 0xDFFF) return std::nullopt;
+                cu = 0x10000 + ((cu - 0xD800) << 10) + (lo - 0xDC00);
+                k += 2;
+            } else if (cu >= 0xD800 && cu <= 0xDFFF) {
+                return std::nullopt;
+            }
+            record::appendUtf8(out, cu);
+        }
+    } else {
+        return std::nullopt;
+    }
+    while (!out.empty() && out.back() == '\0') out.pop_back();
+    return cutUtf8(out, 1024);
+}
+
+} // namespace
+
+IccDescription iccDescription(const std::string& p) {
     const auto* u = reinterpret_cast<const uint8_t*>(p.data());
-    if (p.size() < 132 || std::memcmp(u + 36, "acsp", 4) != 0) {
+    if (p.size() < 132 || std::memcmp(u + 36, "acsp", 4) != 0) return {IccStep::NotProfile, 0, {}};
+    const uint64_t n = be32(u + 128);
+    if (n > (p.size() - 132) / 12) return {IccStep::BadTags, 0, {}};
+    for (uint64_t i = 0; i < n; ++i) {
+        const uint8_t* e = u + 132 + i * 12;
+        if (std::memcmp(e, "desc", 4) != 0) continue;
+        const uint64_t to = be32(e + 4), ts = be32(e + 8);
+        if (to > p.size() || ts > p.size() - to || ts < 12) return {IccStep::BadText, n, {}};
+        return {
+            IccStep::Read, n,
+            descText(std::string_view(p).substr(static_cast<size_t>(to), static_cast<size_t>(ts)))};
+    }
+    return {IccStep::Read, n, {}};
+}
+
+void readIcc(Ctx& c, const std::string& p, uint64_t offset) {
+    const IccDescription found = iccDescription(p);
+    if (found.step == IccStep::NotProfile) {
         c.say("iccNotProfile", offset,
               "The ICC profile at {} has no 'acsp' signature: it isn't read", {offset});
         return;
     }
-    uint64_t declared = be32(u);
+    const uint64_t declared = be32(reinterpret_cast<const uint8_t*>(p.data()));
     if (declared != p.size())
         c.say("iccSize", offset, "The ICC profile says it's {,} bytes, and it's {,}",
               {declared, p.size()});
-    uint64_t n = be32(u + 128);
-    if (n > (p.size() - 132) / 12) {
+    if (found.step == IccStep::BadTags) {
         c.say("iccTags", offset, "The ICC profile's tag table runs past its end");
         return;
     }
-    c.count(n);
-    for (uint64_t i = 0; i < n; ++i) {
-        const uint8_t* e = u + 132 + i * 12;
-        if (std::memcmp(e, "desc", 4) != 0) continue;
-        uint64_t to = be32(e + 4), ts = be32(e + 8);
-        if (to > p.size() || ts > p.size() - to || ts < 12) {
-            c.say("iccTags", offset, "The ICC profile's desc tag runs past its end");
-            return;
-        }
-        const uint8_t* t = u + to;
-        if (std::memcmp(t, "desc", 4) == 0) {
-            // v2's textDescriptionType: an ASCII count (its NUL included), then the text
-            uint64_t count = be32(t + 8);
-            if (count > ts - 12) count = ts - 12;
-            std::string s(reinterpret_cast<const char*>(t + 12), static_cast<size_t>(count));
-            while (!s.empty() && s.back() == '\0') s.pop_back();
-            if (std::all_of(s.begin(), s.end(),
-                            [](char ch) { return static_cast<unsigned char>(ch) < 0x80; })) {
-                c.icc.hasDescription = true;
-                c.icc.description = cutUtf8(s, 1024);
-            }
-        } else if (std::memcmp(t, "mluc", 4) == 0 && ts >= 16) {
-            // v4's multiLocalizedUnicodeType: its records; the first's UTF-16BE text
-            uint64_t records = be32(t + 8), rs = be32(t + 12);
-            if (records == 0 || rs < 12 || 16 + rs > ts) return;
-            uint64_t len = be32(t + 16 + 4), off = be32(t + 16 + 8);
-            if (off > ts || len > ts - off || (len & 1)) return;
-            std::string out;
-            for (uint64_t k = 0; k + 1 < len; k += 2) {
-                uint32_t cu = (uint32_t{t[off + k]} << 8) | t[off + k + 1];
-                if (cu >= 0xD800 && cu <= 0xDBFF && k + 3 < len) {
-                    uint32_t lo = (uint32_t{t[off + k + 2]} << 8) | t[off + k + 3];
-                    if (lo >= 0xDC00 && lo <= 0xDFFF) {
-                        cu = 0x10000 + ((cu - 0xD800) << 10) + (lo - 0xDC00);
-                        k += 2;
-                    } else {
-                        return;
-                    }
-                } else if (cu >= 0xD800 && cu <= 0xDFFF) {
-                    return;
-                }
-                if (cu < 0x80) {
-                    out += static_cast<char>(cu);
-                } else if (cu < 0x800) {
-                    out += static_cast<char>(0xC0 | (cu >> 6));
-                    out += static_cast<char>(0x80 | (cu & 0x3F));
-                } else if (cu < 0x10000) {
-                    out += static_cast<char>(0xE0 | (cu >> 12));
-                    out += static_cast<char>(0x80 | ((cu >> 6) & 0x3F));
-                    out += static_cast<char>(0x80 | (cu & 0x3F));
-                } else {
-                    out += static_cast<char>(0xF0 | (cu >> 18));
-                    out += static_cast<char>(0x80 | ((cu >> 12) & 0x3F));
-                    out += static_cast<char>(0x80 | ((cu >> 6) & 0x3F));
-                    out += static_cast<char>(0x80 | (cu & 0x3F));
-                }
-            }
-            while (!out.empty() && out.back() == '\0') out.pop_back();
-            c.icc.hasDescription = true;
-            c.icc.description = cutUtf8(out, 1024);
-        }
-        return;
-    }
+    c.count(found.tags);
+    if (found.step == IccStep::BadText)
+        c.say("iccTags", offset, "The ICC profile's desc tag runs past its end");
+    if (!found.text) return;
+    c.icc.hasDescription = true;
+    c.icc.description = *found.text;
 }
 
 } // namespace bineye::media

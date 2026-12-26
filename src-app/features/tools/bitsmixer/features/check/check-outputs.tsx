@@ -24,8 +24,10 @@ export function OutputsSection({
   const { t: tr } = useTranslation();
   const t = asTr(tr);
   const sum = useEngineStore(s => s.results[summaryId(check)]);
-  const failures = useFailuresCount(check);
-  const passed = sum && !sum.error ? (sum.head[0] === 1 ? 'true' : 'false') : '…';
+  const cancelled = useEngineStore(s => s.cancelled[summaryId(check)] === true);
+  const none = cancelled ? t('tools.bitsmixer.strip.cancelled') : '…';
+  const failures = useFailuresCount(check) ?? none;
+  const passed = cancelled || !sum || sum.error ? none : sum.head[0] === 1 ? 'true' : 'false';
   return (
     <div className={styles.outputs} data-bm-check-outputs={check}>
       <div
@@ -52,8 +54,8 @@ export function OutputsSection({
           {t(`${K}.outputs.failures`)}
           <HoverHint hint={() => t(`${K}.outputs.failuresHint`)} />
         </span>
-        <span className={styles.outputValue} data-bm-check-failures={failures ?? '…'}>
-          {failures ?? '…'}
+        <span className={styles.outputValue} data-bm-check-failures={failures}>
+          {failures}
         </span>
       </div>
     </div>

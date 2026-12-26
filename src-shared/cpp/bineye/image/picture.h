@@ -25,6 +25,15 @@ std::string offsetText(uint64_t v); // "0x1A2F"
 // Refused before anything is allocated for it
 void checkSize(uint64_t width, uint64_t height);
 
+// A number in the first directory of a TIFF block (an Exif one, MPF's index), one SHORT or LONG
+std::optional<uint32_t> tiffValue(const std::string& block, uint16_t tag);
+// How the picture is to be turned; 0 when the block doesn't say
+int exifOrientation(const std::string& block);
+// The pictures after the first that MPF's index names (CIPA DC-007): from where to where in the
+// file, the index lying at `at`
+using Range = std::pair<uint64_t, uint64_t>;
+std::vector<Range> mpfPictures(const std::string& index, uint64_t at);
+
 enum Dispose : uint8_t { kDisposeNone, kDisposeBackground, kDisposePrevious, kDisposeUnknown };
 enum Blend : uint8_t { kBlendSource, kBlendOver };
 
@@ -50,6 +59,9 @@ struct Said {
     std::string unused;    // a chunk that doesn't belong here
     uint64_t afterEnd = 0; // the bytes after the file's end
     uint64_t skipped = 0;  // the pixels the file has no value for
+    uint32_t pictures = 0; // the others in the file
+    bool coarse = false;   // scans that would make it finer never came
+    bool noEnd = false;    // every row came, and not the mark that ends the file
     uint32_t spare = 0;    // which byte of a pixel nothing uses (from 1), if it isn't always 0
 };
 
@@ -125,5 +137,6 @@ std::unique_ptr<PictureFile> openPicture(const Rope& file, bool keep);
 std::unique_ptr<PictureFile> openPng(const Rope& file, bool keep);
 std::unique_ptr<PictureFile> openGif(const Rope& file, bool keep);
 std::unique_ptr<PictureFile> openBmp(const Rope& file, bool keep);
+std::unique_ptr<PictureFile> openJpeg(const Rope& file, bool keep);
 
 } // namespace bineye::image
