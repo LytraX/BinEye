@@ -318,6 +318,26 @@ it('a drop is one step of the undo', async () => {
   expect(sheet().nodes).toEqual([]);
 });
 
+it('the first sheet of the start takes what a command pasted before it, a later one doesn’t', async () => {
+  let come: () => void = () => undefined;
+  window.pasteClipboard = () => {
+    come = () => fireEvent.paste(document.body, { clipboardData: clipboard([], 'typed') });
+    return Promise.resolve({ success: true });
+  };
+  const pasteWhile = async (loads: number) => {
+    act(() => useSheetStore.setState({ loads }));
+    const pasted = pasteOnSheet(null);
+    act(() => useSheetsStore.getState().select(loads ? 'a' : 'b'));
+    come();
+    await act(() => pasted);
+    await settle();
+    return sheet().nodes.length;
+  };
+  expect(await pasteWhile(0)).toBe(1);
+  expect(await pasteWhile(1)).toBe(0);
+  delete window.pasteClipboard;
+});
+
 it('another sheet shown before the file is read gets nothing', async () => {
   hold = [];
   await paste(picture());

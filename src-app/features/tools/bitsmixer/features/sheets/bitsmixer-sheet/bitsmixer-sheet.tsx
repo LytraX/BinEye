@@ -142,8 +142,11 @@ function handleHoveredPortChange(key: string | null, twin?: boolean) {
   useSheetStore.getState().setHoveredPortKey(key, twin);
 }
 
-/** Another number once another sheet, or a chain, is shown */
-const sheetLoads = () => useSheetStore.getState().loads;
+/**
+ * Another number once another sheet, or a chain, is shown. The first one loaded takes the place of
+ * the empty one before it, and what is pasted there waits for it
+ */
+const sheetLoads = () => Math.max(useSheetStore.getState().loads, 1);
 
 function handleNodesToFront(ids: readonly string[]) {
   useSheetStore.getState().bringAllToFront(ids);

@@ -139,7 +139,7 @@ import {
 } from './reopen-reason';
 import { folderOf } from '@utils/dialog-folders';
 import { noteRecent } from '@features/recent/recent-documents';
-import { markLoad, markToolPainted } from '@utils/load-marks';
+import { loadMarked, markLoad, markToolPainted } from '@utils/load-marks';
 import { reportStartFailure, useStartStore } from '@ui/start-loader/start-status';
 import * as web from './web-storage';
 import * as vs from './vscode-host';
@@ -401,6 +401,14 @@ export class Documents {
     const p = this.queue.then(fn, fn);
     this.queue = p.catch(() => undefined);
     return p;
+  }
+
+  /**
+   * The sheet shows before the start's document is in place, and that one takes its place: what is
+   * added meanwhile waits for it. Null once it's there
+   */
+  untilPlaced(): Promise<void> | null {
+    return loadMarked('doc-restored') ? null : this.run(() => Promise.resolve());
   }
 
   // ---- the session ---------------------------------------------------------------------------

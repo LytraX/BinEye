@@ -415,6 +415,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   accent colours, and the preview of a Report the colours of its code. They were missing there.
 - BitsMixer: a node with several outputs no longer shows an error of the value before beside the new
   result while it's worked out, such as "needs more memory" on a picture's *Palette*.
+- BitsMixer: a file dropped, or a file, a picture or a text pasted, in the first moment after BinEye
+  starts is added to the document that opens then. A file was left out, with "another sheet was opened
+  first", and a text was lost without a word.
 
 ## 4.3.0 – 2026-12-22
 
