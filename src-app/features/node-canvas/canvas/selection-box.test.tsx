@@ -259,8 +259,6 @@ describe('the cursor says what a drag would do', () => {
     expect(drag()).toBe('pans-all');
   });
 
-  // Any `*` after a state: the browser then restyles all that is in the nodes at each press, a long
-  // text of theirs for seconds
   it('is a closed hand over the page while the sheet moves', () => {
     const hand = () => document.querySelector<HTMLElement>('[data-drag-cover]')?.style.cursor;
     for (const options of [{ dragLock: true }, { spacePressed: true }]) {
@@ -275,6 +273,8 @@ describe('the cursor says what a drag would do', () => {
     }
   });
 
+  // Any `*` after a state: the browser then restyles all that is in the nodes at each press, a long
+  // text of theirs for seconds
   it('by rules that name what they style', () => {
     const file = path.join(__dirname, 'node-canvas.module.scss');
     const rules = readFileSync(file, 'utf8')
