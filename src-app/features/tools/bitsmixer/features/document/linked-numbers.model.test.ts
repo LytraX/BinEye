@@ -1,6 +1,7 @@
 /**
- * Seeded model test: Numbers linked to values of two Words documents, while both tools' documents
- * are changed, undone, saved, closed and replaced in any order, and other programs write the files.
+ * Seeded model test: Numbers of two sheets linked to values of two Words documents, while both
+ * tools' documents are changed (by agents too), undone, saved, closed and replaced in any order, and
+ * other programs write the files. The host answers late, and not in the order it was asked.
  * The model works out what each Number shows from what is open in Words and what the files hold;
  * nothing old may stay. The host is played (desktop-host-test-utils.ts), Words' stores are its own.
  */
@@ -32,15 +33,19 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { shownNumber, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { Rng } from '@/bitsmixer/stores/rng-test-utils';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { linkedNumbers, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import type { DocumentValue } from '@shared/tools/words/document-values';
 import type * as DesktopHost from './desktop-host-test-utils';
 import type * as DesktopClient from '@shared/tools/bitsmixer/client/desktop';
 import { approve, disk, leadsTo, picked, resetDesktopHost } from './desktop-host-test-utils';
 import * as documentModule from './document';
+import { putAgentContent } from './agent-content';
 import {
   breakLink,
   checkLinkedDocuments,
   chooseWordsFile,
   linkNumber,
+  locateDocument,
   type WordsFile,
 } from './words-links';
 
@@ -56,24 +61,29 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 
 const PLANS = ['C:\\Cases\\plan.bitsmixer.bineye', 'C:\\Cases\\second.bitsmixer.bineye'];
 const FILES = ['C:\\Cases\\keys.words.bineye', 'C:\\Cases\\other.words.bineye'];
-const NUMBERS = ['n1', 'n2', 'n3'];
+const NUMBERS = { 'sheet-1': ['n1', 'n2', 'n3'], 'sheet-2': ['n4', 'n5'] };
+type Sheet = keyof typeof NUMBERS;
 const at = { x: 0, y: 0 };
 
-/** Two numbers, their quotient, and a number sheet that a node of the calculator shows */
+/** Two numbers and a number sheet that a node of the calculator shows, divided by one another */
 function wordsDocument(rng: Rng): string {
   const number = (id: string): NodeV2 => ({
     ...{ ...at, id, type: 'number', refId: null, int: BigInt(rng.int(200)) },
     ...{ intResolution: 8, signMap: {} },
   });
-  const wire = (from: string, port: string) => ({
-    ...{ id: from, from: { node: from, port: 'output' }, to: { node: 'q', port } },
+  const wire = (from: string, node: string, port: string) => ({
+    ...{ id: from + node, from: { node: from, port: 'output' }, to: { node, port } },
   });
   const nodes: NodeV2[] = [
     ...[number('a'), number('b')],
     { ...at, id: 'q', type: 'operation', operation: 'div' },
     { ...at, id: 'l', type: 'number', refId: 'ns' },
+    { ...at, id: 'r', type: 'operation', operation: 'div' },
   ];
-  const edges = [wire('a', 'input-a'), wire('b', 'input-b')];
+  const edges = [
+    ...[wire('a', 'q', 'input-a'), wire('b', 'q', 'input-b')],
+    ...[wire('l', 'r', 'input-a'), wire('b', 'r', 'input-b')],
+  ];
   return serializeDocument({
     ...{ tool: 'words', version: 2 },
     sheets: [
@@ -95,9 +105,9 @@ function valueIn(sheets: readonly SheetV2[], at: string, id?: string): string | 
   if (sheet?.type === 'number') return sheet.int.toString();
   const node = sheet?.nodes.find(node => node.id === id);
   if (!sheet || !node) return 'gone';
-  if (node.id === 'q') {
+  if (node.type === 'operation') {
     const [a, b] = ['input-a', 'input-b'].map(port => {
-      const wire = sheet.edges.find(({ to }) => to.node === 'q' && to.port === port);
+      const wire = sheet.edges.find(({ to }) => to.node === id && to.port === port);
       const value = wire && valueIn(sheets, at, wire.from.node);
       return value === undefined || value === 'gone' ? null : value;
     });
@@ -110,14 +120,16 @@ function valueIn(sheets: readonly SheetV2[], at: string, id?: string): string | 
 }
 
 function plan(path: string): string {
-  const nodes = NUMBERS.map((id, k) => ({
-    ...{ ...at, id, type: 'numberInput', text: String(k + 1), bits: 8 },
-    ...{ signed: false, widthChosen: true },
+  const sheets = Object.entries(NUMBERS).map(([id, numbers]) => ({
+    ...{ id, displayName: id, zoom: 1, pan: at, edges: [] },
+    nodes: numbers.map((id, k) => ({
+      ...{ ...at, id, type: 'numberInput', text: String(k + 1), bits: 8 },
+      ...{ signed: false, widthChosen: true },
+    })),
   }));
-  const sheet = { id: 'sheet-1', displayName: 'Sheet 1', zoom: 1, pan: at, nodes, edges: [] };
   const parsed = parseManifest(
     JSON.stringify({
-      ...{ tool: 'bitsmixer', version: 1, activeSheet: 'sheet-1', sheets: [sheet], sources: [] },
+      ...{ tool: 'bitsmixer', version: 1, activeSheet: 'sheet-1', sheets, sources: [] },
       id: `doc-${String(PLANS.indexOf(path)).repeat(32)}`,
     })
   );
@@ -128,10 +140,32 @@ function plan(path: string): string {
 let doc: documentModule.Documents;
 let clock = 1;
 const settle = async () => {
-  await jest.advanceTimersByTimeAsync(700);
+  await jest.advanceTimersByTimeAsync(1000);
   flushHistory();
   await jest.advanceTimersByTimeAsync(0);
 };
+/** What waits for the host goes on as the time does */
+async function done<T>(work: Promise<T>): Promise<T> {
+  let isOver = false;
+  const end = () => void (isOver = true);
+  work.then(end, end);
+  while (!isOver) await jest.advanceTimersByTimeAsync(10);
+  return work;
+}
+
+const LATEST_MS = 200;
+type Host = (req: Record<string, unknown>) => Promise<unknown>;
+const host = globalThis as unknown as { __bmDocFile: Host };
+const promptHost = host.__bmDocFile;
+/** Each answer is of the moment it was asked for, and comes when it comes */
+let lookLate = async <T>(answer: T): Promise<T> => Promise.resolve(answer);
+function answerLate(rng: Rng): void {
+  const later = <T>(answer: T) =>
+    new Promise<T>(resolve => setTimeout(() => resolve(answer), rng.int(LATEST_MS)));
+  host.__bmDocFile = async req =>
+    req.op === 'stat' || req.read ? later(await promptHost(req)) : promptHost(req);
+  lookLate = later;
+}
 
 function write(path: string, text: string | null): void {
   if (text === null) disk.files.delete(path);
@@ -145,7 +179,8 @@ const realOf = (path: string) =>
   FILES.find(file => aliases(file).includes(path)) ?? (disk.files.has(path) ? path : undefined);
 
 const plans = () => useSheetStore.getState().nodes as NumberInputNode[];
-const linked = () => plans().filter(isLinkedNumber);
+const linked = linkedNumbers;
+const onSheet = () => plans().filter(isLinkedNumber);
 const wordsPath = () => {
   const path = openWords()?.path;
   return path ? realOf(path) : undefined;
@@ -180,6 +215,9 @@ class Model {
     if (truth !== 'gone' && truth !== null) this.last.set(key, truth);
     return truth === 'gone' ? this.lastOf(node) : truth;
   }
+  /** The number a save writes */
+  numberOf = (node: LinkedNumberNode) => this.expected(node) ?? this.lastOf(node);
+  isRead = (node: LinkedNumberNode) => this.read.has(linkedFileKey(node.link));
   lastOf = (node: LinkedNumberNode) => this.last.get(linkedValueKey(node.link)) ?? node.text;
 }
 
@@ -200,12 +238,21 @@ const wordsSteps: Record<string, (rng: Rng) => void> = {
   type(rng) {
     const id = rng.pick(['a', 'b']);
     const int = BigInt(rng.weighted([[0, 1] as const, [rng.int(200), 3] as const]));
-    if (nodeOf(id)) edit(store => store.setNumberNodeValue('s', id, { int }));
+    if (isOwnNumber(id)) edit(store => store.setNumberNodeValue('s', id, { int }));
   },
   drag(rng) {
     for (let i = 0; i < 20; i++)
-      if (nodeOf('a'))
+      if (isOwnNumber('a'))
         edit(store => store.setNumberNodeValue('s', 'a', { int: BigInt(rng.int(200)) }));
+  },
+  /** A Number made a Number Link, or that one a Number */
+  turn(rng) {
+    if (isOwnNumber('a')) {
+      if (sheetOf('ns')) edit(store => store.linkNumberNode('s', 'a', 'ns'));
+    } else if (nodeOf('a')) {
+      const number = { int: BigInt(rng.int(200)), intResolution: 8, signMap: {} } as const;
+      edit(store => store.unlinkNumberNode('s', 'a', number));
+    }
   },
   numberSheet(rng) {
     if (sheetOf('ns')) edit(store => store.setNumberValue('ns', BigInt(rng.int(200))));
@@ -216,7 +263,7 @@ const wordsSteps: Record<string, (rng: Rng) => void> = {
     words.flushHistory();
   },
   removeNode(rng) {
-    const id = rng.pick(['a', 'q', 'l']);
+    const id = rng.pick(['a', 'q', 'l', 'r']);
     if (nodeOf(id)) edit(store => store.removeNode('s', id));
   },
   removeSheet(rng) {
@@ -244,7 +291,8 @@ const wordsSteps: Record<string, (rng: Rng) => void> = {
 };
 const sheetOf = (id: string) => words.useDocumentStore.getState().sheets[id];
 const nodeOf = (id: string) =>
-  (sheetOf('s') as CalculatorSheetV2 | undefined)?.nodes.some(node => node.id === id);
+  (sheetOf('s') as CalculatorSheetV2 | undefined)?.nodes.find(node => node.id === id);
+const isOwnNumber = (id: string) => (nodeOf(id) as NumberNodeV2 | undefined)?.refId === null;
 
 /** Steps of BitsMixer and of other programs; each starts from settled documents and ends so */
 const steps: Record<string, (rng: Rng, model: Model) => Promise<void>> = {
@@ -257,19 +305,19 @@ const steps: Record<string, (rng: Rng, model: Model) => Promise<void>> = {
       const path = rng.pick(FILES);
       if (!disk.files.has(path)) return;
       Object.assign(globalThis, { showOpenDialog: () => picked(path) });
-      file = (await chooseWordsFile()) as WordsFile;
+      file = (await done(chooseWordsFile())) as WordsFile;
     }
     const values = file.values.list().flatMap(sheet => sheet.values);
     if (!values.length) return;
-    const id = rng.pick(NUMBERS);
+    const id = rng.pick(NUMBERS[useSheetsStore.getState().activeId as Sheet]);
     const chosen = rng.pick(values);
     if (!chosen.value) return;
-    await linkNumber(id, file, chosen);
+    await done(linkNumber(id, file, chosen));
     for (const node of linked().filter(node => node.id === id))
       model.last.set(linkedValueKey(node.link), node.text);
   },
   breakIt(rng, model) {
-    const nodes = linked();
+    const nodes = onSheet();
     if (!nodes.length) return Promise.resolve();
     const node = rng.pick(nodes);
     const number = model.expected(node) ?? model.lastOf(node);
@@ -280,30 +328,95 @@ const steps: Record<string, (rng: Rng, model: Model) => Promise<void>> = {
   },
   undo: () => Promise.resolve(applyHistory('undo')).then(() => undefined),
   redo: () => Promise.resolve(applyHistory('redo')).then(() => undefined),
+  tab(rng) {
+    useSheetsStore.getState().select(rng.pick(Object.keys(NUMBERS)));
+    return Promise.resolve();
+  },
+  /** An agent moves a node, in the content that it was given */
+  agent(rng) {
+    const manifest = JSON.parse(doc.copyNow().content) as ManifestDoc;
+    const node = rng.pick(rng.pick(manifest.sheets).nodes) as { x: number };
+    node.x = rng.int(1000);
+    const given = putAgentContent(JSON.stringify(manifest), 'Agent', {
+      runtimeOf: ref => doc.runtimeOf(ref),
+      forget: source => doc.forget(source),
+    });
+    expect(typeof given).not.toBe('string');
+    return Promise.resolve();
+  },
+  async locate(rng, model) {
+    const nodes = linked();
+    const path = rng.pick(FILES);
+    if (!nodes.length || !disk.files.has(path)) return;
+    const key = linkedFileKey(rng.pick(nodes).link);
+    const were = nodes.filter(node => linkedFileKey(node.link) === key);
+    const shown = were.map(node => [node.id, model.expected(node) ?? model.lastOf(node)]);
+    Object.assign(globalThis, { showOpenDialog: () => picked(path) });
+    await done(locateDocument(key));
+    const now = new Map(linked().map(node => [node.id, node]));
+    for (const [id, text] of shown) {
+      const node = now.get(id) as LinkedNumberNode;
+      model.last.set(linkedValueKey(node.link), text);
+    }
+  },
   async save(_, model) {
     const numbers = linked().map(node => [node.id, model.expected(node) ?? model.lastOf(node)]);
-    const { path } = useDocStore.getState();
-    await doc.save();
+    await done(doc.save());
     await settle();
-    const file = JSON.parse(disk.files.get(path as string) as string) as ManifestDoc;
-    const written = file.sheets[0].nodes as unknown as NumberInputNode[];
+    const file = written();
     for (const [id, text] of numbers)
-      expect(written.find(node => node.id === id)).toMatchObject({ text, link: { value: text } });
+      expect(file.get(id)).toMatchObject({ text, link: { value: text } });
     expect(useDocStore.getState()).toMatchObject({ dirty: false, viewChanged: false });
+  },
+  /** Words is changed, BitsMixer saves at once, and Words is changed while it does */
+  async saveMeanwhile(rng, model) {
+    const before = new Map(linked().map(node => [node.id, model.numberOf(node)]));
+    const change = () => wordsSteps[rng.pick(Object.keys(wordsSteps))](rng);
+    change();
+    const then = linked().map(node => ({
+      ...{ id: node.id, isOpen: wordsPath() === model.fileOf(node) && model.isRead(node) },
+      number: model.numberOf(node),
+    }));
+    const saving = doc.save();
+    if (rng.int(2)) change();
+    await done(saving);
+    const file = written();
+    for (const { id, number, isOpen } of then) {
+      const text = file.get(id)?.text;
+      // The number of a document just opened or closed comes from the host, later
+      if (text !== number) expect([isOpen, text]).toEqual([false, before.get(id)]);
+    }
+    await settle();
+    const isOld = linked().some(node => file.get(node.id)?.text !== model.numberOf(node));
+    expect(useDocStore.getState().dirty).toBe(false);
+    if (isOld) expect(useDocStore.getState().viewChanged).toBe(true);
   },
   async reopen(rng, model) {
     await steps.save(rng, model);
     await openPlan(rng.pick(PLANS), model);
   },
+  /** Two changes, each with the focus in between: the answers cross */
   async outside(rng) {
-    write(rng.pick(FILES), rng.int(4) ? wordsDocument(rng) : null);
-    await checkLinkedDocuments();
+    const path = rng.pick(FILES);
+    write(path, rng.int(4) ? wordsDocument(rng) : null);
+    const first = checkLinkedDocuments();
+    await jest.advanceTimersByTimeAsync(rng.int(LATEST_MS));
+    write(rng.int(2) ? path : rng.pick(FILES), wordsDocument(rng));
+    await done(Promise.all([first, checkLinkedDocuments()]));
   },
 };
 
+/** The Numbers of the document's file */
+function written(): Map<string, NumberInputNode> {
+  const { path } = useDocStore.getState();
+  const file = JSON.parse(disk.files.get(path as string) as string) as ManifestDoc;
+  const nodes = file.sheets.flatMap(sheet => sheet.nodes as unknown as NumberInputNode[]);
+  return new Map(nodes.map(node => [node.id, node]));
+}
+
 async function openPlan(path: string, model: Model): Promise<void> {
   approve(path);
-  await doc.openPath(path, true);
+  await done(doc.openPath(path, true));
   await settle();
   model.last.clear();
   model.read.clear();
@@ -319,7 +432,7 @@ beforeEach(async () => {
   Object.assign(globalThis, {
     lookForFile: (path: string) => {
       const real = realOf(path);
-      return Promise.resolve(
+      return lookLate(
         real && disk.files.has(real)
           ? { success: true, path: real }
           : { success: false, error: 'file-not-found' }
@@ -333,15 +446,64 @@ beforeEach(async () => {
   doc.start();
   await settle();
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  host.__bmDocFile = promptHost;
+  lookLate = async answer => Promise.resolve(answer);
+  jest.useRealTimers();
+});
 
+describe('a number changed in Words a moment ago', () => {
+  const [file, other] = FILES;
+  async function linkedTo(node: string): Promise<void> {
+    for (const path of FILES) write(path, wordsDocument(new Rng(1)));
+    disk.files.set(PLANS[0], plan(PLANS[0]));
+    await openPlan(PLANS[0], new Model());
+    Object.assign(globalThis, { showOpenDialog: () => picked(file) });
+    const words = (await chooseWordsFile()) as WordsFile;
+    const values = words.values.list().flatMap(sheet => sheet.values);
+    await linkNumber('n1', words, values.find(value => value.node === node) as DocumentValue);
+    await settle();
+  }
+  const open = (path: string) =>
+    words.openDocument(parsedWords(disk.files.get(path) as string), { name: path.slice(9), path });
+  const type = (int: bigint) => edit(store => store.setNumberNodeValue('s', 'a', { int }));
+  const shown = () => shownNumber(plans()[0])?.text;
+
+  it('is in the file that is saved at once', async () => {
+    await linkedTo('a');
+    open(file);
+    await settle();
+    type(77n);
+    await doc.save();
+    expect(written().get('n1')).toMatchObject({ text: '77', link: { value: '77' } });
+  });
+
+  it('is shown when Words saved its document over the linked file, and closed it at once', async () => {
+    await linkedTo('a');
+    open(other);
+    type(78n);
+    await settle();
+    expect(shown()).not.toBe('78');
+    write(file, serializeDocument(words.useDocumentStore.getState().getDocument()));
+    words.markSaved({ name: file.slice(9), path: file });
+    words.closeDocument();
+    await settle();
+    expect(shown()).toBe('78');
+  });
+});
+
+const SOMETIMES = [
+  ...(['undo', 'redo', 'save', 'saveMeanwhile', 'reopen', 'outside', 'breakIt'] as const),
+  ...(['tab', 'agent', 'locate'] as const),
+] as const;
 const SEEDS = 8;
 const seeds = Array.from({ length: SEEDS }, (_, k) => k + 1);
 
 it.each(seeds)('Numbers show what Words or its file has, seed %i', async seed => {
   const rng = new Rng(seed);
   const model = new Model();
-  const done: string[] = [];
+  const taken: string[] = [];
+  answerLate(rng);
   for (const file of FILES) write(file, wordsDocument(rng));
   for (const path of PLANS) disk.files.set(path, plan(path));
   await openPlan(PLANS[0], model);
@@ -350,17 +512,15 @@ it.each(seeds)('Numbers show what Words or its file has, seed %i', async seed =>
       // Some at once, as a person is faster than the wait
       for (let k = 1 + rng.int(3); k > 0; k--) {
         const name = rng.pick(Object.keys(wordsSteps));
-        done.push(`Words ${name}`);
+        taken.push(`Words ${name}`);
         wordsSteps[name](rng);
       }
     } else {
       const name = rng.weighted([
-        ...(['undo', 'redo', 'save', 'reopen', 'outside', 'breakIt'] as const).map(
-          step => [step, 1] as const
-        ),
-        ['link', 4] as const,
+        ...SOMETIMES.map(step => [step, 1] as const),
+        ['link', 5] as const,
       ]);
-      done.push(name);
+      taken.push(name);
       await steps[name](rng, model);
     }
     await settle();
@@ -378,7 +538,7 @@ it.each(seeds)('Numbers show what Words or its file has, seed %i', async seed =>
     ]);
     if (JSON.stringify(shown) !== JSON.stringify(expected))
       throw new Error(
-        `after ${done.slice(-12).join(', ')}\nshown ${JSON.stringify(shown)}\nexpected ${JSON.stringify(expected)}\n${JSON.stringify(Object.values(useLinkedValues.getState().documents).map(({ state, detail, path, open, read }) => ({ state, detail, path, open: !!open, read })))}`
+        `after ${taken.slice(-12).join(', ')}\nshown ${JSON.stringify(shown)}\nexpected ${JSON.stringify(expected)}\n${JSON.stringify(Object.values(useLinkedValues.getState().documents).map(({ state, detail, path, open, read }) => ({ state, detail, path, open: !!open, read })))}`
       );
   }
 });
