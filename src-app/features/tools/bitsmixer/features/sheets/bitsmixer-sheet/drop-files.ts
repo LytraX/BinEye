@@ -4,6 +4,7 @@ import type { DragEvent } from 'react';
 import type { Point } from '@shared/domain/geometry';
 import type { Rect } from '@shared/domain/placement';
 import { showSnack } from '@shared/ui/snack';
+import { isFile } from '@shared/utils/is-file';
 import type { PickedFile } from '@/bitsmixer/engine/files';
 import {
   draggedFromHost,
@@ -60,7 +61,7 @@ export function dropFiles(
         fileNodes.map(({ file, at }) => ({
           file,
           at,
-          handle: file instanceof File ? handles.get(file) : undefined,
+          handle: isFile(file) ? handles.get(file) : undefined,
         }))
       );
   };

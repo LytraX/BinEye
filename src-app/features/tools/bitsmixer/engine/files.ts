@@ -11,10 +11,12 @@ import { runtime } from './runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import { linkPicked } from '@/bitsmixer/features/document/links';
 import { recordOrigin } from '@/bitsmixer/features/document/origin';
+import { refuseFile } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { inputFileLimit, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { formatSize } from '@shared/utils/format-size';
+import { isFile } from '@shared/utils/is-file';
 import { DEFAULT_ENCODING } from '@shared/tools/bitsmixer/encodings/encodings';
 import {
   READS_AS_TEXT_PREFIX,
@@ -95,8 +97,11 @@ export async function takeFile(
       })
     );
   };
-  // Before its bytes go to a host that takes them from the page
-  if (picked.source instanceof File) refuseAbove(picked.source.size);
+  if (isFile(picked.source)) {
+    // Before its bytes go to a host that takes them from the page
+    refuseAbove(picked.source.size);
+    await checkReadable(picked.source);
+  }
   const client = await runtime.ensureClient();
   const ref = await client.openFile(picked.source);
   try {
@@ -133,11 +138,24 @@ export async function dropTaken({ id, source }: TakenFile): Promise<void> {
   await client.closeFile(source.file).catch(() => undefined);
 }
 
+/**
+ * One moved or deleted since it was copied or picked is empty for the browser, or fails only once its
+ * node reads it
+ */
+async function checkReadable(file: File): Promise<void> {
+  try {
+    await (file.size ? file.slice(0, 1) : file).arrayBuffer();
+  } catch {
+    throw new Error(i18n.t('tools.bitsmixer.nodes.file.unreadable', { name: file.name }));
+  }
+}
+
 /** Opens the file for the engine and makes it the node's source; the failure's message, or null */
 export async function openFileInto(nodeId: string, picked: PickedFile): Promise<string | null> {
   try {
     const node = useSheetStore.getState().nodes.find(n => n.id === nodeId);
     if (!node || (node.kind !== 'file' && node.kind !== 'input')) return null;
+    if (refuseFile('inline')) return null;
     const { id, source } = await takeFile(node.kind, picked);
     useSourceStore.getState().put(id, source);
     useSheetStore.getState().setSource(nodeId, id);

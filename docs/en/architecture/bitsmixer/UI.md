@@ -623,7 +623,8 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
   takes no paste), with anything open over the sheet, or with a mouse button held. A press on the sheet
   gives it back, also one that leaves the caret in the operations' search (on a port, on a node), until
   something is typed there. A button, a tab, a checkbox and an entry of the operations hold nothing to
-  paste into, so there it's the sheet's too.
+  paste into, so there it's the sheet's too; _Hex_ and _Text_ in an Input's bar give the caret to its
+  editor.
 - **Escape:** an open popover or menu takes it first. Otherwise it clears a selection first, then
   goes up one level, a button focused or not. Only a field keeps it (one typed into, or one left
   by Escape: it keeps the focus, and Escape there is the field's), and the controls with keys of
@@ -2132,7 +2133,9 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
   way when the node is narrow (an ellipsis, then nothing; its popover names the file). The tools on
   the right, in the order the views have theirs: what the text is read as (the encoding, the
   Text view's encoding control, then the line ends, `ChoiceChip`, both Text mode only), then
-  **Hex | Text** (`Segmented`, the Entropy view's mode switch), then the actions: _Load file…_
+  **Hex | Text** (`Segmented`, the Entropy view's mode switch; pressed with the mouse it puts the caret
+  in the editor, so that a paste after it goes into this Input, and pressed by a key it keeps the
+  focus), then the actions: _Load file…_
   (`LuFolderOpen`), _Clear_ (`LuEraser`, while there's something to clear) and Copy last, as in
   every view (hex in Hex, `de ad be ef`; the text in Text; up to 1 MiB; the button turns into a
   check). The order is the same in both modes: Text only adds its two chips before the switch.
@@ -2170,7 +2173,9 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
   into it and each other one becomes a File node right of it, stacked (`planDrop`,
   `file-drop.ts`); the words say so while they're dragged. None of them is lost, and the Input
   takes one value as it does from _Load file…_. A drop anywhere else (the empty sheet, any other
-  node) makes File nodes where it's dropped, as before.
+  node) makes File nodes where it's dropped, as before. In the sidebar's own window the file is of that
+  window's `File`, so a file is known by `isFile` (`shared/utils/is-file.ts`), never by `instanceof`:
+  ESLint refuses it.
 - **A new value is read once the engine has it** for the node (`use-input-bytes.ts`,
   `runtime.inputSent`). Until then a window of the node's value would be another value's bytes:
   the old value cut to the new size, the same entry laid out by an older patch, or, while
@@ -5636,7 +5641,8 @@ the picker on the left, and dropping a file. It goes with the first node.
 **A file dropped on the sheet** becomes a File node where it was dropped; one dropped on an Input loads
 into it (above, "A file dropped on an Input"). Its bytes are read first and its node made after
 (`add-files.ts`), so the two are one step of the undo, and a file that can't be read leaves no empty node:
-the snackbar says why. When another sheet was shown meanwhile, nothing is added, and it says so.
+the snackbar says why. One that was moved or deleted since is such a file: Chrome gives it with 0 bytes, so
+one byte is read before it's taken (`checkReadable`, `files.ts`). When another sheet was shown meanwhile, nothing is added, and it says so.
 **A dropped folder is left out**, on the sheet and on an Input alike
 (`droppedFiles`, `file-drop.ts`): the browser gives it as a File too (empty on Windows,
 unreadable elsewhere), which would load as a value "from ‹folder›". Its item says it's a directory
@@ -5666,17 +5672,22 @@ for no permission. WebKitGTK's says nothing of a picture and hides files: there 
 | --- | --- |
 | Files, copied in a file manager | A File node each, as a drop makes them. A folder is left out. The names or paths that some systems put beside them as text are passed over |
 | Text, also with a picture of it or HTML beside it, as spreadsheets and word processors give | An Input with the text, its line ends LF. When the text can only be hex, in **Hex** with its bytes |
-| A picture and no text (_Copy image_, a screenshot) | A File node with the picture in the document, *Pasted picture.png*. It's of no file, so it has no origin and is never linked: one too large is refused, with the size. A picture's own address beside it isn't text |
+| A picture and no text, or only blanks (_Copy image_, a screenshot) | A File node with the picture in the document, *Pasted picture.png*. It's of no file, so it has no origin and is never linked: one too large is refused, with the size. A picture's own address beside it isn't text |
 | Anything else | Nothing, and nothing is said |
 
-- **Hex** is three or more pairs of digits apart by spaces, line breaks, colons or hyphens, one letter
-  at least among them (`89 50 4E 47`), two or more bytes marked `\x` or `0x`, or `0x` and an even
-  number of digits for at least 4 bytes. `20271`, `deadbeef` and `12:30:45` are text: they can be
-  something else, and **Hex** on the node is one click.
+- **Hex** (`hexOnly`, `hex-paste.ts`) is three or more pairs of digits apart by spaces, line breaks,
+  colons or hyphens, one letter at least among them (`89 50 4E 47`), two or more bytes marked `\x` or
+  `0x`, or `0x` and an even number of digits for at least 4 bytes. `20271`, `deadbeef` and `12:30:45`
+  are text: they can be something else, and **Hex** on the node is one click. So are the cells of a
+  table: pairs with a tab between them, or one pair a line (a column of `BE`, `DE`, `CA`).
+- **It is read in one pass over the characters,** as the hex column's own paste is: an expression with a
+  repeated group overflows the stack at some millions of bytes, and one for each pair takes seconds.
 - **Where:** at the pointer, held by its header as a drop is; in the middle of what is shown when the
   pointer isn't over the sheet. A node that would lie exactly on another goes 24 px down and right of it.
-- The new nodes are selected, and a paste is one step of the undo. In an open chain they go into the
-  chain, by the rules of any other node added there.
+- The new nodes are selected, and a paste is one step of the undo.
+- **In an open chain** a text goes into the chain, up to the 64 KiB that a constant there holds. A longer
+  one, a picture and a file are refused, before anything is read or added, and the line at the top says
+  why: the clipboard still has it for a sheet.
 - Text above 1 MiB is an entry of the document, as a loaded file of that size is.
 
 ### Pins

@@ -114,6 +114,13 @@ describe('a File opened on the desktop', () => {
     expect(bytesOf(pieces).equals(Buffer.from(bytes))).toBe(true);
   });
 
+  it('one of another window is a file too', async () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const other = frame.contentWindow as Window & typeof globalThis;
+    await new SchemeTransport(host).openFile(new other.File(['abc'], 'a.bin'));
+    expect(bytesOf(pieces).toString()).toBe('abc');
+  });
+
   it('an empty one is a file too', async () => {
     await new SchemeTransport(host).openFile(new File([], 'a.bin'));
     expect(pieces).toEqual([{ op: 'take', id: '', data: '', last: true }]);

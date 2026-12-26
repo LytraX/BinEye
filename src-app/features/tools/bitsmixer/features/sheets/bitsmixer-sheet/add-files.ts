@@ -9,11 +9,12 @@ import type { Point } from '@shared/domain/geometry';
 import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import { showSnack } from '@shared/ui/snack';
 import { formatSize } from '@shared/utils/format-size';
+import { isFile } from '@shared/utils/is-file';
 import { isVSCode } from '@utils/system';
 import { dropTaken, takeFile, type PickedFile, type TakenFile } from '@/bitsmixer/engine/files';
 import { pathOf, type HostFile } from '@/bitsmixer/engine/given-files';
 import { inputFileLimit, useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import { refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
+import { editShownWith, isOpen, refuseFile } from '@/bitsmixer/stores/open-chain';
 import { selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
@@ -44,10 +45,23 @@ export function freePlaces(places: readonly Point[], taken: readonly Point[]): P
   return places.map(({ x, y }) => ({ x: x + by, y: y + by }));
 }
 
-/** Adds nodes in one change and selects them; `fill` gives each its value in the same change */
-export function addSelected(
-  nodes: readonly { node: NewNode; at: Point; fill: (id: string) => void }[]
-): void {
+/**
+ * Adds nodes in one change and selects them; `fill` gives each its value in the same change. An open
+ * chain takes all of it or, saying why, nothing
+ */
+export function addSelected(nodes: readonly AddedNode[]): void {
+  const add = () => addNodes(nodes);
+  if (isOpen()) editShownWith(add, body => body);
+  else add();
+}
+
+interface AddedNode {
+  node: NewNode;
+  at: Point;
+  fill: (id: string) => void;
+}
+
+function addNodes(nodes: readonly AddedNode[]): void {
   const sheet = useSheetStore.getState();
   const places = freePlaces(
     nodes.map(n => n.at),
@@ -74,16 +88,29 @@ export interface ArrivingFile {
 
 /** A file as the dialog would have given it */
 export const pickedOf = (file: File | HostFile): PickedFile => ({
-  source: file instanceof File ? file : file.path,
+  source: isFile(file) ? file : file.path,
   name: file.name,
 });
 
 /** One that the document shouldn't keep comes by its path, where the host can tell it */
 async function withPath(arriving: ArrivingFile): Promise<ArrivingFile> {
   const { file, picture } = arriving;
-  if (!(file instanceof File) || picture !== undefined) return arriving;
+  if (!isFile(file) || picture !== undefined) return arriving;
   if (linksFiles() || isKept(file.size, true)) return arriving;
   return { ...arriving, file: (await pathOf(file)) ?? file };
+}
+
+/**
+ * Whether the sheet that was shown at `loads` still is, to be added to: else it's said, and what was
+ * taken for it goes
+ */
+export async function isStillShown(loads: number, taken: readonly TakenFile[]): Promise<boolean> {
+  if (useSheetStore.getState().loads === loads) return true;
+  showSnack(i18n.t('tools.bitsmixer.sheet.notAdded', { count: taken.length }), {
+    variant: 'warning',
+  });
+  await Promise.all(taken.map(dropTaken));
+  return false;
 }
 
 /** One that has to be kept and is larger than what is */
@@ -92,7 +119,7 @@ type TooLarge = ArrivingFile & { file: File };
 function isTooLarge(arriving: ArrivingFile): arriving is TooLarge {
   const { file, picture } = arriving;
   const linkable = linksFiles() && picture === undefined;
-  return file instanceof File && !linkable && !isKept(file.size, false);
+  return isFile(file) && !linkable && !isKept(file.size, false);
 }
 
 function sayTooLarge(files: readonly TooLarge[]): void {
@@ -118,7 +145,7 @@ async function take({ file, handle, picture }: ArrivingFile): Promise<TakenFile>
   };
   return takeFile('file', picked, {
     withoutOrigin: picture !== undefined,
-    keep: file instanceof File && (!linksFiles() || picture !== undefined),
+    keep: isFile(file) && (!linksFiles() || picture !== undefined),
   });
 }
 
@@ -127,7 +154,7 @@ async function take({ file, handle, picture }: ArrivingFile): Promise<TakenFile>
  * can't be linked, one that can't be read
  */
 export async function addFiles(files: readonly ArrivingFile[]): Promise<void> {
-  if (shownReadOnly()) return refuse();
+  if (refuseFile('file')) return;
   const { loads } = useSheetStore.getState();
   const known = await Promise.all(files.map(withPath));
   const large = known.filter(isTooLarge);
@@ -139,16 +166,8 @@ export async function addFiles(files: readonly ArrivingFile[]): Promise<void> {
   const taken = read
     .flatMap(r => (r.status === 'fulfilled' ? r.value : []))
     .map((file, i) => ({ ...file, at: files[i].at }));
-  const failed = read.find(r => r.status === 'rejected');
-  if (failed) sayFailed(failed.reason);
-  if (!taken.length) return;
-  if (useSheetStore.getState().loads !== loads) {
-    showSnack(i18n.t('tools.bitsmixer.sheet.notAdded', { count: taken.length }), {
-      variant: 'warning',
-    });
-    await Promise.all(taken.map(dropTaken));
-    return;
-  }
+  sayFailed(read.flatMap(r => (r.status === 'rejected' ? r.reason : [])));
+  if (!taken.length || !(await isStillShown(loads, taken))) return;
   addSelected(
     taken.map(({ id, source, at }) => ({
       node: { kind: 'file' },
@@ -161,7 +180,13 @@ export async function addFiles(files: readonly ArrivingFile[]): Promise<void> {
   );
 }
 
-export function sayFailed(error: unknown): void {
+export function sayFailed(errors: readonly unknown[]): void {
+  if (!errors.length) return;
+  const [error] = errors;
   const message = error instanceof Error ? error.message : String(error);
-  showSnack(i18n.t('tools.bitsmixer.nodes.file.failed', { message }), { variant: 'error' });
+  const said =
+    errors.length > 1
+      ? i18n.t('tools.bitsmixer.sheet.filesFailed', { count: errors.length, message })
+      : i18n.t('tools.bitsmixer.nodes.file.failed', { message });
+  showSnack(said, { variant: 'error' });
 }

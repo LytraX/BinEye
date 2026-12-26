@@ -395,6 +395,7 @@ export default {
       absent: 'This File’s file isn’t in the document: choose one',
       output: 'The file’s bytes',
       failed: 'The file couldn’t be opened: {{message}}',
+      unreadable: '{{name}} was moved or deleted, or can’t be read',
       embedded: 'in the sheet',
       linked: 'linked',
     },
@@ -2326,6 +2327,7 @@ export default {
       '{{name}} is {{size}}, too large to keep: add a File node and choose the file there',
     fileTooLarge_other:
       '{{count}} files are too large to keep: add File nodes and choose the files there',
+    filesFailed: '{{count}} files couldn’t be opened. The first: {{message}}',
     pictureTooLarge: 'The picture is {{size}}, too large to paste: at most {{max}}',
     textTooLarge: 'The text is {{size}}, too large to paste: at most {{max}}',
     // The sheet shown changed before a large file was read

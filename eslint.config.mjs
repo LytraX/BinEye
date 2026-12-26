@@ -42,7 +42,7 @@ const SIDEBAR_REACH = [
   ].map(file => `${BM}/features/nodes/${file}`),
   `${BM}/features/save/monitor-save-button.tsx`,
   `${BM}/features/document/history-controls.ts`,
-  ...['drop-files.ts', 'file-drop.ts', 'sheet-keys.ts'].map(
+  ...['add-files.ts', 'drop-files.ts', 'file-drop.ts', 'paste-content.ts', 'sheet-keys.ts'].map(
     file => `${BM}/features/sheets/bitsmixer-sheet/${file}`
   ),
   `${BM}/stores/history.ts`,
@@ -298,6 +298,11 @@ export default tseslint.config(
             'BinaryExpression[operator="instanceof"][right.name=/^(Node|Element|HTML\\w*Element|SVG\\w*Element|Text|Document)$/]',
           message:
             'An element drawn in another window is that window’s: use isNode, isElement or isHTMLElement from @ui/owner-window.',
+        },
+        {
+          selector: 'BinaryExpression[operator="instanceof"][right.name=/^(File|Blob)$/]',
+          message:
+            'A file dropped in another window is that window’s: use isFile or isBlob from @shared/utils/is-file.',
         },
       ],
     },

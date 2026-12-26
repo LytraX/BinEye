@@ -7,6 +7,7 @@
  *
  * createDesktopTransport() asks the host which one this webview has.
  */
+import { isBlob } from '../../../utils/is-file';
 import { BmError, errorOfReply } from './errors';
 import { MAX_SCHEME_PIECE, SlotPool, parseFramedBody, windowUrl } from './framing';
 import type {
@@ -178,7 +179,7 @@ abstract class DesktopTransport implements BmTransport {
    * host in pieces, into a file of its own that ends with the engine's use of it
    */
   private async takeFile(source: BmFileSource): Promise<BmFileRef> {
-    const file = source instanceof Blob ? source : await source.getFile();
+    const file = isBlob(source) ? source : await source.getFile();
     let id = '';
     for (let at = 0; ; at += TAKEN_PIECE) {
       const last = at + TAKEN_PIECE >= file.size;

@@ -2,6 +2,7 @@
 import i18n from 'i18next';
 import { heldCorner } from '@features/node-canvas/canvas/drop-place';
 import type { Point } from '@shared/domain/geometry';
+import { CHAIN_CONSTANT_MAX_BYTES } from '@shared/format/bitsmixer/chains';
 import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { withLook } from '@shared/tools/bitsmixer/edit/input-value';
@@ -9,15 +10,17 @@ import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import { showSnack } from '@shared/ui/snack';
 import { formatSize } from '@shared/utils/format-size';
 import { bytesToHex } from '@shared/utils/hex';
-import { dropTaken, takeFile } from '@/bitsmixer/engine/files';
+import { isFile } from '@shared/utils/is-file';
+import { takeFile } from '@/bitsmixer/engine/files';
 import { givenFiles, hostGivesFiles, type HostFile } from '@/bitsmixer/engine/given-files';
+import { NEW_INPUT_NAME } from '@/bitsmixer/features/nodes/node-look';
 import { setTyped } from '@/bitsmixer/features/input-editor/set-typed';
 import { MEMORY_EDIT_MAX } from '@/bitsmixer/features/input-editor/use-input-bytes';
 import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
-import { refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
+import { isOpen, refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { addFiles, addSelected, sayFailed } from './add-files';
+import { addFiles, addSelected, isStillShown, sayFailed } from './add-files';
 import { keepHandles } from './drop-files';
 import { DROP_STEP } from './file-drop';
 import { pastedKind } from './pasted';
@@ -72,7 +75,7 @@ async function copiedPicture(): Promise<Blob | null> {
 }
 
 function addPicture(picture: Blob, place: PastePlace): void {
-  const file = picture instanceof File ? picture : new File([picture], '', { type: picture.type });
+  const file = isFile(picture) ? picture : new File([picture], '', { type: picture.type });
   const at = cornerOf({ kind: 'file' }, place);
   void addFiles([{ file, at, picture: pictureName(file.type) }]);
 }
@@ -90,7 +93,7 @@ function addCopied(
     files.map((file, i) => ({
       file,
       at: { x, y: y + i * DROP_STEP },
-      handle: file instanceof File ? handles?.get(file) : undefined,
+      handle: isFile(file) ? handles?.get(file) : undefined,
     }))
   );
 }
@@ -108,6 +111,11 @@ async function addText(text: string, hex: Uint8Array | null, place: PastePlace):
   if (shownReadOnly()) return refuse();
   const bytes = hex ?? new TextEncoder().encode(text.replace(/\r\n?/g, '\n'));
   const mode = hex ? 'hex' : 'text';
+  if (isOpen() && bytes.length > CHAIN_CONSTANT_MAX_BYTES)
+    return refuse({
+      key: 'tools.bitsmixer.chainEdit.refused.constant',
+      values: { label: NEW_INPUT_NAME, bytes: bytes.length },
+    });
   const node: NewNode = { kind: 'input', mode };
   const at = cornerOf(node, place);
   if (bytes.length <= MEMORY_EDIT_MAX) {
@@ -128,10 +136,7 @@ async function addText(text: string, hex: Uint8Array | null, place: PastePlace):
   try {
     const file = new File([bytes as Uint8Array<ArrayBuffer>], '');
     const taken = await takeFile('input', { source: file, name: '' }, { withoutOrigin: true });
-    if (useSheetStore.getState().loads !== loads) {
-      showSnack(i18n.t('tools.bitsmixer.sheet.notAdded', { count: 1 }), { variant: 'warning' });
-      return await dropTaken(taken);
-    }
+    if (!(await isStillShown(loads, [taken]))) return;
     const { id: source, source: value } = taken;
     const fill = (id: string) => {
       const ref = hex ? withLook(value.ref, { ...lookOf(value.ref), mode }) : value.ref;
@@ -140,6 +145,6 @@ async function addText(text: string, hex: Uint8Array | null, place: PastePlace):
     };
     addSelected([{ node, at, fill }]);
   } catch (error) {
-    sayFailed(error);
+    sayFailed([error]);
   }
 }

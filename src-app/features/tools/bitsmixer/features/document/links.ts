@@ -36,6 +36,7 @@ import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-st
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { rewriteHistorySource, sameValue } from '@/bitsmixer/stores/history';
 import { baseName } from '@shared/utils/path';
+import { isFile } from '@shared/utils/is-file';
 import type { Documents } from './document';
 import { removePicked } from '@utils/remove-picked';
 import * as web from './web-storage';
@@ -195,7 +196,7 @@ export async function linkPicked(
       path: abs,
     }).catch(() => null);
     mtime = st && typeof st.mtime === 'string' ? st.mtime : null;
-  } else if (picked.source instanceof File) {
+  } else if (isFile(picked.source)) {
     mtime = new Date(picked.source.lastModified).toISOString();
     if (needsCopy()) {
       const h = await copyIntoOpfs(picked.source);

@@ -4,6 +4,7 @@
  * - Windows: the page has their bytes, and WebView2 tells the host where they are.
  */
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
+import { everyWindow } from '@ui/owner-window';
 
 export interface HostFile {
   path: string;
@@ -57,11 +58,11 @@ let dragged = 0;
 export const draggedFromHost = (): number => dragged;
 
 // From one element to the next too: WebKit doesn't tell them apart
-window.addEventListener(
-  'dragenter',
-  () => {
-    if (!hostGivesFiles()) return;
-    void givenFiles('drag').then(({ files, folders }) => (dragged = files.length + folders));
-  },
-  true
-);
+const onEnter = () => {
+  if (!hostGivesFiles()) return;
+  void givenFiles('drag').then(({ files, folders }) => (dragged = files.length + folders));
+};
+everyWindow(win => {
+  win.addEventListener('dragenter', onEnter, true);
+  return () => win.removeEventListener('dragenter', onEnter, true);
+});
