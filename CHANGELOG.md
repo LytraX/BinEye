@@ -248,6 +248,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   file go by the output they are wired to, no longer by the node's first one.
 - BitsMixer: opening another document while the monitor sidebar shows a view no longer stops the page with
   "Something went wrong".
+- *Start with an empty session*, on that page, also starts BitsMixer without its document. A sheet that stopped
+  BinEye opened again at each start. Its unsaved work is kept, and the toolbar has *Open it now*.
 - An exported picture on Linux keeps the wrapped lines of an Input under each other; they were drawn over each other.
 - *Save As* onto the document's own file saves it, instead of saying that another BinEye window has it open.
 - *Save As* always gives a document its whole ending, `.bitsmixer.bineye` or `.words.bineye`: a name typed over the one in the

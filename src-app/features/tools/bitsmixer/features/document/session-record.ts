@@ -86,10 +86,75 @@ export function leaveOtherRecord(except: (string | null)[]): string | null {
   return there.docId;
 }
 
-/** The record that waits for a later start, unless one has taken it in by now */
-export function waitingRecord(docId: string): string | null {
+// ---- put aside: the page stopped with it, so nothing opens it before the user asks ---------------
+
+const ASIDE_KEY = `${BM_SESSION_KEY}.aside.`;
+/** How long the document has to write its last changes: the page that stopped may not answer */
+const FLUSH_LIMIT_MS = 2000;
+
+/** By their keys, the oldest first */
+const asides = (): string[] =>
+  hostStorage
+    .keys()
+    .filter(key => key.startsWith(ASIDE_KEY))
+    .sort();
+
+/** A copy of a file has the same id, and unsaved work of its own */
+const isSameWork = (a: BmSessionRecord, b: BmSessionRecord): boolean =>
+  a.docId === b.docId &&
+  (a.path ?? '') === (b.path ?? '') &&
+  (a.slot ?? a.docId) === (b.slot ?? b.docId);
+
+/** The work is open again, or gone */
+export function forgetAside(record: BmSessionRecord): void {
+  for (const key of asides()) {
+    const kept = parseRecord(hostStorage.getItem(key));
+    if (kept && isSameWork(kept, record)) hostStorage.removeItem(key);
+  }
+}
+
+/** The work put aside that waits longest: its key, for `waitingRecord`, and its document's name */
+export function asideWork(): { key: string; name: string } | null {
   desktop?.refresh();
-  return bmPlace.left().get(docId) ?? null;
+  for (const key of asides()) {
+    const kept = parseRecord(hostStorage.getItem(key));
+    if (kept) return { key, name: kept.name };
+  }
+  return null;
+}
+
+let flushDocument: (() => Promise<void>) | null = null;
+/** The open document's last changes, written before it's put aside */
+export const onPutAside = (flush: () => Promise<void>): void => void (flushDocument = flush);
+
+/**
+ * The page stopped: the next one starts without its document. Unsaved work is kept, and offered in
+ * the toolbar. Only the stored record is asked, since the document's own code may have stopped too
+ */
+export async function putDocumentAside(now = new Date()): Promise<void> {
+  const flushed = (async () => flushDocument?.())().catch((error: unknown) =>
+    console.warn('bitsmixer: the last changes before the document was put aside', error)
+  );
+  await Promise.race([flushed, new Promise(resolve => setTimeout(resolve, FLUSH_LIMIT_MS))]);
+  bmPlace.clear().forEach((stored, i) => {
+    const record = parseRecord(stored);
+    if (!record || !bmSessionIsUnsaved(record)) return;
+    // Another window's document may have taken its place before: it doesn't come back by itself
+    if (!record.path) bmPlace.forgetLeft(record.docId);
+    hostStorage.setItem(`${ASIDE_KEY}${now.toISOString()}.${i}`, stored);
+  });
+}
+
+/**
+ * The record that waits for a later start, by its document's id, or that was put aside, by its key,
+ * unless a window has taken it by now
+ */
+export function waitingRecord(waiting: string): string | null {
+  desktop?.refresh();
+  return (
+    bmPlace.left().get(waiting) ??
+    (waiting.startsWith(ASIDE_KEY) ? hostStorage.getItem(waiting) : null)
+  );
 }
 
 /** Whether a stored record, any window's, names the document */

@@ -70,6 +70,9 @@ import {
   isInSessions,
   leaveOtherRecord,
   readBmSession,
+  asideWork,
+  forgetAside,
+  onPutAside,
   waitingRecord,
   type BmSessionRecord,
 } from './session-record';
@@ -412,7 +415,7 @@ export class Documents {
    */
   private writeSession(discarded: string | null = null): string | null {
     // In VS Code the document is VS Code's (its file, its backups): no session of the app's
-    if (this.reopenSession || this.host === 'vscode') return null;
+    if (this.reopenSession || this.host === 'vscode' || bmPlace.isCleared()) return null;
     const d = useDocStore.getState();
     // `work`: whether there's a working copy, so the launch can tell a document to reopen from a new
     // one nothing was written for
@@ -437,6 +440,7 @@ export class Documents {
       const left = this.host === 'desktop' ? leaveOtherRecord([this.docId, discarded]) : null;
       bmPlace.write(JSON.stringify(s));
       if (this.host === 'desktop') bmPlace.forgetLeft(this.docId);
+      forgetAside(s);
       return left;
     } catch (error) {
       console.error('bitsmixer: the session was not kept', error);
@@ -513,6 +517,7 @@ export class Documents {
     useSheetsStore.subscribe((state, previous) => {
       if (state.activeId !== previous.activeId) this.viewChanged();
     });
+    if (this.host !== 'vscode') onPutAside(() => this.flush(true));
     onBeforeSwitch(flushInputs);
     onInputFlush(commitPendingTyping, typingWaits);
     onChainViewChanged(() => this.viewChanged());
@@ -594,6 +599,8 @@ export class Documents {
         markLoad('doc-restored');
         markToolPainted();
       }
+      const { message, reopen } = useDocStore.getState();
+      if (!message && !reopen) useDocStore.getState().set({ message: this.asideMessage() });
       // After `page`, which closes what a page before this one held
       if (this.host === 'desktop')
         void this.sweepArchives().catch(error =>
@@ -696,6 +703,7 @@ export class Documents {
   }
 
   private keepSessionView(key: SessionViewFile): void {
+    if (bmPlace.isCleared()) return;
     try {
       const current = captureSessionView(
         key,
@@ -1917,10 +1925,10 @@ export class Documents {
     });
   }
 
-  /** The untitled document kept for a later start, now; the user gave up the open one's changes */
-  openWaiting(docId: string): Promise<void> {
+  /** The document that waits, now (`waitingRecord`); the user gave up the open one's changes */
+  openWaiting(waiting: string): Promise<void> {
     return this.run(async () => {
-      const record = waitingRecord(docId);
+      const record = waitingRecord(waiting);
       // Another window has it by now
       if (record === null) {
         const text = i18n.t('tools.bitsmixer.document.failed.inUse');
@@ -1929,6 +1937,7 @@ export class Documents {
       this.dropWaiting();
       await this.reset(createManifest(), true, null, true);
       bmPlace.write(record);
+      forgetAside(JSON.parse(record) as Session);
       await this.restore();
     });
   }
@@ -1989,7 +1998,7 @@ export class Documents {
         hasFile: false,
         dirty: false,
         savedFileBytes: null,
-        message: null,
+        message: example ? null : this.asideMessage(),
         reopen: null,
       });
       this.show(m);
@@ -2014,6 +2023,14 @@ export class Documents {
       if (sheet) manifest.sheets[0].displayName = sheet;
       await this.reset(manifest, !this.sessionIsOthers, null, true);
     });
+  }
+
+  /** What says that unsaved work was put aside when a page stopped, and opens it */
+  private asideMessage(): DocState['message'] {
+    const aside = this.host === 'vscode' ? null : asideWork();
+    if (!aside) return null;
+    const text = i18n.t('tools.bitsmixer.document.asideKept', { name: aside.name });
+    return { kind: 'info', text, waiting: aside.key };
   }
 
   /** An example, as a document of its own: untitled, and with no changes until one is made */
