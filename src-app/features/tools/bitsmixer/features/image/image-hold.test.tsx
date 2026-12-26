@@ -420,11 +420,14 @@ it('offers Show pixels for a file that Decode image reads, and puts one before t
     useSheetStore.getState().connect({ node: source, port: 'out' }, { node: view, port: 'in' });
   });
   render(<View />);
-  file(0xff, 0xd8, 0xff, 0xe0);
-  await waitFor(() => expect(header()).toContain('JPEG'));
+  file(...Array.from('RIFF\x64\0\0\0WEBPVP8 ', c => c.charCodeAt(0)));
+  await waitFor(() => expect(header()).toContain('WebP'));
   expect(button()).toBeNull();
   file(...Array.from('GIF89a', c => c.charCodeAt(0)));
   await waitFor(() => expect(header()).toContain('GIF'));
+  expect(button()).not.toBeNull();
+  file(0xff, 0xd8, 0xff, 0xe0);
+  await waitFor(() => expect(header()).toContain('JPEG'));
   fireEvent.click(button() as HTMLElement);
   const { nodes, edges } = useSheetStore.getState();
   const from = edges.find(e => e.to.node === view)?.from.node;
