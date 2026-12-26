@@ -183,7 +183,10 @@ leaves it under `<key>.left.<id>` (`leave`), and `takeLeft` brings it back by th
   window that closes with unsaved work puts it in the shared place again when another window's session took
   that, or leaves it when that one is unsaved as well (`keepUnsavedSession`). It does so only for what was
   changed or opened in it: what it only restored may be saved or discarded elsewhere by now, so looking
-  around in it isn't written either.
+  around in it isn't written either. Nor does it when the shared place holds a saved session of the same
+  file: another window went on with this one's work and saved it. Had this one changed the work after
+  that, the other would have left it. An agent's window has a place of its own, so it leaves nothing, but
+  what was left of its own work goes there too as that work goes on.
 
 **The last tool** (`src-app/features/index-controller/`). A launch at `/` on the
 desktop or the installed web app, without a file, reopens the tool the user last had open

@@ -81,6 +81,41 @@ it('an idle window doesn’t put back what another one finished and saved', asyn
   expect([later.content(), later.unsaved()]).toEqual([two.content(), false]);
 });
 
+describe('work on a file that a second window goes on with and saves', () => {
+  it.each([
+    ['doesn’t come back when the first one closes', false],
+    ['is there again when the first one went another way', true],
+  ])('%s', async (_, isChanged) => {
+    const one = await start('one');
+    await one.open('work', true);
+    await one.save();
+    await one.edit();
+    const two = await start('two');
+    expect(two.content()).toBe(one.content());
+    if (isChanged) await one.edit();
+    await two.edit();
+    await two.save();
+    await two.close();
+    await one.close();
+    const later = await start('later');
+    const work = isChanged ? one : two;
+    expect([later.content(), later.unsaved()]).toEqual([work.content(), isChanged]);
+  });
+});
+
+it('an agent’s work that a file took the place of doesn’t come back once it’s saved', async () => {
+  const agent = await start('agent', true);
+  await agent.open('work', true);
+  const two = await start('two');
+  await two.openHanded('file');
+  await agent.edit();
+  await agent.save();
+  await agent.close();
+  await two.close();
+  const later = await start('later');
+  expect([later.content(), later.unsaved()]).toEqual([two.content(), false]);
+});
+
 it.each([
   ['a window that only shows it', false],
   ['an agent’s window', true],

@@ -166,7 +166,7 @@ let mine: string | null = null;
 /** Write the current session */
 export function writeSession(storage: KeyValueStorage = hostStorage): void {
   const session = serializeSession(sessionFromStores());
-  if (desktop && freshWindow === null) makeRoom(session);
+  if (desktop) makeRoom(session);
   mine = session;
   wordsPlace.write(mine, storage);
 }
@@ -179,6 +179,8 @@ function makeRoom(session: string): void {
   desktop?.refresh();
   for (const [id, stored] of wordsPlace.left())
     if (stored === mine && stored !== session) wordsPlace.forgetLeft(id);
+  // An agent's window has a place of its own
+  if (freshWindow !== null) return;
   const there = wordsPlace.read();
   if (there !== null && there !== mine && there !== session && isUnsavedSession(there))
     leave(there);
@@ -209,8 +211,19 @@ export function keepUnsavedSession(): void {
   if (wordsPlace.read() === mine) return;
   const session = sessionFromStores();
   if (!session.view.isUnsaved || !session.document.sheets.length) return;
+  if (isFinished(session)) return;
   if (isFree) writeSession();
   else leave(serializeSession(session));
+}
+
+/**
+ * Whether another window saved the file of this one's document since. It started from this one's work
+ * then, and went on: had this one changed it after that, the other would have left it for a later start
+ */
+function isFinished(session: SessionV2): boolean {
+  const there = viewOf(wordsPlace.read() ?? '')?.view;
+  const path = session.view.file?.path;
+  return !!there && !there.isUnsaved && path !== undefined && there.file?.path === path;
 }
 
 /** The session of an app with no sheets */
