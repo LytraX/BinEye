@@ -233,7 +233,8 @@ device scale of 2 and shows at half its pixels, so it stays sharp when a press o
 
 A script takes every picture, from its **scene**: a document that BinEye opens, and a few lines in
 `scripts/docs/pictures/scenes.mjs` with what is done after that and which part of the page to take. It
-needs Chrome Beta and the web engine in `build/bm-wasm`, and starts the dev server and the browser itself:
+needs the web engine in `build/bm-wasm` and Chrome Beta, or another Chrome with `--chrome <path>`, which
+macOS and Linux always need. It starts the dev server and the browser itself:
 
 ```sh
 npm run docs:pictures                       # all of them, in three to four minutes
@@ -244,14 +245,15 @@ npm run docs:pictures -- --write            # the changed and the new ones go in
 It says of each picture whether it's the same, changed or new. For a changed one it says how much, and
 where the old one, the new one and their difference are, one under the other (`build/docs-pictures`).
 Look at them before you write them: a picture has to fit the steps beside it. A picture that couldn't
-be taken is listed with the reason, the others are still taken, and the script ends with 1.
+be taken is listed with the reason, the others are still taken, and the script ends with 1. Without the
+app or Chrome it ends at once.
 
 **To add one:**
 
 1. Make the document in BinEye and save it as
    `scripts/docs/pictures/<section>/<name>.bitsmixer.bineye` or `.words.bineye`. The picture gets the
    same name. Keep it small, and have it hold all it can: the nodes' places and sizes, the values, the
-   settings.
+   settings, and its files embedded, not linked.
 2. Add `'<section>/<name>': {}` to `scenes.mjs`. That takes all nodes of the first sheet. The top of
    the file lists what else a scene can say, for a menu that is open or a row that is selected.
 3. `npm run docs:pictures -- <name> --write`, and look at the PNG.
