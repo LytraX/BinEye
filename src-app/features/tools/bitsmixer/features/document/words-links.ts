@@ -291,12 +291,12 @@ export function watchWordsLinks(isOff: () => boolean): void {
  */
 export function withNumbersNow(sheets: DocSheet[], docPath: string | null): DocSheet[] {
   followWords.flush();
-  const platform = platformName();
   const to = docPath && parentDir(docPath);
   const savedPath: SavedPath = (path, found) => {
     // Never looked for, or not there: from this folder the link leads where it did
     if (!found && to === folder) return path;
     const at = placeOf(path, found);
+    const platform = platformName();
     if (!at) return path && { ...path, relative: undefined };
     const from = to && relativePath(to, at, platform === 'windows');
     return { ...path, relative: from || undefined, absolute: at, platform };
