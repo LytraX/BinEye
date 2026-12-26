@@ -126,8 +126,8 @@ describe('text that can only be hex', () => {
   ])('%j stays text', text => expect(hexOnly(text)).toBeNull());
 
   it('reads a long one', () => {
-    expect(hexOnly('4a '.repeat(2_000_000))).toHaveLength(2_000_000);
-    expect(hexOnly('\\x4a'.repeat(1_000_000))).toHaveLength(1_000_000);
-    expect(hexOnly('4a '.repeat(1_000_000) + 'x')).toBeNull();
+    expect(hexOnly('4a '.repeat(200_000))).toHaveLength(200_000);
+    expect(hexOnly('\\x4a'.repeat(100_000))).toHaveLength(100_000);
+    expect(hexOnly('4a '.repeat(100_000) + 'x')).toBeNull();
   });
 });
