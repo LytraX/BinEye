@@ -201,6 +201,19 @@ describe('the rows of a file with one picture', () => {
     expect(container.textContent).not.toContain('/');
     expect(container.textContent).not.toContain('2147483647');
   });
+
+  it('steps nowhere when there is none', () => {
+    const param = spec.params.find(p => p.id === 'frame') as OpSpec['params'][number];
+    const row = { nodeId: 'n1', opId: DECODE, param, value: 2, wiredFrom: null };
+    const { container, rerender } = render(<ParamRow {...row} pick={{ first: 1, last: 0 }} />);
+    const [back, on] = container.querySelectorAll('button');
+    expect(back).toBeDisabled();
+    expect(on).toBeDisabled();
+    expect(container.textContent).not.toContain('/');
+    rerender(<ParamRow {...row} pick={{ first: 1, last: null }} />);
+    expect(back).toBeEnabled();
+    expect(on).toBeEnabled();
+  });
 });
 
 it('says what isn’t applied, and the rows kept of a damaged file', () => {

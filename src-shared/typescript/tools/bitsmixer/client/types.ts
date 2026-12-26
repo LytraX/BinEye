@@ -197,6 +197,8 @@ export interface BmNodeStatus {
   /** Progress: bytes of the node's input done, of the total (0: unknown) */
   done?: number;
   total?: number;
+  /** The op searches: its progress is a share of the work, and it tries number `at` of `of` (0: none) */
+  search?: { at: number; of: number };
   waitingOn?: string;
   inner?: string;
   innerOp?: string;
@@ -364,6 +366,12 @@ export interface BmDocSaveSpec {
   manifest: string;
   add?: BmDocAdd[];
   drop?: string[];
+}
+
+/** Follows a compaction: the bytes written of all, after each step */
+export interface BmDocCompactWatch {
+  signal?: AbortSignal;
+  progress?: (done: number, total: number) => void;
 }
 
 export interface BmDocSaved {

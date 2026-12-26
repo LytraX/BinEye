@@ -34,6 +34,7 @@ import { formatSize } from '@shared/utils/format-size';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
+import { removePicked } from '@utils/remove-picked';
 import * as web from '@/bitsmixer/features/document/web-storage';
 import * as vs from '@/bitsmixer/features/document/vscode-host';
 import { copyOpened } from '@/bitsmixer/features/document/vscode-pick';
@@ -164,7 +165,7 @@ async function saveDocument(manifest: string, name: string): Promise<string | nu
       try {
         await file.stream().pipeTo(await out.createWritable());
       } catch (error) {
-        if ((await web.removePicked(out)) !== 'removed') throw error;
+        if ((await removePicked(out)) !== 'removed') throw error;
         const { ChosenFileRemoved } = await import('@/bitsmixer/features/document/document-errors');
         throw new ChosenFileRemoved(error, out.name);
       }

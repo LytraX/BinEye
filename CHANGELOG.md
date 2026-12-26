@@ -74,6 +74,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   BinEye in VS Code has *Edit in sidebar*.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
+- Ctrl and the wheel zoom the sheet over every node: Hex, Text, Tree, Diff, a large Image and an Input's bytes
+  too, where they scrolled the node's content. Without Ctrl those scroll as before.
 - BitsMixer: **Checksum** gives the small checksums of protocols and firmware: the sum of all bytes, with
   its one's or two's complement, their XOR, the Internet checksum (RFC 1071) and Fletcher's three.
 - BitsMixer: **Luhn** says whether the check digit at the end of a card number or an IMEI is right, and
@@ -108,6 +110,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   to be right. It also says how many bytes come after the picture.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a
   PNG. Agents can look at it too.
+- BitsMixer: **Read QR** finds the QR codes in a picture, Micro QR and rMQR codes too, and gives their bytes, their
+  text, and their version, error correction and place in the picture. It reads codes that are turned,
+  mirrored, light on dark or seen from an angle, says how far the search is, and says which encoding
+  the text is in and why.
 
 ### Changed
 
@@ -126,6 +132,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   the ones wired to them.
 - BitsMixer: the title of the sidebar's own window says *BitsMixer sidebar*, to tell it from the one of
   Words.
+- BitsMixer: a *Save As* that takes longer than a second shows how far it is and has a *Cancel*. In the web app
+  so does *Save*.
 - A name you type for a node, a sheet, a chain, one of its inputs or outputs, or a slot of a Template is
   kept when you click elsewhere, as with Enter. Escape still leaves the old one.
 
@@ -143,9 +151,27 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Fixed
 
+- BitsMixer: an Input with more than 1 MiB shows the new file when another one is loaded into it, and
+  after an undo. It could go on showing rows of the file before, and a digit typed there saved half a
+  byte of that file.
+- BitsMixer: Inputs or Lists under each other no longer change their heights without end. This kept the
+  computer busy, and with Inputs it could end the window with "Something went wrong", again after each
+  *Reload*.
 - BitsMixer: in the web app, opening the document that is open already works again when it has a value over
   4 KiB. It said that the document was open in another tab, and nothing could be saved from then on.
 - BitsMixer: when a document can't be opened, the one that is open stays, and can still be saved.
+- Words: a *Save* that can't be finished, as on a full disk, leaves the file as it was in the desktop app. It
+  was emptied before the new contents were written. The same goes for a sheet exported as a picture, in
+  both tools, and a failed export says why in plain words. In the web app such a save or export no longer
+  leaves an empty file under a new name, and in VS Code a failed export leaves the old picture. When the
+  browser had already emptied the document's own file, BinEye says so, and *Save* writes it again.
+- BitsMixer: in the desktop app, *Save* writes the document again when its file was deleted or moved, and
+  asks first when another program has put its own file there. Such a save went into the old file, where
+  nobody would find it.
+- BitsMixer: closing the window during a long *Save As* waits until the file is written, and what you typed
+  meanwhile is there at the next start. The save was lost, and so was the text.
+- BitsMixer: on macOS and Linux, a *Save As* over an existing file and a view's data saved over one keep the
+  file's owner, tags and permissions, and its other names. Finder tags were gone after it.
 - BitsMixer: a *Save As* over another document that can't be finished, as on a full disk, no longer
   leaves an empty or unfinished file. The desktop app leaves the other document as it was; in the
   browser, which empties it as it is chosen, it is removed and BinEye says so.
@@ -162,8 +188,17 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: after a *Save As* over a file that had unsaved changes of its own, those old changes are
   gone. They were shown again at the next start as if they were the saved sheet, and the next *Save*
   wrote them over it.
-- BitsMixer: when the unsaved changes kept for a file can't be read, the file isn't opened, and says
-  why. It opened without them, and in the web app they were lost.
+- BitsMixer: when the unsaved changes kept for a file can't be read, BinEye says so and asks before it
+  opens the file without them. It opened without a word, and in the web app they were lost. Changes made
+  with a newer version of BinEye are kept for it.
+- BitsMixer: an untitled sheet with unsaved work comes back at a later start when you opened a file from
+  the desktop meanwhile, with a double-click for example, or at once with *Open it now*. Nothing showed it
+  again.
+- Words: opening a file from the desktop asks first when the last document has unsaved changes, as *Open*
+  does. They were lost without a word when BinEye wasn't running. Unsaved work also comes back when a
+  second BinEye window opened a file after it.
+- BitsMixer: the desktop app removes the copies of deleted data that it keeps for undo. Some stayed in
+  its folder for good after BinEye was closed.
 - BitsMixer: exporting a chain over an existing file leaves that file as it was when the export can't be
   finished, as on a full disk. In the browser, which empties it as it is chosen, it is removed and
   BinEye says so.
@@ -223,6 +258,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   file go by the output they are wired to, no longer by the node's first one.
 - BitsMixer: opening another document while the monitor sidebar shows a view no longer stops the page with
   "Something went wrong".
+- *Start with an empty session*, on that page, also starts BitsMixer without its document. A sheet that stopped
+  BinEye opened again at each start. Its unsaved work is kept, and the toolbar has *Open it now* and *Discard*. Unsaved
+  work in Words is back at the start after that one, unless Words was the tool that stopped.
 - An exported picture on Linux keeps the wrapped lines of an Input under each other; they were drawn over each other.
 - *Save As* onto the document's own file saves it, instead of saying that another BinEye window has it open.
 - *Save As* always gives a document its whole ending, `.bitsmixer.bineye` or `.words.bineye`: a name typed over the one in the

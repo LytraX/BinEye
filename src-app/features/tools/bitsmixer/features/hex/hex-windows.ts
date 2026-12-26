@@ -198,6 +198,8 @@ export interface StaleLayer {
  */
 export class ShownWindows {
   readonly fresh: WindowLru<Uint8Array>;
+  /** The value key of the value the fresh windows are of (undefined: none is known) */
+  key: string | undefined = undefined;
   private stale: StaleLayer | null = null;
 
   constructor(private readonly capacity: number) {
@@ -219,9 +221,15 @@ export class ShownWindows {
 
   /**
    * The value changed. `sameSource`: the same node's new value, whose windows will replace what
-   * was drawn; `found`: what was known of the value drawn until now. The fresh windows are emptied.
+   * was drawn; `found`: what was known of the value drawn until now; `key`: the new value's. The
+   * fresh windows are emptied.
    */
-  newValue(sameSource: boolean, found: { size: number | null; extent: number }): void {
+  newValue(
+    sameSource: boolean,
+    found: { size: number | null; extent: number },
+    key?: string
+  ): void {
+    this.key = key;
     if (!sameSource) {
       this.stale = null;
       this.fresh.clear();

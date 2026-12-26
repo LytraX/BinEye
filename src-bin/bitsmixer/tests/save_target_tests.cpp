@@ -223,9 +223,25 @@ int main(int argc, char** argv) {
     check(isSame(same(dir / "a.BITSMIXER.bineye")), "and its name in other letters");
 #endif
     r = same(inPath);
-    check(ok(r) && !isSame(r), "another file isn't: " + r);
+    const auto isAt = [](const std::string& reply, const std::string& what) {
+        const auto key = reply.find("\"at\"");
+        return ok(reply) && key != std::string::npos &&
+               reply.compare(reply.find('"', reply.find(':', key)), what.size() + 2,
+                             "\"" + what + "\"") == 0;
+    };
+    check(isAt(same(docPath), "same"), "the document's own path has its file");
+    check(!isSame(r) && isAt(r, "other"), "another file isn't: " + r);
     r = same(dir / "nothing.bitsmixer.bineye");
-    check(ok(r) && !isSame(r), "nor a name with no file: " + r);
+    check(!isSame(r) && isAt(r, "missing"), "nor a name with no file: " + r);
+    r = same(dir / "gone" / "nothing.bitsmixer.bineye");
+    check(!isSame(r) && isAt(r, "unknown"), "a folder that isn't there says nothing: " + r);
+#ifdef _WIN32
+    r = same("Q:\\nothing.bitsmixer.bineye");
+#else
+    // Another disk under the folder's name
+    r = same("/dev/nothing.bitsmixer.bineye");
+#endif
+    check(!isSame(r) && isAt(r, "unknown"), "nor does a disk that isn't the file's: " + r);
     r = docFile("{\"op\":\"sameFile\",\"file\":\"" + esc(docId) + "\",\"path\":\"" +
                 esc(u8s(dir / "unasked.bin")) + "\"}");
     check(!ok(r) && r.find("not-approved") != std::string::npos, "a path nobody chose: " + r);
@@ -233,9 +249,64 @@ int main(int argc, char** argv) {
     fs::rename(docPath, dir / "moved.bitsmixer.bineye");
     std::ofstream(docPath, std::ios::binary) << "another program's";
     r = same(docPath);
-    check(ok(r) && !isSame(r), "its path with another file there isn't its file: " + r);
+    check(!isSame(r) && isAt(r, "other"), "its path with another file there isn't its file: " + r);
+
+    // A save that couldn't open what it wrote tells it from a later one of another program's
+    const auto stamp = [&] {
+        const std::string reply = same(docPath);
+        const auto key = reply.find("\"stamp\"");
+        if (key == std::string::npos) return std::string();
+        const auto from = reply.find('"', reply.find(':', key));
+        return reply.substr(from, reply.find('"', from + 1) - from);
+    };
+    const std::string written = stamp();
+    {
+#ifdef _WIN32
+        HANDLE held =
+            CreateFileW(docPath.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        check(held != INVALID_HANDLE_VALUE, "another program holds the file for itself");
+#endif
+        check(written.size() > 1 && stamp() == written, "a file has its stamp: " + written);
+#ifdef _WIN32
+        CloseHandle(held);
+#endif
+    }
+    std::ofstream(docPath, std::ios::binary) << "another program's too";
+    check(stamp().size() > 1 && stamp() != written, "another once it's written again: " + stamp());
+    std::ofstream(docPath, std::ios::binary) << "another program's";
+
+    // The document's own path, written anew: the other file, or nothing, is there. No dialog gave
+    // it
+    const auto saveOwn = [&] {
+        return docFile("{\"op\":\"open\",\"path\":\"" + esc(doc) +
+                       "\",\"create\":true,\"target\":\"save\"}");
+    };
+    const auto endSave = [&](const char* action, const std::string& opened) {
+        return docFile(std::string("{\"op\":\"") + action + "\",\"file\":\"" + esc(fileId(opened)) +
+                       "\"}");
+    };
+    r = saveOwn();
+    check(ok(r) && slurp(docPath) == "another program's", "its path is written beside: " + r);
+    check(ok(endSave("saveAbort", r)) && slurp(docPath) == "another program's",
+          "a save that stops leaves the other program's file");
+    fs::remove(docPath);
+    r = saveOwn();
+    check(ok(r) && ok(endSave("saveCommit", r)) && fs::exists(docPath), "with nothing there: " + r);
+    r = docFile("{\"op\":\"open\",\"path\":\"" + esc(doc) + "\"}");
+    const std::string newId = fileId(r);
+    check(ok(r) && newId != docId, "the path opens the file that was written: " + r);
+    r = docFile("{\"op\":\"sameFile\",\"file\":\"" + esc(newId) + "\",\"path\":\"" + esc(doc) +
+                "\"}");
+    check(isAt(r, "same"), "which is the document's from now on: " + r);
+    r = docFile("{\"op\":\"close\",\"file\":\"" + esc(docId) + "\"}");
+    check(r.find("\"found\":true") != std::string::npos,
+          "the one before is still held, and closes: " + r);
+    check(ok(docFile("{\"op\":\"close\",\"file\":\"" + esc(newId) + "\"}")),
+          "and so does this one");
     fs::remove(docPath);
     fs::rename(dir / "moved.bitsmixer.bineye", docPath);
+    r = docFile("{\"op\":\"open\",\"path\":\"" + esc(doc) + "\"}");
+    check(ok(r), "the document's file is open again: " + r);
 
     // Another file: staged beside its name, which holds what it held until the save is whole
     const auto done = [&](const char* action, const std::string& opened) {

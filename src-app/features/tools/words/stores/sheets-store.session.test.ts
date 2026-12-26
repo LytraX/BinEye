@@ -766,7 +766,10 @@ describe('session: start empty after a crash', () => {
 
   beforeEach(() => {
     jest.setSystemTime(new Date('2026-10-28T09:30:00.000Z'));
+    // The page stopped with Words shown
+    history.replaceState(null, '', '/tools/words');
   });
+  afterEach(() => history.replaceState(null, '', '/'));
 
   it('keeps the stored session under a crashed key and stores an empty one', async () => {
     const raw = JSON.stringify(readFixtureJson(V2_154));

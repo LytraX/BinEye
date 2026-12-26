@@ -1020,6 +1020,8 @@ int main(int argc, char** argv) {
                 item("vectors/media", [&] { runMediaTests(t, opsDir); });
             if (only.empty() || only == "image.file.decode")
                 item("vectors/image", [&] { runImageTests(t, opsDir); });
+            if (only.empty() || only == "image.qr.read")
+                item("vectors/qr", [&] { runQrTests(t, opsDir); });
         }
         if (container) item("container", [&] { runContainerTests(t, spillRoot, &out); });
         if (graphs) {

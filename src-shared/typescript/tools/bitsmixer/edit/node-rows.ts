@@ -23,7 +23,7 @@ import {
   rowsShown,
   type Wired,
 } from '@shared/tools/bitsmixer/param-rows';
-import { DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
+import { DECODE_IMAGE, READ_QR } from '@shared/tools/bitsmixer/projection/converters';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
 import { defaultParams, isDefaultValue } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
@@ -149,7 +149,7 @@ function controlOf(op: string, p: OpParam, value: BmParam | undefined, form?: st
       return { width: 16, height: ROW };
     case 'stepper':
       // "‹ 7 / 48 ›"
-      if (op === DECODE_IMAGE) return { width: 130, height: ROW };
+      if (op === DECODE_IMAGE || op === READ_QR) return { width: 130, height: ROW };
       return {
         width: textWidth(`${Number(p.min ?? 0)} .. ${Number(p.max ?? 64)}`, 12) + 106,
         height: ROW,

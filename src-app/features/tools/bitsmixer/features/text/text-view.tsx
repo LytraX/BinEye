@@ -21,6 +21,7 @@ import { rowsFrom, type Anchor, type LayoutOf, type ShownRow } from './text-rows
 import type { LineIndex } from './use-line-index';
 import { dragScrollbar } from '@ui/scrollbar-drag';
 import { ownerWindowOf } from '@ui/owner-window';
+import { onOwnWheel } from '@ui/own-wheel';
 import { letterOf } from '@shared/shortcuts/shortcuts';
 
 export const SCROLLBAR_WIDTH = 10;
@@ -251,7 +252,7 @@ function TextViewComponent({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const onWheel = (e: WheelEvent) => {
+    return onOwnWheel(root, e => {
       e.preventDefault();
       e.stopPropagation();
       const l = latest.current;
@@ -266,9 +267,7 @@ function TextViewComponent({
       if (!step) return;
       wheelRest.current -= step;
       l.onScroll(step);
-    };
-    root.addEventListener('wheel', onWheel, { passive: false });
-    return () => root.removeEventListener('wheel', onWheel);
+    });
   }, []);
 
   const onKeyDown = (e: React.KeyboardEvent) => {

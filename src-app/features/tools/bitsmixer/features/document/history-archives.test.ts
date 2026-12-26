@@ -20,8 +20,8 @@ function storage(): ArchiveStorage & { items: Map<string, string> } {
 function host(files: Record<string, string>, busy: string[] = []) {
   const removed: string[] = [];
   const api: ArchiveHost = {
-    locate: id => Promise.resolve(files[id] ?? null),
-    free: file => Promise.resolve(!busy.includes(file)),
+    state: id =>
+      Promise.resolve(!(id in files) ? 'gone' : busy.includes(files[id]) ? 'held' : 'free'),
     remove: id => {
       removed.push(id);
       delete files[id];
@@ -49,7 +49,7 @@ describe('the desktop history archives', () => {
     recordHistoryArchive(s, 'mine');
     recordHistoryArchive(s, 'gone');
     const h = host({ held: 'fh', mine: 'fm' }, ['fh']);
-    expect(await sweepHistoryArchives(s, h.api, 'mine')).toEqual([]);
+    expect(await sweepHistoryArchives(s, h.api, id => id === 'mine')).toEqual([]);
     expect(h.removed).toEqual([]);
     expect(JSON.parse(s.items.get(KEY) as string)).toEqual(['held', 'mine']);
   });

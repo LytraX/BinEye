@@ -28,12 +28,19 @@ export interface DocState {
   isNew: boolean;
   /** Something is being written now */
   busy: 'saving' | 'opening' | null;
-  /** Progress of a long save to the user's file (the web's, above 256 MiB): bytes done, total */
-  progress: { done: number; total: number } | null;
+  /** Progress of what takes long: bytes done, total; `cancel` stops it */
+  progress: { done: number; total: number; cancel?: () => void } | null;
   /** The last write to the working copy or the file: bytes and milliseconds (the task's checks) */
   lastWrite: { to: 'work' | 'file'; bytes: number; ms: number } | null;
   /** A failure to show (an Open refused, a save that failed) */
-  message: { text: string; kind: 'error' | 'info' } | null;
+  message: {
+    text: string;
+    kind: 'error' | 'info';
+    /** The untitled document it's about, kept for later: the message offers to open it */
+    waiting?: string;
+    /** The name of the document that waits, when the message offers to discard its work too */
+    discards?: string;
+  } | null;
   /**
    * The session's document couldn't be reopened at start (its file, or its working copy). The session's
    * record and its working copy stay until the user decides
@@ -59,8 +66,9 @@ export interface ReopenFailure {
   name: string;
   path: string;
   /** Why, in a word: the file is gone, another program holds it, access is denied, it's another
-   * document, or anything else (`detail` then says it) */
-  reason: 'missing' | 'locked' | 'denied' | 'otherDocument' | 'other';
+   * document, its unsaved changes can't be read (or only by a newer BinEye), or anything else
+   * (`detail` says these) */
+  reason: 'missing' | 'locked' | 'denied' | 'otherDocument' | 'keptUnread' | 'keptNewer' | 'other';
   detail: string;
   /** The working copy holds edits the file doesn't have */
   hasWork: boolean;

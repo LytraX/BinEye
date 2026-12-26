@@ -12,6 +12,7 @@ import { registerCanvasExport } from '@features/node-canvas/export/canvas-export
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { dragScrollbar } from '@ui/scrollbar-drag';
 import { ownerWindowOf } from '@ui/owner-window';
+import { onOwnWheel } from '@ui/own-wheel';
 import {
   drawHexRows,
   hexCharWidth,
@@ -31,6 +32,7 @@ import {
   backspace,
   deleteForward,
   dragTo,
+  dropHalf,
   hexDigit,
   INITIAL_EDIT,
   move,
@@ -125,9 +127,9 @@ function HexEditorComponent({
   const shownFirst = clampFirstRow(firstRow, rows, totalRows);
   const canEdit = bytes !== null && !readOnly;
 
-  useEffect(() => {
-    value.setView(shownFirst, rows, rowBytes);
-  }, [value, shownFirst, rows, rowBytes]);
+  // `value` is a new object at each drawing: an effect of it would set the view each time
+  const { setView } = value;
+  useEffect(() => setView(shownFirst, rows, rowBytes), [setView, shownFirst, rows, rowBytes]);
 
   useEffect(() => onCaret?.(edit), [edit, onCaret]);
 
@@ -228,6 +230,13 @@ function HexEditorComponent({
     [bytes, canEdit, reveal, value]
   );
 
+  /** Leaving the field, or an undo: a digit that waits for its second one is given up */
+  const dropDigit = () => {
+    if (!bytes) return;
+    editRef.current = dropHalf(editRef.current, bytes);
+    setEdit(editRef.current);
+  };
+
   const encode = useCallback(
     (text: string): Uint8Array | null => {
       const e = encodingOf(encoding) ?? encodingOf('utf-8');
@@ -244,12 +253,16 @@ function HexEditorComponent({
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
+      dropDigit();
       value.flush();
       onLeave();
       return;
     }
     // The sheet's undo and redo keys go on to the window; the editor's other keys stay in it
-    if (mod && ['z', 'y'].includes(letterOf(e))) return;
+    if (mod && ['z', 'y'].includes(letterOf(e))) {
+      dropDigit();
+      return;
+    }
     // The canvas's own keys (Delete removes a node) never see the editor's
     e.stopPropagation();
     if (mod && letterOf(e) === 'a') {
@@ -428,7 +441,7 @@ function HexEditorComponent({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const onWheel = (e: WheelEvent) => {
+    return onOwnWheel(root, e => {
       const l = latest.current;
       if (!l.scrollable) return;
       e.preventDefault();
@@ -439,9 +452,7 @@ function HexEditorComponent({
       if (!step) return;
       wheelRest.current -= step;
       setFirstRow(clampFirstRow(l.shownFirst + step, l.rows, l.totalRows));
-    };
-    root.addEventListener('wheel', onWheel, { passive: false });
-    return () => root.removeEventListener('wheel', onWheel);
+    });
   }, []);
 
   const thumb = thumbOf({ firstRow: shownFirst, rows }, totalRows, fieldHeight);
@@ -499,6 +510,7 @@ function HexEditorComponent({
         rows={1}
         onFocus={() => onEditing(true)}
         onBlur={() => {
+          dropDigit();
           value.flush();
           onEditing(false);
         }}

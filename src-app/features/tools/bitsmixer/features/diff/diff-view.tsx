@@ -24,6 +24,7 @@ import { asciiOf } from '@shared/tools/bitsmixer/byte-text';
 import { hexOffset, hexPairs } from '@shared/utils/hex';
 import styles from '@/bitsmixer/features/hex/hex-view.module.scss';
 import type { ByteRow, LineCell, LineRow, Marks } from './diff-model';
+import { onOwnWheel } from '@ui/own-wheel';
 import { dragScrollbar } from '@ui/scrollbar-drag';
 
 export const SCROLLBAR_WIDTH = 10;
@@ -401,7 +402,7 @@ function DiffViewComponent({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const onWheel = (e: WheelEvent) => {
+    return onOwnWheel(root, e => {
       e.preventDefault();
       e.stopPropagation();
       const l = latest.current;
@@ -424,9 +425,7 @@ function DiffViewComponent({
       if (!step) return;
       rest.current.y -= step;
       l.onTop(Math.max(0, Math.min(l.maxTop, l.first + step)));
-    };
-    root.addEventListener('wheel', onWheel, { passive: false });
-    return () => root.removeEventListener('wheel', onWheel);
+    });
   }, []);
 
   const onKeyDown = (e: React.KeyboardEvent) => {

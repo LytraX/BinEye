@@ -151,10 +151,12 @@ export function useCornerResize(
   const heightDragged = live?.heightMoved ?? false;
   const liveHeight = grown && !heightDragged ? undefined : live?.height;
   // A saved size under the least (a document from before a node's least grew) is
-  // laid out at the least; the document isn't written until the node is resized
+  // laid out at the least; the document isn't written until the node is resized. The height has to
+  // be in whole pixels: an Input takes the room below it from heights measured on the page, which
+  // are whole (`offsetHeight`), and a fraction here would have it change that room without end
   return {
     width: live?.width ?? Math.max(size.width, min.width),
-    height: liveHeight ?? Math.max(size.height, min.height),
+    height: Math.round(liveHeight ?? Math.max(size.height, min.height)),
     resizing: live !== null,
     heightDragged,
     onResizeDown,

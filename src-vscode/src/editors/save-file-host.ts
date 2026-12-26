@@ -1,10 +1,11 @@
 import * as vscode from 'vscode';
+import { BmHostError } from '../bitsmixer/channel';
+import { writeAtomically } from '../bitsmixer/files';
 import { fileNameOfPath } from './document-sync';
 import { SaveFileHost } from './save-file';
 
 /**
- * The save dialog and the write for the BinEye editor of `document`, with `window` and
- * `workspace.fs` only (no Node `fs` or `path`, so it can run in vscode.dev). The dialog opens in
+ * The save dialog and the write for the BinEye editor of `document`. The dialog opens in
  * the document's folder with the suggested name; for an untitled document in the first workspace
  * folder, or else where VS Code chooses (then without the name: it needs a folder to go with).
  */
@@ -15,9 +16,23 @@ export function saveFileHost(document: vscode.TextDocument): SaveFileHost<vscode
         defaultUri: defaultSaveUri(document, suggestedName),
         filters: { [filter.name]: filter.extensions },
       }),
-    writeFile: (file, bytes) => vscode.workspace.fs.writeFile(file, bytes),
+    writeFile,
     nameOf: file => fileNameOfPath(file.path),
   };
+}
+
+/** `workspace.fs` empties a file before it writes it: a write that fails would lose what it held */
+async function writeFile(file: vscode.Uri, bytes: Uint8Array): Promise<void> {
+  if (file.scheme === 'file') {
+    try {
+      await writeAtomically(file.fsPath, bytes.length, write => write(0, bytes));
+      return;
+    } catch (error) {
+      // A file in it may still be writable
+      if (!(error instanceof BmHostError && error.code === 'folder-read-only')) throw error;
+    }
+  }
+  await vscode.workspace.fs.writeFile(file, bytes);
 }
 
 function defaultSaveUri(

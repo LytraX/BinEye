@@ -20,6 +20,7 @@ import { sha256 } from '../../../format/bitsmixer/sha256';
 import { bytesToHex, hexToBytes } from '../../../utils/hex';
 import type {
   BmClientEvent,
+  BmDocCompactWatch,
   BmDocInfo,
   BmDocOpened,
   BmDocSaveSpec,
@@ -50,6 +51,8 @@ interface Pending {
 /** Each byte's two hex digits, for the commands that carry bytes as hex */
 const HEX = Array.from({ length: 256 }, (_, b) => b.toString(16).padStart(2, '0'));
 const CONTENT_PIECE = 64 * 1024;
+/** A compaction that is followed writes this much between two answers */
+const COMPACT_STEP = 16 << 20;
 type ContentRef = Extract<BmInputValue, { content: unknown }>;
 
 interface StagedInput {
@@ -317,15 +320,31 @@ export class BmClient {
     return (await this.command({ cmd: 'docSave', doc, ...spec })) as unknown as BmDocSaved;
   }
 
-  /** Writes a document's live entries and `spec` into an empty writable file, open as `into` */
+  /**
+   * Writes a document's live entries and `spec` into an empty writable file, open as `into`. With a
+   * `watch` it goes in steps: each says how far it is, and the signal stops it at the next one
+   */
   async docCompact(
     doc: string,
     into: string,
     file: string,
-    spec: BmDocSaveSpec
+    spec: BmDocSaveSpec,
+    watch?: BmDocCompactWatch
   ): Promise<BmDocSaved> {
     await this.ready();
-    const r = await this.command({ cmd: 'docCompact', doc, into, file, ...spec });
+    const step = watch && { step: COMPACT_STEP };
+    let r = await this.command({ cmd: 'docCompact', doc, into, file, ...spec, ...step });
+    try {
+      while (r.more === true) {
+        watch?.progress?.(Number(r.done), Number(r.total));
+        watch?.signal?.throwIfAborted();
+        await this.ready();
+        r = await this.command({ cmd: 'docCompactMore', into, ...step });
+      }
+    } catch (error) {
+      await this.command({ cmd: 'docClose', doc: into }).catch(() => undefined);
+      throw error;
+    }
     this.docs.set(into, { file, writable: true });
     return r as unknown as BmDocSaved;
   }

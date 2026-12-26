@@ -161,6 +161,20 @@ private:
     // An embedded entry's identity for the cache: the same bytes under another document id (a
     // save copies an entry from the working copy into the user's file) keep it
     std::string entryToken(const std::string& doc, const std::string& name);
+    // A compaction written in steps, by the id its container opens under. Let go of by its docClose
+    struct CompactRun {
+        std::string from;
+        std::unique_ptr<doc::Compaction> work;
+        std::set<std::string> added;                              // the entries that aren't copies
+        std::vector<std::pair<std::string, std::string>> inherit; // (token, entry name)
+        std::mutex mu;                                            // one step at a time
+    };
+    std::shared_ptr<CompactRun> compactionOf(const std::string& id);
+    nlohmann::json compactStep(const std::string& into, const std::shared_ptr<CompactRun>& run,
+                               uint64_t most);
+    void inheritTokens(const std::string& doc,
+                       const std::vector<std::pair<std::string, std::string>>& inherit);
+    void setContainer(const std::string& id, std::shared_ptr<doc::Container> c);
     // Forgets a document's entries; gives the identities no other document's entry has
     std::vector<std::string> takeTokens(const std::string& doc);
 
@@ -186,6 +200,7 @@ private:
     std::map<std::string, ContentEntry> content_;
     mutable std::mutex docsMu_;
     std::map<std::string, std::shared_ptr<DocRef>> docs_;
+    std::map<std::string, std::shared_ptr<CompactRun>> compactions_;
     std::map<std::string, std::string> tokens_; // (doc, name) -> an entry's identity
     uint64_t nextToken_ = 1;
 

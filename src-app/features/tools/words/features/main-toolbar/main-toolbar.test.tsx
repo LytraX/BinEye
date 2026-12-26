@@ -117,7 +117,7 @@ describe('the actions', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
 
     act(() => void confirm?.('words'));
-    expect(screen.getByRole('dialog', { name: 'Unsaved Changes' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Unsaved changes' })).toBeInTheDocument();
     await press('Cancel');
   });
 

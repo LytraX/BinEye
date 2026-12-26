@@ -2072,7 +2072,7 @@ _Don't read_ and _Allow all_; or _Grant_). Never a modal: the sheet stays usable
 
 **A document that didn't reopen** (`features/sheets/bitsmixer-sheet/reopen-notice.tsx`): a
 card over the sheet saying why, with _Retry_ and _New sheet_, and for a file of the desktop _Locate…_
-and _Open the unsaved edits_ (DOCUMENT.md, "Saving per host"). It covers the empty sheet in its place, and Save and Save As wait,
+and _Open the unsaved edits_, or _Open without them_ when those can't be read (DOCUMENT.md, "Saving per host"). It covers the empty sheet in its place, and Save and Save As wait,
 because nothing done there could be kept. The reason comes from the host's error
 (`features/document/reopen-reason.ts`, tested).
 
@@ -2108,7 +2108,9 @@ room above the nearest node below it (one
 whose top is lower than the Input's and whose span across overlaps it), 12 px short of it, and
 scrolls past that; never under one row. The room is measured again whenever a node moves or
 re-measures (the canvas's `subscribeLayout`), so the field takes the rest of its height once the
-node below is moved away, and the corner handle stops at it too. The sheet has no way of moving the
+node below is moved away, and the corner handle stops at it too. The room is what the node leaves
+without its field, and both heights for that are read on the page at once: the engine learns of a
+node's new height only later. The sheet has no way of moving the
 nodes below a
 growing one (placement only finds a free spot for a new node), and moving the user's nodes would
 change their layout behind their back.
@@ -2437,14 +2439,24 @@ List’s items aren’t in the document: type new ones"; typing gives it a new s
     (DOCUMENT.md, "The patch"). An edit is a few bytes sent, never the value written again. The
     document's own write (300 ms later) puts the manifest in the working copy, so a crash loses
     at most those 300 ms, as for any change.
-  - **The windows are of the value the engine has:** the patch it last accepted, applied. So the
-    editor reads a base byte at its place in that value (`baseStretches`, `valueOffsetOf`, from
-    the engine's own copy of the node's value, `runtime.engineInput`). It takes a new patch's
-    places only once the windows were read again after the engine took it (the windows' `epoch`).
-    Meanwhile it keeps the base bytes it has read, 4 KiB blocks up to 1 MiB: an entry never
-    changes, so a commit shows no stale or missing bytes. A paste past 1 MiB, which the engine
-    refuses, keeps the engine on the value it had, and the editor's places with it, until the
-    fold.
+  - **The windows are of one value, named by their `key`** (the node's value key when they were
+    asked): the patch the engine last accepted, applied over its entry. `runtime.inputUnder` gives
+    the value of a key, and the editor reads a base byte at its place in that value
+    (`baseStretches`, `valueOffsetOf`), only when that value is over the editor's own base (or is
+    the one a fold has just written into it). After another file, an undo or another document, the
+    engine and its windows are of the old value for a while: the new rows stay empty until their
+    own windows come. The editor keeps the base bytes it has read, 4 KiB blocks up to 1 MiB: an
+    entry never changes, so a commit shows no missing bytes. A paste past 1 MiB, which the engine
+    refuses, keeps the engine on the value it had, and the editor's places with it, until the fold.
+  - **A window is of the value its key names:** a read around an edit ends as stale and is asked
+    again (`value-asks.ts`, "The runtime").
+  - **A hex digit alone over a byte that isn't here yet changes nothing:** the byte's other half is
+    unknown, and it is saved with the digit. The first digit waits for the second, and the two
+    write the whole byte, whether it has come by then or not. Leaving the field, an undo, a click or
+    a move of the caret gives the waiting digit up. A click on such a byte puts the caret on its
+    first digit.
+  - **A value in memory that grows past 1 MiB stays in memory** while the engine is behind or an
+    edit waits to be committed; then it goes on in windows, with every edit in its patch.
   - **The fold** (DOCUMENT.md): past 4 KiB of edits (or 1024 pieces), and at every Save, the
     document has the engine write the patched value into a new entry, and the source names it
     with no patch. The editor's commit waiting on its delay goes first (`onInputFlush`); the
@@ -2555,9 +2567,9 @@ offset, 16 bytes in two groups of 8 and their text (printable ASCII, else a dot)
 dimmer; a byte whose window hasn't come yet is a dim `··`; the byte under the pointer is lit in both
 columns and its offset shows in the bar. The scrollbar is the minimaps' thumb: a press on the track moves
 the view there, and a drag goes on from it (`ui/scrollbar-drag.ts`, for every scrollbar). The wheel scrolls
-rows, here and not the canvas's zoom (a native listener stops it); the arrow keys, Page Up and Down, Home
-and End move it when it has the focus. The canvas
-keeps the rows it drew last (`bmRows`), for checks to read.
+rows; with Ctrl it zooms the sheet, as over every node ([the wheel rule](../node-canvas/README.md#interactions)).
+The arrow keys, Page Up and Down, Home and End move it when it has the focus. The canvas keeps the rows it drew
+last (`bmRows`), for checks to read.
 
 **16 bytes a row, or 8**: the Input node's rule, one function for both
 (`fitRowBytes` in `hex-layout.ts`). A row is 16 bytes when the
@@ -4555,6 +4567,22 @@ and Run starts them again. A Report with wired slots in a Repeat or run-per-item
 “A Report can't make a page per item yet.” Reports without wired slots supply the same page for every
 pass or item.
 
+### Read QR's node
+
+An op node like any other, its strips Data, Text, All, Count and Details. Two things come from the op's
+internal output `facts`, a small JSON (`features/image/qr-facts.ts`):
+
+- **Text's encoding** is a note on its strip (`qr-note.tsx`): "UTF-8", or several joined by "+". Its hover
+  says why it is that one, and how many places aren't valid in it.
+- **_Code_'s field** steps from 1 to the number of codes the picture has, by the same `pick` as Decode
+  image's _Frame_. Before the first result it has no upper end. With no code in the picture both steps are
+  off, and a number can still be typed for the next picture.
+
+Once a search has lasted 0.3 seconds, as long as the ring waits, the first strip says how far it is, as the icon's
+hover and popover do (`searchLine` in `status/state-line.ts`): "Searching: 42%", then "Trying possible code 37 of
+210". The other strips say "working…", as the last run's values would stand beside another picture. Any op that calls
+`Progress::setSearch` gets that line in the place of bytes done of a total.
+
 ### The Image view
 
 `features/image/` (the node, its canvas, its data, its model). A monitor (kind `monitor.image`, the
@@ -4652,8 +4680,8 @@ value wired into it as a picture.
   and enlarges a smaller one by the largest whole scale that fits (at least 1), so each of its
   pixels (a QR code's modules) is the same number of screen pixels. Upscaled, its pixels stay
   square (no smoothing); downscaled, it's smoothed. A
-  picture larger than the view pans by a drag or the wheel (the wheel then doesn't zoom the
-  sheet).
+  picture larger than the view pans by a drag or the wheel (the wheel then zooms the sheet only
+  with Ctrl).
 - **The bar:** what the picture is, "PNG · 296 × 296 · 1.2 KiB", then the zoom: its scale ("Fit",
   "3×"), Fit, 1:1, Zoom out and Zoom in. Zoom in steps from Fit to the next whole number above
   Fit's scale, then by one to 16×; Zoom out steps back by one, and from 1:1 to Fit.
@@ -5317,7 +5345,8 @@ otherwise) and the ring. A run lasts from a node's first `running` status to a f
 error, cancelled, cut, idle, stale) or a second without `running`: the nodes of a fused run take
 turns at `running` from one status event to the next, and without that the ring and the bar never
 passed their 300 ms; the ring's hover text is
-the run's line ("AES-CBC decrypt: 412 MiB of 1.5 GiB, about 3 s left", the time after 1 s), and
+the run's line ("AES-CBC decrypt: 412 MiB of 1.5 GiB, about 3 s left", the time after 1 s; for an op
+that searches, "Read QR: Searching: 42%"), and
 its click cancels (the runtime's cancel). A node waiting on another dims its strip and says which
 ("waiting for AES-CBC decrypt").
 
@@ -5417,8 +5446,7 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
     at rest or while typing: Up/Down step by one, Shift+Up/Down and PageUp/PageDown by ten, Home/End
     go to 1 and 1,000,000; Enter confirms a typed number, Escape puts the value back (and leaves the
     popover open; the next Escape closes it). **The wheel** steps only while the field has the
-    focus, so scrolling over the popover never changes it; then the wheel is the field's and the
-    canvas doesn't zoom. A typed number out of range is red with "A whole number from 1 to 1000000"
+    focus, so scrolling over the popover never changes it. A typed number out of range is red with "A whole number from 1 to 1000000"
     on hover and isn't taken; a step is clamped to the range. Every change is the draft's, like the
     other rows;
   - _Size limit_: the mode's `maxSize`, in the same `NumberField` with the row's own

@@ -37,6 +37,22 @@ public:
     }
     uint64_t done() const { return done_.load(std::memory_order_relaxed); }
     uint64_t total() const { return total_.load(std::memory_order_relaxed); }
+    // An op that searches (Read QR): its total is no number of bytes, and beside it there may be
+    // things to try, of which it reads number `at` (from 1) of `of` now. 0, 0: none
+    struct Search {
+        bool on = false;
+        uint32_t at = 0, of = 0;
+    };
+    void setSearch(uint64_t done, uint64_t total, uint32_t at, uint32_t of) {
+        set(done, total);
+        tries_.store(uint64_t{at} << 32 | of, std::memory_order_relaxed);
+        search_.store(true, std::memory_order_relaxed);
+    }
+    Search search() const {
+        const uint64_t tries = tries_.load(std::memory_order_relaxed);
+        return {search_.load(std::memory_order_relaxed), static_cast<uint32_t>(tries >> 32),
+                static_cast<uint32_t>(tries)};
+    }
     // From a whole op's step that returns false: the next step is one long call that nothing can
     // stop, so a host with one thread shows that the node runs before it goes on (ENGINE.md,
     // "Slices")
@@ -44,8 +60,8 @@ public:
     bool takeLong() { return long_.exchange(false, std::memory_order_relaxed); }
 
 private:
-    std::atomic<uint64_t> done_{0}, total_{0};
-    std::atomic<bool> long_{false};
+    std::atomic<uint64_t> done_{0}, total_{0}, tries_{0};
+    std::atomic<bool> long_{false}, search_{false};
 };
 
 // Set from another thread; an op checks it per chunk (1 MiB: a cancel lands within milliseconds).

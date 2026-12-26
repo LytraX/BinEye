@@ -1,7 +1,8 @@
 # vcpkg overlay ports of BitsMixer's engine
 
 `vcpkg-configuration.json` names this folder in `overlay-ports`, so vcpkg builds the ports here
-instead of its own. Two ports are here: `openssl` and `zstd`.
+instead of its own. Two ports of vcpkg's are here, `openssl` and `zstd`, each with one block added, and
+one of our own, `zxing-cpp`.
 
 ## openssl: trimmed to BitsMixer's algorithms
 
@@ -143,3 +144,62 @@ version-bump check, which reads zstd's version from the baseline, still sees a n
 **When the baseline moves:** as for OpenSSL above, with `ports/zstd`: replace `zstd/` with vcpkg's
 port at the new baseline, put the block back before `vcpkg_cmake_configure`, run the check, build
 and test, and measure.
+
+## zxing-cpp: a port of our own, with a patch
+
+Read QR's library, ZXing-C++ 3.2.2, built with its QR reader only (QR codes, Micro QR and rMQR). It
+isn't a trimmed copy of vcpkg's `nu-book-zxing-cpp`: that port builds every barcode, reading and
+writing, and the patch below needs this version's sources. The source is the project's own release
+archive, held by its SHA-512 in `portfile.cmake`.
+
+### The patch
+
+`steps.patch` changes 25 files and adds one, `core/src/Steps.h`; each says "Changed by BinEye" or
+"Added by BinEye" at its top, as the Apache License asks. What it does:
+
+- **The search runs in steps.** `BarcodeSearch` (`ReadBarcode.h`) is `ReadBarcodes` that comes back
+  after about as many pixels of work as it's told, with a progress, so that a web page's one worker
+  shows it and a cancel lands. Inside, the passes over the picture and the reader are coroutines
+  (`Steps.h`: a `std::generator`, the library's own `StdGenerator.h` where the compiler has none).
+  Whoever uses the class sees no coroutine. `ReadBarcodes` gives what it gave before.
+- **8,192 possible codes** instead of 256, and the search with *denoise* only when nothing was found.
+- **`Barcode::encodings()`**: which encoding each part of the bytes is in, as the code states it.
+- **A damaged Micro QR M1 isn't read.** Its two error correction codewords are for detecting alone; the
+  library corrected with them, which gave other digits now and then. It had to: it put the 4 bits of the
+  shorter codeword that M1 and M3 have into the wrong half of a byte, so a code whose 4 bits aren't all 0
+  spent one correction on that, even when it was whole. They are in the right half now.
+- **A code that holds nothing is found** (its bytes are empty); before, it was left out.
+- **The same result everywhere:** `std::stable_sort` where the order of equal things reached the
+  result, and the numbers in a code's extra facts written without `std::format`, which some of our
+  compilers don't have. `portfile.cmake` turns off the joining of a product and a sum
+  (`-ffp-contract=off`), which moves a code's corners by a pixel on ARM.
+- **No number too large for an `int`.** Finder patterns that can't belong together can give a transform
+  whose points are no numbers. Turning those into whole ones is undefined in C++, and each kind of
+  processor does something else (`Point.h`, `LocalGrid.cpp`).
+
+### What of the archive is left out
+
+- `core/src/libzint` (BSD-3-Clause) draws barcodes and `core/src/libzueci` (BSD-3-Clause) converts
+  text; neither is needed to read, and `portfile.cmake` deletes both, and `wrappers`, before the build.
+  The engine's own decoders read the text.
+- `core/src/Utf.cpp` holds Bjoern Hoehrmann's UTF-8 decoder (MIT). It's built, so `utf-8-decoder.txt`
+  is in the notices beside the Apache License.
+- The archive has no test pictures, and its tests aren't built.
+
+### On the web
+
+Built with `-Oz`: with `-O3` the engine's download is larger by about a sixth of what Read QR adds,
+and the search is up to twice as fast.
+
+### When the library or the baseline moves
+
+A new baseline changes nothing here. For a new version of the library:
+
+1. Unpack its release archive, commit it to a scratch repository, apply `steps.patch`
+   (`git apply --3way`), and set the version in `core/CMakeLists.txt` to the new one.
+2. Write the diff back to `steps.patch`, the version to `vcpkg.json` and to the op's `library`
+   (`src-shared/ops/image/qr-read/op.json`), and the archive's SHA-512 to `portfile.cmake`.
+3. `node scripts/bitsmixer/check-vcpkg-overlays.mjs` and `check-licenses.mjs`, and the notices
+   (`third-party-notices.mjs`).
+4. Build and test, natively and in WebAssembly, and run the image fuzz target: the reader's steps are
+   woven through its functions.

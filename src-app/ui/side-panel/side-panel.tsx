@@ -15,6 +15,7 @@
 import React, { ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { Splitter } from '@ui/controls/splitter';
+import { dropZoomWheel } from '@ui/own-wheel';
 import { ownerWindowOf } from '@ui/owner-window';
 import styles from './side-panel.module.scss';
 
@@ -83,6 +84,11 @@ export function SidePanel({
   }, [open]);
   const shown =
     row === null ? width : Math.max(MIN_SHOWN, Math.min(width, Math.floor(row - reserve)));
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    return open && panel ? dropZoomWheel(panel) : undefined;
+  }, [open]);
 
   useEffect(() => {
     if (!open || focusAsk === focusDone.current) return;

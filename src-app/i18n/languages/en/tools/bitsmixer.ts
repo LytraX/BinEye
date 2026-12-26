@@ -771,6 +771,19 @@ export default {
       palette: '{{from}}, through its palette: {{to}}',
       grey: '{{from}}, with a colour off: {{to}}',
     },
+    // Read QR: why its text is in this encoding
+    qr: {
+      why: {
+        stated: 'The code states this encoding',
+        utf8: 'The code states no encoding, and its bytes are valid UTF-8',
+        latin1: 'The code states no encoding, and its bytes aren’t valid UTF-8',
+        mode: 'The code’s Kanji or Hanzi are written in this encoding',
+      },
+      /** After why, where only a part of the code is Kanji or Hanzi */
+      ownPart: 'Its Kanji or Hanzi have an encoding of their own',
+      wrong_one: '{{n}} place in it isn’t valid and shows as �',
+      wrong_other: '{{n}} places in it aren’t valid and show as �',
+    },
     // Decode image: an animation's frame, and what the file says that its pixels don't show
     decode: {
       outside: 'Not in the animation',
@@ -1842,6 +1855,8 @@ export default {
     running: '{{node}}: {{done}} of {{total}}',
     runningLeft: '{{node}}: {{done}} of {{total}}, about {{time}} left',
     runningUnknown: '{{node}}: working',
+    searching: 'Searching: {{percent}}%',
+    trying: 'Trying possible code {{at}} of {{of}}',
     cancel: 'Cancel',
     cancelHint: 'Click to cancel',
     inputError: '{{message}}',
@@ -2120,6 +2135,7 @@ export default {
     saving: 'Saving…',
     opening: 'Opening…',
     progress: 'Saving: {{done}} of {{total}}',
+    stopped: 'The save was cancelled.',
     saved: 'Saved',
     unsaved: 'Changes not saved to the file yet; they are kept by the app',
     savedInBrowser: 'Saved in the browser, not in the file',
@@ -2133,6 +2149,22 @@ export default {
     // Windows refused the document file itself, which any program may hold
     lastInUseOther: 'The last document is open in another BinEye window or another program',
     otherKept: 'Unsaved changes of another file of this document are kept',
+    // The kept changes of a document can't be read when it's opened
+    keptUnread: 'The unsaved changes can’t be read',
+    keptNewer: 'The unsaved changes were made with a newer version of BinEye: open them there',
+    withoutKept: 'Open {{name}} without its unsaved changes? They will be lost.',
+    openWithout: 'Open without them',
+    untitledKept: 'Your unsaved sheet is kept: BinEye opens it again at a later start',
+    // The page stopped with a document, and BinEye was started without it
+    asideKept: 'Your unsaved work in {{name}} is kept',
+    openKept: 'Open it now',
+    // A Save over a file that another program has replaced
+    changedOutside: {
+      title: 'File changed',
+      text: '{{name}} was changed by another program.',
+      replace: 'Replace',
+      saveAs: 'Save as…',
+    },
     // The save's guard: a node names a value the document doesn't hold
     chain: {
       schema:
@@ -2219,7 +2251,9 @@ export default {
       other: 'That didn’t work. The details are in the log.',
     },
     // After why a Save As failed
+    ownEmptied: '{{name}} is empty until you save it again.',
     chosenRemoved: '{{name}} was left empty, so BinEye removed it.',
+    partWritten: '{{name}} holds only part of the document.',
     // Before why
     savedNotOpened: '{{name}} was saved, but BinEye couldn’t open it.',
     discardTitle: 'Unsaved changes',

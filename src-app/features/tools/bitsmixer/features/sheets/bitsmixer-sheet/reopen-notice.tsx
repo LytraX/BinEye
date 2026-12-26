@@ -1,7 +1,8 @@
 /**
  * The session's document didn't reopen at start: the sheet says why, in words, and waits for the
  * user. Retry (after the cause is undone), for a file of the desktop Locate… (where it went) and
- * Open the unsaved edits (from the working copy, when there are any), or New sheet, which drops the
+ * Open the unsaved edits (from the working copy, when there are any), for edits that can't be read
+ * Open without them (asking first), or New sheet, which drops the
  * old record (asking first when unsaved edits would go). Until then the sheet is covered: nothing
  * typed into an empty sheet in its place could be kept.
  */
@@ -10,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { docErrorText } from '@/bitsmixer/features/document/document-errors';
 import { documents } from '@/bitsmixer/features/document/document';
 import { useConfirmLeave } from '@/bitsmixer/features/document/doc-bar';
+import { askWithoutKept } from '@/bitsmixer/features/document/open';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -26,8 +28,11 @@ export function ReopenNotice() {
         .set({ busy: null, message: { kind: 'error', text: docErrorText(error) } })
     );
   };
-  const why =
-    reopen.reason === 'otherDocument'
+  // The file is there: what can't be read is what BinEye kept
+  const isKeptUnread = reopen.reason === 'keptUnread' || reopen.reason === 'keptNewer';
+  const why = isKeptUnread
+    ? reopen.detail
+    : reopen.reason === 'otherDocument'
       ? t('tools.bitsmixer.document.reopen.otherDocument', {
           picked: reopen.detail,
           path: reopen.path,
@@ -45,7 +50,7 @@ export function ReopenNotice() {
           <span>{t('tools.bitsmixer.document.reopen.title', { name: reopen.name })}</span>
         </div>
         <div className={styles.reopenWhy}>{why}</div>
-        {reopen.hasWork && (
+        {(reopen.hasWork || isKeptUnread) && (
           <div className={styles.reopenEdits}>{t('tools.bitsmixer.document.reopen.edits')}</div>
         )}
         <div className={styles.reopenActions}>
@@ -58,7 +63,7 @@ export function ReopenNotice() {
           >
             {t('tools.bitsmixer.document.reopen.retry')}
           </button>
-          {reopen.path && (
+          {reopen.path && !isKeptUnread && (
             <button
               type="button"
               className={styles.noticeAction}
@@ -69,7 +74,20 @@ export function ReopenNotice() {
               {t('tools.bitsmixer.document.reopen.locate')}
             </button>
           )}
-          {reopen.path && reopen.hasWork && (
+          {reopen.path && reopen.reason === 'keptUnread' && (
+            <button
+              type="button"
+              className={styles.noticeAction}
+              disabled={busy !== null}
+              data-bm-reopen-action="openWithout"
+              onClick={act(async () => {
+                if (await askWithoutKept(reopen.name)) await documents.openWithoutKept();
+              })}
+            >
+              {t('tools.bitsmixer.document.openWithout')}
+            </button>
+          )}
+          {reopen.path && reopen.hasWork && !isKeptUnread && (
             <button
               type="button"
               className={styles.noticeAction}

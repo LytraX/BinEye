@@ -32,6 +32,7 @@ import { ROW_HEIGHT } from '@shared/tools/bitsmixer/hex-layout';
 import { hexLayout } from '@shared/tools/bitsmixer/hex-layout';
 import type { HexWindows } from './use-hex-windows';
 import styles from './hex-view.module.scss';
+import { onOwnWheel } from '@ui/own-wheel';
 import { dragScrollbar } from '@ui/scrollbar-drag';
 
 export const SCROLLBAR_WIDTH = 10;
@@ -145,7 +146,7 @@ function HexViewComponent({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const onWheel = (e: WheelEvent) => {
+    return onOwnWheel(root, e => {
       e.preventDefault();
       e.stopPropagation();
       const l = latest.current;
@@ -161,9 +162,7 @@ function HexViewComponent({
       wheelRest.current -= step;
       const next = clampFirstRow(l.firstRow + step, l.rows, l.totalRows);
       if (next !== l.firstRow) l.onFirstRow(next);
-    };
-    root.addEventListener('wheel', onWheel, { passive: false });
-    return () => root.removeEventListener('wheel', onWheel);
+    });
   }, []);
 
   const onKeyDown = (e: React.KeyboardEvent) => {

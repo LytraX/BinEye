@@ -18,6 +18,7 @@ import { placement, smoothed, type Dimensions } from '@shared/tools/bitsmixer/im
 import { ALL_CHANNELS, type ChannelSet } from '@shared/domain/channels';
 import { TILE_SIDE } from '@shared/tools/bitsmixer/image-value';
 import { ownerWindowOf } from '@ui/owner-window';
+import { onOwnWheel } from '@ui/own-wheel';
 import { tilesShown, type ImageTiles, type TileRange } from './image-tiles';
 
 /** A checkerboard square, in CSS px */
@@ -219,7 +220,7 @@ function ImageCanvasComponent({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const onWheel = (e: WheelEvent) => {
+    return onOwnWheel(canvas, e => {
       const l = latest.current;
       if (!l.pannable) return;
       e.preventDefault();
@@ -228,9 +229,7 @@ function ImageCanvasComponent({
       const dx = (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * unit;
       const dy = (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * unit;
       l.onPan({ x: l.pan.x + dx / l.scale, y: l.pan.y + dy / l.scale });
-    };
-    canvas.addEventListener('wheel', onWheel, { passive: false });
-    return () => canvas.removeEventListener('wheel', onWheel);
+    });
   }, []);
 
   return (

@@ -3,7 +3,7 @@ import '@fontsource/inter';
 import ReactDOM from 'react-dom/client';
 import { isCppBackend, isPWA, isVSCode } from '@utils/system';
 import { AppErrorBoundary } from '@ui/app-error-boundary';
-import { startEmptyAfterCrash } from '@/words/stores/persistence';
+import { startEmpty } from '@features/index-controller/start-empty';
 import { startVscodeHost } from '@services/vscode/host';
 import { registerServiceWorker } from '@services/service-worker';
 import { keepWasmAfterStart } from '@/bitsmixer/engine/wasm-background';
@@ -43,7 +43,7 @@ startVscodeHost();
 const render = () =>
   ReactDOM.createRoot(root).render(
     // In VS Code the file is the source, not the session: Reload only
-    <AppErrorBoundary onStartEmpty={isVSCode ? undefined : startEmptyAfterCrash}>
+    <AppErrorBoundary onStartEmpty={isVSCode ? undefined : startEmpty}>
       <App />
     </AppErrorBoundary>
   );

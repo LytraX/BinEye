@@ -34,7 +34,7 @@ import { flushPendingViews } from './pending-views';
 import { runAsLoad } from './persistence';
 import { sheetFit } from './sheet-fit';
 
-const UNTITLED: DocumentFile = { name: 'Untitled.words.bineye' };
+export const UNTITLED: DocumentFile = { name: 'Untitled.words.bineye' };
 
 let loads = 0;
 

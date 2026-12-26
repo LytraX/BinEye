@@ -150,6 +150,53 @@ std::shared_ptr<doc::Container> Session::containerOf(const std::string& id) {
     return c;
 }
 
+std::shared_ptr<Session::CompactRun> Session::compactionOf(const std::string& id) {
+    std::lock_guard<std::mutex> l(docsMu_);
+    auto it = compactions_.find(id);
+    if (it == compactions_.end()) throw FormError("no compaction under way into " + id);
+    return it->second;
+}
+
+void Session::inheritTokens(const std::string& doc,
+                            const std::vector<std::pair<std::string, std::string>>& inherit) {
+    std::lock_guard<std::mutex> l(docsMu_);
+    for (auto& [token, entry] : inherit) tokens_[tokenKey(doc, entry)] = token;
+}
+
+void Session::setContainer(const std::string& id, std::shared_ptr<doc::Container> c) {
+    auto ref = docRef(id, true);
+    std::lock_guard<std::mutex> l(ref->mu);
+    ref->container = std::move(c);
+}
+
+json Session::compactStep(const std::string& into, const std::shared_ptr<CompactRun>& run,
+                          uint64_t most) {
+    std::lock_guard<std::mutex> one(run->mu);
+    doc::SaveResult r;
+    std::shared_ptr<doc::Container> out;
+    auto forget = [&] {
+        std::lock_guard<std::mutex> l(docsMu_);
+        compactions_.erase(into);
+    };
+    try {
+        out = run->work->step(most, &r);
+    } catch (...) {
+        forget();
+        throw;
+    }
+    if (!out)
+        return json{{"more", true}, {"done", run->work->done()}, {"total", run->work->total()}};
+    forget();
+    // Every entry copied keeps its identity
+    for (auto& e : out->entries()) {
+        if (!run->added.count(e.name))
+            run->inherit.emplace_back(entryToken(run->from, e.name), e.name);
+    }
+    inheritTokens(into, run->inherit);
+    setContainer(into, out);
+    return writtenJson(r);
+}
+
 std::string Session::entryToken(const std::string& docId, const std::string& name) {
     std::lock_guard<std::mutex> l(docsMu_);
     auto& t = tokens_[tokenKey(docId, name)];
@@ -304,14 +351,12 @@ json Session::docCommand(const std::string& name, const json& cmd) {
         }
         return spec;
     };
-    auto inheritTokens = [&](const std::string& target, const Inherit& inherit) {
-        std::lock_guard<std::mutex> l(docsMu_);
-        for (auto& [token, entry] : inherit) tokens_[tokenKey(target, entry)] = token;
-    };
-    auto setContainer = [&](const std::string& id, std::shared_ptr<doc::Container> c) {
-        auto ref = docRef(id, true);
-        std::lock_guard<std::mutex> l(ref->mu);
-        ref->container = std::move(c);
+    // What a step of a compaction writes at most; none given: all of it in one
+    auto stepOf = [&]() -> uint64_t {
+        if (!cmd.contains("step")) return UINT64_MAX;
+        if (!cmd["step"].is_number_unsigned() || cmd["step"].get<uint64_t>() == 0)
+            throw FormError("step: a number of bytes over 0");
+        return cmd["step"].get<uint64_t>();
     };
 
     // A container's refusal (doc::ContainerError) is the command's error, with its code: the hosts
@@ -361,20 +406,24 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             std::string into = idString(cmd, "into");
             auto f = fileOf(idString(cmd, "file"));
             needFile(f, true);
-            auto c = containerOf(d);
-            Inherit inherit;
-            auto spec = specOf(cmd, inherit);
-            std::set<std::string> added;
-            for (auto& ne : spec.add) added.insert(ne.name);
-            doc::SaveResult r;
-            auto out = c->compactInto(f.file->file(), f.file, spec, &r);
-            // Every entry copied keeps its identity
-            for (auto& e : out->entries()) {
-                if (!added.count(e.name)) inherit.emplace_back(entryToken(d, e.name), e.name);
+            const uint64_t most = stepOf();
+            auto run = std::make_shared<CompactRun>();
+            auto spec = specOf(cmd, run->inherit);
+            for (auto& ne : spec.add) run->added.insert(ne.name);
+            run->from = d;
+            run->work =
+                std::make_unique<doc::Compaction>(containerOf(d), f.file->file(), f.file, spec);
+            {
+                std::lock_guard<std::mutex> l(docsMu_);
+                compactions_[into] = run;
             }
-            inheritTokens(into, inherit);
-            setContainer(into, out);
-            json res = writtenJson(r);
+            json res = compactStep(into, run, most);
+            res["ms"] = ms();
+            return res;
+        }
+        if (name == "docCompactMore") {
+            std::string into = idString(cmd, "into");
+            json res = compactStep(into, compactionOf(into), stepOf());
             res["ms"] = ms();
             return res;
         }
@@ -444,6 +493,8 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             }
             std::vector<std::string> gone;
             std::unique_lock<std::mutex> l(docsMu_);
+            // Given up half way: its file is let go of, and stays as it is
+            if (compactions_.erase(d)) return json{{"found", true}};
             const auto it = docs_.find(d);
             if (it == docs_.end()) return json{{"found", false}};
             // `keep`: its file is let go of and its id stays. The values worked out from its

@@ -29,6 +29,7 @@ import type { CopyMenuAt } from '../copy-menu';
 import { isField } from '@utils/typing-target';
 import type { ReaderTarget } from '../row-reader';
 import styles from '../tree-view.module.scss';
+import { onOwnWheel } from '@ui/own-wheel';
 import { dragScrollbar } from '@ui/scrollbar-drag';
 import { INDENT, TREE_ROW_HEIGHT, treeRowsFor } from './row-layout';
 import { rangesOf } from './row-text';
@@ -246,14 +247,12 @@ function TreeViewComponent({
   useLayoutEffect(() => {
     const el = rootRef.current;
     if (!el) return;
-    const wheel = (e: WheelEvent) => {
+    return onOwnWheel(el, e => {
       e.preventDefault();
       e.stopPropagation();
       const by = Math.round(e.deltaY / TREE_ROW_HEIGHT) || Math.sign(e.deltaY) * 1;
       onTop(Math.max(0, Math.min(maxTop, first + by * (e.deltaMode === 1 ? TREE_ROW_HEIGHT : 1))));
-    };
-    el.addEventListener('wheel', wheel, { passive: false });
-    return () => el.removeEventListener('wheel', wheel);
+    });
   }, [first, maxTop, onTop]);
 
   // The scrollbar: the thumb's share is the rows shown of all of them
