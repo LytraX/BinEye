@@ -112,10 +112,7 @@ function ImageMonitorViewImpl({
   } = useMonitorInput(node.id, input, visible);
   const engine = useNodeCanvasEngine();
   const readOnly = useOpenChain(shownReadOnly);
-  // An image's channels stay in the bar, so its Fit and 1:1 may fold away too
   const pixels = wiredType === 'image';
-  const stages = pixels ? 2 : 1;
-  const folded = Math.min(useBarFold(barRef, FOLD_WIDTH, stages), stages);
   const source = edge?.from.node ?? null;
   const wired = useOutputState(engineSource, sourcePort);
   const failedTitle = useFailedTitle(wired?.error, source);
@@ -299,6 +296,9 @@ function ImageMonitorViewImpl({
   const fileType = 'type' in data ? data.type : null;
   const decodable =
     !settings && !readOnly && !isListValue && fileType !== null && DECODED_TYPES.has(fileType);
+  // An image's channels and a file's Show pixels stay in the bar, so Fit and 1:1 may fold away too
+  const stages = pixels || decodable ? 2 : 1;
+  const folded = Math.min(useBarFold(barRef, FOLD_WIDTH, stages), stages);
 
   // A list's item saved in place of the list; none while it has no item shown
   const saveItem = isListValue

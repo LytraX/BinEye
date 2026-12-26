@@ -21,7 +21,8 @@ set(BINEYE_SHARED_SOURCES
   date/date.cpp date/epoch.cpp date/parse.cpp date/pattern.cpp
   detect/catalog.cpp detect/detect.cpp
   format/description.cpp format/interp.cpp
-  image/bmp_reader.cpp image/gif_reader.cpp image/picture.cpp image/pixels.cpp image/png.cpp
+  image/bmp_reader.cpp image/gif_reader.cpp image/jpeg_entropy.cpp image/jpeg_pixels.cpp
+  image/jpeg_reader.cpp image/picture.cpp image/pixels.cpp image/png.cpp
   image/png_reader.cpp image/png_writer.cpp
   media/aiff.cpp media/asf.cpp media/avi.cpp media/blocks.cpp media/bmp.cpp media/flac.cpp
   media/flv.cpp media/gif.cpp media/heif.cpp media/id3.cpp media/isobmff.cpp media/jpeg.cpp

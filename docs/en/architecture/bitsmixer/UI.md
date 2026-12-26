@@ -28,6 +28,7 @@ src-app/features/tools/bitsmixer/
     runtime.ts           the glue, the client's events, the result strips, cancel and run, restarts
     scoped-client.ts     the client as the shown sheet sees it: its ids under an instance's path
     scope-graph.ts       the shown sheet's graph, what's after a node in it, its cancellations' keys
+    cancellations.ts     which nodes are cancelled: a view and its hidden ops, as what they read is
     kept-results.ts      the results an edit keeps
     diff-status.ts       a Diff monitor's status, from its hidden ops'
     probes.ts            graphs computed beside the sheet's (a chain version's checks)
@@ -1299,15 +1300,29 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   values and node; `stale` (an edit made it so) and `cancelled` are left for the next sync.
 - **Cancel** (`runtime.cancel(node)`, the ring's ×) marks the node and every node after it
   cancelled, and cancels their requests, the reads of their other outputs among them
-  (`usePortHeadResult`); the monitors after it cancel theirs. Nothing is asked for
+  (`usePortHeadResult`); the monitors after it cancel theirs. Whatever else reads them, as a Decode image's
+  notes, a Channels or a Read QR do, is withdrawn and waits in `engine/value-asks.ts`: one read left would
+  keep the work going. Nothing is asked for
   them again until **Run** (the strip's button), a change to their engine inputs or parameters,
-  or a terminal result from work that finished as the node was cancelled. For a Report, what is wired
+  or a terminal result from work that finished as the node was cancelled. The "done" of a value that was made
+  before, and again because its bytes had been dropped, isn't such a result (`engine-store.ts`). For a Report, what is wired
   into its slots counts as its engine inputs, though the engine has no such wires. A cancellation belongs
   to the loaded document and the level where it happened. Opening, creating or reloading a document
   clears them. Switching levels keeps them for nodes whose engine work stays the same. Run on an
   instance clears the cancellations below it. An edit that changes an instance's version clears
   cancellations downstream of it, including on a parked tab level. Text detection, stepping a
   view and editing a pin draft leave cancellations in place.
+- **A view never waits for a cancelled node's value that is there.** Only a node whose strip has Run is
+  cancelled for itself: an input, an op, a chain. A view, a Check's rows, a Tree view's pins and every
+  hidden op that works for them are cancelled while a node they read is, and no longer
+  (`engine/cancellations.ts`, applied after each change of the cancellations and each sync). So they come
+  back with the value however it comes: Run on the node or on one after it, a new op wired to it, another
+  op with the same value. A view wired to a cancelled node says "Cancelled" and starts nothing. An op after
+  the cancelled one keeps its own mark and its Run. Run on that op alone has the engine work on the
+  cancelled one as well: it shows its run, with Cancel, while an op behind it that isn't cancelled runs or
+  waits (`workingCancelled`), and keeps its mark until its value is there. Any other "running" of a cancelled node is a
+  message from before its Cancel, and is dropped. A Diff has a ring, so it can also be cancelled for
+  itself; its Run is then in the view. `cancel.model.test.tsx` tries random edits, cancels and Runs.
 
 ## Ports
 
@@ -2680,7 +2695,8 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
   rows wrap again at the drag's width each frame (the corner resize).
 - **Selection and copy:** a drag selects characters (Shift extends), Ctrl+A selects all, Ctrl+C or
   Copy copies the selection, or the whole value when nothing is selected: up to 16 MiB, read from
-  the engine for the current value (never from a stale window) and decoded as shown.
+  the engine for the current value (never from a stale window) and decoded as shown. The selection is a
+  range of bytes, so another encoding drops it.
 - **Block elements** (`▀ ▄ █`, the eighths and the quadrants; `block-elements.ts`) fill their
   cells as rectangles, not glyphs, each edge snapped to a device pixel of the canvas's bitmap
   (at 100 %, 125 % and 150 %), so text art such as Generate QR's has no seams. Where the sheet
@@ -2716,8 +2732,8 @@ count them; the engine does, and the page reads a count per block:
   the value) a request, at a priority under the visible windows, and keeps their sums: newlines before
   block _b_. A row that starts a line in block _b_ is line `1 + before(b) + its newlines before it in
 the block`. A value whose size is known is counted to its last block; a stream, until its counts
-  end. A new value starts the counts again (the engine's cache makes an unchanged value's counts a
-  hit).
+  end. A new value, or the same one in another encoding, starts the counts again: they belong to the hidden
+  op's value key (the engine's cache makes an unchanged value's counts a hit).
 - **While a block's count isn't known** (a large value early on), its lines show their byte offset
   (`0x…`, dimmer) in place of a number, and the bar says so (`0x…`, with the reason on hover). Go to
   line waits for the count to reach the line.
@@ -4664,7 +4680,7 @@ value wired into it as a picture.
   its sidebar tab have the same, as with the zoom. In a built-in chain they work too, and the chain
   stays as it is (`VIEW_ACTIONS` in `open-chain.ts`). The op's node says under its rows when its picture became
   another kind: "Index 8, through its palette: RGBA 8", "Grey 8, with a colour off: RGBA 8" (`channels-note.tsx`).
-- **_Show pixels_** in the bar of a PNG, a GIF or a BMP file (`showPixels` in `insert-parse.ts`) puts Decode image
+- **_Show pixels_** in the bar of a JPEG, a PNG, a GIF or a BMP file (`showPixels` in `insert-parse.ts`) puts Decode image
   between the file and the view, to the view's left, in one step of undo. A Decode image that has the same file
   is used instead, the one with the fewest settings of its own first.
 - **Make image's _Fixed_** (_Height_, _Bytes a row_) takes over the number that _Auto_ or _Fours_ worked out, in one
@@ -4678,9 +4694,10 @@ value wired into it as a picture.
   then the frame's size and place. They stay, empty, for a frame that's refused. Its outputs _Frames_ and
   _Delay_ show too. A file with one picture has none of these rows (`param-rows.ts`), unless one is set or
   wired; a chain's definition shows them while it has no file. Under them, quietly, "Not applied: Display P3,
-  Exif orientation 6", which byte of a BMP's pixels isn't used, how many pixels a run-length encoded one leaves
-  out, and in amber the rows kept of a damaged file and why, or with _Keep damaged_ on and nothing to keep, "No
-  whole rows before the damage". An error says where the damage is, so it takes two lines in its output's row
+  turned right by 90°" (not sRGB, whose colours are shown as they are), which byte of a BMP's pixels isn't used,
+  how many pixels a run-length encoded one leaves out, that a progressive JPEG stops before its finest details,
+  that a JPEG's end mark is missing, how many more pictures a JPEG has, and in amber the rows kept of a damaged
+  file and why, or with _Keep damaged_ on and nothing to keep, "No rows are sure to be right". An error says where the damage is, so it takes two lines in its output's row
   when it needs them; the row keeps its height. So does a chain's error, which starts with where in the chain it
   is. While the next frame is made, or when it's refused, the last picture's rows and the count stay. What a
   value gave is remembered by its key and its file's, never by the node, so a sheet shown again draws its nodes
@@ -4716,9 +4733,9 @@ value wired into it as a picture.
   `ContextMenu` with both items and their disabled states; while they fit, it's a plain label). Measured, never guessed: a
   `ResizeObserver` on the bar, its items' widths and gaps, the words' full width (`scrollWidth`)
   and the folded buttons' width as last shown; the content changing (a step, the words) fits
-  again. Widened, the buttons come back. With an image, Fit and 1:1 go into
-  that menu too when that isn't enough: its channels never fold away, as they say that the view
-  isn't the whole picture. Below that, the words truncate as before. The same in the
+  again. Widened, the buttons come back. With an image, or a file that has _Show pixels_, Fit and
+  1:1 go into that menu too when that isn't enough: _Show pixels_ and the channels never fold away, and the
+  channels say that the view isn't the whole picture. Below that, the words truncate as before. The same in the
   sidebar tab, where a bar too narrow to show the words at all (`bar-fit.ts`) folds too.
 - **Saved** with the document (DOCUMENT.md, "The Image view"): its size, its zoom and its channels.
 - **The hosts:** the web app and the desktop app set no Content Security Policy, so `data:`

@@ -854,6 +854,36 @@ it('refreshes the cancelled result strip when its done status arrives', async ()
   }
 });
 
+it('leaves no read of a cancelled op at work, whoever asked, until Run', async () => {
+  goTo(0);
+  openInstance('seek');
+  await ticks();
+  const cancel = jest.fn();
+  const request = jest
+    .spyOn(mockClient, 'request')
+    .mockImplementation(() => ({ result: new Promise(() => undefined), cancel }));
+  const asked = () =>
+    (request.mock.calls as unknown[][]).filter(([, port]) => port === 'facts').length;
+  try {
+    const client = await runtime.ensureClient();
+    const ask = (size: number) =>
+      client.request('rev', 'facts', 0, size).result.catch(() => undefined);
+    void ask(100);
+    expect(asked()).toBe(1);
+    cancel.mockClear();
+    runtime.cancel('rev');
+    expect(cancel).toHaveBeenCalled();
+    void ask(50);
+    await ticks();
+    expect(asked()).toBe(1);
+    runtime.run('rev');
+    expect(asked()).toBe(3);
+  } finally {
+    request.mockRestore();
+    goTo(0);
+  }
+});
+
 it('keeps and clamps the stepper count from inner status replies', async () => {
   goTo(0);
   useSheetStore.getState().setRepeat(['n5'], { until: 'count', max: 3 });

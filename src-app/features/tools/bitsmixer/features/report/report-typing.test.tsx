@@ -101,3 +101,27 @@ it('keeps the values it publishes while only the text changes', async () => {
   expect(result.current).toBe(published);
   runtime.dispose();
 });
+
+it('says that a slot is cancelled until its node runs again', async () => {
+  const { id } = setup();
+  const src = sheet().nodes[0].id;
+  sheet().editReport(id, { text: 'It is ${n} now' });
+  const { runtime, project } = runtimeOver();
+  await act(project);
+  const { container } = render(<Drawn id={id} />);
+  expect(container).toHaveTextContent('It is Waiting… now');
+  await act(async () => {
+    runtime.cancel([src]);
+    await Promise.resolve();
+  });
+  expect(container).toHaveTextContent('It is Cancelled now');
+  // A sync in between keeps it so
+  await act(project);
+  expect(container).toHaveTextContent('It is Cancelled now');
+  await act(async () => {
+    runtime.run([src]);
+    await Promise.resolve();
+  });
+  expect(container).toHaveTextContent('It is Waiting… now');
+  runtime.dispose();
+});

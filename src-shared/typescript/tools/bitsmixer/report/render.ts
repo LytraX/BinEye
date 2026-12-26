@@ -17,7 +17,7 @@ import {
 import { hexPairs } from '@shared/utils/hex';
 
 export type ReportValue = (
-  | { kind: 'waiting' }
+  | { kind: 'waiting'; cancelled?: boolean }
   | { kind: 'error'; text: string }
   | { kind: 'inline' | 'paragraph'; text: string; note?: string; bytes?: Uint8Array }
   | {
@@ -71,6 +71,12 @@ const utf8 = new TextEncoder();
 const integer = /^-?\d+$/;
 export const REPORT_BLOCK_HEIGHT = 360;
 export const REPORT_TEXT_MAX = 64 * 1024;
+
+/** What stands in a value's place until it's there */
+function waitingText(value: ReportValue | undefined): string {
+  const cancelled = value?.kind === 'waiting' && value.cancelled;
+  return i18n.t(cancelled ? 'tools.bitsmixer.strip.cancelled' : `${K}.waiting`);
+}
 
 export function reportValueType(value: ReportValue | undefined): string | undefined {
   if (!value || value.kind === 'waiting' || value.kind === 'error') return undefined;
@@ -264,7 +270,7 @@ export function renderReport(
     const attrs = { alt, ...(title ? { title } : {}) };
     if (data) return element('img', [], { ...attrs, src: data });
     if (images.has(address) && (!saved || saved.kind === 'waiting'))
-      return element('span', [alt || i18n.t(`${K}.storedImage`), ' · ' + i18n.t(`${K}.waiting`)], {
+      return element('span', [alt || i18n.t(`${K}.storedImage`), ' · ' + waitingText(saved)], {
         class: 'report-slot-waiting',
       });
     if (saved?.kind === 'error')
@@ -294,7 +300,7 @@ export function renderReport(
     const value = exported || source;
     if (!value) return [element('span', [name], { class: 'report-slot-unwired' })];
     if (value.kind === 'waiting')
-      return [element('span', [i18n.t(`${K}.waiting`)], { class: 'report-slot-waiting' })];
+      return [element('span', [waitingText(value)], { class: 'report-slot-waiting' })];
     if (value.kind === 'error')
       return [element('span', [value.text], { class: 'report-slot-error' })];
     const { entries } = reportOptions(type, token.options);

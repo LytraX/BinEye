@@ -1,10 +1,10 @@
 {
   "title": "Decode image",
-  "description": "Get the pixels of a picture file: a PNG, a GIF or a BMP, still or animated. Every file gives its own values: grey stays grey, an indexed picture keeps its palette, a PNG's 16 bits stay 16. Pixels of 1, 2 or 4 bits take a byte each. A BMP's channels of other sizes than 8 bits are scaled to 0 to 255. The alpha is as the file has it. A colour profile, a gamma or a rotation in the file is said and never applied. A damaged file is refused with the place. A picture has at most 100 megapixels.",
+  "description": "Get the pixels of a picture file: a JPEG, a PNG, a GIF or a BMP, still or animated. Every file gives its own values: grey stays grey, an indexed picture keeps its palette, a PNG's 16 bits stay 16. Pixels of 1, 2 or 4 bits take a byte each. A BMP's channels of other sizes than 8 bits are scaled to 0 to 255. The alpha is as the file has it. A colour profile, a gamma or a rotation in the file is said and never applied. A damaged file is refused with the place. A picture has at most 100 megapixels.",
   "ports": {
     "in": {
       "label": "File",
-      "tooltip": "The bytes of a PNG, a GIF or a BMP"
+      "tooltip": "The bytes of a JPEG, a PNG, a GIF or a BMP"
     },
     "image": {
       "label": "Image",
@@ -42,17 +42,19 @@
     },
     "keepRows": {
       "label": "Keep damaged",
-      "tooltip": "Off: a damaged file is refused. On: the whole rows that are sure to be right make a shorter picture: those before a PNG's damage, unless a checksum is wrong, and those of a GIF or a BMP that ends too early. In most BMPs they are the lower ones"
+      "tooltip": "Off: a damaged file is refused. On: the whole rows that are sure to be right make a shorter picture: those before a PNG's damage, unless a checksum is wrong, and those of a JPEG, a GIF or a BMP that ends too early. In most BMPs they are the lower ones"
     }
   },
   "errors": {
-    "otherKind": "Can't read {{kind}}, only PNG, GIF, BMP",
-    "notPicture": "This isn't a PNG, a GIF or a BMP",
+    "otherKind": "Can't read {{kind}}, only JPEG, PNG, GIF, BMP",
+    "notPicture": "This isn't a JPEG, a PNG, a GIF or a BMP",
     "memory": "There isn't enough memory for this picture: it needs {{needed}} at once",
     "memoryAtAll": "There isn't enough memory for this picture",
     "tooLarge": "{{width}} × {{height}} is over {{max}} megapixels",
     "endsInRow": "The data ends in row {{row}} of {{rows}}, at offset {{offset}}",
     "damagedRow": "The data is damaged in row {{row}} of {{rows}}, before offset {{offset}}",
+    "endsInScan": "The data ends in scan {{scan}}, row {{row}} of {{rows}}, at offset {{offset}}",
+    "damagedScan": "The data is damaged in scan {{scan}}, row {{row}} of {{rows}}, before offset {{offset}}",
     "badIndex": "Row {{row}} of {{rows}} uses colour {{index}}, which the palette doesn't have",
     "checksum": "Wrong checksum: {{chunk}} at offset {{offset}}",
     "dataSum": "Wrong checksum of the picture's data, at offset {{offset}}",
@@ -85,11 +87,20 @@
     "mask": "The mask {{mask}} isn't one run of bits in a {{bits}}-bit pixel",
     "pastRow": "Row {{row}} of {{rows}} has too much data, at offset {{offset}}",
     "pastPicture": "The data goes on after the last row, at offset {{offset}}",
+    "badSegment": "{{chunk}} at offset {{offset}} is damaged",
+    "noTable": "{{chunk}} at offset {{offset}} needs a table that the file doesn't have",
+    "noHeight": "The file doesn't say how high the picture is",
+    "arithmetic": "The JPEG uses arithmetic coding, which Decode image doesn't read",
+    "lossless": "The JPEG is a lossless one, which Decode image doesn't read",
+    "hierarchical": "The JPEG is a hierarchical one, which Decode image doesn't read",
+    "depth": "The JPEG has {{bits}} bits a channel. Decode image reads those with 8",
+    "channels": "The JPEG has {{count}} channels. Decode image reads those with 1 or 3",
+    "inks": "The JPEG's colours are {{kind}}, which Decode image doesn't read",
     "noPalette": "This picture has no palette",
     "noDelay": "Only a frame of an animation has a delay"
   },
   "examples": {
-    "icon": "An icon of 8 × 8 pixels and two colours",
+    "photo": "A small JPEG: a sunset of 24 × 16 pixels",
     "gif-frame": "The second frame of a small GIF, as it's drawn",
     "palette": "An icon's palette: a pixel for each of its two colours",
     "bitmap": "A BMP with its rows from the bottom up: the picture has the top one first"

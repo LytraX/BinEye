@@ -797,11 +797,20 @@ export default {
       ownColours_other: 'own palette, {{count}} colours',
       kept_one: '{{rows}} row kept. {{why}}',
       kept_other: '{{rows}} rows kept. {{why}}',
-      nothingKept: 'No whole rows before the damage',
+      nothingKept: 'No rows are sure to be right',
       notApplied: 'Not applied: {{what}}',
       gamma: 'gamma {{gamma}}',
       hdr: 'HDR ({{kind}})',
-      orientation: 'Exif orientation {{n}}',
+      // How the file's Exif orientation, 2 to 8, wants its picture shown
+      orientation: {
+        2: 'mirrored',
+        3: 'turned by 180°',
+        4: 'flipped top to bottom',
+        5: 'mirrored and turned left by 90°',
+        6: 'turned right by 90°',
+        7: 'mirrored and turned right by 90°',
+        8: 'turned left by 90°',
+      },
       unused: '{{chunk}} isn’t used',
       spare: {
         1: 'The first byte of each pixel isn’t used',
@@ -811,6 +820,10 @@ export default {
       },
       skipped_one: '{{pixels}} left-out pixel has colour 0',
       skipped_other: '{{pixels}} left-out pixels have colour 0',
+      coarse: 'The file stops before its finest details',
+      noEnd: 'The file’s end mark is missing',
+      pictures_one: 'One more picture in the file isn’t read',
+      pictures_other: '{{count}} more pictures in the file aren’t read',
     },
     save: {
       title: 'Save to file',

@@ -53,8 +53,8 @@ bool opFits(uint64_t bytes) noexcept;
 void forgetOpMemory(Store& store) noexcept;
 
 // Tests: malloc refuses what would take the store's chunks and the op memory past this; 0: the
-// system's own
-void setOpMemoryCeiling(uint64_t bytes);
+// system's own. And a block larger than `largest`, as memory in small gaps does
+void setOpMemoryCeiling(uint64_t bytes, uint64_t largest = 0);
 
 // A container's allocator through opAlloc
 template <class T>
