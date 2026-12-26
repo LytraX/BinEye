@@ -88,7 +88,7 @@ private:
     friend class ChunkWriter;
     friend class SourceChunkWalk;
     friend class Rope;
-    explicit Chunk(Store* s) : store_(s) {}
+    explicit Chunk(Store* s) : store_(s), offLru_(1, this) {}
 
     Store* store_;
     size_t size_ = 0;
@@ -101,8 +101,11 @@ private:
     uint8_t* data_ = nullptr;
     int pins_ = 0;
     size_t readers_ = 0; // walks retaining this source chunk between reads
-    bool inLru_ = false;
-    std::list<Chunk*>::iterator lruIt_;
+    // Its entry for Store::lru_, here while it isn't in there: a pin's end, which puts it there,
+    // can't fail for want of memory
+    std::list<Chunk*> offLru_;
+    std::list<Chunk*>::iterator lruIt_ = offLru_.begin();
+    bool inLru() const { return offLru_.empty(); }
     bool loading_ = false; // another thread is bringing it back
     // Where it can be read back from
     const plat::File* source_ = nullptr;          // an input file: [sourceOffset_, + size_)
@@ -285,6 +288,10 @@ public:
     // Gives idle chunks' memory back to the system until `bytes` of it are free or nothing more
     // can go; returns what it freed. For an op's own memory (op_memory.h)
     uint64_t freeIdle(uint64_t bytes);
+    // Drops whole values, least recently used first, until about a chunk's memory of them went;
+    // false when none could. For memory whose free pieces are too small though everything idle is
+    // in the spill: what the engine keeps of each value lies between them
+    bool dropValues();
 
     // An op's own memory counts in the budget with the chunks while it's held (op_memory.h), so
     // what's above the budget stays for the rest of the engine. takeForOp() evicts idle chunks
@@ -323,8 +330,6 @@ private:
     void shrink(Chunk* c, size_t size); // one being written, its writer's alone
     // Evicts a chunk, or drops whole values when idle chunks can't be spilled
     bool dropIdle();
-    // Drops whole values, least recently used first, a chunk's bytes of them or all the small ones
-    bool dropValues();
     uint8_t* allocChunk(size_t n) const;
     // A chunk's buffer when malloc has no piece for it: chunks evicted until one fits
     uint8_t* allocEvicting(size_t n);

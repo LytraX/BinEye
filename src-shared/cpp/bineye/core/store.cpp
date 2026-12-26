@@ -491,10 +491,9 @@ void Store::hashChunk(Chunk* c, const uint8_t* data) {
 }
 
 void Store::lruRemove(Chunk* c) {
-    if (!c->inLru_) return;
+    if (!c->inLru()) return;
     idle_ -= c->reserved_;
-    lru_.erase(c->lruIt_);
-    c->inLru_ = false;
+    c->offLru_.splice(c->offLru_.begin(), lru_, c->lruIt_);
 }
 
 void Store::throwFull(size_t n) {
@@ -786,13 +785,11 @@ void Store::unpin(Chunk* c) {
         dropSource(c);
         return;
     }
-    if (c->inLru_) {
+    if (c->inLru()) {
         lru_.splice(lru_.begin(), lru_, c->lruIt_);
         return;
     }
-    lru_.push_front(c);
-    c->lruIt_ = lru_.begin();
-    c->inLru_ = true;
+    lru_.splice(lru_.begin(), c->offLru_);
     idle_ += c->reserved_;
 }
 

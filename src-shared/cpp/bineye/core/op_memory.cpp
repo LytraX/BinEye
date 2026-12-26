@@ -48,7 +48,7 @@ bool withEviction(F f) noexcept {
 
 bool evict(uint64_t bytes) noexcept {
     if (!current || blocked) return false;
-    return withEviction([&] { return current->freeIdle(bytes) > 0; });
+    return withEviction([&] { return current->freeIdle(bytes) > 0 || current->dropValues(); });
 }
 
 // `new` calls it until an allocation works; with nothing left to evict the host's own handler
