@@ -13,6 +13,8 @@ import {
   away,
   calls,
   changeOutside,
+  approve,
+  client,
   containerOf,
   contentWith,
   disk,
@@ -47,6 +49,7 @@ beforeEach(async () => {
   showSaveDialog.mockReset().mockResolvedValue({ success: true, path: OTHER });
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
   disk.files.set(FILE, contentWith(serializeManifest(createManifest()), new Map()));
+  approve(FILE, OTHER);
   doc = new Documents();
   doc.start();
   await doc.flush();
@@ -139,6 +142,84 @@ describe('another program’s file there is asked about', () => {
     expect(useDialogStore.getState().open).toBe(false);
     expect(disk.files.get(FILE)).toBe(THEIRS);
     expect(useDocStore.getState().dirty).toBe(true);
+  });
+});
+
+it.each([false, true])(
+  'a save that ended as “saved, but not opened”: the next asks only if another one came (%s)',
+  async again => {
+    changeOutside(FILE, null);
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const refused = jest.spyOn(client, 'docOpen').mockRejectedValueOnce(new Error('not now'));
+    const said: unknown = await doc.save().catch((error: unknown) => docErrorText(error));
+    refused.mockRestore();
+    warn.mockRestore();
+    expect(said).toMatch(/^A.bitsmixer.bineye was saved/);
+    expect(useDocStore.getState().dirty).toBe(true);
+    if (again) changeOutside(FILE, THEIRS);
+    const saved = doc.save();
+    if (again) {
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(useDialogStore.getState().open).toBe(true);
+      void useDialogStore.getState().onConfirm?.();
+    }
+    await saved;
+    expect(useDialogStore.getState().open).toBe(false);
+    expect(nodesIn(FILE)).toBe(1);
+    expect(useDocStore.getState()).toMatchObject({ path: FILE, dirty: false });
+  }
+);
+
+describe('the document opened again from the other program’s version', () => {
+  const nodes = () => useSheetStore.getState().nodes.length;
+  /** The document as a sync puts it back: the same one, without the node */
+  const theirs = () => changeOutside(FILE, disk.files.get(FILE) ?? '');
+  /** What is typed now is there at the next start */
+  const isKept = async () => {
+    const before = nodes();
+    await edit();
+    doc.retire();
+    doc = new Documents();
+    doc.start();
+    await doc.flush();
+    expect(nodes()).toBe(before + 1);
+    expect(useDocStore.getState()).toMatchObject({ path: FILE, dirty: true });
+  };
+
+  it('Discard shows it, and nothing asks at the next Save', async () => {
+    theirs();
+    await doc.openPath(FILE, true);
+    expect(nodes()).toBe(0);
+    expect(useDocStore.getState()).toMatchObject({ path: FILE, dirty: false });
+    // The one that was replaced is let go of
+    expect([...handles.values()]).toEqual([{ path: FILE }]);
+    expect([...disk.work.keys()]).toEqual([]);
+    await isKept();
+    await doc.save();
+    expect(useDialogStore.getState().open).toBe(false);
+    expect(nodesIn(FILE)).toBe(1);
+  });
+
+  it('handed over with nothing asked: the changes stay', async () => {
+    theirs();
+    await doc.openPath(FILE);
+    expect(nodes()).toBe(1);
+    expect(useDocStore.getState()).toMatchObject({ path: FILE, dirty: true });
+    expect([...handles.values()].filter(({ path }) => path === FILE)).toEqual([]);
+    await isKept();
+  });
+
+  it('handed over with no changes: it is shown', async () => {
+    await doc.save();
+    const m = JSON.parse(containerOf(disk.files.get(FILE) ?? '').manifest) as {
+      sheets: { nodes: unknown[] }[];
+    };
+    m.sheets[0].nodes = [];
+    changeOutside(FILE, contentWith(JSON.stringify(m), new Map()));
+    await doc.openPath(FILE);
+    expect(nodes()).toBe(0);
+    expect([...handles.values()]).toEqual([{ path: FILE }]);
+    await isKept();
   });
 });
 

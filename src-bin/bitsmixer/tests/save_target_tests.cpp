@@ -251,6 +251,30 @@ int main(int argc, char** argv) {
     r = same(docPath);
     check(!isSame(r) && isAt(r, "other"), "its path with another file there isn't its file: " + r);
 
+    // A save that couldn't open what it wrote tells it from a later one of another program's
+    const auto stamp = [&] {
+        const std::string reply = same(docPath);
+        const auto key = reply.find("\"stamp\"");
+        if (key == std::string::npos) return std::string();
+        const auto from = reply.find('"', reply.find(':', key));
+        return reply.substr(from, reply.find('"', from + 1) - from);
+    };
+    const std::string written = stamp();
+    {
+#ifdef _WIN32
+        HANDLE held =
+            CreateFileW(docPath.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        check(held != INVALID_HANDLE_VALUE, "another program holds the file for itself");
+#endif
+        check(written.size() > 1 && stamp() == written, "a file has its stamp: " + written);
+#ifdef _WIN32
+        CloseHandle(held);
+#endif
+    }
+    std::ofstream(docPath, std::ios::binary) << "another program's too";
+    check(stamp().size() > 1 && stamp() != written, "another once it's written again: " + stamp());
+    std::ofstream(docPath, std::ios::binary) << "another program's";
+
     // The document's own path, written anew: the other file, or nothing, is there. No dialog gave
     // it
     const auto saveOwn = [&] {

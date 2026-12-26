@@ -239,11 +239,12 @@ interface PendingEmbed {
  * What a path has: the file the host has open as `file`, another one, or none. `unknown` for a folder or
  * a drive that can't be reached
  */
-const fileAt = async (
-  file: string,
-  path: string
-): Promise<'same' | 'other' | 'missing' | 'unknown'> =>
-  (await docFile(globalThis, { op: 'sameFile', file, path })).at as 'same';
+const fileAt = async (file: string, path: string) =>
+  (await docFile(globalThis, { op: 'sameFile', file, path })) as {
+    at: 'same' | 'other' | 'missing' | 'unknown';
+    /** Which file it is, and its size and time */
+    stamp?: string;
+  };
 
 /** The engine isn't there to ask: it didn't start, or it ended */
 const engineIsGone = (error: unknown): error is BmError =>
@@ -308,6 +309,8 @@ export class Documents {
   private manifest: ManifestDoc = createManifest();
   private openedChains: ManifestDoc['chains'];
   private historyArchive: { container: Container; owner: string } | null = null;
+  /** A file that a save wrote and that didn't open after it: no other program's */
+  private unopened: string | null = null;
   /** VS Code: the steps reported to the extension, and the requests it forwards */
   private readonly vsHistoryGlue = new VsHistory({
     send: edit => void vs.request({ op: 'edit', ...edit }).catch(error => this.fail(error)),
@@ -2133,20 +2136,25 @@ export class Documents {
         });
         const file = String(r.file);
         // The host gives the file it has open again: the open document's own
-        const sameFile = this.base?.file === file;
+        const isOpen = this.base?.file === file;
         const base: Container = { doc: this.nextId('base'), file, writable: r.writable === true };
         const close = async () => {
           await client.docClose(base.doc).catch(() => undefined);
-          if (!sameFile)
+          if (!isOpen)
             await docFile(globalThis, { op: 'close', file }).catch((error: unknown) =>
               console.warn('bitsmixer: closing a file that did not open', error)
             );
         };
         let left: HeldDocument;
+        // The open document again, though another program may have put its own version there since
+        let sameFile = isOpen;
         try {
           const opened = await client.docOpen(base.doc, file, base.writable);
           const parsed = parseManifest(opened.manifest);
           if (!parsed.success) throw new Error(readError(parsed.error));
+          const { path: shown } = useDocStore.getState();
+          if (!isOpen && this.base && shown && parsed.manifest.id === this.docId)
+            sameFile = (await fileAt(file, shown)).at === 'same';
           if (!asked) await this.persistNow();
           if (!isFree()) throw new PlaceTaken();
           // Handed over again with changes nobody asked about: it is what's shown
@@ -2476,8 +2484,10 @@ export class Documents {
    */
   private async saveOwn(ask: (name: string) => Promise<ChangedAnswer>): Promise<void> {
     const { path, name } = useDocStore.getState();
-    const at = path && this.base ? await fileAt(this.base.file, path) : 'same';
-    if (path && at === 'missing') return this.saveCopy(path);
+    const { at, stamp } =
+      path && this.base ? await fileAt(this.base.file, path) : { at: 'same', stamp: '' };
+    const isOwn = at === 'other' && !!stamp && stamp === this.unopened;
+    if (path && (at === 'missing' || isOwn)) return this.saveCopy(path);
     if (path && at === 'other') {
       const answer = await ask(name);
       if (answer === 'replace') return this.saveCopy(path);
@@ -2598,7 +2608,7 @@ export class Documents {
       would empty the file it's read from */
   private async isOwnFile(path: string): Promise<boolean> {
     if (!this.base) return false;
-    const isOwn = (await fileAt(this.base.file, path)) === 'same';
+    const isOwn = (await fileAt(this.base.file, path)).at === 'same';
     if (isOwn && !this.base.writable)
       throw new BmError('refused', 'the document’s own file', { reason: 'file-read-only' });
     return isOwn;
@@ -2618,6 +2628,10 @@ export class Documents {
       await this.compactInto(path, from, relinked);
     } catch (error) {
       if (this.base === base) this.relinkBack(relinked, sources);
+      if (error instanceof SavedNotOpened && base) {
+        const there = await fileAt(base.file, path).catch(() => null);
+        this.unopened = there?.stamp ?? null;
+      }
       if (!(error instanceof SaveFailed)) throw error;
       if (error.partial === 'kept' && !error.left)
         throw new PartWritten(error.reason, baseName(path));

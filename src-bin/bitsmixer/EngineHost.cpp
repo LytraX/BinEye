@@ -1532,6 +1532,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         Json r = Json::object();
         r.setB("ok", true).setB("same", same).set("at", at);
+        if (!target.empty()) r.set("stamp", stampOfPath(u8string(target)));
         done(r.dump());
         return;
     }
