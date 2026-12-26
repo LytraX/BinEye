@@ -11,6 +11,7 @@ import { showSnack } from '@shared/ui/snack';
 import { formatSize } from '@shared/utils/format-size';
 import { isVSCode } from '@utils/system';
 import { dropTaken, takeFile, type PickedFile, type TakenFile } from '@/bitsmixer/engine/files';
+import { pathOf, type HostFile } from '@/bitsmixer/engine/given-files';
 import { inputFileLimit, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -18,9 +19,10 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 
 /**
  * Whether a `File` can be linked. The desktop's webview and VS Code's give a page the bytes and
- * never the path, and a link there is by its path: a file too large to keep has to be chosen
+ * never the path, and a link there is by its path: the host may know it, else a file too large to
+ * keep has to be chosen
  */
-const LINKS_FILES = !hasDesktopHost(globalThis) && !isVSCode;
+const linksFiles = () => !hasDesktopHost(globalThis) && !isVSCode;
 
 /** Whether the document keeps a file of this size, or, when it can't be linked, has to */
 function isKept(size: number, linkable: boolean): boolean {
@@ -29,7 +31,7 @@ function isKept(size: number, linkable: boolean): boolean {
 }
 
 /** Whether a dropped or pasted file will be linked, so its handle is worth asking for */
-export const willLink = (file: File): boolean => LINKS_FILES && !isKept(file.size, true);
+export const willLink = (file: File): boolean => linksFiles() && !isKept(file.size, true);
 
 /** How far a node goes from one that is just where it would be */
 const NUDGE = 24;
@@ -62,7 +64,7 @@ export function addSelected(
 }
 
 export interface ArrivingFile {
-  file: File;
+  file: File | HostFile;
   at: Point;
   /** The web, Chromium: what a link is reopened by */
   handle?: Promise<FileSystemHandle | null>;
@@ -70,12 +72,30 @@ export interface ArrivingFile {
   picture?: string;
 }
 
-function isTooLarge({ file, picture }: ArrivingFile): boolean {
-  const linkable = LINKS_FILES && picture === undefined;
-  return !linkable && !isKept(file.size, false);
+/** A file as the dialog would have given it */
+export const pickedOf = (file: File | HostFile): PickedFile => ({
+  source: file instanceof File ? file : file.path,
+  name: file.name,
+});
+
+/** One that the document shouldn't keep comes by its path, where the host can tell it */
+async function withPath(arriving: ArrivingFile): Promise<ArrivingFile> {
+  const { file, picture } = arriving;
+  if (!(file instanceof File) || picture !== undefined) return arriving;
+  if (linksFiles() || isKept(file.size, true)) return arriving;
+  return { ...arriving, file: (await pathOf(file)) ?? file };
 }
 
-function sayTooLarge(files: readonly ArrivingFile[]): void {
+/** One that has to be kept and is larger than what is */
+type TooLarge = ArrivingFile & { file: File };
+
+function isTooLarge(arriving: ArrivingFile): arriving is TooLarge {
+  const { file, picture } = arriving;
+  const linkable = linksFiles() && picture === undefined;
+  return file instanceof File && !linkable && !isKept(file.size, false);
+}
+
+function sayTooLarge(files: readonly TooLarge[]): void {
   const [{ file, picture }] = files;
   const size = formatSize(file.size);
   showSnack(
@@ -92,13 +112,13 @@ function sayTooLarge(files: readonly ArrivingFile[]): void {
 async function take({ file, handle, picture }: ArrivingFile): Promise<TakenFile> {
   const held = await handle?.catch(() => null);
   const picked: PickedFile = {
-    source: file,
-    name: picture ?? file.name,
+    ...pickedOf(file),
+    ...(picture !== undefined ? { name: picture } : {}),
     ...(handle ? { handle: held?.kind === 'file' ? (held as FileSystemFileHandle) : null } : {}),
   };
   return takeFile('file', picked, {
     withoutOrigin: picture !== undefined,
-    keep: !LINKS_FILES || picture !== undefined,
+    keep: file instanceof File && (!linksFiles() || picture !== undefined),
   });
 }
 
@@ -108,15 +128,17 @@ async function take({ file, handle, picture }: ArrivingFile): Promise<TakenFile>
  */
 export async function addFiles(files: readonly ArrivingFile[]): Promise<void> {
   if (shownReadOnly()) return refuse();
-  const large = files.filter(isTooLarge);
-  if (large.length) sayTooLarge(large);
-  const given = files.filter(file => !large.includes(file));
-  if (!given.length) return;
   const { loads } = useSheetStore.getState();
+  const known = await Promise.all(files.map(withPath));
+  const large = known.filter(isTooLarge);
+  if (large.length) sayTooLarge(large);
+  const given = known.filter(file => !isTooLarge(file));
+  if (!given.length) return;
   const read = await Promise.allSettled(given.map(take));
-  const taken = read.flatMap((r, i) =>
-    r.status === 'fulfilled' ? { ...r.value, at: given[i].at } : []
-  );
+  // Those left out leave no gap among the others
+  const taken = read
+    .flatMap(r => (r.status === 'fulfilled' ? r.value : []))
+    .map((file, i) => ({ ...file, at: files[i].at }));
   const failed = read.find(r => r.status === 'rejected');
   if (failed) sayFailed(failed.reason);
   if (!taken.length) return;

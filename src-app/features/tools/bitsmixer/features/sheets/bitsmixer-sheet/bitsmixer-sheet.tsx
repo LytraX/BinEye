@@ -115,8 +115,7 @@ import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
-import { dropFiles, draggingFiles } from './drop-files';
-import { dragFileCount } from './file-drop';
+import { draggedCount, dropFiles, draggingFiles } from './drop-files';
 import { pasteContent } from './paste-content';
 import { PickerToggles, SidebarControls } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
@@ -634,7 +633,7 @@ export function BitsMixerSheet() {
       top: Math.round(r.top - root.top),
       width: Math.round(r.width),
       height: Math.round(r.height),
-      files: dragFileCount(e.dataTransfer.items),
+      files: draggedCount(e),
     };
     if (!dropOn || (Object.keys(next) as (keyof typeof next)[]).some(k => next[k] !== dropOn[k]))
       setDropOn(next);

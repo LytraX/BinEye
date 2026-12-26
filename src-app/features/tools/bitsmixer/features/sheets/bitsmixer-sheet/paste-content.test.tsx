@@ -39,11 +39,12 @@ let hold: (() => void)[] | null;
 const opened: string[] = [];
 const closed: string[] = [];
 const client = {
-  openFile: async (file: File) => {
+  openFile: async (file: File | string) => {
     if (hold) await new Promise<void>(go => hold?.push(go));
-    if (file.name === 'broken.bin') throw new Error('it is broken');
-    opened.push(file.name);
-    return { file: `f${opened.length}`, size: file.size, writable: false };
+    const { name, size } = typeof file === 'string' ? { name: file, size: 9 } : file;
+    if (name === 'broken.bin') throw new Error('it is broken');
+    opened.push(name);
+    return { file: `f${opened.length}`, size, writable: false };
   },
   closeFile: (file: string) => Promise.resolve(void closed.push(file)),
   fileQuick: () => Promise.resolve({ size: 1, quick: 'blake3:00' }),
@@ -233,6 +234,7 @@ it('a picture above the setting is kept up to an Input’s limit, past it refuse
 it('one that can’t be read is said, and the others are added', async () => {
   await drop([file('broken.bin'), file('good.bin')]);
   expect(shown().map(([, ref]) => ref?.name)).toEqual(['good.bin']);
+  expect(sheet().nodes[0]).toMatchObject({ x: 380, y: 138 });
   expect(mockSnack.mock.calls).toEqual([['The file couldn’t be opened: it is broken']]);
 });
 
@@ -285,4 +287,128 @@ it('a file dropped on an Input goes into it', async () => {
   expect(shown()).toEqual([
     ['input', expect.objectContaining({ mode: 'embedded', name: 'a.txt', form: 'text' })],
   ]);
+});
+
+describe('with WebKitGTK, which gives the page no files', () => {
+  const page = window as unknown as Record<string, unknown>;
+  const given: Record<string, { path: string; name: string; folder: boolean }[]> = {};
+  const one = (path: string, folder = false) => ({
+    path,
+    name: path.split('/').pop() ?? '',
+    folder,
+  });
+  /** What it tells of files, or of nothing it knows */
+  const says = (...types: string[]) => ({ types, files: [], items: [], getData: () => '' });
+
+  beforeEach(() => {
+    given.drag = [];
+    given.clipboard = [];
+    page.__bmCommand = () => undefined;
+    page.__bmGivenFiles = (from: string) => Promise.resolve({ ok: true, files: given[from] });
+  });
+  afterEach(() => {
+    delete page.__bmCommand;
+    delete page.__bmGivenFiles;
+    Reflect.deleteProperty(navigator, 'clipboard');
+  });
+  const copied = (...types: string[]) =>
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        read: () =>
+          Promise.resolve([{ types, getType: (type: string) => new Blob(['x'], { type }) }]),
+      },
+    });
+  const pasteSaying = (...types: string[]) => paste(says(...types) as ReturnType<typeof clipboard>);
+
+  it('a copied picture is read in the paste', async () => {
+    copied('text/html', 'image/png');
+    await pasteSaying('text/html');
+    expect(shown()).toEqual([
+      ['file', expect.objectContaining({ mode: 'embedded', name: 'Pasted picture.png' })],
+    ]);
+    copied('text/html');
+    await pasteSaying('text/html');
+    expect(sheet().nodes).toHaveLength(1);
+    expect(mockSnack).not.toHaveBeenCalled();
+  });
+
+  it('copied files are the host’s, by their paths', async () => {
+    given.clipboard = [one('/home/a.bin'), one('/home/src', true), one('/home/b.bin')];
+    await pasteSaying('text/uri-list');
+    expect(shown().map(([, ref]) => ref)).toEqual([
+      expect.objectContaining({
+        name: 'a.bin',
+        origin: expect.objectContaining({ path: { absolute: '/home/a.bin', platform: 'posix' } }),
+      }),
+      expect.objectContaining({ name: 'b.bin' }),
+    ]);
+    expect(mockSnack.mock.calls).toEqual([['The folder was left out: copy the files in it']]);
+  });
+
+  it('so are dropped ones, and an address dropped is nothing', async () => {
+    const dataTransfer = says('text/uri-list', 'text/html');
+    /** Whether the sheet takes what is dragged over it */
+    const over = async () => {
+      fireEvent.dragEnter(canvas(), { dataTransfer });
+      await settle();
+      return !fireEvent.dragOver(canvas(), { dataTransfer });
+    };
+    expect(await over()).toBe(false);
+    given.drag = [one('/home/a.bin')];
+    expect(await over()).toBe(true);
+    fireEvent.drop(canvas(), { dataTransfer });
+    await settle();
+    expect(opened).toEqual(['/home/a.bin']);
+    expect(sheet().nodes).toHaveLength(1);
+  });
+});
+
+describe('with WebView2, which tells the host where a file is', () => {
+  const page = window as unknown as Record<string, unknown>;
+  let posted: File[][];
+
+  beforeEach(() => {
+    posted = [];
+    page.__bmCommand = () => undefined;
+    page.chrome = {
+      webview: {
+        postMessageWithAdditionalObjects: (_: object, files: File[]) => {
+          if (files.some(({ name }) => name === 'nowhere.bin')) throw new TypeError('no file');
+          posted.push(files);
+        },
+      },
+    };
+    page.__bmGivenFiles = () =>
+      Promise.resolve({
+        ok: true,
+        files: posted.shift()?.map(({ name }) => ({
+          path: `C:\\in\\${name}`,
+          name,
+          folder: false,
+        })),
+      });
+  });
+  afterEach(() => {
+    for (const name of ['__bmCommand', '__bmGivenFiles', 'chrome']) delete page[name];
+  });
+
+  it('a file the document shouldn’t keep is linked by its path, a small one kept by its bytes', async () => {
+    const large = ['a.bin', 'b.bin'].map(name => file(name, '', 20 * MIB));
+    await drop([file('small.bin'), ...large]);
+    expect(opened).toEqual(['small.bin', 'C:\\in\\a.bin', 'C:\\in\\b.bin']);
+    expect(shown().map(([, ref]) => ref?.name)).toEqual(['small.bin', 'a.bin', 'b.bin']);
+    expect(mockSnack).not.toHaveBeenCalled();
+  });
+
+  it('one of no path is kept up to an Input’s limit, past it refused', async () => {
+    useBmSettings.getState().setEmbedAddedMaxBytes(MIB);
+    await drop([file('nowhere.bin', '', 5 * MIB)]);
+    expect(shown()).toEqual([['file', expect.objectContaining({ mode: 'embedded' })]]);
+    await drop([file('nowhere.bin', '', 20 * MIB)]);
+    expect(sheet().nodes).toHaveLength(1);
+    expect(mockSnack.mock.calls).toEqual([
+      ['nowhere.bin is 20 MiB, too large to keep: add a File node and choose the file there'],
+    ]);
+  });
 });

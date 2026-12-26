@@ -22,8 +22,11 @@ import { useInputFile } from '@/bitsmixer/features/input-editor/use-input-file';
 import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
 import { ListProblem } from '@/bitsmixer/features/lists/list-problem';
 import { useListLines } from '@/bitsmixer/features/lists/use-list-lines';
-import { draggingFiles, dropFiles } from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-files';
-import { dragFileCount } from '@/bitsmixer/features/sheets/bitsmixer-sheet/file-drop';
+import {
+  draggedCount,
+  draggingFiles,
+  dropFiles,
+} from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-files';
 import styles from './input-tab.module.scss';
 
 interface EditorProps<Node> {
@@ -50,7 +53,7 @@ function InputEditor({ node, place, box }: EditorProps<InputNode>) {
         if (!draggingFiles(e)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'copy';
-        setDropping(dragFileCount(e.dataTransfer.items));
+        setDropping(draggedCount(e));
       }}
       onDragLeave={e => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(0);

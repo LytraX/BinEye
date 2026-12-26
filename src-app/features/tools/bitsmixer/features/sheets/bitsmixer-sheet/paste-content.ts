@@ -10,6 +10,7 @@ import { showSnack } from '@shared/ui/snack';
 import { formatSize } from '@shared/utils/format-size';
 import { bytesToHex } from '@shared/utils/hex';
 import { dropTaken, takeFile } from '@/bitsmixer/engine/files';
+import { givenFiles, hostGivesFiles, type HostFile } from '@/bitsmixer/engine/given-files';
 import { setTyped } from '@/bitsmixer/features/input-editor/set-typed';
 import { MEMORY_EDIT_MAX } from '@/bitsmixer/features/input-editor/use-input-bytes';
 import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
@@ -40,28 +41,58 @@ function cornerOf(node: NewNode, { point, isMiddle }: PastePlace): Point {
 export function pasteContent(data: DataTransfer, place: PastePlace): boolean {
   const { handles, onFile } = keepHandles();
   const pasted = pastedKind(data, onFile);
-  if (!pasted) return false;
-  const { kind } = pasted;
-  if (kind === 'text') {
-    void addText(pasted.text, pasted.hex, place);
-    return true;
-  }
-  const at = cornerOf({ kind: 'file' }, place);
-  if (kind === 'picture') {
-    void addFiles([{ file: pasted.file, at, picture: pictureName(pasted.file.type) }]);
-    return true;
-  }
-  const { files, folders } = pasted;
-  if (folders) showSnack(i18n.t('tools.bitsmixer.sheet.pasteFolders', { count: folders }));
-  if (files.length)
-    void addFiles(
-      files.map((file, i) => ({
-        file,
-        at: { x: at.x, y: at.y + i * DROP_STEP },
-        handle: handles.get(file),
-      }))
+  if (!pasted) return hostGivesFiles() && pasteUnsaid(data, place);
+  if (pasted.kind === 'text') void addText(pasted.text, pasted.hex, place);
+  else if (pasted.kind === 'picture') addPicture(pasted.file, place);
+  else addCopied(pasted.files, pasted.folders, place, handles);
+  return true;
+}
+
+/**
+ * WebKitGTK's paste says nothing of a picture, and of files only that there are some. The page may
+ * read the picture in the paste's own event, without asking the user; the host knows the files
+ */
+function pasteUnsaid(data: DataTransfer, place: PastePlace): boolean {
+  if (Array.from(data.types).includes('text/uri-list'))
+    void givenFiles('clipboard').then(({ files, folders }) => addCopied(files, folders, place));
+  else
+    void copiedPicture().then(
+      picture => picture && addPicture(picture, place),
+      () => undefined
     );
   return true;
+}
+
+async function copiedPicture(): Promise<Blob | null> {
+  for (const item of await navigator.clipboard.read()) {
+    const type = item.types.find(type => type.startsWith('image/'));
+    if (type) return item.getType(type);
+  }
+  return null;
+}
+
+function addPicture(picture: Blob, place: PastePlace): void {
+  const file = picture instanceof File ? picture : new File([picture], '', { type: picture.type });
+  const at = cornerOf({ kind: 'file' }, place);
+  void addFiles([{ file, at, picture: pictureName(file.type) }]);
+}
+
+function addCopied(
+  files: readonly (File | HostFile)[],
+  folders: number,
+  place: PastePlace,
+  handles?: ReturnType<typeof keepHandles>['handles']
+): void {
+  if (folders) showSnack(i18n.t('tools.bitsmixer.sheet.pasteFolders', { count: folders }));
+  if (!files.length) return;
+  const { x, y } = cornerOf({ kind: 'file' }, place);
+  void addFiles(
+    files.map((file, i) => ({
+      file,
+      at: { x, y: y + i * DROP_STEP },
+      handle: file instanceof File ? handles?.get(file) : undefined,
+    }))
+  );
 }
 
 /** The ends of names that aren't their type's own */

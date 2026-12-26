@@ -14,6 +14,7 @@
 #include <gtk/gtk.h>
 #include <webkit2/webkit2.h>
 
+#include <memory>
 #include <string>
 
 namespace BitsMixerRoutes {
@@ -22,6 +23,33 @@ namespace {
 
 BitsMixerBindings::Options g_options;
 WebKitWebView* g_view = nullptr; // the app's own, from the webview fork's configure hook
+
+// The last drag over the view, and the files it carries
+GdkDragContext* g_drag = nullptr;
+std::vector<std::string> g_dragged;
+
+// A path that is no UTF-8 can't be said in JSON, and is left out
+std::vector<std::string> pathsOf(gchar** uris) {
+    std::vector<std::string> paths;
+    for (gchar** uri = uris; uri && *uri; ++uri) {
+        gchar* path = g_filename_from_uri(*uri, nullptr, nullptr);
+        if (path && g_utf8_validate(path, -1, nullptr)) paths.emplace_back(path);
+        g_free(path);
+    }
+    return paths;
+}
+
+// WebKit asks for the data as the drag comes in, before the page hears of it. It isn't let go of
+// when the drag leaves: GTK says so before a drop too
+void onDragData(GtkWidget*, GdkDragContext* drag, gint, gint, GtkSelectionData* data, guint, guint,
+                gpointer) {
+    // Held, so that no later drag has the same address
+    if (g_set_object(&g_drag, drag)) g_dragged.clear();
+    gchar** uris = gtk_selection_data_get_uris(data);
+    if (!uris) return;
+    g_dragged = pathsOf(uris);
+    g_strfreev(uris);
+}
 
 struct Finish {
     WebKitURISchemeRequest* request;
@@ -117,12 +145,27 @@ void prepareScheme(const BitsMixerBindings::Options& options) {
     // exact origin the handler sends
     webkit_security_manager_register_uri_scheme_as_cors_enabled(
         webkit_web_context_get_security_manager(ctx), BitsMixerBindings::kScheme);
-    webview::configure_hook() = [](void* native) { g_view = static_cast<WebKitWebView*>(native); };
+    webview::configure_hook() = [](void* native) {
+        g_view = static_cast<WebKitWebView*>(native);
+        g_signal_connect(g_view, "drag-data-received", G_CALLBACK(onDragData), nullptr);
+    };
 }
 
 bool initSharedBuffer(webview::webview&, uint64_t&, std::string& error) {
     error = "WebKitGTK uses the custom scheme";
     return false;
+}
+
+void givenFiles(Given from, std::function<void(const std::vector<std::string>&)> done) {
+    if (from == Given::drag) return done(g_dragged);
+    using Done = decltype(done);
+    gtk_clipboard_request_uris(
+        gtk_clipboard_get(GDK_SELECTION_CLIPBOARD),
+        [](GtkClipboard*, gchar** uris, gpointer p) {
+            std::unique_ptr<Done> done(static_cast<Done*>(p));
+            (*done)(pathsOf(uris));
+        },
+        new Done(std::move(done)));
 }
 
 bool revealInFileManager(const std::string& utf8Path, std::string& error) {

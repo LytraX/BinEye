@@ -162,9 +162,23 @@ forgetting or opening a save target by document owner and node id. Opening requi
 match.
 
 **Files without a path.** No webview tells the page where a dropped or a pasted file is, only its
-bytes. The host writes the pieces of `take` into a file of its own beside the working copies, opens
-it to read as it does a picked one, and removes its name at once: the bytes last as long as a handle
-of them, so neither a crash nor an engine started again leaves or loses anything. The document has
+bytes. The host may know, and the page asks it with `__bmGivenFiles(from)`, answered
+`{ ok: true, files: [{ path, name, folder }] }`. A file it names is approved, as one picked in the open
+dialog is.
+
+- **Windows:** the page posts a `File` with
+  `chrome.webview.postMessageWithAdditionalObjects({ bineyeFile }, [file])`, which throws for one of no
+  file, and asks for it as `"posted"` in the same go. WebView2 gives the host its path. The page asks only
+  for a file the document won't keep, to link it.
+- **Linux:** WebKitGTK gives the page no files at all: a drag of files shows as `text/uri-list` with
+  nothing in it, and so does a paste ([webkit.org/b/271957](https://webkit.org/b/271957)). The host reads
+  the addresses GTK hands the web view as a drag comes in (`"drag"`), and the clipboard's (`"clipboard"`).
+  A drop there is always by the path.
+- **macOS and VS Code:** no path. The binding isn't there.
+
+A file with no path comes as its bytes. The host writes the pieces of `take` into a file of its own
+beside the working copies, opens it to read as it does a picked one, and removes its name at once: the
+bytes last as long as a handle of them, so neither a crash nor an engine started again leaves or loses anything. The document has
 them in its working copy at its next write. Such a file can't be linked, having no path, so the page
 sends only what the document will keep (UI.md, "Files dropped and pasted").
 
@@ -357,7 +371,7 @@ the two always match.
     field undo and redo when a field has focus. Otherwise the native items call the page.
   - 7: `__bmCommand` takes `valueWrite`, which `__bmCancel` cancels by its `rid`.
   - 8: `docCompact` takes a `step`, and `docCompactMore` goes on.
-  - 9: `__bmDocFile`'s `take`.
+  - 9: `__bmDocFile`'s `take`, and `__bmGivenFiles`.
 
 Proven: the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the

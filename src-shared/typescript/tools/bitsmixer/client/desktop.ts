@@ -45,6 +45,11 @@ export interface BmHostWindow {
    * to this session, an approved link); any other is refused (`not-approved`)
    */
   __bmReveal?(req: Json): Promise<Json>;
+  /** Files the user dropped or pasted, by their paths (HOST.md, "Files without a path") */
+  __bmGivenFiles?(from: 'drag' | 'clipboard' | 'posted'): Promise<{
+    ok: boolean;
+    files: { path: string; name: string; folder: boolean }[];
+  }>;
   __bmSharedInit?(): Promise<Json>;
   __bineyeBm?: { onEvent(e: BmEngineEvent): void };
   chrome?: {
@@ -53,6 +58,7 @@ export interface BmHostWindow {
         type: 'sharedbufferreceived',
         fn: (e: { additionalData?: Json; getBuffer(): ArrayBuffer }) => void
       ): void;
+      postMessageWithAdditionalObjects?(message: Json, objects: readonly File[]): void;
     };
   };
 }
@@ -66,7 +72,7 @@ export const SHARED_SLOT = 4 << 20;
  * host's engine takes a patched input, which this page sends for a large Input value's edits.
  * 4: the working copies are named by the document's file (`docPath`), and `workMove`.
  * 5: the chain library (`library`). 7: `__bmCommand` takes `valueWrite`.
- * 8: `docCompact` in steps. 9: `__bmDocFile`'s `take`
+ * 8: `docCompact` in steps. 9: `__bmDocFile`'s `take`, and `__bmGivenFiles`
  */
 export const BM_HOST_BINDINGS = 9;
 
