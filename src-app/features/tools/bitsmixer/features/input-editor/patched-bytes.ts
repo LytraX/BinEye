@@ -244,6 +244,11 @@ export class PatchedBytes {
    * over another base holding the same value
    */
   journal: ByteEdit[] | null = null;
+  /**
+   * The first hex digit typed over a byte that isn't here, until the second one comes (`typeNibble`).
+   * `by` is the editing state it left: any other action leaves another one, and drops the digit
+   */
+  half: { digit: number; by: object } | null = null;
 
   /** `patch` (checked by the caller, as the engine checked it): the edits it starts with */
   constructor(
