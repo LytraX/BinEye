@@ -24,7 +24,7 @@ import { useKeptCentre } from '@features/node-canvas/canvas/keep-centre';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
-import { onEmptyCanvas } from '@features/node-canvas/canvas/empty-canvas';
+import { onEmptyCanvas, overCanvas } from '@features/node-canvas/canvas/empty-canvas';
 import {
   onlySelected,
   pressesSeveral,
@@ -39,6 +39,7 @@ import {
   useSelectionKeys,
   type SheetSelection,
 } from '@features/node-canvas/canvas/selection-keys';
+import { useSheetPaste } from '@features/node-canvas/canvas/sheet-paste';
 import { frameSelection } from '@features/node-canvas/frames/canvas-frames';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
@@ -108,14 +109,15 @@ import { HostNotice } from './host-notice';
 import { BypassNotice } from './bypass-notice';
 import { SaveNotice } from './save-notice';
 import { SelectionBar } from '@features/node-canvas/ui/selection-bar';
+import { useDragGone } from '@ui/use-drag-gone';
 import { selectionActions } from '@/bitsmixer/features/nodes/selection-actions';
 import { toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
 import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
-import { DROP_FILES, dropFiles, draggingFiles } from './drop-files';
-import { dragFileCount } from './file-drop';
+import { draggedCount, dropFiles, draggingFiles } from './drop-files';
+import { pasteContent } from './paste-content';
 import { PickerToggles, SidebarControls } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -392,6 +394,22 @@ export function BitsMixerSheet() {
     []
   );
 
+  useSheetPaste(
+    containerRef,
+    useCallback(
+      (data, at) => {
+        const bounds = engine.getContainerRect();
+        const middle = bounds && {
+          x: bounds.left + bounds.width / 2,
+          y: bounds.top + bounds.height / 2,
+        };
+        const { x, y } = at ?? middle ?? { x: 0, y: 0 };
+        return pasteContent(data, { point: engine.screenToWorld(x, y), isMiddle: !at });
+      },
+      [engine]
+    )
+  );
+
   // --- drop-to-add: a wire let go on empty canvas opens the popover there ---
   const pickerEntries = useEntries();
   const [dropAdd, setDropAdd] = useState<{
@@ -597,8 +615,9 @@ export function BitsMixerSheet() {
     const n = useSheetStore.getState().nodes.find(x => x.id === id);
     return n?.kind === 'input' ? { id, el } : null;
   };
+  // Not what lies over the canvas: the view bar, the minimap, a notice, an open menu
   const onDragOver = (e: React.DragEvent) => {
-    if (!DROP_FILES || !draggingFiles(e)) return;
+    if (!draggingFiles(e) || !overCanvas(e.target)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
     if (!dropping) setDropping(true);
@@ -616,22 +635,24 @@ export function BitsMixerSheet() {
       top: Math.round(r.top - root.top),
       width: Math.round(r.width),
       height: Math.round(r.height),
-      files: dragFileCount(e.dataTransfer.items),
+      files: draggedCount(e),
     };
     if (!dropOn || (Object.keys(next) as (keyof typeof next)[]).some(k => next[k] !== dropOn[k]))
       setDropOn(next);
   };
-  const onDragLeave = (e: React.DragEvent) => {
-    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+  const endDrag = () => {
     setDropping(false);
     setDropOn(null);
+  };
+  useDragGone(dropping, overCanvas, endDrag);
+  const onDragLeave = (e: React.DragEvent) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) endDrag();
   };
   // A file dropped on an Input loads into it, as its Load file… does; elsewhere it makes a File
   // node (file-drop.ts)
   const onDrop = (e: React.DragEvent) => {
-    setDropping(false);
-    setDropOn(null);
-    if (!DROP_FILES || !draggingFiles(e)) return;
+    endDrag();
+    if (!draggingFiles(e) || !overCanvas(e.target)) return;
     e.preventDefault();
     const under = inputUnder(e);
     dropFiles(
@@ -730,7 +751,7 @@ export function BitsMixerSheet() {
         <HostNotice />
         <BypassNotice />
         <SaveNotice />
-        <EmptyHint dropFiles={DROP_FILES} />
+        <EmptyHint />
         <DropHint />
         {cellRefusal && (
           <div

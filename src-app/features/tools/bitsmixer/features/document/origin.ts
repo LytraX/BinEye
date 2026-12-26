@@ -18,6 +18,7 @@
  */
 import { docFile } from '@shared/tools/bitsmixer/client/desktop';
 import type { LinkedFileDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
+import { isFile } from '@shared/utils/is-file';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
@@ -447,7 +448,7 @@ export async function recordOrigin(
     } else if (d.host === 'vscode' && picked.path) {
       await vs.request({ op: 'linkCreated', doc: d.docId, path: picked.path });
       mtime = picked.mtime ?? null;
-    } else if (picked.source instanceof File) {
+    } else if (isFile(picked.source)) {
       mtime = new Date(picked.source.lastModified).toISOString();
       const facts = { name: picked.name, fingerprint: q };
       if (picked.handle) await web.putLinkHandle(d.docId, id, facts, picked.handle);

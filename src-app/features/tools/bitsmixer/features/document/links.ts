@@ -29,6 +29,7 @@ import {
 import type { DesktopBindings } from '@shared/host/bindings';
 import { focusedWindow } from '@ui/owner-window';
 import { pickSaveFile } from '@utils/dialog-folders';
+import { closeUnread } from '@/bitsmixer/engine/close-unread';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { PickedFile } from '@/bitsmixer/engine/files';
 import { unsetSourceEverywhere } from '@/bitsmixer/stores/sheets-store';
@@ -36,6 +37,7 @@ import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-st
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { rewriteHistorySource, sameValue } from '@/bitsmixer/stores/history';
 import { baseName } from '@shared/utils/path';
+import { isFile } from '@shared/utils/is-file';
 import type { Documents } from './document';
 import { removePicked } from '@utils/remove-picked';
 import * as web from './web-storage';
@@ -195,7 +197,7 @@ export async function linkPicked(
       path: abs,
     }).catch(() => null);
     mtime = st && typeof st.mtime === 'string' ? st.mtime : null;
-  } else if (picked.source instanceof File) {
+  } else if (isFile(picked.source)) {
     mtime = new Date(picked.source.lastModified).toISOString();
     if (needsCopy()) {
       const h = await copyIntoOpfs(picked.source);
@@ -715,15 +717,6 @@ interface ChosenFile {
   give(id: string, ref: LinkedFileDoc): Promise<void>;
   /** The links that take it have it: what was opened of it and is no link's closes */
   drop(): Promise<void>;
-}
-
-/** Closes a file the engine has open, unless a source reads it; whether it closed */
-async function closeUnread(file: string): Promise<boolean> {
-  const read = Object.values(useSourceStore.getState().sources).some(
-    s => s.file === file || (s.value && 'file' in s.value && s.value.file === file)
-  );
-  if (!read) await (await runtime.ensureClient()).closeFile(file).catch(() => undefined);
-  return !read;
 }
 
 /** The link takes the file picked, made a link of its own by `linkPicked` */

@@ -10,6 +10,7 @@
 
 #include <WebView2.h>
 #include <shlobj.h>
+#include <wrl.h>
 
 #pragma comment(lib, "shell32.lib")
 
@@ -32,6 +33,14 @@ struct Com {
     T* operator->() const { return p; }
     explicit operator bool() const { return p != nullptr; }
 };
+
+std::string utf8Of(const wchar_t* wide) {
+    const int n = WideCharToMultiByte(CP_UTF8, 0, wide, -1, nullptr, 0, nullptr, nullptr);
+    std::string s(static_cast<size_t>(n > 0 ? n : 1), '\0');
+    if (n > 0) WideCharToMultiByte(CP_UTF8, 0, wide, -1, s.data(), n, nullptr, nullptr);
+    s.pop_back();
+    return s;
+}
 
 } // namespace
 
@@ -84,6 +93,42 @@ bool initSharedBuffer(webview::webview& w, uint64_t& size, std::string& error) {
     }
     size = kSharedSize;
     return true;
+}
+
+void listenForFiles(webview::webview& w, std::function<void(std::vector<std::string>)> posted) {
+    auto controller = w.browser_controller();
+    if (!controller.ok()) return;
+    Com<ICoreWebView2> view;
+    static_cast<ICoreWebView2Controller*>(controller.value())->get_CoreWebView2(view.put());
+    if (!view) return;
+    using Handler = ICoreWebView2WebMessageReceivedEventHandler;
+    auto onMessage = [posted = std::move(posted)](ICoreWebView2*,
+                                                  ICoreWebView2WebMessageReceivedEventArgs* args) {
+        Com<ICoreWebView2WebMessageReceivedEventArgs2> args2;
+        Com<ICoreWebView2ObjectCollectionView> objects;
+        if (FAILED(args->QueryInterface(IID_PPV_ARGS(args2.put()))) ||
+            FAILED(args2->get_AdditionalObjects(objects.put())) || !objects)
+            return S_OK;
+        UINT32 count = 0;
+        objects->get_Count(&count);
+        std::vector<std::string> paths(count);
+        for (UINT32 i = 0; i < count; ++i) {
+            Com<IUnknown> object;
+            Com<ICoreWebView2File> file;
+            wchar_t* path = nullptr;
+            if (FAILED(objects->GetValueAtIndex(i, object.put())) || !object ||
+                FAILED(object->QueryInterface(IID_PPV_ARGS(file.put()))) ||
+                FAILED(file->get_Path(&path)) || !path)
+                continue;
+            paths[i] = utf8Of(path);
+            CoTaskMemFree(path);
+        }
+        if (count) posted(std::move(paths));
+        return S_OK;
+    };
+    EventRegistrationToken token;
+    view->add_WebMessageReceived(Microsoft::WRL::Callback<Handler>(std::move(onMessage)).Get(),
+                                 &token);
 }
 
 bool revealInFileManager(const std::string& utf8Path, std::string& error) {

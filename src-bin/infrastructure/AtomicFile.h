@@ -53,6 +53,8 @@ ReplaceResult replaceStaged(const StagingFile& temp, const std::filesystem::path
 ReplaceResult copyStaged(StagingFile& temp, const std::filesystem::path& target, std::string* error,
                          const std::function<void()>& opened);
 void sweepAbandoned(const std::filesystem::path& target);
+// The same for a target that is never written itself, so that none of its files is a copy to keep
+void sweepUnpublished(const std::filesystem::path& target);
 
 #ifdef BM_SAVE_TARGET_TEST_HOOKS
 #ifdef _WIN32

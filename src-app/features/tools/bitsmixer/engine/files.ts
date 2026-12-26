@@ -7,14 +7,17 @@
  *   size Text edits in memory, past that (windowed, edited in Hex) its first 64 KiB. Else in Hex.
  */
 import i18n from 'i18next';
+import { closeUnread } from './close-unread';
 import { runtime } from './runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import { linkPicked } from '@/bitsmixer/features/document/links';
 import { recordOrigin } from '@/bitsmixer/features/document/origin';
+import { refuseFile } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { inputFileLimit, useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { formatSize } from '@shared/utils/format-size';
+import { isFile } from '@shared/utils/is-file';
 import { DEFAULT_ENCODING } from '@shared/tools/bitsmixer/encodings/encodings';
 import {
   READS_AS_TEXT_PREFIX,
@@ -23,6 +26,7 @@ import {
 } from '@shared/tools/bitsmixer/edit/input-value';
 import { MEMORY_EDIT_MAX } from '@/bitsmixer/features/input-editor/use-input-bytes';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 
 export interface PickedFile {
   /** A path (the desktop), a File (the web), or (VS Code) the copy of the picked file in the
@@ -65,51 +69,101 @@ export function originOf(
   };
 }
 
+/** A file taken into the document or linked, as a source no node reads yet */
+export interface TakenFile {
+  id: string;
+  source: SourceRuntime;
+}
+
+interface TakeOptions {
+  /** Its bytes are of no file the document could read again: no origin is kept */
+  withoutOrigin?: boolean;
+  /** The bytes are the source's whether or not the setting would link them: it can't be linked */
+  keep?: boolean;
+}
+
+/** Opens the file for the engine as the source of a node of this kind; throws an Error in words */
+export async function takeFile(
+  kind: 'file' | 'input',
+  picked: PickedFile,
+  { withoutOrigin, keep }: TakeOptions = {}
+): Promise<TakenFile> {
+  const max = inputFileLimit();
+  const refuseAbove = (size: number) => {
+    if (kind !== 'input' || size <= max) return;
+    throw new Error(
+      i18n.t('tools.bitsmixer.nodes.input.tooLarge', {
+        max: formatSize(max),
+        name: picked.name,
+        size: formatSize(size),
+      })
+    );
+  };
+  if (isFile(picked.source)) {
+    // Before its bytes go to a host that takes them from the page
+    refuseAbove(picked.source.size);
+    await checkReadable(picked.source);
+  }
+  const client = await runtime.ensureClient();
+  const ref = await client.openFile(picked.source).catch((error: unknown) => {
+    if (typeof picked.source !== 'string') throw error;
+    throw error instanceof BmError && error.reason === 'open-failed' ? unreadable(picked) : error;
+  });
+  try {
+    refuseAbove(ref.size);
+    const id = useSourceStore.getState().newId();
+    const embedMax = useBmSettings.getState().embedAddedMaxBytes;
+    if (kind === 'file' && !keep && !(embedMax > 0 && ref.size <= embedMax))
+      return { id, source: await linkPicked(id, ref, picked) };
+    const fp = withoutOrigin ? null : await recordOrigin(id, ref.file, picked);
+    const text =
+      kind === 'input' && (await fileReadsAsText(client, ref.file, ref.size).catch(() => false));
+    const made = documents.embedFile(
+      id,
+      ref.file,
+      picked.name,
+      ref.size,
+      kind === 'input' ? 'data' : 'file'
+    );
+    const source = text
+      ? { ...made, ref: withLook(made.ref, { mode: 'text', encoding: DEFAULT_ENCODING }) }
+      : made;
+    return { id, source: withoutOrigin ? source : withOrigin(source, picked, fp) };
+  } catch (error) {
+    await closeUnread(ref.file);
+    throw error;
+  }
+}
+
+/** Lets a taken file go that no node came to read */
+export async function dropTaken({ id, source }: TakenFile): Promise<void> {
+  documents.forget(id);
+  if (source.file) await closeUnread(source.file);
+}
+
+/**
+ * One moved or deleted since it was copied or picked is empty for the browser, or fails only once its
+ * node reads it
+ */
+async function checkReadable(file: File): Promise<void> {
+  try {
+    await (file.size ? file.slice(0, 1) : file).arrayBuffer();
+  } catch {
+    throw unreadable(file);
+  }
+}
+
+const unreadable = ({ name }: { name: string }): Error =>
+  new Error(i18n.t('tools.bitsmixer.nodes.file.unreadable', { name }));
+
 /** Opens the file for the engine and makes it the node's source; the failure's message, or null */
 export async function openFileInto(nodeId: string, picked: PickedFile): Promise<string | null> {
   try {
     const node = useSheetStore.getState().nodes.find(n => n.id === nodeId);
     if (!node || (node.kind !== 'file' && node.kind !== 'input')) return null;
-    const client = await runtime.ensureClient();
-    const ref = await client.openFile(picked.source);
-    const sources = useSourceStore.getState();
-    const id = sources.newId();
-    const embedMax = useBmSettings.getState().embedAddedMaxBytes;
-    if (node.kind === 'input') {
-      const max = inputFileLimit();
-      if (ref.size > max) {
-        await client.closeFile(ref.file).catch(() => undefined);
-        return i18n.t('tools.bitsmixer.nodes.input.tooLarge', {
-          max: formatSize(max),
-          name: picked.name,
-          size: formatSize(ref.size),
-        });
-      }
-      const fp = await recordOrigin(id, ref.file, picked);
-      const text = await fileReadsAsText(client, ref.file, ref.size).catch(() => false);
-      const embedded = documents.embedFile(id, ref.file, picked.name, ref.size, 'data');
-      sources.put(
-        id,
-        withOrigin(
-          text
-            ? {
-                ...embedded,
-                ref: withLook(embedded.ref, { mode: 'text', encoding: DEFAULT_ENCODING }),
-              }
-            : embedded,
-          picked,
-          fp
-        )
-      );
-    } else if (embedMax > 0 && ref.size <= embedMax) {
-      const fp = await recordOrigin(id, ref.file, picked);
-      sources.put(
-        id,
-        withOrigin(documents.embedFile(id, ref.file, picked.name, ref.size, 'file'), picked, fp)
-      );
-    } else {
-      sources.put(id, await linkPicked(id, ref, picked));
-    }
+    if (refuseFile('inline')) return null;
+    const { id, source } = await takeFile(node.kind, picked);
+    useSourceStore.getState().put(id, source);
     useSheetStore.getState().setSource(nodeId, id);
     return null;
   } catch (error) {
