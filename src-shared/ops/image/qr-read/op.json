@@ -16,7 +16,10 @@
     "scanner",
     "read qr",
     "decode qr",
-    "qr reader"
+    "parse qr",
+    "qr reader",
+    "qr decoder",
+    "read code"
   ],
   "since": "4.4.0",
   "inputs": [{ "id": "in", "type": "image" }],
