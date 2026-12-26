@@ -6,7 +6,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { archiveDetectId, recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { ARCHIVE_FOUND } from '@/bitsmixer/features/nodes/archive-note';
+import { archiveFoundOf } from '@/bitsmixer/features/nodes/archive-note';
 import { useRecordJson } from '@/bitsmixer/features/nodes/record-json';
 import { usePortHead } from '@/bitsmixer/features/nodes/use-wired-source';
 import { outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
@@ -84,9 +84,8 @@ export function useBuiltFacts(
   if (origin?.op === MEDIA_OP && media) format = mediaFormatName(decoder.decode(media.head));
   else if (origin?.op === ARCHIVE_LIST_OP) {
     format = archiveFormatName(parsed?.format);
-    const word = found ? decoder.decode(found.head) : '';
-    if (!format && (ARCHIVE_FOUND as readonly string[]).includes(word))
-      format = t(`tools.bitsmixer.nodes.archive.formats.${word as (typeof ARCHIVE_FOUND)[number]}`);
+    const kind = found ? archiveFoundOf(decoder.decode(found.head)) : null;
+    if (!format && kind) format = t(`tools.bitsmixer.nodes.archive.formats.${kind}`);
   } else if (origin?.op === PQ_KEY_OP) format = pqKindName(parsed?.format);
   let parsedDocument: BuiltFacts['parsedDocument'];
   if (origin?.op === 'parse.plist.parse' && input && input.size !== null) {

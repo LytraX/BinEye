@@ -18,6 +18,9 @@ const PRIORITY = 4;
 export const ARCHIVE_FOUND = ['zip', 'tar-ustar', 'tar-gnu', '7z', 'rar4', 'rar5'] as const;
 export type ArchiveFound = (typeof ARCHIVE_FOUND)[number];
 
+export const archiveFoundOf = (text: string): ArchiveFound | null =>
+  ARCHIVE_FOUND.find(found => found === text) ?? null;
+
 /** The hidden op's text: zip, tar-ustar, tar-gnu, 7z, rar4 or rar5, read again when its
  * value changes */
 export function useArchiveFound(nodeId: string): ArchiveFound | null {
@@ -30,10 +33,7 @@ export function useArchiveFound(nodeId: string): ArchiveFound | null {
       try {
         const w = await client.request(id, 'out', 0, 16, { priority: PRIORITY }).result;
         const text = new TextDecoder().decode(w.bytes);
-        if (!gone)
-          setFound(
-            (ARCHIVE_FOUND as readonly string[]).includes(text) ? (text as ArchiveFound) : null
-          );
+        if (!gone) setFound(archiveFoundOf(text));
       } catch {
         if (!gone) setFound(null);
       }
