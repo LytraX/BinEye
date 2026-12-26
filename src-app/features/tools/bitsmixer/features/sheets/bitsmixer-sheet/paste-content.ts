@@ -21,14 +21,7 @@ import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { isOpen, refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import {
-  addFiles,
-  addSelected,
-  askWhere,
-  isStillShown,
-  sayFailed,
-  untilPlaced,
-} from './add-files';
+import { addFiles, addSelected, askWhere, isStillShown, sayFailed, untilPlaced } from './add-files';
 import { keepHandles } from './drop-files';
 import { DROP_STEP } from './file-drop';
 import { pastedKind } from './pasted';

@@ -49,7 +49,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   },
 }));
 jest.mock('@/bitsmixer/features/document/document', () => ({
-  documents: { docId: 'doc-1', forget: () => undefined },
+  documents: { docId: 'doc-1', forget: () => undefined, untilPlaced: () => null },
 }));
 jest.mock('@features/node-canvas/monitor-sidebar/bar-fit', () => ({
   watchBar: jest.fn(() => () => undefined),

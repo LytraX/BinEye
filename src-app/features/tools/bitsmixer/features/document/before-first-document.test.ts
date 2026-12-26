@@ -53,7 +53,7 @@ const text = (said: string) =>
 function dropAndPaste(): void {
   const file = { path: DROPPED, name: 'a.bin', size: 1, temporary: false };
   void addFiles([{ file, at: { x: 300, y: 200 } }]);
-  pasteContent(text('typed'), { point: { x: 340, y: 412 }, isMiddle: false });
+  void pasteContent(text('typed'), { point: { x: 340, y: 412 }, isMiddle: false });
 }
 
 async function settled() {
@@ -99,6 +99,6 @@ it('waits for nothing once a document is there', async () => {
   markLoad('doc-restored');
   expect(documents.untilPlaced()).toBeNull();
   await documents.newDocument();
-  pasteContent(text('typed'), { point: { x: 0, y: 0 }, isMiddle: false });
+  void pasteContent(text('typed'), { point: { x: 0, y: 0 }, isMiddle: false });
   expect(useSheetStore.getState().nodes).toHaveLength(1);
 });
