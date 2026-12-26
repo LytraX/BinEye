@@ -281,7 +281,7 @@ rules. A pins key of either kind is never a destination: `get`, `choose`, `adopt
 offer ignore it.
 
 `Links.cpp` classifies paths (refused, network, plain), normalizes them, finds the real path and
-keeps the approvals (`approvals.json`, by document id); DOCUMENT.md, "Security".
+keeps the approvals (`approvals.json`, by document id; a network path's in memory); DOCUMENT.md, "Security".
 
 ### A page's start
 

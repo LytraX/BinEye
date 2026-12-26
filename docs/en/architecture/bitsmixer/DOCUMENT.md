@@ -1459,7 +1459,9 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   read-only, a regular file only, and gives the engine a handle.
 - **Network paths always ask:** UNC paths and drives `GetDriveType` calls remote are approved for the
   session only, never kept; nothing touches them before the user agrees (Windows would send the
-  user's NTLM credentials on a mere open). Network mounts on macOS and Linux aren't told apart.
+  user's NTLM credentials on a mere open). A real path on a share is one too, whatever the way to it:
+  a mapped drive's file is allowed by its drive and by its share's name (`onShare`), and no other
+  file there. Network mounts on macOS and Linux aren't told apart.
 - **Hostile containers** are bounded (above); a manifest is parsed only after its size and depth
   are checked, and with its schema.
 - **VS Code** (VSCODE.md "Links"): the same rules in the extension host, in TypeScript
