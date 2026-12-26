@@ -15,7 +15,7 @@ import { isField } from '@utils/typing-target';
 import { caretIn, hasOwnText, isUnselectable, valueBeside, textsOf } from './text-value';
 
 /** What nodes and views are drawn on */
-const SURFACE = '[data-node-canvas-container], [data-monitor-sidebar-column]';
+const SURFACE = '[data-node-canvas-container], [data-monitor-sidebar-body]';
 const READ = '[data-selects-text]';
 /** What the browser itself drags */
 const DRAGGED = '[draggable="true"], a[href], img';
@@ -51,6 +51,9 @@ function isSelectedAt(selection: Selection, { clientX, clientY }: MouseEvent): b
   );
 }
 
+/** A value can get shorter while it's pressed, and a place past its end throws */
+const within = ([text, offset]: [Text, number]) => [text, Math.min(offset, text.length)] as const;
+
 export function noDragSelect(): () => void {
   return everyWindow(win => {
     let over: (() => void) | undefined;
@@ -64,7 +67,7 @@ export function noDragSelect(): () => void {
       const select = () => {
         if (held) frame = win.requestAnimationFrame(select);
         // The press can have been taken for a drag of the app's own
-        if (!down.defaultPrevented) selection.setBaseAndExtent(...anchor, ...focus);
+        if (!down.defaultPrevented) selection.setBaseAndExtent(...within(anchor), ...within(focus));
       };
       frame = win.requestAnimationFrame(select);
       const stop = follow(

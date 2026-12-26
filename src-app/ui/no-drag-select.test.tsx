@@ -167,6 +167,16 @@ describe('a value', () => {
     expect(selected()).toBe(text);
   });
 
+  it('can get shorter while it is pressed', () => {
+    bar();
+    pressAt(103);
+    moveTo(138);
+    expect(selected()).toBe('JSON');
+    (screen.getByText('JSON').firstChild as Text).data = 'JS';
+    expect(() => jest.advanceTimersToNextFrame()).not.toThrow();
+    expect(selected()).toBe('JS');
+  });
+
   it('is not what a press in the empty room or beside a button starts from', () => {
     bar();
     for (const from of [245, 290]) {
