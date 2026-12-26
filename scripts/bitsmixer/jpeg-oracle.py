@@ -6,8 +6,9 @@ height given later), and Pillow, whose reader is libjpeg-turbo, for what each fi
   python -B scripts/bitsmixer/jpeg-oracle.py --check     the vectors as written, compared
   python -B scripts/bitsmixer/jpeg-oracle.py --write     writes them
   python -B scripts/bitsmixer/jpeg-oracle.py --random <dir> [--count 2000] [--seed 1] [--large 160]
-      writes a folder of random cases for the runner (bm-engine-tests --ops <dir> --op
-      image.file.decode --vectors): files by this writer and by Pillow's, sound and cut off
+      writes random cases into <dir>/image/decode/vectors, files by this writer and by Pillow's, sound
+      and cut off. <dir> is a copy of src-shared/ops without its vectors, in a copy of src-shared, for
+      bm-engine-tests --ops <dir> --op image.file.decode --vectors
   python -B scripts/bitsmixer/jpeg-oracle.py --bench <dir>
       writes pictures of 12 and 50 megapixels by Pillow's writer, for the runner's --bench-pictures
 
