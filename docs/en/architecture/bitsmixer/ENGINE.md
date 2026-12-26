@@ -2801,9 +2801,10 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
 reads them back with a reader of its own, composes the animations by a model of its own, and works out
 where each damaged file is damaged; `--pillow` compares its pixels with Pillow's. `pngsuite.json` has the
 files of PngSuite as they are. `gif-oracle.py` and `bmp-oracle.py` do the same for GIFs and BMPs, with an
-LZW writer and reader of their own; `--files` writes their files for a browser to draw. `jpeg-oracle.py` writes JPEGs with an encoder made
-from the standard's text, for what others don't write, and by Pillow's; their pixels are those that Pillow
-reads, whose reader is libjpeg-turbo. `--random <dir>` makes thousands for `bm-engine-tests --vectors`. In
+LZW writer and reader of their own; `--files` writes their files for a browser to draw. `jpeg-oracle.py`
+writes JPEGs with an encoder written after the standard, for what others don't write, and by Pillow's;
+their pixels are those that Pillow reads, whose reader is libjpeg-turbo. `--random <dir>` makes thousands
+for `bm-engine-tests --vectors`. In
 `src-shared/ops/graphs/`, `image-frames.json` and `image-frames-gif.json` step through the frames of
 animations, forward, back and by a wire. `tests/image_tests.cpp` compares any order of frames, *Take* and
 *Keep damaged* on one node with runs that find nothing kept, counts the bytes a step reads, and compares

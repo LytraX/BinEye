@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decode image's oracle for JPEGs: a writer of its own made from the text of ITU-T T.81, for what
+"""Decode image's oracle for JPEGs: a writer of its own after ITU-T T.81, for what
 common encoders don't write (odd samplings, restart markers, 16-bit tables, any script of scans, a
 height given later), and Pillow, whose reader is libjpeg-turbo, for what each file's pixels are.
 
@@ -1144,7 +1144,7 @@ def every_colour():
 def doc(cases, made="--write"):
     names = [c["name"] for c in cases]
     assert len(set(names)) == len(names), sorted(n for n in names if names.count(n) > 1)
-    return {"source": "JPEGs made from the text of ITU-T T.81, or by Pillow, and read by libjpeg-turbo through Pillow, "
+    return {"source": "JPEGs made after ITU-T T.81, or by Pillow, and read by libjpeg-turbo through Pillow, "
             "by " + SOURCE + "; where each is damaged is worked out from what was written",
             "made": f"python -B {SOURCE} {made}", "cases": cases}
 

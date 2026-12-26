@@ -1,5 +1,5 @@
 {
-  "source": "JPEGs made from the text of ITU-T T.81, or by Pillow, and read by libjpeg-turbo through Pillow, by scripts/bitsmixer/jpeg-oracle.py; where each is damaged is worked out from what was written",
+  "source": "JPEGs made after ITU-T T.81, or by Pillow, and read by libjpeg-turbo through Pillow, by scripts/bitsmixer/jpeg-oracle.py; where each is damaged is worked out from what was written",
   "made": "python -B scripts/bitsmixer/jpeg-oracle.py --write",
   "cases": [
     {
