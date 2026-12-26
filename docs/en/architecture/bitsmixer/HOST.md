@@ -139,8 +139,8 @@ path only for what the user chose; the host checks every one.
 | `op` | What |
 | --- | --- |
 | `page` | a page starts: what the page before it held goes (below, "A page's start") |
-| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. With `create` and `target: "save"`, a save into a path the save dialog returned: a staging file beside it (`staged`; `replaces` says whether a file has the name already) or, where none may be made beside it, the new file itself (`created`), finished by `saveCommit` or `saveAbort` (below, "A save over a file"). With `create` alone, the path itself, emptied and written in place (an exported chain); `close` with `discard` then removes a file that wasn't there before. `valueWrite` and `fileWrite` take only such a file. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened |
-| `sameFile` | whether a `path` the user chose is the file the host has open as `file`, by the file's identity, so another spelling or a link is the same file: *Save As* onto the document's own file is a Save |
+| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. A file that is open already keeps its id, unless its path has another file by now: that one is opened, and the one before stays open under its id until it's closed. The file of a document open for writing may be saved into with no dialog. With `create` and `target: "save"`, a save into a path the save dialog returned: a staging file beside it (`staged`; `replaces` says whether a file has the name already) or, where none may be made beside it, the new file itself (`created`), finished by `saveCommit` or `saveAbort` (below, "A save over a file"). With `create` alone, the path itself, emptied and written in place (an exported chain); `close` with `discard` then removes a file that wasn't there before. `valueWrite` and `fileWrite` take only such a file. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened |
+| `sameFile` | whether a `path` the user chose is the file the host has open as `file`, by the file's identity, so another spelling or a link is the same file: *Save As* onto the document's own file is a Save. `at` tells a *Save* what the path has now: `same`, `other`, `missing` (its folder is there, on the file's disk, without it) or `unknown` (a drive or a share that's gone). `stamp`: the size, time and identity of the file that is there, held by another program or not |
 | `saveCommit`, `saveAbort` | a staged save (`file`), its Save to file node's or its dialog's: put in the chosen file's place, or removed |
 | `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
 | `base`, `head`, `close`, `stat` | the session's file, from the note of that file's working copy (`docPath`); its first bytes (the app's Open); closing an engine file; a link's size and time |
@@ -210,10 +210,13 @@ would lose the permissions given to it alone.
 An error with `values.left` names an unfinished file that couldn't be removed, and the message says
 where it is.
 
-Successful replacement keeps the POSIX mode or the Windows ACL and attributes.
-The replacement takes the staged file's owner and group. POSIX ACLs and extended attributes,
-including macOS tags, are lost. A new POSIX file receives the usual mode from `0666` and the process
-umask. Replacing one hard link splits it from the others, which retain the old file.
+A replacement keeps what belongs to the file: on Windows its access list, attributes, streams and
+creation time; on POSIX its owner, group, mode, access list and extended attributes (macOS tags and
+comments among them), and on macOS its flags and creation time. When one of them can't be given to the
+new file, such as somebody else's file or a group the user isn't in, or when the file has other names
+(hard links), the bytes are copied into the file itself, as above. A creation time that can't be set is
+no reason for that, nor is a mode in a folder that has none, such as a WebDAV one that gvfs mounts.
+A new POSIX file receives the usual mode from `0666` and the process umask.
 If a Windows replacement leaves the destination missing, the host attempts to move the complete
 staged file into place. When that fails, the host keeps the staged file and shows its path.
 An abort or page reload removes uncommitted staging. A crash can leave a staged file for the next
@@ -487,7 +490,8 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 | `docOpen` | `doc` (the page's name for it), `file`, `writable?` | `entries`, `fileSize`, `dead`, `manifest`, `torn`, `truncated`, `scanned`, `ms` |
 | `docCreate` | `doc`, `file` (a new, empty file) | `created` |
 | `docSave` | `doc`, `manifest`, `add?` (`{ name, mask?, from }`: `from` is `{ file }`, `{ doc, entry }`, `{ hex }`, `{ text }`, or `{ file, patch }` / `{ doc, entry, mask?, patch }`), `drop?` | `written`, `fileSize`, `dead`, `entries`, `ms` |
-| `docCompact` | `doc`, `into`, `file` (an empty file), `manifest`, `add?`, `drop?` | as `docSave`; `into` is then open |
+| `docCompact` | `doc`, `into`, `file` (an empty file), `manifest`, `add?`, `drop?`, `step?` | as `docSave`; `into` is then open. With a `step` it writes at most that many bytes of entries, and answers `more: true` with `done` and `total` while there are more; a `docClose` of `into` gives it up |
+| `docCompactMore` | `into`, `step?` | the next step of that compaction, answered the same way |
 | `docExport` | `doc`, `entry`, `mask?`, `file` | `written`, `ms`: the entry unmasked into the file |
 | `fileWrite` | `file`, `at`, `hex`, `last?` | `written`, `ms`: the bytes at `at` (at 0 the file is emptied first; `last` flushes it); only a save target's file (its File frame's `saveTarget`), `at` at most its length |
 | `docInfo` | `doc` | as `docOpen`'s entries |

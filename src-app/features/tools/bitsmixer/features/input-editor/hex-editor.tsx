@@ -12,6 +12,7 @@ import { registerCanvasExport } from '@features/node-canvas/export/canvas-export
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { coverForDrag } from '@ui/drag-cover';
 import { ownerWindowOf } from '@ui/owner-window';
+import { onOwnWheel } from '@ui/own-wheel';
 import {
   drawHexRows,
   hexCharWidth,
@@ -440,7 +441,7 @@ function HexEditorComponent({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const onWheel = (e: WheelEvent) => {
+    return onOwnWheel(root, e => {
       const l = latest.current;
       if (!l.scrollable) return;
       e.preventDefault();
@@ -451,9 +452,7 @@ function HexEditorComponent({
       if (!step) return;
       wheelRest.current -= step;
       setFirstRow(clampFirstRow(l.shownFirst + step, l.rows, l.totalRows));
-    };
-    root.addEventListener('wheel', onWheel, { passive: false });
-    return () => root.removeEventListener('wheel', onWheel);
+    });
   }, []);
 
   const thumb = thumbOf({ firstRow: shownFirst, rows }, totalRows, fieldHeight);

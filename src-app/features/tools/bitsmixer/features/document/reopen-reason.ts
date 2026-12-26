@@ -14,6 +14,20 @@ export class OtherDocument extends Error {
 }
 
 /**
+ * The unsaved changes kept of a document can't be read: not now, or not by this BinEye (`isNewer`).
+ * They may be the only copy, so nothing takes their place without a question
+ */
+export class KeptUnread extends Error {
+  constructor(
+    readonly reason: unknown,
+    readonly isNewer = false
+  ) {
+    super('the unsaved changes kept were not read');
+    this.name = 'KeptUnread';
+  }
+}
+
+/**
  * Another BinEye window or tab has the file open for writing: Windows' sharing
  * violation ("CreateFile failed (32)", a lock violation 33), the POSIX host's flock ("Resource
  * busy"), or the web worker's sync access handle that another tab's engine holds
@@ -79,6 +93,8 @@ export function reopenReason(
   otherText: (error: unknown) => string
 ): Pick<ReopenFailure, 'reason' | 'detail'> {
   if (error instanceof OtherDocument) return { reason: 'otherDocument', detail: error.path };
+  if (error instanceof KeptUnread)
+    return { reason: error.isNewer ? 'keptNewer' : 'keptUnread', detail: otherText(error) };
   const text = error instanceof Error ? error.message : String(error);
   // The host's "base" with no file in the note
   if (error instanceof BmError && error.reason === 'not-found') {

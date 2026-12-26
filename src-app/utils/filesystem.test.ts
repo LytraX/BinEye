@@ -2,16 +2,31 @@ import { base64FromDataUrl, blobToBase64, FileSystemAdapter } from './filesystem
 
 describe('saving to a file opened in Chrome or Edge', () => {
   const pickers = { showOpenFilePicker: jest.fn(), showSaveFilePicker: jest.fn() };
-  const save = (permission: PermissionState) => {
+  const save = (
+    permission: PermissionState,
+    { holds = '{}', close = jest.fn(), picked = false, isOwn = false } = {}
+  ) => {
     const write = jest.fn();
+    const remove = jest.fn(() => Promise.resolve());
     const handle = {
       requestPermission: () => Promise.resolve(permission),
-      createWritable: () => Promise.resolve({ write, close: jest.fn() }),
-      getFile: () => Promise.resolve(new File([], 'a.words.bineye')),
+      createWritable: () => Promise.resolve({ write, close }),
+      getFile: () => Promise.resolve(new File([holds], 'a.words.bineye')),
+      remove,
+      isSameEntry: () => Promise.resolve(isOwn),
     } as unknown as FileSystemFileHandle;
+    pickers.showSaveFilePicker.mockResolvedValue(handle);
+    const file = { name: 'a.words.bineye', handle };
     return {
       write,
-      result: new FileSystemAdapter().saveFile('{}', { name: 'a.words.bineye', handle }),
+      remove,
+      result: new FileSystemAdapter().saveFile(
+        '{}',
+        picked ? undefined : file,
+        file.name,
+        undefined,
+        file
+      ),
     };
   };
 
@@ -31,6 +46,22 @@ describe('saving to a file opened in Chrome or Edge', () => {
     const { write, result } = save('denied');
     await expect(result).resolves.toEqual({ success: false, error: 'user-cancelled' });
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['removes the file the browser had emptied', '', true, false, 1],
+    ['leaves a file that holds bytes', '{}', true, false, 0],
+    ['leaves the document’s own file, chosen again', '', true, true, 0],
+    ['leaves the document’s own file at the next Save', '', false, false, 0],
+  ])('a write that fails: %s', async (_, holds, picked, isOwn, times) => {
+    const said = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const close = jest.fn().mockRejectedValue(new Error('no room'));
+    const { remove, result } = save('granted', { holds, close, picked, isOwn });
+    const isLeftEmpty = !holds && !times;
+    if (isLeftEmpty) expect(await result).toEqual({ success: false, error: 'own-file-emptied' });
+    else await expect(result).rejects.toThrow('no room');
+    expect(remove).toHaveBeenCalledTimes(times);
+    said.mockRestore();
   });
 });
 

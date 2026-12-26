@@ -189,8 +189,8 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `showFolderDialog` | `folder?`: where it starts | `{ success, path? }`: a folder; Settings, Agents adds it | `user-cancelled`, `unsupported-platform` |
 | `showSaveDialog` | `suggestedName?`, `filterName?`, `filterExtensions?`, `defaultExt?` (no dot: `'words.bineye'`) | `{ success, path? }`; its name ends in `defaultExt` unless another ending was typed, or an existing `.bineye` file was picked (`SaveName.h`), and the dialog asks before replacing that file | `user-cancelled`, `unsupported-platform` |
 | `readFile` | `path` | `{ success, data? }`: the bytes as a string, no newline translation | `invalid-arguments`, `file-not-found` (also any file that can't be opened), `file-read-failed` |
-| `writeFile` | `path`, `content` | `{ success }`: the string's bytes, binary mode (no newline translation) | `invalid-arguments`, `file-write-failed`, `file-read-only`, `folder-read-only`, `save-file-open`, `disk-full` |
-| `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success }` | `invalid-arguments` (also invalid base64), and those of `writeFile` |
+| `writeFile` | `path`, `content` | `{ success, path? }`: the string's bytes, binary mode (no newline translation); what a failed write leaves: see [Writing a file](#writing-a-file) | `invalid-arguments`, `file-write-failed`, `file-read-only`, `folder-read-only`, `save-file-open`, `disk-full`, `save-stage-kept` (with `path`) |
+| `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success, path? }`, as `writeFile` | `invalid-arguments` (also invalid base64), and those of `writeFile` |
 | `openExternalUrl` | `url` (`http://`, `https://` or `mailto:` only) | `null` | **rejects** `{ error }` on an invalid URL or a failure to open it; see [Opening an external URL](#opening-an-external-url) |
 | `writeStorage` | `json`: the whole storage object as a string, `since?`: the change stamp the file must still have | `{ success, data }`: the new stamp; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed`, `file-changed` (another stamp than `since`: nothing is written) |
 | `lookForFile` | `path` | `{ success, path? }`: the file is there, and where its path leads in the file system's own spelling. On a thread of its own: a network folder that sleeps holds up nothing | `file-not-found` (the system says that nothing is there), `file-read-failed` (it can't tell), `invalid-arguments` |
@@ -205,7 +205,7 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `agentsStop` | `session` | `{ success }`: ends an agent's session in every window | – |
 | `agentsSetup` | – | `{ success, program, translocated }`: [the program in an agent's setup](#the-program-in-an-agents-setup) | – |
 | `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
-| `closeAsks` | – | `null`. The page asks the user about the close; see [Closing](#closing) | – |
+| `closeAsks` | – | `null`. The page asks the user about the close, or a save has to end first; see [Closing](#closing) | – |
 
 Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cpp`,
 `HostStorage.cpp`, `RecentFiles.cpp`, `SidebarWindow.cpp`, `UpdateCheck.cpp`, `agents/AgentHost.cpp` and
@@ -261,10 +261,32 @@ the two lists differ.
 | `file-read-failed` | reading failed after the file was opened |
 | `file-write-failed` | the file couldn't be written (or replaced) |
 | `file-read-only`, `folder-read-only`, `disk-full` | why it couldn't, where the system says it (`FileWrite.h`) |
-| `save-file-open` | another program holds the file open (Windows) |
+| `save-file-open` | another program holds the file open (Windows), or another BinEye |
+| `save-stage-kept` | the chosen file is missing, or holds part of the data; the whole data is in the file at `path` |
 | `file-changed` | another window wrote the storage file since this one read it |
 | `unsupported-platform` | no dialog on this platform |
 | `offline`, `timeout`, `http`, `invalid` | why the update check has no version ([Updates](UPDATES.md#the-request)) |
+
+### Writing a file
+
+`writeFile` and `writeBinaryFile` save Words' documents and both tools' exported pictures. A write that
+fails leaves the old file (`FileWrite.cpp`), as a view's save does
+([BitsMixer's host](bitsmixer/HOST.md), "A file that can be written but not replaced"), with the same
+parts (`AtomicFile.h`):
+
+1. A symbolic link is followed: the file it leads to is written, and the link stays one.
+2. The file that's there is opened for writing and closed, so one that is read-only or held is refused
+   before anything is written.
+3. The bytes go into a new file beside it, onto the disk, and that file takes its place, with what belongs
+   to the old one: its owner, its rights, its attributes and tags.
+4. A file that can be written but not replaced, or that would lose some of that or its other names, gets the bytes copied in. A copy that stops midway keeps the
+   new file and says where it is (`save-stage-kept`).
+
+Only in a folder that allows no other file are the bytes written straight into the chosen one, which a
+failed write then leaves incomplete. A device or a pipe is written as it is.
+
+On Windows a program that has the file open without letting others delete it keeps BinEye from replacing
+it: `save-file-open`.
 
 ### The storage file
 
@@ -376,7 +398,9 @@ settings changed at once both stay.
 **The command line.** A file argument (it must exist, one file) arrives as `args.filePath`; the
 index screen opens it (`use-index-controller-handler.ts` → `openFileFromPath` in
 `src-app/services/host-open-file.tsx`): `readFile` → parse → `openDocument` → navigate to the
-tool. A refused start or an unreadable file is shown on the index screen.
+tool. A refused start or an unreadable file is shown on the index screen. Unsaved changes of a Words
+document in the last session are asked about before a Words file takes its place
+([State management](STATE_MANAGEMENT.md), "Unsaved work that another document takes the place of").
 
 **macOS documents.** Finder's double-click, "Open With" and a drop on the Dock icon deliver the
 document as an 'odoc' Apple Event instead of argv. `MacOpenDocuments.h` catches it on the
@@ -385,7 +409,7 @@ application delegate (the webview fork's delegate implements none of AppKit's op
 - During launch the path is queued and merged into the CLI result, so the cold start opens it
   exactly like an argv file.
 - In the running app the host calls `window.bineye.openFile(path)`; the app asks about unsaved
-  changes first, exactly like the toolbar's Open, and shows errors as snacks. The host repeats
+  changes of Words first, exactly like the toolbar's Open, and shows errors as snacks. The host repeats
   the call a few bounded times only while the entry is not defined yet (the page is still
   loading); once the app takes the request, nothing is retried.
 
@@ -440,6 +464,10 @@ its unsaved work to the session. The page calls `closeAsks` before it asks. The 
 to the front and waits for the answer with no time limit. Asked to close again, the host calls
 `beforeClose` again, which answers with `closeAsks` while the question is open; a page that doesn't within
 2 s hangs, and is closed. ⌘Q goes the same way, and *Cancel* ends the quit.
+
+**A save that takes long.** What the user types while BitsMixer saves is written to the working copy only once
+the save ends. A page asked to close meanwhile calls `closeAsks` too, so the host waits: the save goes on, with
+its *Cancel*, and the window closes after it.
 
 **The entry points.** **Windows:** the first `WM_CLOSE` (the X button, Alt+F4, the taskbar) - a
 change closed 2–3 ms after it was made was kept every time; the window closes ~120 ms after the
@@ -794,8 +822,9 @@ easy access to the editor, not a second copy of the app.
 Code). BitsMixer's editor gets the same page with a tag naming its tool and its own CSP
 (bitsmixer/VSCODE.md).
 
-**Node in the extension.** Words' code uses no Node API (`fs`, `path`, …), and keeps it that way;
-the one `process` read on its side is the dev-server switch below, and it is guarded. BitsMixer's
+**Node in the extension.** Words' code uses no Node API (`fs`, `path`, …) but for writing an export
+(`writeAtomically`, below); the one `process` read on its side is the dev-server switch below, and it is
+guarded. BitsMixer's
 editor (`src-vscode/src/bitsmixer/`) uses Node `fs`, `path`, `crypto` and `child_process`
 (decision 9 of `bitsmixer-sources.md`): `workspace.fs` reads and writes whole files only and fails
 past 2 GiB, while a sheet's file, its backups and its links are read in pieces and written through a
@@ -1017,7 +1046,10 @@ export by its own protocol ([VS Code](bitsmixer/VSCODE.md#exporting-a-sheet)).
     folder (without the name: VS Code needs a folder to go with it). Picked: the URI is kept and the
     webview gets a random `token` (`crypto.randomUUID()`) and the file's `name`, never the path.
     A dialog that throws: `failed`, `file-write-failed`.
-  - `writeSaveFile` writes `bytes` with `workspace.fs.writeFile` to the URI of `token`. **The
+  - `writeSaveFile` writes `bytes` to the URI of `token`: a file on this computer through a temp file
+    beside it (`writeAtomically`), as `workspace.fs.writeFile` empties the file first and a write that
+    fails would lose it. Any other, and one in a folder that takes no new file, goes through
+    `workspace.fs`. **The
     extension writes only what the user picked:** a token is valid once, for the editor it was
     given to; a token that is unknown, already used or another editor's is refused with
     `invalid-arguments` and writes nothing. A failed write is `file-write-failed` (and the token is
@@ -1026,8 +1058,6 @@ export by its own protocol ([VS Code](bitsmixer/VSCODE.md#exporting-a-sheet)).
     build.
   - A `pickSaveFile` or `writeSaveFile` that its guard refuses but that has a `requestId` is
     answered as failed with `invalid-arguments`, so the app doesn't wait forever.
-  - Only `window` and `workspace.fs` are used (no Node `fs` or `path`), so this can run in
-    vscode.dev.
 - **Bytes:** webview messages carry typed arrays as they are (VS Code 1.57 and later), so
   `bytes` is a `Uint8Array`, with no base64; the guard requires one. Checked in VS Code Insiders
   1.145 with a 4 MB PNG.

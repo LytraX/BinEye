@@ -1,11 +1,18 @@
 #include "FileWrite.h"
+#include "AtomicFile.h"
 
 #include <cerrno>
+#include <chrono>
 #include <fstream>
 #include <system_error>
+#include <thread>
 #ifdef _WIN32
 #include <stdlib.h>
 #include <windows.h>
+#else
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
 #endif
 
 namespace FileWrite {
@@ -38,8 +45,27 @@ Said said() {
     return last;
 }
 
+Said saidBy(const std::error_code& error) {
+    Said last;
+#ifdef _WIN32
+    last.code = static_cast<unsigned long>(error.value());
+#else
+    last.error = error.value();
+#endif
+    return last;
+}
+
+bool isFull(const Said& last) {
+#ifdef _WIN32
+    // The runtime says it with no code of Windows' when a write took fewer bytes
+    return AtomicFile::isDiskFull(static_cast<long>(last.code)) || last.error == ENOSPC;
+#else
+    return AtomicFile::isDiskFull(last.error);
+#endif
+}
+
 Result reasonOf(const fs::path& path, const Said& last) {
-    if (last.error == ENOSPC) return Result::diskFull;
+    if (isFull(last)) return Result::diskFull;
     std::error_code ec;
 #ifdef _WIN32
     if (last.code == ERROR_SHARING_VIOLATION || last.code == ERROR_LOCK_VIOLATION ||
@@ -67,9 +93,8 @@ Result reasonOf(const fs::path& path, const Said& last) {
     }
 }
 
-} // namespace
-
-Result writeWhole(const fs::path& path, const std::string& bytes) {
+/** Into the file itself, which is emptied first. A file made for a write that fails is removed */
+Result writeInto(const fs::path& path, const std::string& bytes) {
     std::error_code ec;
     const bool made = !fs::exists(path, ec) && !ec;
     forget();
@@ -84,6 +109,83 @@ Result writeWhole(const fs::path& path, const std::string& bytes) {
     if (made) fs::remove(path, ec);
     // The file is open for writing by now: whatever is denied isn't its being read-only
     return why == Result::diskFull || why == Result::heldOpen ? why : Result::failed;
+}
+
+/**
+ * Whether the file may be written now. Its replacement alone would find a held one only at the end,
+ * and on POSIX it would replace a read-only one
+ */
+Result writable(const fs::path& target) {
+#ifdef _WIN32
+    const auto file = CreateFileW(target.c_str(), GENERIC_WRITE,
+                                  FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                  OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return reasonOf(target, saidBy({static_cast<int>(GetLastError()), std::system_category()}));
+    CloseHandle(file);
+#else
+    const int file = AtomicFile::openToWrite(target);
+    if (file < 0) {
+        // Where it can't be asked, the replacement says it
+        return errno == ENOTSUP || errno == EOPNOTSUPP ? Result::done : reasonOf(target, said());
+    }
+    // The lock of another BinEye that has it open
+    const bool held = ::flock(file, LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK;
+    ::close(file);
+    if (held) return Result::heldOpen;
+#endif
+    return Result::done;
+}
+
+/** Another program may hold the file for a moment, as a virus scanner does */
+template <typename Try>
+AtomicFile::ReplaceResult patiently(const Try& once, bool alsoDenied) {
+    for (int attempt = 0;; ++attempt) {
+        const auto result = once();
+        if (attempt == 9 || (result != AtomicFile::ReplaceResult::locked &&
+                             !(alsoDenied && result == AtomicFile::ReplaceResult::accessDenied)))
+            return result;
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+}
+
+} // namespace
+
+Result writeWhole(const fs::path& path, const std::string& bytes, fs::path* kept) {
+    using AtomicFile::ReplaceResult;
+    std::error_code error;
+    const auto target = AtomicFile::destination(path, error);
+    if (target.empty()) return Result::failed;
+    const auto there = fs::status(target, error);
+    if (fs::exists(there)) {
+        // A device or a pipe has no bytes to keep, and a file in its place would end it
+        if (!fs::is_regular_file(there)) return writeInto(target, bytes);
+        const auto why = writable(target);
+        if (why != Result::done) return why;
+    }
+    AtomicFile::sweepAbandoned(target);
+    auto staged = AtomicFile::reserve(target, error);
+    if (staged.path.empty())
+        return AtomicFile::stagingDenied(error) ? writeInto(target, bytes)
+                                                : reasonOf(target, saidBy(error));
+    if (!AtomicFile::fillStaged(staged, bytes, error)) {
+        const bool full = isFull(saidBy(error));
+        fs::remove(staged.path, error);
+        return full ? Result::diskFull : Result::failed;
+    }
+    auto result =
+        patiently([&] { return AtomicFile::replaceStaged(staged, target, nullptr); }, true);
+    if (result == ReplaceResult::accessDenied || result == ReplaceResult::unsupported)
+        result =
+            patiently([&] { return AtomicFile::copyStaged(staged, target, nullptr, {}); }, false);
+    if (result == ReplaceResult::kept) {
+        if (kept) *kept = staged.path;
+        return Result::stageKept;
+    }
+    fs::remove(staged.path, error);
+    return result == ReplaceResult::replaced ? Result::done
+           : result == ReplaceResult::locked ? Result::heldOpen
+                                             : Result::failed;
 }
 
 } // namespace FileWrite

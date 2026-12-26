@@ -36,6 +36,14 @@ describe('Popover', () => {
     expect(panel('b')).toBeNull();
   });
 
+  it('Ctrl and the wheel over it do nothing, as there is no sheet under the pointer', () => {
+    render(<Toggle name="a" />);
+    fireEvent.click(screen.getByText('a'));
+    const inside = panel('a') as HTMLElement;
+    expect(fireEvent.wheel(inside, { deltaY: 40, ctrlKey: true })).toBe(false);
+    expect(fireEvent.wheel(inside, { deltaY: 40 })).toBe(true);
+  });
+
   it('keeps the popovers a nested one is rendered inside', () => {
     render(
       <>

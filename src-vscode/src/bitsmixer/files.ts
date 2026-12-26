@@ -2,7 +2,7 @@
  * BitsMixer's files in the extension host, with Node's `fs` (VSCODE.md, "Node in the extension";
  * decision 9 of bitsmixer-sources.md): the document's file, its backups, and its links, read in
  * pieces for the page and written whole. `workspace.fs` reads and writes whole files only, and
- * fails past 2 GiB. Words' code uses none of this.
+ * fails past 2 GiB. Words' code uses only the write, for a file on this computer.
  */
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
@@ -168,21 +168,24 @@ const said = (e: unknown) =>
  * then renamed over the target, so a crash or a failure leaves the target as it was. `fill`
  * writes the bytes through the `write` it's given, in order. `beforeRename` runs once the temp file
  * is whole and flushed, just before the rename: a library write checks there that it still holds
- * the library's lock (and a test build pauses there); a throw leaves the target as it was.
+ * the library's lock (and a test build pauses there); a throw leaves the target as it was. A link
+ * stays one, and a file that is there keeps its permissions.
  */
 export async function writeAtomically(
-  target: string,
+  to: string,
   size: number,
   fill: (write: (offset: number, bytes: Uint8Array) => Promise<void>) => Promise<void>,
   beforeRename?: () => Promise<void>
 ): Promise<{ size: number; mtime: string; ms: { write: number; flush: number; rename: number } }> {
+  const target = await fs.promises.realpath(to).catch(() => to);
+  const mode = (await fs.promises.stat(target).catch(() => null))?.mode;
   const dir = path.dirname(target);
   const temp = path.join(
     dir,
     `.${path.basename(target)}.${crypto.randomBytes(6).toString('hex')}.tmp`
   );
   const t0 = performance.now();
-  const fh = await fs.promises.open(temp, 'wx').catch((e: unknown) => {
+  const fh = await fs.promises.open(temp, 'wx', mode).catch((e: unknown) => {
     throw denied(e) ? new BmHostError('folder-read-only', 'This folder is read-only') : said(e);
   });
   let renamed = false;
@@ -201,6 +204,13 @@ export async function writeAtomically(
     });
     const st = await fh.stat();
     if (st.size !== size) throw new BmHostError('short', `wrote ${st.size} of ${size} bytes`);
+    // Windows has only the read-only flag here, which a rename over a file refuses. A network folder
+    // may have no modes to set
+    if (mode !== undefined && process.platform !== 'win32')
+      await fh.chmod(mode).catch((e: unknown) => {
+        const { code = '' } = e as NodeJS.ErrnoException;
+        if (!['ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EPERM'].includes(code)) throw e;
+      });
     const t1 = performance.now();
     await fh.sync();
     await fh.close();

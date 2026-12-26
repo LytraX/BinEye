@@ -40,7 +40,22 @@ export const refused = new Map<string, string>();
 export const readOnly = new Set<string>();
 /** Paths on a full disk: they open, and nothing fits in them */
 export const full = new Set<string>();
+/** Files in a folder that allows no other file beside them */
+export const alone = new Set<string>();
+/** Paths on a drive that is gone */
+export const away = new Set<string>();
 export const writes = jest.fn();
+/**
+ * The paths the user gave since BinEye started: with a dialog, on the command line, or through a
+ * document's note. The host opens no other
+ */
+const approved = new Set<string>();
+export const approve = (...paths: string[]) => paths.forEach(path => approved.add(path));
+/** What a dialog answers where the user picks this path */
+export const picked = (path: string) => {
+  approve(path);
+  return Promise.resolve({ success: true, path });
+};
 
 /** WorkCopies.h's name, with the path itself for its hash (paths here are plain) */
 export const nameOf = (doc: string, path: string) => (path ? `${doc}-${path.toLowerCase()}` : doc);
@@ -64,6 +79,14 @@ const handle = (h: Opened) => {
   handles.set(id, h);
   return id;
 };
+/** Another program puts a file of its own at the path, or removes the one there: a handle keeps it */
+export function changeOutside(path: string, content: string | null): void {
+  const before = `${path}#${nextHandle++}`;
+  disk.files.set(before, disk.files.get(path) ?? '');
+  for (const held of handles.values()) if (held.path === path) held.path = before;
+  if (content === null) disk.files.delete(path);
+  else disk.files.set(path, content);
+}
 const refuse = (code: string) => ({ ok: false, error: { code, message: code } });
 
 function adoptOld(): void {
@@ -98,8 +121,17 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
       handles.delete(str(req.file));
       return { ok: true };
     case 'sameFile': {
-      const open = handles.get(str(req.file))?.path;
-      return { ok: true, same: open?.toLowerCase() === str(req.path).toLowerCase() };
+      const path = str(req.path);
+      const same = handles.get(str(req.file))?.path?.toLowerCase() === path.toLowerCase();
+      const at = away.has(path)
+        ? 'unknown'
+        : same
+          ? 'same'
+          : disk.files.has(path)
+            ? 'other'
+            : 'missing';
+      const stamp = JSON.stringify([path, statOf(path)]);
+      return { ok: true, same, at, ...(disk.files.has(path) && { stamp }) };
     }
     case 'page':
       // The engine of the page before ends, and what it had open closes
@@ -137,10 +169,15 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
     }
     case 'open': {
       const path = String(req.path);
+      if (!approved.has(path)) return refuse('not-approved');
       if (req.target === 'save') {
         if (busy.has(path)) return refuse('save-file-open');
         if (refused.has(path)) return refuse(refused.get(path) as string);
         const replaces = disk.files.has(path);
+        if (alone.has(path)) {
+          disk.files.set(path, '');
+          return { ok: true, file: handle({ path }), size: 0, writable: true, path };
+        }
         const beside = `${path}.part`;
         disk.files.set(beside, '');
         const file = handle({ path: beside });
@@ -165,6 +202,7 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
     }
     case 'workMeta': {
       const meta = req.meta as Note;
+      if (meta.path && !approved.has(meta.path)) return refuse('not-approved');
       disk.notes.set(nameOf(doc, meta.path ?? ''), { doc, ...meta });
       return { ok: true };
     }
@@ -187,7 +225,10 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
     }
     case 'base': {
       const note = disk.notes.get(nameOf(doc, docPath));
-      if (!docPath || !note?.path || !disk.files.has(note.path)) return refuse('not-found');
+      if (!docPath || !note?.path) return refuse('not-found');
+      approved.add(note.path);
+      if (!disk.files.has(note.path))
+        return { ok: false, error: { code: 'open-failed', message: 'CreateFile failed (2)' } };
       if (busy.has(note.path))
         return { ok: false, error: { code: 'open-failed', message: busy.get(note.path) } };
       return {
@@ -246,9 +287,9 @@ export const client = {
     if (isFull(documents.containers.get(doc) ?? '')) return Promise.reject(noRoom());
     return documents.client.docSave(doc, spec);
   },
-  docCompact: (from: string, into: string, file: string, spec: never) => {
+  docCompact: (from: string, into: string, file: string, spec: never, watch: never) => {
     if (isFull(file)) return Promise.reject(noRoom());
-    return documents.client.docCompact(from, into, file, spec);
+    return documents.client.docCompact(from, into, file, spec, watch);
   },
   closeFile: (file: string) => Promise.resolve(void handles.delete(file)),
 };
@@ -258,7 +299,7 @@ export const runtime = { ensureClient: () => Promise.resolve(engine) };
 /** Another computer: nothing is kept and nothing is open */
 export function resetDesktopHost(): void {
   for (const kept of [...Object.values(disk), handles, staged, documents.containers]) kept.clear();
-  for (const said of [busy, refused, full, readOnly]) said.clear();
+  for (const said of [busy, refused, full, readOnly, alone, away, approved]) said.clear();
   ops.length = 0;
   writes.mockClear();
   adopted = false;

@@ -11,6 +11,7 @@ import { calls, containerOf, host } from '@/bitsmixer/features/document/containe
 import {
   disk,
   full,
+  picked,
   resetDesktopHost,
 } from '@/bitsmixer/features/document/desktop-host-test-utils';
 import { resetWebHost } from '@/bitsmixer/features/document/web-host-test-utils';
@@ -67,7 +68,7 @@ describe('the desktop', () => {
     on('desktop');
     disk.files.set(PATH, 'what it held');
     Object.assign(window, {
-      showSaveDialog: () => Promise.resolve({ success: true, path: PATH }),
+      showSaveDialog: () => picked(PATH),
     });
   });
 

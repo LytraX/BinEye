@@ -8,6 +8,7 @@
  * size limit field can each be reverted alone.
  */
 import React, { useEffect, useRef } from 'react';
+import { onOwnWheel } from '@ui/own-wheel';
 
 /** The wheel steps while the element holds the focus (the input being typed), and only then */
 export function useSpinWheel(
@@ -20,13 +21,11 @@ export function useSpinWheel(
   useEffect(() => {
     const el = ref.current;
     if (!el || !enabled) return;
-    const onWheel = (e: WheelEvent) => {
+    return onOwnWheel(el, e => {
       if (!el.contains(document.activeElement) || e.deltaY === 0) return;
       e.preventDefault();
       e.stopPropagation();
       stepRef.current(e.deltaY < 0 ? 1 : -1, e.shiftKey);
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    });
   }, [ref, enabled]);
 }

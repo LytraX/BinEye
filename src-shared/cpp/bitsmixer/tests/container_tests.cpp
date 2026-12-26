@@ -98,6 +98,13 @@ Opened createAt(const std::string& path) {
     return o;
 }
 
+// `from`'s live entries in another container, in one step
+std::shared_ptr<Container> compacted(const std::shared_ptr<Container>& from,
+                                     const std::shared_ptr<FileSource>& to, const SaveSpec& spec,
+                                     SaveResult* result = nullptr) {
+    return Compaction(from, to->file(), to, spec).step(UINT64_MAX, result);
+}
+
 NewEntry bytesEntry(const std::string& name, std::shared_ptr<std::vector<uint8_t>> b,
                     std::optional<MaskKey> mask = std::nullopt) {
     NewEntry e;
@@ -509,7 +516,7 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
         s.manifest = R"({"compacted":true})";
         s.dosStamp = kStamp;
         SaveResult r;
-        auto c = src.c->compactInto(out->file(), out, s, &r);
+        auto c = compacted(src.c, out, s, &r);
         t.check(c->deadBytes() == 0 && src.c->deadBytes() > 0, "compact: no dead space left");
         bool same = true;
         for (auto& e : src.c->entries()) {
@@ -529,10 +536,43 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
         auto out2 = FileSource::adopt(plat::openFile(dst2, plat::OpenMode::Create));
         SaveSpec s2 = s;
         s2.drop.insert("sources/src-b/1.bin");
-        auto c2 = src.c->compactInto(out2->file(), out2, s2);
+        auto c2 = compacted(src.c, out2, s2);
         t.check(!c2->find("sources/src-b/1.bin") && c2->find("notes/readme.txt"),
                 "compact: a dropped source goes, the unknown entry stays");
         report("compact", "appended", fileResult(dst));
+
+        // In steps: the same file, whatever a step's size, and one saved to between two steps
+        // gives what it had at the start
+        for (uint64_t most : {uint64_t{1000}, uint64_t{4096}, uint64_t{1} << 20}) {
+            std::string by = keep(tmpPath("compact-steps.bitsmixer.bineye"));
+            std::string own = keep(tmpPath("compact-from.bitsmixer.bineye"));
+            std::filesystem::copy_file(appended, own);
+            {
+                auto from = openAt(own, true);
+                auto to = FileSource::adopt(plat::openFile(by, plat::OpenMode::Create));
+                Compaction run(from.c, to->file(), to, s);
+                uint64_t before = 0;
+                int steps = 0;
+                bool rises = true;
+                std::shared_ptr<Container> whole;
+                while (!(whole = run.step(most))) {
+                    rises = rises && run.done() == before + most && run.done() < run.total();
+                    before = run.done();
+                    if (++steps == 1) {
+                        SaveSpec less;
+                        less.manifest = "{}";
+                        less.dosStamp = kStamp;
+                        for (auto& e : from.c->entries()) less.drop.insert(e.name);
+                        from.c->save(less);
+                    }
+                }
+                t.check(rises && run.done() == run.total() &&
+                            steps == static_cast<int>((run.total() - 1) / most),
+                        "compact: steps of " + std::to_string(most) + " (" + std::to_string(steps) +
+                            " before the last)");
+            }
+            t.check(readAll(by) == readAll(dst), "compact: in steps, the same bytes");
+        }
     }
 
     // ---- an unknown compressed entry (another tool's), kept as it is by saves and compaction
@@ -561,7 +601,7 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
             o.c->save(s);
             std::string dst = keep(tmpPath("deflated-compact.bitsmixer.bineye"));
             auto out = FileSource::adopt(plat::openFile(dst, plat::OpenMode::Create));
-            auto c = o.c->compactInto(out->file(), out, s);
+            auto c = compacted(o.c, out, s);
             auto f = c->find("notes/readme.txt");
             t.check(f && f->method == 8 && f->crc == e->crc &&
                         entryBytes(*c, "notes/readme.txt") == entryBytes(*o.c, "notes/readme.txt"),
@@ -903,6 +943,41 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
         t.check(code({{"cmd", "docSave"}, {"doc", "b"}, {"manifest", "{}"}}) == "readOnly",
                 "session: a read-only container refuses a save");
         s.command({{"cmd", "docClose"}, {"doc", "b"}});
+
+        // A compaction in steps: how far it is, and given up half way it lets go of its file
+        std::string steps = keep(tmpPath("steps.bitsmixer.bineye"));
+        std::weak_ptr<const FileSource> into;
+        auto start = [&] {
+            auto to = FileSource::adopt(plat::openFile(steps, plat::OpenMode::Create));
+            into = to;
+            s.addFile("steps", to, "steps", true);
+            return s.command({{"cmd", "docCompact"},
+                              {"doc", "d1"},
+                              {"into", "d2"},
+                              {"file", "steps"},
+                              {"manifest", "{}"},
+                              {"step", 1u}});
+        };
+        const json more{{"cmd", "docCompactMore"}, {"into", "d2"}, {"step", 3u}};
+        json first = start();
+        json second = s.command(more);
+        t.check(first["more"] == true && first["done"] == 1 && second["done"] == 4 &&
+                    second["total"] == first["total"],
+                "session: a compaction in steps says how far it is");
+        t.check(code({{"cmd", "docInfo"}, {"doc", "d2"}}) == "form",
+                "session: it isn't a document before its last step");
+        t.check(s.command({{"cmd", "docClose"}, {"doc", "d2"}})["found"] == true &&
+                    code(more) == "form",
+                "session: given up, there's no more of it");
+        s.removeFile("steps");
+        t.check(into.expired(), "session: given up, its file is let go of");
+        json last = start();
+        while (last.value("more", false)) last = s.command(more);
+        t.check(last["fileSize"] == std::filesystem::file_size(steps) &&
+                    s.command({{"cmd", "docInfo"}, {"doc", "d2"}})["entries"].size() == 4,
+                "session: its last step gives the open document");
+        s.command({{"cmd", "docClose"}, {"doc", "d2"}});
+        s.removeFile("steps");
         report("session", "work", fileResult(work));
     }
 

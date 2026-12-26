@@ -9,7 +9,14 @@
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { calls, documentsOver, failing, mayFail } from './container-test-utils';
 
-export { calls, containerOf, contentWith, hexOfText, mayFail } from './container-test-utils';
+export {
+  calls,
+  compaction,
+  containerOf,
+  contentWith,
+  hexOfText,
+  mayFail,
+} from './container-test-utils';
 
 // ---- the origin's private file system ----------------------------------------------------------
 

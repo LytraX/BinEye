@@ -234,7 +234,10 @@ leave a session stuck.
     any scrolling list in a node). `deltaY` on the y axis, `deltaX` (a horizontal wheel,
     Shift+wheel) on the x axis.
   - **Ctrl+wheel always zooms**, a trackpad's pinch too (it arrives with `ctrlKey`), and on a Mac
-    Cmd+wheel (`canvas.zoom` in `shortcuts.ts`), even over a scroller.
+    Cmd+wheel (`canvas.zoom` in `shortcuts.ts`), over every node: a scroller, a view with its own
+    wheel, a field that steps. Where there's no sheet under the pointer (a popover, the panels at
+    the sheet's sides, the monitors' window), it does nothing: `dropZoomWheel` (`ui/own-wheel.ts`) keeps the page from
+    zooming.
   - **The end of a scroll isn't a zoom:** while a wheel gesture that scrolled goes on (events less
     than 300 ms apart, `GESTURE_GAP_MS`), a wheel with nothing left to scroll is swallowed (no zoom,
     and the page doesn't scroll); after a 300 ms pause, a new gesture zooms. 300 ms: a mouse wheel's
@@ -242,9 +245,10 @@ leave a session stuck.
     so one turn stays one gesture; a deliberate new turn comes after a pause.
   - **An element can opt out** with `data-canvas-wheel="zoom"`: the walk stops there and the canvas
     zooms. Nothing uses it yet.
-  - **Elements with their own wheel handler** keep it and stop the event before the canvas: the
-    virtual views (BitsMixer's Hex, Text and Tree views, the Input's hex editor), `compact-spin`,
-    `number-field`. The popovers (the encoding picker, Query's completion and examples, the pins'
+  - **Elements with their own wheel handler** listen with `onOwnWheel` (`ui/own-wheel.ts`), which
+    leaves the zoom's wheel to the canvas; the others they stop before it: the views that draw
+    their own rows (BitsMixer's Hex, Text, Tree and Diff views, a pannable Image, the Input's hex
+    editor), the scrollbar's track, `compact-spin`, `number-field`. The popovers (the encoding picker, Query's completion and examples, the pins'
     menu) are outside the canvas's container, so the canvas never sees their wheel.
   - The same for every canvas: Words' calculator nodes, where nothing scrolls, zoom as before.
 - **Connections**: mousedown on a dot starts a connection (`onConnectionStateChange`); the preview

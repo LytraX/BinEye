@@ -187,3 +187,11 @@
 .info {
   color: var(--joy-palette-text-secondary);
 }
+
+.info .messageAction {
+  height: 22px;
+  margin-inline-start: 4px;
+  color: var(--joy-palette-primary-plainColor);
+  font-size: inherit;
+  vertical-align: baseline;
+}

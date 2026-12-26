@@ -46,15 +46,29 @@ it('is waited for by the toolbar’s Close', async () => {
   expect(useViewStateStore.getState().isUnsaved).toBe(false);
 });
 
+it('a file left empty can be saved again, though nothing was changed', async () => {
+  openDocument(createEmptyDocument(), { name: 'first', path: 'C:/first' }, { unsaved: false });
+  const emptied = { success: false, error: 'own-file-emptied' };
+  jest.spyOn(fileSystem, 'saveFile').mockResolvedValue(emptied);
+  expect(await saveWordsAsUser(true)).toBe(false);
+  const said = 'Your file is empty until you save it again';
+  expect(showSnack).toHaveBeenLastCalledWith(said, { variant: 'error' });
+  expect(useViewStateStore.getState().isUnsaved).toBe(true);
+});
+
 it.each([
   ['file-read-only', 'This file is read-only'],
   ['folder-read-only', 'This folder is read-only'],
   ['save-file-open', 'Another program has the file open; close it and try again'],
   ['disk-full', 'The disk is full'],
+  [
+    'save-stage-kept',
+    'BinEye couldn’t finish writing the file. The complete data is kept at C:/first.0123.tmp',
+  ],
   ['file-write-failed', 'An error occurred while saving the file'],
 ])('says why a file couldn’t be written: %s', async (error, words) => {
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
-  const refused = { success: false, error };
+  const refused = { success: false, error, keptAt: 'C:/first.0123.tmp' };
   jest.spyOn(fileSystem, 'saveFile').mockResolvedValue(refused);
   jest.spyOn(fileSystem, 'writeSaveFile').mockResolvedValue(refused);
   open('first');

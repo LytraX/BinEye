@@ -25,6 +25,9 @@ jest.mock('./measure-scene', () => ({
 jest.mock('./fonts', () => ({ embeddedFontCss: () => Promise.resolve('') }));
 jest.mock('./rasterize', () => ({ rasterizeSvg: jest.fn() }));
 jest.mock('@i18n', () => ({ i18n: { t: (key: string) => key } }));
+jest.mock('@utils/save-error', () => ({
+  saveErrorText: ({ error }: { error: string }) => `words for ${error}`,
+}));
 jest.mock('@shared/utils/export-signature', () => ({
   exportSignature: (tool: string) => ({
     generator: `BinEye 1.0.0 (${tool})`,
@@ -164,9 +167,9 @@ it('gives the chosen file back when the picture cannot be made, and tells a fail
   expect(files.discardPickedFile).toHaveBeenCalledTimes(1);
 
   const full = host({
-    writeSaveFile: () => Promise.resolve({ success: false, error: 'disk full' }),
+    writeSaveFile: () => Promise.resolve({ success: false, error: 'disk-full' }),
   });
-  await expect(saveSheetExport(sheet(), 'svg', 2, full)).rejects.toThrow('disk full');
+  await expect(saveSheetExport(sheet(), 'svg', 2, full)).rejects.toThrow('words for disk-full');
 });
 
 it('gives an SVG’s size in whole pixels', async () => {

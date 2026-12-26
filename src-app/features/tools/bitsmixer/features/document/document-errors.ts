@@ -6,7 +6,7 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import type { ManifestReadError } from '@shared/format/bitsmixer';
 import { LostValueError } from './lost-values';
-import { inUseKey, isInUse, refusedFile } from './reopen-reason';
+import { inUseKey, isInUse, KeptUnread, refusedFile } from './reopen-reason';
 import * as vs from './vscode-host';
 
 /** Why a manifest can't be read, in the document's words */
@@ -29,6 +29,41 @@ export class ChosenFileRemoved extends Error {
   ) {
     super('the document was not written, and the chosen file was removed');
     this.name = 'ChosenFileRemoved';
+  }
+}
+
+/** A Save As into a file that couldn't be replaced as a whole: part of the document is in it */
+export class PartWritten extends Error {
+  constructor(
+    readonly reason: unknown,
+    readonly fileName: string
+  ) {
+    super('the document was written in part');
+    this.name = 'PartWritten';
+  }
+}
+
+/** A save that the user cancelled while it was written */
+export class SaveStopped extends Error {
+  constructor() {
+    super('the save was cancelled');
+    this.name = 'SaveStopped';
+  }
+}
+
+/** A Save As into the document's own file, which the browser had emptied, cancelled before the end */
+export class OwnFileEmptied extends Error {
+  constructor(readonly fileName: string) {
+    super('the document’s own file was left empty');
+    this.name = 'OwnFileEmptied';
+  }
+}
+
+/** A save with nobody to ask, over a file that another program has replaced: it's left alone */
+export class ChangedOutside extends Error {
+  constructor(readonly fileName: string) {
+    super('another program has replaced the document’s file');
+    this.name = 'ChangedOutside';
   }
 }
 
@@ -55,9 +90,22 @@ export function docErrorText(error: unknown): string {
     const name = error.fileName;
     return `${docErrorText(error.reason)} ${i18n.t('tools.bitsmixer.document.chosenRemoved', { name })}`;
   }
+  if (error instanceof PartWritten) {
+    const name = error.fileName;
+    return `${docErrorText(error.reason)} ${i18n.t('tools.bitsmixer.document.partWritten', { name })}`;
+  }
+  if (error instanceof SaveStopped) return i18n.t('tools.bitsmixer.document.stopped');
+  if (error instanceof OwnFileEmptied)
+    return i18n.t('tools.bitsmixer.document.ownEmptied', { name: error.fileName });
+  if (error instanceof ChangedOutside)
+    return i18n.t('tools.bitsmixer.document.changedOutside.text', { name: error.fileName });
   if (error instanceof SavedNotOpened) {
     const name = error.fileName;
     return `${i18n.t('tools.bitsmixer.document.savedNotOpened', { name })} ${docErrorText(error.reason)}`;
+  }
+  if (error instanceof KeptUnread) {
+    console.warn('bitsmixer: the unsaved changes kept', error.reason);
+    return i18n.t(`tools.bitsmixer.document.${error.isNewer ? 'keptNewer' : 'keptUnread'}`);
   }
   if (error instanceof BmError && error.code === 'document') {
     const key = `tools.bitsmixer.document.container.${String(error.reason)}`;

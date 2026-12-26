@@ -158,7 +158,8 @@ session (`isFreshStart`). It keeps its own under `<key>.agent.<window id>`, so a
 this window had. `src-app/utils/store/session-place.ts` does this for both tools:
 
 - **The shared place**, which the next start reads, gets this window's session too, but only while no
-  other BinEye runs and nobody else's unsaved work stands there.
+  other BinEye runs and nobody else's unsaved work stands there. What this window wrote there follows it
+  even beside others, so work that it saved or discarded doesn't come back.
 - **At its close** the window asks (_Save_, _Don't save_, _Cancel_) when a document in it is unsaved and
   the shared place can't have it, or another BinEye runs (`leave-window.ts`,
   [HOST.md](HOST.md#closing)). Then only unsaved work that
@@ -166,6 +167,43 @@ this window had. `src-app/utils/store/session-place.ts` does this for both tools
 - **What couldn't be asked** (the computer shut down, the process was ended, the page hung) stays under the
   window's own key. The next start by the user takes it in as its own session, unsaved, when that window
   is gone and the user's session holds no unsaved changes (`takeLeft`). Otherwise it waits for a later start.
+
+**Unsaved work that another document takes the place of.** The shared place holds one session of a tool,
+and unsaved work may have nothing else that leads to it. What was put in its place without a question
+leaves it under `<key>.left.<id>` (`leave`), and `takeLeft` brings it back by the same rule:
+
+- **BitsMixer, on the desktop:** the record of an untitled document with unsaved work, when another record is
+  written over it (`leaveOtherRecord`): a file handed over, or another window's document. It goes when that
+  document is saved, discarded or shown again. A document with a file needs none, as its changes come back
+  with its file.
+- **Words** keeps the whole document in its session, so a file handed over asks first (`openFileFromPath`), at
+  a start too. It doesn't ask beside another BinEye window, which may have that document open: what is
+  unsaved is left first. So is another window's unsaved work whenever a window writes its own session over it
+  (`makeRoom`), and what a window left of its own work goes as that work goes on. A
+  window that closes with unsaved work puts it in the shared place again when another window's session took
+  that, or leaves it when that one is unsaved as well (`keepUnsavedSession`). It does so only for what was
+  changed or opened in it: what it only restored may be saved or discarded elsewhere by now, so looking
+  around in it isn't written either. Nor does it when the shared place holds a saved session of the same
+  file: another window went on with this one's work and saved it. Had this one changed the work after
+  that, the other would have left it. An agent's window has a place of its own, so it leaves nothing, but
+  what was left of its own work goes there too as that work goes on.
+
+**Start with an empty session** (the page that a render error shows, `start-empty.ts`). Neither tool's document
+opens at the next start, so one that stops the window doesn't stop it again:
+
+- **Words** keeps its session under a key of its own ([Session v2](formats/SESSION_V2.md)). When another tool was
+  shown, Words didn't stop the page, and unsaved work is left as well (`leave`), on the desktop and the web: the
+  start after the empty one shows it. When Words was shown, the copy is all that is kept, and the page says so.
+- **BitsMixer** (`putDocumentAside`, `session-record.ts`) lets the open document write its last changes, for two
+  seconds at most, and then uses only the stored record, as nothing else may answer. Unsaved work puts the
+  record under `bineye.bitsmixer.session.aside.<time>`, on the desktop and the web. No start opens it: the
+  toolbar says that it is kept, at each start and over each new sheet, with _Open it now_ (`openWaiting`). The one
+  that waits longest comes first, and one that stops the window again goes to the end. _Discard_ asks, then
+  removes the working copy, never the file (`discardWaiting`). The work is no longer kept once
+  its document is open, also from its file. A document without unsaved work isn't opened, and nothing is kept
+  of it.
+- The page that stopped writes neither session any more (`clear`). Another window's record stays, and what was
+  left for a later start (`leave`) waits for the one after the empty one.
 
 **The last tool** (`src-app/features/index-controller/`). A launch at `/` on the
 desktop or the installed web app, without a file, reopens the tool the user last had open

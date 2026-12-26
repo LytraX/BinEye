@@ -6,7 +6,9 @@
 import i18n from 'i18next';
 import { BITSMIXER_EXTENSION, BITSMIXER_MIMETYPE } from '@shared/format/bitsmixer/schema';
 import type { DesktopBindings } from '@shared/host/bindings';
+import { ask } from '@shared/ui/dialog-system/ask';
 import { showSnack } from '@shared/ui/snack';
+import { baseName } from '@shared/utils/path';
 import {
   kindOfFile,
   kindOfPath,
@@ -21,6 +23,7 @@ import { docErrorText } from './document-errors';
 import { closeDocument } from './close-document';
 import { documents } from './document';
 import { flushInputs, inputsWait } from './input-flush';
+import { KeptUnread } from './reopen-reason';
 import { useDocStore, type DocState } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
@@ -217,10 +220,45 @@ export async function openRequest(r: OpenRequest): Promise<void> {
   if ('example' in r) return documents.openExample(r.example, r.document);
   if ('path' in r) {
     if ((await kindOfPath(r.path)) === 'words') return refuseWords();
-    return documents.openPath(r.path, r.asked, r.atStartup, r.isFree);
+    return unlessUnread(r, withoutKept =>
+      documents.openPath(r.path, r.asked, {
+        atStartup: r.atStartup,
+        isFree: r.isFree,
+        withoutKept,
+      })
+    );
   }
   if ((await kindOfFile(r.file)) === 'words') return refuseWords();
-  return documents.openFile(r.file, r.handle, r.asked);
+  return unlessUnread(r, withoutKept => documents.openFile(r.file, r.handle, r.asked, withoutKept));
+}
+
+/** Asks before the unsaved changes kept of a document, which can't be read, are given up */
+export async function askWithoutKept(name: string): Promise<boolean> {
+  return (
+    (await ask({
+      title: i18n.t('tools.bitsmixer.document.keptUnread'),
+      content: i18n.t('tools.bitsmixer.document.withoutKept', { name }),
+      icon: 'warning',
+      buttons: [
+        { label: i18n.t('tools.bitsmixer.document.openWithout'), value: true, color: 'danger' },
+      ],
+      cancel: i18n.t('ui.cancel'),
+    })) === true
+  );
+}
+
+/** Opens a file; when the unsaved changes kept of it can't be read, the user may go without them */
+async function unlessUnread(
+  r: Extract<OpenRequest, { path: string } | { file: File }>,
+  open: (withoutKept: boolean) => Promise<void>
+): Promise<void> {
+  try {
+    await open(false);
+  } catch (error) {
+    // An agent is told; a newer BinEye reads them still
+    if (!(error instanceof KeptUnread) || error.isNewer || r.told) throw error;
+    if (await askWithoutKept('path' in r ? baseName(r.path) : r.file.name)) await open(true);
+  }
 }
 
 /** The Open button: the dialog, then the document */

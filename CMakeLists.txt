@@ -435,8 +435,10 @@ add_executable(same-secret-tests EXCLUDE_FROM_ALL
 # (`--target file-write-tests`), never shipped
 add_executable(file-write-tests EXCLUDE_FROM_ALL
   src-bin/infrastructure/tests/file_write_tests.cpp
+  src-bin/infrastructure/AtomicFile.cpp
   src-bin/infrastructure/FileWrite.cpp
 )
+target_compile_definitions(file-write-tests PRIVATE BM_SAVE_TARGET_TEST_HOOKS)
 
 # The names the save dialogs give (SaveName.h): built only when asked for
 # (`--target save-name-tests`), never shipped

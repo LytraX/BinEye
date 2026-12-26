@@ -20,11 +20,13 @@ import {
 } from '@shared/format/session';
 import { showSnack } from '@shared/ui/snack';
 import {
+  desktop,
   hostStorage,
   hostStorageUnreadable,
   keepUnreadable,
   KeyValueStorage,
 } from '@utils/store/host-storage';
+import { toolOfPath } from '@shared/domain/tools';
 import { makeSessionPlace } from '@utils/store/session-place';
 import { freshWindow } from '@utils/system';
 import pkg from '@root/package.json';
@@ -45,11 +47,19 @@ export const wordsPlace = makeSessionPlace({
     return !!view?.file && !isUntouched(view);
   },
   // One that can't be read stays until it's kept aside (`readSession`)
-  isUnsaved(stored) {
-    const session = viewOf(stored);
-    return !session || (session.view.isUnsaved && session.document.sheets.length > 0);
-  },
+  isUnsaved: isUnsavedSession,
 });
+
+function isUnsavedSession(stored: string): boolean {
+  const session = viewOf(stored);
+  return !session || (session.view.isUnsaved && session.document.sheets.length > 0);
+}
+
+/** Unsaved work with no other place, for a later start: once, whichever window leaves it */
+function leave(stored: string): void {
+  if ([...wordsPlace.left().values()].includes(stored)) return;
+  wordsPlace.leave(`${new Date().toISOString()}.${crypto.randomUUID()}`, stored);
+}
 
 /** Why the previous session wasn't restored */
 export type SessionRestoreNotice = 'unreadable' | 'newerVersion';
@@ -88,6 +98,7 @@ let pendingNotice: SessionRestoreNotice | null = hostStorageUnreadable ? 'unread
  */
 export function readSession(storage: KeyValueStorage = hostStorage): SessionV2 | null {
   const raw = wordsPlace.read(storage);
+  mine = raw;
 
   if (raw !== null) {
     const result = parseSession(raw);
@@ -150,9 +161,70 @@ export function sessionFromStores(): SessionV2 {
   };
 }
 
+/** The session this window last read or wrote */
+let mine: string | null = null;
+
 /** Write the current session */
 export function writeSession(storage: KeyValueStorage = hostStorage): void {
-  wordsPlace.write(serializeSession(sessionFromStores()), storage);
+  const session = serializeSession(sessionFromStores());
+  makeRoom(session);
+  mine = session;
+  wordsPlace.write(mine, storage);
+}
+
+/**
+ * Before this window's session takes the shared place: what another window has unsaved there is left
+ * for a later start. What was left of this window's own work goes, as `session` is what became of it
+ */
+function makeRoom(session: string): void {
+  desktop?.refresh();
+  for (const [id, stored] of wordsPlace.left())
+    if (stored === mine && stored !== session) wordsPlace.forgetLeft(id);
+  // An agent's window has a place of its own, and the web's tabs share theirs
+  if (freshWindow !== null || !desktop) return;
+  const there = wordsPlace.read();
+  if (there !== null && there !== mine && there !== session && isUnsavedSession(there))
+    leave(there);
+}
+
+/** Whether another window has put its own session in the place of this one's */
+export function isReplaced(): boolean {
+  desktop?.refresh();
+  return wordsPlace.read() !== mine;
+}
+
+/**
+ * What was restored here isn't this window's work: a file takes its place with nothing asked. The next
+ * write leaves it for a later start
+ */
+export function disownSession(): void {
+  mine = null;
+}
+
+/**
+ * A window of the user's closes, its session written. Another window may have put its own in the place
+ * since: unsaved work of this one goes there again, or is left for a later start beside work that is
+ * unsaved too
+ */
+export function keepUnsavedSession(): void {
+  if (freshWindow !== null) return;
+  const isFree = wordsPlace.isFree();
+  if (wordsPlace.read() === mine) return;
+  const session = sessionFromStores();
+  if (!session.view.isUnsaved || !session.document.sheets.length) return;
+  if (isFinished(session)) return;
+  if (isFree) writeSession();
+  else leave(serializeSession(session));
+}
+
+/**
+ * Whether another window saved the file of this one's document since. It started from this one's work
+ * then, and went on: had this one changed it after that, the other would have left it for a later start
+ */
+function isFinished(session: SessionV2): boolean {
+  const there = viewOf(wordsPlace.read() ?? '')?.view;
+  const path = session.view.file?.path;
+  return !!there && !there.isUnsaved && path !== undefined && there.file?.path === path;
 }
 
 /** The session of an app with no sheets */
@@ -166,8 +238,9 @@ export function emptySession(): SessionV2 {
 /**
  * Start the next run empty after a crash: the stored session is kept under
  * `bineye.session.crashed.<ISO timestamp>`, and an empty session is stored in its place (an absent
- * one would let the legacy session be migrated again). Nothing is removed. Returns the key that
- * holds the copy, or null when no session was stored.
+ * one would let the legacy session be migrated again). Nothing is removed. Unsaved work comes back at
+ * a later start when another tool was shown. Returns the key that holds the copy, or null when no
+ * session was stored.
  */
 export function keepCrashedSession(
   storage: KeyValueStorage = hostStorage,
@@ -179,6 +252,7 @@ export function keepCrashedSession(
   if (raw !== null) {
     copyKey = `${SESSION_KEY}.crashed.${now.toISOString()}`;
     storage.setItem(copyKey, raw);
+    if (toolOfPath(location.pathname) !== 'words' && isUnsavedSession(raw)) leave(raw);
   }
 
   wordsPlace.write(serializeSession(emptySession()), storage);

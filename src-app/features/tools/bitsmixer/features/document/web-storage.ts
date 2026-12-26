@@ -122,6 +122,32 @@ export async function listWork(): Promise<string[]> {
   return out;
 }
 
+// ---- Firefox: the copies of linked files --------------------------------------------------------
+
+/**
+ * A copy of a file picked for a link (`picked-<key>-<n>`): one for each pick, as the engine may
+ * still read the one before. The key's lock says that its page is there; no other reads it
+ */
+const PICKED_LOCK_PREFIX = 'bm-picked-';
+let pickedKey: Promise<string> | null = null;
+let pickedMade = 0;
+
+export async function pickedHandle(): Promise<FileSystemFileHandle> {
+  pickedKey ??= heldKey(PICKED_LOCK_PREFIX);
+  const key = await pickedKey;
+  return scratchHandle(`picked-${key}-${++pickedMade}`);
+}
+
+/** The copies whose page is gone, removed: a link there is picked again after a reload */
+export async function sweepPicked(): Promise<void> {
+  const dir = (await docsDir()) as FileSystemDirectoryHandle & { keys(): AsyncIterable<string> };
+  const names: string[] = [];
+  for await (const name of dir.keys()) if (name.startsWith('picked-')) names.push(name);
+  if (!names.length) return;
+  const held = await heldKeys(PICKED_LOCK_PREFIX);
+  for (const name of names) if (!held.has(name.split('-')[1])) await removeEntry(name);
+}
+
 // ---- VS Code: each editor's folder (VSCODE.md, "OPFS") -----------------------------------------
 
 /**
@@ -147,20 +173,30 @@ async function editorsDir(): Promise<FileSystemDirectoryHandle> {
   return bm.getDirectoryHandle(EDITORS, { create: true });
 }
 
+/** A new key, with a lock named after it that is held until the page goes */
+async function heldKey(prefix: string): Promise<string> {
+  const key = newKey();
+  await new Promise<void>((resolve, reject) => {
+    navigator.locks
+      .request(`${prefix}${key}`, () => {
+        resolve();
+        return new Promise<never>(() => undefined);
+      })
+      .catch(reject);
+  });
+  return key;
+}
+
+/** The keys whose pages are here */
+async function heldKeys(prefix: string): Promise<Set<string>> {
+  const { held = [], pending = [] } = await navigator.locks.query();
+  const names = [...held, ...pending].map(({ name = '' }) => name);
+  return new Set(names.filter(n => n.startsWith(prefix)).map(n => n.slice(prefix.length)));
+}
+
 /** This editor's folder (made, and its lock taken, at the first call) */
 export async function editorDir(): Promise<FileSystemDirectoryHandle> {
-  if (!editorKey) {
-    const key = newKey();
-    await new Promise<void>((resolve, reject) => {
-      navigator.locks
-        .request(`${LOCK_PREFIX}${key}`, () => {
-          resolve();
-          return new Promise<never>(() => undefined); // held until the page goes
-        })
-        .catch(reject);
-    });
-    editorKey = key;
-  }
+  editorKey ??= await heldKey(LOCK_PREFIX);
   return (await editorsDir()).getDirectoryHandle(editorKey, { create: true });
 }
 
@@ -189,11 +225,7 @@ export async function removeEditorEntry(name: string): Promise<boolean> {
 
 /** The folders of editors that are gone (no page holds their lock), removed; their names */
 export async function sweepEditors(): Promise<string[]> {
-  const held = new Set<string>();
-  const q = await navigator.locks.query();
-  for (const l of [...(q.held ?? []), ...(q.pending ?? [])]) {
-    if (l.name?.startsWith(LOCK_PREFIX)) held.add(l.name.slice(LOCK_PREFIX.length));
-  }
+  const held = await heldKeys(LOCK_PREFIX);
   const dir = (await editorsDir()) as FileSystemDirectoryHandle & {
     keys(): AsyncIterable<string>;
   };
@@ -693,26 +725,6 @@ export async function slotFor(
       s => s.slot !== chosen && !(discarded && s.slot === leaving) && keepsChanges(s)
     ),
   };
-}
-
-/**
- * The file the browser's picker chose, when the save fails. Chromium empties a chosen file as the
- * picker closes, and a write goes to a side file that replaces it only when the write commits, so
- * after a failure the chosen file is empty: it's removed. A file that still holds bytes (a
- * browser that leaves it as it was) isn't touched.
- */
-export async function removePicked(
-  out: FileSystemFileHandle
-): Promise<'removed' | 'kept' | 'untouched'> {
-  try {
-    if ((await out.getFile()).size > 0) return 'untouched';
-    const h = out as FileSystemFileHandle & { remove?: () => Promise<void> };
-    if (!h.remove) return 'kept';
-    await h.remove();
-    return 'removed';
-  } catch {
-    return 'kept';
-  }
 }
 
 /** The File System Access API's pickers are here (Chromium) */

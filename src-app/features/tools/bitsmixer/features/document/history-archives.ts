@@ -42,26 +42,24 @@ export function forgetHistoryArchive(storage: ArchiveStorage, id: string): void 
 
 /** What the sweep asks of the host */
 export interface ArchiveHost {
-  /** The container's file, or null when it is gone */
-  locate(id: string): Promise<string | null>;
-  /** Whether no window holds the file open for writing (the host refuses a second writer) */
-  free(file: string): Promise<boolean>;
+  /** Whether a window holds it open for writing (the host refuses a second writer), or it is gone */
+  state(id: string): Promise<'free' | 'held' | 'gone'>;
   remove(id: string): Promise<void>;
 }
 
-/** Removes the recorded containers nobody holds open; returns the ones it removed */
+/** Removes the recorded containers nobody holds open; returns the ones it removed. `keeps`: never */
 export async function sweepHistoryArchives(
   storage: ArchiveStorage,
   host: ArchiveHost,
-  own?: string
+  keeps: (id: string) => boolean = () => false
 ): Promise<string[]> {
   const removed: string[] = [];
   for (const id of read(storage)) {
-    if (id === own) continue;
+    if (keeps(id)) continue;
     try {
-      const file = await host.locate(id);
-      if (file !== null) {
-        if (!(await host.free(file))) continue;
+      const state = await host.state(id);
+      if (state === 'held') continue;
+      if (state === 'free') {
         await host.remove(id);
         removed.push(id);
       }

@@ -98,6 +98,7 @@ Session::~Session() {
     }
     {
         std::lock_guard<std::mutex> l(docsMu_);
+        compactions_.clear();
         docs_.clear();
     }
     store_.reset();

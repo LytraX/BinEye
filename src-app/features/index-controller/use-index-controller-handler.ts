@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { NavigateFunction, useNavigate } from 'react-router';
 import { isVSCode } from '@utils/system';
 import { AlertProps } from '@mui/joy';
+import { disownSession } from '@/words/stores';
 import { useVscodeHostStore } from '@services/vscode/host';
 import { openFileFromPath } from '@services/host-open-file';
+import { TOOL_ROUTES } from '@shared/domain/tools';
+import { useConfirmReplace } from '@features/tools/use-confirm-replace';
 import { launchState, reopenRouteOnLaunch } from './start-route';
 
 /** What the launch did at the index: the index acts on it once, and shows its error until closed */
@@ -42,7 +45,10 @@ export function resetLaunchDecision(path = window.location.pathname): void {
   launchPath = path;
 }
 
-async function decideLaunch(navigate: NavigateFunction): Promise<LaunchOutcome> {
+async function decideLaunch(
+  navigate: NavigateFunction,
+  confirm: () => Promise<boolean>
+): Promise<LaunchOutcome> {
   const args = window.bineye?.args;
 
   if (args?.error) {
@@ -52,8 +58,12 @@ async function decideLaunch(navigate: NavigateFunction): Promise<LaunchOutcome> 
   if (args?.filePath) {
     // Read → parse → open → navigate, the same code the running app uses when the host asks it
     // to open a document (`services/host-open-file`)
-    const failure = await openFileFromPath(args.filePath, navigate, { atStartup: true });
+    const failure = await openFileFromPath(args.filePath, navigate, { atStartup: true, confirm });
 
+    if (failure?.kind === 'kept') {
+      void navigate(TOOL_ROUTES.words, { replace: true });
+      return { kind: 'reopened' };
+    }
     if (failure && failure.kind !== 'taken') {
       return {
         kind: 'error',
@@ -87,6 +97,11 @@ export function useIndexControllerHandler() {
   const [isReady, setIsReady] = useState(false);
   const decidesRef = useRef<boolean | null>(null);
   const navigate = useNavigate();
+  const confirmReplace = useConfirmReplace();
+  const confirmRef = useRef(confirmReplace);
+  useEffect(() => {
+    confirmRef.current = confirmReplace;
+  });
   // VS Code: the host module (services/vscode/host.ts) loads the documents and moves to the tool;
   // the index only shows its errors
   const vscodeError = useVscodeHostStore(state =>
@@ -105,8 +120,14 @@ export function useIndexControllerHandler() {
     // location, and a re-run while this index is still mounted is the same visit.
     decidesRef.current ??= launchDecision === null;
     const decides = decidesRef.current;
+    // What was restored here may be open in another window. Nothing is asked then, and it stays kept
+    const confirm = async () => {
+      if (!window.bineye?.otherWindows?.()?.length) return confirmRef.current('words');
+      disownSession();
+      return true;
+    };
     launchDecision ??=
-      launchPath === '/' ? decideLaunch(navigate) : Promise.resolve({ kind: 'index' });
+      launchPath === '/' ? decideLaunch(navigate, confirm) : Promise.resolve({ kind: 'index' });
 
     void launchDecision.then(outcome => {
       if (!mounted) {

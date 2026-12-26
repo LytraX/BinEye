@@ -1,6 +1,7 @@
 type Flusher = () => void | Promise<void>;
 
-const flushers = new Set<Flusher>();
+/** Each with whether work of its own is under way now that has to end first, however long it takes */
+const flushers = new Map<Flusher, () => boolean>();
 
 export interface Leave {
   /** What the user is asked before the window closes, if anything; it gives false to stay open */
@@ -14,7 +15,7 @@ let asked: Promise<boolean> | null = null;
 
 async function flushAll(): Promise<void> {
   await Promise.all(
-    [...flushers].map(async run => {
+    [...flushers.keys()].map(async run => {
       try {
         await run();
       } catch (error) {
@@ -32,9 +33,13 @@ async function close(): Promise<boolean> {
   };
   // Before the flush, which may take longer than the host waits for a page that says nothing
   const early = look();
+  // The host waits then, as for a question: the page's Cancel is still there
+  const working = [...flushers.values()].some(isWorking => isWorking());
+  if (working && !early) void window.closeAsks?.();
   await flushAll();
-  // What another window wrote meanwhile may leave no place for a document here
-  let question = early ?? look();
+  // What another window wrote meanwhile may leave no place for a document here, and a save that
+  // ended may leave nothing to ask
+  let question = working ? look() : (early ?? look());
   while (question) {
     if (!(await question())) return false;
     await flushAll();
@@ -52,10 +57,13 @@ function beforeClose(): Promise<boolean> {
   return asked;
 }
 
-/** Register work the desktop host waits for, subject to its window close timeout. */
-export function registerBeforeClose(flush: Flusher): () => void {
+/**
+ * Register work the desktop host waits for, subject to its window close timeout: with no limit while
+ * `isWorking` says that something under way, as a long save, has to end before it
+ */
+export function registerBeforeClose(flush: Flusher, isWorking = () => false): () => void {
   if (!window.bineye) return () => undefined;
-  flushers.add(flush);
+  flushers.set(flush, isWorking);
   window.bineye.beforeClose = beforeClose;
   return () => flushers.delete(flush);
 }

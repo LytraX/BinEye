@@ -28,8 +28,20 @@ struct StagingFile {
 std::filesystem::path destination(const std::filesystem::path& chosen, std::error_code& error);
 StagingFile reserve(const std::filesystem::path& target, std::error_code& error);
 bool stagingDenied(const std::error_code& error);
-// `accessDenied` and `unsupported`: the target is as it was, but it can't be replaced; `kept`: the
-// staged file is the only whole one
+// Whether the system's error `code` says that the disk, or what the user may have of it, is full
+bool isDiskFull(long code);
+#ifndef _WIN32
+// A file that's there, opened for writing: its descriptor, or -1 and `errno`. A network folder that
+// gvfs mounts only opens it emptied (`O_TRUNC`), and answers `ENOTSUP` without that
+int openToWrite(const std::filesystem::path& file, int flags = 0);
+#endif
+// The bytes into a staged file, and onto the disk. A failure leaves the file for the caller to
+// remove
+bool fillStaged(const StagingFile& temp, std::string_view bytes, std::error_code& error);
+// The staged file takes the target's place, with what belongs to it: its owner, mode, access list,
+// attributes and, where it can be set, its creation time. `accessDenied` and `unsupported`: the
+// target is as it was, but it can't be replaced, or would lose some of that or its other names
+// (hard links); `kept`: the staged file is the only whole one
 enum class ReplaceResult { replaced, locked, accessDenied, unsupported, kept, failed };
 ReplaceResult replaceStaged(const StagingFile& temp, const std::filesystem::path& target,
                             std::string* error);
@@ -47,9 +59,17 @@ void sweepAbandoned(const std::filesystem::path& target);
 using ReplaceFileHook = unsigned long (*)(const std::filesystem::path&,
                                           const std::filesystem::path&);
 void setReplaceFileHook(ReplaceFileHook hook);
+#else
+// True: a network folder that gvfs mounts, which has no modes to set (`openToWrite`)
+void setPlainPlace(bool plain);
+// True: a file can't be given to another owner or group
+void setOwnersRefused(bool refused);
 #endif
 // Before each piece `copyStaged` writes, with the bytes written so far: false fails the write
 void setCopyHook(std::function<bool(uint64_t)> hook);
+// Before each piece `fillStaged` and `write` write, with the bytes written so far: false is a full
+// disk
+void setFillHook(std::function<bool(uint64_t)> hook);
 // True: `reserve` answers as a folder that allows no new file does
 void setStagingDenied(bool denied);
 #endif
