@@ -48,20 +48,34 @@ function sheetNumber({ int, intResolution: bits, signMap }: NumberSheetV2): Comp
   return { value: int, bits, signed: isTopSigned(signMap, bits) };
 }
 
-/** A document's values, each sheet's computed once and only when it's asked for */
+interface Computed {
+  edges: CalculatorSheetV2['edges'];
+  numbers: readonly NumberSheetV2[];
+  ports: ReturnType<typeof computeNodeValues>['ports'];
+}
+
+/** By a sheet's nodes: an open document is read again at every change, mostly of another sheet */
+const computed = new WeakMap<CalculatorSheetV2['nodes'], Computed>();
+
+const sameItems = <T>(a: readonly T[], b: readonly T[]) =>
+  a.length === b.length && a.every((item, i) => item === b[i]);
+
+/** A document's values, each sheet's computed only when it's asked for */
 export function documentValues(sheets: readonly SheetV2[]) {
   const numbers = new Map(
     sheets.flatMap(sheet => (sheet.type === 'number' ? [[sheet.id, sheet] as const] : []))
   );
-  const computed = new Map<string, ReturnType<typeof computeNodeValues>['ports']>();
+  const numberSheets = [...numbers.values()];
   const nodesOf = (sheet: CalculatorSheetV2) => sheet.nodes as CalculatorNode[];
   const portsOf = (sheet: CalculatorSheetV2, node: string) => {
-    let ports = computed.get(sheet.id);
-    if (!ports) computed.set(sheet.id, (ports = computeOf(sheet)));
-    return ports.get(node);
+    const { nodes, edges } = sheet;
+    let had = computed.get(nodes);
+    if (had?.edges !== edges || !sameItems(had.numbers, numberSheets)) {
+      const { ports } = computeNodeValues(nodesOf(sheet), edges, numbers);
+      computed.set(nodes, (had = { edges, numbers: numberSheets, ports }));
+    }
+    return had.ports.get(node);
   };
-  const computeOf = (sheet: CalculatorSheetV2) =>
-    computeNodeValues(nodesOf(sheet), sheet.edges, numbers).ports;
 
   function valuesOf(sheet: CalculatorSheetV2, node: CalculatorNode): DocumentValue[] {
     const model = modelOf(node);
