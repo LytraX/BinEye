@@ -1,0 +1,557 @@
+diff --git a/src/dec/alpha_dec.c b/src/dec/alpha_dec.c
+index d90bfd2..8747d23 100644
+--- a/src/dec/alpha_dec.c
++++ b/src/dec/alpha_dec.c
+@@ -7,6 +7,8 @@
+ // be found in the AUTHORS file in the root of the source tree.
+ // -----------------------------------------------------------------------------
+ //
++// Changed by BinEye, where it says so.
++//
+ // Alpha-plane decompression.
+ //
+ // Author: Skal (pascal.massimino@gmail.com)
+@@ -88,7 +90,8 @@ WEBP_NODISCARD static int ALPHInit(ALPHDecoder* const dec, const uint8_t* data,
+   if (!VP8InitIo(io)) {
+     return 0;
+   }
+-  WebPInitCustomIo(NULL, io);
++  // BinEye: WebPInitCustomIo() isn't called. Nothing here uses the functions it
++  // sets, and with them every colorspace and the rescaler would be linked.
+   io->opaque = dec;
+   io->width = src_io->width;
+   io->height = src_io->height;
+diff --git a/src/dec/rows_dec.c b/src/dec/rows_dec.c
+new file mode 100644
+index 0000000..c471af9
+--- /dev/null
++++ b/src/dec/rows_dec.c
+@@ -0,0 +1,279 @@
++// Added by BinEye. Under the same license as the library: see COPYING.
++//
++// WebPRows (webp/rows.h): the loops of VP8Decode() and VP8LDecodeImage(), which
++// come back to the caller after each row of macroblocks, or of 16 pixels.
++
++#include "src/webp/rows.h"
++
++#include <assert.h>
++#include <stddef.h>
++#include <string.h>
++
++#include "src/dec/alphai_dec.h"
++#include "src/dec/vp8_dec.h"
++#include "src/dec/vp8i_dec.h"
++#include "src/dec/vp8li_dec.h"
++#include "src/dsp/dsp.h"
++#include "src/dsp/lossless.h"
++#include "src/utils/utils.h"
++#include "src/webp/decode.h"
++#include "src/webp/types.h"
++
++// The most rows of a call: a row of macroblocks, and the 8 before it that its
++// filter still changed (kFilterExtraRows). One more waits for its chroma.
++#define MAX_ROWS (16 + 8 + 1)
++#define MAX_CACHE_ROWS (16 + 8)
++
++struct WebPRows {
++  WebPRowsSource source;
++  VP8Io io;
++  VP8Decoder* lossy;
++  VP8LDecoder* lossless;
++  uint8_t* rgba;                    // MAX_ROWS rows
++  uint8_t *tmp_y, *tmp_u, *tmp_v;   // the row that waits (lossy)
++  int count;
++};
++
++void WebPRowsInit(void* (*alloc)(size_t size),
++                  void* (*zeroed)(size_t count, size_t size),
++                  void (*release)(void* ptr)) {
++  WebPSetAllocator(alloc, zeroed, release);
++  VP8DspInit();
++  VP8LDspInit();
++  VP8FiltersInit();
++  WebPInitUpsamplers();
++  WebPInitAlphaProcessing();
++  VP8Delete(VP8New());  // sets a pointer of its own
++}
++
++uint64_t WebPRowsMemory(const WebPRowsSource* source) {
++  const uint64_t width = source->width;
++  const uint64_t pixels = width * source->height;
++  uint64_t size = sizeof(WebPRows) + 4 * MAX_ROWS * width;
++  if (source->is_lossless) {
++    // Its pixels, and AllocateInternalBuffers32b()'s 16 rows and 1
++    return size + sizeof(VP8LDecoder) + 4 * (pixels + 17 * width);
++  }
++  size += 2 * (width + 1);
++  // AllocateMemory()'s, for a macroblock's width
++  size += sizeof(VP8Decoder) + YUV_SIZE +
++          (width + 15) / 16 *
++              (4 + sizeof(VP8TopSamples) + sizeof(VP8MB) + sizeof(VP8FInfo) +
++               sizeof(VP8MBData) + sizeof(VP8TopSamples) * MAX_CACHE_ROWS * 3 / 2);
++  if (source->alpha != NULL) {
++    const int is_compressed =
++        source->alpha_size > 0 && (source->alpha[0] & 3) != ALPHA_NO_COMPRESSION;
++    size += sizeof(ALPHDecoder) + (is_compressed ? 2 : 1) * pixels;
++  }
++  return size;
++}
++
++WebPRows* WebPRowsNew(const WebPRowsSource* source) {
++  WebPRows* const rows = (WebPRows*)WebPSafeCalloc(1ULL, sizeof(*rows));
++  if (rows != NULL) rows->source = *source;
++  return rows;
++}
++
++void WebPRowsDelete(WebPRows* rows) {
++  if (rows == NULL) return;
++  VP8Delete(rows->lossy);
++  VP8LDelete(rows->lossless);
++  WebPSafeFree(rows->rgba);
++  WebPSafeFree(rows->tmp_y);
++  WebPSafeFree(rows);
++}
++
++//------------------------------------------------------------------------------
++// Lossy
++
++// VP8Io's put(): the samples as RGBA, as EmitFancyRGB() and EmitAlphaRGB() of
++// io_dec.c make them. A row needs the chroma of the one below it, so the last
++// one waits for the next call.
++static int PutRows(const VP8Io* io) {
++  WebPRows* const rows = (WebPRows*)io->opaque;
++  const WebPUpsampleLinePairFunc upsample = WebPUpsamplers[MODE_RGBA];
++  const int width = io->mb_w;
++  const int uv_width = (width + 1) / 2;
++  const int stride = 4 * width;
++  const int y_end = io->mb_y + io->mb_h;
++  const int waited = (io->mb_y > 0);
++  const uint8_t* cur_y = io->y;
++  const uint8_t* cur_u = io->u;
++  const uint8_t* cur_v = io->v;
++  uint8_t* dst = rows->rgba + waited * stride;
++  int y = io->mb_y;
++
++  if (waited) {
++    upsample(rows->tmp_y, cur_y, rows->tmp_u, rows->tmp_v, cur_u, cur_v,
++             dst - stride, dst, width);
++  } else {
++    upsample(cur_y, NULL, cur_u, cur_v, cur_u, cur_v, dst, NULL, width);
++  }
++  for (; y + 2 < y_end; y += 2) {
++    const uint8_t* const top_u = cur_u;
++    const uint8_t* const top_v = cur_v;
++    cur_u += io->uv_stride;
++    cur_v += io->uv_stride;
++    cur_y += 2 * io->y_stride;
++    dst += 2 * stride;
++    upsample(cur_y - io->y_stride, cur_y, top_u, top_v, cur_u, cur_v,
++             dst - stride, dst, width);
++  }
++  rows->count = io->mb_h + waited;
++  if (y_end < io->height) {
++    memcpy(rows->tmp_y, cur_y + io->y_stride, width);
++    memcpy(rows->tmp_u, cur_u, uv_width);
++    memcpy(rows->tmp_v, cur_v, uv_width);
++    --rows->count;
++  } else if (!(y_end & 1)) {
++    upsample(cur_y + io->y_stride, NULL, cur_u, cur_v, cur_u, cur_v,
++             dst + stride, NULL, width);
++  }
++  assert(rows->count <= MAX_ROWS);
++  if (io->a != NULL && rows->count > 0) {
++    WebPDispatchAlpha(io->a - waited * io->width, io->width, width, rows->count,
++                      rows->rgba + 3, stride);
++  }
++  return 1;
++}
++
++static VP8StatusCode StartLossy(WebPRows* const rows) {
++  const WebPRowsSource* const source = &rows->source;
++  VP8Io* const io = &rows->io;
++  VP8Decoder* const dec = VP8New();
++  if (dec == NULL || !VP8InitIo(io)) return VP8_STATUS_OUT_OF_MEMORY;
++  rows->lossy = dec;
++  io->data = source->data;
++  io->data_size = source->data_size;
++  io->opaque = rows;
++  io->put = PutRows;
++  if (!VP8GetHeaders(dec, io)) return dec->status;
++  if (io->width != source->width || io->height != source->height) {
++    return VP8_STATUS_INVALID_PARAM;
++  }
++  if (VP8EnterCritical(dec, io) != VP8_STATUS_OK || !VP8InitFrame(dec, io)) {
++    return dec->status;
++  }
++  // Only now: VP8InitFrame() would make a plane for it that nobody uses.
++  dec->alpha_data = source->alpha;
++  dec->alpha_data_size = source->alpha_size;
++  {
++    const size_t uv_width = (io->width + 1) / 2;
++    rows->rgba = (uint8_t*)WebPSafeMalloc(4 * MAX_ROWS, io->width);
++    rows->tmp_y = (uint8_t*)WebPSafeMalloc(1ULL, io->width + 2 * uv_width);
++    if (rows->rgba == NULL || rows->tmp_y == NULL) {
++      return VP8_STATUS_OUT_OF_MEMORY;
++    }
++    rows->tmp_u = rows->tmp_y + io->width;
++    rows->tmp_v = rows->tmp_u + uv_width;
++  }
++  return VP8_STATUS_SUSPENDED;
++}
++
++// As ParseFrame() of vp8_dec.c, for one row of macroblocks.
++static VP8StatusCode NextLossy(WebPRows* const rows) {
++  VP8Decoder* const dec = rows->lossy;
++  const int part = dec->mb_y & dec->num_parts_minus_one;
++  VP8BitReader* const token_br = &dec->parts[part];
++  if (!VP8ParseIntraModeRow(&dec->br, dec)) return VP8_STATUS_BITSTREAM_ERROR;
++  for (; dec->mb_x < dec->mb_w; ++dec->mb_x) {
++    if (!VP8DecodeMB(dec, token_br)) {
++      // Only the last part ends where the data does. The others have a size.
++      return (part == (int)dec->num_parts_minus_one)
++                 ? VP8_STATUS_NOT_ENOUGH_DATA
++                 : VP8_STATUS_BITSTREAM_ERROR;
++    }
++  }
++  VP8InitScanline(dec);
++  if (!VP8ProcessRow(dec, &rows->io)) {
++    return (dec->status == VP8_STATUS_OK) ? VP8_STATUS_BITSTREAM_ERROR
++                                          : dec->status;
++  }
++  ++dec->mb_y;
++  return (dec->mb_y < dec->mb_h) ? VP8_STATUS_SUSPENDED : VP8_STATUS_OK;
++}
++
++static size_t PositionLossy(const WebPRows* const rows) {
++  const VP8Decoder* const dec = rows->lossy;
++  const uint8_t* const buf = dec->parts[dec->mb_y & dec->num_parts_minus_one].buf;
++  return (buf != NULL) ? (size_t)(buf - rows->source.data) : 0;
++}
++
++static size_t UnusedLossy(const VP8Decoder* const dec) {
++  size_t unused = 0;
++  uint32_t p;
++  for (p = 0; p <= dec->num_parts_minus_one; ++p) {
++    // What a coder flushes at its end is some bytes more than its bits need.
++    const size_t left = dec->parts[p].buf_end - dec->parts[p].buf;
++    if (left > 8) unused += left;
++  }
++  return unused;
++}
++
++//------------------------------------------------------------------------------
++// Lossless
++
++static VP8StatusCode StartLossless(WebPRows* const rows) {
++  const WebPRowsSource* const source = &rows->source;
++  VP8Io* const io = &rows->io;
++  VP8LDecoder* const dec = VP8LNew();
++  if (dec == NULL || !VP8InitIo(io)) return VP8_STATUS_OUT_OF_MEMORY;
++  rows->lossless = dec;
++  io->data = source->data;
++  io->data_size = source->data_size;
++  if (!VP8LDecodeHeader(dec, io)) {
++    return dec->br.eos ? VP8_STATUS_NOT_ENOUGH_DATA : dec->status;
++  }
++  if (io->width != source->width || io->height != source->height) {
++    return VP8_STATUS_INVALID_PARAM;
++  }
++  rows->rgba = (uint8_t*)WebPSafeMalloc(4 * MAX_ROWS, io->width);
++  if (rows->rgba == NULL) return VP8_STATUS_OUT_OF_MEMORY;
++  return VP8_STATUS_SUSPENDED;
++}
++
++static VP8StatusCode NextLossless(WebPRows* const rows) {
++  VP8LDecoder* const dec = rows->lossless;
++  rows->count = VP8LDecodeRows(dec, rows->rgba);
++  if (dec->status != VP8_STATUS_OK) {
++    return dec->br.eos ? VP8_STATUS_NOT_ENOUGH_DATA : dec->status;
++  }
++  return (dec->last_row < dec->height) ? VP8_STATUS_SUSPENDED : VP8_STATUS_OK;
++}
++
++static size_t UnusedLossless(const VP8LDecoder* const dec) {
++  const VP8LBitReader* const br = &dec->br;
++  // Of the bytes that 'val' holds, those that 'bit_pos' hasn't reached.
++  const size_t held = (br->pos < sizeof(br->val)) ? br->pos : sizeof(br->val);
++  const size_t used = (br->bit_pos + 7) / 8;
++  return br->len - br->pos + (used < held ? held - used : 0);
++}
++
++//------------------------------------------------------------------------------
++
++VP8StatusCode WebPRowsNext(WebPRows* rows, WebPRowsOutput* output) {
++  const int is_lossless = rows->source.is_lossless;
++  VP8StatusCode status;
++  rows->count = 0;
++  if (is_lossless) {
++    status = rows->lossless ? NextLossless(rows) : StartLossless(rows);
++  } else {
++    status = rows->lossy ? NextLossy(rows) : StartLossy(rows);
++  }
++  memset(output, 0, sizeof(*output));
++  output->rgba = rows->rgba;
++  output->count = rows->count;
++  if (rows->lossless != NULL && rows->lossless->width > 0) {
++    output->row = rows->lossless->last_pixel / rows->lossless->width;
++    output->position = rows->lossless->br.pos;
++  } else if (rows->lossy != NULL) {
++    output->row = 16 * rows->lossy->mb_y;
++    output->position = PositionLossy(rows);
++  }
++  if (output->row >= rows->source.height) output->row = rows->source.height - 1;
++  if (status == VP8_STATUS_OK) {
++    output->unused = is_lossless ? UnusedLossless(rows->lossless)
++                                 : UnusedLossy(rows->lossy);
++  }
++  return status;
++}
+diff --git a/src/dec/vp8l_dec.c b/src/dec/vp8l_dec.c
+index cf8cd82..2978b4d 100644
+--- a/src/dec/vp8l_dec.c
++++ b/src/dec/vp8l_dec.c
+@@ -7,6 +7,8 @@
+ // be found in the AUTHORS file in the root of the source tree.
+ // -----------------------------------------------------------------------------
+ //
++// Changed by BinEye, where it says so.
++//
+ // main entry for the decoder
+ //
+ // Authors: Vikas Arora (vikaas.arora@gmail.com)
+@@ -1298,6 +1300,7 @@ static int DecodeImageData(VP8LDecoder* const dec, uint32_t* const data,
+   return 1;
+ 
+  Error:
++  dec->last_pixel = (int)(src - data);  // BinEye: how far it got
+   return VP8LSetError(dec, VP8_STATUS_BITSTREAM_ERROR);
+ }
+ 
+@@ -1788,3 +1791,39 @@ int VP8LDecodeImage(VP8LDecoder* const dec) {
+ }
+ 
+ //------------------------------------------------------------------------------
++// Added by BinEye: VP8LDecodeImage(), a few rows a call.
++
++// Processes the rows decoded since the last call, as RGBA, into dec->io->opaque.
++static void ProcessRowsRGBA(VP8LDecoder* const dec, int row) {
++  const int num_rows = row - dec->last_row;
++  assert(num_rows <= NUM_ARGB_CACHE_ROWS);
++  if (num_rows > 0) {
++    const int width = dec->io->width;
++    const int stride = width * (int)sizeof(uint32_t);
++    ApplyInverseTransforms(dec, dec->last_row, num_rows,
++                           dec->pixels + dec->width * dec->last_row);
++    EmitRows(MODE_RGBA, (const uint8_t*)dec->argb_cache, stride, width,
++             num_rows, (uint8_t*)dec->io->opaque, stride);
++  }
++  dec->last_row = row;
++}
++
++int VP8LDecodeRows(VP8LDecoder* const dec, uint8_t* const rgba) {
++  const int first_row = dec->last_row;
++  int end_row = first_row + NUM_ARGB_CACHE_ROWS;
++  if (end_row > dec->height) end_row = dec->height;
++  assert(first_row < dec->height);
++  if (dec->state != READ_DATA) {
++    if (!AllocateInternalBuffers32b(dec, dec->io->width)) return 0;
++    dec->state = READ_DATA;
++  }
++  dec->io->opaque = rgba;
++  if (!DecodeImageData(dec, dec->pixels, dec->width, dec->height, end_row,
++                       ProcessRowsRGBA)) {
++    // What was read before the data's end is right: its whole rows are given.
++    if (dec->br.eos) ProcessRowsRGBA(dec, dec->last_pixel / dec->width);
++  }
++  return dec->last_row - first_row;
++}
++
++//------------------------------------------------------------------------------
+diff --git a/src/dec/vp8li_dec.h b/src/dec/vp8li_dec.h
+index 4e2eadb..989d93c 100644
+--- a/src/dec/vp8li_dec.h
++++ b/src/dec/vp8li_dec.h
+@@ -7,6 +7,8 @@
+ // be found in the AUTHORS file in the root of the source tree.
+ // -----------------------------------------------------------------------------
+ //
++// Changed by BinEye, where it says so.
++//
+ // Lossless decoder: internal header.
+ //
+ // Author: Skal (pascal.massimino@gmail.com)
+@@ -126,6 +128,13 @@ WEBP_NODISCARD int VP8LDecodeHeader(VP8LDecoder* const dec, VP8Io* const io);
+ // this function. Returns false in case of error, with updated dec->status.
+ WEBP_NODISCARD int VP8LDecodeImage(VP8LDecoder* const dec);
+ 
++// Added by BinEye: decodes the next rows, up to NUM_ARGB_CACHE_ROWS of them,
++// into 'rgba', without anything between them. Returns how many they are: with
++// fewer than there should be, dec->status and dec->br.eos say why. To be called
++// after VP8LDecodeHeader(), with the same VP8Io, until dec->last_row is the
++// picture's height.
++WEBP_NODISCARD int VP8LDecodeRows(VP8LDecoder* const dec, uint8_t* const rgba);
++
+ // Clears and deallocate a lossless decoder instance.
+ void VP8LDelete(VP8LDecoder* const dec);
+ 
+diff --git a/src/utils/utils.c b/src/utils/utils.c
+index b80bae0..11c7457 100644
+--- a/src/utils/utils.c
++++ b/src/utils/utils.c
+@@ -7,6 +7,8 @@
+ // be found in the AUTHORS file in the root of the source tree.
+ // -----------------------------------------------------------------------------
+ //
++// Changed by BinEye, where it says so.
++//
+ // Misc. common utility functions
+ //
+ // Author: Skal (pascal.massimino@gmail.com)
+@@ -169,6 +171,19 @@ static void SubMem(void* ptr) {
+ #define SubMem(p)    do {} while (0)
+ #endif
+ 
++// Added by BinEye: where the memory comes from
++static void* (*alloc_block)(size_t size) = malloc;
++static void* (*alloc_zeroed)(size_t count, size_t size) = calloc;
++static void (*free_block)(void* ptr) = free;
++
++void WebPSetAllocator(void* (*alloc)(size_t size),
++                      void* (*zeroed)(size_t count, size_t size),
++                      void (*release)(void* ptr)) {
++  alloc_block = alloc;
++  alloc_zeroed = zeroed;
++  free_block = release;
++}
++
+ // Returns 0 in case of overflow of nmemb * size.
+ static int CheckSizeArgumentsOverflow(uint64_t nmemb, size_t size) {
+   const uint64_t total_size = nmemb * size;
+@@ -198,7 +213,7 @@ void* WebPSafeMalloc(uint64_t nmemb, size_t size) {
+   Increment(&num_malloc_calls);
+   if (!CheckSizeArgumentsOverflow(nmemb, size)) return NULL;
+   assert(nmemb * size > 0);
+-  ptr = malloc((size_t)(nmemb * size));
++  ptr = alloc_block((size_t)(nmemb * size));
+   AddMem(ptr, (size_t)(nmemb * size));
+   return ptr;
+ }
+@@ -208,7 +223,7 @@ void* WebPSafeCalloc(uint64_t nmemb, size_t size) {
+   Increment(&num_calloc_calls);
+   if (!CheckSizeArgumentsOverflow(nmemb, size)) return NULL;
+   assert(nmemb * size > 0);
+-  ptr = calloc((size_t)nmemb, size);
++  ptr = alloc_zeroed((size_t)nmemb, size);
+   AddMem(ptr, (size_t)(nmemb * size));
+   return ptr;
+ }
+@@ -218,7 +233,7 @@ void WebPSafeFree(void* const ptr) {
+     Increment(&num_free_calls);
+     SubMem(ptr);
+   }
+-  free(ptr);
++  free_block(ptr);
+ }
+ 
+ // Public API functions.
+diff --git a/src/utils/utils.h b/src/utils/utils.h
+index b2241fb..23a7871 100644
+--- a/src/utils/utils.h
++++ b/src/utils/utils.h
+@@ -7,6 +7,8 @@
+ // be found in the AUTHORS file in the root of the source tree.
+ // -----------------------------------------------------------------------------
+ //
++// Changed by BinEye, where it says so.
++//
+ // Misc. common utility functions
+ //
+ // Authors: Skal (pascal.massimino@gmail.com)
+@@ -58,6 +60,12 @@ WEBP_EXTERN void* WebPSafeCalloc(uint64_t nmemb, size_t size);
+ // Companion deallocation function to the above allocations.
+ WEBP_EXTERN void WebPSafeFree(void* const ptr);
+ 
++// Added by BinEye: the functions that the ones above call. To be set before
++// the first of them is.
++void WebPSetAllocator(void* (*alloc)(size_t size),
++                      void* (*zeroed)(size_t count, size_t size),
++                      void (*release)(void* ptr));
++
+ //------------------------------------------------------------------------------
+ // Alignment
+ 
+diff --git a/src/webp/rows.h b/src/webp/rows.h
+new file mode 100644
+index 0000000..841be45
+--- /dev/null
++++ b/src/webp/rows.h
+@@ -0,0 +1,69 @@
++// Added by BinEye. Under the same license as the library: see COPYING.
++//
++// A still picture's pixels as RGBA, a few rows a call: the decoder of WebPDecode
++// without a buffer for the whole picture (a lossless one is still kept whole
++// inside), and with the caller in between, who may stop at any call.
++
++#ifndef WEBP_WEBP_ROWS_H_
++#define WEBP_WEBP_ROWS_H_
++
++#include <stddef.h>
++
++#include "./decode.h"
++#include "./types.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++typedef struct WebPRows WebPRows;
++
++typedef struct {
++  const uint8_t* data;   // what the 'VP8 ' or the 'VP8L' chunk holds
++  size_t data_size;      // less than its size when the file ends inside it
++  const uint8_t* alpha;  // what the 'ALPH' chunk holds, or NULL
++  size_t alpha_size;
++  int is_lossless;       // a 'VP8L' chunk
++  int width, height;     // as the chunk says them
++} WebPRowsSource;
++
++typedef struct {
++  uint8_t* rgba;        // the next rows, 4 * width bytes each, until the next call:
++                        // the caller may change them
++  int count;            // how many they are, which may be none
++  int row;              // the row that is read next, or where it failed
++  size_t position;      // how far in 'data' it has read
++  size_t unused;        // at the end: the bytes of 'data' that weren't needed
++} WebPRowsOutput;
++
++// Sets where the library's memory comes from, and every table and pointer that
++// it would set when it first needs them. To be called once, before anything
++// else: afterwards several threads can each decode a picture.
++WEBP_EXTERN void WebPRowsInit(void* (*alloc)(size_t size),
++                              void* (*zeroed)(size_t count, size_t size),
++                              void (*release)(void* ptr));
++
++// About what decoding takes at once. Only the data says the rest: an alpha plane
++// can take three more bytes a pixel, and what is lossless has up to 19 KB of
++// tables for each group of its codes, a few in most pictures.
++WEBP_EXTERN uint64_t WebPRowsMemory(const WebPRowsSource* source);
++
++// 'source' is copied, what it points to isn't. NULL: there's no memory.
++WEBP_NODISCARD WEBP_EXTERN WebPRows* WebPRowsNew(const WebPRowsSource* source);
++
++// Goes on by at most 24 rows, and gives those that are final.
++// - VP8_STATUS_SUSPENDED: there are more.
++// - VP8_STATUS_OK: these were the last.
++// - VP8_STATUS_NOT_ENOUGH_DATA: the data ends too early. The rows given up to
++//   now, these too, are the whole picture's.
++// - Any other: the data is damaged, or memory couldn't be had.
++WEBP_NODISCARD WEBP_EXTERN VP8StatusCode WebPRowsNext(WebPRows* rows,
++                                                      WebPRowsOutput* output);
++
++WEBP_EXTERN void WebPRowsDelete(WebPRows* rows);
++
++#ifdef __cplusplus
++}    // extern "C"
++#endif
++
++#endif  // WEBP_WEBP_ROWS_H_

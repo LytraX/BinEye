@@ -9,8 +9,8 @@
 // - the overlay has a file vcpkg's port doesn't;
 // - portfile.cmake differs from vcpkg's anywhere but its one block, from a "# BinEye: <why>" line
 //   to "# BinEye: end".
-// A port of our own (OWN below: ZXing-C++, which vcpkg has at the baseline only as an older version
-// under another name) has nothing to be compared with. It fails when vcpkg has a port of its name
+// A port of our own (OWN below: ZXing-C++ and libwebp's decoder, which vcpkg has at the baseline under
+// other names, as an older version and with all of the library) has nothing to be compared with. It fails when vcpkg has a port of its name
 // after all, when its portfile names no SHA-512 of its source, or when a patch and the portfile
 // don't name each other.
 //
@@ -60,7 +60,7 @@ function git(...args) {
 }
 
 /** Ports that aren't vcpkg's, by our name: the name of vcpkg's nearest one */
-const OWN = { 'zxing-cpp': 'nu-book-zxing-cpp' };
+const OWN = { 'libwebp-decoder': 'libwebp', 'zxing-cpp': 'nu-book-zxing-cpp' };
 
 function checkOwn(overlay, port) {
   const found = [];

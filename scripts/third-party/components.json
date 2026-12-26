@@ -96,6 +96,14 @@
         "text": "vcpkg/liblzma.txt"
       },
       {
+        "name": "libwebp-decoder",
+        "version": "1.6.0",
+        "license": "BSD-3-Clause",
+        "ships": "engine",
+        "home": "https://github.com/webmproject/libwebp",
+        "text": "vcpkg/libwebp-decoder.txt"
+      },
+      {
         "name": "nayuki-qr-code-generator",
         "version": "1.8.0#1",
         "license": "MIT",

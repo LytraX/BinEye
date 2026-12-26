@@ -2,7 +2,7 @@
 
 `vcpkg-configuration.json` names this folder in `overlay-ports`, so vcpkg builds the ports here
 instead of its own. Two ports of vcpkg's are here, `openssl` and `zstd`, each with one block added, and
-one of our own, `zxing-cpp`.
+two of our own, `libwebp-decoder` and `zxing-cpp`.
 
 ## openssl: trimmed to BitsMixer's algorithms
 
@@ -144,6 +144,43 @@ version-bump check, which reads zstd's version from the baseline, still sees a n
 **When the baseline moves:** as for OpenSSL above, with `ports/zstd`: replace `zstd/` with vcpkg's
 port at the new baseline, put the block back before `vcpkg_cmake_configure`, run the check, build
 and test, and measure.
+
+## libwebp-decoder: a port of our own, with a patch
+
+Decode image's WebP, libwebp 1.6.0's decoder of one still picture. It isn't a trimmed copy of vcpkg's
+`libwebp`: that port has no option to leave out the encoder, and a patch isn't the one block that a trimmed copy may
+add. The source is the project's own, held by its SHA-512 in `portfile.cmake`; the port's `CMakeLists.txt`
+builds the decoder alone, without threads, animations, scaling or most of its pixel formats.
+
+### The patch
+
+`rows.patch` changes five files and adds two, `src/webp/rows.h` and `src/dec/rows_dec.c`; each says "Changed by
+BinEye" or "Added by BinEye" at its top. It leaves alone how a sample is decoded:
+
+- **Rows in steps** (`rows.h`): the decoder's own functions, called a row of blocks or 16 rows of pixels at a
+  time, so that a web page's one worker shows a progress and a cancel lands. The library's incremental decoder isn't used: it
+  has the whole picture as RGBA beside its own copy, and works until its bytes are used up, which can be a whole
+  picture for a flat one.
+- **How it ended:** whether the data is damaged, or only too short, with the rows that are complete all the same,
+  and how many bytes were left over.
+- **Its memory:** `WebPRowsMemory` says beforehand how much it takes, and every allocation goes through the engine's
+  own allocator (`WebPSetAllocator`), which counts it.
+- **Without a scaler:** an alpha plane needs none, and the call that prepared for one linked it in.
+
+### Licenses
+
+libwebp is under the BSD 3-Clause License (`COPYING`), with a separate grant of patent rights (`PATENTS`). Both are in the notices. The
+grant doesn't cover what only a further change infringes, so the patch stays out of the decoding itself.
+
+### On the web
+
+Built with `-Os`, as the engine's download counts. The SIMD code of the decoder needs `-msse2`, which
+`-msimd128` alone doesn't turn on, so the web has the plain C functions; their results are the same.
+
+### When the library moves
+
+As for zxing-cpp below, with `rows.patch`, the op's `library` in `src-shared/ops/image/decode/op.json`, and the list of
+sources in the port's `CMakeLists.txt`.
 
 ## zxing-cpp: a port of our own, with a patch
 
