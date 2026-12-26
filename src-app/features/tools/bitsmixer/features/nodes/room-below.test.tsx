@@ -148,12 +148,15 @@ it('a field that grows takes no more than its room', () => {
 });
 
 it('a height in parts of a pixel rests too', () => {
-  for (let wants = FITS - 1; wants <= FITS + 1; wants += 0.1) {
+  const heightsFor = Array.from({ length: 21 }, (_, i) => FITS - 1 + i / 10).map(wants => {
     const r = place(column(2, wants));
     settle();
-    expect(heights()).toEqual([Math.min(FITS, Math.round(wants)), Math.round(wants)]);
+    const now = heights();
     r.unmount();
-  }
+    return { wants, now };
+  });
+  for (const { wants, now } of heightsFor)
+    expect(now).toEqual([Math.min(FITS, Math.round(wants)), Math.round(wants)]);
 });
 
 it('columns of any places and heights rest, no field over the node below it', () => {
