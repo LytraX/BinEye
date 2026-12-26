@@ -275,6 +275,7 @@ export function ReportPreview({
       className={`report-reading ${styles.preview}`}
       style={reportCodeTheme}
       data-bm-report-preview
+      data-selects-text
     >
       {parts.map((part, index) => (
         <PreviewBlock key={previewKey(part, index)} part={part} draw={draw} />

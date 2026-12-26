@@ -598,6 +598,10 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
   it's the field's. With a menu, a list, a popover or a dialog open, and in the sidebar's own window, it does
   nothing. The interface's text is never selected by it, in any window: `ui/no-text-select-all.ts` refuses the
   key's own effect before anything else sees it.
+- **A drag selects no text of the interface.** `ui/no-drag-select.ts` refuses it once for every drag, at the
+  press: on what is `user-select: none`, and on the canvas and in the sidebar where no text is pressed. Text is
+  selected from a field, from a text pressed or a press close beside it on its line, and from anywhere in what
+  has `data-selects-text` (a Report's page).
 - **Delete** (on a Mac Backspace too) takes the selected nodes away, each as its own delete does, in
   one undo step (`removeNodes`), and doesn't ask. In a built-in chain's definition it's refused and
   the bar's line flashes once. It works only when the keys are the sheet's:
@@ -5537,7 +5541,7 @@ still the main way to an op:
   [Controls](../node-canvas/README.md#controls)): 200 px to 420 px, 232 px by default; a
   double-click on the edge goes back to 232. A few pixels to grab, the `col-resize` cursor, and a
   quiet line on hover (after a short delay) and in the search's focus colour while dragging; it is
-  laid over the border, so it moves nothing. While dragging, a cover over the page keeps the cursor,
+  laid on the border and past it, so it moves nothing and leaves the scrollbar its whole width. While dragging, a cover over the page keeps the cursor,
   so the sheet's canvas doesn't pan or select and no text is selected. The limits are CSS pixels,
   so at 200 % the panel is twice as wide on screen, as everything else is. Dragged past a limit, it
   stops there: it never closes by a drag.

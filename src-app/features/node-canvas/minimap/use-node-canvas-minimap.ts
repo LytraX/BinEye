@@ -1,6 +1,7 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { parseRgb } from '@utils/color/parse';
 import type { Rect } from '@shared/domain/placement';
+import { trackPointer } from '@ui/pointer-session';
 import { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { CanvasNode } from '../nodes/types';
 import { frameColour } from '@shared/domain/frames';
@@ -110,7 +111,6 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
   minimapHeight,
 }: UseNodeCanvasMinimapOptions<N>) {
   const rafIdRef = useRef<number | null>(null);
-  const didDragRef = useRef(false); // Tracks if a drag just completed (to suppress the trailing click)
   const transformRef = useRef<MinimapTransform | null>(null);
 
   // Store current values in refs for event handlers
@@ -261,25 +261,24 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
       const grabX = e.clientX - rect.left - vx;
       const grabY = e.clientY - rect.top - vy;
 
-      const handleMouseMove = (ev: MouseEvent) => {
-        const worldX = (ev.clientX - rect.left - grabX - offsetX) / scale + bounds.minX;
-        const worldY = (ev.clientY - rect.top - grabY - offsetY) / scale + bounds.minY;
-        const { zoom: currentZoom } = engine.getViewport();
-        engine.setViewport({
-          x: -worldX * currentZoom,
-          y: -worldY * currentZoom,
-          zoom: currentZoom,
-        });
-      };
-
-      const handleMouseUp = () => {
-        didDragRef.current = true;
-        document.removeEventListener('mousemove', handleMouseMove);
-        document.removeEventListener('mouseup', handleMouseUp);
-      };
-
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
+      trackPointer(
+        {
+          closedHand: { clientX: e.clientX, clientY: e.clientY },
+          button: e.button,
+          onMove(ev) {
+            const worldX = (ev.clientX - rect.left - grabX - offsetX) / scale + bounds.minX;
+            const worldY = (ev.clientY - rect.top - grabY - offsetY) / scale + bounds.minY;
+            const { zoom: currentZoom } = engine.getViewport();
+            engine.setViewport({
+              x: -worldX * currentZoom,
+              y: -worldY * currentZoom,
+              zoom: currentZoom,
+            });
+          },
+          onEnd: () => undefined,
+        },
+        () => undefined
+      );
     },
     [engine, viewportRef]
   );
@@ -287,11 +286,8 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
   // Click on minimap background to center the viewport there
   const handleMinimapClick = useCallback(
     (e: React.MouseEvent) => {
-      // Don't handle if a viewport drag just completed (click fires after mouseup)
-      if (didDragRef.current) {
-        didDragRef.current = false;
-        return;
-      }
+      // Of a press on the visible area, or one that moved off it
+      if (e.target !== canvasRef.current) return;
 
       const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
       const world = minimapToWorld(e.clientX - rect.left, e.clientY - rect.top);
@@ -305,7 +301,7 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
         zoom,
       });
     },
-    [engine, minimapToWorld, containerRef]
+    [engine, minimapToWorld, canvasRef, containerRef]
   );
 
   return {

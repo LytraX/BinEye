@@ -520,6 +520,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     setPanning(spacePressed ? 'panning-all' : 'panning');
 
     startPointerSession({
+      closedHand: { clientX: startX, clientY: startY },
       onMove: ev =>
         engine.setViewport({
           x: start.x + ev.clientX - startX,

@@ -17,6 +17,7 @@
  */
 import { RefObject, useEffect, useRef } from 'react';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
+import { isCover } from '@ui/drag-cover';
 import { isOpenMenuTrigger } from '@ui/menu/use-menu-trigger';
 import { REMOVES, SELECTION_BAR } from './node-surface';
 import { isField } from '@utils/typing-target';
@@ -59,11 +60,13 @@ export function useSpacePan(
     /** A pan this Space started: its keyup ends it */
     let panning = false;
 
-    const enter = () => {
-      over = true;
+    // Under a drag's cover it's where it was: the cover goes at the release, and the page may hear of
+    // the pointer only at its next move
+    const leave = (e: PointerEvent) => {
+      if (!isCover(e.relatedTarget)) over = false;
     };
-    const leave = () => {
-      over = false;
+    const enter = (e: PointerEvent) => {
+      if (!isCover(e.target)) over = e.target instanceof Node && container.contains(e.target);
     };
 
     const press = () => {
@@ -121,19 +124,19 @@ export function useSpacePan(
       changeRef.current(false);
     };
 
-    container.addEventListener('pointerover', enter);
     container.addEventListener('pointerleave', leave);
     // Capture: before the focused control's own handlers
     window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('keyup', handleKeyUp, true);
+    window.addEventListener('pointerover', enter, true);
     window.addEventListener('pointerdown', press, true);
     window.addEventListener('focusin', focused, true);
     window.addEventListener('blur', handleBlur);
     return () => {
-      container.removeEventListener('pointerover', enter);
       container.removeEventListener('pointerleave', leave);
       window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('keyup', handleKeyUp, true);
+      window.removeEventListener('pointerover', enter, true);
       window.removeEventListener('pointerdown', press, true);
       window.removeEventListener('focusin', focused, true);
       window.removeEventListener('blur', handleBlur);

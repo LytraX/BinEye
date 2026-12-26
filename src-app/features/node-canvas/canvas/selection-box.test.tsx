@@ -259,6 +259,20 @@ describe('the cursor says what a drag would do', () => {
     expect(drag()).toBe('pans-all');
   });
 
+  it('is a closed hand over the page while the sheet moves', () => {
+    const hand = () => document.querySelector<HTMLElement>('[data-drag-cover]')?.style.cursor;
+    for (const options of [{ dragLock: true }, { spacePressed: true }]) {
+      const { page } = show({ x: 0, y: 0, zoom: 1 }, options);
+      press(canvas());
+      expect(hand()).toBeUndefined();
+      moveMouse(40, 0);
+      expect(hand()).toBe('grabbing');
+      release();
+      expect(hand()).toBeUndefined();
+      page.unmount();
+    }
+  });
+
   // Any `*` after a state: the browser then restyles all that is in the nodes at each press, a long
   // text of theirs for seconds
   it('by rules that name what they style', () => {

@@ -1,5 +1,4 @@
 /** Where in a strip a dragged tab would go, measured on the tabs drawn */
-import type { Point } from '@shared/domain/geometry';
 
 /** How near a strip's end the pointer scrolls it, in CSS px */
 const EDGE = 24;
@@ -17,12 +16,6 @@ export function lastPlace(
   others: readonly { temporary?: boolean }[]
 ): number {
   return tab?.temporary ? others.length : others.filter(other => !other.temporary).length;
-}
-
-/** Whether an element is drawn at a point of its window */
-export function isIn({ x, y }: Point, el: Element | null | undefined): boolean {
-  const box = el?.getBoundingClientRect();
-  return !!box && x >= box.left && x < box.right && y >= box.top && y < box.bottom;
 }
 
 export function placeIn(strip: Element, id: string, x: number): TabPlace {
