@@ -4556,10 +4556,12 @@ internal output `facts`, a small JSON (`features/image/qr-facts.ts`):
 - **Text's encoding** is a note on its strip (`qr-note.tsx`): "UTF-8", or several joined by "+". Its hover
   says why it is that one, and how many places aren't valid in it.
 - **_Code_'s field** steps from 1 to the number of codes the picture has, by the same `pick` as Decode
-  image's _Frame_. Before the first result it has no upper end.
+  image's _Frame_. Before the first result it has no upper end. With no code in the picture both steps are
+  off, and a number can still be typed for the next picture.
 
-While the search runs, the first strip says how far it is, as the icon's hover and popover do (`searchLine` in
-`status/state-line.ts`): "Searching: 42%", then "Trying possible code 37 of 210". Any op that calls
+Once a search has lasted 0.3 seconds, as long as the ring waits, the first strip says how far it is, as the icon's
+hover and popover do (`searchLine` in `status/state-line.ts`): "Searching: 42%", then "Trying possible code 37 of
+210". The other strips say "working…", as the last run's values would stand beside another picture. Any op that calls
 `Progress::setSearch` gets that line in the place of bytes done of a total.
 
 ### The Image view

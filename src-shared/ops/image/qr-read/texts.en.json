@@ -1,6 +1,6 @@
 {
   "title": "Read QR",
-  "description": "Find the QR codes in a picture and read what they hold: in any place and size, turned, mirrored, light on dark, or bent a little. Micro QR and rMQR codes are read too. Data has a code's bytes exactly. Text reads them in the encoding the code states; when it states none, as UTF-8 if they are valid UTF-8, else as Latin-1. Kanji are read as Shift JIS. Transparent pixels are looked at on white, then on black. Other barcodes aren't read.",
+  "description": "Find the QR codes in a picture and read them: turned, mirrored, light on dark or seen from an angle. Micro QR and rMQR codes are read too. Data has a code's bytes exactly. Text reads them in the encoding the code states; when it states none, as UTF-8 if they are valid UTF-8, else as Latin-1. Kanji packed in the code's own Kanji mode are read as Shift JIS. Transparent pixels are looked at on white, then on black. Other barcodes aren't read.",
   "ports": {
     "in": {
       "label": "Image",
@@ -12,7 +12,7 @@
     },
     "text": {
       "label": "Text",
-      "tooltip": "The chosen code's data as text. Details says which encoding it was read in"
+      "tooltip": "The chosen code's bytes as text"
     },
     "all": {
       "label": "All",
