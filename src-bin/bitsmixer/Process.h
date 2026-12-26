@@ -91,6 +91,9 @@ struct FileId {
 };
 // The identity of the file at a path (followed through links); false when it can't be read
 bool fileIdOfPath(const std::string& utf8Path, FileId& id);
+// The stamp of the file at a path, as `openForEngine` gives it, without opening its bytes: one that
+// another program holds still answers. Empty when it can't be read
+std::string stampOfPath(const std::string& utf8Path);
 // The identity of an open file (an OpenedFile's handle); false when it can't be read
 bool fileIdOfHandle(intptr_t handle, FileId& id);
 // A document's file: read and written by the engine's container. `create` makes it (or

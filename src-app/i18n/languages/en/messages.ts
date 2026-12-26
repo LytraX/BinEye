@@ -36,7 +36,8 @@ export default {
     title: 'Something went wrong',
     reload: 'Reload',
     startEmpty: 'Start with an empty session',
-    startEmptyHint: 'Starts {{tool}} with no sheets. The current session is kept as a backup.',
+    startEmptyHint: 'Starts {{tool}} with no sheets. Unsaved work is kept.',
+    startEmptyWordsHint: 'Starts {{tool}} with no sheets. The current session is kept as a backup.',
   },
   file: {
     open: {
@@ -48,6 +49,13 @@ export default {
       'folder-read-only': 'This folder is read-only',
       'save-file-open': 'Another program has the file open; close it and try again',
       'disk-full': 'The disk is full',
+      'own-file-emptied': 'Your file is empty until you save it again',
+      'save-stage-kept':
+        'BinEye couldn’t finish writing the file. The complete data is kept at {{path}}',
+    },
+    unsaved: {
+      title: 'Unsaved changes',
+      text: 'Discard the changes to {{name}}?',
     },
   },
   link: {

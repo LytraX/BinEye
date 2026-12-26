@@ -180,8 +180,8 @@ describe('NumberField', () => {
   it('the wheel steps only while the field has the focus, and is consumed then', () => {
     const onChange = jest.fn();
     render(<Owner start={5} onChange={onChange} />);
-    const wheel = (deltaY: number) => {
-      const e = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true });
+    const wheel = (deltaY: number, ctrlKey = false) => {
+      const e = new WheelEvent('wheel', { deltaY, ctrlKey, bubbles: true, cancelable: true });
       view().dispatchEvent(e);
       return e.defaultPrevented;
     };
@@ -197,5 +197,9 @@ describe('NumberField', () => {
       wheel(100);
     });
     expect(onChange).toHaveBeenLastCalledWith(5);
+    // The zoom's wheel is never the field's
+    onChange.mockClear();
+    expect(wheel(-100, true)).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

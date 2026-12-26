@@ -2148,6 +2148,7 @@ export default {
     saving: 'Saving…',
     opening: 'Opening…',
     progress: 'Saving: {{done}} of {{total}}',
+    stopped: 'The save was cancelled.',
     saved: 'Saved',
     unsaved: 'Changes not saved to the file yet; they are kept by the app',
     savedInBrowser: 'Saved in the browser, not in the file',
@@ -2161,6 +2162,22 @@ export default {
     // Windows refused the document file itself, which any program may hold
     lastInUseOther: 'The last document is open in another BinEye window or another program',
     otherKept: 'Unsaved changes of another file of this document are kept',
+    // The kept changes of a document can't be read when it's opened
+    keptUnread: 'The unsaved changes can’t be read',
+    keptNewer: 'The unsaved changes were made with a newer version of BinEye: open them there',
+    withoutKept: 'Open {{name}} without its unsaved changes? They will be lost.',
+    openWithout: 'Open without them',
+    untitledKept: 'Your unsaved sheet is kept: BinEye opens it again at a later start',
+    // The page stopped with a document, and BinEye was started without it
+    asideKept: 'Your unsaved work in {{name}} is kept',
+    openKept: 'Open it now',
+    // A Save over a file that another program has replaced
+    changedOutside: {
+      title: 'File changed',
+      text: '{{name}} was changed by another program.',
+      replace: 'Replace',
+      saveAs: 'Save as…',
+    },
     // The save's guard: a node names a value the document doesn't hold
     chain: {
       schema:
@@ -2247,7 +2264,9 @@ export default {
       other: 'That didn’t work. The details are in the log.',
     },
     // After why a Save As failed
+    ownEmptied: '{{name}} is empty until you save it again.',
     chosenRemoved: '{{name}} was left empty, so BinEye removed it.',
+    partWritten: '{{name}} holds only part of the document.',
     // Before why
     savedNotOpened: '{{name}} was saved, but BinEye couldn’t open it.',
     discardTitle: 'Unsaved changes',

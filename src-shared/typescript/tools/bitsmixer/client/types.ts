@@ -368,6 +368,12 @@ export interface BmDocSaveSpec {
   drop?: string[];
 }
 
+/** Follows a compaction: the bytes written of all, after each step */
+export interface BmDocCompactWatch {
+  signal?: AbortSignal;
+  progress?: (done: number, total: number) => void;
+}
+
 export interface BmDocSaved {
   written: number;
   fileSize: number;

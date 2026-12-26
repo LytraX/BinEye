@@ -40,6 +40,7 @@ import {
   calls,
   client,
   closeTab,
+  compaction,
   containerOf,
   contentWith,
   docsDir,
@@ -645,7 +646,7 @@ describe('a last document that can’t be read now', () => {
     t2.start();
     await t2.flush();
     expect(useDocStore.getState()).toMatchObject({
-      reopen: { reason: 'other', path: '', hasWork: true, name: 'Untitled.bitsmixer.bineye' },
+      reopen: { reason: 'keptUnread', path: '', hasWork: true, name: 'Untitled.bitsmixer.bineye' },
       dirty: true,
       busy: null,
     });
@@ -730,7 +731,10 @@ describe('unsaved changes kept for a file', () => {
         ? Promise.reject(new BmError('document', 'reading', { reason: 'ioError' }))
         : docOpen(doc, file)
     );
-    await expect(t.openFile(A.pick(), A.handle)).rejects.toMatchObject({ reason: 'ioError' });
+    await expect(t.openFile(A.pick(), A.handle)).rejects.toMatchObject({
+      reason: { reason: 'ioError' },
+      isNewer: false,
+    });
     read.mockRestore();
     expect(shown()).toBe('B saved');
     await t.openFile(A.pick(), A.handle);
@@ -1057,6 +1061,111 @@ describe('Save As', () => {
     await t.save();
     expect(textIn(disk.text)).toBe('A unsaved');
     expect(t.unsavedChanges()).toBe(false);
+  });
+
+  describe('that takes long', () => {
+    beforeEach(() => jest.spyOn(performance, 'now').mockImplementation(() => (time += 5000)));
+    afterEach(() => {
+      jest.restoreAllMocks();
+      compaction.during = null;
+    });
+    let time = 0;
+    const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+    const cancelled = { name: 'A.bitsmixer.bineye', dirty: true, busy: null, progress: null };
+
+    it('a cancelled choice stops the copy that was being made for it', async () => {
+      const { t } = await opened();
+      const { docCompact } = client;
+      const copy = jest.spyOn(client, 'docCompact').mockImplementation(docCompact);
+      let isAsked = () => undefined;
+      const asked = new Promise<undefined>(resolve => (isAsked = () => void resolve(undefined)));
+      pick.mockImplementation(async () => {
+        isAsked();
+        await asked;
+        throw new DOMException('cancelled', 'AbortError');
+      });
+      // Longer than the cancel takes to be told
+      compaction.during = async () => {
+        await asked;
+        await wait(20);
+      };
+      await t.saveAs();
+      await expect(copy.mock.results[0].value).rejects.toThrow('the save was cancelled');
+      expect(await scratch()).toHaveLength(0);
+      expect(useDocStore.getState()).toMatchObject({ ...cancelled, message: null });
+    });
+
+    it('its Cancel: the file chosen, which the browser emptied, is removed', async () => {
+      const { t } = await opened();
+      const disk: Disk = { text: 'what it held' };
+      picks(disk, chosen(disk));
+      compaction.during = async watch => {
+        // Nothing to cancel behind the browser's dialog
+        expect(useDocStore.getState().progress).toBeNull();
+        while (disk.text) await wait(20);
+        watch?.progress?.(1, 2);
+        useDocStore.getState().progress?.cancel?.();
+      };
+      const error: unknown = await t.saveAs().catch((e: unknown) => e);
+      expect(docErrorText(error)).toBe(
+        `The save was cancelled. ${NAME} was left empty, so BinEye removed it.`
+      );
+      expect(disk.text).toBeNull();
+      expect(await scratch()).toHaveLength(0);
+      expect(useDocStore.getState()).toMatchObject(cancelled);
+    });
+
+    it('its Cancel while the copy goes into the file chosen', async () => {
+      const { t } = await opened();
+      const disk: Disk = { text: 'what it held' };
+      const cancel = { write: () => useDocStore.getState().progress?.cancel?.() };
+      picks(disk, { ...chosen(disk), createWritable: () => new WritableStream(cancel) } as never);
+      const error: unknown = await t.saveAs().catch((e: unknown) => e);
+      expect(docErrorText(error)).toMatch(/^The save was cancelled/);
+      expect(disk.text).toBeNull();
+      expect(useDocStore.getState()).toMatchObject(cancelled);
+    });
+
+    it('no Cancel while the browser puts the file in its place', async () => {
+      const { t } = await opened();
+      const disk: Disk = { text: 'what it held' };
+      const seen: boolean[] = [];
+      const see = () => void seen.push(useDocStore.getState().progress !== null);
+      const createWritable = () => new WritableStream({ write: see, close: see });
+      picks(disk, { ...chosen(disk), createWritable } as never);
+      await t.saveAs();
+      expect(seen).toEqual([true, false]);
+    });
+
+    it('a Save’s Cancel leaves the file as it was, and one over its own file says it is empty', async () => {
+      const { t } = await opened();
+      const disk: Disk = { text: '' };
+      const handle = chosen(disk);
+      picks(disk, handle);
+      await t.saveAs();
+      const saved = disk.text;
+      await edit(t, 'A more');
+      const seen: unknown[] = [];
+      compaction.during = () => {
+        const { progress } = useDocStore.getState();
+        seen.push([progress?.done, progress?.total]);
+        progress?.cancel?.();
+      };
+      await t.save();
+      expect(disk.text).toBe(saved);
+      expect(seen).toEqual([[1, 2]]);
+      expect(useDocStore.getState()).toMatchObject({ ...cancelled, name: NAME, message: null });
+      compaction.during = async watch => {
+        while (disk.text) await wait(20);
+        watch?.progress?.(1, 2);
+        useDocStore.getState().progress?.cancel?.();
+      };
+      const error: unknown = await t.saveAs().catch((e: unknown) => e);
+      expect(docErrorText(error)).toBe(`${NAME} is empty until you save it again.`);
+      compaction.during = null;
+      await t.save();
+      expect(textIn(disk.text)).toBe('A more');
+    });
   });
 
   it('a cancelled choice is silent; a picker the browser refused is said', async () => {

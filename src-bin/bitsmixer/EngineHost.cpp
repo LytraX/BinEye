@@ -655,10 +655,10 @@ void EngineHost::command(const std::string& json, ReplyFn done) {
     Json in = Json::parse(json);
     std::string cmd = in.str("cmd");
     static const std::set<std::string> allowed{
-        "load",      "edit",       "status",       "stats",          "cancelNode",
-        "closeFile", "stageInput", "releaseInput", "readInputBytes", "docOpen",
-        "docCreate", "docSave",    "docInfo",      "docClose",       "docCompact",
-        "docExport", "fileQuick",  "fileWrite",    "fileStamp",      "valueWrite"};
+        "load",       "edit",         "status",         "stats",          "cancelNode", "closeFile",
+        "stageInput", "releaseInput", "readInputBytes", "docOpen",        "docCreate",  "docSave",
+        "docInfo",    "docClose",     "docCompact",     "docCompactMore", "docExport",  "fileQuick",
+        "fileWrite",  "fileStamp",    "valueWrite"};
     if (!in.isObject() || !allowed.count(cmd)) {
         done(hostError("bad-command", "not a command the page may send: " + cmd));
         return;
@@ -888,14 +888,11 @@ bool EngineHost::rememberSaveDestination(const std::string& doc, const std::stri
 // system says, else "open-failed"
 static const char* saveRefusal(const std::string& path, long code) {
 #ifdef _WIN32
-    const bool full = code == ERROR_DISK_FULL || code == ERROR_HANDLE_DISK_FULL ||
-                      code == ERROR_DISK_QUOTA_EXCEEDED;
     const bool denied = code == ERROR_ACCESS_DENIED || code == ERROR_WRITE_PROTECT;
 #else
-    const bool full = code == ENOSPC || code == EDQUOT;
     const bool denied = code == EACCES || code == EPERM || code == EROFS;
 #endif
-    if (full) return "disk-full";
+    if (AtomicFile::isDiskFull(code)) return "disk-full";
     if (!denied) return "open-failed";
     std::error_code ec;
     const auto status = fs::status(u8path(path), ec);
@@ -945,6 +942,19 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             std::fprintf(stderr, "bitsmixer: working copy %s is now %s (%s)\n", a.from.c_str(),
                          a.to.c_str(), a.work ? "with its note" : "a note");
     };
+    // Another file may have the path of one the host has open: that one keeps its handle and its id
+    // under a name no file has, and the path is the other's. Called with the lock held
+    auto freePath = [d](const std::string& path) {
+        const auto it = d->files.find(path);
+        FileId held, there;
+        if (it == d->files.end() || !fileIdOfHandle(it->second.f.handle, held) ||
+            !fileIdOfPath(path, there) || there == held)
+            return;
+        auto rec = d->files.extract(it);
+        rec.key() = path + "\n" + rec.mapped().id;
+        rec.mapped().made = false;
+        d->files.insert(std::move(rec));
+    };
     // Opens a document's file for the engine and registers it: the reply's JSON
     auto open = [&](const std::string& path, bool create, bool saveTarget,
                     const std::string& destination = std::string{}, unsigned mode = 0) {
@@ -953,6 +963,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             // before opening: a second open of a file this host holds for writing is a sharing
             // violation on Windows (the handle shares reading and deleting only)
             std::lock_guard<std::mutex> l(d->mu);
+            freePath(path);
             auto it = d->files.find(path);
             if (it != d->files.end()) {
                 Json r = Json::object();
@@ -976,11 +987,14 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         std::string id;
         {
             std::lock_guard<std::mutex> l(d->mu);
+            freePath(path);
             auto it = d->files.find(path);
             if (it != d->files.end()) {
                 closeOpened(it->second.f);
                 d->files.erase(it);
             }
+            // A document's Save may have to write its file anew
+            if (writable && !saveTarget && d->approved.count(path)) d->saveApproved.insert(path);
             id = "d" + std::to_string(d->nextFile++);
             d->files[path] =
                 Impl::FileRec{id, f, writable, saveTarget && writable, destination, mode};
@@ -1472,9 +1486,9 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         return;
     }
     if (op == "sameFile") {
-        // Save As onto the document's own file, by any name of it. The open handle's identity, not
-        // its path's: another file can have the path by now, and a save into the handle would then
-        // write what nobody finds
+        // Save As onto the document's own file, by any name of it, and a Save's look at what its
+        // path has now. The open handle's identity, not its path's: another file can have the path
+        // by now, and a save into the handle would then write what nobody finds
         const std::string path = in.str("path"), id = in.str("file");
         std::string openPath;
         FileId held, want;
@@ -1500,8 +1514,25 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             same = links::realPath(openPath, a) && links::realPath(path, b) &&
                    links::normcase(a) == links::normcase(b);
         }
+        const char* at = same ? "same" : "unknown";
+        std::error_code ec;
+        const auto target = AtomicFile::destination(u8path(path), ec);
+        if (!same && !target.empty()) {
+            // Nothing there is only what the folder says, and on the disk the open file is on: of a
+            // drive or a share that's gone nobody knows what it has
+            FileId folder;
+            const auto type = fs::status(target, ec).type();
+            if (type == fs::file_type::not_found) {
+                if (heldId && fileIdOfPath(u8string(target.parent_path()), folder) &&
+                    folder.volume == held.volume)
+                    at = "missing";
+            } else if (type != fs::file_type::none && type != fs::file_type::unknown) {
+                at = "other";
+            }
+        }
         Json r = Json::object();
-        r.setB("ok", true).setB("same", same);
+        r.setB("ok", true).setB("same", same).set("at", at);
+        if (!target.empty()) r.set("stamp", stampOfPath(u8string(target)));
         done(r.dump());
         return;
     }

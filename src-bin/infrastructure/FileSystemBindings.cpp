@@ -772,6 +772,8 @@ static const char* errorOf(FileWrite::Result result) {
         return FSB_ERROR_DISK_FULL;
     case FileWrite::Result::heldOpen:
         return FSB_ERROR_SAVE_FILE_OPEN;
+    case FileWrite::Result::stageKept:
+        return FSB_ERROR_SAVE_STAGE_KEPT;
     default:
         return FSB_ERROR_FILE_WRITE_FAILED;
     }
@@ -779,9 +781,11 @@ static const char* errorOf(FileWrite::Result result) {
 
 static std::string writeBytes(const std::string& path, const std::string& bytes) {
     try {
-        const auto result = FileWrite::writeWhole(pathFromUtf8(path), bytes);
+        std::filesystem::path kept;
+        const auto result = FileWrite::writeWhole(pathFromUtf8(path), bytes, &kept);
         if (result == FileWrite::Result::done) return createJsonResponse(true);
-        return createJsonResponse(false, "", errorOf(result));
+        const auto keptAt = kept.u8string();
+        return createPathResponse(false, {keptAt.begin(), keptAt.end()}, errorOf(result));
     } catch (const std::exception&) {
         return createJsonResponse(false, "", FSB_ERROR_FILE_WRITE_FAILED);
     }

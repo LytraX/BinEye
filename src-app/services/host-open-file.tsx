@@ -4,8 +4,9 @@
  *   index screen's alert when it can't be opened;
  * - `HostOpenFile` below, the running-app one: on macOS an 'odoc' Apple Event reaches the live
  *   app (`src-bin/system/MacOpenDocuments.h`) and the host calls `window.bineye.openFile` with
- *   the path. That entry asks about unsaved changes first, exactly like the toolbar's Open, and
- *   shows errors as snacks.
+ *   the path. That entry shows errors as snacks.
+ * A Words document's unsaved changes are only in the session that the file takes the place of, so
+ * both ask about them, like the toolbar's Open. BitsMixer keeps its own.
  * Spec: docs/en/architecture/HOST.md.
  */
 import i18n from 'i18next';
@@ -14,10 +15,10 @@ import { NavigateFunction, useNavigate } from 'react-router';
 import { TOOL_ROUTES } from '@shared/domain/tools';
 import { tryLoadDocumentData } from '@shared/tools/words/document-loader';
 import { showSnack } from '@shared/ui/snack';
-import { openDocument, useViewStateStore } from '@/words/stores';
+import { openDocument } from '@/words/stores';
 import { FileSystemAdapter } from '@utils/filesystem';
 import { kindOfPath, requestBitsMixerOpen } from '@features/tools/bitsmixer/open-request';
-import { usePrompts } from '@/words/ui/use-prompts';
+import { useConfirmReplace } from '@features/tools/use-confirm-replace';
 
 /** Why `openFileFromPath` did not open the file */
 export type OpenFileFailure =
@@ -26,14 +27,16 @@ export type OpenFileFailure =
   /** the file is not a readable BinEye document; `message` is the loader's explanation */
   | { kind: 'parse'; message: string }
   /** Another document took the place while this one was read (`isFree`) */
-  | { kind: 'taken' };
+  | { kind: 'taken' }
+  /** The user keeps the open document (`confirm`) */
+  | { kind: 'kept' };
 
 /**
  * Open the file at `path`: `readFile` → `tryLoadDocumentData` → `openDocument` → navigate to
  * its tool. On a failure nothing is opened and the current document stays; the caller shows the
  * reason its own way (the startup path an alert, the running-app path a snack). `asked`: the user
  * was asked about the open document's changes first (open-request.ts). `isFree` is asked again once
- * the file is read, before anything is replaced.
+ * the file is read, before anything is replaced. `confirm` is asked before a document of Words' is.
  */
 export async function openFileFromPath(
   path: string,
@@ -42,7 +45,13 @@ export async function openFileFromPath(
     atStartup = false,
     asked = false,
     isFree = () => true,
-  }: { atStartup?: boolean; asked?: boolean; isFree?: () => boolean } = {}
+    confirm = () => Promise.resolve(true),
+  }: {
+    atStartup?: boolean;
+    asked?: boolean;
+    isFree?: () => boolean;
+    confirm?: () => Promise<boolean>;
+  } = {}
 ): Promise<OpenFileFailure | null> {
   // A BitsMixer document goes to BitsMixer, which reads it in place: its first bytes
   // say so, and nothing reads it whole as text
@@ -83,6 +92,7 @@ export async function openFileFromPath(
     return { kind: 'parse', message: loaded.error };
   }
 
+  if (!(await confirm())) return { kind: 'kept' };
   if (!isFree()) return { kind: 'taken' };
   openDocument(loaded.data, { path, name: FileSystemAdapter.getFileNameFromPath(path) });
   void navigate(loaded.navigationRoute);
@@ -98,12 +108,12 @@ export async function openFileFromPath(
  */
 export function HostOpenFile() {
   const navigate = useNavigate();
-  const { askForUnsavedFile } = usePrompts();
+  const confirmReplace = useConfirmReplace();
 
-  const handlers = useRef({ navigate, askForUnsavedFile });
+  const handlers = useRef({ navigate, confirmReplace });
 
   useEffect(() => {
-    handlers.current = { navigate, askForUnsavedFile };
+    handlers.current = { navigate, confirmReplace };
   });
 
   useEffect(() => {
@@ -113,17 +123,11 @@ export function HostOpenFile() {
 
     window.bineye.openFile = path =>
       void (async () => {
-        // Read at call time: the last render can be older than the store
-        if (useViewStateStore.getState().isUnsaved) {
-          const discard = await handlers.current.askForUnsavedFile();
-          if (!discard) {
-            return;
-          }
-        }
+        const failure = await openFileFromPath(path, handlers.current.navigate, {
+          confirm: () => handlers.current.confirmReplace('words'),
+        });
 
-        const failure = await openFileFromPath(path, handlers.current.navigate);
-
-        if (failure) {
+        if (failure && failure.kind !== 'kept') {
           showSnack(
             failure.kind === 'parse' ? failure.message : i18n.t('messages.file.open.error'),
             { variant: 'error' }

@@ -210,18 +210,27 @@ export function FileToolbarProgress({ done, total }: { done: number; total: numb
 export function FileToolbarMessage({
   kind,
   text,
+  actions = [],
   onClose,
   data,
 }: {
   kind: 'error' | 'info';
   text: string;
+  actions?: { label: string; onClick: () => void }[];
   onClose: () => void;
   data?: Record<`data-${string}`, string>;
 }) {
   const { t } = useTranslation();
   return (
     <div className={kind === 'error' ? styles.error : styles.info} {...data}>
-      <span>{text}</span>
+      <span>
+        {text}
+        {actions.map(({ label, onClick }) => (
+          <FlatButton key={label} className={styles.messageAction} onClick={onClick}>
+            {label}
+          </FlatButton>
+        ))}
+      </span>
       <IconButton
         size="sm"
         variant="plain"

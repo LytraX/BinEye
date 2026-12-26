@@ -23,6 +23,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import createCache, { type EmotionCache } from '@emotion/cache';
 import { __unsafe_useEmotionCache as usePageCache, CacheProvider } from '@emotion/react';
+import { dropZoomWheel } from '@ui/own-wheel';
 import { addOwnerWindow, OwnerWindowProvider } from '@ui/owner-window';
 import { copyStyles } from './copy-styles';
 import { addWindowCache } from './window-styles';
@@ -221,6 +222,7 @@ export function WindowPortal({ win, title, onClose, children }: WindowPortalProp
   }, [win, title]);
 
   useEffect(() => watchClose(win, () => closeRef.current()), [win]);
+  useEffect(() => dropZoomWheel(win.document), [win]);
 
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' || !placeRef.current) return;

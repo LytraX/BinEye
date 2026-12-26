@@ -14,7 +14,9 @@ export const SWEEP_DELAY_MS = 3000;
  * as the picker opens only a few seconds after the press
  */
 export const SAVE_COPY_WAIT_MS = 1500;
-/** Above this, the web's Save says it takes a while and shows its progress (5.4) */
+/** A save that runs longer than this shows its progress */
+export const SHOW_PROGRESS_MS = 1000;
+/** Above this, VS Code's copy of a document's file shows its progress */
 export const LONG_SAVE_BYTES = 256 * 1024 * 1024;
 /** A container whose dead space passes either is compacted (5.2) */
 export const DEAD_RATIO = 0.25;

@@ -19,6 +19,7 @@ import {
   FileToolbarMessage,
   FileToolbarProgress,
 } from '@ui/file-toolbar/file-toolbar';
+import { FlatButton } from '@ui/controls/flat-button/flat-button';
 import { closeDocument } from './close-document';
 import { docErrorText } from './document-errors';
 import { documents } from './document';
@@ -45,6 +46,17 @@ export function useConfirmLeave(): () => Promise<boolean> {
   };
 }
 
+/** What a button does; a failure is said under the row */
+const run = (fn: () => Promise<void>) => () => {
+  void fn().catch(error => {
+    useDocStore.getState().set({
+      busy: null,
+      progress: null,
+      message: { kind: 'error', text: docErrorText(error) },
+    });
+  });
+};
+
 export function DocBar() {
   // VS Code owns the document commands. Job progress and messages appear in place as needed.
   return documents.host === 'vscode' ? <VscodeLines /> : <DocRow />;
@@ -55,6 +67,9 @@ function useLines() {
   const { t } = useTranslation();
   const progress = useDocStore(s => s.progress);
   const message = useDocStore(s => s.message);
+  const { waiting, discards } = message ?? {};
+  const askDiscard = useDiscardQuestion();
+  const confirmLeave = useConfirmLeave();
   const libraryFailed = useLibraryStore(s => s.failed);
   const [dismissed, dismiss] = useState<string>();
   const libraryWarning = libraryFailed !== null && libraryFailed !== dismissed;
@@ -74,6 +89,28 @@ function useLines() {
         <FileToolbarMessage
           kind={message.kind === 'error' ? 'error' : 'info'}
           text={message.text}
+          actions={
+            waiting === undefined
+              ? []
+              : [
+                  {
+                    label: t('tools.bitsmixer.document.openKept'),
+                    onClick: run(async () => {
+                      if (await confirmLeave()) await documents.openWaiting(waiting);
+                    }),
+                  },
+                  ...(discards === undefined
+                    ? []
+                    : [
+                        {
+                          label: t('ui.discard'),
+                          onClick: run(async () => {
+                            if (await askDiscard(discards)) await documents.discardWaiting(waiting);
+                          }),
+                        },
+                      ]),
+                ]
+          }
           onClose={() => useDocStore.getState().set({ message: null })}
           data={{ 'data-bm-doc-message': '' }}
         />
@@ -155,16 +192,6 @@ function DocRow() {
   };
   const web = documents.host === 'web';
 
-  const run = (fn: () => Promise<void>) => () => {
-    void fn().catch(error => {
-      useDocStore.getState().set({
-        busy: null,
-        progress: null,
-        message: { kind: 'error', text: docErrorText(error) },
-      });
-    });
-  };
-
   const close = useCloseDocument({
     settled: () => documents.settled(),
     confirm: confirmLeave,
@@ -182,6 +209,11 @@ function DocRow() {
               })
             : t(`tools.bitsmixer.document.${busy}`)}
         </Typography>
+      )}
+      {progress?.cancel && (
+        <FlatButton onClick={progress.cancel} data-bm-doc="cancel">
+          {t('ui.cancel')}
+        </FlatButton>
       )}
       {web && dirty && !busy && (
         <Tooltip variant="plain" title={t('tools.bitsmixer.document.savedInBrowserHint')}>

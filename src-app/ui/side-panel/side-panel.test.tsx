@@ -84,6 +84,17 @@ const TABS: TabStripItem[] = [
 ];
 
 describe('the tab strip', () => {
+  it('Ctrl and the wheel over it do nothing, as there is no sheet under the pointer', () => {
+    render(<Panel onWidth={() => undefined} />);
+    for (let opened = 0; opened < 2; opened++) {
+      fireEvent.click(screen.getByRole('button', { name: 'Toggle' }));
+      const inside = screen.getByText('inside');
+      expect(fireEvent.wheel(inside, { deltaY: 40, ctrlKey: true })).toBe(false);
+      expect(fireEvent.wheel(inside, { deltaY: 40 })).toBe(true);
+      fireEvent.click(screen.getByRole('button', { name: 'Toggle' }));
+    }
+  });
+
   it('asks its owner for every change: activate, close, pin, menu', () => {
     const calls: string[] = [];
     render(

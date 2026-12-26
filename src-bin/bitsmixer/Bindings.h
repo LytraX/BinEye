@@ -46,7 +46,8 @@ constexpr const char* kScheme = "bineye-bm";
 // - 5: __bmDocFile's `library`, the chain library (Library.h).
 // - 6: __bmHistoryMenu, the macOS Edit menu state.
 // - 7: __bmCommand takes `valueWrite`, which __bmCancel cancels by its `rid`.
-constexpr int kBindingsVersion = 7;
+// - 8: `docCompact` takes a `step`, and `docCompactMore` goes on.
+constexpr int kBindingsVersion = 8;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a

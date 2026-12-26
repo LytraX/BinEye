@@ -574,11 +574,10 @@ shown before the export is made.
   handle). `saveFile` itself, used for documents, is unchanged and shares their helpers.
   - Browsers without the picker have nothing to pick: `pickSaveFile` returns the suggested name,
     then the export is built and downloaded, as before.
-  - A failed build after the pick: Chromium's picker has already created the file when the name is
-    new, empty. `discardPickedFile` removes it (`FileSystemHandle.remove()`, Chromium only) when it
-    is still empty and was modified since the picker opened (2 s margin). An existing file the
-    user chose to overwrite is kept as it was: nothing was written to it. Without `remove()` (other
-    browsers) the empty file stays.
+  - A failed build or write after the pick: Chromium's picker has already created the file, or
+    emptied the one that was there. `removePicked` (`utils/remove-picked.ts`, every save's) removes
+    it (`FileSystemHandle.remove()`, Chromium only) while it's empty. A file that still holds bytes
+    isn't touched, and without `remove()` the empty file stays.
 
 ### Desktop (C++ host, WebView2 / WKWebView / WebKitGTK)
 

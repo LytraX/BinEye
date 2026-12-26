@@ -22,6 +22,7 @@ export const HostErrorCodes = {
   FolderReadOnly: 'folder-read-only',
   SaveFileOpen: 'save-file-open',
   DiskFull: 'disk-full',
+  SaveStageKept: 'save-stage-kept',
   FileChanged: 'file-changed',
   UnsupportedPlatform: 'unsupported-platform',
   Offline: 'offline',
@@ -57,14 +58,19 @@ export interface ReadFileResult
   data?: string;
 }
 
-export type WriteResult = HostResult<
-  | 'file-write-failed'
-  | 'file-read-only'
-  | 'folder-read-only'
-  | 'save-file-open'
-  | 'disk-full'
-  | 'invalid-arguments'
->;
+export interface WriteResult
+  extends HostResult<
+    | 'file-write-failed'
+    | 'file-read-only'
+    | 'folder-read-only'
+    | 'save-file-open'
+    | 'disk-full'
+    | 'save-stage-kept'
+    | 'invalid-arguments'
+  > {
+  /** The only file with all of it, for `save-stage-kept` */
+  path?: string;
+}
 
 /**
  * What the update check found. `offline`: no server was reached; the others: a request went out.

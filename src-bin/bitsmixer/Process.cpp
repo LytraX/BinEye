@@ -255,6 +255,15 @@ void destroyRegion(SharedRegion& r) {
     r = SharedRegion{};
 }
 
+static std::string stampOf(const BY_HANDLE_FILE_INFORMATION& info) {
+    const uint64_t size = (static_cast<uint64_t>(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
+    const uint64_t mtime = (static_cast<uint64_t>(info.ftLastWriteTime.dwHighDateTime) << 32) |
+                           info.ftLastWriteTime.dwLowDateTime;
+    const uint64_t index = (static_cast<uint64_t>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
+    return "w:" + std::to_string(size) + ":" + std::to_string(mtime) + ":" +
+           std::to_string(info.dwVolumeSerialNumber) + ":" + std::to_string(index);
+}
+
 bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& error) {
     HANDLE h =
         CreateFileW(wide(utf8Path).c_str(), GENERIC_READ,
@@ -271,14 +280,9 @@ bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& erro
         CloseHandle(h);
         return false;
     }
-    uint64_t size = (static_cast<uint64_t>(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
-    uint64_t mtime = (static_cast<uint64_t>(info.ftLastWriteTime.dwHighDateTime) << 32) |
-                     info.ftLastWriteTime.dwLowDateTime;
-    uint64_t index = (static_cast<uint64_t>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
     f.handle = reinterpret_cast<intptr_t>(h);
-    f.size = size;
-    f.stamp = "w:" + std::to_string(size) + ":" + std::to_string(mtime) + ":" +
-              std::to_string(info.dwVolumeSerialNumber) + ":" + std::to_string(index);
+    f.size = (static_cast<uint64_t>(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
+    f.stamp = stampOf(info);
     return true;
 }
 
@@ -290,15 +294,28 @@ bool fileIdOfHandle(intptr_t handle, FileId& id) {
     return true;
 }
 
+// Attributes only, shared every way: a file another program holds open still answers
+static HANDLE openToLook(const std::string& utf8Path) {
+    return CreateFileW(wide(utf8Path).c_str(), FILE_READ_ATTRIBUTES,
+                       FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                       OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+}
+
 bool fileIdOfPath(const std::string& utf8Path, FileId& id) {
-    // Attributes only, shared every way: a file another program holds open still answers
-    HANDLE h = CreateFileW(wide(utf8Path).c_str(), FILE_READ_ATTRIBUTES,
-                           FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                           OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    HANDLE h = openToLook(utf8Path);
     if (h == INVALID_HANDLE_VALUE) return false;
     const bool ok = fileIdOfHandle(reinterpret_cast<intptr_t>(h), id);
     CloseHandle(h);
     return ok;
+}
+
+std::string stampOfPath(const std::string& utf8Path) {
+    HANDLE h = openToLook(utf8Path);
+    if (h == INVALID_HANDLE_VALUE) return {};
+    BY_HANDLE_FILE_INFORMATION info{};
+    const bool ok = GetFileInformationByHandle(h, &info);
+    CloseHandle(h);
+    return ok ? stampOf(info) : std::string();
 }
 
 bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,
@@ -570,6 +587,19 @@ void destroyRegion(SharedRegion& r) {
     r = SharedRegion{};
 }
 
+static std::string stampOf(const struct stat& st) {
+#ifdef __APPLE__
+    const struct timespec& at = st.st_mtimespec;
+#else
+    const struct timespec& at = st.st_mtim;
+#endif
+    const long long mtimeNs = static_cast<long long>(at.tv_sec) * 1000000000LL + at.tv_nsec;
+    return "p:" + std::to_string(static_cast<uint64_t>(st.st_size)) + ":" +
+           std::to_string(mtimeNs) + ":" +
+           std::to_string(static_cast<unsigned long long>(st.st_dev)) + ":" +
+           std::to_string(static_cast<unsigned long long>(st.st_ino));
+}
+
 bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& error) {
     int fd = ::open(utf8Path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
     if (fd < 0) {
@@ -585,18 +615,9 @@ bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& erro
         return false;
     }
     fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK);
-#ifdef __APPLE__
-    long long mtimeNs =
-        static_cast<long long>(st.st_mtimespec.tv_sec) * 1000000000LL + st.st_mtimespec.tv_nsec;
-#else
-    long long mtimeNs =
-        static_cast<long long>(st.st_mtim.tv_sec) * 1000000000LL + st.st_mtim.tv_nsec;
-#endif
     f.handle = fd;
     f.size = static_cast<uint64_t>(st.st_size);
-    f.stamp = "p:" + std::to_string(f.size) + ":" + std::to_string(mtimeNs) + ":" +
-              std::to_string(static_cast<unsigned long long>(st.st_dev)) + ":" +
-              std::to_string(static_cast<unsigned long long>(st.st_ino));
+    f.stamp = stampOf(st);
     return true;
 }
 
@@ -614,6 +635,11 @@ bool fileIdOfPath(const std::string& utf8Path, FileId& id) {
     id.volume = static_cast<uint64_t>(st.st_dev);
     id.index = static_cast<uint64_t>(st.st_ino);
     return true;
+}
+
+std::string stampOfPath(const std::string& utf8Path) {
+    struct stat st{};
+    return ::stat(utf8Path.c_str(), &st) == 0 ? stampOf(st) : std::string();
 }
 
 bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,
