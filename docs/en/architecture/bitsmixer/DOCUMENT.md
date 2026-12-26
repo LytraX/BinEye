@@ -242,7 +242,9 @@ the app rounds and clamps. An op's `params` are the op's (below).
   - **An older reader** keeps it as an unknown field, writes it back as it was, and
     shows the first sheet; it keeps the sheets after the first too (below, "Versioning").
 - **Sources are the document's**, and a sheet's nodes name them by id: one source may be read by
-  nodes of several sheets, and it's stored once. **Closing a sheet** drops only the sources no
+  nodes of several sheets, and it's stored once. Two embedded sources may name the same `entry` (a
+  copied node's does, until one of them is edited), so a save writes each entry once: a file with an
+  entry's name twice doesn't open. **Closing a sheet** drops only the sources no
   other sheet's node reads; a source another sheet uses stays, with its entry. A source no node of
   any sheet reads goes from the next write, as a source whose last node is removed does.
 - **Node kinds:** `op` (any op), `source` (a File node; no `source` yet when no file is chosen),

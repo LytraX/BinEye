@@ -2552,6 +2552,26 @@ export class Documents {
     return this.saveDesktop();
   }
 
+  /**
+   * What a save writes: what waits, and the entries that the file hasn't got. Each once, as the
+   * sources of copied nodes share one: a file with an entry twice doesn't open
+   */
+  private withEntries(
+    waiting: readonly BmDocAdd[],
+    manifest: ManifestDoc,
+    inFile: ReadonlySet<string>
+  ): BmDocAdd[] {
+    const add = [...waiting];
+    const names = new Set([...inFile, ...waiting.map(({ name }) => name)]);
+    for (const { entry } of manifest.sources.filter(isEmbedded)) {
+      const home = this.homes.get(entry);
+      if (names.has(entry) || !home) continue;
+      names.add(entry);
+      add.push({ name: entry, from: { doc: home, entry } });
+    }
+    return add;
+  }
+
   /** The desktop's Save: appended to the user's file, the working copy's entries copied in */
   private async saveDesktop(): Promise<void> {
     const base = this.base as Container;
@@ -2563,12 +2583,7 @@ export class Documents {
       await this.preserveHistoryEntries(manifest);
       const info = await client.docInfo(base.doc);
       const inBase = new Set(info.entries.map(e => e.name));
-      const add: BmDocAdd[] = [...waiting];
-      for (const s of manifest.sources.filter(isEmbedded)) {
-        if (inBase.has(s.entry) || waiting.some(a => a.name === s.entry)) continue;
-        const home = this.homes.get(s.entry);
-        if (home) add.push({ name: s.entry, from: { doc: home, entry: s.entry } });
-      }
+      const add = this.withEntries(waiting, manifest, inBase);
       const t0 = performance.now();
       const r = await client.docSave(base.doc, {
         manifest: serializeManifest(manifest),
@@ -2752,12 +2767,7 @@ export class Documents {
     const out = this.nextId('out');
     const fromInfo = await client.docInfo(from.doc);
     const inFrom = new Set(fromInfo.entries.map(e => e.name));
-    const add: BmDocAdd[] = [...waiting];
-    for (const s of manifest.sources.filter(isEmbedded)) {
-      if (inFrom.has(s.entry) || waiting.some(a => a.name === s.entry)) continue;
-      const home = this.homes.get(s.entry);
-      if (home) add.push({ name: s.entry, from: { doc: home, entry: s.entry } });
-    }
+    const add = this.withEntries(waiting, manifest, inFrom);
     const t0 = performance.now();
     let saved: BmDocSaved | undefined;
     const watch = watchSave();
@@ -3351,12 +3361,7 @@ export class Documents {
     const from = (this.base ?? this.work) as Container;
     const fromInfo = await client.docInfo(from.doc);
     const inFrom = new Set(fromInfo.entries.map(e => e.name));
-    const add: BmDocAdd[] = [...waiting];
-    for (const s of manifest.sources.filter(isEmbedded)) {
-      if (inFrom.has(s.entry) || waiting.some(x => x.name === s.entry)) continue;
-      const home = this.homes.get(s.entry);
-      if (home) add.push({ name: s.entry, from: { doc: home, entry: s.entry } });
-    }
+    const add = this.withEntries(waiting, manifest, inFrom);
     const name = this.vsName('save');
     const handle = (await web.editorHandle(name, true)) as FileSystemFileHandle;
     const f = await client.openFile(handle, { writable: true });
