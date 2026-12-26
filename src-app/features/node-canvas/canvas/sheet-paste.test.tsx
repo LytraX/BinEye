@@ -480,11 +480,15 @@ describe('the Paste command', () => {
       const field = screen.getByLabelText('Text');
       click(field);
       document.getSelection()?.collapse(field);
+      // A browser keeps the caret in a field that lost the focus, jsdom doesn't
+      const forgotten = jest.spyOn(Selection.prototype, 'removeAllRanges');
       document.execCommand = () => {
+        expect(forgotten).toHaveBeenCalled();
         const caret = document.getSelection()?.anchorNode;
         return fireEvent.paste(caret ?? document.body, { clipboardData: { files: [] } });
       };
       await act(() => pasteOnSheet(at));
+      forgotten.mockRestore();
       expect(onPaste.mock.calls).toEqual([[expect.anything(), at]]);
       expect(read).not.toHaveBeenCalled();
     });
