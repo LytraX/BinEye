@@ -2,9 +2,10 @@
 // RGB. The file's walk goes to the first scan, for its size and what it says of itself; the rows
 // read the tables and the scans after them. A picture with everything in one scan is made a few
 // rows at a time. One in several, as a progressive one is, keeps its coefficients until its end.
+#include "image/picture.h"
+
 #include "image/jpeg_entropy.h"
 #include "image/jpeg_pixels.h"
-#include "image/picture.h"
 #include "media/jpeg_markers.h"
 
 #include <algorithm>
