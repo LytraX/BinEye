@@ -2843,7 +2843,7 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
     size that is too large; and one of its full length, which isn't short.
   - *An empty end:* for those two the node can say that the end of the file is empty (`emptyEnd`), which
     is no error. It does when more than 3 bytes are left over at the end of the data, all of them zeros,
-    and 16 zeros or more before them were read as pixels. A sound file has 2 bytes left over at most,
+    and 16 zeros or more before them were read as pixels. A sound file has 2 bytes left over, seldom 3,
     and the data of a flat picture can end in many zeros, all of them its own. In a trial with 2,019
     files of full length whose emptied end gave wrong pixels it was said for 80 of 100; most of the
     others have bytes left over, and for 2 or 3 of 100 nothing shows it.
