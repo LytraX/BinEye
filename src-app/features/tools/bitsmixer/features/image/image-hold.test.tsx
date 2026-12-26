@@ -409,26 +409,30 @@ it('shows what alpha hides in a picture too large to draw whole, from the colour
   expect(last()).toEqual([0, 20, 30, 40]);
 });
 
-it('offers Show pixels for a file that Decode image reads, and puts one before the view', async () => {
-  const file = (...head: number[]) => {
-    values[source] = Uint8Array.from([...head, ...new Array(60).fill(0)]);
-    const store = useEngineStore.getState();
-    act(() => store.setKeys({ ...store.keys, [source]: `file ${head.join()}` }));
-  };
-  const button = () => screen.queryByRole('button', { name: 'Show pixels' });
+/** Gives the view a file that starts with `head` */
+const file = (...head: number[]) => {
+  values[source] = Uint8Array.from([...head, ...new Array(60).fill(0)]);
+  const store = useEngineStore.getState();
+  act(() => store.setKeys({ ...store.keys, [source]: `file ${head.join()}` }));
+};
+const wireFile = () =>
   act(() => {
     useSheetStore.getState().connect({ node: source, port: 'out' }, { node: view, port: 'in' });
   });
+const showPixelsButton = () => screen.queryByRole('button', { name: 'Show pixels' });
+
+it('offers Show pixels for a file that Decode image reads, and puts one before the view', async () => {
+  wireFile();
   render(<View />);
   file(...Array.from('RIFF\x64\0\0\0WEBPVP8 ', c => c.charCodeAt(0)));
   await waitFor(() => expect(header()).toContain('WebP'));
-  expect(button()).toBeNull();
+  expect(showPixelsButton()).toBeNull();
   file(...Array.from('GIF89a', c => c.charCodeAt(0)));
   await waitFor(() => expect(header()).toContain('GIF'));
-  expect(button()).not.toBeNull();
+  expect(showPixelsButton()).not.toBeNull();
   file(0xff, 0xd8, 0xff, 0xe0);
   await waitFor(() => expect(header()).toContain('JPEG'));
-  fireEvent.click(button() as HTMLElement);
+  fireEvent.click(showPixelsButton() as HTMLElement);
   const { nodes, edges } = useSheetStore.getState();
   const from = edges.find(e => e.to.node === view)?.from.node;
   expect(nodes.find(n => n.id === from)).toMatchObject({ kind: 'op', op: 'image.file.decode' });
@@ -485,6 +489,28 @@ it.each([
     fireEvent.click(document.querySelector('[data-bm-image-folded]') as HTMLElement);
     fireEvent.click(screen.getByRole('menuitem', { name: /^1:1/ }));
     expect(useSheetStore.getState().nodes.find(n => n.id === view)).toMatchObject({ zoom: 1 });
+  } finally {
+    restore();
+  }
+});
+
+// 150 + 40 + seven buttons of 22 is 344
+it.each([
+  [344, ['fit', 'actual', 'zoom-out', 'zoom-in']],
+  [310, ['fit', 'actual']],
+  [260, []],
+])('folds them in a file’s bar %i wide too, never Show pixels', async (bar, inBar) => {
+  const restore = layOut(bar);
+  try {
+    wireFile();
+    render(<View />);
+    file(0xff, 0xd8, 0xff, 0xe0);
+    await waitFor(() => expect(header()).toContain('JPEG'));
+    const tools = ['fit', 'actual', 'zoom-out', 'zoom-in'];
+    await waitFor(() =>
+      expect(tools.filter(t => document.querySelector(`[data-bm-image-${t}]`))).toEqual(inBar)
+    );
+    expect(showPixelsButton()).not.toBeNull();
   } finally {
     restore();
   }

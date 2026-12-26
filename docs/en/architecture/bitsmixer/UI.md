@@ -4646,9 +4646,10 @@ value wired into it as a picture.
   then the frame's size and place. They stay, empty, for a frame that's refused. Its outputs _Frames_ and
   _Delay_ show too. A file with one picture has none of these rows (`param-rows.ts`), unless one is set or
   wired; a chain's definition shows them while it has no file. Under them, quietly, "Not applied: Display P3,
-  turned right by 90°", which byte of a BMP's pixels isn't used, how many pixels a run-length encoded one leaves
-  out, that a progressive JPEG stops before its finest details, how many more pictures a JPEG has, and in amber the rows kept of a damaged file and why, or with _Keep damaged_ on and nothing to keep, "No
-  whole rows before the damage". An error says where the damage is, so it takes two lines in its output's row
+  turned right by 90°" (not sRGB, whose colours are shown as they are), which byte of a BMP's pixels isn't used,
+  how many pixels a run-length encoded one leaves out, that a progressive JPEG stops before its finest details,
+  that a JPEG's end mark is missing, how many more pictures a JPEG has, and in amber the rows kept of a damaged
+  file and why, or with _Keep damaged_ on and nothing to keep, "No rows are sure to be right". An error says where the damage is, so it takes two lines in its output's row
   when it needs them; the row keeps its height. So does a chain's error, which starts with where in the chain it
   is. While the next frame is made, or when it's refused, the last picture's rows and the count stay. What a
   value gave is remembered by its key and its file's, never by the node, so a sheet shown again draws its nodes
@@ -4684,9 +4685,9 @@ value wired into it as a picture.
   `ContextMenu` with both items and their disabled states; while they fit, it's a plain label). Measured, never guessed: a
   `ResizeObserver` on the bar, its items' widths and gaps, the words' full width (`scrollWidth`)
   and the folded buttons' width as last shown; the content changing (a step, the words) fits
-  again. Widened, the buttons come back. With an image, Fit and 1:1 go into
-  that menu too when that isn't enough: its channels never fold away, as they say that the view
-  isn't the whole picture. Below that, the words truncate as before. The same in the
+  again. Widened, the buttons come back. With an image, or a file that has _Show pixels_, Fit and
+  1:1 go into that menu too when that isn't enough: _Show pixels_ and the channels never fold away, and the
+  channels say that the view isn't the whole picture. Below that, the words truncate as before. The same in the
   sidebar tab, where a bar too narrow to show the words at all (`bar-fit.ts`) folds too.
 - **Saved** with the document (DOCUMENT.md, "The Image view"): its size, its zoom and its channels.
 - **The hosts:** the web app and the desktop app set no Content Security Policy, so `data:`
