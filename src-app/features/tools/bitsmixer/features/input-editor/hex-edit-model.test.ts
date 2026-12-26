@@ -23,6 +23,16 @@ const typeHex = (s: EditState, b: PatchedBytes, digits: string) =>
 
 describe('the hex editor model', () => {
   describe('overwrite (the default)', () => {
+    it('types no digit over a byte that isn’t read yet: its other half is unknown', () => {
+      const b = new PatchedBytes(4, i => (i === 1 ? 0x22 : undefined));
+      const s = { ...INITIAL_EDIT, caret: 0 };
+      expect(typeHex(s, b, 'a')).toBe(s);
+      expect(typeHex({ ...s, nibble: 1 }, b, 'a')).toEqual({ ...s, nibble: 1 });
+      expect(b.modified).toBe(false);
+      typeHex({ ...s, caret: 1 }, b, 'a');
+      expect(b.toPatch()).toEqual([{ at: 1, delete: 1, hex: 'a2' }]);
+    });
+
     it('types a nibble at a time over the bytes, then appends at the end', () => {
       const b = of('0011');
       let s = typeHex(INITIAL_EDIT, b, 'a');

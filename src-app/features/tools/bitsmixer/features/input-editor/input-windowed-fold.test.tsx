@@ -46,20 +46,16 @@ function mockNodeValue(nodeId: string): BmInputValue | null {
   const node = useSheetStore.getState().nodes.find(n => n.id === nodeId) as { source?: string };
   return useSourceStore.getState().sources[node?.source ?? '']?.value ?? null;
 }
-/** The windows of the value the engine has now: a new value is a new epoch */
-const mockEpochs = { key: '', epoch: 0 };
+/** The windows of the value the engine has now, which is their key */
 function mockWindows(nodeId: string | null) {
   const value = nodeId ? mockNodeValue(nodeId) : null;
   const key = JSON.stringify(value);
-  if (key !== mockEpochs.key) {
-    mockEpochs.key = key;
-    mockEpochs.epoch++;
-  }
   const bytes = value ? mockEngineBytes(value) : new Uint8Array(0);
   return {
-    window: (i: number) => bytes.slice(i * WINDOW_BYTES, (i + 1) * WINDOW_BYTES),
+    window: (i: number, of = key) =>
+      of === key ? bytes.slice(i * WINDOW_BYTES, (i + 1) * WINDOW_BYTES) : undefined,
     version: 0,
-    epoch: mockEpochs.epoch,
+    key,
   };
 }
 
@@ -76,8 +72,9 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
     {},
     {
       get: (_t, k) =>
-        k === 'engineInput'
-          ? (id: string) => mockNodeValue(id)
+        k === 'inputUnder'
+          ? (id: string, key: string) =>
+              JSON.stringify(mockNodeValue(id)) === key ? mockNodeValue(id) : null
           : k === 'inputSent'
             ? (id: string, same: (v: BmInputValue) => boolean) => {
                 const ev = mockNodeValue(id);

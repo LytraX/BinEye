@@ -147,6 +147,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Fixed
 
+- BitsMixer: an Input with more than 1 MiB shows the new file when another one is loaded into it, and
+  after an undo. It could go on showing rows of the file before, and a digit typed there saved half a
+  byte of that file.
+- BitsMixer: Inputs or Lists under each other no longer change their heights without end. This kept the
+  computer busy, and with Inputs it could end the window with "Something went wrong", again after each
+  *Reload*.
 - BitsMixer: in the web app, opening the document that is open already works again when it has a value over
   4 KiB. It said that the document was open in another tab, and nothing could be saved from then on.
 - BitsMixer: when a document can't be opened, the one that is open stays, and can still be saved.

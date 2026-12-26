@@ -20,10 +20,10 @@ import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
  *   of edits and at every Save. Edits made while that write runs are made again over the new
  *   entry.
  *
- *   The windows are of the value the engine has, the patch it last accepted applied, so the editor
- *   reads a base byte at its place in that value. It switches to a new patch's places only when
- *   the windows are read again after the engine took it (their `epoch`), and keeps the base bytes
- *   it has read meanwhile, so a commit never shows wrong or missing bytes.
+ *   The windows are of one value, named by their `key`: a patch the engine accepted, applied over
+ *   its base. The editor reads a base byte at its place in that value, and only when that value is
+ *   over the editor's own base: windows of the file held before are never read as this one's. It
+ *   keeps the base bytes it has read, so a commit shows no missing ones.
  *
  * The editor never holds the value as text: hex is made only for the engine's `{ hex }` of a value
  * held in memory.
@@ -118,7 +118,7 @@ export interface InputBytes {
   /** Commits what's waiting now (leaving the field) */
   flush: () => void;
   /** The rows on screen, so the windows under them are read (a large value) */
-  setView(firstRow: number, rows: number, rowBytes: number): void;
+  setView: (firstRow: number, rows: number, rowBytes: number) => void;
   /** The Hex | Text switch and the encoding: the source's look, its bytes unchanged */
   setLook(look: InputLook): void;
   /**
@@ -149,16 +149,17 @@ interface Held {
   /** The patch last committed (or the one it started from) */
   sent?: PatchPiece[];
   /**
-   * Where the base's stretches are in the value the windows are of, since which epoch, and the
-   * patch they come from (JSON)
+   * The engine values that are its base, without a patch (`baseIn`): the entry in each container
+   * it was read from since, and the picked file it was copied from
    */
-  shown?: { epoch: number; stretches: BaseStretch[]; patch: string };
+  bases?: Set<string>;
   /**
-   * Whether the engine still has that patch: only then is a window's byte known to be the base's
-   * at its place, and kept. A commit the engine took since (its windows may come before they're
-   * read again) is read but not kept
+   * After a fold: the value the engine reads until it takes the new entry (its `bases` and its
+   * patch, JSON). It has the same bytes, laid out over this base by `here`
    */
-  settled?: boolean;
+  before?: { bases: ReadonlySet<string>; patch: string; here: PatchPiece[] };
+  /** Where the base's stretches are in the value of this key, when the windows are of that one */
+  shown?: { key: string; stretches: BaseStretch[] };
   /** The base bytes read so far, by 4 KiB block: they never change for one base */
   cache?: Map<number, { bytes: Uint8Array; known: Uint8Array }>;
 }
@@ -189,6 +190,14 @@ function baseKey(v: BmInputValue | null | undefined): string {
     return JSON.stringify({ ...rest, entry });
   }
   return JSON.stringify(rest);
+}
+
+/**
+ * An engine value without its patch, as text, with the container its entry is read from: entries
+ * of two documents can have one name
+ */
+function baseIn(v: BmInputValue): string {
+  return JSON.stringify({ ...v, patch: undefined });
 }
 
 /**
@@ -308,16 +317,17 @@ function sizeOfRef(ref: SourceDoc | null): number | undefined {
   return (ref as { size?: number } | null)?.size;
 }
 
-/** The engine's patch over this base, or null when the engine reads another base */
-function enginePatch(h: Held, nodeId: string): PatchPiece[] | null {
-  const ev = runtime.engineInput(nodeId);
-  return ev && baseKey(ev) === h.base ? ((ev as { patch?: PatchPiece[] }).patch ?? []) : null;
-}
-
-/** Where the windows' value has the base's bytes: the engine's patch, when it reads this base */
-function placesOf(h: Held, nodeId: string, epoch: number): NonNullable<Held['shown']> {
-  const patch = enginePatch(h, nodeId) ?? h.sent ?? [];
-  return { epoch, stretches: baseStretches(h.baseSize ?? 0, patch), patch: JSON.stringify(patch) };
+/** Where the value of this key has the base's bytes; undefined when it's not over this base */
+function placesIn(h: Held, nodeId: string, key: string | undefined): Held['shown'] {
+  const value = runtime.inputUnder(nodeId, key);
+  if (!value || key === undefined) return undefined;
+  const base = baseIn(value);
+  let patch = (value as { patch?: PatchPiece[] }).patch ?? [];
+  if (!h.bases?.has(base)) {
+    if (!h.before?.bases.has(base) || h.before.patch !== JSON.stringify(patch)) return undefined;
+    patch = h.before.here;
+  }
+  return { key, stretches: baseStretches(h.baseSize ?? 0, patch) };
 }
 
 /** `fieldRef`: the field the bytes are typed in, in whichever window it's drawn */
@@ -417,7 +427,7 @@ export function useInputBytes(
       // The document's write gave the committed value a new entry (a fold): the same bytes, so
       // the edits made since that commit, still waiting on the delay, are made again over it
       const again = h && rewritten && h.windowed && sizeOfRef(h.own) === size;
-      held.current = windowedOver(src, loads, (again && h.bytes.journal) || []);
+      held.current = windowedOver(src, loads, (again && h.bytes.journal) || [], again ? h : null);
     } else if (
       ready &&
       ref &&
@@ -432,15 +442,11 @@ export function useInputBytes(
       if (bytes.length === size && bytes.isKnown(0, size)) held.current = { ...h, bytes, own: ref };
     }
   }
-  // The windows were read again (the engine took a new value): the base's places in it now
+  // The windows are of another value than at the last drawing: the base's places in that one
   const hw = held.current;
-  if (hw?.windowed && hw.shown && hw.shown.epoch !== windows.epoch) {
-    hw.shown = placesOf(hw, nodeId, windows.epoch);
-  }
-  if (hw?.windowed && hw.shown) {
-    // Each window that arrives renders again, after the engine took whatever it's of
-    const now = enginePatch(hw, nodeId);
-    hw.settled = now !== null && JSON.stringify(now) === hw.shown.patch;
+  if (hw?.windowed) {
+    if (src?.value) hw.bases?.add(baseIn(src.value));
+    if (!hw.shown || hw.shown.key !== windows.key) hw.shown = placesIn(hw, nodeId, windows.key);
   }
 
   // Only a field waiting for the engine to take its value renders at its sync events: a large
@@ -466,9 +472,15 @@ export function useInputBytes(
 
   /**
    * A large value's piece table over the entry `s` names, with the edits the source keeps (its
-   * patch) as its start, then `edits` made again over it
+   * patch) as its start, then `edits` made again over it. `folded`: what held the same bytes
+   * before the document's write gave them this entry
    */
-  function windowedOver(s: SourceRuntime, at: number, edits: readonly ByteEdit[]): Held {
+  function windowedOver(
+    s: SourceRuntime,
+    at: number,
+    edits: readonly ByteEdit[],
+    folded: Held | null
+  ): Held {
     const patch = patchOfRef(s.ref);
     const baseSize = baseSizeOf(s.size ?? 0, patch);
     const hh: Held = {
@@ -480,10 +492,14 @@ export function useInputBytes(
       baseSize,
       base: baseKey(s.value),
       sent: patch,
+      bases: new Set(s.value ? [baseIn(s.value)] : []),
+      ...(folded?.bases && {
+        before: { bases: folded.bases, patch: JSON.stringify(folded.sent ?? []), here: patch },
+      }),
       cache: new Map(),
     };
-    hh.shown = placesOf(hh, nodeId, windowsRef.current.epoch);
-    hh.bytes = new PatchedBytes(baseSize, (i, strict) => readBase(hh, i, strict), patch);
+    hh.shown = placesIn(hh, nodeId, windowsRef.current.key);
+    hh.bytes = new PatchedBytes(baseSize, i => readBase(hh, i), patch);
     hh.bytes.journal = [];
     for (const e of edits) hh.bytes.replace(e.at, e.count, e.bytes);
     return hh;
@@ -491,25 +507,20 @@ export function useInputBytes(
   const windowedOverRef = useRef(windowedOver);
   windowedOverRef.current = windowedOver;
 
-  /**
-   * A base byte: kept from before, or read from the windows at its place in the value. `strict`:
-   * only a byte known to be the base's (kept, or read while the engine reads this base with the
-   * patch its places come from), never one that may be another value's
-   */
-  function readBase(hh: Held, i: number, strict = false): number | undefined {
+  /** A base byte: kept from before, or read from the windows at its place in their value */
+  function readBase(hh: Held, i: number): number | undefined {
     const block = Math.floor(i / CACHE_BLOCK);
     const k = i % CACHE_BLOCK;
     const cache = hh.cache as Map<number, { bytes: Uint8Array; known: Uint8Array }>;
     const c = cache.get(block);
     if (c && c.known[k]) return c.bytes[k];
-    if (strict && !hh.settled) return undefined;
-    const v = valueOffsetOf(hh.shown?.stretches ?? [], i);
+    if (!hh.shown) return undefined;
+    const v = valueOffsetOf(hh.shown.stretches, i);
     if (v === undefined) return undefined;
-    const w = windowsRef.current.window(Math.floor(v / WINDOW_BYTES));
+    const w = windowsRef.current.window(Math.floor(v / WINDOW_BYTES), hh.shown.key);
     const j = v % WINDOW_BYTES;
     if (!w || j >= w.byteLength) return undefined;
     const b = w[j];
-    if (!hh.settled) return b;
     let e = c;
     if (!e) {
       e = { bytes: new Uint8Array(CACHE_BLOCK), known: new Uint8Array(CACHE_BLOCK) };
@@ -745,7 +756,7 @@ export function useInputBytes(
     // when the field leaves before it renders again; any other base, they wait for the render
     if (baseKey(cur.value) !== hh.base) {
       if (!hh.own || rewrittenRef(hh.own) !== cur.ref || sizeOfRef(hh.own) !== cur.size) return;
-      hh = windowedOverRef.current(cur, hh.loads, hh.bytes.journal ?? []);
+      hh = windowedOverRef.current(cur, hh.loads, hh.bytes.journal ?? [], hh);
       held.current = hh;
     }
     const patch = sharePatchPieces(hh.bytes.toPatch(), patchOfRef(cur.ref));

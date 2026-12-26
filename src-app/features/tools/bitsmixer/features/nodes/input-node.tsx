@@ -58,9 +58,11 @@ export const INPUT_NODE_MIN_WIDTH = INPUT_MIN_SIZE.width;
 export const inputDrops = new Map<string, (picked: PickedFile) => void>();
 
 /**
- * The greatest height the field may take without the node coming near a node below it: the
- * field's own height plus the free room under the node (Infinity when nothing lies below). Measured
- * again whenever a node moves or re-measures; the sum stays put as the field grows into the room.
+ * The greatest height the field may take without the node coming near a node below it (Infinity
+ * when nothing lies below): the room there would be under the node without its field. Measured
+ * again whenever a node moves or re-measures. The rest of the node is measured on the page, both
+ * heights at once: the engine learns of a new height only later, so its height of the node beside
+ * the field's on the page gives a wrong room, and Inputs under each other then change without end.
  * `face`: the field's element in the body (the Input's face, a List's lines); `least`: the height
  * it keeps however close a node below is
  */
@@ -76,15 +78,17 @@ export function useRoomBelow(
     const measure = () => {
       const self = engine.getNodeRect(id);
       const field = bodyRef.current?.querySelector<HTMLElement>(face);
-      if (!self || !field) return;
+      const shell = field?.closest<HTMLElement>('[data-node-canvas-node]');
+      // Not laid out (a sheet that isn't shown): the room is as it was
+      if (!self || !field || !shell?.offsetHeight) return;
       const others: Rect[] = [];
       for (const n of useSheetStore.getState().nodes) {
         const r = n.id === id ? null : engine.getNodeRect(n.id);
         if (r) others.push(r);
       }
-      const room = freeRoomBelow(self, others);
-      const next =
-        room === Infinity ? Infinity : Math.max(least, Math.floor(field.offsetHeight + room));
+      const rest = shell.offsetHeight - field.offsetHeight;
+      const room = freeRoomBelow({ ...self, height: rest }, others);
+      const next = Math.max(least, Math.floor(room));
       setCap(c => (c === next ? c : next));
     };
     measure();

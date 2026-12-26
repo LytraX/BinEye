@@ -126,9 +126,9 @@ function HexEditorComponent({
   const shownFirst = clampFirstRow(firstRow, rows, totalRows);
   const canEdit = bytes !== null && !readOnly;
 
-  useEffect(() => {
-    value.setView(shownFirst, rows, rowBytes);
-  }, [value, shownFirst, rows, rowBytes]);
+  // `value` is a new object at each drawing: an effect of it would set the view each time
+  const { setView } = value;
+  useEffect(() => setView(shownFirst, rows, rowBytes), [setView, shownFirst, rows, rowBytes]);
 
   useEffect(() => onCaret?.(edit), [edit, onCaret]);
 

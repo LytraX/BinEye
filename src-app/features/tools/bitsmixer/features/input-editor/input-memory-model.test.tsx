@@ -102,21 +102,19 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
       get: (_t, k) =>
         k === 'ensureClient'
           ? () => Promise.resolve(mockClient)
-          : k === 'engineInput'
-            ? (id: string) => mockNodeValue(id)
-            : k === 'inputSent'
-              ? (id: string, same: (v: BmInputValue) => boolean) => {
-                  if (!mockCurrent) return 'waiting';
-                  const ev = mockNodeValue(id);
-                  if (!ev || same(ev)) return 'sent';
-                  return mockRefused ? { refused: mockRefused } : 'waiting';
+          : k === 'inputSent'
+            ? (id: string, same: (v: BmInputValue) => boolean) => {
+                if (!mockCurrent) return 'waiting';
+                const ev = mockNodeValue(id);
+                if (!ev || same(ev)) return 'sent';
+                return mockRefused ? { refused: mockRefused } : 'waiting';
+              }
+            : k === 'onSyncChange'
+              ? (fn: () => void) => {
+                  mockListeners.add(fn);
+                  return () => mockListeners.delete(fn);
                 }
-              : k === 'onSyncChange'
-                ? (fn: () => void) => {
-                    mockListeners.add(fn);
-                    return () => mockListeners.delete(fn);
-                  }
-                : () => undefined,
+              : () => undefined,
     }
   ),
 }));
