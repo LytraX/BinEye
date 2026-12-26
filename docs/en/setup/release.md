@@ -29,6 +29,9 @@ ops don't depend on this: they have versions of their own.
 
 - [ ] `master` is ready: every PR merged, its Checks run green.
 - [ ] `npm run check` is green locally.
+- [ ] The guides' pictures show the app as it is released: `npm run docs:pictures`, look at each one
+  that changed, then write them with `--write`
+  ([A guide's picture](../architecture/DOCS.md#a-guides-picture)).
 - [ ] The engine's macOS, sanitizer and fuzz jobs, which pull requests leave out, are green on what is
   released. macOS and the sanitizers: `gh workflow run bitsmixer-engine.yml --ref master`, and on the release
   branch when it has engine changes of its own. The fuzz job finds nothing to do in that run, since

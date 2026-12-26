@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadEngineTexts, loadOps, REPO } from '../bitsmixer/lib/ops.mjs';
 import { bitsmixer } from '../bitsmixer/vite-plugin-bitsmixer.mjs';
+import { PICTURE_SCALE } from './pictures/files.mjs';
 import {
   DOC_LANGUAGES,
   guideAddress,
@@ -107,9 +108,6 @@ export interface LoadedSite extends DocSite {
 
 /** How a picture's place in a page's data names its file until the bundler gives its address */
 export const PICTURE_MARK = 'picture:';
-
-/** A guide's picture is captured at this device scale, to stay sharp when it's opened larger */
-const PICTURE_SCALE = 2;
 
 /** What a page names to show the picture `file` */
 function pictureOf(file: string) {

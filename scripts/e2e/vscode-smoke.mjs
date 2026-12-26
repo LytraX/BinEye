@@ -21,11 +21,10 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, parse, resolve } from 'node:path';
 import { readPackage } from '../utils/repo.mjs';
-import { ROOT, parseOptions, sleep } from './cdp.mjs';
+import { freePort, ROOT, parseOptions, sleep } from './cdp.mjs';
 
 const DEFAULT_CODE = join(
   process.env.LOCALAPPDATA ?? '',
@@ -167,17 +166,6 @@ function runCli(insiders, args) {
     throw new Error(`code-insiders ${args[0]} failed (${r.status}): ${r.stderr || r.stdout}`);
   }
   return r.stdout;
-}
-
-function freePort() {
-  return new Promise((ok, fail) => {
-    const server = createServer();
-    server.once('error', fail);
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      server.close(() => ok(port));
-    });
-  });
 }
 
 function buildVsix(dir) {

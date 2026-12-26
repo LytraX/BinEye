@@ -9,6 +9,7 @@ calculator export's checks are described in
 | --- | --- |
 | `cdp.mjs` | Shared helpers: launch or attach to Chrome, the CDP page client, the helpers installed in the app page (`window.__e2e`), the fixture list, the tile comparison |
 | `export-scenes.mjs` | Captures the export scene of each fixture sheet and writes the scene fixtures of the golden SVG tests |
+| `export-sheet.mjs` | In the page: the shown sheet's PNG by the app's own export, for the scripts that make pictures |
 | `export-vs-screen.mjs` | Compares the exported PNG with the screen, node by node, and runs the other export checks |
 | `measure-node-sizes.mjs` | Measures every op and each other kind of BitsMixer node as the canvas draws it new, and writes `edit/measured-node-sizes.json`, which `measured-node-sizes.test.ts` holds the sizes of nodes not drawn yet to |
 | `measure-words-node-sizes.mjs` | Measures the nodes of Words' calculator and their ports as the canvas draws them, and writes `tools/words/edit/measured-node-sizes.json`, which `words-layout.test.ts` holds the estimates to |
