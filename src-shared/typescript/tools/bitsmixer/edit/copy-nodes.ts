@@ -19,6 +19,13 @@ import { withoutDocumentFlags } from '@shared/tools/bitsmixer/chain-edit';
 import { portNames } from '@shared/tools/bitsmixer/projection/node-names';
 import { mapNodeSources, nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import {
+  treeOutline,
+  treeSockets,
+  validTreeRows,
+  wiredTreeCell,
+  type TreeRow,
+} from '@shared/tools/bitsmixer/projection/tree-rows';
 import { numberedName } from '@shared/utils/names';
 import { withNodeId } from './collapse';
 import { patchOfRef, refWithPatch } from './input-value';
@@ -148,6 +155,8 @@ export interface PlacedCopies {
   edges: BmEdge[];
   frames: SheetFrame[];
   nextId: number;
+  /** The sheet's own nodes, when a wire that is back changed one of them */
+  others?: BmUiNode[];
 }
 
 /** Null when a chain's port would come on a sheet, which has none */
@@ -200,41 +209,45 @@ export function placedCopies(
 export interface WiresOutside {
   into: readonly BmEdge[];
   outOf: readonly BmEdge[];
-  /** The nodes left at their other ends, by id, as they were */
-  left: ReadonlyMap<string, BmUiNode>;
+  /** The nodes at both ends, by id, as they were */
+  ends: ReadonlyMap<string, BmUiNode>;
 }
 
 export function wiresOutside(sheet: SheetGraph, taken: readonly string[]): WiresOutside {
   const isTaken = new Set(taken);
   const into = sheet.edges.filter(e => isTaken.has(e.to.node) && !isTaken.has(e.from.node));
   const outOf = sheet.edges.filter(e => isTaken.has(e.from.node) && !isTaken.has(e.to.node));
-  const ends = new Set([...into.map(e => e.from.node), ...outOf.map(e => e.to.node)]);
+  const ends = new Set([...into, ...outOf].flatMap(e => [e.from.node, e.to.node]));
   return {
     into,
     outOf,
-    left: new Map(sheet.nodes.flatMap(n => (ends.has(n.id) ? [[n.id, n]] : []))),
+    ends: new Map(sheet.nodes.flatMap(n => (ends.has(n.id) ? [[n.id, n]] : []))),
   };
 }
 
 /**
- * The copies' wires in the sheet they are of: also those from the nodes left there, where these are
+ * The copies in the sheet they are of: also wired from the nodes left there, where these are
  * still. An input takes one wire, so those into the nodes left there are made only for a cut
- * (`isMoved`), into inputs that are empty since
+ * (`isMoved`), into inputs that are empty since. A node takes a wire as it had it (`rewired`)
  */
-export function wiresInPlace(
+export function copiesInPlace(
   sheet: SheetGraph,
   placed: PlacedCopies,
-  { into, outOf, left }: WiresOutside,
+  { into, outOf, ends }: WiresOutside,
   isMoved: boolean
-): BmEdge[] {
-  const nodes = new Map(sheet.nodes.map(n => [n.id, n]));
+): PlacedCopies {
+  const nodes = new Map([...sheet.nodes, ...placed.nodes].map(n => [n.id, n]));
   const copies = new Set(placed.ids.values());
   let edges = [...sheet.edges, ...placed.edges];
   /** An id can be another node's since, after an undo */
-  const has = ({ node, port }: PortRef): boolean => {
-    const now = nodes.get(node);
-    const then = left.get(node);
-    return !!now && !!then && isSameNode(now, then) && portOf(now, port) !== undefined;
+  const isThere = (id: string): boolean => {
+    const now = nodes.get(id);
+    const then = ends.get(id);
+    return !!now && !!then && isSameNode(now, then);
+  };
+  const givesOut = ({ node, port }: PortRef): boolean => {
+    const from = nodes.get(node);
+    return !!from && isThere(node) && portOf(from, port) !== undefined;
   };
   const ofCopy = (end: PortRef): PortRef => ({
     ...end,
@@ -246,18 +259,66 @@ export function wiresInPlace(
       nodes.get(from.node)?.kind === 'reroute' && edges.find(e => e.to.node === from.node);
     return !!wire && (copies.has(wire.from.node) || bringsCopies(wire.from));
   };
-  const add = (wire: BmEdge) => {
+  const add = (wire: BmEdge, was: PortRef) => {
     if (wouldCreateLoop(edges, wire.from, wire.to)) return;
+    const receiver = nodes.get(wire.to.node);
+    const next = receiver && rewired(receiver, was.port, ends.get(was.node));
+    if (!next || !portOf(next, was.port)) return;
+    nodes.set(next.id, next);
     edges = [...edges.filter(e => !samePort(e.to, wire.to)), wire];
   };
   for (const wire of isMoved ? outOf : [])
-    if (has(wire.to) && !edgeTo(edges, wire.to)) add({ ...wire, from: ofCopy(wire.from) });
+    if (isThere(wire.to.node) && !edgeTo(edges, wire.to))
+      add({ ...wire, from: ofCopy(wire.from) }, wire.to);
   for (const wire of into) {
     const to = ofCopy(wire.to);
     // Past a Reroute left behind, two copies are wired to each other
-    if (has(wire.from) && (!edgeTo(edges, to) || bringsCopies(wire.from))) add({ ...wire, to });
+    if (givesOut(wire.from) && (!edgeTo(edges, to) || bringsCopies(wire.from)))
+      add({ ...wire, to }, wire.to);
   }
-  return edges.filter(e => copies.has(e.from.node) || copies.has(e.to.node));
+  const now = (n: BmUiNode) => nodes.get(n.id) ?? n;
+  const others = sheet.nodes.map(now);
+  return {
+    ...placed,
+    nodes: placed.nodes.map(now),
+    edges: edges.filter(e => copies.has(e.from.node) || copies.has(e.to.node)),
+    ...(others.some((n, i) => n !== sheet.nodes[i]) && { others }),
+  };
+}
+
+/**
+ * A node with what it keeps of a wire into `port`, as it had it then: a node that a wire is taken
+ * from forgets it. Null when the port takes none any more
+ */
+function rewired(node: BmUiNode, port: string, then: BmUiNode | undefined): BmUiNode | null {
+  if (node.kind === 'tree') {
+    const rows = rewiredRows(node.rows, port, then?.kind === 'tree' ? then.rows : []);
+    return rows && { ...node, rows };
+  }
+  if (node.kind !== 'monitor.check' || then?.kind !== 'monitor.check') return node;
+  if (node.inputs.includes(port) || !then.inputs.includes(port)) return node;
+  const before = then.inputs.slice(0, then.inputs.indexOf(port));
+  const at = Math.max(-1, ...before.map(letter => node.inputs.indexOf(letter))) + 1;
+  const inputs = [...node.inputs.slice(0, at), port, ...node.inputs.slice(at)];
+  return { ...node, inputs };
+}
+
+function rewiredRows(
+  rows: readonly TreeRow[],
+  port: string,
+  then: readonly TreeRow[]
+): TreeRow[] | null {
+  const cell = treeSockets(treeOutline(rows)).find(s => s.id === port);
+  const wired = cell && wiredTreeCell(rows, cell.row, cell.role);
+  if (!wired) return null;
+  const was = then.find(r => r.id === cell.row);
+  const text = cell.role === 'name' ? 'keyText' : 'valueText';
+  const kept = {
+    ...(was?.[text] !== undefined && { [text]: was[text] }),
+    ...(was?.bytesPending?.role === cell.role && { bytesPending: was.bytesPending }),
+  };
+  const next = wired.map(r => (r.id === cell.row ? { ...r, ...kept } : r));
+  return validTreeRows(next) ? next : null;
 }
 
 const isSameNode = (a: BmUiNode, b: BmUiNode): boolean =>

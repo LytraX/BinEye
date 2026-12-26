@@ -12,7 +12,7 @@ import {
 } from '@shared/format/bitsmixer';
 import { readCopiedNodes, type CopiedNodes } from '@shared/format/bitsmixer/copied-nodes';
 import { chainSource } from '@shared/tools/bitsmixer/edit/collapse-env';
-import { copiedSheet, placedCopies, wiresInPlace } from '@shared/tools/bitsmixer/edit/copy-nodes';
+import { copiedSheet, placedCopies, copiesInPlace } from '@shared/tools/bitsmixer/edit/copy-nodes';
 import type { LoadedSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
@@ -176,9 +176,7 @@ function put(
     const { wires, place, isMoved = false } = from;
     const isSameSheet = from.isHere && place?.sheet === placeNow().sheet;
     sheet.addPlaced(
-      wires && isSameSheet
-        ? { ...placed, edges: wiresInPlace(sheet, placed, wires, isMoved) }
-        : placed,
+      wires && isSameSheet ? copiesInPlace(sheet, placed, wires, isMoved) : placed,
       how
     );
     ids = placed.nodes.map(n => n.id);

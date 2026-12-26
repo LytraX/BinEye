@@ -11,11 +11,11 @@ import {
   copiedDocument,
   copiedSheet,
   placedCopies,
-  wiresInPlace,
+  copiesInPlace,
   wiresOutside,
   type PlacedCopies,
 } from './copy-nodes';
-import { documentOf, shippedDocuments } from './copied-documents-test-utils';
+import { documentOf, shippedDocuments, wiredDocument } from './copied-documents-test-utils';
 import { sheetFromDoc, sheetToDoc, type LoadedSheet } from './manifest-glue';
 import { estimatedSize } from './node-sizes';
 
@@ -195,8 +195,8 @@ describe('in the sheet they are of', () => {
     const copies = placed(document, { nodes: now.nodes });
     const names = new Map([...copies.ids].map(([id, copy]) => [copy, `${id}'`]));
     const named = ({ node }: { node: string }) => names.get(node) ?? node;
-    return wiresInPlace(now, copies, wiresOutside(was, ids), isMoved)
-      .map(({ from, to }) => `${named(from)}-${named(to)}`)
+    return copiesInPlace(now, copies, wiresOutside(was, ids), isMoved)
+      .edges.map(({ from, to }) => `${named(from)}-${named(to)}`)
       .sort();
   }
   const cut = sheetOf([op('a'), op('c')], []);
@@ -220,6 +220,55 @@ describe('in the sheet they are of', () => {
     expect(wires(['b'], sheetOf([op('c')], []), false)).toEqual([]);
     const other = { ...op('a'), op: 'encode.hex.encode' };
     expect(wires(['b'], sheetOf([other, op('c')], []), false)).toEqual([]);
+  });
+
+  describe('a node left there, edited since', () => {
+    const [doc] = wiredDocument().sheets;
+    const was = sheetFromDoc(doc, chainsOf([]), false);
+    /** The wires back into `id`, when the Input n3 was cut, and the node */
+    function back(id: string, edited: object, more: object[] = []) {
+      const without = (wires: { from: { node: string } }[] = []) =>
+        wires.filter(e => e.from.node !== 'n3');
+      const now = sheetOf(
+        doc.nodes.filter(n => n.id !== 'n3').map(n => (n.id === id ? { ...n, ...edited } : n)),
+        [...without(doc.edges), ...more]
+      );
+      const copies = placed(copyOf(wiredDocument(), ['n3']), { nodes: now.nodes, nextId: 20 });
+      const { edges, others = now.nodes } = copiesInPlace(
+        now,
+        copies,
+        wiresOutside(was, ['n3']),
+        true
+      );
+      return {
+        ports: edges.flatMap(({ to }) => (to.node === id ? [to.port] : [])),
+        node: others.find(n => n.id === id),
+      };
+    }
+    const { outline } = doc.nodes[3] as { outline: { id: string }[] };
+
+    it('has its cell and its letter where they were', () => {
+      const { ports, node } = back('n4', {});
+      expect(ports).toEqual(['r2:value']);
+      expect(node?.kind === 'tree' && node.rows.find(r => r.id === 'r2')).toMatchObject({
+        wiredValue: true,
+        bytesPending: { token: 't1' },
+      });
+      expect(back('n5', { inputs: ['d', 'a', 'b'] })).toMatchObject({
+        ports: ['c'],
+        node: { inputs: ['d', 'a', 'c', 'b'] },
+      });
+    });
+
+    it('takes no wire where the cell or the letter is no longer free', () => {
+      const gone = outline.filter(r => r.id !== 'r2');
+      expect(back('n4', { outline: gone }).ports).toEqual([]);
+      const child = { id: 'r9', parent: 'r2', kind: 'text', name: 'x', value: '' };
+      const parent = { ...outline[2], kind: 'object', wiredValue: undefined };
+      const rows = [...outline.map(r => (r.id === 'r2' ? parent : r)), child];
+      expect(back('n4', { outline: rows }).ports).toEqual([]);
+      expect(back('n5', {}, [wire('n2', 'n5', 'c')]).ports).toEqual([]);
+    });
   });
 
   it('goes by the Reroute left behind once the cut nodes are back on both its sides', () => {

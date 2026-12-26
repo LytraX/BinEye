@@ -5773,8 +5773,11 @@ on the clipboard: [Copied nodes](../formats/CLIPBOARD.md).
 | In the sheet they were copied in | Also those into them from nodes that weren't copied, while the node and its output are still there |
 | After a cut, in the sheet they were cut in | Also those from them into nodes left behind, where that input is still empty, and never one that closes a circle |
 
-`wiresOutside` keeps them with the copy and `wiresInPlace` makes them, both in `copy-nodes.ts`. The same sheet
+`wiresOutside` keeps them with the copy and `copiesInPlace` makes them, both in `copy-nodes.ts`. The same sheet
 is the same sheet of the document as it's open now. In another one these inputs are empty.
+
+A node takes such a wire as it had it: a Tree's cell with its text and _bytes_, a Check's input with its letter and
+its place, as both forget a wire that is taken away. Where that place isn't free any more, the wire isn't made.
 
 - **All or nothing:** a source, a chain or a place that refuses leaves the sheet as it was, and says why. One step of
   the undo.

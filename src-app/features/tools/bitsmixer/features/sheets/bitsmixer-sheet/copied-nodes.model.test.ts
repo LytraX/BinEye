@@ -1,13 +1,19 @@
 /**
- * Random nodes of the documents that the repository ships, copied, cut and duplicated through the
- * stores: what each copy reads is what its original reads (`readsOf` tells it as a recipe).
+ * Random nodes of the documents that the repository ships, and of one with every node that keeps
+ * something of its wires, copied, cut and duplicated through the stores: each copy is its original,
+ * and reads what that reads (`readsOf` tells it as a recipe).
  */
 import '@i18n';
 import { copiedText, putCopied } from '@features/node-canvas/canvas/copied-content';
 import { createManifest, isEmbedded, type ManifestDoc } from '@shared/format/bitsmixer';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
-import { shippedDocuments } from '@shared/tools/bitsmixer/edit/copied-documents-test-utils';
+import {
+  shippedDocuments,
+  wiredDocument,
+} from '@shared/tools/bitsmixer/edit/copied-documents-test-utils';
+import { withNodeId } from '@shared/tools/bitsmixer/edit/collapse';
 import { fromManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
+import { mapNodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { bytesToHex } from '@shared/utils/hex';
 import '@utils/blob-test-utils';
@@ -93,6 +99,30 @@ function reads(ids: readonly string[]) {
 const kindsOf = (ids: readonly string[]) =>
   ids.map(id => sheet().nodes.find(n => n.id === id)?.kind);
 
+/** The nodes in themselves: without their ids, their places and their sources' ids */
+const nodesOf = (ids: readonly string[]) =>
+  ids.map(id => {
+    const node = sheet().nodes.find(n => n.id === id);
+    return (
+      node &&
+      withNodeId(
+        mapNodeSources(node, () => 'source'),
+        'id',
+        -node.x,
+        -node.y
+      )
+    );
+  });
+
+/** The wires into nodes, with what the converters and the sockets are; `nameOf` names their nodes */
+const wiresInto = (ids: readonly string[], nameOf = (id: string) => id) =>
+  sheet()
+    .edges.filter(e => ids.includes(e.to.node))
+    .map(({ from, to, ...rest }) =>
+      JSON.stringify([nameOf(from.node), from.port, nameOf(to.node), to.port, rest])
+    )
+    .sort();
+
 /** The nodes whose whole way up is among the chosen: they read the same anywhere */
 function whole(ids: readonly string[]): string[] {
   const chosen = new Set(ids);
@@ -120,7 +150,8 @@ beforeAll(() => {
 });
 afterAll(() => jest.restoreAllMocks());
 
-const cases = shippedDocuments().flatMap(([name, document]) =>
+const documentsOf = [...shippedDocuments(), ['every wired node', wiredDocument()] as const];
+const cases = documentsOf.flatMap(([name, document]) =>
   document.sheets.flatMap((s, tab) => (s.nodes.length ? [[name, tab, document] as const] : []))
 );
 
@@ -136,11 +167,13 @@ describe.each(cases)('%s, sheet %i', (_name, tab, document) => {
       const same = whole(ids);
       const before = reads(same);
       const kinds = kindsOf(ids);
+      const nodes = nodesOf(same);
       open(createManifest('doc-empty'), 0);
       await paste(text);
       const made = sheet().selected;
       expect(kindsOf(made)).toEqual(kinds);
       expect(reads(same.map(id => made[ids.indexOf(id)]))).toEqual(before);
+      expect(nodesOf(same.map(id => made[ids.indexOf(id)]))).toEqual(nodes);
       // Nothing of the other document's, and one step
       expect(sheet().nodes).toHaveLength(ids.length);
       applyHistory('undo');
@@ -156,15 +189,21 @@ describe.each(cases)('%s, sheet %i', (_name, tab, document) => {
       open(document, tab);
       const ids = chosen(rng);
       const before = reads(ids);
+      const nodes = nodesOf(ids);
       const wires = sheet().edges;
+      const areAlike = () => {
+        expect(reads(sheet().selected)).toEqual(before);
+        expect(nodesOf(sheet().selected)).toEqual(nodes);
+      };
       await paste(sheetCopies.copy(ids));
-      expect(reads(sheet().selected)).toEqual(before);
+      areAlike();
       sheetCopies.duplicate(ids);
       await settle();
-      expect(reads(sheet().selected)).toEqual(before);
+      areAlike();
       // The originals keep every wire of theirs
       expect(sheet().edges.slice(0, wires.length)).toEqual(wires);
       expect(reads(ids)).toEqual(before);
+      expect(nodesOf(ids)).toEqual(nodes);
     }
   });
 
@@ -172,8 +211,15 @@ describe.each(cases)('%s, sheet %i', (_name, tab, document) => {
     for (const rng of rounds) {
       open(document, tab);
       const all = sheet().nodes.map(n => n.id);
-      const before = reads(all);
       const ids = chosen(rng);
+      // The wires go straight past a Reroute that is cut, and stay so
+      const isPast = kindsOf(ids).includes('reroute');
+      const stateOf = (now: readonly string[]) => {
+        const names = new Map(now.map((id, i) => [id, all[i]]));
+        const wires = wiresInto(now, id => names.get(id) ?? id);
+        return { reads: reads(now), nodes: nodesOf(now), wires: isPast ? [] : wires };
+      };
+      const before = stateOf(all);
       const text = sheetCopies.copy(ids);
       sheetCopies.remove(ids);
       await settle();
@@ -181,13 +227,13 @@ describe.each(cases)('%s, sheet %i', (_name, tab, document) => {
         await paste(text);
         const made = sheet().selected;
         const ofCopy = new Map(ids.map((id, i) => [id, made[i]]));
-        return reads(all.map(id => ofCopy.get(id) ?? id));
+        return stateOf(all.map(id => ofCopy.get(id) ?? id));
       };
       expect(await now()).toEqual(before);
       // The cut undone, and made again
       applyHistory('undo');
       applyHistory('undo');
-      expect(reads(all)).toEqual(before);
+      expect(stateOf(all)).toEqual(before);
       applyHistory('redo');
       expect(await now()).toEqual(before);
     }

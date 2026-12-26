@@ -421,15 +421,18 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     for (const source of new Set(gone.flatMap(nodeSources))) dropUnread(source);
   },
 
-  addPlaced({ nodes, edges, frames, nextId }, how) {
+  addPlaced({ nodes, edges, frames, nextId, others }, how) {
     if (!editable(how)) return;
-    set(s => ({
-      nodes: [...s.nodes, ...nodes],
-      edges: [...s.edges, ...edges],
-      frames: frames.length ? [...s.frames, ...frames] : s.frames,
-      zStack: [...s.zStack, ...nodes.map(n => n.id)],
-      nextId,
-    }));
+    set(s => {
+      const wires = [...s.edges, ...edges];
+      return {
+        nodes: tidyChecks([...(others ?? s.nodes), ...nodes], wires),
+        edges: wires,
+        frames: frames.length ? [...s.frames, ...frames] : s.frames,
+        zStack: [...s.zStack, ...nodes.map(n => n.id)],
+        nextId,
+      };
+    });
   },
 
   addFrame(place, others) {
