@@ -17,6 +17,7 @@
 #include "infrastructure/ExternalUrlBindings.h"
 #include "infrastructure/HostStorage.h"
 #include "infrastructure/InstallKind.h"
+#include "infrastructure/PasteBindings.h"
 #include "infrastructure/SidebarWindow.h"
 #include "infrastructure/UpdateCheck.h"
 #include "infrastructure/WindowClose.h"
@@ -289,6 +290,8 @@ int main(int argc, char* argv[]) {
 
     RecentFiles::registerBindings(w);
 
+    PasteBindings::registerBindings(w);
+
 #ifdef BINEYE_HAS_ENGINE
     // BitsMixer's bindings (src-bin/bitsmixer/Bindings.h)
     BitsMixerBindings::registerBindings(w, bmOptions);
@@ -331,6 +334,7 @@ int main(int argc, char* argv[]) {
     }
     w.run();
 
+    PasteBindings::shutdown();
     UpdateCheck::shutdown();
     RecentFiles::shutdown();
 #ifdef BINEYE_HAS_ENGINE

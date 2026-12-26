@@ -243,6 +243,7 @@ add_executable(BinEye
     src-bin/infrastructure/HostStorage.cpp
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/InstallKind.cpp
+    src-bin/infrastructure/PasteBindings.cpp
     src-bin/infrastructure/RecentFiles.cpp
     src-bin/infrastructure/SaveName.cpp
     src-bin/infrastructure/Server.cpp
@@ -266,6 +267,15 @@ else()
   set(BINEYE_UPDATE_REQUEST src-bin/infrastructure/UpdateRequestGtk.cpp)
 endif()
 target_sources(BinEye PRIVATE ${BINEYE_UPDATE_REQUEST})
+
+# What the clipboard has, and the web view's paste (PasteBindings.h)
+if(WIN32)
+  target_sources(BinEye PRIVATE src-bin/infrastructure/PasteWin.cpp)
+elseif(APPLE)
+  target_sources(BinEye PRIVATE src-bin/infrastructure/PasteMac.mm)
+else()
+  target_sources(BinEye PRIVATE src-bin/infrastructure/PasteGtk.cpp)
+endif()
 
 # The app's background (app.yaml's styles.app.bgcolor, the page's too): the window's colour from its
 # first frame, before the page paints (bineye.cpp, the webview fork's early_window)

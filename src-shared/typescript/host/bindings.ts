@@ -118,6 +118,13 @@ export const PlatformArchitectures = {
 export type PlatformArchitecture =
   (typeof PlatformArchitectures)[keyof typeof PlatformArchitectures];
 
+/**
+ * What the system's clipboard has, by its formats alone (HOST.md, "Paste"). `both`: a text and a
+ * picture; `none`: nothing of these; `unknown`: the host can't tell
+ */
+export const CLIPBOARD_KINDS = ['unknown', 'none', 'files', 'picture', 'text', 'both'] as const;
+export type ClipboardKind = (typeof CLIPBOARD_KINDS)[number];
+
 /** The storage file's content: string values by key (what the browser keeps in localStorage) */
 export type HostStorageValues = Record<string, string>;
 
@@ -212,6 +219,8 @@ export interface BinEyeHostGlobals {
    * (macOS); the app asks about unsaved changes first, like the toolbar's Open does.
    */
   openFile?: (path: string) => void;
+  /** Set by the app: the clipboard has another kind of content now (`clipboardKind`) */
+  clipboard?: (kind: ClipboardKind) => void;
   /** Set by the app: what the agents' servers ask, and which are connected (HOST.md, "Agents") */
   agents?: (event: AgentsEvent) => void;
 }
@@ -288,6 +297,13 @@ export interface DesktopBindings {
    * of several running BinEyes opens it (HOST.md, "The sidebar's window")
    */
   sidebarWindowWasOpen(tool: Tool): Promise<{ success: boolean; open: boolean }>;
+  /** What is on the clipboard now; `window.bineye.clipboard` tells its changes */
+  clipboardKind?(): Promise<{ success: boolean; kind: ClipboardKind }>;
+  /**
+   * The web view pastes, as at Ctrl+V: a `paste` event of the user's own follows, with the files
+   * and pictures a page can't read by itself
+   */
+  pasteClipboard?(): Promise<{ success: boolean }>;
   /**
    * Asks BinEye's server for the newest version (UPDATES.md). Only in a copy with no updater of
    * its own: there's no such function in the Store's and the snap's
