@@ -29,7 +29,7 @@ export function BlocksMinimap({
     isHorizontal,
     boxes,
     handleThumbMouseDown,
-    handleScrollbarClick,
+    handleTrackMouseDown,
   } = useBlocksMinimapHandler({
     ref,
     contentRef,
@@ -45,7 +45,7 @@ export function BlocksMinimap({
     <div
       ref={scrollbarRef}
       className={styles.track}
-      onClick={handleScrollbarClick}
+      onMouseDown={handleTrackMouseDown}
       style={
         {
           width: !hasScroll ? 0 : isHorizontal ? '100%' : size,

@@ -2553,9 +2553,10 @@ resolution, the theme's colours, nothing in the DOM per byte): the column header
 offset, 16 bytes in two groups of 8 and their text (printable ASCII, else a dot), or 8 bytes when
 16 don't fit (below). Zero bytes are
 dimmer; a byte whose window hasn't come yet is a dim `··`; the byte under the pointer is lit in both
-columns and its offset shows in the bar. The scrollbar is the minimaps' thumb: a drag or a click on
-the track moves the view. The wheel scrolls rows, here and not the canvas's zoom (a native listener
-stops it); the arrow keys, Page Up and Down, Home and End move it when it has the focus. The canvas
+columns and its offset shows in the bar. The scrollbar is the minimaps' thumb: a press on the track moves
+the view there, and a drag goes on from it (`ui/scrollbar-drag.ts`, for every scrollbar). The wheel scrolls
+rows, here and not the canvas's zoom (a native listener stops it); the arrow keys, Page Up and Down, Home
+and End move it when it has the focus. The canvas
 keeps the rows it drew last (`bmRows`), for checks to read.
 
 **16 bytes a row, or 8**: the Input node's rule, one function for both
