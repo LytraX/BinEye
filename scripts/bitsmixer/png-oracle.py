@@ -565,8 +565,6 @@ def refused_cases():
     out.append(error("half a signature", good[:5], "notPicture"))
     webp = b"RIFF" + struct.pack("<I", 26) + b"WEBPVP8L" + bytes(18)
     out.append(error("a WebP", webp, "otherKind", kind="WebP"))
-    out.append(error("a JPEG", bytes.fromhex("FFD8FFE000104A46494600010100000100010000FFD9"), "otherKind",
-                     kind="JPEG"))
     out.append(error("a TIFF", b"II*\0\x08\0\0\0\0\0\0\0\0\0", "otherKind", kind="TIFF"))
     out.append(error("only a signature", SIGNATURE, "fileEnds", offset="0x8"))
     out.append(error("the data first", made(idat, IEND), "misplaced", chunk="IDAT", offset="0x8"))
@@ -934,8 +932,7 @@ def examples():
                                      "decode": values.op_node(OP, **params)},
                               [("file.out", "decode.in")], "decode", port, value)
     p = Png(icon)
-    out = [one("icon", icon, "image", p.stored().value),
-           one("palette", icon, "palette", values.Image(
+    out = [one("palette", icon, "palette", values.Image(
                values.RGBA8, 2, 1, b"".join(bytes(c) for c in p.palette)).value)]
     # 24 bits: blue, green, red, the bottom row first, each row up to 4 bytes
     red, green, blue = (214, 72, 60), (46, 160, 90), (31, 78, 140)
@@ -947,10 +944,16 @@ def examples():
         values.RGBA8, 3, 2, b"".join(bytes((*px, 255)) for row in rows for px in row)).value))
     for e in out:
         e["source"] = SOURCE
-    spec = importlib.util.spec_from_file_location("gif_oracle", HERE / "gif-oracle.py")
-    gifs = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(gifs)
-    moving = gifs.square()
+
+    def oracle(name):
+        spec = importlib.util.spec_from_file_location(name, HERE / f"{name}-oracle.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    gifs, jpegs = oracle("gif"), oracle("jpeg")
+    moving, sunset = gifs.square(), jpegs.small_photo()
+    pixels = jpegs.image_of(jpegs.pillow(sunset)).value
+    out.insert(0, {**one("photo", sunset, "image", pixels), "source": jpegs.SOURCE})
     out.insert(1, {**one("gif-frame", moving, "image", gifs.Gif(moving).drawn(2).value, frame=2),
                    "source": gifs.SOURCE})
     return out

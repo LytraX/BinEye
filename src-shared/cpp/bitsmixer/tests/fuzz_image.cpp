@@ -12,8 +12,8 @@
 // - Make image's value is one this reads, over the bytes it was given;
 // - Decode image gives an image, or an error, the same in steps and pieces, and what it keeps of a
 //   sound file is all of it, and what a run keeps for the next changes no result. Its files are the
-//   fuzzer's own, a PNG with the right CRCs, or made of the choices: the headers of a PNG, a GIF or
-//   a BMP, a palette, frames, and the body as their data;
+//   fuzzer's own, a PNG with the right CRCs, or made of the choices: the headers of a PNG, a JPEG,
+//   a GIF or a BMP, a palette, frames, scans, and the body as their data;
 // - Read QR gives the same in steps and pieces and for a code asked for before another, stops at
 // any
 //   step with no memory held, and its progress never goes back.
@@ -359,6 +359,40 @@ Bytes madeBmp(const uint8_t* c, const Bytes& body) {
     return out;
 }
 
+Bytes madeJpeg(const uint8_t* c, const Bytes& body) {
+    using Scans = std::vector<test::JpegScan>;
+    test::JpegHead head;
+    head.width = c[9] & 1 ? 1u << (c[10] & 15) : 1 + c[10] % 60;
+    head.height = c[9] & 2 ? 1u << (c[11] & 15) : 1 + c[11] % 60;
+    head.kind = std::min<uint8_t>(c[8] & 3, 2);
+    const bool grey = c[12] & 1;
+    for (int i = 0; i < (grey ? 1 : 3); ++i)
+        head.parts.push_back(static_cast<uint8_t>(0x11 + (c[13 + i] & 0x33)));
+    Scans scans;
+    if (head.kind == 2)
+        scans = {{{1, 2, 3}, 0, 0, 0, 1}, {{1}, 1, 5, 0, 1},  {{2}, 1, 63, 0, 0},
+                 {{3}, 1, 63, 0, 1},      {{1}, 6, 63, 0, 1}, {{1, 2, 3}, 0, 0, 1, 0},
+                 {{1}, 1, 63, 1, 0},      {{3}, 1, 63, 1, 0}};
+    else if (c[9] & 4)
+        scans = {{{1}}, {{3}}, {{2}}};
+    else
+        scans = {{{1, 2, 3}}};
+    if (grey) {
+        std::erase_if(scans, [](const test::JpegScan& s) { return s.parts[0] > 1; });
+        for (auto& s : scans) s.parts = {1};
+    }
+    Bytes out = test::jpegHead(head);
+    const size_t share = body.size() / scans.size();
+    for (size_t i = 0; i < scans.size(); ++i) {
+        const auto from = body.begin() + static_cast<std::ptrdiff_t>(i * share);
+        test::jpegScan(out, scans[i], Bytes(from, from + static_cast<std::ptrdiff_t>(share)),
+                       !(c[9] & 128));
+    }
+    if (!(c[9] & 32)) out.insert(out.end(), {0xFF, 0xD9});
+    if (c[9] & 64) out[2 + c[18] % (out.size() - 2)] ^= c[19];
+    return out;
+}
+
 void checkDecode(const uint8_t* c, const Bytes& file, size_t cut) {
     const auto params = [&](bool keep) {
         return RawParams{{"frame", RawParam::ofInt(c[0] % 6)},
@@ -478,10 +512,11 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     Bytes body(data + kChoices, data + size);
     const size_t cut = c[6] | size_t{c[7]} << 8;
     if (c[22] & 1) {
-        const bool gif = (c[22] >> 3 & 3) == 2, bmp = (c[22] >> 3 & 3) == 3;
+        const int kind = c[22] >> 3 & 3;
         Bytes file = !(c[22] & 2) ? body
-                     : gif        ? madeGif(c, body)
-                     : bmp        ? madeBmp(c, body)
+                     : kind == 1  ? madeJpeg(c, body)
+                     : kind == 2  ? madeGif(c, body)
+                     : kind == 3  ? madeBmp(c, body)
                                   : madeFile(c, body);
         if (!(c[22] & 2) && !(c[22] & 4)) fixSums(file);
         checkDecode(c, file, cut);

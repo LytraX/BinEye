@@ -5,6 +5,7 @@
 // index says, and each other image's markers are read up to its own SOS; else, when the file
 // doesn't end with EOI, EOI is searched for to say how many bytes trail it.
 #include "media/internal.h"
+#include "media/jpeg_markers.h"
 
 #include <algorithm>
 
@@ -44,7 +45,9 @@ const char* sofWords(uint8_t m) {
     }
 }
 
-std::string markerName(uint8_t m) {
+} // namespace
+
+std::string jpegMarkerName(uint8_t m) {
     static const char* d = "0123456789ABCDEF";
     if (m >= 0xE0 && m <= 0xEF) return "APP" + std::to_string(m - 0xE0);
     if (m >= 0xD0 && m <= 0xD7) return "RST" + std::to_string(m - 0xD0);
@@ -80,6 +83,8 @@ std::string markerName(uint8_t m) {
         return std::string("marker FF") + d[m >> 4] + d[m & 15];
     }
 }
+
+namespace {
 
 bool startsWith(const std::string& s, const char* p, size_t n) {
     return s.size() >= n && std::memcmp(s.data(), p, n) == 0;
@@ -208,8 +213,10 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
     uint64_t at = start + 2;
     auto& d = c.details();
     while (true) {
-        uint8_t mk[2];
-        if (at + 2 > size || !in.read(at, 2, mk)) {
+        JpegMarker marker;
+        const JpegStep step = jpegMarker(in, at, size, marker);
+        at = marker.at;
+        if (step == JpegStep::End || step == JpegStep::CutMarker) {
             if (sub)
                 c.say("mpfNoScan", at, "The MPF image {} ends at {} before a scan (SOS)",
                       {number, at});
@@ -220,20 +227,17 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
                       {at});
             break;
         }
-        if (mk[0] != 0xFF) {
+        if (step == JpegStep::NotMarker) {
+            uint8_t there = 0;
+            in.read(at, 1, &there);
             c.say("notMarker", at,
                   "A marker was due at {}, and the byte there is {}: the rest isn't read",
-                  {at, spacedHex(mk, 1)});
+                  {at, spacedHex(&there, 1)});
             break;
         }
-        // Fill bytes (FF) before a marker
-        if (mk[1] == 0xFF) {
-            ++at;
-            continue;
-        }
         c.count();
-        uint8_t m = mk[1];
-        const std::string name = markerName(m);
+        const uint8_t m = marker.code;
+        const std::string name = jpegMarkerName(m);
         if (m == 0xD9) {
             c.node("EOI", at, 2);
             if (sub) {
@@ -253,8 +257,7 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
             at += 2;
             continue;
         }
-        uint8_t lb[2];
-        if (at + 4 > size || !in.read(at + 2, 2, lb)) {
+        if (step == JpegStep::CutLength) {
             if (sub)
                 c.say("mpfSegment", at, "The {} marker at {} runs past the end of MPF image {}",
                       {name, at, number});
@@ -262,14 +265,14 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
                 c.say("truncated", at, "The JPEG ends inside the {} marker at {}", {name, at});
             break;
         }
-        uint64_t len = be16(lb);
-        if (len < 2) {
+        const uint64_t len = marker.length;
+        if (step == JpegStep::BadLength) {
             c.say("segmentLength", at,
                   "The {} segment at {} has the length {}: the rest isn't read", {name, at, len});
             break;
         }
-        uint64_t end = at + 2 + len;
-        if (end > size) {
+        const uint64_t end = marker.end();
+        if (step == JpegStep::Cut) {
             if (sub)
                 c.say("mpfSegment", at,
                       "The {} segment at {} is {,} bytes long, past the end of MPF image {} ({})",
@@ -281,7 +284,7 @@ void Jpeg::walk(uint64_t start, uint64_t limit, MpImage* sub, size_t number) {
             c.node(name, at, size - at);
             break;
         }
-        const uint64_t data = at + 4, dataLen = len - 2;
+        const uint64_t data = marker.data(), dataLen = marker.dataLength();
         // An APPn's identifier: its first bytes, up to 40
         std::string id = (m >= 0xE0 && m <= 0xEF)
                              ? in.str(data, static_cast<size_t>(std::min<uint64_t>(dataLen, 40)))

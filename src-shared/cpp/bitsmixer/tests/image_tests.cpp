@@ -172,7 +172,7 @@ std::optional<Pixels> pixelsOf(Store& store, const Bytes& file, int64_t frame, b
         }
         uint64_t area = uint64_t{opened->width()} * opened->height();
         for (const image::Picture& p : opened->frames()) area += uint64_t{p.width} * p.height;
-        if (area > 100'000) return std::nullopt;
+        if (area > 250'000) return std::nullopt;
         const RunResult r = runOp(store, decode(), asked(frame, false, keep), {{"in", in}});
         // The frame that's left of an animation has indexes, as a still picture has
         image::RowReader reader(r.outputs[0]);
@@ -193,11 +193,11 @@ std::optional<Pixels> pixelsOf(Store& store, const Bytes& file, int64_t frame, b
 // refused without it is another than the sound file's. `fromBottom`: a short picture is the lower
 // part. Returns how many gave rows
 int keptRows(Tally& t, Store& store, const std::string& name, const Bytes& sound, int64_t frame,
-             bool fromBottom, std::mt19937& random, bool cut) {
+             bool fromBottom, std::mt19937& random, bool cut, int times = 60) {
     const auto want = pixelsOf(store, sound, frame, false);
     if (!t.check(want.has_value(), name + ": the sound file")) return 0;
     int gave = 0;
-    for (int i = 0; i < 60; ++i) {
+    for (int i = 0; i < times; ++i) {
         Bytes file = sound;
         const size_t at = random() % file.size(), bit = random() % 8;
         if (cut)
@@ -282,6 +282,27 @@ void damagedFiles(Tally& t, Store& store) {
             "damaged files gave rows: " + std::to_string(bits) + " and " + std::to_string(cuts));
 }
 
+// The vectors' JPEGs, of every kind
+void damagedJpegs(Tally& t, Store& store, const std::vector<OpVectors>& vectors) {
+    std::mt19937 random(12);
+    int files = 0, bits = 0, cuts = 0;
+    for (const auto& v : vectors) {
+        for (const auto& one : v.cases) {
+            if (one.file.find("vectors/jpeg.json") == std::string::npos || !one.errorKey.empty() ||
+                one.params.count("keepRows"))
+                continue;
+            const Bytes& file = one.inputs.at("in").bytes;
+            if (file.size() > 6000) continue;
+            ++files;
+            bits += keptRows(t, store, one.name, file, 1, false, random, false, 40);
+            cuts += keptRows(t, store, one.name, file, 1, false, random, true, 40);
+        }
+    }
+    t.check(files > 100 && bits > 20 && cuts > 500,
+            std::to_string(files) + " JPEGs gave rows: " + std::to_string(bits) + " and " +
+                std::to_string(cuts));
+}
+
 struct CountedFile : ChunkSource {
     explicit CountedFile(const Bytes& b) : bytes(b) {}
     uint64_t size() const override { return bytes.size(); }
@@ -327,15 +348,26 @@ void noRoom(Tally& t, Store& store) {
     putChunk(file, "IHDR", head);
     putChunk(file, "IDAT", {0});
     putChunk(file, "IEND", {});
-    RunOptions o;
-    o.memoryLimit = 48u << 20;
     std::string said;
-    try {
-        runOp(store, decode(), {}, {{"in", ropeFromBytes(store, file.data(), file.size())}}, o);
-    } catch (const OpError& e) {
-        said = e.id().name;
-    }
+    const auto refusal = [&](const Bytes& picture) -> std::string {
+        RunOptions o;
+        o.memoryLimit = 48u << 20;
+        try {
+            const Rope in = ropeFromBytes(store, picture.data(), picture.size());
+            runOp(store, decode(), {}, {{"in", in}}, o);
+        } catch (const OpError& e) {
+            return e.id().name;
+        }
+        return "";
+    };
+    said = refusal(file);
     t.check(said == "memory", "3,000 x 3,000 of 8 bytes in 48 MiB: " + said);
+
+    // One in several scans keeps its coefficients, two bytes for each sample
+    Bytes jpeg = jpegHead({3000, 3000, 2, {0x11, 0x11, 0x11}});
+    jpegScan(jpeg, {{1, 2, 3}, 0, 0, 0, 0}, {0});
+    said = refusal(jpeg);
+    t.check(said == "memory", "a progressive JPEG of 3,000 x 3,000 in 48 MiB: " + said);
 
     // Out of memory before the picture's size is read
     struct NoMemory : CountedFile {
@@ -357,7 +389,8 @@ void runImageTests(Tally& t, const std::string& opsDir) {
     c.spillLimit = 0;
     Store store(c);
     uint32_t seed = 1;
-    for (const auto& v : loadVectors(opsDir, "image/decode")) {
+    const auto vectors = loadVectors(opsDir, "image/decode");
+    for (const auto& v : vectors) {
         std::set<Bytes> done;
         for (const auto& one : v.cases) {
             if (one.file.find("animation.json") == std::string::npos) continue;
@@ -370,6 +403,7 @@ void runImageTests(Tally& t, const std::string& opsDir) {
     stepReads(t, store, kChunk, recording(kSide, kFrames), kFrames);
     stepReads(t, store, kChunk, gifRecording(kSide, kFrames), kFrames);
     damagedFiles(t, store);
+    damagedJpegs(t, store, vectors);
     noRoom(t, store);
 }
 
