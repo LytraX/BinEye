@@ -39,9 +39,11 @@ import {
   useSelectionKeys,
   type SheetSelection,
 } from '@features/node-canvas/canvas/selection-keys';
+import { pasteData, pasteOnSheet } from '@features/node-canvas/canvas/paste-command';
 import { useSheetPaste } from '@features/node-canvas/canvas/sheet-paste';
 import { frameSelection } from '@features/node-canvas/frames/canvas-frames';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
+import { PASTE_ENTRY, usePasteCommand } from '@features/node-canvas/ui/use-paste-command';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { ExportMenu } from '@features/node-canvas/ui/export-menu';
@@ -119,6 +121,7 @@ import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
 import { draggedCount, dropFiles, draggingFiles } from './drop-files';
 import { pasteContent } from './paste-content';
+import { pastedKind } from './pasted';
 import { PickerToggles, SidebarControls } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -139,6 +142,9 @@ function handleConnectionStateChange(state: ConnectionState | null) {
 function handleHoveredPortChange(key: string | null, twin?: boolean) {
   useSheetStore.getState().setHoveredPortKey(key, twin);
 }
+
+/** Another number once another sheet, or a chain, is shown */
+const sheetLoads = () => useSheetStore.getState().loads;
 
 function handleNodesToFront(ids: readonly string[]) {
   useSheetStore.getState().bringAllToFront(ids);
@@ -408,7 +414,8 @@ export function BitsMixerSheet() {
         return pasteContent(data, { point: engine.screenToWorld(x, y), isMiddle: !at });
       },
       [engine]
-    )
+    ),
+    sheetLoads
   );
 
   // --- drop-to-add: a wire let go on empty canvas opens the popover there ---
@@ -474,10 +481,18 @@ export function BitsMixerSheet() {
   const [quickAdd, setQuickAdd] = useState<{
     client: { x: number; y: number };
     world: { x: number; y: number };
+    /** With Paste, as the clipboard was then: a row that comes or goes would move the others */
+    paste: boolean;
   } | null>(null);
   const quickChoices = useMemo(
     () => (quickAdd ? everyCandidate(pickerEntries) : []),
     [quickAdd, pickerEntries]
+  );
+  const { button: pasteButton, entry: pasteEntry } = usePasteCommand(useOpenChain(shownReadOnly));
+  const canPaste = !pasteButton.disabled;
+  const quickEntries = useMemo(
+    () => [...(quickAdd?.paste ? [pasteEntry] : []), ...quickChoices.map(c => c.entry)],
+    [quickAdd, pasteEntry, quickChoices]
   );
   // --- An output's menu, from a right-click on its port, its twin socket or its result strip ---
   const [outputMenu, setOutputMenu] = useState<OutputMenuAt | null>(null);
@@ -502,9 +517,10 @@ export function BitsMixerSheet() {
       setQuickAdd({
         client: { x: e.clientX, y: e.clientY },
         world: engine.screenToWorld(e.clientX, e.clientY),
+        paste: canPaste,
       });
     },
-    [engine]
+    [engine, canPaste]
   );
   const closeQuickAdd = useCallback(() => setQuickAdd(null), []);
   const handleQuickPick = useCallback(
@@ -512,6 +528,7 @@ export function BitsMixerSheet() {
       if (!quickAdd) return;
       const cand = quickChoices.find(c => c.entry.key === entry.key);
       setQuickAdd(null);
+      if (entry.key === PASTE_ENTRY) void pasteOnSheet(quickAdd.client);
       if (!cand) return;
       // Where the right-click was, as a picker entry dropped there is placed
       const size = estimatedSize(cand.node);
@@ -521,6 +538,18 @@ export function BitsMixerSheet() {
       });
     },
     [quickAdd, quickChoices]
+  );
+  /** Ctrl+V in the list's search pastes as its row does; a text can be what is searched for */
+  const handleQuickPaste = useCallback(
+    (data: DataTransfer) => {
+      if (!quickAdd || pastedKind(data)?.kind === 'text') return false;
+      const taken = pasteData(data, quickAdd.client);
+      void Promise.resolve(taken).then(
+        done => done && setQuickAdd(open => (open === quickAdd ? null : open))
+      );
+      return taken !== false;
+    },
+    [quickAdd]
   );
   const handleDropPick = useCallback(
     (entry: DropEntry) => {
@@ -792,9 +821,10 @@ export function BitsMixerSheet() {
       <WordsValuePicker />
       {quickAdd && (
         <DropAddPopover
-          entries={quickChoices.map(c => c.entry)}
+          entries={quickEntries}
           at={quickAdd.client}
           onPick={handleQuickPick}
+          onPaste={handleQuickPaste}
           onCancel={closeQuickAdd}
         />
       )}

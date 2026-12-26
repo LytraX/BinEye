@@ -1,8 +1,8 @@
 /**
- * The file row of both tools: New, Open and Save, undo and redo, then the document's name with its
- * mark while it has changes and its close button, and a tool's own marks at the right edge. Words'
- * main toolbar and BitsMixer's document bar are this row: they say what each part does and when
- * it's enabled; the parts, their words and their look are here.
+ * The file row of both tools: New, Open and Save, undo and redo, a tool's clipboard commands, then
+ * the document's name with its mark while it has changes and its close button, and a tool's own marks
+ * at the right edge. Words' main toolbar and BitsMixer's document bar are this row: they say what
+ * each part does and when it's enabled; the parts, their words and their look are here.
  *
  * In a narrow row (its own width, in the styles) New, Open and Save are their icons, with the word
  * on hover. What's obvious has no hover: the arrows, the close button, a button with its word.
@@ -30,7 +30,7 @@ export interface FileToolbarAction {
   data?: DataAttributes;
 }
 
-/** An icon that always has its hover (undo, redo) */
+/** An icon that always has its hover (undo, redo, paste) */
 export interface FileToolbarIcon extends FileToolbarAction {
   label: string;
   hint: string;
@@ -47,6 +47,8 @@ export interface FileToolbarProps {
   saveAs: FileToolbarAction;
   undo: FileToolbarIcon;
   redo: FileToolbarIcon;
+  /** The clipboard's commands, after undo and redo: none in a tool without them */
+  clipboard?: readonly FileToolbarIcon[];
   close: FileToolbarAction;
   /** The document's name */
   name: string;
@@ -125,6 +127,7 @@ export function FileToolbar({
   saveAs,
   undo,
   redo,
+  clipboard = [],
   close,
   name,
   path,
@@ -170,6 +173,10 @@ export function FileToolbar({
           <span className={styles.divider} />
           <HintedIcon {...undo} />
           <HintedIcon {...redo} />
+          {clipboard.length > 0 && <span className={styles.divider} />}
+          {clipboard.map((command, i) => (
+            <HintedIcon key={i} {...command} />
+          ))}
           <span className={styles.divider} />
         </div>
         <div className={styles.document}>

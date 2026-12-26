@@ -89,6 +89,8 @@ struct Run {
     bool input = false; // an input's value: its key is already its identity
     bool cut = false;
     std::string cutLimit, cutValue;
+    // The key of its job's run by its inputs' contents, when its value was kept under that too
+    std::optional<ValueKey> byContent;
     // Held until the run ends ("holdOutput"): what the op writes waits here, and
     // `produced` gets it all when the run finishes; a failed run drops it unseen
     bool held = false;
@@ -100,6 +102,24 @@ struct Run {
     std::shared_ptr<Job> job;
     std::vector<std::weak_ptr<Job>> waiters;
     std::vector<uint64_t> tickets;
+    // For needed(): the look that found it needed, and the next one that look goes on from
+    uint64_t neededBy = 0;
+    Run* nextNeeded = nullptr;
+
+    Run() { failure.key.reserve(kNoMemoryError.size()); }
+    // Under mu, in the handler of a failed allocation: takes no memory
+    void failForMemory() noexcept {
+        produced = Rope();
+        heldBack = Rope();
+        failure.key = kNoMemoryError;
+        failure.values.clear();
+        failure.node.clear();
+        failure.ran.clear();
+        failure.origin.reset();
+        failure.closed = false;
+        failed = true;
+        job.reset();
+    }
 };
 using RunPtr = std::shared_ptr<Run>;
 
@@ -181,6 +201,30 @@ struct Stage {
     std::vector<std::string> liftedPorts;
 };
 
+// How many of a Repeat's first passes keep their values, and how many of its latest. A small value
+// takes about 8 KiB of the web worker's 512 MB, so 200,000 of them would leave no room for a chunk
+inline constexpr uint64_t kPassesKept = 1024;
+
+// How many values the cache keeps, the current graph's aside: eight runs of a Repeat's 1,024 first
+// and latest passes, each under two keys. The store's budget doesn't bound them: 16,384 short
+// values are 512 KB to it, and take up to 128 MB of the web worker's memory
+inline constexpr size_t kValuesKept = 16384;
+
+// What the engine keeps of a pass is under these keys
+struct PassKeys {
+    ValueKey run;
+    std::vector<ValueKey> outs;
+    std::optional<ValueKey> byContent;
+};
+
+// Passes that ran before, by their recipe: which one is the last and why
+struct PassesMemo {
+    RepeatStatus facts;
+    bool cut = false;
+    uint64_t sizeLimit = 0; // the size limit it ran under
+    ValueKey run;           // the node's own
+};
+
 // A repeating node's passes: its job runs one pass after another, each a job of its
 // own (or a cache hit) keyed by the op, its parameters and the pass before's output
 struct RepeatJob {
@@ -191,11 +235,17 @@ struct RepeatJob {
     uint64_t pass = 0;                     // the pass under way, from 1
     RunPtr input;                          // pass 1's main input
     std::vector<RunPtr> prev, cur, chosen; // the pass before's outputs, this pass's, `pass`'s
+    ValueKey runKey;                       // the pass under way's
+    std::deque<PassKeys> latest;           // the latest passes after the first kPassesKept
     std::chrono::steady_clock::time_point started;
     RepeatStatus facts;      // so far
     uint64_t knownLimit = 0; // the size limit a run before used (the passes' memo), else 0
-    bool list = false;       // the pair is a list: its passes run per item
-    bool oneInput = false;   // of a list on another port: pass 1's main input is a single value
+    // The run before's end, when the pass the node gives isn't kept: run again up to pass `stopAt`
+    std::optional<PassesMemo> known;
+    uint64_t stopAt = 0;
+    bool forProbe = false; // one pass worked out again for a probe: not the node's own run
+    bool list = false;     // the pair is a list: its passes run per item
+    bool oneInput = false; // of a list on another port: pass 1's main input is a single value
 };
 
 // A run per item's keys: each item's key from the last run of a recipe, and where its
@@ -287,7 +337,8 @@ struct GroupJob {
     uint64_t pass = 0;               // from 1; 0 for none
     std::optional<ValueKey> passKey; // the pass's input's value key (pass > 1)
     RunPtr passInput;
-    bool waitedRepeat = false;
+    RunPtr waitedRepeat; // the node's own, once waited for
+    RunPtr passAgain;    // the pass before, worked out again
 };
 
 struct Job {
@@ -372,6 +423,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     std::unordered_map<ValueKey, RunPtr, ValueKeyHash> runs; // in progress, or failed
     std::unordered_map<ValueKey, bool, ValueKeyHash> cancelledKeys;
+    uint64_t looks = 0; // needed()
     // Values whose seekable whole op declined a window (readWindow false: Extract file's
     // compressed entry): their windows come from a run, not a seek
     std::unordered_map<ValueKey, bool, ValueKeyHash> declinedSeeks;
@@ -403,12 +455,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // whether a value is readable text, by its key
     std::unordered_map<ValueKey, RepeatStatus, ValueKeyHash> repeatFacts;
     // A repeating node's passes by their recipe (the op's key with until, max and text, not
-    // `pass`): which pass is the last and why, so another `pass` reads its value from the cache
-    struct PassesMemo {
-        RepeatStatus facts;
-        bool cut = false;
-        uint64_t sizeLimit = 0; // the size limit it ran under
-    };
+    // `pass`), so another `pass` reads its value from the cache
     std::unordered_map<ValueKey, PassesMemo, ValueKeyHash> passMemos;
     std::map<NodeId, ValueKey> baseKeys;
     std::unordered_map<ValueKey, bool, ValueKeyHash> textMemo;
@@ -419,6 +466,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     std::unordered_map<ValueKey, LiftStatus, ValueKeyHash> liftFacts;
     std::unordered_map<ValueKey, std::shared_ptr<const LiftMemo>, ValueKeyHash> liftMemos;
     std::vector<ValueKey> liftMemoOrder; // oldest first
+    // The sizes at which sweepFacts() looks at the tables above again
+    size_t factsMost = kValuesKept * 4, repeatsMost = 256;
 
     // Group nodes' programs (group.h), compiled when first asked for in a generation
     mutable std::map<NodeId, std::shared_ptr<const GroupProgram>> programs;
@@ -556,10 +605,47 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return nodeSources[id] = std::vector<std::string>(found.begin(), found.end());
     }
 
-    // A finished value into the cache, with the sources it came from
-    void keep(const ValueKey& key, const Rope& value, const NodeId& node) {
-        cache.put(key, value);
+    // A finished value into the cache, with the sources it came from and the run that made it
+    void keep(const ValueKey& key, const Rope& value, const NodeId& node, const ValueKey& run) {
+        cache.put(key, value, run);
         cache.tag(key, sourcesOf(node));
+        cache.pool().trim(kValuesKept, [&](const ValueKey& k) { return makers.count(k) != 0; });
+    }
+
+    // Under mu, between two slices' work: a run's facts and its values come under one lock. What
+    // the tables hold of a run goes once none of its values is in the cache or the graph, or they
+    // would grow with every letter typed above it. The facts of a value in the cache stay: it
+    // would be given without its cut, its passes or its items.
+    void sweepFacts() {
+        const auto repeats = [&] { return repeatFacts.size() + passMemos.size(); };
+        const auto facts = [&] {
+            return counts.size() + liftFacts.size() + cutInfo.size() + textMemo.size();
+        };
+        if (repeats() <= repeatsMost && facts() <= factsMost) return;
+        std::unordered_set<ValueKey, ValueKeyHash> wanted;
+        try {
+            wanted = cache.pool().runs();
+            for (const auto& [_, run] : runKeys) wanted.insert(run);
+            for (const auto& j : jobs) {
+                for (const auto& st : j->stages) wanted.insert(st->runKey);
+            }
+        } catch (const std::bad_alloc&) {
+            return;
+        }
+        const auto drop = [](auto& table, auto gone) {
+            for (auto it = table.begin(); it != table.end();)
+                it = gone(*it) ? table.erase(it) : std::next(it);
+        };
+        const auto noRun = [&](const auto& fact) { return !wanted.count(fact.first); };
+        const auto noValue = [&](const auto& fact) { return !cache.contains(fact.first); };
+        drop(repeatFacts, noRun);
+        drop(liftFacts, noRun);
+        drop(counts, noRun);
+        drop(passMemos, [&](const auto& memo) { return !wanted.count(memo.second.run); });
+        drop(cutInfo, noValue);
+        drop(textMemo, noValue);
+        repeatsMost = std::max<size_t>(256, 2 * repeats());
+        factsMost = std::max(4 * kValuesKept, 2 * facts());
     }
 
     // Where a node's output really comes from, through bypassed nodes; false if it gives no value
@@ -1366,8 +1452,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // ---- repeat ---------------------------------------------------------------------------------
 
     // A repeating node's job: one stage, its outputs, made from its passes when it ends. Nothing
-    // is planned until something asks for the value (stepRepeat).
-    RunPtr newRepeatJob(const NodeId& id, size_t port) {
+    // is planned until something asks for the value (stepRepeat). `upTo`, of an instance: that
+    // pass's value alone, for a probe (passAgain).
+    RunPtr newRepeatJob(const NodeId& id, size_t port, uint64_t upTo = 0) {
         const Node& n = *graph.node(id);
         auto job = std::make_shared<Job>();
         job->kind = Job::Kind::Repeat;
@@ -1375,6 +1462,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         job->repeat = std::make_unique<RepeatJob>();
         RepeatJob& rr = *job->repeat;
         rr.mode = *n.repeat;
+        if (upTo) {
+            rr.forProbe = true;
+            rr.mode.until = RepeatMode::Until::Count;
+            rr.mode.max = upTo;
+            rr.mode.text = false;
+            rr.mode.pass = 0;
+        }
         std::unique_ptr<Stage> st;
         if (keptChain(n)) {
             // A chain's pair: its main input's port, its main output's index
@@ -1387,8 +1481,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             rr.textRule = rr.mode.text && (t.base == ValueType::Bytes || t.base == ValueType::Text);
             st = std::make_unique<Stage>();
             st->node = id;
-            st->runKey = *runKey(id);
+            st->runKey = upTo ? passAgainKey(id, upTo) : *runKey(id);
             st->limits = prog->limits;
+            if (upTo) st->limits.timeMs = -1; // it ran before, within the node's time
             for (size_t p = 0; p < n.def->outputs.size(); ++p) {
                 auto r = std::make_shared<Run>();
                 r->serial = nextRun++;
@@ -1411,9 +1506,56 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             r->job = job;
             runs[r->key] = r;
         }
+        RunPtr asked = st->outs[port];
         job->stages.push_back(std::move(st));
         jobs.push_back(job);
-        return runs[*valueKey(id, port)];
+        return asked;
+    }
+
+    ValueKey passAgainKey(const NodeId& id, uint64_t pass) {
+        KeyHasher h;
+        return h.add(std::string("bm.repeat.pass")).add(*runKey(id)).add(pass).finish();
+    }
+
+    // Under mu. The value of a repeating instance's pass that ran and isn't kept, in its pair's
+    // output: the passes run again up to it. The probes of one pass share the run.
+    RunPtr passAgain(const NodeId& id, uint64_t pass) {
+        const auto port = static_cast<size_t>(programOf(id)->pairTo);
+        const ValueKey key = outputKey(passAgainKey(id, pass), port);
+        if (auto it = runs.find(key); it != runs.end() && !givenUp(*it->second) &&
+                                      (!it->second->job || !it->second->job->cancel.cancelled()))
+            return it->second;
+        Rope v;
+        if (cache.get(key, v)) return completeRun(key, id, port, std::move(v));
+        return newRepeatJob(id, port, pass);
+    }
+
+    // Under mu. A pass has ended. What's kept of the passes would grow with their number: past the
+    // first ones, only the latest stay. Another is worked out again when it's asked for.
+    void passEnded(RepeatJob& rr, const std::vector<RunPtr>& outs) {
+        if (rr.pass <= kPassesKept) return;
+        PassKeys keys{rr.runKey, {}, outs[static_cast<size_t>(rr.to)]->byContent};
+        for (auto& r : outs) keys.outs.push_back(r->key);
+        rr.latest.push_back(std::move(keys));
+        if (rr.latest.size() <= kPassesKept) return;
+        forgetPass(rr.latest.front());
+        rr.latest.pop_front();
+    }
+
+    void forgetPass(const PassKeys& pass) {
+        for (auto& key : pass.outs) {
+            if (makers.count(key)) return; // a node's own value too
+        }
+        for (size_t p = 0; p < pass.outs.size(); ++p) {
+            const ValueKey& key = pass.outs[p];
+            if (cache.forget(key)) cutInfo.erase(key);
+            if (pass.byContent) cache.forget(outputKey(*pass.byContent, p));
+            textMemo.erase(key);
+            if (auto it = runs.find(key); it != runs.end() && it->second->failed) runs.erase(it);
+        }
+        if (pass.byContent) liftFacts.erase(*pass.byContent);
+        liftFacts.erase(pass.run);
+        counts.erase(pass.run);
     }
 
     // Under mu. The outputs of the pass under way (rr.pass): in progress, from the cache, or a
@@ -1443,6 +1585,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             mainRun = rr.prev[static_cast<size_t>(rr.to)];
             rk = opKey(head.node, &mainRun->key);
         }
+        rr.runKey = rk;
         size_t outs = outCount(n);
         std::vector<RunPtr> found(outs);
         bool hits = true, all = true;
@@ -1572,7 +1715,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     rr.begun = true;
                     rr.started = Clock::now();
                     if (auto done = fromPasses(j)) return *done;
-                    rr.pass = 1;
+                    if (rr.pass == 0) rr.pass = 1;
                     rr.cur = planPass(j);
                 }
                 // A pass whose job gave it up (a cancel): planned again
@@ -1639,6 +1782,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             f.passes = k;
             if (f.list.size() < kRepeatListMax) f.list.push_back(std::move(fact));
             if (rr.mode.pass == k) rr.chosen = outs;
+            if (rr.known && rr.stopAt == k) return finishKnown(j, outs, *rr.known);
             if (outs[to]->cut) return finishRepeat(j, outs, k, outs[to]->cutLimit, true);
             if (text && !*text) {
                 // Stopped before this pass: the one before is the last (pass 1 is kept)
@@ -1652,10 +1796,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (rr.mode.until == RepeatMode::Until::Count && k >= rr.mode.max)
                 return finishRepeat(j, outs, k, "count", false);
             if (k >= rr.mode.max) return finishRepeat(j, outs, k, "max", true);
-            if (head.limits.timeMs >= 0 &&
+            // Passes run again ended within the time once
+            if (!rr.known && head.limits.timeMs >= 0 &&
                 Clock::now() - rr.started >= std::chrono::milliseconds(head.limits.timeMs)) {
                 return finishRepeat(j, outs, k, "time", true);
             }
+            passEnded(rr, outs);
             rr.prev = std::move(outs);
             rr.pass = k + 1;
             rr.cur = planPass(j);
@@ -1684,21 +1830,46 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     // Under mu. Passes run before (another `pass`): the pass asked for, from the cache, keyed
-    // through the passes before it (their recipes, no values). Nothing when it isn't there.
+    // through the passes before it (their recipes, no values). When it isn't there the passes run
+    // again up to it, from the nearest one before it that is: their values don't depend on where
+    // the walk began, and why it ended is known.
     std::optional<StepResult> fromPasses(Job& j) {
         Stage& head = *j.stages[0];
         RepeatJob& rr = *j.repeat;
-        auto memo = passMemos.find(passesKey(head.node, rr.mode));
-        if (memo == passMemos.end() || memo->second.facts.last == 0) return std::nullopt;
-        const RepeatStatus& known = memo->second.facts;
-        if (known.stop == "time") return std::nullopt; // the machine's: run again
-        uint64_t want = rr.mode.pass == 0 || rr.mode.pass > known.last ? known.last : rr.mode.pass;
+        auto memo = passMemos.end();
+        uint64_t want = rr.mode.max; // of a probe's: it ran, within the limits
+        uint64_t limit = UINT64_MAX;
+        if (!rr.forProbe) {
+            memo = passMemos.find(passesKey(head.node, rr.mode));
+            if (memo == passMemos.end() || memo->second.facts.last == 0) return std::nullopt;
+            const RepeatStatus& known = memo->second.facts;
+            if (known.stop == "time") return std::nullopt; // the machine's: run again
+            want = rr.mode.pass == 0 || rr.mode.pass > known.last ? known.last : rr.mode.pass;
+            limit = memo->second.sizeLimit;
+        }
         const Node& n = *graph.node(head.node);
+        const auto to = static_cast<size_t>(rr.to);
         ValueKey rk = baseRunKey(head.node);
+        uint64_t near = 0;
+        ValueKey nearKey;
         for (uint64_t k = 1; k < want; ++k) {
-            ValueKey out = outputKey(rk, static_cast<size_t>(rr.to));
+            ValueKey out = outputKey(rk, to);
+            if (cache.contains(out)) {
+                near = k;
+                nearKey = out;
+            }
             rk = opKey(head.node, &out);
         }
+        const auto goOn = [&]() -> std::optional<StepResult> {
+            Rope v;
+            if (near == 0 || !cache.get(nearKey, v)) return std::nullopt;
+            rr.prev.assign(outCount(n), nullptr); // a pass reads the pair's output alone
+            rr.prev[to] = completeRun(nearKey, head.node, to, std::move(v));
+            rr.pass = near + 1;
+            rr.knownLimit = limit; // pass 1's input, which gives it, isn't read
+            return std::nullopt;
+        };
+        if (rr.forProbe) return goOn();
         std::vector<RunPtr> outs;
         for (size_t p = 0; p < outCount(n); ++p) {
             ValueKey vk = outputKey(rk, p);
@@ -1707,7 +1878,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 continue;
             }
             Rope v;
-            if (!cache.get(vk, v)) return std::nullopt;
+            if (!cache.get(vk, v)) {
+                rr.known = memo->second;
+                rr.stopAt = want;
+                return goOn();
+            }
             outs.push_back(completeRun(vk, head.node, p, std::move(v)));
             if (auto c = cutInfo.find(vk); c != cutInfo.end()) {
                 outs.back()->cut = true;
@@ -1717,10 +1892,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         countHit(rk);
         counts[head.runKey].hits++;
-        rr.facts = known;
+        return finishKnown(j, outs, memo->second);
+    }
+
+    // Under mu. The run ends as the one before did, with the outputs of the pass the node gives
+    StepResult finishKnown(Job& j, const std::vector<RunPtr>& outs, const PassesMemo& known) {
+        RepeatJob& rr = *j.repeat;
+        rr.facts = known.facts;
         rr.chosen = outs;
-        rr.knownLimit = memo->second.sizeLimit;
-        return finishRepeat(j, outs, known.last, known.stop, memo->second.cut);
+        rr.knownLimit = known.sizeLimit;
+        return finishRepeat(j, outs, known.facts.last, known.facts.stop, known.cut);
     }
 
     // Under mu. The run ends: the node gives pass `pass`'s outputs (or the last's, `last`), with
@@ -1747,8 +1928,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         } else if (cut) {
             value = last[static_cast<size_t>(rr.to)]->cutValue;
         }
-        repeatFacts[head.runKey] = f;
-        passMemos[passesKey(head.node, rr.mode)] = {f, cut, sizeLimit(rr)};
+        if (!rr.forProbe) {
+            repeatFacts[head.runKey] = f;
+            passMemos[passesKey(head.node, rr.mode)] = {f, cut, sizeLimit(rr), head.runKey};
+        }
         head.main.reset();
         for (size_t p = 0; p < head.outs.size(); ++p) {
             const RunPtr& r = head.outs[p];
@@ -1765,7 +1948,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 r->cutLimit = limit;
                 r->cutValue = value;
             }
-            finishRun(r, nullptr);
+            finishRun(r, head, false);
         }
         return StepResult::Finished;
     }
@@ -1789,7 +1972,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         f.passes = rr.pass;
         f.errorKey = failure.key;
         f.errorValues = failure.values;
-        if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1 && endsRepeat(failure.key))
+        // Passes run again had their end before: a failure now is this run's
+        if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1 && !rr.known &&
+            endsRepeat(failure.key))
             return finishRepeat(j, rr.prev, rr.pass - 1, "fails", false);
         if (const Node* n = graph.node(head.node); n && keptChain(*n)) {
             // A chain's pass failing: the inner node's error, with the pass
@@ -2323,7 +2508,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     KeyHasher h;
                     h.add(std::string("bm.group.unwired")).add(r->key);
                     auto key = h.finish();
-                    keep(key, outs[p], st.node);
+                    keep(key, outs[p], st.node, st.runKey);
                     lj.memo->outs.push_back(key);
                 } else {
                     lj.memo->outs.push_back(r->key);
@@ -2334,7 +2519,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (size_t p = 0; p < st.outs.size(); ++p) {
             if (failUnavailableGroupOutput(st, prog, lj, p)) continue;
             st.outs[p]->produced = std::move(outs[p]);
-            finishRun(st.outs[p], nullptr);
+            finishRun(st.outs[p], st, false);
         }
         lj.inputChunks.clear();
         used = slicesUsed(spent, feed);
@@ -2373,7 +2558,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 continue;
             }
             st.outs[p]->produced = v;
-            finishRun(st.outs[p], nullptr);
+            finishRun(st.outs[p], st, false);
         }
         gj.runner.reset();
         used = slicesUsed(spent, feed);
@@ -2388,7 +2573,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     // Under mu. A probe for pass `pass` > 1 needs that pass's input: the pass before's output,
-    // which the node's repeat made. Nothing when it's there; else waits on the repeat, once.
+    // which the node's repeat made. Nothing when it's there; else waits on the repeat, once, then
+    // on that pass worked out again when it ran and isn't kept.
     std::optional<StepResult> probePassInput(Job& j) {
         GroupJob& gj = *j.group;
         Stage& st = *j.stages[0];
@@ -2398,26 +2584,41 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             found = it->second;
         Rope v;
         if (!found && cache.get(*gj.passKey, v)) found = completeRun(*gj.passKey, st.node, 0, v);
+        if (!found && gj.passAgain && gj.passAgain->complete) found = gj.passAgain;
         if (found) {
             gj.passInput = found;
+            gj.passAgain.reset();
             return std::nullopt;
         }
-        RunPtr node = plan(st.node, 0);
-        if (!gj.waitedRepeat && !node->complete && !node->failed) {
-            gj.waitedRepeat = true;
-            raiseWant(node, kAll, j.priority);
-            j.waitingOn = node;
+        auto waitFor = [&](const RunPtr& r) {
+            raiseWant(r, kAll, j.priority);
+            j.waitingOn = r;
             j.waitingMain = false;
-            node->waiters.push_back(jobOf(j));
+            r->waiters.push_back(jobOf(j));
             return StepResult::Waiting;
-        }
+        };
         if (!gj.waitedRepeat) {
-            gj.waitedRepeat = true;
+            const RunPtr node = gj.waitedRepeat = plan(st.node, 0);
+            if (!node->complete && !node->failed) return waitFor(node);
             return probePassInput(j);
         }
         uint64_t ran = 0;
         if (auto it = repeatFacts.find(*runKey(st.node)); it != repeatFacts.end())
             ran = it->second.last;
+        if (gj.pass - 1 <= ran) {
+            if (gj.passAgain && gj.passAgain->failed) {
+                failFrom(j, 0, gj.passAgain->failure, true);
+                return StepResult::Finished;
+            }
+            gj.passAgain = passAgain(st.node, gj.pass - 1);
+            if (gj.passAgain->complete || gj.passAgain->failed) return probePassInput(j);
+            return waitFor(gj.passAgain);
+        }
+        if (gj.waitedRepeat->failed && gj.waitedRepeat->failure.key == kNoMemoryError) {
+            // It may have that pass: how many it ran isn't known
+            failFrom(j, 0, gj.waitedRepeat->failure, true);
+            return StepResult::Finished;
+        }
         failFrom(j, 0,
                  {"engine.errors.chainNoPass",
                   {{"node", st.node},
@@ -2611,7 +2812,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (r.value(step.path, p, v, bad) && !bad)
                     keep(probeKey(st.runKey, gj.item, step.path, p,
                                   gj.probeRecipes.at(step.path).at(p)),
-                         v, st.node);
+                         v, st.node, st.runKey);
             }
         }
         const RunPtr& out = st.outs[0];
@@ -2624,7 +2825,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             failRun(out, {"engine.errors.inputMissing", {{"name", gj.probeNode}}, gj.probeNode});
         } else {
             out->produced = v;
-            finishRun(out, nullptr);
+            finishRun(out, st, false);
         }
         gj.runner.reset();
         used = slicesUsed(spent, feed);
@@ -2834,25 +3035,19 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // Jobs waiting on this run: on more of it (a main input's next chunk), or, when `ended`, on
     // all of it (a whole input), which only its end or its failure answers
     void wakeWaiters(Run& r, bool ended = true) {
-        std::vector<std::weak_ptr<Job>> still;
-        for (auto& w : r.waiters) {
+        const auto done = [&](const std::weak_ptr<Job>& w) {
             auto j = w.lock();
-            if (!j || j->waitingOn.get() != &r) continue;
-            if (j->phase == Job::Phase::Running) {
-                // Still in the slice that began the wait: runSlice looks at the run again as the
-                // slice ends, and the job stays a waiter for what comes after
-                still.push_back(w);
-                continue;
-            }
-            if (j->phase != Job::Phase::Waiting) continue;
-            if (!ended && !j->waitingMain) {
-                still.push_back(w);
-                continue;
-            }
+            if (!j || j->waitingOn.get() != &r) return true;
+            // Still in the slice that began the wait: runSlice looks at the run again as the
+            // slice ends, and the job stays a waiter for what comes after
+            if (j->phase == Job::Phase::Running) return false;
+            if (j->phase != Job::Phase::Waiting) return true;
+            if (!ended && !j->waitingMain) return false;
             j->phase = Job::Phase::Ready;
             j->waitingOn.reset();
-        }
-        r.waiters.swap(still);
+            return true;
+        };
+        r.waiters.erase(std::remove_if(r.waiters.begin(), r.waiters.end(), done), r.waiters.end());
     }
 
     // A run its job gave up (a cancel, a truncation, or a fused run's failure after it), no longer
@@ -2876,35 +3071,41 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return true;
     }
 
-    // The runs live tickets still need, through the jobs that make them
-    std::set<const Run*> needed() {
-        std::set<const Run*> out;
-        std::vector<RunPtr> stack;
-        for (auto& [id, r] : ticketRuns) stack.push_back(r);
+    // Marks the runs live tickets still need, through the jobs that make them: `neededBy` is
+    // what it returns. A ticket's end asks for it, and a destructor can't fail: it takes no memory
+    uint64_t needed() {
+        const uint64_t look = ++looks;
+        Run* next = nullptr;
+        const auto need = [&](const RunPtr& r) {
+            if (!r || r->neededBy == look) return;
+            r->neededBy = look;
+            r->nextNeeded = next;
+            next = r.get();
+        };
+        for (auto& [id, r] : ticketRuns) need(r);
         for (auto& j : jobs) {
             if (j->kind == Job::Kind::Seek && tickets.count(j->ticket)) {
                 for (auto& st : j->stages) {
-                    for (auto& [_, s] : st->sides) stack.push_back(s);
+                    for (auto& [_, s] : st->sides) need(s);
                 }
             }
         }
-        while (!stack.empty()) {
-            RunPtr r = stack.back();
-            stack.pop_back();
-            if (!r || !out.insert(r.get()).second) continue;
-            if (auto j = r->job) {
-                for (auto& st : j->stages) {
-                    if (st->main) stack.push_back(st->main);
-                    for (auto& [_, s] : st->sides) stack.push_back(s);
-                }
+        while (next) {
+            const Run* r = std::exchange(next, next->nextNeeded);
+            if (!r->job) continue;
+            for (auto& st : r->job->stages) {
+                need(st->main);
+                for (auto& [_, s] : st->sides) need(s);
             }
+            // A probe's pass before isn't one of its inputs until it's there
+            if (r->job->group && r->job->group->probe) need(r->job->waitingOn);
         }
-        return out;
+        return look;
     }
 
     // Cancels the jobs nothing needs any more
     void dropUnneeded() {
-        auto need = needed();
+        const uint64_t look = needed();
         for (auto& j : jobs) {
             if (j->phase == Job::Phase::Finished) continue;
             // A paused prefix run (its wants met, nothing running) stays: its key is still in the
@@ -2926,7 +3127,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 wanted = tickets.count(j->ticket) != 0;
             } else {
                 for (auto& st : j->stages) {
-                    for (auto& r : st->outs) wanted = wanted || need.count(r.get());
+                    for (auto& r : st->outs) wanted = wanted || r->neededBy == look;
                 }
             }
             if (!wanted) cancelJob(j);
@@ -2956,7 +3157,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         bool current = it != runs.end() && it->second == r;
         if (current) runs.erase(it);
         // A newer run of the key (planned after this job's cancel) goes on: not cancelled
-        if (cancelled && (current || it == runs.end())) cancelledKeys[r->key] = true;
+        if (cancelled && (current || it == runs.end())) {
+            try {
+                cancelledKeys[r->key] = true;
+            } catch (const std::bad_alloc&) {
+                // The node's state says idle and not cancelled; a ticket's end can't fail
+            }
+        }
         wakeWaiters(*r);
         failTickets(*r, nullptr, cancelled);
     }
@@ -2980,7 +3187,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         deliverAll(*r);
     }
 
-    void finishRun(const RunPtr& r, const Stage* st) {
+    // Its value kept under its inputs' contents too, unless they gave it or can't (`byContents`)
+    void finishRun(const RunPtr& r, const Stage& st, bool byContents = true) {
         if (r->held) {
             // The op has checked all of its input: what it wrote is seen now, whole
             r->produced.append(r->heldBack);
@@ -2991,11 +3199,15 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         r->job.reset();
         // A cut at the time limit depends on the machine: kept for this run only, not cached
         bool timeCut = r->cut && r->cutLimit == "time";
-        if (!timeCut) keep(r->key, r->produced, r->node);
+        // Before the value: one kept without it would be taken for whole
         if (r->cut && !timeCut) cutInfo[r->key] = {r->cutLimit, r->cutValue};
+        if (!timeCut) keep(r->key, r->produced, r->node, st.runKey);
         // Early cutoff: the same value under the key of its inputs' contents
-        if (st && !r->cut) {
-            if (auto ck = contentRunKey(*st)) keep(outputKey(*ck, r->port), r->produced, r->node);
+        if (byContents && !r->cut) {
+            if (auto ck = contentRunKey(st)) {
+                keep(outputKey(*ck, r->port), r->produced, r->node, *ck);
+                r->byContent = ck;
+            }
         }
         if (auto kn = keyNodes.find(r->key); kn != keyNodes.end()) {
             for (auto& node : kn->second) lastValue[node] = r->key;
@@ -3012,9 +3224,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         // A cancelled job's step goes on to its next check, and what it reads may be gone by then:
         // its failure isn't the value's. Those waiting on the run plan it again (refresh).
         if (r->job && r->job->cancel.cancelled()) return giveUp(r, true);
+        Failure said = f; // before the run says it failed, or a copy cut short would be its reason
+        setOrigin(said, *r);
         r->failed = true;
-        r->failure = f;
-        setOrigin(r->failure, *r);
+        r->failure = std::move(said);
         r->job.reset();
         // The failure stays in the table for later requests, unless a newer run of the key (planned
         // after this job's cancel) is going on
@@ -3026,8 +3239,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         else if (!it->second->job || it->second->job->cancel.cancelled())
             it->second = r;
         wakeWaiters(*r);
-        const Failure said = r->failure;
-        failTickets(*r, &said, false);
+        failTickets(*r, &r->failure, false);
     }
 
     // A stage's key by its inputs' contents, when all its inputs are finished
@@ -3090,18 +3302,32 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     void failTicket(TicketState& t, Run& r, Failure f) {
         setOrigin(f, r);
-        t.outcome = Ticket::Outcome::Error;
-        t.status.state = NodeState::Error;
         t.status.errorKey = f.key;
         t.status.errorValues = f.values;
         t.status.errorNode = failedNode(f, t.req.node);
         if (auto facts = factsFor(r)) t.status.repeat = *facts;
         if (auto facts = liftFactsFor(r)) t.status.lift = *facts;
+        // Last: until all of it is there the ticket is pending, for settle() to answer
+        t.status.state = NodeState::Error;
+        t.outcome = Ticket::Outcome::Error;
+    }
+
+    // In the handler of a failed allocation: takes no memory
+    void refuseForMemory(uint64_t id, TicketState& t) noexcept {
+        t.window = Rope();
+        t.formatValue = Rope();
+        t.format.reset();
+        t.pins.clear();
+        t.status.errorKey = kNoMemoryError;
+        t.status.errorValues.clear();
+        t.status.errorNode.clear();
+        t.status.state = NodeState::Error;
+        t.outcome = Ticket::Outcome::Error;
+        closeTicket(id);
     }
 
     void failTickets(Run& r, const Failure* f, bool cancelled) {
-        auto ids = r.tickets;
-        r.tickets.clear();
+        const auto ids = std::exchange(r.tickets, {});
         for (auto id : ids) {
             auto t = ticketOf(id);
             if (!t || t->outcome != Ticket::Outcome::Pending) continue;
@@ -3154,7 +3380,6 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             t->format = r.formats;
             t->formatValue = r.produced;
         }
-        t->outcome = Ticket::Outcome::Value;
         t->status.state =
             r.cut ? NodeState::Cut : (r.complete ? NodeState::Done : NodeState::Partial);
         t->status.cutLimit = r.cutLimit;
@@ -3164,6 +3389,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (auto f = liftFactsFor(r)) t->status.lift = *f;
         }
         if (t->req.pin) {
+            t->pins.clear();
             try {
                 for (size_t k = 0; k < t->window.pieceCount(); ++k) {
                     t->pins.emplace_back(t->window.piece(k).chunk);
@@ -3183,17 +3409,123 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 t->heldKey = r.key;
             }
         }
+        // Last: until all of it is there the ticket is pending, for settle() to answer
+        t->outcome = Ticket::Outcome::Value;
         closeTicket(id);
         notifyAll();
     }
 
     // ---- running ------------------------------------------------------------------------------
 
+    // Under mu, in the handler of a failed allocation: takes no memory of its own. What the
+    // exception left half done, where nothing else would go on: a run planned without its job, a
+    // request nobody would answer. The engine would be busy for good with nothing to run.
+    void settle() noexcept {
+        for (auto it = runs.begin(); it != runs.end();) {
+            const RunPtr r = it->second;
+            const bool ended = r->complete || r->failed;
+            if (!ended && !r->input &&
+                (!r->job || std::find(jobs.begin(), jobs.end(), r->job) == jobs.end())) {
+                r->job.reset();
+                if (!r->tickets.empty()) r->failForMemory();
+                it = runs.erase(it);
+            } else {
+                it = r->complete && r->cutLimit != "time" ? runs.erase(it) : std::next(it);
+            }
+        }
+        for (auto& j : jobs) {
+            if (j->phase != Job::Phase::Waiting || !waitIsOver(*j)) continue;
+            j->phase = Job::Phase::Ready;
+            j->waitingOn.reset();
+        }
+        const auto seeks = [&](uint64_t ticket) {
+            return std::any_of(jobs.begin(), jobs.end(), [&](const JobPtr& j) {
+                return j->kind == Job::Kind::Seek && j->ticket == ticket &&
+                       j->phase != Job::Phase::Finished;
+            });
+        };
+        for (auto& [id, t] : tickets) {
+            if (t->outcome != Ticket::Outcome::Pending) continue;
+            const auto on = ticketRuns.find(id);
+            if (on == ticketRuns.end() ? seeks(id) : !on->second->complete && !on->second->failed)
+                continue;
+            try {
+                deliver(id);
+            } catch (const std::bad_alloc&) {
+                // Answered below
+            }
+            if (t->outcome == Ticket::Outcome::Pending) refuseForMemory(id, *t);
+        }
+        notifyAll();
+    }
+
+    // Under mu, in the handler of a failed allocation: the job ends, its unfinished outputs failed
+    void endForMemory(Job& j) noexcept {
+        for (auto& st : j.stages) {
+            for (auto& r : st->outs) {
+                if (!r->complete && !r->failed) r->failForMemory();
+            }
+        }
+        j.phase = Job::Phase::Finished;
+        settle();
+    }
+
+    // What the job waits for came, ended or was given up
+    static bool waitIsOver(const Job& j) {
+        return j.waitingOn &&
+               (j.waitingOn->complete || j.waitingOn->failed ||
+                (j.waitingMain && j.waitingOn->produced.size() > j.fed) || givenUp(*j.waitingOn));
+    }
+
+    // Under mu: what the job does next, by how its slice ended
+    void sliceEnded(Job& j, StepResult res) {
+        if (j.cancel.cancelled() && res != StepResult::Finished) {
+            abandon(j, 0, true);
+            res = StepResult::Finished;
+        }
+        if (j.keep < j.stages.size() && res != StepResult::Finished) {
+            truncate(j);
+            res = StepResult::Ready;
+        }
+        switch (res) {
+        case StepResult::Ready:
+            if (j.lift && j.lift->begun) {
+                const LiftJob& lj = *j.lift;
+                auto& status = j.lift->status;
+                status.on = true;
+                status.items = lj.count;
+                status.done = lj.next;
+                status.reused = lj.reused;
+                status.skipped = lj.skipped;
+                if (status.skippedList.size() != lj.skippedList.size())
+                    status.skippedList = lj.skippedList;
+            }
+            j.phase = Job::Phase::Ready;
+            break;
+        case StepResult::Waiting:
+            // What it waits for may have come meanwhile
+            if (waitIsOver(j)) {
+                j.phase = Job::Phase::Ready;
+                j.waitingOn.reset();
+            } else {
+                j.phase = Job::Phase::Waiting;
+            }
+            break;
+        case StepResult::Suspended:
+            j.phase = wantsMet(j) ? Job::Phase::Suspended : Job::Phase::Ready;
+            break;
+        case StepResult::Finished:
+            j.phase = Job::Phase::Finished;
+            break;
+        }
+    }
+
     size_t runSlice(size_t maxChunks) override {
         JobPtr job;
         EvaluatorHooks hooked;
         std::vector<NodeId> nodes;
-        NodeId head;
+        OpMemoryScope memory(
+            store); // for the engine's own allocations too, an ending's most of all
         {
             std::lock_guard<std::mutex> l(mu);
             if (closing) return 0;
@@ -3205,85 +3537,58 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 }
             }
             if (!job) return 0;
-            job->phase = Job::Phase::Running;
-            if (!job->stages.empty()) head = job->stages.front()->node;
-            ++running;
             if (hooks.sliceStart || hooks.sliceEnd) {
                 hooked = hooks;
                 for (auto& st : job->stages) nodes.push_back(st->node);
             }
+            job->phase = Job::Phase::Running;
+            ++running;
         }
         if (hooked.sliceStart) hooked.sliceStart(nodes);
         size_t used = 0;
         StepResult res = StepResult::Finished;
-        auto endWith = [&](const Failure& f) {
+        // An exception of the engine's own, around the ops: the job ends with `why`, which takes
+        // memory to say, or for want of it
+        auto endWith = [&](auto why) {
             std::lock_guard<std::mutex> l(mu);
-            for (auto& st : job->stages) {
-                for (auto& r : st->outs) {
-                    if (!r->complete && !r->failed) failRun(r, f);
-                }
-            }
             res = StepResult::Finished;
+            try {
+                const Failure f = why(job->stages.empty() ? NodeId() : job->stages.front()->node);
+                for (auto& st : job->stages) {
+                    for (auto& r : st->outs) {
+                        if (!r->complete && !r->failed) failRun(r, f);
+                    }
+                }
+            } catch (const std::bad_alloc&) {
+                // What isn't failed yet is below
+            }
+            endForMemory(*job);
         };
         try {
-            OpMemoryScope memory(store);
             res = step(*job, std::max<size_t>(maxChunks, 1), used);
         } catch (const SourceReadError& e) {
-            // Around the ops: a Repeat's rules read each pass's value
-            endWith({e, "", head});
+            // A Repeat's rules read each pass's value
+            endWith([&](const NodeId& head) { return Failure(e, "", head); });
         } catch (const std::bad_alloc&) {
-            endWith({"engine.errors.limitNoMemory", {}, head});
+            endWith(
+                [](const NodeId& head) { return Failure(std::string(kNoMemoryError), {}, head); });
         } catch (...) {
             // A bug in the engine (an op's typed errors are handled in step): end the job
-            endWith({"engine.errors.ioError", {{"what", "the engine"}}, head});
+            endWith([](const NodeId& head) {
+                return Failure("engine.errors.ioError", {{"what", "the engine"}}, head);
+            });
         }
         if (hooked.sliceEnd) hooked.sliceEnd(nodes);
         {
             std::lock_guard<std::mutex> l(mu);
             --running;
-            if (job->cancel.cancelled() && res != StepResult::Finished) {
-                abandon(*job, 0, true);
-                res = StepResult::Finished;
-            }
-            if (job->keep < job->stages.size() && res != StepResult::Finished) {
-                truncate(*job);
-                res = StepResult::Ready;
-            }
-            switch (res) {
-            case StepResult::Ready:
-                if (job->lift && job->lift->begun) {
-                    const LiftJob& lj = *job->lift;
-                    auto& status = job->lift->status;
-                    status.on = true;
-                    status.items = lj.count;
-                    status.done = lj.next;
-                    status.reused = lj.reused;
-                    status.skipped = lj.skipped;
-                    if (status.skippedList.size() != lj.skippedList.size())
-                        status.skippedList = lj.skippedList;
-                }
-                job->phase = Job::Phase::Ready;
-                break;
-            case StepResult::Waiting:
-                // What it waits for may have come meanwhile
-                if (job->waitingOn &&
-                    (job->waitingOn->complete || job->waitingOn->failed ||
-                     (job->waitingMain && job->waitingOn->produced.size() > job->fed) ||
-                     givenUp(*job->waitingOn))) {
-                    job->phase = Job::Phase::Ready;
-                    job->waitingOn.reset();
-                } else {
-                    job->phase = Job::Phase::Waiting;
-                }
-                break;
-            case StepResult::Suspended:
-                job->phase = wantsMet(*job) ? Job::Phase::Suspended : Job::Phase::Ready;
-                break;
-            case StepResult::Finished:
-                job->phase = Job::Phase::Finished;
-                break;
+            try {
+                sliceEnded(*job, res);
+            } catch (const std::bad_alloc&) {
+                endForMemory(*job);
             }
             reapJobs();
+            sweepFacts();
             notifyAll();
         }
         exec.wake();
@@ -3454,7 +3759,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 }
                 for (size_t p = 0; p < head.outs.size(); ++p) {
                     head.outs[p]->produced = values[p];
-                    finishRun(head.outs[p], nullptr);
+                    finishRun(head.outs[p], head, false);
                 }
                 RunPtr out0 = head.outs.empty() ? nullptr : head.outs[0];
                 j.stages.erase(j.stages.begin());
@@ -4019,7 +4324,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         for (size_t p = 0; p < st.outs.size(); ++p) {
             st.outs[p]->produced = std::move(outs[p]);
-            finishRun(st.outs[p], &st);
+            finishRun(st.outs[p], st);
         }
         lj.inputChunks.clear();
         used = slicesUsed(spent, feed);
@@ -4137,7 +4442,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 continue;
             }
             st.outs[p]->produced = std::move(outs[p]);
-            finishRun(st.outs[p], &st);
+            finishRun(st.outs[p], st);
         }
         return StepResult::Finished;
     }
@@ -4146,6 +4451,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     struct Pending {
         RunPtr run;
         Rope piece;
+        // Not braced: GCC 11 would leak `run` when the copy of `piece` throws
+        Pending(const RunPtr& r, const Rope& p) : run(r), piece(p) {}
     };
 
     // Stage i's sealed output (all of it, flushed first if asked): out to be published, and its
@@ -4156,7 +4463,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (flush && !st.ended) st.sinks[p].flush();
             Rope sealed = st.sinks[p].takeSealed();
             if (sealed.empty()) continue;
-            out.push_back({st.outs[p], sealed});
+            out.emplace_back(st.outs[p], sealed);
             if (p == 0 && i + 1 < j.stages.size()) j.stages[i + 1]->inbox.append(sealed);
         }
     }
@@ -4336,7 +4643,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (size_t p = 0; p < st.sinks.size(); ++p) {
             Rope last = st.sinks[p].finish();
             if (last.empty()) continue;
-            pend.push_back({st.outs[p], last});
+            pend.emplace_back(st.outs[p], last);
             if (p == 0 && i + 1 < j.stages.size()) j.stages[i + 1]->inbox.append(last);
         }
     }
@@ -4422,7 +4729,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     std::lock_guard<std::mutex> l(mu);
                     publishAll(pend);
                     for (auto& st : j.stages) {
-                        for (auto& r : st->outs) finishRun(r, st.get());
+                        for (auto& r : st->outs) finishRun(r, *st);
                     }
                     j.headPin.reset();
                     used = slicesUsed(spent, feed);
@@ -4538,7 +4845,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             r->cut = true;
             r->cutLimit = se.what;
             r->cutValue = se.value;
-            finishRun(r, &st);
+            finishRun(r, st);
         }
         try {
             endFrom(j, se.index + 1, pend);
@@ -4548,7 +4855,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         publishAll(pend);
         for (size_t i = se.index + 1; i < j.stages.size(); ++i) {
-            for (auto& r : j.stages[i]->outs) finishRun(r, j.stages[i].get());
+            for (auto& r : j.stages[i]->outs) finishRun(r, *j.stages[i]);
         }
         abandon(j, 0, false); // the stages before the cut: unfinished
         return StepResult::Finished;
@@ -4561,7 +4868,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             r->cut = true;
             r->cutLimit = cut.what;
             r->cutValue = cut.value;
-            finishRun(r, &st);
+            finishRun(r, st);
         }
         return stageFailed(j, next);
     }
@@ -4696,11 +5003,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 t->outcome = Ticket::Outcome::Cancelled;
                 t->status.state = NodeState::Cancelled;
             } else if (failure) {
-                t->outcome = Ticket::Outcome::Error;
-                t->status.state = NodeState::Error;
                 t->status.errorKey = failure->key;
                 t->status.errorValues = failure->values;
                 t->status.errorNode = failure->node;
+                t->status.state = NodeState::Error;
+                t->outcome = Ticket::Outcome::Error;
             } else {
                 t->window = window;
                 if (exactSize < 0) {
@@ -4718,13 +5025,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     t->format = std::make_shared<FormatMemo>(false);
                     t->formatValue = window;
                 }
-                t->outcome = Ticket::Outcome::Value;
-                t->status.state = NodeState::Done;
                 if (t->req.pin) {
                     for (size_t k = 0; k < window.pieceCount(); ++k) {
                         t->pins.emplace_back(window.piece(k).chunk);
                     }
                 }
+                t->status.state = NodeState::Done;
+                t->outcome = Ticket::Outcome::Value;
             }
             closeTicket(j.ticket);
             notifyAll();
@@ -4806,7 +5113,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     TicketPtr request(const Request& asked) {
         TicketPtr ticket(new Ticket(weak_from_this()));
         std::lock_guard<std::mutex> l(mu);
-        answer(ticket->state_, asked);
+        try {
+            answer(ticket->state_, asked);
+        } catch (const std::bad_alloc&) {
+            settle();
+            throw;
+        }
         return ticket;
     }
 
@@ -4944,15 +5256,20 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             it = live.count(it->first) ? std::next(it) : exactSeeks.erase(it);
         // A repeating node's passes live while its value does: an edit elsewhere
         // doesn't stop them
+        auto passesLive = [&](const Job& j) {
+            for (auto* v : {&j.repeat->cur, &j.repeat->prev, &j.repeat->chosen}) {
+                for (auto& r : *v) {
+                    if (r) live[r->key] = true;
+                }
+            }
+        };
         for (auto& j : jobs) {
             if (j->kind != Job::Kind::Repeat || j->phase == Job::Phase::Finished) continue;
             bool alive = false;
             for (auto& r : j->stages[0]->outs) alive = alive || live.count(r->key);
             if (!alive) continue;
             rehome(*j->stages[0]);
-            for (auto* v : {&j->repeat->cur, &j->repeat->prev, &j->repeat->chosen}) {
-                for (auto& r : *v) live[r->key] = true;
-            }
+            passesLive(*j);
         }
         for (auto& j : jobs) {
             if (!j->group || !j->group->probe || j->phase == Job::Phase::Finished) continue;
@@ -4977,7 +5294,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             auto recipes = groupProbeRecipes(st.node, *current, passInput);
             auto candidate =
                 probeKey(passRun, gj.item, gj.probeNode, *port, recipes.at(gj.probeNode).at(*port));
-            if (candidate == st.outs[0]->key) live[candidate] = true;
+            if (candidate != st.outs[0]->key) continue;
+            live[candidate] = true;
+            if (const auto& again = gj.passAgain; again && again->job) {
+                live[again->key] = true;
+                passesLive(*again->job);
+            }
         }
         // Tickets on values that left the graph are stale (before their work is cancelled, which
         // would answer them as cancelled)

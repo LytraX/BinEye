@@ -25,10 +25,11 @@ import { docErrorText } from './document-errors';
 import { documents } from './document';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { isWindowOf } from '@features/node-canvas/monitor-sidebar/sidebar-window-state';
+import { usePasteCommand } from '@features/node-canvas/ui/use-paste-command';
 import { useSidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window-state';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { isScopedSource } from '@/bitsmixer/stores/open-chain';
+import { isScopedSource, shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { isEmbedded } from '@shared/format/bitsmixer/schema';
 import { EMBED_CONFIRM_BYTES } from './embed-limits';
 import { openDocumentDialog } from './open';
@@ -190,6 +191,7 @@ function DocRow() {
       run: runHistory,
     });
   };
+  const { button: paste } = usePasteCommand(useOpenChain(shownReadOnly) || hostOff || reopen);
   const web = documents.host === 'web';
 
   const close = useCloseDocument({
@@ -274,6 +276,7 @@ function DocRow() {
       }}
       undo={history('undo')}
       redo={history('redo')}
+      clipboard={[paste]}
       close={{
         // Off while a file is written or read. Off too with a host that doesn't match: no document
         // is open there, nothing knows of the sheet's changes to ask about them, and the session's

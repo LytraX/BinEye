@@ -121,9 +121,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   text, and their version, error correction and place in the picture. It reads codes that are turned,
   mirrored, light on dark or seen from an angle, says how far the search is, and says which encoding
   the text is in and why.
-- BitsMixer: Ctrl+V on the sheet makes a node of what you copied: a picture from a browser or a screenshot
-  becomes a File, a text an Input, and copied files a File each. Text that can only be hex, such as
-  `89 50 4E 47`, comes as those bytes. In an open chain a text goes into the chain.
+- BitsMixer: Ctrl+V on the sheet, or **Paste** in the toolbar or in the list of a right-click, makes a node of
+  what you copied: a picture from a browser or a screenshot becomes a File, a text an Input, and copied files
+  a File each. Text that can only be hex, such as `89 50 4E 47`, comes as those bytes. In an open chain a text
+  goes into the chain.
 - BitsMixer: files can be dropped on the sheet and on an Input in the desktop app too, and in VS Code while
   you hold Shift. In VS Code up to the size that a document keeps.
 
@@ -228,6 +229,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   conversion on it that this one doesn't know. They used the value as it was before the conversion.
 - BitsMixer: a chain that runs for each item of a list or repeats no longer reads an output with nothing
   in it, of a chain inside it, as empty bytes. Its other outputs still give their value.
+- BitsMixer: a Repeat of many passes no longer uses up the memory in the web app and in VS Code, and
+  neither do many Repeats, or typing above one. After about 64,000 passes in all it failed with
+  "Exceeds the limit", or the sheet stopped giving values, and then so did every new node until the
+  page was loaded again. The desktop app and `bineye-cli` need much less memory for it.
 - BitsMixer: a list that brings nothing, as from a missing file, no longer stops the whole sheet. Every
   view of it showed an error where an operation after the list takes only a list, such as Join.
 - BitsMixer: an operation after one that joins two values, such as an XOR after a Concat, no longer cuts

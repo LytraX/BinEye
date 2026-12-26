@@ -88,6 +88,9 @@ struct LiftStatus {
     std::vector<LiftSkip> skippedList;
 };
 
+// Said where an allocation has failed: a string that takes it there has the room already
+inline constexpr std::string_view kNoMemoryError = "engine.errors.limitNoMemory";
+
 struct NodeStatus {
     NodeState state = NodeState::Idle;
     uint64_t done = 0, total = 0; // progress: bytes of its input done, of the total (0: unknown)
@@ -150,6 +153,7 @@ private:
     // What the evaluator fills in, under EvalCore::mu. It holds this and never the ticket: a
     // ticket's end takes `mu`, so a thread that has `mu` must not be the last to hold one
     struct State {
+        State() { status.errorKey.reserve(kNoMemoryError.size()); }
         uint64_t id = 0;
         Request req;
         Outcome outcome = Outcome::Pending;
