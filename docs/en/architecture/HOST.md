@@ -302,15 +302,22 @@ is never read for it.
 | | How the host hears of a change | What it looks at | How it starts a paste |
 | --- | --- | --- | --- |
 | Windows (`PasteWin.cpp`) | `AddClipboardFormatListener`, on a window of its own that is never shown. A program that copies empties the clipboard first and adds its formats one after the other, so 50 ms pass before it looks | `IsClipboardFormatAvailable`, which doesn't open the clipboard | The editing command `paste`, with a key event of the DevTools protocol. `execCommand('paste')` does nothing in WebView2 |
-| Linux (`PasteGtk.cpp`) | The clipboard's `owner-change` | Its targets | `WEBKIT_EDITING_COMMAND_PASTE` |
+| Linux (`PasteGtk.cpp`) | The clipboard's `owner-change` | Its targets, which the program that has the clipboard gives. One that hangs doesn't: after a second the kind is `unknown` | `WEBKIT_EDITING_COMMAND_PASTE` |
 | macOS (`PasteMac.mm`) | The system tells nobody: the pasteboard's `changeCount` is compared when the app comes to the front, and each second while it's there | The names of its types. Asking for the data of one could bring up the system's question to the user | `paste:`, as the Edit menu sends it |
 
 The page then gets a real `paste` event, with files and their paths, through the same code as after Ctrl+V.
+Only the answer to the last question counts (`PasteKind.h`; its test is the target `paste-kind-tests`): one that
+comes late is about a clipboard that has changed since.
+
+With `pasteClipboard` a script of the page can read the clipboard without a press of the user. Only BinEye's
+own code runs in the page, and that has to stay so.
 
 In a browser the page listens to `clipboardchange` (Chrome and Edge), which names text, HTML and PNG only.
 The press reads the clipboard with `navigator.clipboard.read()`, for which the browser asks the user once, and
 which never gives files. VS Code's webview has the same event, and its *Paste* is `execCommand('paste')`, which
-works there.
+works there. On Linux nobody listens in VS Code, so *Paste* is always on: with a listener, a clipboard that
+changes its owner a few times within milliseconds leaves the webview without an answer to the next paste,
+Ctrl+V too.
 
 ### The storage file
 

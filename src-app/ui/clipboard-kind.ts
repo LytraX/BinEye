@@ -3,12 +3,14 @@
  * would have to ask the user for.
  * - The desktop's host is told of each change by its system (HOST.md, "Paste").
  * - Chrome and Edge tell the page (`clipboardchange`), once the user has pressed something in it.
- * - Any other host says nothing: `unknown`.
+ * - Any other host says nothing: `unknown`. VS Code on Linux isn't listened to: with a listener, a
+ *   clipboard that quickly changes hands leaves its web view without an answer to the next paste
  */
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { ClipboardKind } from '@shared/host/bindings';
-import { detectPlatform } from '@utils/system';
+import { detectPlatform, isVSCode } from '@utils/system';
+import { OsPlatforms } from '@utils/types';
 
 const useKind = create<{ kind: ClipboardKind }>()(() => ({ kind: 'unknown' }));
 const tell = (kind: ClipboardKind) => useKind.setState({ kind });
@@ -22,7 +24,7 @@ export function kindOfTypes(types: readonly string[], os: string): ClipboardKind
   const text = types.includes('text/plain');
   const picture = types.includes('image/png');
   if (text && picture) return 'both';
-  if (text) return os === 'windows' || types.includes('text/html') ? 'text' : 'unknown';
+  if (text) return os === OsPlatforms.Windows || types.includes('text/html') ? 'text' : 'unknown';
   return picture ? 'picture' : 'unknown';
 }
 
@@ -47,6 +49,7 @@ function follow(): void {
   }
   const clipboard = navigator.clipboard as Clipboard | undefined;
   const { os } = detectPlatform();
+  if (isVSCode && os === OsPlatforms.Linux) return;
   clipboard?.addEventListener('clipboardchange', event =>
     tell(kindOfTypes((event as Event & { types?: readonly string[] }).types ?? [], os))
   );

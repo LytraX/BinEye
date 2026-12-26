@@ -62,6 +62,22 @@ it('a plain text alone may be the names of files, but on Windows', () => {
   }
 });
 
+it('VS Code on Linux isn’t listened to', () => {
+  const agent = jest.spyOn(navigator, 'userAgent', 'get');
+  const listened = jest.spyOn(navigator.clipboard, 'addEventListener');
+  (globalThis as { acquireVsCodeApi?: unknown }).acquireVsCodeApi = () => ({});
+  for (const [system, times] of [
+    ['X11; Linux x86_64', 0],
+    ['Windows NT 10.0; Win64; x64', 1],
+  ] as const) {
+    agent.mockReturnValue(`Mozilla/5.0 (${system}) Code/1.151`);
+    expect(newPage().show().current).toBe('unknown');
+    expect(listened).toHaveBeenCalledTimes(times);
+  }
+  delete (globalThis as { acquireVsCodeApi?: unknown }).acquireVsCodeApi;
+  agent.mockRestore();
+});
+
 describe('on the desktop', () => {
   let answer: (kind: ClipboardKind) => void;
   let listened: jest.SpyInstance;
