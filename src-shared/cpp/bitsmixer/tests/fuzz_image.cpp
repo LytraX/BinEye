@@ -409,7 +409,7 @@ Bytes madeWebp(const uint8_t* c, const Bytes& body) {
     head.firstPart = static_cast<uint32_t>(data.size() * c[13] / 255);
     Bytes out = test::webpOf(head, data);
     if (c[9] & 32) out.resize(out.size() - std::min<size_t>(out.size(), c[14]));
-    if (c[9] & 64) out[c[18] % out.size()] ^= c[19];
+    if ((c[9] & 64) && !out.empty()) out[c[18] % out.size()] ^= c[19];
     return out;
 }
 
