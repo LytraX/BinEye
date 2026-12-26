@@ -6,6 +6,7 @@ import '@i18n';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { registerOpTexts, specOf } from '@shared/tools/bitsmixer/ops';
+import { converterId } from '@shared/tools/bitsmixer/projection/converters';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -188,6 +189,18 @@ describe('the strip of one output of several', () => {
     act(() => useEngineStore.getState().setResult(s.id, { ...value(utf8('ab')), key: 'k1' }));
     expect(s.text('first')).not.toContain('waiting for');
     expect(s.text('first')).toMatch(/working…$/);
+  });
+
+  it('says that it works, not that it waits for itself, while a step of its own runs', () => {
+    const s = strips(LEB, null, {});
+    act(() =>
+      useEngineStore.setState({
+        status: {
+          [s.id]: { state: 'waiting', waitingOn: converterId({ node: s.id, port: 'in' }) },
+        },
+      })
+    );
+    expect(s.text('first')).toBe('working…');
   });
 
   it('waits for its input', () => {

@@ -101,6 +101,9 @@ void runArchiveCutTests(Tally& t, const std::string& opsDir);
 void runMediaTests(Tally& t, const std::string& opsDir);
 // Decode image's runs one after another beside fresh ones, and what a step reads (image_tests.cpp)
 void runImageTests(Tally& t, const std::string& opsDir);
+
+// Read QR in steps, its progress, a cancel and what it keeps (qr_tests.cpp)
+void runQrTests(Tally& t, const std::string& opsDir);
 void runMediaBench(const std::string& path, const std::string& opsDir, uint64_t mib);
 // The Check's comparing ops with Ignore case off and on (tests/check_bench.cpp)
 void runCheckBench(const std::string& path, uint64_t mib);

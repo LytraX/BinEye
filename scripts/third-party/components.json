@@ -170,6 +170,14 @@
         "ships": "engine",
         "home": "https://github.com/facebook/zstd",
         "text": "vcpkg/zstd.txt"
+      },
+      {
+        "name": "zxing-cpp",
+        "version": "3.2.2",
+        "license": "Apache-2.0 AND MIT",
+        "ships": "engine",
+        "home": "https://github.com/zxing-cpp/zxing-cpp",
+        "text": "vcpkg/zxing-cpp.txt"
       }
     ]
   },

@@ -1,0 +1,165 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "link",
+      "source": "scripts/bitsmixer/qr-read-oracle.py",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "89504e470d0a1a0a0000000d4948445200000084000000840100000000793fbe0a000000cd4944415478daed96510ac3300c437503dfff96ba8167390dac1b0c62edb32104e7158262cba1c88f413ce44e0084460706899a0c51c506a90d82a9d525cc12f70f5207db4490b5b9ddfd9cecccc7572dce48d75ff26ede3827f240a2d3b66f3a22a000c89a0e09c548aa8a0e610b84be5c379d915ae4cd32f9aee08cc804ca57113a04ed48d980e11069ac9c072eb9530219bcc4e968876844ae56098374a7b4433dd20d9b7265d022fd92809d7a97485b4aa74756cfe1ede401e9a65bef511a4461bb72e91c93e7afe00779019172a3d03e86def00000000049454e44ae426082"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "image.file.decode",
+            "opVersion": 1
+          },
+          "read": {
+            "type": "op",
+            "op": "image.qr.read",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "decode.in"
+          },
+          {
+            "from": "decode.image",
+            "to": "read.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The link",
+          "request": {
+            "node": "read",
+            "port": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "https://example.com"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "second",
+      "source": "scripts/bitsmixer/qr-read-oracle.py",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "89504e470d0a1a0a0000000d49484452000000b4000000820100000000c795df2f000001554944415478dad5d6318ac3301005d001156e4c7c81055f41308d8a85b952f604b12f605f49e0c24d205730f8020e6a5c084fe42cbb2cac0823e426eafc1a31df5f48c0d1b5c0db38a80a3490d8c9dd6e8ee5ae7140a752bc624c739de2e44a42963b28c4783e7167c692a2f9c79db4ae6c4562bf5e178b8ac5ee9df7c872d71e165e48eee0ad7572474ff4092c76a76d883ac16fe5952c891d30141de4ce4c03a1dc41290ed5153b39d6143d7771d70803608a3b1a7c8a5b35d8e757036a3313c04b276743135f7acff37d9d79fdc9a15cbee712f99fd5c1dcd1dc9803bc298ef1763dc0c3bced189937d543fedd6ffe19fedc227e8f2479078ac769ffa7996e7833756772bd21d5187f2e727d2beafbe8cf94ebad9d2e76fae25cdff31ffda9c8f5d0075efd65ccf5bd9febc7ffdc527d3fbf66eeed114e70a203bc5dd59d733dccbb51bd50ae87fc7b3bf398eb6ff98e7d0f7f001788f8a7f5bc14f90000000049454e44ae426082"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "image.file.decode",
+            "opVersion": 1
+          },
+          "read": {
+            "type": "op",
+            "op": "image.qr.read",
+            "opVersion": 1,
+            "params": {
+              "code": 2
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "decode.in"
+          },
+          {
+            "from": "decode.image",
+            "to": "read.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The second code from the top",
+          "request": {
+            "node": "read",
+            "port": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Parcel 4 of 7"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "from-qr",
+      "source": "scripts/bitsmixer/qr-read-oracle.py",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "text": "Meet at 18:30, gate B",
+              "valueType": "text"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "image.file.decode",
+            "opVersion": 1
+          },
+          "read": {
+            "type": "op",
+            "op": "image.qr.read",
+            "opVersion": 1
+          },
+          "make": {
+            "type": "op",
+            "op": "generate.qr.make",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "make.in"
+          },
+          {
+            "from": "make.image",
+            "to": "decode.in"
+          },
+          {
+            "from": "decode.image",
+            "to": "read.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "What Generate QR was given",
+          "request": {
+            "node": "read",
+            "port": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Meet at 18:30, gate B"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

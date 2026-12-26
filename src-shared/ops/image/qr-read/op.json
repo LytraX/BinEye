@@ -1,0 +1,58 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.qr.read",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "qr",
+    "qr code",
+    "qrcode",
+    "micro qr",
+    "rmqr",
+    "barcode",
+    "2d code",
+    "scan",
+    "scanner",
+    "read qr",
+    "decode qr",
+    "parse qr",
+    "qr reader",
+    "qr decoder",
+    "read code"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "image" }],
+  "outputs": [
+    { "id": "data", "type": "bytes" },
+    { "id": "text", "type": "text" },
+    { "id": "all", "type": "list", "items": ["bytes"] },
+    { "id": "count", "type": "number" },
+    { "id": "details", "type": "record", "ownBytes": true },
+    { "id": "facts", "type": "text", "internal": true }
+  ],
+  "params": [
+    {
+      "id": "code",
+      "type": "int",
+      "default": 1,
+      "min": -9007199254740991,
+      "max": 9007199254740991,
+      "control": "stepper",
+      "port": { "type": "number" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "zxing-cpp",
+    "version": "3.2.2",
+    "license": "Apache-2.0"
+  }
+}

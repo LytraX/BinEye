@@ -9,6 +9,10 @@
 // - the overlay has a file vcpkg's port doesn't;
 // - portfile.cmake differs from vcpkg's anywhere but its one block, from a "# BinEye: <why>" line
 //   to "# BinEye: end".
+// A port of our own (OWN below: ZXing-C++, which vcpkg has at the baseline only as an older version
+// under another name) has nothing to be compared with. It fails when vcpkg has a port of its name
+// after all, when its portfile names no SHA-512 of its source, or when a patch and the portfile
+// don't name each other.
 //
 //   node scripts/bitsmixer/check-vcpkg-overlays.mjs [--vcpkg <root>] [--overlay <dir>]
 //        [--libarchive-tarball <libarchive's release .tar.gz>]
@@ -55,6 +59,29 @@ function git(...args) {
   return r.stdout;
 }
 
+/** Ports that aren't vcpkg's, by our name: the name of vcpkg's nearest one */
+const OWN = { 'zxing-cpp': 'nu-book-zxing-cpp' };
+
+function checkOwn(overlay, port) {
+  const found = [];
+  const read = name => fs.readFileSync(path.join(overlay, name), 'utf8');
+  const portfile = read('portfile.cmake');
+  if (git('ls-tree', '--name-only', baseline, `ports/${port}`).toString().trim())
+    found.push(`vcpkg has a port ${port} now: is ours still needed? (vcpkg-ports/README.md)`);
+  if (!/SHA512\s+[0-9a-f]{128}/.test(portfile))
+    found.push('portfile.cmake names no SHA-512 of the source');
+  const patches = listOverlay(overlay).filter(f => /\.(patch|diff)$/.test(f));
+  const named = [...portfile.matchAll(/^\s+(\S+\.(?:patch|diff))$/gm)].map(m => m[1]);
+  for (const f of patches.filter(f => !named.includes(f)))
+    found.push(`portfile.cmake doesn't use ${f}`);
+  for (const f of named.filter(f => !patches.includes(f))) found.push(`there is no ${f}`);
+  console.log(
+    `${port}: our own port, ${JSON.parse(read('vcpkg.json')).version}; vcpkg's ${OWN[port]} at ` +
+      `${baseline.slice(0, 7)} is ${versions.default[OWN[port]]?.baseline}`
+  );
+  return found;
+}
+
 const versions = JSON.parse(git('show', `${baseline}:versions/baseline.json`).toString());
 
 // The block BinEye adds, removed: what's left must be vcpkg's portfile
@@ -76,6 +103,12 @@ const listOverlay = dir =>
 
 for (const overlay of overlays) {
   const port = path.basename(overlay);
+  if (port in OWN) {
+    const own = checkOwn(overlay, port);
+    for (const p of own) console.log(`FAIL ${port}: ${p}`);
+    problems += own.length;
+    continue;
+  }
   const found = [];
   // vcpkg's port at the baseline: its files, and the version the baseline gives it
   const files = git('ls-tree', '-r', '--name-only', baseline, `ports/${port}`)
