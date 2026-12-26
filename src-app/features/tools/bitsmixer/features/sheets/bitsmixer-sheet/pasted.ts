@@ -2,7 +2,8 @@
  * What a paste on the sheet brings, by what is on the clipboard (UI.md, "Pasting on the sheet"):
  * a picture, files, or text, as text or as the bytes its hex says. Pure.
  */
-import { parseHexPaste } from '@shared/tools/bitsmixer/hex-paste';
+import { hexOnly } from '@shared/tools/bitsmixer/hex-paste';
+import { baseName } from '@shared/utils/path';
 import { droppedFiles, type DropItem } from './file-drop';
 
 /** The clipboard, as a paste event gives it (`DataTransfer`) */
@@ -39,7 +40,9 @@ export function pastedKind(
     files.length + folders > 0 &&
     (namesFiles(text, files, folders) ||
       (picture && isItsAddress(text, data.getData('text/html'))));
-  if (text && !namesThem) return { kind: 'text', text, hex: hexOnly(text) };
+  // A picture can come with the end of its line
+  if (text && !namesThem && !(picture && !text.trim()))
+    return { kind: 'text', text, hex: hexOnly(text) };
   if (picture) return { kind: 'picture', file: first };
   return files.length + folders > 0 ? { kind: 'files', files, folders } : null;
 }
@@ -53,53 +56,22 @@ function isPicture(file: File): boolean {
 function namesFiles(text: string, files: readonly File[], folders: number): boolean {
   const lines = text.split(/[\r\n]+/).filter(Boolean);
   if (lines.length !== files.length + folders) return false;
-  const named = new Set(lines.map(lastPart));
+  const named = new Set(lines.map(line => baseName(asPath(line)).normalize()));
   return files.every(file => named.has(file.name.normalize()));
 }
 
-function lastPart(line: string): string {
-  let path = line;
-  if (/^file:\/\//i.test(line)) {
-    try {
-      path = decodeURIComponent(line);
-    } catch {
-      // A name with a % of its own
-    }
+/** A name, a path or a `file:` address, as a path */
+function asPath(line: string): string {
+  if (!/^file:\/\//i.test(line)) return line;
+  try {
+    return decodeURIComponent(line);
+  } catch {
+    // A name with a % of its own
+    return line;
   }
-  return (path.split(/[\\/]/).filter(Boolean).at(-1) ?? '').normalize();
 }
 
 /** Some browsers put a copied picture's address beside it, as text. A table's cell is no address */
 function isItsAddress(text: string, html: string): boolean {
   return /^(https?|data|blob|file):\S+$/i.test(text.trim()) && (!html || /<img\b/i.test(html));
-}
-
-/** One number of at least 4 bytes */
-const NUMBER = /^0x(?:[0-9a-f]{2}){4,}$/i;
-/** A byte of `\x89\x50`, `0x89 0x50` or `0x89, 0x50` */
-const MARKED = /(?:\\x|0x)[0-9a-f]{2}(?![0-9a-f])[\s,;]*/gi;
-/** A byte of `89 50 4E`, `89:50:4e` or `89-50-4E` */
-const APART = /[0-9a-f]{2}(?:[ \t\n:-]|$)/gi;
-/** Fewer pairs than this can be anything: paper sizes, a seat, a grade */
-const MIN_PAIRS = 3;
-
-/**
- * The bytes of text that can only be hex, else null. Digits together (`20271`) or in pairs
- * (`12:30:45`, `10 20 30`) are never taken for it, nor `deadbeef`. Without a regular expression over
- * the whole text, which a long one overflows
- */
-export function hexOnly(text: string): Uint8Array | null {
-  const all = text.trim();
-  if (/^(?:\\x|0x)/i.test(all)) {
-    const bytes = all.length > 6 && all.replace(MARKED, '') === '';
-    return bytes || NUMBER.test(all) ? parseHexPaste(all) : null;
-  }
-  if (!/^[0-9a-f]{2}[\s:-]/i.test(all)) return null;
-  // Lines, each a part of the whole; one can end on its separator
-  const line = all.replace(/([:-]?)\s*[\r\n]+\s*/g, (_, mark: string) => mark || '\n');
-  const marks = [/[ \t]/, /:/, /-/].filter(mark => mark.test(line));
-  const pairs = line.replace(/[ \t]+/g, ' ');
-  if (marks.length > 1 || pairs.length < MIN_PAIRS * 3 - 1) return null;
-  if (!/[a-f]/i.test(pairs) || pairs.replace(APART, '') !== '') return null;
-  return parseHexPaste(pairs.replace(/-/g, ' '));
 }
