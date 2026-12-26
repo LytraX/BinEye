@@ -148,15 +148,15 @@ void anotherCode(Tally& t, Store& store, const std::string& name, const Rope& in
 void noRoom(Tally& t, Store& store) {
     const Bytes large = picture(2000, [](uint32_t, uint32_t) { return false; });
     RunOptions o;
-    // 4 million pixels take 9/4 bytes each and a mebibyte
-    o.memoryLimit = 10'000'000;
+    // 4 million pixels take 9/4 bytes each and 3 MiB
+    o.memoryLimit = 12'000'000;
     const Rope in = ropeFromBytes(store, large.data(), large.size());
     std::string said = result(store, in, asked(1), o);
-    t.check(said.rfind("memory needed=", 0) == 0, "2,000 x 2,000 in 10 MB: " + said);
-    o.memoryLimit = 10'100'000;
+    t.check(said.rfind("memory needed=", 0) == 0, "2,000 x 2,000 in 12 MB: " + said);
+    o.memoryLimit = 12'200'000;
     said = result(store, in, asked(1), o);
     t.check(said.rfind("data image.qr.read.errors.none width=2000 height=2000", 0) == 0,
-            "2,000 x 2,000 in 10.1 MB: " + said);
+            "2,000 x 2,000 in 12.2 MB: " + said);
 }
 
 } // namespace
