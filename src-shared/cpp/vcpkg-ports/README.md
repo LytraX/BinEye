@@ -166,8 +166,8 @@ archive, held by its SHA-512 in `portfile.cmake`.
 - **`Barcode::encodings()`**: which encoding each part of the bytes is in, as the code states it.
 - **A damaged Micro QR M1 isn't read.** Its two error correction codewords are for detecting alone; the
   library corrected with them, which gave other digits now and then. It had to: it put the 4 bits of the
-  shorter codeword that M1 and M3 have into the wrong half of a byte, and each such code, whole or not,
-  spent one correction on that. They are in the right half now.
+  shorter codeword that M1 and M3 have into the wrong half of a byte, so a code whose 4 bits aren't all 0
+  spent one correction on that, even when it was whole. They are in the right half now.
 - **A code that holds nothing is found** (its bytes are empty); before, it was left out.
 - **The same result everywhere:** `std::stable_sort` where the order of equal things reached the
   result, and the numbers in a code's extra facts written without `std::format`, which some of our
