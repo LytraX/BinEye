@@ -153,10 +153,15 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - Words: a *Save* that can't be finished, as on a full disk, leaves the file as it was in the desktop app. It
   was emptied before the new contents were written. The same goes for a sheet exported as a picture, in
   both tools, and a failed export says why in plain words. In the web app such a save or export no longer
-  leaves an empty file under a new name, and in VS Code a failed export leaves the old picture.
+  leaves an empty file under a new name, and in VS Code a failed export leaves the old picture. When the
+  browser had already emptied the document's own file, BinEye says so, and *Save* writes it again.
 - BitsMixer: in the desktop app, *Save* writes the document again when its file was deleted or moved, and
   asks first when another program has put its own file there. Such a save went into the old file, where
   nobody would find it.
+- BitsMixer: closing the window during a long *Save As* waits until the file is written, and what you typed
+  meanwhile is there at the next start. The save was lost, and so was the text.
+- BitsMixer: on macOS and Linux, a *Save As* over an existing file and a view's data saved over one keep the
+  file's owner, tags and permissions, and its other names. Finder tags were gone after it.
 - BitsMixer: a *Save As* over another document that can't be finished, as on a full disk, no longer
   leaves an empty or unfinished file. The desktop app leaves the other document as it was; in the
   browser, which empties it as it is chosen, it is removed and BinEye says so.
@@ -177,7 +182,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   opens the file without them. It opened without a word, and in the web app they were lost. Changes made
   with a newer version of BinEye are kept for it.
 - BitsMixer: an untitled sheet with unsaved work comes back at a later start when you opened a file from
-  the desktop meanwhile, with a double-click for example. Nothing showed it again.
+  the desktop meanwhile, with a double-click for example, or at once with *Open it now*. Nothing showed it
+  again.
 - Words: opening a file from the desktop asks first when the last document has unsaved changes, as *Open*
   does. They were lost without a word when BinEye wasn't running. Unsaved work also comes back when a
   second BinEye window opened a file after it.
