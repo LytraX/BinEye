@@ -118,7 +118,9 @@ describe("an engine limit's sizes", () => {
     expect(own('image.qr.read.errors.memory', { needed: '1000' })).toContain('needs 1000 B');
     expect(
       own('kdf.scrypt.derive.errors.memory', { needed: '1073741824', budget: '469762048' })
-    ).toContain("needs 1 GiB of memory (128 × N × r), more than the run's memory budget of 448 MiB");
+    ).toContain(
+      "needs 1 GiB of memory (128 × N × r), more than the run's memory budget of 448 MiB"
+    );
     for (const key of [
       'text.template.fill.errors.templateSize',
       'record.tree.build.errors.treeTemplateSize',

@@ -218,10 +218,7 @@ export const ResultStrip = memo(function ResultStrip({
   const synced = useEngineStore(s => s.keys[nodeId] !== undefined);
   const firstReady = !!result && !result.error && result.state !== 'error';
   const portResult = usePortHeadResult(
-    otherPort &&
-      !listOut &&
-      !cancelled &&
-      (independent ? synced && !noInput : !unwired && ownAsked)
+    otherPort && !listOut && !cancelled && (independent ? synced && !noInput : !unwired && ownAsked)
       ? nodeId
       : null,
     otherPort && !listOut ? (port ?? null) : null,

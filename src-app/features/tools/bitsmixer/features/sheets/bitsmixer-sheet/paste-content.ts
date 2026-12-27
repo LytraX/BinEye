@@ -47,7 +47,7 @@ export function pasteContent(data: DataTransfer, place: PastePlace): Taken {
   const { handles, onFile } = keepHandles();
   const pasted = pastedKind(data, onFile);
   if (!pasted) return hostGivesFiles() && pasteUnsaid(data, place);
-  if (pasted.kind === 'text') 
+  if (pasted.kind === 'text')
     void toDocument(placed => addText(pasted.text, pasted.hex, place, placed));
   else if (pasted.kind === 'picture') addPicture(pasted.file, place);
   else {
