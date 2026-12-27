@@ -1179,7 +1179,8 @@ tools have them from the same code:
   frame's; where that would too, the titles lie over each other. A node that a frame around the chosen nodes
   alone touches already is left as it lies. The same goes for *Fit to its nodes*, *Arrange* and `grownFrames`.
 - **In its menu** the colours are one stop of Up and Down, and Left and Right move among them
-  ([keys](#the-monitor-sidebar)).
+  ([keys](#the-monitor-sidebar)). *Copy*, *Cut* and *Duplicate* there are of all nodes in the frame, in a tool that
+  copies nodes (`copying`).
 - **On a sheet that can't be changed** (a built-in chain's) a drag, a double click and F2 are refused as a
   node's are, and the menu's items are greyed with the reason. *Select its nodes* works.
 - **Colours** are names in the document (`c1` to `c8`), and `nodeCanvas.colours` in
