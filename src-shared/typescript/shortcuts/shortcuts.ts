@@ -96,7 +96,10 @@ const SPECS = {
   // Alt, since VS Code has Ctrl+B and Ctrl+Shift+B, and leaves Alt+B to the page; a letter on its own
   // is kept for typing into a selected node
   'node.bypass': { place: 'bitsmixer', keys: ['Alt+B'], byPlace: true },
+  'selection.copy': { place: 'bitsmixer', keys: ['Ctrl+C'] },
+  'selection.cut': { place: 'bitsmixer', keys: ['Ctrl+X'] },
   'sheet.paste': { place: 'bitsmixer', keys: ['Ctrl+V'] },
+  'selection.duplicate': { place: 'bitsmixer', keys: ['Ctrl+D'] },
   'chain.collapse': { place: 'bitsmixer', keys: ['Ctrl+G'], byPlace: true },
   'chain.open': { place: 'bitsmixer', keys: ['Enter'] },
   'chain.leave': { place: 'bitsmixer', keys: ['Escape'], with: ANY },

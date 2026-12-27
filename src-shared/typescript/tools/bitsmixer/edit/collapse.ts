@@ -756,12 +756,14 @@ function defaultHolder(
   return null;
 }
 
-/** A node under a new id, its own copy of what it holds */
-function renamed(n: BmUiNode, id: string, dx: number, dy: number): BmUiNode {
+/** A node under a new id, moved, its own copy of what it holds */
+export function withNodeId(n: BmUiNode, id: string, dx: number, dy: number): BmUiNode {
   const x = n.x + dx;
   const y = n.y + dy;
   if (n.kind === 'chain') return { ...n, id, x, y, raw: { ...n.raw, id, x, y } };
   if (n.kind === 'opaque') return { ...n, id, x, y, raw: { ...n.raw, id, x, y } };
+  if (n.kind === 'chainInput') return { ...n, id, x, y, raw: { ...n.raw, id, x, y } };
+  if (n.kind === 'chainOutput') return { ...n, id, x, y, raw: { ...n.raw, id, x, y } };
   return { ...n, id, x, y } as BmUiNode;
 }
 
@@ -869,7 +871,7 @@ export function expandInstance(
     const id = env.newId();
     ids.set(n.id, id);
     added.push(id);
-    let made = renamed(n, id, dx, dy);
+    let made = withNodeId(n, id, dx, dy);
     const given = givenName(made);
     if (given && made.kind !== 'opaque') made = { ...made, name: freeName(given) } as BmUiNode;
     const promoted = promotedValues.get(n.id);

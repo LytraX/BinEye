@@ -15,6 +15,11 @@ import { parseDocument } from '@shared/format/words';
 import { documentValues } from '@shared/tools/words/document-values';
 import { linkAnswer, shownNumber, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { collapse } from '@/bitsmixer/stores/chain-actions';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
+import { sheetCopies } from '@/bitsmixer/features/sheets/bitsmixer-sheet/copied-nodes';
+import { pasteNodes } from '@/bitsmixer/features/sheets/bitsmixer-sheet/paste-nodes';
 import type * as DesktopHost from './desktop-host-test-utils';
 import type * as DesktopClient from '@shared/tools/bitsmixer/client/desktop';
 import {
@@ -471,5 +476,68 @@ describe('the user’s actions on a link', () => {
     disk.files.set('C:\\x.bineye', 'PK..');
     open1('C:\\x.bineye');
     expect(await chooseWordsFile()).toBe('notWords');
+  });
+});
+
+describe('a copied Number', () => {
+  const ELSEWHERE = 'C:\\Else\\other.bitsmixer.bineye';
+  /** Pasted from what was put on the clipboard; its id */
+  async function paste(text: string): Promise<string> {
+    await pasteNodes(text, () => ({ x: 300, y: 0 }));
+    await settle();
+    return useSheetStore.getState().selected[0];
+  }
+  beforeEach(async () => {
+    disk.files.set(WORDS, words({ key: 48 }));
+    await open();
+  });
+
+  it('stays linked, with the number shown when it was copied, cut or duplicated', async () => {
+    const isCopy = (id: string) => {
+      expect(node(id)).toMatchObject({ text: '48', link: { value: '48' } });
+      expect([state(id), shown(id)]).toEqual(['ready', '48']);
+    };
+    const pasted = await paste(sheetCopies.copy(['n1']));
+    expect(pasted).not.toBe('n1');
+    isCopy(pasted);
+    sheetCopies.duplicate(['n1']);
+    await settle();
+    isCopy(useSheetStore.getState().selected[0]);
+    const text = sheetCopies.copy(['n1']);
+    sheetCopies.remove(['n1']);
+    isCopy(await paste(text));
+  });
+
+  it('is allowed anew in another document, and never led to a file beside that one', async () => {
+    const text = sheetCopies.copy(['n1']);
+    disk.files.set(ELSEWHERE, plan([]));
+    disk.files.set('C:\\Else\\keys.words.bineye', words({ key: 99 }));
+    disk.files.set(WORDS, words({ key: 50 }));
+    notAllowed.add(WORDS);
+    await open(ELSEWHERE);
+    const id = await paste(text);
+    expect([state(id), shown(id)]).toEqual(['awaiting-approval', '48']);
+    expect(node(id).link?.path).toEqual({
+      ...{ relative: '../Cases/keys.words.bineye', absolute: WORDS, platform: 'windows' },
+    });
+    await allowDocument(key());
+    expect([state(id), shown(id)]).toEqual(['ready', '50']);
+  });
+
+  it('is an ordinary one in a chain, which keeps nothing of the link', async () => {
+    const text = sheetCopies.copy(['n1']);
+    const op = useSheetStore
+      .getState()
+      .addNode({ kind: 'op', op: 'bytes.order.reverse' }, { x: 300, y: 300 });
+    expect(collapse([op])).toBe(true);
+    goTo(0);
+    const chain = useSheetStore.getState().nodes.find(n => n.kind === 'chain');
+    expect(openInstance(chain?.id ?? '')).toBe(true);
+    const id = await paste(text);
+    expect(node(id)).toMatchObject({ kind: 'input.number', text: '48', bits: 8 });
+    expect(node(id)).not.toHaveProperty('link');
+    expect(node(id)).not.toHaveProperty('extra');
+    goTo(0);
+    expect(JSON.stringify(useChainsStore.getState().versions)).not.toContain('keys.words');
   });
 });

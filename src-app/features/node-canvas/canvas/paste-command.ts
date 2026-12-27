@@ -1,5 +1,5 @@
 /**
- * Paste as a command, of a button or a menu, for a sheet that takes Ctrl+V (`useSheetPaste`): what
+ * Paste as a command, of a button or a menu, for a sheet that takes Ctrl+V (`useSheetClipboard`): what
  * is on the clipboard comes the same way in. A page can't paste by itself:
  * - on the desktop the host has its web view paste (HOST.md, "Paste"), so the page's `paste` event
  *   comes, with the files and their paths;

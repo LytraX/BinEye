@@ -175,10 +175,13 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
       const path = str(req.path);
       return { ok: true, exists: disk.files.has(path), ...statOf(path) };
     }
+    // Every path is an approved one here, but for the files that nobody allowed yet
     case 'resolve': {
       const { path } = req.ref as { path: { absolute?: string; relative?: string } };
       if (req.read) return readLinked(path, docPath);
       if (!path.absolute) return { ok: true, state: 'unsupported-here', why: 'noPath' };
+      if (notAllowed.has(path.absolute))
+        return { ok: true, state: 'awaiting-approval', path: path.absolute, real: path.absolute };
       const link = disk.files.get(path.absolute);
       if (link === undefined) return { ok: true, state: 'missing', tried: [path.absolute] };
       const file = handle({ path: path.absolute, link });
@@ -301,7 +304,10 @@ const isFull = (file: string) => full.has((target(file).path ?? '').replace('.pa
 const noRoom = () => new BmError('document', 'no room', { reason: 'diskFull' });
 export const client = {
   ...documents.client,
-  openFile: (path: string) => {
+  openFile: async (chosen: string | File) => {
+    // A pasted file is given by its bytes, and a dropped or linked one by its path
+    const path = typeof chosen === 'string' ? chosen : `given ${nextHandle}`;
+    if (typeof chosen !== 'string') disk.files.set(path, await chosen.text());
     const link = disk.files.get(path);
     if (link === undefined) return Promise.reject(new Error('CreateFile failed (2)'));
     return Promise.resolve({ file: handle({ path, link }), size: link.length });

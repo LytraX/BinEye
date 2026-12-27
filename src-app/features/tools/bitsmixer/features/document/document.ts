@@ -126,7 +126,13 @@ import {
   typingWaits,
 } from '@/bitsmixer/stores/open-chain';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
-import { LostValueError, lostChainValues, lostValues, sourcesNamed } from './lost-values';
+import {
+  LostValueError,
+  lostChainValues,
+  lostValues,
+  lostValueText,
+  sourcesNamed,
+} from './lost-values';
 import { UNTITLED, useDocStore, type DocState } from '@/bitsmixer/stores/doc-store';
 import {
   inUseKey,
@@ -173,6 +179,7 @@ import {
 } from './document-limits';
 import { foldDue } from './patch-fold';
 import { newDocumentWaits, PlaceTaken } from '@features/tools/bitsmixer/open-request';
+import { copiedEntries } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-nodes';
 import { flushInputs, onInputFlush } from './input-flush';
 import type { EntryPlace } from '@shared/mcp/app/messages';
 import { randomSeed } from './random-seed';
@@ -219,6 +226,7 @@ interface HeldDocument {
     manifest: ManifestDoc;
     openedChains: ManifestDoc['chains'];
     absentAtOpen: Set<string>;
+    absentEntries: Set<string>;
     example: string | null;
     reopenSession: Session | null;
     unread: boolean;
@@ -285,6 +293,8 @@ export class Documents {
    * stops the write (lost-values.ts)
    */
   private absentAtOpen = new Set<string>();
+  /** The entries that weren't in it: a copy of such a node names the same */
+  private absentEntries = new Set<string>();
   /** The desktop host's bindings aren't this page's: no document files are used */
   private hostOff = false;
   private queue: Promise<unknown> = Promise.resolve();
@@ -925,13 +935,18 @@ export class Documents {
       const read = fromManifest(shown);
       const sources: Record<string, SourceRuntime> = {};
       for (const ref of read.sources) sources[ref.id] = this.runtimeOf(ref);
-      // Nodes that name a source the manifest doesn't hold: they say so, and
-      // are written as read
+      // Nodes that name a source the manifest doesn't hold, or one whose entry isn't in the file:
+      // they say so, and are written as read
       this.absentAtOpen = new Set(
         read.sheets
           .flatMap(sh => sourcesNamed(sh.nodes))
           .map(n => n.source)
-          .filter(id => !sources[id])
+          .filter(id => !sources[id] || sources[id].detail === 'entryMissing')
+      );
+      this.absentEntries = new Set(
+        read.sources.flatMap(ref =>
+          isEmbedded(ref) && sources[ref.id].detail === 'entryMissing' ? ref.entry : []
+        )
       );
       useSourceStore.getState().replaceAll(sources);
       useChainsStore.getState().loadRead(read.chains);
@@ -951,7 +966,9 @@ export class Documents {
     const store = useSourceStore.getState();
     for (const [id, s] of Object.entries(store.sources)) {
       if (!isEmbedded(s.ref) || this.pending.has(id)) continue;
-      const value = this.embeddedValue(s.ref) ?? (s.value && 'file' in s.value ? s.value : null);
+      // One that no container has yet still holds its own bytes
+      const own = s.value && !('entry' in s.value) ? s.value : null;
+      const value = this.embeddedValue(s.ref) ?? own;
       if (JSON.stringify(value) !== JSON.stringify(s.value)) {
         store.patch(
           id,
@@ -1102,13 +1119,15 @@ export class Documents {
 
   private hold(): HeldDocument {
     const { base, work, workOwner, slot, slotDirty, fileHandle, webSourceStamp } = this;
-    const { manifest, openedChains, absentAtOpen, example, reopenSession, unread } = this;
+    const { manifest, openedChains, example, reopenSession, unread } = this;
+    const { absentAtOpen, absentEntries } = this;
     const shown: Partial<DocState> = { ...useDocStore.getState() };
     delete shown.set;
     return {
       fields: {
         ...{ base, work, workOwner, slot, slotDirty, fileHandle, webSourceStamp },
-        ...{ manifest, openedChains, absentAtOpen, example, reopenSession, unread },
+        ...{ manifest, openedChains, example, reopenSession, unread },
+        ...{ absentAtOpen, absentEntries },
       },
       homes: [...this.homes],
       shown,
@@ -1246,7 +1265,9 @@ export class Documents {
       }
       refs.push(ref);
       const p = this.pending.get(id);
-      if (p && (p.before === s.ref || (isEmbedded(ref) && p.entry === ref.entry)))
+      const isWaiting = p && (p.before === s.ref || (isEmbedded(ref) && p.entry === ref.entry));
+      // The source of a copied node names the entry of the one it was copied from
+      if (isWaiting && !add.some(entry => entry.name === p.entry))
         add.push({ name: p.entry, from: p.from, mask: p.mask });
     }
     const manifest = toManifest(this.manifest, sheets, activeId, refs);
@@ -2422,6 +2443,7 @@ export class Documents {
     if (this.host === 'web') return;
     const live = new Set(manifest.sources.filter(isEmbedded).map(source => source.entry));
     const retained = historyEntries();
+    for (const entry of copiedEntries()) retained.add(entry);
     // A source that no node uses is in the page, and the next step made names it
     for (const { ref } of Object.values(useSourceStore.getState().sources))
       if (isEmbedded(ref)) retained.add(ref.entry);
@@ -2478,9 +2500,28 @@ export class Documents {
   }
 
   private recordSave(snapshot: HistorySnapshot): Partial<DocState> {
+    this.sayUnsaved();
     markHistorySaved(snapshot);
     flushHistory();
     return { dirty: historyDirty(), ...(isNumberNewer() && { viewChanged: true }) };
+  }
+
+  /**
+   * The nodes whose value isn't in the file just written, since its entry is in nothing that is open
+   * any more. The rest is saved: refusing it would keep the user from saving anything. One that came
+   * while the save wrote still has its value from elsewhere, and waits for the next
+   */
+  private sayUnsaved(): void {
+    const { sources } = useSourceStore.getState();
+    const isThere = (entry: string) => this.homes.has(entry) || this.absentEntries.has(entry);
+    const isLost = ({ ref, value }: SourceRuntime) =>
+      isEmbedded(ref) && !isThere(ref.entry) && (!value || 'entry' in value);
+    const written = Object.values(sources).flatMap(s => (isLost(s) ? [] : s.ref.id));
+    const lost = lostValues(allSheets(), new Set(written), this.absentAtOpen);
+    if (lost.length)
+      useDocStore
+        .getState()
+        .set({ message: { kind: 'error', text: lostValueText(lost, 'saved') } });
   }
 
   /** Resolves once a save under way has ended, whether it wrote the file or not */
@@ -2562,6 +2603,26 @@ export class Documents {
     return this.saveDesktop();
   }
 
+  /**
+   * What a save writes: what waits, and the entries that the file hasn't got. Each once, as the
+   * sources of copied nodes share one: a file with an entry twice doesn't open
+   */
+  private withEntries(
+    waiting: readonly BmDocAdd[],
+    manifest: ManifestDoc,
+    inFile: ReadonlySet<string>
+  ): BmDocAdd[] {
+    const add = [...waiting];
+    const names = new Set([...inFile, ...waiting.map(({ name }) => name)]);
+    for (const { entry } of manifest.sources.filter(isEmbedded)) {
+      const home = this.homes.get(entry);
+      if (names.has(entry) || !home) continue;
+      names.add(entry);
+      add.push({ name: entry, from: { doc: home, entry } });
+    }
+    return add;
+  }
+
   /** The desktop's Save: appended to the user's file, the working copy's entries copied in */
   private async saveDesktop(): Promise<void> {
     const base = this.base as Container;
@@ -2573,12 +2634,7 @@ export class Documents {
       await this.preserveHistoryEntries(manifest);
       const info = await client.docInfo(base.doc);
       const inBase = new Set(info.entries.map(e => e.name));
-      const add: BmDocAdd[] = [...waiting];
-      for (const s of manifest.sources.filter(isEmbedded)) {
-        if (inBase.has(s.entry) || waiting.some(a => a.name === s.entry)) continue;
-        const home = this.homes.get(s.entry);
-        if (home) add.push({ name: s.entry, from: { doc: home, entry: s.entry } });
-      }
+      const add = this.withEntries(waiting, manifest, inBase);
       const t0 = performance.now();
       const r = await client.docSave(base.doc, {
         manifest: serializeManifest(manifest),
@@ -2762,12 +2818,7 @@ export class Documents {
     const out = this.nextId('out');
     const fromInfo = await client.docInfo(from.doc);
     const inFrom = new Set(fromInfo.entries.map(e => e.name));
-    const add: BmDocAdd[] = [...waiting];
-    for (const s of manifest.sources.filter(isEmbedded)) {
-      if (inFrom.has(s.entry) || waiting.some(a => a.name === s.entry)) continue;
-      const home = this.homes.get(s.entry);
-      if (home) add.push({ name: s.entry, from: { doc: home, entry: s.entry } });
-    }
+    const add = this.withEntries(waiting, manifest, inFrom);
     const t0 = performance.now();
     let saved: BmDocSaved | undefined;
     const watch = watchSave();
@@ -3361,12 +3412,7 @@ export class Documents {
     const from = (this.base ?? this.work) as Container;
     const fromInfo = await client.docInfo(from.doc);
     const inFrom = new Set(fromInfo.entries.map(e => e.name));
-    const add: BmDocAdd[] = [...waiting];
-    for (const s of manifest.sources.filter(isEmbedded)) {
-      if (inFrom.has(s.entry) || waiting.some(x => x.name === s.entry)) continue;
-      const home = this.homes.get(s.entry);
-      if (home) add.push({ name: s.entry, from: { doc: home, entry: s.entry } });
-    }
+    const add = this.withEntries(waiting, manifest, inFrom);
     const name = this.vsName('save');
     const handle = (await web.editorHandle(name, true)) as FileSystemFileHandle;
     const f = await client.openFile(handle, { writable: true });

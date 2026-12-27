@@ -108,6 +108,7 @@ const sheetActions = [
   'addFrame',
   'addNode',
   'addPin',
+  'addPlaced',
   'bringAllToFront',
   'bringToFront',
   'changeFrame',
@@ -169,6 +170,7 @@ const sheetActions = [
 ];
 const sheetsActions = ['add', 'close', 'loadAll', 'move', 'rename', 'select'];
 const chainsActions = [
+  'addUnreadable',
   'forgetChain',
   'forgetKept',
   'keepOnly',

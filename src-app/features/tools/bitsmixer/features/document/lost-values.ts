@@ -64,8 +64,11 @@ export function lostChainValues(chains: ChainRead): LostValue[] {
   });
 }
 
-/** Where the manifest was going: the user's file (a save) or the working copy */
-export type LostTarget = 'save' | 'work';
+/**
+ * Where the manifest was going: the user's file (a save) or the working copy. `saved`: it's in the
+ * user's file, without these values
+ */
+export type LostTarget = 'save' | 'work' | 'saved';
 
 /** The words: the first node, by its kind and sheet, and how many more */
 export function lostValueText(lost: readonly LostValue[], target: LostTarget): string {

@@ -49,7 +49,7 @@ function normalizeData(value: string): string | null {
     const bytes = match[2]
       ? base64ToBytes(match[3])
       : new TextEncoder().encode(decodeURIComponent(match[3]));
-    const image = reportImageData(bytes);
+    const image = bytes && reportImageData(bytes);
     if (!image) return null;
     return image.data;
   } catch {

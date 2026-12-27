@@ -40,7 +40,7 @@ import {
   type SheetSelection,
 } from '@features/node-canvas/canvas/selection-keys';
 import { pasteData, pasteOnSheet } from '@features/node-canvas/canvas/paste-command';
-import { useSheetPaste } from '@features/node-canvas/canvas/sheet-paste';
+import { useSheetClipboard } from '@features/node-canvas/canvas/sheet-clipboard';
 import { frameSelection } from '@features/node-canvas/frames/canvas-frames';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { PASTE_ENTRY, usePasteCommand } from '@features/node-canvas/ui/use-paste-command';
@@ -120,6 +120,7 @@ import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
+import { sheetCopies } from './copied-nodes';
 import { draggedCount, dropFiles, draggingFiles } from './drop-files';
 import { pasteContent } from './paste-content';
 import { pastedKind } from './pasted';
@@ -402,7 +403,7 @@ export function BitsMixerSheet() {
     []
   );
 
-  useSheetPaste(
+  useSheetClipboard(
     containerRef,
     useCallback(
       (data, at) => {
@@ -416,7 +417,8 @@ export function BitsMixerSheet() {
       },
       [engine]
     ),
-    sheetLoads
+    sheetLoads,
+    sheetCopies
   );
 
   // --- drop-to-add: a wire let go on empty canvas opens the popover there ---
@@ -753,6 +755,7 @@ export function BitsMixerSheet() {
         edges={edges}
         renderNode={renderNode}
         frames={sheetFrames}
+        copying={sheetCopies}
         edgeColor={() => LINE}
         edgeLabel={edgeLabel}
         background={BACKGROUND}

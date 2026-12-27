@@ -15,6 +15,7 @@ import {
   type SheetFrame,
 } from '@shared/format/common/frames';
 import { sameData } from '@shared/utils/same-data';
+import type { Point } from './geometry';
 import { findFreeNear, rectsOverlap, type Bounds, type Rect } from './placement';
 
 /** The room between a frame's edges and what it's put around */
@@ -173,6 +174,14 @@ export const hull = (first: Rect, ...more: readonly Rect[]): Rect =>
       edgesOf(first)
     )
   );
+
+/** Where a copy with frames goes, all of it: right of what it's a copy of, else below */
+export function placeBeside(of: Rect, taken: readonly Rect[]): Point {
+  const right = { x: of.x + of.width + FRAME_PADDING, y: of.y };
+  if (findFreeNear(of, taken, right, { direction: 'down' }).y === right.y) return right;
+  const below = { x: of.x, y: of.y + of.height + FRAME_PADDING };
+  return findFreeNear(of, taken, below, { direction: 'down' });
+}
 
 /** Whether a frame may take a larger place: one that takes in no node it didn't */
 type Free = (place: Rect) => boolean;

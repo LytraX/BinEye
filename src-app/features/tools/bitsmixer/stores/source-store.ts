@@ -61,8 +61,20 @@ export function isRuntimeSource(source: SourceRuntime | InlineDataDoc): source i
   );
 }
 
-/** Read a bounded source without creating an engine node for its bytes. */
+/** Reads a bounded source once: its bytes stay with it, and Collapse takes them into a chain */
 export async function captureSource(
+  client: BmClient,
+  source: SourceRuntime,
+  size: number,
+  signal?: AbortSignal
+): Promise<Uint8Array | null> {
+  const bytes = await readSource(client, source, size, signal);
+  if (bytes) captured.set(source.ref, bytes);
+  return bytes;
+}
+
+/** Read a bounded source without creating an engine node for its bytes. */
+export async function readSource(
   client: BmClient,
   source: SourceRuntime,
   size: number,
@@ -74,9 +86,7 @@ export async function captureSource(
   if (!value) return null;
   if ('hex' in value) {
     const bytes = hexToBytes(value.hex);
-    if (bytes.length !== size) return null;
-    captured.set(source.ref, bytes);
-    return bytes;
+    return bytes.length === size ? bytes : null;
   }
   if (!('file' in value || 'entry' in value)) return null;
   const bytes = new Uint8Array(size);
@@ -87,7 +97,6 @@ export async function captureSource(
     bytes.set(part, at);
     at += part.length;
   }
-  captured.set(source.ref, bytes);
   return bytes;
 }
 

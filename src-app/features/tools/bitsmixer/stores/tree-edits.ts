@@ -10,6 +10,7 @@ import {
   treeUsesWord,
   escapeTreeText,
   validTreeRows,
+  wiredTreeCell,
   unwireTreeCell,
   type TreeLimit,
   type TreeRow,
@@ -201,15 +202,18 @@ export function editTreeRows(
       return rows.filter(r => !gone.has(r));
     };
     switch (edit.action) {
-      case 'wireTreeCell':
+      case 'wireTreeCell': {
+        const wired = wiredTreeCell(rows, row.id, edit.cell);
+        if (!wired) return;
+        next = wired;
+        selected = row.id;
+        break;
+      }
       case 'unwireTreeCell': {
         const parent = row.parent && byId.get(row.parent);
         if (!parent || (edit.cell === 'name' && parent.kind !== 'object')) return;
-        const wiring = edit.action === 'wireTreeCell';
-        if (wiring && edit.cell === 'value' && children.has(row.id)) return;
-        const field = edit.cell === 'name' ? 'wiredName' : 'wiredValue';
-        if (!wiring && !row[field]) return;
-        next = replace(wiring ? { ...row, [field]: true } : unwireTreeCell(row, edit.cell));
+        if (!row[edit.cell === 'name' ? 'wiredName' : 'wiredValue']) return;
+        next = replace(unwireTreeCell(row, edit.cell));
         selected = row.id;
         break;
       }

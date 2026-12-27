@@ -21,8 +21,8 @@ export type Pasted =
   | { kind: 'text'; text: string; hex: Uint8Array | null };
 
 /**
- * What the clipboard's content becomes, or null when nothing on it can be used. The tool's own
- * nodes, once they can be copied, are asked for first. `onFile`: as `droppedFiles` has it
+ * What the clipboard's content becomes, or null when nothing on it can be used. Copied nodes are
+ * asked for before. `onFile`: as `droppedFiles` has it
  */
 export function pastedKind(
   data: Clipboard,

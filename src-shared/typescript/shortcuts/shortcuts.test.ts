@@ -68,6 +68,18 @@ const PRESSES: Record<ShortcutId, { yes: string[]; no: string[] }> = {
     yes: ['alt+b', 'alt+∫@KeyB', 'alt+β@KeyB'],
     no: ['b', 'ctrl+b', 'ctrl+alt+b', 'alt+shift+B', 'alt+b@KeyN'],
   },
+  'selection.copy': {
+    yes: ['ctrl+c', 'meta+c', 'ctrl+ψ@KeyC'],
+    no: ['c', 'ctrl+shift+C', 'ctrl+alt+c'],
+  },
+  'selection.cut': {
+    yes: ['ctrl+x', 'meta+x', 'ctrl+χ@KeyX'],
+    no: ['x', 'ctrl+shift+X', 'ctrl+alt+x'],
+  },
+  'selection.duplicate': {
+    yes: ['ctrl+d', 'meta+d', 'ctrl+δ@KeyD'],
+    no: ['d', 'ctrl+shift+D', 'ctrl+alt+d'],
+  },
   'sheet.paste': {
     yes: ['ctrl+v', 'meta+v', 'ctrl+ω@KeyV'],
     no: ['v', 'ctrl+shift+V', 'ctrl+alt+v'],

@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
+import type { PopperProps } from '@mui/base/Popper';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { DOCUMENT_UNDO } from '@ui/controls/document-undo';
 import { Popover } from '@ui/popover/popover';
@@ -39,6 +40,11 @@ function focusFirst(menu: HTMLElement) {
   if (menu.contains(menu.ownerDocument.activeElement)) return;
   (firstItemIn(menu) ?? menu).focus({ preventScroll: true });
 }
+
+/** A menu with room neither below nor above moves over what opened it, to stay in the window */
+const INSIDE: PopperProps['popperOptions'] = {
+  modifiers: [{ name: 'preventOverflow', options: { altAxis: true, tether: false, padding: 8 } }],
+};
 
 /** Which input acts on the menu last, the keys or the pointer: only its item looks chosen */
 function noteInput(menu: HTMLElement, input: 'keys' | 'pointer') {
@@ -222,6 +228,7 @@ export function ContextMenu({
       open={open}
       anchorEl={anchorEl}
       placement={placement}
+      popperOptions={INSIDE}
       slotProps={{ root: { style: { zIndex } } }}
     >
       <ClickAwayListener onClickAway={onClose}>

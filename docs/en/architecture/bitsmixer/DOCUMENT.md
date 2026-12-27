@@ -104,7 +104,7 @@ hosts answer `{ ok: false, error: { code: "document", reason: <code> } }`):
 | `directoryTooLarge` | a directory over 64 MiB |
 | `tooManyEntries` | over 100,000 entries |
 | `badName` | an empty name or part, an absolute name, `.` or `..`, a backslash, a colon, a control byte, not UTF-8, over 1,024 bytes |
-| `duplicateName` | two entries of one name |
+| `duplicateName` | two entries of one name; also a save or a compaction given one twice, before it writes anything |
 | `badEntry` | no local header at an entry's offset, or one naming another entry |
 | `entryOutside` | an entry's header or bytes past the directory (ZIP64 sizes are checked against the file) |
 | `entriesOverlap` | two entries' bytes overlapping |
@@ -242,7 +242,9 @@ the app rounds and clamps. An op's `params` are the op's (below).
   - **An older reader** keeps it as an unknown field, writes it back as it was, and
     shows the first sheet; it keeps the sheets after the first too (below, "Versioning").
 - **Sources are the document's**, and a sheet's nodes name them by id: one source may be read by
-  nodes of several sheets, and it's stored once. **Closing a sheet** drops only the sources no
+  nodes of several sheets, and it's stored once. Two embedded sources may name the same `entry` (a
+  copied node's does, until one of them is edited), so a save writes each entry once: a file with an
+  entry's name twice doesn't open. **Closing a sheet** drops only the sources no
   other sheet's node reads; a source another sheet uses stays, with its entry. A source no node of
   any sheet reads goes from the next write, as a source whose last node is removed does.
 - **Node kinds:** `op` (any op), `source` (a File node; no `source` yet when no file is chosen),
@@ -1156,6 +1158,9 @@ files, and a third keeps it from spreading:
     was";
   - the working copy: "…: changes aren’t kept until it has one, and the last file stays as it was".
   - With more than one: "Input on sheet “Sheet 2” and 3 more have lost their values: …".
+  - An entry that nothing open has any more (a fault too) doesn't stop a save, or nothing could be saved:
+    the file is written, and the toolbar says "…: the file was saved without it". One that wasn't in the
+    file when it was opened is said by its node alone.
 - **A document opened with such a node** (a file saved before the guard) opens as it is. Those nodes
   are recorded at the open (`absentAtOpen`) and written back as they were read, so the rest of the
   document can still be saved; any other node that loses its source stops the write. The node says
@@ -1298,8 +1303,8 @@ flush this record synchronously through `pagehide`.
   "Unsaved work that another document takes the place of"). A document that was open when the page stopped, and
   that the user started BinEye without, waits in the same way until the user opens it (the same page, "Start
   with an empty session").
-- **What undo still needs of a saved document** (the desktop): an entry that a save left out goes into a
-  container of its own in the `work` folder, named by an id of its own and with no note. It goes with its
+- **What undo and the last copied nodes still need of a saved document** (the desktop and VS Code): an
+  entry that a save left out goes into a container of its own in the `work` folder, named by an id of its own and with no note. It goes with its
   document. A window that ended without removing it leaves it, so each is recorded
   (`bineye.bitsmixer.historyArchives`), and a start removes those recorded that no window has open and no
   session names (`history-archives.ts`). Unsaved work never needs one: what it takes from there is

@@ -7,6 +7,7 @@ import { useSnapshot } from '@utils/store/shown-value';
 import { frameColour, framesInDrawOrder, type FrameEdge } from '@shared/domain/frames';
 import type { SheetFrame } from '@shared/format/common/frames';
 import { themeCssColor } from '@shared/theme/theme';
+import type { CopyingSheet } from '../canvas/copy-nodes';
 import { useNodeCanvasEngine } from '../engine/engine-context';
 import { selectedOutline } from '../nodes/selected-outline';
 import { renameFrame, type CanvasFrames } from './canvas-frames';
@@ -95,6 +96,7 @@ const FrameView = memo(function FrameView({
 
 interface FrameLayerProps {
   frames: CanvasFrames;
+  copying?: CopyingSheet;
   gestures: FrameGestures;
   sheetKey: string | number;
   /** The outline of what is selected */
@@ -106,6 +108,7 @@ interface FrameLayerProps {
 
 export function FrameLayer({
   frames,
+  copying,
   gestures,
   sheetKey,
   selectionColor,
@@ -141,7 +144,13 @@ export function FrameLayer({
         />
       ))}
       {menu && menuFrame && (
-        <FrameMenu frame={menuFrame} frames={frames} at={menu.at} onClose={() => setMenu(null)} />
+        <FrameMenu
+          frame={menuFrame}
+          frames={frames}
+          copying={copying}
+          at={menu.at}
+          onClose={() => setMenu(null)}
+        />
       )}
     </>
   );
