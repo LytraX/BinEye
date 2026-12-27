@@ -18,6 +18,12 @@ constexpr double kFine =
 uint32_t mix(uint32_t a, uint32_t b, uint32_t k) {
     return (b * k + a * (65536 - k) + 32768) >> 16;
 }
+// What a pixel costs, in units of about 2 ns
+constexpr int kSolidCost = 2;
+int costOf(const Paint& p) { // each pixel looks its colour up among the stops
+    return (p.radial ? 6 : 3) + 3 * static_cast<int>(std::bit_width(p.stopCount));
+}
+
 uint32_t parts(uint32_t alpha) { // kFull to 65536
     return alpha + alpha / 255;
 }
@@ -161,15 +167,14 @@ void Canvas::paint(size_t fill, Colour colour, uint32_t opacity) {
     Command c{};
     c.colour = colour;
     c.paint = kNone;
-    paint(fill, c, colour.a ? opacity : 0, 1);
+    paint(fill, c, colour.a ? opacity : 0, kSolidCost);
 }
 
 void Canvas::paint(size_t fill, const Paint& p, uint32_t opacity) {
     Command c{};
     c.paint = static_cast<uint32_t>(paints_.size());
     paints_.push_back(p);
-    // Each pixel looks its colour up among them
-    paint(fill, c, opacity, 3 + 3 * static_cast<int>(std::bit_width(p.stopCount)));
+    paint(fill, c, opacity, costOf(p));
 }
 
 void Canvas::open(uint32_t opacity, const std::vector<size_t>& clips) {
@@ -536,10 +541,11 @@ bool Canvas::act(uint64_t& work) {
         summed(std::max(layer.left, c.box.left), std::min(layer.right, c.box.right));
         if (c.paint == kNone) {
             solid(c.colour, c.opacity, low_, high_);
+            spend(high_ - low_);
         } else {
             gradient(paints_[c.paint], c.opacity, low_, high_);
+            spend(int64_t{high_ - low_} * costOf(paints_[c.paint]) / kSolidCost);
         }
-        spend(high_ - low_);
         break;
     }
     case Act::Close: {

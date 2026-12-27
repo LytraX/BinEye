@@ -173,7 +173,11 @@ void tooMuch(Tally& t, Store& store) {
     const std::string full = "<rect width=\"100\" height=\"100\" fill-opacity=\".5\"/>";
     const std::pair<const char*, std::string> files[] = {
         {"a use of two uses, 60 times", twice + "</defs><use href=\"#a60\"/>"},
-        {"a square on a square, 200,000 times", many(full, 200000)},
+        {"a square on a square, 300 times", many(full, 300)},
+        {"50 squares of a round gradient",
+         "<radialGradient id=\"g\"><stop/><stop offset=\"1\" stop-color=\"red\"/>"
+         "</radialGradient>" +
+             many("<rect width=\"100\" height=\"100\" fill=\"url(#g)\"/>", 50)},
         {"dashes of nearly nothing",
          "<path d=\"M0 0H100\" stroke=\"red\" stroke-dasharray=\"1e-9\"/>"},
         {"a group in a group with an opacity, again and again",
