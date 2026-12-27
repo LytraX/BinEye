@@ -18,6 +18,8 @@ class FakeWorker {
   /** Holds the replies to commands too (an edit waiting behind a long slice) */
   holdCommands = false;
   heldCommands: Json[] = [];
+  /** Never answers a file */
+  holdFiles = false;
   /** The hello's answer */
   helloReply: Json = { ok: true, protocol: BM_WORKER_PROTOCOL };
   generation = 0;
@@ -61,6 +63,7 @@ class FakeWorker {
         return;
       }
       case 'file':
+        if (this.holdFiles) return;
         this.reply(id, { ok: true, size: (m.source as Blob | undefined)?.size ?? 0 });
         return;
       case 'request':
@@ -211,6 +214,17 @@ describe('WorkerTransport', () => {
     expect(reply.error).toMatchObject({ code: 'engine-gone', reason: 'crash' });
     expect(w.terminated).toBe(true);
     expect(t.pid).toBe(0);
+  });
+
+  it('a file being opened as the engine ends was not refused: the engine is gone', async () => {
+    const t = makeTransport();
+    await t.command({ cmd: 'stats' });
+    const [w] = FakeWorker.all;
+    w.holdFiles = true;
+    const opened = t.openFile(new Blob(['abcd']));
+    await flush();
+    w.send({ t: 'fatal', reason: 'crash', message: 'trap' });
+    await expect(opened).rejects.toMatchObject({ code: 'engine-gone', reason: 'crash' });
   });
 
   it('the next call starts a new worker, and gives it the files again before anything else', async () => {

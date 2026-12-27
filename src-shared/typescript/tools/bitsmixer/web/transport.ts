@@ -18,7 +18,7 @@
  * handle; the worker reads it in place, never as a whole copy.
  */
 import { isBlob } from '../../../utils/is-file';
-import { BmError } from '../client/errors';
+import { BmError, errorOfReply } from '../client/errors';
 import type {
   BmEngineEvent,
   BmFileRef,
@@ -227,6 +227,8 @@ export class WorkerTransport implements BmTransport {
     const m = await this.call(id => ({ t: 'file', id, file, ...form, writable, saveTarget }));
     const r = m.reply;
     if (r.ok !== true) {
+      const error = errorOfReply(r);
+      if (error?.code === 'engine-gone') throw error;
       throw new BmError(
         'refused',
         text((r.error as Json | undefined)?.message, 'the file was refused')
