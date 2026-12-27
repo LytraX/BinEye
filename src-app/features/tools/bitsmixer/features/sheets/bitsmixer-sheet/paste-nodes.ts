@@ -46,9 +46,8 @@ import {
 } from '@/bitsmixer/stores/open-chain';
 import { newBoundary, selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
-  captureSource,
   emptyInlineSource,
-  heldSource,
+  readSource,
   useSourceStore,
   type SourceRuntime,
 } from '@/bitsmixer/stores/source-store';
@@ -83,22 +82,23 @@ export async function pasteNodes(text: string, cornerOf: (size: Size) => Point):
         : i18n.t('tools.bitsmixer.sheet.nodesDamaged');
     return void showSnack(said, { variant: 'warning' });
   }
-  const { document, entries, size } = read;
-  if (!document) {
-    const max = inputFileLimit();
-    const said =
-      size > max
-        ? i18n.t('tools.bitsmixer.sheet.nodesTooLarge', {
-            size: formatSize(size),
-            max: formatSize(max),
-          })
-        : i18n.t('tools.bitsmixer.sheet.nodesNotHere');
-    return void showSnack(said, { variant: 'warning' });
-  }
+  const { document, entries } = read;
+  if (!document) return void showSnack(whyWithout(read), { variant: 'warning' });
   return addCopies({ ...own, document, entries, isHere: false }, 'paste', cornerOf);
 }
 
-/** Without `cornerOf` they go beside those they were made of */
+/** Why the clipboard has no more of the nodes than that they were copied */
+function whyWithout({ size, isUnreadable }: CopiedNodes): string {
+  if (isUnreadable) return i18n.t('tools.bitsmixer.sheet.nodesUnreadable');
+  const max = inputFileLimit();
+  if (size <= max) return i18n.t('tools.bitsmixer.sheet.nodesNotHere');
+  return i18n.t('tools.bitsmixer.sheet.nodesTooLarge', {
+    size: formatSize(size),
+    max: formatSize(max),
+  });
+}
+
+/** Without `cornerOf` they lie over those they were made of, a little to the right and down */
 export async function addCopies(
   from: CopiesFrom,
   how: 'paste' | 'duplicate',
@@ -259,11 +259,9 @@ async function inChain(
   const id = useSourceStore.getState().newId();
   if (!isEmbedded(ref)) return inDocument({ ...ref, id });
   const client = await runtime.ensureClient();
-  const now =
-    from.isHere && known && (await captureSource(client, known, ref.size).catch(() => null));
+  const now = from.isHere && known && (await readSource(client, known, ref.size).catch(() => null));
   const captured = now || bytesThatCame(ref, from);
-  const held = known ? heldSource(known) : {};
-  return inDocument({ ...chainSource({ ...held, ref, captured }), id });
+  return inDocument({ ...chainSource({ ref, captured }), id });
 }
 
 async function embeddedCopy(ref: EmbeddedSourceDoc, bytes: Uint8Array): Promise<MadeSource> {

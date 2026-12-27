@@ -1,5 +1,5 @@
 /** Nodes taken from the sheet to be added again, and the last that this window put on the clipboard */
-import { isEmbedded, type ManifestDoc } from '@shared/format/bitsmixer';
+import { isEmbedded, type ManifestDoc, type SourceDoc } from '@shared/format/bitsmixer';
 import type { WiresOutside } from '@shared/tools/bitsmixer/edit/copy-nodes';
 import { rewrittenRef } from '@/bitsmixer/stores/history';
 import { shownChain } from '@/bitsmixer/stores/open-chain';
@@ -33,12 +33,14 @@ export const placeNow = (): SheetPlace => {
 interface OwnCopy extends TakenNodes {
   /** What was put on the clipboard for it */
   texts: string[];
+  /** The values that had to be read for it: a copy made again has them in its first text */
+  read: Map<SourceDoc, Uint8Array>;
 }
 
 let last: OwnCopy | null = null;
 
-export function keepCopy(nodes: TakenNodes): OwnCopy {
-  last = { ...nodes, texts: [] };
+export function keepCopy(nodes: TakenNodes, read: OwnCopy['read']): OwnCopy {
+  last = { ...nodes, texts: [], read };
   return last;
 }
 

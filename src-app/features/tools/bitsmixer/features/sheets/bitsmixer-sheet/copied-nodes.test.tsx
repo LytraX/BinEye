@@ -20,7 +20,7 @@ import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import { collapse } from '@/bitsmixer/stores/chain-actions';
+import { collapse, collapseRefused } from '@/bitsmixer/stores/chain-actions';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
 import { goTo, openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain';
@@ -366,6 +366,29 @@ describe('with values', () => {
     expect(said()).toEqual([]);
   });
 
+  it('is no part of what Collapse can take, copied or not', async () => {
+    const id = add({ kind: 'input' });
+    const reverse = add(REVERSE, 400);
+    connect(id, reverse);
+    const [source] = sourceIds();
+    const size = 7500;
+    files.set('kept', new Uint8Array(size).fill(65));
+    const ref: SourceDoc = {
+      ...{ id: source, kind: 'data', kindVersion: 1, mode: 'embedded' },
+      ...{ form: 'text', size, entry: `sources/${source}/1.bin`, masking: null },
+    };
+    act(() =>
+      useSourceStore.getState().put(source, { ref, state: 'ready', value: { file: 'kept' }, size })
+    );
+    const before = collapseRefused([id, reverse]);
+    select(id, reverse);
+    await press('copy');
+    await press('paste');
+    expect(sheet().nodes).toHaveLength(4);
+    expect(collapseRefused([id, reverse])).toEqual(before);
+    expect(before.collapse).toMatch(/^A loaded file can’t go in a chain/);
+  });
+
   it('too much for the clipboard is pasted in its own document, and refused in another', async () => {
     useBmSettings.getState().setEmbedAddedMaxBytes(MIB);
     select(embedded(20 * MIB), add(REVERSE, 400));
@@ -385,20 +408,36 @@ describe('with values', () => {
     expect(said()).toEqual([expect.stringMatching(/^The copied nodes hold 20 MiB\. More than /)]);
   });
 
-  it.each([
-    ['can’t be read', () => (readable = false)],
-    ['the browser doesn’t let the page put there', () => (refuses = true)],
-  ])('one that %s is said to be for this window alone', async (_, set) => {
-    set();
+  it('one that can’t be read is said to be for its own document alone', async () => {
+    readable = false;
     select(embedded(3000));
     await press('copy');
     openAnother();
+    await press('paste');
+    expect(sheet().nodes).toEqual([]);
+    const why =
+      'The data of the copied nodes can’t be read, so they can only be pasted in their own document';
+    expect(said()).toEqual([why, why]);
+  });
+
+  it('one that the browser doesn’t let the page put there comes with a second copy', async () => {
+    refuses = true;
+    select(embedded(3000));
+    await press('copy');
+    const first = new Map(held);
+    await press('copy');
+    const second = held;
+    openAnother();
+    held = first;
     await press('paste');
     expect(sheet().nodes).toEqual([]);
     expect(said()).toEqual([
       'Copied for this window only. Copy again to paste in another one',
       'The data of the copied nodes isn’t on the clipboard yet. Paste again, or copy them again',
     ]);
+    held = second;
+    await press('paste');
+    expect(sheet().nodes).toHaveLength(1);
   });
 
   it('one read meanwhile isn’t put over what another program copied', async () => {

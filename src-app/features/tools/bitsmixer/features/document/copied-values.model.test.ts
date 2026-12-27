@@ -453,9 +453,13 @@ describe('a value that only the clipboard still has', () => {
       },
     });
     expect(inFile(FILE)).toContainEqual([kept, 'kept']);
-    // Opened again the node says it itself, and a save has nothing to add
+    // Opened again the node says it itself, and so does a copy of it: a save has nothing to add
     await doc.openPath(FILE);
+    const broken = inputs().find(n => n.id !== kept)?.id ?? '';
+    sheetCopies.duplicate([broken]);
+    await settle();
+    expect(inputs()).toHaveLength(3);
     await doc.save();
-    expect(useDocStore.getState().message).toBeNull();
+    expect(useDocStore.getState()).toMatchObject({ dirty: false, message: null });
   });
 });

@@ -5781,10 +5781,11 @@ Quick add where that was opened.
 
 ### Copied nodes
 
-**Copy** and **Cut** (Ctrl+C, Ctrl+X, the toolbar, the nodes' menu) put the selected nodes on the clipboard, a paste
-adds them, and **Duplicate** (Ctrl+D, the menu) adds them beside the selection without the clipboard. The keys are
-the page's `copy` and `cut` events, which ask for no permission; a button's copy is `execCommand('copy')`. What is
-on the clipboard: [Copied nodes](../formats/CLIPBOARD.md).
+**Copy** and **Cut** (Ctrl+C, Ctrl+X, the toolbar, the menus of nodes and frames) put the selected nodes on the
+clipboard, a paste adds them, and **Duplicate** (Ctrl+D, the menus) adds them over the selection, 24 px to the
+right and down, without the clipboard. The keys are the page's `copy` and `cut` events, which ask for no
+permission; a button's copy is `execCommand('copy')`. What is on the clipboard:
+[Copied nodes](../formats/CLIPBOARD.md).
 
 `copy-nodes.ts` (shared, `edit/`) makes a document of the nodes and nodes of the document, without the stores.
 `copied-nodes.ts` takes them from the sheet, `paste-nodes.ts` adds them.
@@ -5792,7 +5793,8 @@ on the clipboard: [Copied nodes](../formats/CLIPBOARD.md).
 **What comes along:**
 
 - All of a node: its settings, name, size, folded parts, bypass and the order of its rows. Ids are new.
-- A frame, when it is selected or all nodes in it are, with its title and colour. A cut takes such a frame away.
+- A frame, when it is selected, copied from its own menu, or all nodes in it are selected, with its title and
+  colour. A cut takes such a frame away.
 - The chains that the nodes use, as a document brings them: a version that is there is taken once, another version
   of the same chain comes beside it. Never more than the nodes need.
 - The values kept in the document. In the document they were copied in the copy's source names the same entry, so
@@ -5819,6 +5821,8 @@ is the same sheet of the document as it's open now. In another one these inputs 
 A node takes such a wire as it had it: a Tree's cell with its text and _bytes_, a Check's input with its letter and
 its place, as both forget a wire that is taken away. Where that place isn't free any more, the wire isn't made.
 
+- **A value that can't be read** keeps the nodes to their own document, where they are pasted with the source as it
+  is. The copy says so, and so does a paste elsewhere.
 - **All or nothing:** a source, a chain or a place that refuses leaves the sheet as it was, and says why. One step of
   the undo.
 - **In an open chain** the rules are those of adding a node; what can't go in refuses the paste as a whole. A chain's

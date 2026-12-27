@@ -6,7 +6,12 @@
 import i18n from 'i18next';
 import type { CopyingSheet } from '@features/node-canvas/canvas/copy-nodes';
 import { writeCopied } from '@features/node-canvas/canvas/copied-content';
-import { isEmbedded, type EmbeddedSourceDoc, type ManifestDoc } from '@shared/format/bitsmixer';
+import {
+  isEmbedded,
+  type EmbeddedSourceDoc,
+  type ManifestDoc,
+  type SourceDoc,
+} from '@shared/format/bitsmixer';
 import { writeCopiedNodes } from '@shared/format/bitsmixer/copied-nodes';
 import { nodesInFrame } from '@shared/domain/frames';
 import type { Rect } from '@shared/domain/placement';
@@ -28,8 +33,8 @@ import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
 import { commitPendingTyping, isOpen, refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
-  captureSource,
   heldSource,
+  readSource,
   sourceForChain,
   useSourceStore,
   type SourceRuntime,
@@ -89,13 +94,15 @@ const embeddedOf = ({ sources }: ManifestDoc): EmbeddedSourceDoc[] => sources.fi
 /** A value's bytes, when the page has them now */
 function bytesAtHand(source: SourceRuntime | undefined): Uint8Array | undefined {
   if (!source) return undefined;
+  const read = lastCopy()?.read.get(source.ref);
+  if (read) return read;
   const { hex, captured } = heldSource(source);
   return captured ?? (hex === undefined ? undefined : hexToBytes(hex));
 }
 
 async function readValue(source: SourceRuntime | undefined, size: number) {
   if (!source) return null;
-  return captureSource(await runtime.ensureClient(), source, size).catch(() => null);
+  return readSource(await runtime.ensureClient(), source, size).catch(() => null);
 }
 
 /**
@@ -104,39 +111,47 @@ async function readValue(source: SourceRuntime | undefined, size: number) {
  */
 function copy(ids: readonly string[]): string {
   const nodes = taken(ids);
-  const own = keepCopy(nodes);
   const id = crypto.randomUUID();
   const { document, sources } = nodes;
   // The copies of one value share its entry
   const values = [...new Map(embeddedOf(document).map(s => [s.entry, s])).values()];
   const size = values.reduce((sum, source) => sum + source.size, 0);
-  const written = (entries: Map<string, Uint8Array> | null) => {
-    const given = entries ? { document, entries } : { document: null, entries: new Map() };
-    const text = writeCopiedNodes({ id, size, ...given });
+  const isTooLarge = size > inputFileLimit();
+  const entries = new Map<string, Uint8Array>();
+  const read = new Map<SourceDoc, Uint8Array>();
+  const have = (value: EmbeddedSourceDoc, bytes: Uint8Array | null | undefined): boolean => {
+    const source = sources.get(value.id);
+    if (!source || !bytes) return false;
+    entries.set(value.entry, bytes);
+    read.set(source.ref, bytes);
+    return true;
+  };
+  const unread = isTooLarge
+    ? []
+    : values.filter(value => !have(value, bytesAtHand(sources.get(value.id))));
+
+  const own = keepCopy(nodes, read);
+  const written = (what: 'whole' | 'without' | 'unreadable') => {
+    const isWhole = what === 'whole';
+    const text = writeCopiedNodes({
+      ...{ id, size, isUnreadable: what === 'unreadable' },
+      ...{ document: isWhole ? document : null, entries: isWhole ? entries : new Map() },
+    });
     own.texts.push(text);
     return text;
   };
-  if (size > inputFileLimit()) return written(null);
-
-  const entries = new Map<string, Uint8Array>();
-  const unread = values.filter(source => {
-    const bytes = bytesAtHand(sources.get(source.id));
-    if (bytes) entries.set(source.entry, bytes);
-    return !bytes;
-  });
-  if (!unread.length) return written(entries);
+  if (isTooLarge) return written('without');
+  if (!unread.length) return written('whole');
   void Promise.all(
-    unread.map(async source => {
-      const bytes = await readValue(sources.get(source.id), source.size);
-      if (bytes) entries.set(source.entry, bytes);
-    })
-  ).then(() => {
+    unread.map(async value => have(value, await readValue(sources.get(value.id), value.size)))
+  ).then(got => {
     if (lastCopy() !== own || !isStillOwnCopy()) return;
-    const isWhole = entries.size === values.length;
-    if (!isWhole || !writeCopied(written(entries), ids.length))
-      showSnack(i18n.t('tools.bitsmixer.sheet.copiedHere'));
+    const isWhole = got.every(Boolean);
+    const isThere = writeCopied(written(isWhole ? 'whole' : 'unreadable'), ids.length);
+    if (!isWhole) showSnack(i18n.t('tools.bitsmixer.sheet.nodesUnreadable'));
+    else if (!isThere) showSnack(i18n.t('tools.bitsmixer.sheet.copiedHere'));
   });
-  return written(null);
+  return written('without');
 }
 
 function remove(ids: readonly string[]): void {

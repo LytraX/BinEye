@@ -3,7 +3,17 @@
  * of one sheet with nothing but them, and the bytes of its entries. It's read by the document's own
  * reader, so what a file can't have, a paste can't bring.
  */
-import { int, looseObject, minimum, number, record, string, unknown } from 'zod/mini';
+import {
+  boolean,
+  int,
+  looseObject,
+  minimum,
+  number,
+  optional,
+  record,
+  string,
+  unknown,
+} from 'zod/mini';
 import { base64ToBytes, bytesToBase64 } from '@shared/utils/base64';
 import type { ChainReadOptions } from './chains';
 import { jsonDepth, MANIFEST_MAX_DEPTH, parseManifest, type ManifestReadError } from './parse';
@@ -22,6 +32,7 @@ const Envelope = looseObject({ version: int().check(minimum(1)) });
 const Content = looseObject({
   id: string(),
   size: number(),
+  unreadable: optional(boolean()),
   document: unknown(),
   entries: record(string(), string()),
 });
@@ -29,8 +40,10 @@ const Content = looseObject({
 export interface CopiedNodes {
   /** This copy's own: the window it was made in still has what the text leaves out */
   id: string;
-  /** Null when the values are too large for the clipboard: only that window can paste them */
+  /** Null when the text can't have the values: only that window can paste them */
   document: ManifestDoc | null;
+  /** That is because a value can't be read, and it won't come later */
+  isUnreadable?: boolean;
   /** The bytes of the document's entries, by their names */
   entries: ReadonlyMap<string, Uint8Array>;
   /** The bytes of all its values */
@@ -38,12 +51,14 @@ export interface CopiedNodes {
 }
 
 /** ASCII alone: no program on its way can read it in another encoding */
-export function writeCopiedNodes({ id, document, entries, size }: CopiedNodes): string {
+export function writeCopiedNodes(copied: CopiedNodes): string {
+  const { id, document, entries, size, isUnreadable } = copied;
   const bytes = Object.fromEntries([...entries].map(([name, b]) => [name, bytesToBase64(b)]));
   const text = JSON.stringify({
     version: COPIED_NODES_VERSION,
     id,
     size,
+    ...(isUnreadable && { unreadable: true }),
     document,
     entries: bytes,
   });
@@ -72,8 +87,8 @@ export function readCopiedNodes(
   if (version > COPIED_NODES_VERSION) return { error: { code: 'newerVersion', version } };
   const content = Content.safeParse(read);
   if (!content.success) return damaged;
-  const { id, size, document } = content.data;
-  if (document === null) return { id, document, entries: new Map(), size };
+  const { id, size, document, unreadable: isUnreadable = false } = content.data;
+  if (document === null) return { id, document, entries: new Map(), size, isUnreadable };
 
   const parsed = parseManifest(document, options);
   if (!parsed.success) return parsed;

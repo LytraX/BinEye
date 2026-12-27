@@ -38,13 +38,15 @@ JSON, in ASCII alone (other letters as `\u…`), written and read by `format/bit
 | `version` | The format's version. One more when an older BinEye would paste something else than what was copied |
 | `id` | This copy's own, a random UUID |
 | `size` | The bytes of all values kept in the document, one that several nodes share once |
+| `unreadable` | `true` when `document` is `null` because a value can't be read. Absent otherwise |
 | `document` | A manifest ([DOCUMENT.md](../bitsmixer/DOCUMENT.md)) of one sheet with the copied nodes, the wires between them, the frames, their sources, and the chains they use. `null` when only the window the nodes were copied in can paste them |
 | `entries` | The bytes of the sources that are entries of the document, in base64, by the entries' names. They're the whole value: the edits in a source's `patch` are in them already, under an entry name of the source's own, as the copies of one value share its entry |
 
 **`document` is `null`** when the values are together larger than *Embed added files up to*, and
 for the moment in which the page still reads the bytes: a browser takes the clipboard's content only in the
-copy's own event, so a second text with the bytes follows once they're read. It never does when one of them
-can't be read: the user is told that the nodes were copied for this window only.
+copy's own event, so a second text with the bytes follows once they're read. When one of them can't be read
+the second text says `unreadable` in their place, and the user is told that the nodes can only be pasted in
+their own document.
 
 ## Reading
 

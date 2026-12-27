@@ -226,6 +226,7 @@ interface HeldDocument {
     manifest: ManifestDoc;
     openedChains: ManifestDoc['chains'];
     absentAtOpen: Set<string>;
+    absentEntries: Set<string>;
     example: string | null;
     reopenSession: Session | null;
     unread: boolean;
@@ -292,6 +293,8 @@ export class Documents {
    * stops the write (lost-values.ts)
    */
   private absentAtOpen = new Set<string>();
+  /** The entries that weren't in it: a copy of such a node names the same */
+  private absentEntries = new Set<string>();
   /** The desktop host's bindings aren't this page's: no document files are used */
   private hostOff = false;
   private queue: Promise<unknown> = Promise.resolve();
@@ -940,6 +943,11 @@ export class Documents {
           .map(n => n.source)
           .filter(id => !sources[id] || sources[id].detail === 'entryMissing')
       );
+      this.absentEntries = new Set(
+        read.sources.flatMap(ref =>
+          isEmbedded(ref) && sources[ref.id].detail === 'entryMissing' ? ref.entry : []
+        )
+      );
       useSourceStore.getState().replaceAll(sources);
       useChainsStore.getState().loadRead(read.chains);
       useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
@@ -1111,13 +1119,15 @@ export class Documents {
 
   private hold(): HeldDocument {
     const { base, work, workOwner, slot, slotDirty, fileHandle, webSourceStamp } = this;
-    const { manifest, openedChains, absentAtOpen, example, reopenSession, unread } = this;
+    const { manifest, openedChains, example, reopenSession, unread } = this;
+    const { absentAtOpen, absentEntries } = this;
     const shown: Partial<DocState> = { ...useDocStore.getState() };
     delete shown.set;
     return {
       fields: {
         ...{ base, work, workOwner, slot, slotDirty, fileHandle, webSourceStamp },
-        ...{ manifest, openedChains, absentAtOpen, example, reopenSession, unread },
+        ...{ manifest, openedChains, example, reopenSession, unread },
+        ...{ absentAtOpen, absentEntries },
       },
       homes: [...this.homes],
       shown,
@@ -2503,8 +2513,9 @@ export class Documents {
    */
   private sayUnsaved(): void {
     const { sources } = useSourceStore.getState();
+    const isThere = (entry: string) => this.homes.has(entry) || this.absentEntries.has(entry);
     const isLost = ({ ref, value }: SourceRuntime) =>
-      isEmbedded(ref) && !this.homes.has(ref.entry) && (!value || 'entry' in value);
+      isEmbedded(ref) && !isThere(ref.entry) && (!value || 'entry' in value);
     const written = Object.values(sources).flatMap(s => (isLost(s) ? [] : s.ref.id));
     const lost = lostValues(allSheets(), new Set(written), this.absentAtOpen);
     if (lost.length)
