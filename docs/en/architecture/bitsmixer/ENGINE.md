@@ -2888,7 +2888,8 @@ off, and of the last two with zeros for their end, with the sound file's.
 `Drawing` makes an SVG's pixels, RGBA 8, for Draw SVG and for Decode image, with code of our own: a library
 that draws as much is about three times as large in the web engine, opens a file that the SVG names, doesn't say what it
 leaves out, and has no limit for `use` of `use`. The longer side is *Size*, the other follows the drawing's `width` and `height`, or its `viewBox`; with
-neither it's 300 × 150, as in a browser.
+neither it's 300 × 150, as in a browser. A drawing with a `viewBox` alone is laid out at the size asked for, so what the
+`viewBox` doesn't scale (the root's `transform`, a stroke that keeps its width) is in pixels of the picture.
 
 - **In steps:** the file becomes an XML record by Parse XML's reader (`record/xml.h`), its elements are indexed, the
   style sheets are matched with the engine's own selectors (`record/css_select.h`, "CSS selectors"), a walk

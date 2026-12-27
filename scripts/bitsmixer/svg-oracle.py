@@ -502,7 +502,7 @@ def root_cases():
     eight("the root's transform: about its middle", bar, [Paint([rect(F(5, 2), F(5, 2), 1, 1)], RED)], root='transform="scale(.5)"')
     eight("the root's transform: a style's, over the attribute", bar, [Paint([rect(5, 1, 2, 2)], RED)], root='transform="scale(2)" style="transform:rotate(90deg)"')
     case("the root's transform: before its viewBox", svg('<rect width="1" height="1" fill="red"/>', 8, 8, 'viewBox="0 0 4 4" transform="translate(4 2)"'), 8, 8, [Paint([rect(4, 2, 2, 2)], RED)])
-    case("the root's transform: a drawing without a size is 150 high", svg('<rect width="4" height="2" fill="red"/>', box="0 0 8 8", more='transform="translate(75 37.5)"'), 8, 8, [Paint([rect(4, 2, 4, 2)], RED)])
+    case("the root's transform: a drawing without a size has the one asked for", svg('<rect width="4" height="2" fill="red"/>', box="0 0 8 8", more='transform="translate(4 2)"'), 8, 8, [Paint([rect(4, 2, 4, 2)], RED)])
     eight("a root that isn't displayed is a file all the same", bar, [red], root='style="display:none"')
 
 
