@@ -314,14 +314,17 @@ void Outline::ellipse(double cx, double cy, double rx, double ry) {
 
 // ---- path data ------------------------------------------------------------------------------
 
-bool PathReader::step(size_t parts) {
-    for (; parts; --parts) {
+bool PathReader::step(size_t& parts) {
+    for (size_t before = out_.points.size(), after; parts; before = after) {
         scan_.spaces();
         if (scan_.done()) {
             if (kind_ == Kind::Polygon && !first_) out_.close();
             return true;
         }
-        if (kind_ == Kind::Path ? command() : points()) continue;
+        const bool read = kind_ == Kind::Path ? command() : points();
+        after = out_.points.size();
+        parts -= std::min(parts, 1 + after - before);
+        if (read) continue;
         damaged_ = true;
         if (kind_ == Kind::Polygon && !first_) out_.close();
         return true;
@@ -453,8 +456,9 @@ Stroker::Stroker(const Outline& outline, const Pen& pen, const Matrix& before, c
     flat_ = 2 * flat_ * flat_ - 1;
 }
 
-bool Stroker::step(size_t parts) {
-    for (; parts; --parts) {
+bool Stroker::step(size_t& parts) {
+    for (; parts; parts -= std::min(parts, 1 + given_ / 4)) {
+        given_ = 0;
         switch (phase_) {
         case Phase::Next:
             if (which_ == outline_.lines.size()) return true;
@@ -476,7 +480,9 @@ bool Stroker::step(size_t parts) {
                 line_.resize(line_.size() - 1);
             ++which_;
             at_ = 0;
-            if (line_.size() == 1) {
+            if (line_.empty()) { // too far away, all of it
+                phase_ = Phase::Next;
+            } else if (line_.size() == 1) {
                 spot(line_[0].at);
                 phase_ = Phase::Next;
             } else if (pen_.dashes.empty()) {
@@ -531,7 +537,6 @@ void Stroker::drawDash(const Blocks<Vertex>& d, Point way) {
         }
     }
     for (size_t i = 0; i + 1 < d.size(); ++i) segment(d, d.size(), false, i);
-    ++dashCount_;
 }
 
 // On to the line's next corner or the dash's end, whichever comes first; true at the line's end
@@ -663,6 +668,7 @@ void Stroker::give() {
     for (size_t i = 0; i < piece_.size(); ++i)
         area += cross(piece_[i] - piece_[0], piece_[(i + 1) % piece_.size()] - piece_[0]);
     if (area < 0) std::reverse(piece_.begin(), piece_.end());
+    given_ += piece_.size();
     out_.piece(piece_.data(), piece_.size());
 }
 

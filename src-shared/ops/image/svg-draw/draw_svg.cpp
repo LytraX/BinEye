@@ -19,6 +19,7 @@ public:
     }
 
     bool step(OpContext& ctx, uint64_t bytes) override {
+        ctx_ = &ctx;
         try {
             if (!drawing_) start(ctx);
             ChunkSink& out = ctx.out(spec::outputs::image);
@@ -48,7 +49,7 @@ private:
         o.size = static_cast<uint32_t>(p.size);
         if (p.on == spec::On::black) o.ground = {0, 0, 0, 255};
         if (p.on == spec::On::nothing) o.ground = {0, 0, 0, 0};
-        drawing_.emplace(ctx.input().rope(), ctx.store(), o, [&ctx] { ctx.checkCancel(); });
+        drawing_.emplace(ctx.input().rope(), ctx.store(), o, [this] { ctx_->checkCancel(); });
     }
 
     void finish(OpContext& ctx, ChunkSink& out) {
@@ -64,6 +65,7 @@ private:
             .write(reinterpret_cast<const uint8_t*>(facts.data()), facts.size());
     }
 
+    OpContext* ctx_ = nullptr; // this step's
     std::optional<image::svg::Drawing> drawing_;
 };
 

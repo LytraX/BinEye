@@ -1,10 +1,10 @@
 {
   "title": "Decode image",
-  "description": "Get the pixels of a picture file: a JPEG, a PNG, a GIF, a BMP or a WebP, still or animated. Every file gives its own values: grey stays grey, an indexed picture keeps its palette, a PNG's 16 bits stay 16. Pixels of 1, 2 or 4 bits take a byte each. A BMP's channels of other sizes than 8 bits are scaled to 0 to 255. The alpha is as the file has it. A colour profile, a gamma or a rotation in the file is said and never applied. A damaged file is refused with the place. A picture has at most 100 megapixels.",
+  "description": "Get the pixels of a picture file: a JPEG, a PNG, a GIF, a BMP or a WebP, still or animated. Every file gives its own values: grey stays grey, an indexed picture keeps its palette, a PNG's 16 bits stay 16. Pixels of 1, 2 or 4 bits take a byte each. A BMP's channels of other sizes than 8 bits are scaled to 0 to 255. The alpha is as the file has it. A colour profile, a gamma or a rotation in the file is said and never applied. A damaged file is refused with the place. An SVG is drawn, its longer side 1,000 pixels, on white; Draw SVG draws it in other sizes. A picture has at most 100 megapixels.",
   "ports": {
     "in": {
       "label": "File",
-      "tooltip": "The bytes of a JPEG, a PNG, a GIF, a BMP or a WebP"
+      "tooltip": "The bytes of a JPEG, a PNG, a GIF, a BMP, a WebP or an SVG"
     },
     "image": {
       "label": "Image",
@@ -46,8 +46,8 @@
     }
   },
   "errors": {
-    "otherKind": "Can't read {{kind}}, only JPEG, PNG, GIF, BMP, WebP",
-    "notPicture": "This isn't a JPEG, a PNG, a GIF, a BMP or a WebP",
+    "otherKind": "Can't read {{kind}}, only JPEG, PNG, GIF, BMP, WebP, SVG",
+    "notPicture": "This isn't a JPEG, a PNG, a GIF, a BMP, a WebP or an SVG",
     "memory": "There isn't enough memory for this picture: it needs {{needed}} at once",
     "memoryAtAll": "There isn't enough memory for this picture",
     "tooLarge": "{{width}} × {{height}} is over {{max}} megapixels",
@@ -96,6 +96,11 @@
     "depth": "The JPEG has {{bits}} bits a channel. Decode image reads those with 8",
     "channels": "The JPEG has {{count}} channels. Decode image reads those with 1 or 3",
     "inks": "The JPEG's colours are {{kind}}, which Decode image doesn't read",
+    "badXml": "The SVG is damaged at line {{line}}, column {{column}}",
+    "entity": "The SVG uses the entity {{name}} at line {{line}}, column {{column}}. BinEye doesn't replace entities",
+    "noSize": "The SVG has no size to draw: its width or its height is 0",
+    "tooDeep": "The SVG has elements more than {{limit}} deep in one another",
+    "tooMuch": "There is too much to draw in this SVG",
     "noPalette": "This picture has no palette",
     "noDelay": "Only a frame of an animation has a delay"
   },

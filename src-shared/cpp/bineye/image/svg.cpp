@@ -21,6 +21,7 @@ constexpr uint32_t kMostDepth = 512;
 // dash), and the pixels and edges its rows come to
 constexpr uint64_t kMostParts = 60'000'000;
 constexpr uint64_t kMostWork = 8'000'000'000;
+constexpr int kMostClips = 16; // one in another
 constexpr uint64_t kHead = 65536;
 
 enum class Tag : uint8_t {
@@ -327,7 +328,7 @@ struct Drawing::State final : PieceTaker {
         for (uint32_t k = 0; k < it.attrs; ++k) {
             const Item x = reader->rawItem(uint64_t{it.first} + k);
             const std::string name = reader->key(x);
-            parts += x.length / 64;
+            parts += x.length / 8;
             Attr which{};
             if (attributeNamed(name, which)) {
                 a.set(which, reader->text(x));
@@ -338,6 +339,7 @@ struct Drawing::State final : PieceTaker {
             }
         }
         const auto apply = [&](const std::vector<Declaration>& list, bool important) {
+            parts += list.size();
             for (const Declaration& d : list)
                 if (d.important == important) to.set(d.property, d.value);
         };
@@ -362,7 +364,7 @@ struct Drawing::State final : PieceTaker {
         const auto collect = [&](const std::string& key) {
             const auto* list = sheets.find(key);
             if (!list) return;
-            parts += list->size() / 4;
+            parts += list->size() * 3;
             for (const auto& e : *list) {
                 // A selector that has no more to it than its key could go without this
                 if (matcher->matches(*sheets.rule(e.rule).selectors, e.which, node))
@@ -669,7 +671,7 @@ struct Drawing::State final : PieceTaker {
         }
     }
     // Some more of a path; true once it's all read
-    bool readOn(Outline& to, size_t count) {
+    bool readOn(Outline& to, size_t& count) {
         if (pathReader && !pathReader->step(count)) return false;
         if ((pathReader && pathReader->damaged()) || to.broken()) missing.add(Missing::Damaged);
         pathReader.reset();
@@ -677,7 +679,7 @@ struct Drawing::State final : PieceTaker {
     }
 
     // An outline as the edges of a part of the canvas's fill; true once all are there
-    bool edges(const Outline& from, const Matrix& at, uint64_t count) {
+    bool edges(const Outline& from, const Matrix& at, size_t& count) {
         for (; line < from.lines.size(); ++line, point = 0) {
             const Line& l = from.lines[line];
             const uint32_t n = l.to - l.from;
@@ -699,7 +701,9 @@ struct Drawing::State final : PieceTaker {
 
     // The next of the element's clip paths: its own, then that one's
     void clip() {
-        if (clipNode == kNoNode || nodes[clipNode].tag != Tag::ClipPath || clipDepth == 16) {
+        const bool more = clipNode != kNoNode && nodes[clipNode].tag == Tag::ClipPath;
+        if (more && clipDepth == kMostClips) missing.add(Missing::Clip);
+        if (!more || clipDepth == kMostClips) {
             phase = Phase::Open;
             return;
         }
@@ -733,7 +737,7 @@ struct Drawing::State final : PieceTaker {
         return moved(low.x, low.y) * scaled(high.x - low.x, high.y - low.y);
     }
 
-    void clipOutline(size_t count) {
+    void clipOutline(size_t& count) {
         if (clipReady) {
             if (!readOn(clipShape, count)) return;
             clipReady = false;
@@ -1080,7 +1084,8 @@ struct Drawing::State final : PieceTaker {
     }
 
     void one(size_t many) {
-        const auto all = [&](uint64_t n) { parts += n; };
+        const size_t given = many;
+        const auto count = [&] { parts += given - many; };
         switch (phase) {
         case Phase::Walk:
             if (frames.empty()) {
@@ -1090,8 +1095,7 @@ struct Drawing::State final : PieceTaker {
             }
             break;
         case Phase::Outline:
-            all(pathReader ? many : 0);
-            if (!readOn(outline, many)) break;
+            if (const bool read = readOn(outline, many); count(), !read) break;
             clips.clear();
             container = false;
             clipNode = shape.style.clip;
@@ -1102,12 +1106,12 @@ struct Drawing::State final : PieceTaker {
             clip();
             break;
         case Phase::ClipOutline:
-            all(pathReader ? many : 0);
             clipOutline(many);
+            count();
             break;
         case Phase::ClipEdges:
-            all(std::min(many, clipShape.points.size()));
             if (edges(clipShape, clipAt, many)) phase = Phase::ClipOutline;
+            count();
             break;
         case Phase::ClipEnd:
             if (!canvas->endFill(many)) break;
@@ -1119,12 +1123,11 @@ struct Drawing::State final : PieceTaker {
             open();
             break;
         case Phase::Fill:
-            all(std::min(many, outline.points.size()));
             if (edges(outline, shape.at, many)) phase = Phase::FillEnd;
+            count();
             break;
         case Phase::Stroke:
-            all(std::min(many, 2 + outline.points.size() * (pen.dashes.empty() ? 2 : 65536)));
-            if (!stroker->step(many)) break;
+            if (const bool drawn = stroker->step(many); count(), !drawn) break;
             stroker.reset();
             phase = Phase::StrokeEnd;
             break;

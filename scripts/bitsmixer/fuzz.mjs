@@ -27,7 +27,7 @@
 // (tests/fuzz_template.cpp), and `charcode`, `string-escape` and `unicode-escape`
 // (tests/fuzz_escapes.cpp, a build each), `normalize` (tests/fuzz_normalize.cpp), and
 // `filter-bytes`, `ansi`, `ip` and `mime` (tests/fuzz_filters.cpp, a build each), `plist`
-// (tests/fuzz_plist.cpp), `image` (tests/fuzz_image.cpp), `jwt` (tests/fuzz_jwt.cpp), `pki` (tests/fuzz_pki.cpp), and `cookie`
+// (tests/fuzz_plist.cpp), `image` (tests/fuzz_image.cpp), `svg` (tests/fuzz_svg.cpp), `jwt` (tests/fuzz_jwt.cpp), `pki` (tests/fuzz_pki.cpp), and `cookie`
 // and `uri` (tests/fuzz_web.cpp, a build each), and `format-views` (tests/fuzz_format_views.cpp,
 // the format interpreter over every description).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
@@ -79,6 +79,7 @@ import {
   MEDIA_TARGET,
   PLIST_TARGET,
   IMAGE_TARGET,
+  SVG_TARGET,
   FORMAT_TARGET,
   FORMAT_VIEWS_TARGET,
   CSS_TARGET,
@@ -205,6 +206,7 @@ function plan() {
     id === MEDIA_TARGET ||
     id === PLIST_TARGET ||
     id === IMAGE_TARGET ||
+    id === SVG_TARGET ||
     id === FORMAT_TARGET ||
     id === FORMAT_VIEWS_TARGET ||
     ops.some(o => o.spec.id === id);
@@ -259,6 +261,7 @@ function plan() {
       MEDIA_TARGET,
       PLIST_TARGET,
       IMAGE_TARGET,
+      SVG_TARGET,
       FORMAT_TARGET,
       FORMAT_VIEWS_TARGET,
     ];
@@ -1202,6 +1205,26 @@ async function fuzzOne(id, seconds) {
         const own = [0, format, width & 255, width >> 8, k & 255, k % 40];
         decode(32, own, value.subarray(0, pixels));
       }
+    }
+    seeds = k;
+  } else if (id === SVG_TARGET) {
+    // 6 bytes of choices, then a file or what one is made of (tests/fuzz_svg.cpp): the vectors' own, and
+    // made ones from numbers that follow from the seed's
+    fs.mkdirSync(fresh, { recursive: true });
+    let k = 0;
+    const put = (made, body) => {
+      const choices = Buffer.from([made + (k % 9 ? 2 : 0), k * 7, k, k % 40, k & 1, k % 5 ? 90 : 1]);
+      fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([choices, body]));
+    };
+    const vectors = path.join(REPO, 'src-shared', 'ops', 'image', 'svg-draw', 'vectors');
+    for (const c of JSON.parse(fs.readFileSync(path.join(vectors, 'draw.json'), 'utf8')).cases) {
+      const file = inputBytes(c.in.in, vectors);
+      if (file && file.length + 6 <= maxLen) put(0, file);
+    }
+    for (let x = 1; x <= 150; x++) {
+      let v = x;
+      const next = () => (v = Math.imul(v ^ (v >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 24;
+      put(1, Buffer.from(Array.from({ length: 40 + x * 6 }, next)));
     }
     seeds = k;
   } else if (id === LIST_TARGET) {

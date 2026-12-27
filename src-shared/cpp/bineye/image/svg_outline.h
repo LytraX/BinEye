@@ -153,8 +153,8 @@ public:
     enum class Kind : uint8_t { Path, Polyline, Polygon };
     PathReader(std::string_view text, Kind kind, Outline& out)
         : scan_(text), kind_(kind), out_(out) {}
-    // About `parts` commands; true at the end
-    bool step(size_t parts);
+    // About `parts` commands and points, and says how many of them are left; true at the end
+    bool step(size_t& parts);
     // It ended at something that can't be read; what's before that is there
     bool damaged() const { return damaged_; }
 
@@ -195,9 +195,8 @@ public:
     // `before` is applied to the outline, then the pen draws, then `after` goes to pixels
     Stroker(const Outline& outline, const Pen& pen, const Matrix& before, const Matrix& after,
             PieceTaker& out);
-    // About `parts` lines or dashes; true at the end
-    bool step(size_t parts);
-    uint64_t dashes() const { return dashCount_; }
+    // About `parts` lines or dashes, and says how many of them are left; true at the end
+    bool step(size_t& parts);
 
 private:
     enum class Phase : uint8_t { Next, Copy, Lines, Dash };
@@ -227,7 +226,7 @@ private:
     // The dash that's under way
     size_t dashAt_ = 0;
     double dashLeft_ = 0, along_ = 0;
-    uint64_t dashCount_ = 0;
+    size_t given_ = 0; // points, in one part
 };
 
 } // namespace bineye::image::svg

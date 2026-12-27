@@ -824,6 +824,7 @@ bool Sheets::step(size_t rules, Misses& missing) {
         if (!pos_) own = withoutComments(own);
         const std::string_view s = own;
         for (; rules; --rules) {
+            pos_ = std::min(pos_, s.size()); // past the end after a rule that has none
             while (pos_ < s.size() && (space(s[pos_]) || s[pos_] == '}')) ++pos_;
             for (const std::string_view mark : {"<!--", "-->"})
                 if (s.substr(pos_).starts_with(mark)) pos_ += mark.size();

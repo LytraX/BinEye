@@ -1,6 +1,7 @@
 #include "image/svg_canvas.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstring>
 
@@ -108,7 +109,7 @@ void Canvas::straight(double ax, double ay, double bx, double by, int wind) {
         box = {std::min(box.left, own.left), std::min(box.top, own.top),
                std::max(box.right, own.right), std::max(box.bottom, own.bottom)};
     }
-    work_ += static_cast<uint64_t>(own.bottom - own.top) * (e.slope ? 16 : 4);
+    work_ += static_cast<uint64_t>(own.bottom - own.top) * (e.slope ? 128 : 8);
     if (std::abs(slope) > 1) work_ += static_cast<uint64_t>(r - l) * 4;
 }
 
@@ -167,7 +168,8 @@ void Canvas::paint(size_t fill, const Paint& p, uint32_t opacity) {
     Command c{};
     c.paint = static_cast<uint32_t>(paints_.size());
     paints_.push_back(p);
-    paint(fill, c, opacity, 6);
+    // Each pixel looks its colour up among them
+    paint(fill, c, opacity, 3 + 3 * static_cast<int>(std::bit_width(p.stopCount)));
 }
 
 void Canvas::open(uint32_t opacity, const std::vector<size_t>& clips) {
