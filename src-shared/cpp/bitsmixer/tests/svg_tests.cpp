@@ -404,6 +404,11 @@ void curves(Tally& t, Store& store) {
          }},
         {"a circle that a transform draws out",
          "<circle r='1' transform='translate(20 20) scale(18 3)'/>", round(20, 20, 18, 3)},
+        {"a tiny circle under a wide pen that isn't scaled",
+         "<circle r='20' transform='translate(20 20) scale(.03)' "
+         "vector-effect='non-scaling-stroke'" +
+             pen + "20'/>",
+         round(20, 20, 10.6, 10.6)},
     };
     for (const Shape& s : shapes) {
         const int worst = against(store, s.svg, s.inside);
