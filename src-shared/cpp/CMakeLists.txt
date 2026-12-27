@@ -93,6 +93,12 @@ elseif(EMSCRIPTEN)
   list(APPEND BM_LINK_OPTIONS -fwasm-exceptions -msimd128)
 else()
   list(APPEND BM_COMPILE_OPTIONS -Wall -Wextra)
+  # GCC 12 alone warns of overlapping copies in its own std::string where there are none
+  # ("[" + std::to_string(k)); the other versions keep the warning
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 12
+     AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13)
+    list(APPEND BM_COMPILE_OPTIONS -Wno-restrict)
+  endif()
 endif()
 if(BM_SANITIZE)
   list(APPEND BM_COMPILE_OPTIONS -fsanitize=${BM_SANITIZE} -g -O1 -fno-omit-frame-pointer)
