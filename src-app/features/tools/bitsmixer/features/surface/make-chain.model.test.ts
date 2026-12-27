@@ -577,6 +577,52 @@ async function ready(): Promise<Node> {
 }
 
 const NAMES = Object.keys(CHANGES);
+it('is read again where a save has put it meanwhile', async () => {
+  const node = await ready();
+  edit(sourceIdOf(node.id));
+  const { readInputBytes } = client;
+  let fail: () => void = () => undefined;
+  const reading = jest
+    .spyOn(client, 'readInputBytes')
+    .mockImplementationOnce(
+      () => new Promise((_, no) => (fail = () => no(new Error('its file is closed'))))
+    )
+    .mockImplementation(readInputBytes);
+  collapseNodes([node.id]);
+  await settle();
+  await doc.save();
+  fail();
+  await settle();
+  expect(reading).toHaveBeenCalledTimes(2);
+  reading.mockRestore();
+  expect(said()).toEqual([]);
+  expect(await made('collapse')).not.toBeNull();
+});
+
+it('what is typed elsewhere meanwhile is a step of its own', async () => {
+  const node = await ready();
+  const other = inputs().find(({ id }) => id !== node.id);
+  const reading = jest.spyOn(client, 'readInputBytes');
+  collapseNodes([node.id]);
+  // As the field puts it, before its step of the history is closed
+  const id = other?.source ?? '';
+  const typed = {
+    ref: inlineRef(id, new Uint8Array([4, 5]), HEX),
+    value: { hex: '0405' },
+    size: 2,
+  };
+  useSourceStore.getState().put(id, { ...typed, state: 'ready' });
+  for (let i = 0; i < 8; i++) await new Promise(done => setTimeout(done, 0));
+  expect(reading).toHaveBeenCalled();
+  reading.mockRestore();
+  expect(isOpen()).toBe(true);
+  flushHistory();
+  applyHistory('undo');
+  expect(isOpen()).toBe(false);
+  expect(sheet().nodes.map(({ id }) => id)).toContain(node.id);
+  expect(sources()[id]?.value).toEqual({ hex: '0405' });
+});
+
 /** Two in each order, one of which wouldn't have spoiled it alone */
 const PAIRS = NAMES.flatMap(one =>
   NAMES.flatMap(two => {
