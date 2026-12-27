@@ -10,6 +10,8 @@ import { sizeHint } from '../../utils/size-units';
 import { bypassPair, isBypassPair, repeatPair, type OpSpec } from './op-spec';
 import type { BmErrorInfo } from './client/types';
 import type { TranslationKey } from '@i18n';
+import { encodingName, unreadTextReason } from './links/unread-source';
+import { unreadTextEncoding } from './projection/inline-data';
 
 export type OpCategory = OpSpec['category'];
 
@@ -177,6 +179,13 @@ export function errorText(
   diagnosticDefinition = error.values.in
 ): string {
   const values: Record<string, string> = { ...error.values };
+  const unread = error.key === 'engine.errors.opUnknown' ? unreadTextEncoding(values.op) : null;
+  if (unread !== null)
+    return decorate(
+      i18n.t(`tools.bitsmixer.sources.unsupported.${unreadTextReason(unread)}`, {
+        encoding: encodingName(unread),
+      })
+    );
   if (
     values.node &&
     ['chainRepeat', 'chainBypass', 'chainNoItem', 'chainNoPass', 'repeatNeverFails'].some(

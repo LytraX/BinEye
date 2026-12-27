@@ -16,7 +16,7 @@ import { chainSource, type HeldSource } from '@shared/tools/bitsmixer/edit/colla
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { hexToBytes } from '@shared/utils/hex';
-import { type InlineDataDoc, type SourceDoc } from '@shared/format/bitsmixer/schema';
+import { isEmbedded, type InlineDataDoc, type SourceDoc } from '@shared/format/bitsmixer/schema';
 
 /** A source's state (bitsmixer-sources.md 1.3) */
 export type SourceState =
@@ -118,6 +118,13 @@ export function heldSource(
     ...(value && 'hex' in value ? { hex: value.hex } : {}),
     ...(bytes ? { captured: bytes } : {}),
   };
+}
+
+/** Whether a chain can take the value only once it's read from the document */
+export function isUnread(source: SourceRuntime): boolean {
+  const { hex, captured } = heldSource(source);
+  const { ref, value } = source;
+  return ref.kind === 'data' && isEmbedded(ref) && !!value && hex === undefined && !captured;
 }
 
 export interface SourceStoreState {
