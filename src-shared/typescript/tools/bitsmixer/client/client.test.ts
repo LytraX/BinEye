@@ -398,7 +398,7 @@ describe('BmClient', () => {
     const t = new FakeTransport();
     const c = new BmClient(t);
     await c.load(GRAPH);
-    await c.docCreate('d', 'f1');
+    await c.docOpen('d', 'f1', true);
     t.emit({ event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: 1 });
     t.commands = [];
     await c.docSave('d', { manifest: '{}' });
@@ -406,6 +406,22 @@ describe('BmClient', () => {
     t.commands = [];
     await c.status();
     expect(t.commands.map(x => x.cmd)).toEqual(['load', 'status']);
+  });
+
+  it('makes a document again that no save has answered for, and opens it after one', async () => {
+    const t = new FakeTransport();
+    const c = new BmClient(t);
+    const gone = () =>
+      t.emit({ event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: 1 });
+    await c.docCreate('d', 'f1');
+    gone();
+    t.commands = [];
+    await c.docSave('d', { manifest: '{}' });
+    expect(t.commands.map(x => x.cmd)).toEqual(['docCreate', 'docSave']);
+    gone();
+    t.commands = [];
+    await c.docSave('d', { manifest: '{}' });
+    expect(t.commands.map(x => x.cmd)).toEqual(['docOpen', 'docSave']);
   });
 
   it('forwards status events', () => {

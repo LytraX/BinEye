@@ -49,6 +49,13 @@ import type {
 /** The calls that give the engine a graph, as repeated-stops.ts counts them */
 const GRAPH_CALLS: readonly string[] = ['load', 'edit', 'replay'];
 
+interface OpenDoc {
+  file: string;
+  writable: boolean;
+  /** Its file has no container yet, perhaps a part of one: only its first save makes it one */
+  unsaved?: boolean;
+}
+
 interface Pending {
   node: string;
   cancel: () => void;
@@ -133,7 +140,7 @@ export class BmClient {
   private restartCount = 0;
   private disposed = false;
   /** The documents open in the engine: opened again, in order, before a replayed graph */
-  private readonly docs = new Map<string, { file: string; writable: boolean }>();
+  private readonly docs = new Map<string, OpenDoc>();
   private readonly content = new Map<string, StagedInput>();
 
   constructor(transport: BmTransport, options: { waitsAfterStops?: boolean } = {}) {
@@ -381,13 +388,16 @@ export class BmClient {
   async docCreate(doc: string, file: string): Promise<void> {
     await this.docsReady();
     await this.command({ cmd: 'docCreate', doc, file });
-    this.docs.set(doc, { file, writable: true });
+    this.docs.set(doc, { file, writable: true, unsaved: true });
   }
 
   /** Appends a save to a document and commits it */
   async docSave(doc: string, spec: BmDocSaveSpec): Promise<BmDocSaved> {
     await this.docsReady();
-    return (await this.command({ cmd: 'docSave', doc, ...spec })) as unknown as BmDocSaved;
+    const r = await this.command({ cmd: 'docSave', doc, ...spec });
+    const saved = this.docs.get(doc);
+    if (saved) saved.unsaved = false;
+    return r as unknown as BmDocSaved;
   }
 
   /**
@@ -787,8 +797,10 @@ export class BmClient {
   }
 
   private async openDocs(): Promise<void> {
-    for (const [doc, d] of this.docs)
-      await this.command({ cmd: 'docOpen', doc, file: d.file, writable: d.writable });
+    for (const [doc, { file, writable, unsaved }] of this.docs)
+      await this.command(
+        unsaved ? { cmd: 'docCreate', doc, file } : { cmd: 'docOpen', doc, file, writable }
+      );
   }
 
   /** The documents, then the graph and its edits, sent again to a new engine, once */

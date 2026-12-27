@@ -627,7 +627,8 @@ await client.status(['aes']);
   emits `restart`. A `started` event from an engine the client hasn't seen (another pid) does the same,
   unless a replay is under way: the worker's transport starts its engine as the replay's first
   command comes, and a second replay would follow. A document's command needs only the documents opened
-  again, not the graph.
+  again, not the graph. A document that `docCreate` made and no `docSave` has answered for is made
+  again: its file is empty, or has a part of that save, and can't be opened.
 - **An engine that stops at each start** (`waitsAfterStops`, the app's client; `repeated-stops.ts`).
   Views ask again by themselves, so a sheet that ends the engine would start one after another without
   an end. The client counts, for each call, the engines in a row that ended without an answer to it; one
