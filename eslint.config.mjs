@@ -107,7 +107,7 @@ const OWNER_WINDOW_MESSAGE =
 
 /** A cast there can hide a text's missing key, or a value nobody expected */
 const CAST_IN_TEMPLATE = {
-  selector: 'TemplateLiteral > TSAsExpression',
+  selector: 'TemplateLiteral TSAsExpression',
   message: 'No cast in a template string: give the value its type where it’s declared.',
 };
 

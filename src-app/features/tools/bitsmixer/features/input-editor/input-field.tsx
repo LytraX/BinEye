@@ -26,6 +26,7 @@ import { ownerWindowOf } from '@ui/owner-window';
 import { ContextMenu } from '@ui/menu';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { useEncodingState } from '@/bitsmixer/features/encoding-picker/use-encoding-ready';
 import { SourceStatus } from '@/bitsmixer/features/nodes/status/source-status';
 import { useSourceReason } from '@/bitsmixer/features/nodes/status/use-source-reason';
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
@@ -125,8 +126,10 @@ function InputFieldComponent({
 
   const length = value.bytes?.length ?? 0;
   const encoding = encodingOrDefault(look.encoding);
+  const encodingState = useEncodingState(encoding);
+  const isUnreadable = encodingState === 'failed';
   // Text needs the bytes in memory: a value read in windows is edited in Hex
-  const textOff = value.windowed;
+  const textOff = value.windowed || isUnreadable;
   const mode: InputMode = textOff ? 'hex' : look.mode;
 
   // The text's line ends (Text mode reports them), and the kind Enter types
@@ -193,7 +196,16 @@ function InputFieldComponent({
   useLayoutEffect(() => {
     if (readOnly) flush();
   }, [readOnly, flush]);
-  const reading = value.state === 'loading' || (value.state === 'ready' && !value.bytes);
+  let textOffHint: string | undefined;
+  if (value.windowed)
+    textOffHint = t('tools.bitsmixer.nodes.input.textTooLarge', {
+      max: formatSize(MEMORY_EDIT_MAX),
+    });
+  else if (isUnreadable)
+    textOffHint = t('tools.bitsmixer.sources.unsupported.text', { encoding: encoding.name });
+  const reading =
+    value.state === 'loading' ||
+    (value.state === 'ready' && (!value.bytes || encodingState === 'loading'));
   useEditorFocus(
     nodeId,
     place,
@@ -446,11 +458,7 @@ function InputFieldComponent({
                     label: t('tools.bitsmixer.nodes.input.text'),
                     data: MODE_DATA.text,
                     off: textOff,
-                    hint: textOff
-                      ? t('tools.bitsmixer.nodes.input.textTooLarge', {
-                          max: formatSize(MEMORY_EDIT_MAX),
-                        })
-                      : undefined,
+                    hint: textOffHint,
                   },
                 ]}
                 value={mode}

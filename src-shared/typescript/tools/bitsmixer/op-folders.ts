@@ -105,7 +105,8 @@ function readChain(dir: string, rel: string, ids: Map<string, string>): LoadedCh
     try {
       files[f] = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
     } catch (e) {
-      return `${rel}: ${f} isn't JSON: ${(e as Error).message}`;
+      const { message } = e as Error;
+      return `${rel}: ${f} isn't JSON: ${message}`;
     }
   }
   const chain = files['chain.json'] as LoadedChain['chain'];

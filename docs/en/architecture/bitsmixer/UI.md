@@ -823,7 +823,15 @@ the key on the web: nothing collapses while typing):
   on its chain, a wire of no type a port takes, a wire from a newer BinEye's node whose readers want
   different types, or none of which tells one (a port beside such a node takes the type its readers
   want), and what 1.4 refuses (`chainRefusal`: a constant past
-  64 KiB, 1 MiB together, 16 deep, an effect).
+  64 KiB, 1 MiB together, 16 deep, an effect);
+- **a value over 4 KiB** isn't in the page once the document has written it into an entry. It's read first,
+  for all four actions (`features/surface/make-chain.ts`), and goes in as it was typed: a text as that text,
+  in its encoding, else its bytes. What says beforehand whether nodes can be a chain reads nothing: a value
+  counts by its size (`unreadSource`), so one that is too long is refused before any is read. Nothing waits
+  meanwhile. When the values are there the chain is made of the sheet as it is then, or of nothing, with a
+  sentence, if it wouldn't be the same chain with the same wires: nodes, wires, settings or values changed,
+  another sheet or document is open, or a step was undone. So is a value that can't be read. The bytes read
+  stay nowhere but in the chain.
 
 **Collapse all into a chain** uses the same operation on a tab's nodes, with File nodes outside.
 Undo restores the sheet, values and versions together, including the parent version when the

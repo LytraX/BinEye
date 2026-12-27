@@ -265,8 +265,8 @@ function HexEditorComponent({
   const encode = useCallback(
     (text: string): Uint8Array | null => {
       const e = encodingOf(encoding) ?? encodingOf('utf-8');
-      const r = e?.encode(text);
-      return r && r.ok ? r.bytes : null;
+      const r = e?.ready ? e.encode(text) : null;
+      return r?.ok ? r.bytes : null;
     },
     [encoding]
   );
@@ -370,7 +370,7 @@ function HexEditorComponent({
   const copyText = (b: Uint8Array): string => {
     if (editRef.current.column === 'hex') return hexCopyText(b);
     const e = encodingOf(encoding) ?? encodingOf('utf-8');
-    return e ? e.decode(b).text : '';
+    return e?.ready ? e.decode(b).text : '';
   };
 
   const onCopy = (e: React.ClipboardEvent) => {

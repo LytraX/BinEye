@@ -6,18 +6,27 @@
 import { useEffect, useState } from 'react';
 import { loadEncoding, type TextEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
 
-export function useEncodingReady(enc: TextEncoding): boolean {
+/** `failed`: it couldn't be loaded, so what needs no text goes on without it */
+export function useEncodingState(enc: TextEncoding): 'ready' | 'loading' | 'failed' {
+  const [failed, setFailed] = useState<string | null>(null);
   const [, bump] = useState(0);
-  const ready = enc.ready;
+  const { id, ready } = enc;
   useEffect(() => {
     if (ready) return;
     let gone = false;
-    void loadEncoding(enc.id).then(() => {
-      if (!gone) bump(n => n + 1);
-    });
+    void loadEncoding(id).then(
+      () => !gone && bump(n => n + 1),
+      error => {
+        console.warn('BitsMixer: an encoding didn’t load', error);
+        if (!gone) setFailed(id);
+      }
+    );
     return () => {
       gone = true;
     };
-  }, [enc.id, ready]);
-  return ready;
+  }, [id, ready]);
+  if (ready) return 'ready';
+  return failed === id ? 'failed' : 'loading';
 }
+
+export const useEncodingReady = (enc: TextEncoding): boolean => useEncodingState(enc) === 'ready';

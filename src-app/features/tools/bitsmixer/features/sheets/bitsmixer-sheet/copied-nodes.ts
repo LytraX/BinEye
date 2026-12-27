@@ -19,11 +19,11 @@ import { copiedDocument, wiresOutside } from '@shared/tools/bitsmixer/edit/copy-
 import { showSnack } from '@shared/ui/snack';
 import { hexToBytes } from '@shared/utils/hex';
 import { isStillOwnCopy } from '@ui/clipboard-kind';
-import { runtime } from '@/bitsmixer/engine/runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import { linkAsFound } from '@/bitsmixer/features/document/links';
 import { copiedNumbers } from '@/bitsmixer/features/document/words-links';
 import { flushInputs } from '@/bitsmixer/features/document/input-flush';
+import { readValue } from '@/bitsmixer/features/document/read-value';
 import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
@@ -31,7 +31,6 @@ import { commitPendingTyping, isOpen, refuse, shownReadOnly } from '@/bitsmixer/
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   heldSource,
-  readSource,
   sourceForChain,
   useSourceStore,
   type SourceRuntime,
@@ -92,11 +91,6 @@ function bytesAtHand(source: SourceRuntime | undefined): Uint8Array | undefined 
   return captured ?? (hex === undefined ? undefined : hexToBytes(hex));
 }
 
-async function readValue(source: SourceRuntime | undefined, size: number) {
-  if (!source) return null;
-  return readSource(await runtime.ensureClient(), source, size).catch(() => null);
-}
-
 /**
  * The text for the clipboard. The page reads an entry's bytes only after the copy's own event, so
  * they come in a second text, put there once they're read
@@ -135,7 +129,10 @@ function copy(ids: readonly string[]): string {
   if (isTooLarge) return written('without');
   if (!unread.length) return written('whole');
   void Promise.all(
-    unread.map(async value => have(value, await readValue(sources.get(value.id), value.size)))
+    unread.map(async value => {
+      const source = sources.get(value.id);
+      return have(value, source && (await readValue(source, value.size)));
+    })
   ).then(got => {
     if (lastCopy() !== own || !isStillOwnCopy()) return;
     const isWhole = got.every(Boolean);

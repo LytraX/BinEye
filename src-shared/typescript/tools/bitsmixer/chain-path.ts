@@ -1,7 +1,11 @@
-import type { BmErrorInfo } from './client/types';
+import type { BmChain, BmErrorInfo } from './client/types';
 import type { BmSheet } from './projection/sheet';
 import { chainTitle } from './chain-texts';
+import { unnamedNodeTitle } from './node-titles';
 import { errorText, opTitle } from './ops';
+import { unreadTextEncoding } from './projection/inline-data';
+import { givenName } from './projection/node-names';
+import { definitionOfProjection } from './projection/projected-definitions';
 
 /** The definition and inner node to focus when opening an instance's error. */
 export function chainErrorTarget(instance: string, path: string | undefined) {
@@ -15,6 +19,13 @@ export function chainNameAt(sheet: BmSheet, hash: string): string | undefined {
   const name = sheet.chains?.names[hash];
   const definition = sheet.chains?.graph[hash];
   return name && definition ? chainTitle({ id: definition.id, card: { name } }) : name;
+}
+
+/** The Input whose text can't be read, which the engine has as an op */
+function inputTitle(chain: BmChain | undefined, id: string): string {
+  const made = chain && definitionOfProjection(chain);
+  const node = made?.sheet.nodes.find(n => n.id === id);
+  return node ? (givenName(node) ?? unnamedNodeTitle(node, undefined)) : '';
 }
 
 export function chainPath(sheet: BmSheet, instance: string, path?: string, innerOp?: string) {
@@ -32,7 +43,10 @@ export function chainPath(sheet: BmSheet, instance: string, path?: string, inner
       titles.push(chainNameAt(sheet, hash) ?? id);
     } else {
       op = node?.type === 'op' ? node.op : id === target.node ? innerOp : undefined;
-      titles.push(op ? opTitle(op) : id);
+      titles.push(
+        (unreadTextEncoding(op) !== null && inputTitle(graph?.[hash], id)) ||
+          (op ? opTitle(op) : id)
+      );
     }
   }
   return { titles, op, target };

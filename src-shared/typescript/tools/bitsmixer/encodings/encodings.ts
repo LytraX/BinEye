@@ -428,7 +428,14 @@ let cjkModule: CjkModule | null = null;
 let cjkLoading: Promise<CjkModule> | null = null;
 
 function loadCjk(): Promise<CjkModule> {
-  cjkLoading ??= import('./cjk').then(m => (cjkModule = m));
+  cjkLoading ??= import('./cjk').then(
+    m => (cjkModule = m),
+    (error: unknown) => {
+      // A page that was offline for a moment gets them at the next call
+      cjkLoading = null;
+      throw error;
+    }
+  );
   return cjkLoading;
 }
 

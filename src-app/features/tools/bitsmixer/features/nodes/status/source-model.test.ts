@@ -215,7 +215,7 @@ describe('a source in the File node', () => {
           kindVersion: 2,
           mode: 'inline',
           form: 'text',
-          encoding: 'shift_jis',
+          encoding: 'klingon-8',
           value: 'テキスト',
         } as SourceRuntime['ref'],
         state: 'unsupported-here',
@@ -229,7 +229,7 @@ describe('a source in the File node', () => {
     expect(v?.actions).toEqual([]);
     expect(v?.lines[0]).toMatchObject({
       key: 'unsupported.encoding',
-      values: { encoding: 'shift_jis' },
+      values: { encoding: 'klingon-8' },
     });
   });
 });
