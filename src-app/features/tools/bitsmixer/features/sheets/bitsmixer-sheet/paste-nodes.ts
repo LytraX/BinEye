@@ -1,8 +1,8 @@
 /** Copied nodes added to the sheet, with their sources, chains and frames: all of it, or nothing */
 import i18n from 'i18next';
-import { hull } from '@shared/domain/frames';
+import { hull, type NodeRects } from '@shared/domain/frames';
 import type { Point } from '@shared/domain/geometry';
-import type { Rect } from '@shared/domain/placement';
+import { findFreeNear, type Rect } from '@shared/domain/placement';
 import {
   isEmbedded,
   type EmbeddedSourceDoc,
@@ -52,9 +52,20 @@ import {
   type SourceRuntime,
 } from '@/bitsmixer/stores/source-store';
 import { freePlaces, sayFailed } from './add-files';
+import { drawnRects, shownCanvas } from './shown-sheet';
 import { ownCopy, placeNow, type TakenNodes } from './taken-nodes';
 
-type Size = Pick<Rect, 'width' | 'height'>;
+type CornerOf = (size: Pick<Rect, 'width' | 'height'>) => Point;
+
+interface CopiesPlace {
+  /** Where the pointer or the middle has something of a size. Without it, a little beside them */
+  cornerOf?: CornerOf;
+  /**
+   * The place of copies with a frame, clear of the nodes and the frames there: what lies in a frame
+   * moves with it, so over another one they'd be in both
+   */
+  freeOf?: (all: Rect, taken: readonly Rect[]) => Point;
+}
 
 interface CopiesFrom extends Partial<TakenNodes> {
   document: ManifestDoc;
@@ -62,16 +73,26 @@ interface CopiesFrom extends Partial<TakenNodes> {
   entries?: CopiedNodes['entries'];
   /** What this window put on the clipboard, for a value that its document hasn't got any more */
   text?: string;
+  /** Those that were copied, as they're drawn */
+  rects?: NodeRects;
   /** They are of the document that is open, and it still has all their values */
   isHere: boolean;
 }
 
-/** `cornerOf`: where the pointer or the middle has something of a size */
-export async function pasteNodes(text: string, cornerOf: (size: Size) => Point): Promise<void> {
+/** `isMiddle`: nobody pointed at the place */
+export async function pasteNodes(
+  text: string,
+  cornerOf: CornerOf,
+  isMiddle = false
+): Promise<void> {
+  const place: CopiesPlace = {
+    cornerOf,
+    freeOf: isMiddle ? (all, taken) => findFreeNear(all, taken, cornerOf(all)) : undefined,
+  };
   if (shownReadOnly()) return refuse();
   const own = ownCopy(text);
   if (own?.place.load === placeNow().load)
-    return addCopies({ ...own, text, isHere: true }, 'paste', cornerOf);
+    return addCopies({ ...own, text, isHere: true }, 'paste', place);
 
   const read = readCopiedNodes(text, { isEffectOp: op => specOf(op)?.purity === 'effect' });
   if ('error' in read) {
@@ -84,7 +105,7 @@ export async function pasteNodes(text: string, cornerOf: (size: Size) => Point):
   }
   const { document, entries } = read;
   if (!document) return void showSnack(whyWithout(read), { variant: 'warning' });
-  return addCopies({ ...own, document, entries, isHere: false }, 'paste', cornerOf);
+  return addCopies({ ...own, document, entries, isHere: false }, 'paste', place);
 }
 
 /** Why the clipboard has no more of the nodes than that they were copied */
@@ -98,11 +119,10 @@ function whyWithout({ size, isUnreadable }: CopiedNodes): string {
   });
 }
 
-/** Without `cornerOf` they lie over those they were made of, a little to the right and down */
 export async function addCopies(
   from: CopiesFrom,
   how: 'paste' | 'duplicate',
-  cornerOf?: (size: Size) => Point
+  place: CopiesPlace
 ): Promise<void> {
   const copied = copiedSheet(from.document, isOpen());
   const isPort = copied.nodes.some(n => n.kind === 'chainInput' || n.kind === 'chainOutput');
@@ -124,9 +144,13 @@ export async function addCopies(
     showSnack(i18n.t('tools.bitsmixer.sheet.nodesNotAdded'), { variant: 'warning' });
     return dropAll(made);
   }
-  const by = distance(copied, from.document.sources, cornerOf);
-  if (put(copied, made, { by, how, from })) void resolveAll();
-  else await dropAll(made);
+  const by = distance(copied, from, place);
+  if (!put(copied, made, { by, how, from })) return dropAll(made);
+  if (place.freeOf && copied.frames.length) {
+    const ids = useSheetStore.getState().selected;
+    requestAnimationFrame(() => shownCanvas.engine?.revealNodes(ids));
+  }
+  void resolveAll();
 }
 
 const dropAll = async (made: ReadonlyMap<string, MadeSource>): Promise<void> => {
@@ -136,22 +160,26 @@ const dropAll = async (made: ReadonlyMap<string, MadeSource>): Promise<void> => 
 /** How far the copies go, never onto a node that is there */
 function distance(
   { nodes, edges, frames }: LoadedSheet,
-  sources: readonly SourceDoc[],
-  cornerOf?: (size: Size) => Point
+  { document: { sources }, rects }: CopiesFrom,
+  { cornerOf, freeOf }: CopiesPlace
 ): Point {
+  const sheet = useSheetStore.getState();
   const sourceOf = (id: string) => sources.find(s => s.id === id);
   const [first, ...more] = [
     ...nodes.map(n => {
       const size = estimatedSize(n, { sourceOf, wired: wiredInto(edges, n.id) });
-      return { x: n.x, y: n.y, ...size };
+      return rects?.get(n.id) ?? { x: n.x, y: n.y, ...size };
     }),
     ...frames,
   ];
   const all = hull(first, ...more);
-  const corner = cornerOf?.(all) ?? all;
+  const corner =
+    freeOf && frames.length
+      ? freeOf(all, [...drawnRects(sheet.nodes).values(), ...sheet.frames])
+      : (cornerOf?.(all) ?? all);
   const by = { x: Math.round(corner.x - all.x), y: Math.round(corner.y - all.y) };
   const places = nodes.map(({ x, y }) => ({ x: x + by.x, y: y + by.y }));
-  const [free] = freePlaces(places, useSheetStore.getState().nodes);
+  const [free] = freePlaces(places, sheet.nodes);
   return { x: free.x - nodes[0].x, y: free.y - nodes[0].y };
 }
 

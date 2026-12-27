@@ -4,12 +4,17 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import {
   gripOf,
+  moveMouse,
+  press as pressDown,
   pressKey,
+  release,
   rightClick,
   setUpPage,
 } from '@features/node-canvas/canvas/several-nodes-test-utils';
 import { copiedText, putCopied } from '@features/node-canvas/canvas/copied-content';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
+import { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
+import { rectsOverlap } from '@shared/domain/placement';
 import { createManifest, isEmbedded, type SourceDoc } from '@shared/format/bitsmixer';
 import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
@@ -816,6 +821,49 @@ describe('a selected frame', () => {
     await settle();
     expect(count()).toEqual([1, 0]);
     expect(textOnIt()).toContain('Both of them');
+  });
+
+  it('is duplicated beside itself, and pasted in the middle clear of it, each to be dragged alone', async () => {
+    const [a, b] = [add(REVERSE), add(REVERSE, 400)];
+    frame(-40);
+    const [{ id }] = sheet().frames;
+    const places = () => [...sheet().nodes, ...sheet().frames].map(({ x, y }) => [x, y]);
+    const revealed = jest.spyOn(NodeCanvasEngine.prototype, 'revealNodes');
+    const were = places();
+    act(() => flushHistory());
+    rightClick(titleOf(id));
+    choose(/^Duplicate/);
+    await settle();
+    // 1200 wide, with the room between two frames
+    const right = were.map(([x, y]) => [x + 1224, y]);
+    expect(places()).toEqual([...were.slice(0, 2), ...right.slice(0, 2), were[2], right[2]]);
+    await act(() => new Promise(done => requestAnimationFrame(done)));
+    expect(revealed).toHaveBeenLastCalledWith(sheet().selected);
+
+    const drag = (dragged: string) => {
+      pressDown(titleOf(dragged));
+      moveMouse(2, 2);
+      moveMouse(30, 200);
+      release(30, 200);
+      act(() => flushHistory());
+    };
+    drag(sheet().frames[1].id);
+    const moved = right.map(([x, y]) => [x + 30, y + 200]);
+    expect(places()).toEqual([...were.slice(0, 2), ...moved.slice(0, 2), were[2], moved[2]]);
+
+    // The pointer isn't over the sheet: in the middle, which is over the first frame
+    act(() => void applyHistory('undo'));
+    act(() => void applyHistory('undo'));
+    select(a, b);
+    await press('copy');
+    await press('paste');
+    const [first, second] = sheet().frames;
+    expect(rectsOverlap(first, second)).toBe(false);
+    const before = places();
+    drag(second.id);
+    expect([places().slice(0, 2), places()[4]]).toEqual([before.slice(0, 2), before[4]]);
+    expect(places().slice(2, 4)).toEqual(before.slice(2, 4).map(([x, y]) => [x + 30, y + 200]));
+    revealed.mockRestore();
   });
 
   it('with nothing in it there is nothing to copy', async () => {

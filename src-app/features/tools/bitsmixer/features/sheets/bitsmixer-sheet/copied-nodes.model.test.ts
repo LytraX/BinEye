@@ -5,6 +5,9 @@
  */
 import '@i18n';
 import { copiedText, putCopied } from '@features/node-canvas/canvas/copied-content';
+import { framesOfNodes, hull, nodesInFrame } from '@shared/domain/frames';
+import type { Point } from '@shared/domain/geometry';
+import { rectsOverlap } from '@shared/domain/placement';
 import { createManifest, isEmbedded, type ManifestDoc } from '@shared/format/bitsmixer';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import {
@@ -22,6 +25,7 @@ import { documents } from '@/bitsmixer/features/document/document';
 import { readsOf } from '@/bitsmixer/stores/chain-test-utils';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
+import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
 import { Rng } from '@/bitsmixer/stores/rng-test-utils';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
@@ -72,8 +76,8 @@ function carried(text: string): string {
   putCopied({ setData: (type: string, value: string) => types.set(type, value) }, text, 1);
   return copiedText({ getData: type => types.get(type) ?? '' }) ?? '';
 }
-const paste = async (text: string) => {
-  await pasteNodes(carried(text), () => ({ x: 5000, y: 5000 }));
+const paste = async (text: string, middle?: Point) => {
+  await pasteNodes(carried(text), () => middle ?? { x: 5000, y: 5000 }, !!middle);
   await settle();
 };
 
@@ -144,6 +148,9 @@ function chosen(rng: Rng): string[] {
   return ids.length ? ids : [rng.pick(zStack)];
 }
 
+const rectsOf = (ids: readonly string[]) =>
+  new Map(sheet().nodes.flatMap(n => (ids.includes(n.id) ? [[n.id, sheetNodeRect(n)]] : [])));
+
 beforeAll(() => {
   registerOpTexts();
   jest.spyOn(runtime, 'ensureClient').mockResolvedValue(client);
@@ -204,6 +211,48 @@ describe.each(cases)('%s, sheet %i', (_name, tab, document) => {
       expect(sheet().edges.slice(0, wires.length)).toEqual(wires);
       expect(reads(ids)).toEqual(before);
       expect(nodesOf(ids)).toEqual(nodes);
+    }
+  });
+
+  it('with a frame in it lies clear of all that is there: each frame has its own nodes', async () => {
+    for (const rng of rounds) {
+      open(document, tab);
+      const all = sheet().nodes.map(n => n.id);
+      const some = () => rng.pick([...rectsOf(all).values()]);
+      for (let i = 0; i <= rng.int(3); i++) {
+        const [a, b] = [some(), some()];
+        sheet().addFrame(hull(a, rng.next() < 0.5 ? a : b));
+      }
+      const frame = rng.pick(sheet().frames);
+      const inIt = nodesInFrame(frame, rectsOf(all));
+      const ids = sheet().zStack.filter(id => inIt.includes(id) || rng.next() < 0.1);
+      const were = sheet().frames;
+      const areApart = () => {
+        const made = sheet().selected;
+        const old = sheet().nodes.flatMap(n => (made.includes(n.id) ? [] : n.id));
+        const oldFrames = sheet().frames.slice(0, -1 * copies);
+        const newFrames = sheet().frames.slice(-1 * copies);
+        const there = [...rectsOf(old).values(), ...oldFrames];
+        for (const mine of [...rectsOf(made).values(), ...newFrames])
+          expect(there.filter(one => rectsOverlap(one, mine))).toEqual([]);
+        const held = newFrames.map(f => nodesInFrame(f, rectsOf([...old, ...made])).sort());
+        const from = framesOfNodes(were, rectsOf(all), new Set(ids));
+        expect(held).toEqual(
+          from.map(f =>
+            nodesInFrame(f, rectsOf(all))
+              .map(id => made[ids.indexOf(id)])
+              .sort()
+          )
+        );
+      };
+      const copies = framesOfNodes(were, rectsOf(all), new Set(ids)).length;
+      expect(copies).toBeGreaterThan(0);
+      sheetCopies.duplicate(ids);
+      await settle();
+      areApart();
+      const { x, y } = some();
+      await paste(sheetCopies.copy(ids), { x: x - rng.int(400), y: y - rng.int(400) });
+      areApart();
     }
   });
 

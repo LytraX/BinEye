@@ -13,11 +13,9 @@ import {
   type SourceDoc,
 } from '@shared/format/bitsmixer';
 import { writeCopiedNodes } from '@shared/format/bitsmixer/copied-nodes';
-import { nodesInFrame } from '@shared/domain/frames';
-import type { Rect } from '@shared/domain/placement';
+import { nodesInFrame, placeBeside } from '@shared/domain/frames';
 import { readFrames } from '@shared/format/common/frames';
 import { copiedDocument, wiresOutside } from '@shared/tools/bitsmixer/edit/copy-nodes';
-import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { showSnack } from '@shared/ui/snack';
 import { hexToBytes } from '@shared/utils/hex';
 import { isStillOwnCopy } from '@ui/clipboard-kind';
@@ -29,7 +27,6 @@ import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
-import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
 import { commitPendingTyping, isOpen, refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
@@ -40,14 +37,8 @@ import {
   type SourceRuntime,
 } from '@/bitsmixer/stores/source-store';
 import { addCopies } from './paste-nodes';
-import { shownCanvas } from './shown-sheet';
+import { drawnRects } from './shown-sheet';
 import { keepCopy, lastCopy, placeNow, type TakenNodes } from './taken-nodes';
-
-/** Every node's place, as it's drawn */
-function drawnRects(nodes: readonly BmUiNode[]): Map<string, Rect> {
-  const drawn = shownCanvas.engine?.getNodeRects();
-  return new Map(nodes.map(n => [n.id, drawn?.get(n.id) ?? sheetNodeRect(n)]));
-}
 
 type Selected = Pick<
   ReturnType<typeof useSheetStore.getState>,
@@ -174,5 +165,8 @@ export const sheetCopies: CopyingSheet = {
   },
   copy,
   remove,
-  duplicate: ids => void addCopies({ ...taken(ids), isHere: true }, 'duplicate'),
+  duplicate(ids) {
+    const rects = drawnRects(useSheetStore.getState().nodes);
+    void addCopies({ ...taken(ids), rects, isHere: true }, 'duplicate', { freeOf: placeBeside });
+  },
 };

@@ -8,6 +8,7 @@ import {
   framesOfNodes,
   nextFrameColour,
   nodesInFrame,
+  placeBeside,
   refittedFrames,
   resizedFrame,
   withFrame,
@@ -345,6 +346,22 @@ describe('a frame beside nodes that are not in it', () => {
     }
     // Titles were left free too, or the test would pass without any
     expect(clear).toBeGreaterThan(200);
+  });
+});
+
+describe('the place beside', () => {
+  const of = rect(0, 0, 300, 200);
+  it('is right of it, else below, as far down as it takes', () => {
+    expect(placeBeside(of, [of])).toEqual({ x: 324, y: 0 });
+    // Beside that place, and not in the way
+    expect(placeBeside(of, [of, rect(700, 0), rect(324, 220)])).toEqual({ x: 324, y: 0 });
+    expect(placeBeside(of, [of, rect(600, 190)])).toEqual({ x: 0, y: 224 });
+    const under = [rect(100, 300), rect(-50, 500, 1000, 400)];
+    expect(placeBeside(of, [of, rect(400, 0), ...under])).toEqual({ x: 0, y: 920 });
+  });
+
+  it('is out of a frame that it lies in', () => {
+    expect(placeBeside(of, [of, rect(-50, -50, 2000, 400)])).toEqual({ x: 0, y: 370 });
   });
 });
 

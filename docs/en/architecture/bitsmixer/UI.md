@@ -5783,7 +5783,7 @@ Quick add where that was opened.
 
 **Copy** and **Cut** (Ctrl+C, Ctrl+X, the toolbar, the menus of nodes and frames) put the selected nodes on the
 clipboard, a paste adds them, and **Duplicate** (Ctrl+D, the menus) adds them over the selection, 24 px to the
-right and down, without the clipboard. The keys are the page's `copy` and `cut` events, which ask for no
+right and down, or with a frame beside it, without the clipboard. The keys are the page's `copy` and `cut` events, which ask for no
 permission; a button's copy is `execCommand('copy')`. What is on the clipboard:
 [Copied nodes](../formats/CLIPBOARD.md).
 
@@ -5828,6 +5828,10 @@ its place, as both forget a wire that is taken away. Where that place isn't free
 - **In an open chain** the rules are those of adding a node; what can't go in refuses the paste as a whole. A chain's
   inputs and outputs can only be pasted in a chain. In a built-in chain nodes can be copied, not cut or pasted.
 - **Where:** as any paste, the arrangement held together. Pasted again in the same place, it goes 24 px on.
+- **With a frame among them** a duplicate goes where no node or frame is: right of what was copied, else below
+  (`placeBeside`). A frame moves what lies in it, so nodes in two frames would go with both. A paste in the
+  middle takes the free place nearest to it, and one at the pointer stays there. A free place out of view is
+  brought into it (`revealNodes`).
 - **The menu's or the toolbar's copy shows a check** where it was pressed. A browser that refuses it is named the key.
 
 ### Pins

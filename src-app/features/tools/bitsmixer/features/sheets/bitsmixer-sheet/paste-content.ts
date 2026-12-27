@@ -51,7 +51,7 @@ function cornerFor(
 export function pasteContent(data: DataTransfer, place: PastePlace): Taken {
   const nodes = copiedText(data);
   if (nodes !== null) {
-    void pasteNodes(nodes, size => cornerFor(size, place));
+    void pasteNodes(nodes, size => cornerFor(size, place), place.isMiddle);
     return true;
   }
   const { handles, onFile } = keepHandles();
