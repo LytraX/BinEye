@@ -1984,7 +1984,7 @@ export default {
       'This window is in Restricted Mode: {{path}} is read once you trust this folder (Manage Workspace Trust)',
     unsupported: {
       pickAgain:
-        'This browser can’t open {{name}} again after a reload. Pick the file again, or open the sheet in the desktop app',
+        'This browser can’t open {{name}} on its own. Pick the file again, or open the sheet in the desktop app',
       newer: 'This needs a newer BinEye',
       encoding:
         'This text is in {{encoding}}, an encoding this BinEye doesn’t have: a newer BinEye reads it',
