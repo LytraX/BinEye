@@ -436,7 +436,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   it again each time.
 - BitsMixer: *Collapse into a chain*, *Collapse all into a chain* and both ways to save nodes as a chain take
   an Input with more than 4 KiB in it after the document was saved or opened. They said that a loaded file
-  can't go in a chain. The limit stays 64 KiB, and a text stays a text.
+  can't go in a chain. The limit stays 64 KiB, and a text stays a text. An agent's `save_chain` takes them too,
+  from a file and from an open document.
 - BitsMixer: a Chinese, Japanese or Korean text inside a chain keeps its value when the document is opened
   again, in BinEye, on the command line and for agents. The chain said that it had no input, or gave
   the hash of nothing. Documents and library chains made before are right too.

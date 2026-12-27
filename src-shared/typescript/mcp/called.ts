@@ -1,5 +1,5 @@
 /** A document a call names, whatever holds it: a file, or a window of BinEye that has it open */
-import type { ManifestDoc } from '../format/bitsmixer/schema';
+import type { EmbeddedSourceDoc, ManifestDoc } from '../format/bitsmixer/schema';
 import type { DocumentV2 } from '../format/words';
 import type { OpenDocument } from '../headless/document';
 import type { DrawnSizes } from '../tools/bitsmixer/edit/document-edits';
@@ -11,6 +11,8 @@ export type Content =
       manifest: ManifestDoc;
       /** The sizes of the nodes a window has drawn */
       drawn?: DrawnSizes;
+      /** A value the document embeds, whole; null when it can't be read */
+      bytesOf(ref: EmbeddedSourceDoc): Promise<Uint8Array | null>;
     }
   | { kind: 'words'; document: DocumentV2; drawn?: DrawnSizes };
 

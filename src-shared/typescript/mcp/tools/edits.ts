@@ -27,7 +27,7 @@ import {
 } from '../bitsmixer-edits';
 import type { CalledDocument, Content, Edited } from '../called';
 import { EditFailure } from '../edit-values';
-import { saveChain } from '../chain-save';
+import { saveChainWithValues } from '../chain-save';
 import { ruleExample } from '../check-rules';
 import { fullPath } from '../documents';
 import { overOn, type FramesAdded } from '../frame-edits';
@@ -302,7 +302,8 @@ function bitsMixerSheet(args: Record<string, unknown>, content: Content, name: s
       text: say('mcp.edits.notBitsMixer', { path: name }),
     });
   const doc = edits.editDocument(content.manifest, true, content.drawn);
-  return { doc, ...nodesOfSheet(doc, (args.nodes ?? []) as string[], args.sheet) };
+  const { bytesOf } = content;
+  return { doc, bytesOf, ...nodesOfSheet(doc, (args.nodes ?? []) as string[], args.sheet) };
 }
 
 /** A Words document with a calculator sheet arranged; `next` is null where nothing moved */
@@ -440,9 +441,13 @@ export const saveChainTool: McpTool = {
   }),
   async call(args, call) {
     const target = call.document(String(args.document), true);
-    const { revision, value: saved } = await target.change(String(args.revision), content => {
-      const { doc, sheet, ids } = bitsMixerSheet(args, content, target.path ?? target.name);
-      const made = saveChain(doc, sheet, ids, String(args.name).trim());
+    const { revision, value: saved } = await target.change(String(args.revision), async content => {
+      const { doc, sheet, ids, bytesOf } = bitsMixerSheet(
+        args,
+        content,
+        target.path ?? target.name
+      );
+      const made = await saveChainWithValues(doc, sheet, ids, String(args.name).trim(), bytesOf);
       if ('refused' in made)
         throw new ToolRefusal({ key: 'mcp.tools.save_chain.refused', text: made.refused });
       const { manifest, instance, ...value } = made;

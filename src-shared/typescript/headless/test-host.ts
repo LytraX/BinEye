@@ -5,6 +5,8 @@ import type { LinkPlatform, OpenFailure } from '../tools/bitsmixer/links/rules';
 import type { HeadlessHost, OutputFailure, WindowAnswer } from './host';
 import { BITSMIXER_MIMETYPE } from '../format/bitsmixer/schema';
 import { DETECT_BYTES } from '../format/common/detect';
+import { crc32 } from '../utils/crc32';
+import { bytesToHex } from '../utils/hex';
 
 const encoder = new TextEncoder();
 
@@ -49,6 +51,8 @@ export interface StandIn {
   /** The manifest the engine finds in any document, or the container's error */
   manifest?: object | { reason: string };
   entries?: readonly string[];
+  /** The bytes of the entries that can be read, by their names, in every container */
+  entryBytes?: Record<string, Uint8Array>;
   /** What the containers say of an entry's bytes: their size and checksum */
   marks?: Record<string, [size: number, crc: number]>;
   /** A node's output, by `node:port` */
@@ -157,6 +161,12 @@ export interface StandInLog {
   scratch: string[];
 }
 
+interface ReadsInput {
+  value: { file?: string; entry?: { name: string } };
+  at: number;
+  length: number;
+}
+
 /** Puts the stand-in where the program puts its own; gives what the script asked of it */
 export function installHost(given: StandIn): StandInLog {
   const log: StandInLog = {
@@ -197,8 +207,11 @@ export function installHost(given: StandIn): StandInLog {
     if (inside(real, guard.read)) return writing ? { error: 'readOnly' as const } : null;
     return { error: 'outside' as const };
   };
-  const entries = (given.entries ?? []).map(name => {
-    const [size, crc] = given.marks?.[name] ?? [];
+  const entryBytes = given.entryBytes ?? {};
+  const names = new Set([...(given.entries ?? []), ...Object.keys(entryBytes)]);
+  const entries = [...names].map(name => {
+    const bytes = entryBytes[name];
+    const [size, crc] = given.marks?.[name] ?? (bytes ? [bytes.length, crc32(bytes)] : []);
     return { name, size, crc };
   });
   let stopped = false;
@@ -408,6 +421,13 @@ export function installHost(given: StandIn): StandInLog {
       }
       if (given.failsCommand?.(command))
         return JSON.stringify({ ok: false, error: { code: 'internal', message: 'failed' } });
+      if (command.cmd === 'readInputBytes') {
+        const { value: read, at, length } = command as unknown as ReadsInput;
+        const bytes = read.entry ? entryBytes[read.entry.name] : files.get(String(read.file));
+        if (!(bytes instanceof Uint8Array) || length > 64 * 1024)
+          return JSON.stringify({ ok: false, error: { code: 'bad-command', message: 'no bytes' } });
+        return JSON.stringify({ ok: true, hex: bytesToHex(bytes.subarray(at, at + length)) });
+      }
       if (command.cmd === 'docOpen' && log.open.has(String(command.file)))
         return JSON.stringify({
           ok: false,

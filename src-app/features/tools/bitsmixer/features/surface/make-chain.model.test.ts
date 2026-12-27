@@ -8,10 +8,13 @@ import { hashChain } from '@shared/format/bitsmixer/chains';
 import {
   createManifest,
   isEmbedded,
+  parseManifest,
   serializeManifest,
   type ChainDoc,
 } from '@shared/format/bitsmixer';
 import type * as DesktopClient from '@shared/tools/bitsmixer/client/desktop';
+import { saveChainWithValues } from '@shared/mcp/chain-save';
+import { editDocument } from '@shared/tools/bitsmixer/edit/document-edits';
 import { refWithPatch, inlineRef, valueWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import { ENCODINGS, encodingOf, loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
 import { lookOf, type InputLook } from '@shared/tools/bitsmixer/input-look';
@@ -247,10 +250,31 @@ function asTyped(action: Action, ids: readonly string[]) {
 
 const bodyHash = (chain: ChainDoc | null) => chain && hashChain(chain);
 
+/** An agent's `save_chain` of the nodes, on the document as a save would write it now */
+async function byAgent(ids: string[]) {
+  const read = parseManifest(doc.copyNow().content);
+  if (!read.success) throw new Error(JSON.stringify(read.error));
+  const { name } = selectionPlan(ids).options;
+  const saved = await saveChainWithValues(
+    editDocument(read.manifest, true),
+    useSheetsStore.getState().activeId,
+    ids,
+    name,
+    ref => Promise.resolve(heldBytes(ref.id))
+  );
+  if ('refused' in saved) return { chain: null, refused: [saved.refused] };
+  return { chain: saved.manifest.chains?.at(-1) as ChainDoc, refused: [] };
+}
+
 /** Does the action, and holds it against the same with typed values */
 async function check(action: Action, ids: string[], at: string): Promise<'made' | 'refused'> {
   const typed = asTyped(action, ids);
   const before = { results: results(), nodes: sheet().nodes, edges: sheet().edges };
+  if (action === 'collapse') {
+    const agent = await byAgent(ids);
+    expect([at, agent.refused]).toEqual([at, typed.refused]);
+    expect([at, bodyHash(agent.chain)]).toEqual([at, bodyHash(typed.chain)]);
+  }
   const ahead = collapseRefused(chosen(action, ids));
   press(action, ids);
   await settle();
