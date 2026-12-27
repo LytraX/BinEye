@@ -2352,6 +2352,8 @@ export default {
     // The sheet shown changed before a large file was read
     notAdded_one: 'The file wasn’t added: another sheet was opened first',
     notAdded_other: 'The files weren’t added: another sheet was opened first',
+    // The sheet is covered by document.reopen
+    notReopened: 'Nothing was added. Choose Retry or New sheet first',
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
     // The canvas's setting: bytes into a text port gets a Decode text chip

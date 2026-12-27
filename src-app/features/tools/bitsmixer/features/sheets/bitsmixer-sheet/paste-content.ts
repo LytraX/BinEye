@@ -21,10 +21,11 @@ import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { isOpen, refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { addFiles, addSelected, askWhere, isStillShown, sayFailed, untilPlaced } from './add-files';
+import { addFiles, addSelected, askWhere, isStillShown, sayFailed } from './add-files';
 import { keepHandles } from './drop-files';
 import { DROP_STEP } from './file-drop';
 import { pastedKind } from './pasted';
+import { toDocument } from './to-document';
 
 /** Where a paste goes, in the sheet's coordinates: at the pointer, or in the middle of what shows */
 export interface PastePlace {
@@ -46,7 +47,8 @@ export function pasteContent(data: DataTransfer, place: PastePlace): Taken {
   const { handles, onFile } = keepHandles();
   const pasted = pastedKind(data, onFile);
   if (!pasted) return hostGivesFiles() && pasteUnsaid(data, place);
-  if (pasted.kind === 'text') void addText(pasted.text, pasted.hex, place);
+  if (pasted.kind === 'text') 
+    void toDocument(placed => addText(pasted.text, pasted.hex, place, placed));
   else if (pasted.kind === 'picture') addPicture(pasted.file, place);
   else {
     askWhere(pasted.files, 'clipboard');
@@ -111,9 +113,12 @@ function pictureName(type: string): string {
 }
 
 /** An Input with the text, its line ends as a text field takes them, or with the bytes it says */
-async function addText(text: string, hex: Uint8Array | null, place: PastePlace): Promise<void> {
-  const waits = untilPlaced();
-  const placed = waits && (await waits);
+async function addText(
+  text: string,
+  hex: Uint8Array | null,
+  place: PastePlace,
+  placed: (at: Point) => Point
+): Promise<void> {
   if (shownReadOnly()) return refuse();
   const bytes = hex ?? new TextEncoder().encode(text.replace(/\r\n?/g, '\n'));
   const mode = hex ? 'hex' : 'text';
@@ -123,8 +128,7 @@ async function addText(text: string, hex: Uint8Array | null, place: PastePlace):
       values: { label: NEW_INPUT_NAME, bytes: bytes.length },
     });
   const node: NewNode = { kind: 'input', mode };
-  const corner = cornerOf(node, place);
-  const at = placed ? placed(corner) : corner;
+  const at = placed(cornerOf(node, place));
   if (bytes.length <= MEMORY_EDIT_MAX) {
     const fill = (id: string) => {
       const added = useSheetStore.getState().nodes.find(n => n.id === id);

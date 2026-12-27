@@ -15,6 +15,10 @@ import { askWithoutKept } from '@/bitsmixer/features/document/open';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import styles from './bitsmixer-sheet.module.scss';
 
+/** Whether something is over the notice, which covers the canvas */
+export const overReopenNotice = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest('[data-bm-reopen]') !== null;
+
 export function ReopenNotice() {
   const { t } = useTranslation();
   const reopen = useDocStore(s => s.reopen);

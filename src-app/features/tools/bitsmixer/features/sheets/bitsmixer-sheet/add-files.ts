@@ -11,13 +11,13 @@ import { showSnack } from '@shared/ui/snack';
 import { formatSize } from '@shared/utils/format-size';
 import { isFile } from '@shared/utils/is-file';
 import { isVSCode } from '@utils/system';
-import { documents } from '@/bitsmixer/features/document/document';
 import { dropTaken, takeFile, type PickedFile, type TakenFile } from '@/bitsmixer/engine/files';
 import { askPaths, behindEmpty, pathOf, type HostFile } from '@/bitsmixer/engine/given-files';
 import { inputFileLimit, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { editShownWith, isOpen, refuseFile } from '@/bitsmixer/stores/open-chain';
-import { flushShownSheet, selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { toDocument } from './to-document';
 
 /**
  * Whether a `File` can be linked. The desktop's webview and VS Code's give a page the bytes and
@@ -34,24 +34,6 @@ function isKept(size: number, linkable: boolean): boolean {
 
 /** Whether a dropped or pasted file will be linked, so its handle is worth asking for */
 export const willLink = (file: File): boolean => linksFiles() && !isKept(file.size, true);
-
-/**
- * While the start's document isn't in place yet: waits for it, and gives where a place of the empty
- * sheet before it is on its own, the same in the window. Null from then on
- */
-export function untilPlaced(): Promise<(at: Point) => Point> | null {
-  const placed = documents.untilPlaced();
-  if (!placed) return null;
-  const view = () => (flushShownSheet(), useSheetStore.getState().viewport);
-  const from = view();
-  return placed.then(() => {
-    const to = view();
-    return ({ x, y }) => ({
-      x: Math.round((x * from.zoom + from.x - to.x) / to.zoom),
-      y: Math.round((y * from.zoom + from.y - to.y) / to.zoom),
-    });
-  });
-}
 
 /** The files a drop or a paste brought, in its own event: where they are is asked if it's needed */
 export function askWhere(files: readonly File[], from: 'drop' | 'clipboard'): void {
@@ -185,8 +167,10 @@ async function take(arriving: ArrivingFile): Promise<TakenFile> {
  * can't be linked, one that can't be read
  */
 export async function addFiles(arriving: readonly ArrivingFile[]): Promise<void> {
-  const placed = await untilPlaced();
-  const files = placed ? arriving.map(file => ({ ...file, at: placed(file.at) })) : arriving;
+  await toDocument(placed => addRead(arriving.map(file => ({ ...file, at: placed(file.at) }))));
+}
+
+async function addRead(files: readonly ArrivingFile[]): Promise<void> {
   if (refuseFile('file')) return;
   const { loads } = useSheetStore.getState();
   const known = await Promise.all(files.map(withPath));
