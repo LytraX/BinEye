@@ -41,7 +41,7 @@
     "memory": "There isn't enough memory for this drawing"
   },
   "examples": {
-    "badge": "A badge with a gradient, drawn 240 pixels wide",
+    "badge": "A blue badge, drawn 32 pixels wide on nothing",
     "qr": "The SVG that Generate QR writes, drawn and read again"
   }
 }

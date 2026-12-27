@@ -10,6 +10,7 @@ import { fitScale } from '@shared/tools/bitsmixer/image-model';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { hasFrames, type DecodeFacts, type DecodeState } from './decode-facts';
+import { SvgNotes } from './svg-notes';
 import { ImageCanvas } from './image-canvas';
 import { useImageData } from './use-image-data';
 import styles from './decode-view.module.scss';
@@ -114,6 +115,7 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
     : [];
   return (
     <>
+      {facts?.svg && <SvgNotes facts={facts.svg} />}
       {nothingKept && (
         <div className={cc([styles.line, styles.kept])} data-bm-decode-nothing-kept>
           {t(`${K}.nothingKept`)}

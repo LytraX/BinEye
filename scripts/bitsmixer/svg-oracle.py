@@ -138,7 +138,7 @@ def case(name, svg, w, h, items, on="white", size=None, missing=None, blank=Fals
     CASES.append({
         "name": name, "params": {**({"size": size} if size != 1000 else {}), **({"on": on} if on != "white" else {})},
         "in": {"in": svg if isinstance(svg, dict) else {"text": svg}},
-        "out": {"image": values.out_of(image.value), "facts": said(facts)}})
+        "out": {"image": values.out_of(image.value), "facts": said({"svg": facts})}})
 
 
 def svg(inside, w=8, h=8, more="", box=None):

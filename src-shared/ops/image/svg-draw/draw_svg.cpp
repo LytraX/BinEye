@@ -60,7 +60,7 @@ private:
         uint8_t t[image::kTrailer];
         image::writeTrailer(t, info);
         out.write(t, sizeof t);
-        const std::string facts = "{" + drawing_->facts() + "}";
+        const std::string facts = "{\"svg\":{" + drawing_->facts() + "}}";
         ctx.out(spec::outputs::facts)
             .write(reinterpret_cast<const uint8_t*>(facts.data()), facts.size());
     }
