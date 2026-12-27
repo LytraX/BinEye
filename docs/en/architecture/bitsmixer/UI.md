@@ -4078,7 +4078,8 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
   on a view's port): "This is a picture: wire it into an Image view, or put Pixels to bytes between
   them for its bytes".
 - **`bytes` into an `image` port:** an **Image** chip runs Decode image. Its popover has _Keep damaged_ and,
-  for a file with frames, _Frame_ and _Take_, with what the file says that isn't applied. An Image view
+  for a file with frames, _Frame_ and _Take_, with what the file says that isn't applied. For an SVG it says
+  what was drawn, and has _Turn into Draw SVG_ over _Turn into a node_. An Image view
   takes a file's bytes itself, so its wire has no chip. A list of bytes is refused: there's no list of images.
 - **The chip** is the wire's label (the canvas's `edgeLabel`, at the wire's middle): the encoding's
   short name (`UTF-8`, `WIN-1252`, `UTF-16LE +BOM`), quiet, a button. Its hover says what it does
@@ -4750,6 +4751,11 @@ value wired into it as a picture.
   is. While the next frame is made, or when it's refused, the last picture's rows and the count stay. What a
   value gave is remembered by its key and its file's, never by the node, so a sheet shown again draws its nodes
   at their height from the start (the keys come from the graph on its way to the engine, `runtime.keysToCome`).
+- **An SVG** (`svg-notes.tsx`): Decode image, on its node and in its chip's popover, says "An SVG, drawn 1,000 × 1,000 on
+  white". It and Draw SVG say in amber what isn't drawn and how often, "Not drawn: text (3), masks (1)", and that
+  the picture is all white, all black or empty when nothing shows on its ground. _Turn into Draw SVG_, in the menu of such a node, puts a
+  Draw SVG in its place, with its name and the wires of its picture (`turnIntoDrawSvg`). An Image view
+  of an SVG's bytes shows it as the browser draws it, with its texts, and has no _Show pixels_.
 - **An image's size and format** on a strip, an input's row and a Hex view (`use-image-facts.ts`) stay up to 300 ms
   while the next value is made: a value that comes sooner shows no "working…".
 - **The canvas** (`image-canvas.tsx`) draws the picture over a checkerboard of 8 px squares where

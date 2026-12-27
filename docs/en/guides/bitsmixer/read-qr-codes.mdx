@@ -2,7 +2,7 @@
 title: Read a QR code
 description: Get the link, text or bytes out of a QR code in a picture, and see how it was written.
 order: 15
-words: QR code, QR, barcode, 2D code, scan, scanner, reader, decode, Micro QR, rMQR, picture, screenshot, photo, link, ECI, Kanji, encoding, structured append, GS1
+words: QR code, QR, barcode, 2D code, SVG, scan, scanner, reader, decode, Micro QR, rMQR, picture, screenshot, photo, link, ECI, Kanji, encoding, structured append, GS1
 ---
 
 A QR code holds bytes. <Op id="image.qr.read" /> finds the codes in a picture and gives you those bytes, their text and
@@ -11,7 +11,7 @@ what else the code says of itself. It reads QR codes, Micro QR and rMQR; other b
 ## Two codes in one picture
 
 1. Paste this PNG, a parcel's label with two codes, into an <Node id="bitsmixer/input" /> in **Hex**. For a picture of your own, drop its file on
-   the sheet instead: a JPEG, a PNG, a GIF, a BMP or a WebP. For one on a web page, choose *Copy image* in the browser's menu for it
+   the sheet instead: a JPEG, a PNG, a GIF, a BMP, a WebP or an SVG. For one on a web page, choose *Copy image* in the browser's menu for it
    and press <Keys id="sheet.paste" /> on the sheet.
 
 ```
@@ -66,6 +66,8 @@ Wire **Details** to a <Node id="bitsmixer/monitor.tree" />. For each code it has
 *No QR code found* gives the picture's size with it. Try these:
 
 - **Give it more pixels.** A photo needs about three for each of the code's small squares.
+- **A white code in an SVG** is lost on white, and the node says *This picture is all white*: put <Op id="image.svg.draw" /> between,
+  with **On** at **Black**.
 - **A photo from a phone** can be a HEIC, which isn't read: save it as a JPEG first.
 - **Show all of the code**, with some room around it.
 - **A code drawn on a busy background** can be easier with one colour of the picture: put

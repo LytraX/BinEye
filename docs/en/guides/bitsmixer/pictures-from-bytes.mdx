@@ -2,7 +2,7 @@
 title: Pictures from raw bytes
 description: See a frame buffer or a bitmap from memory as a picture, and save it as a PNG.
 order: 14
-words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, APNG, animated GIF, animated WebP, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
+words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
 ---
 
 A picture in memory is only numbers: there's no name, no size and no format in it. When you know those, or can guess
@@ -84,6 +84,20 @@ A wire into an Image view gets none: the view shows the file itself.
   taken upright often lies on its side here.
 
 The grid button in the bar of an Image view, **Show pixels**, puts <Op id="image.file.decode" /> between the file and the view for you.
+
+## The pixels of an SVG
+
+An SVG has shapes and no pixels, so it has to be drawn. <Op id="image.file.decode" /> does it by itself, with the longer side at
+1,000 pixels, on white. <Op id="image.svg.draw" /> lets you choose: wire the SVG, a file or a text, to it and set **Size** and **On**.
+To get there from <Op id="image.file.decode" />, choose **Turn into Draw SVG** in its menu, or press the **Image** label on the
+wire and choose it there.
+
+- **A white logo on white can't be seen.** Set **On** to **Black**, or to **Nothing** to keep it transparent.
+- **Texts, pictures inside it, masks, filters and patterns aren't drawn.** The node says so, with how many there are:
+  *Not drawn: text (3)*. An Image view on the SVG itself shows them, as a browser does.
+- **Nothing is loaded**: a picture or a style that the SVG takes from the web stays away.
+- **The same file gives the same pixels** on every computer, so you can compare two drawings by their hash. A browser's
+  can differ a little at the edges.
 
 ## A redacted picture
 
