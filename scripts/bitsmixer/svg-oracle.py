@@ -125,6 +125,7 @@ def drawn(w, h, items, on="white"):
 
 NS = 'xmlns="http://www.w3.org/2000/svg"'
 CASES = []
+DECODED = []  # through Decode image
 
 
 def said(facts):
@@ -458,6 +459,36 @@ def file_cases():
     refused("513 elements in one another", {"concat": [{"text": f"<svg {NS}>"}, *[{"text": "<g>" * 64}] * 8, *[{"text": "</g>" * 64}] * 8, {"text": "</svg>"}]}, "tooDeep", limit=512)
 
 
+def decode_cases():
+    """What Decode image makes of an SVG: 1,000 on its longer side, on white. The drawings are a row high"""
+    def through(name, data, items, w=1000, h=1, params=None, **facts):
+        image = drawn(w, h, items)
+        given = {"hex": data.hex()} if isinstance(data, bytes) else {"text": data}
+        DECODED.append({"name": name, "params": params or {}, "in": {"in": given}, "out": {
+            "image": values.out_of(image.value), "frames": png.number(1),
+            **{port: {"error": {"key": f"image.file.decode.errors.{key}", "values": {}}} for port, key in (("palette", "noPalette"), ("delay", "noDelay"))},
+            "facts": said({"frames": 1, "first": 1, "svg": {"width": w, "height": h, **facts}})}})
+
+    def not_read(name, text, key, params=None, /, **more):
+        DECODED.append({"name": name, "params": params or {}, "in": {"in": {"text": text}},
+                        "error": {"key": f"image.file.decode.errors.{key}", "values": {k: str(v) for k, v in more.items()}}})
+
+    bar = svg('<path d="M125 0H500V1H125z" fill="red"/>', box="0 0 1000 1")
+    items = [Paint([rect(125, 0, 375, 1)], RED)]
+    through("an SVG", bar, items)
+    through("an SVG of its own small size", svg('<path d="M1 0h3v.008H1z" fill="red"/>', 8, ".008"), items)
+    through("an SVG higher than wide", svg('<path d="M0 1v3h.008V1z" fill="red"/>', ".008", 8), [Paint([rect(0, 125, 1, 375)], RED)], 1, 1000)
+    through("an SVG after its declaration and a comment, with a byte order mark",
+            b"\xef\xbb\xbf<?xml version='1.0'?>\n<!-- a drawing -->\n" + bar.encode(), items)
+    through("an SVG in UTF-16", b"\xff\xfe" + bar.encode("utf-16-le"), items)
+    through("an SVG that isn't all drawn", bar.replace("<path", "<text>a</text><text>b</text><mask/><path"), items, missing={"text": 2})
+    through("an SVG in white", bar.replace("red", "#fff"), [], blank=True)
+    not_read("an SVG has one picture", bar, "onePicture", {"frame": 2})
+    not_read("a damaged SVG", bar.replace("/>", ">"), "badXml", line=1, column=bar.index("</svg>") + 2, offset=bar.index("</svg>") + 1)
+    not_read("an SVG without a size", svg("", 0, 10), "noSize")
+    not_read("a page with an SVG in it", f"<html><body>{bar}</body></html>", "notPicture")
+
+
 def example(name, graph, wires, step, node, expect):
     return {"id": name, "source": SOURCE, "graph": {"nodes": graph, "wires": [{"from": a, "to": b} for a, b in wires]},
             "steps": [{"name": step, "request": {"node": node, "port": expect[0]}, "expect": {"outcome": "value", "out": expect[1]}}]}
@@ -472,24 +503,27 @@ BADGE = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
 
 
 def examples():
-    badge = drawn(32, 32, [Paint([poly((16, 0), (32, 16), (16, 32), (0, 16))], (0x1E, 0x6F, 0xD9)), Paint([rect(12, 10, 8, 4), rect(12, 18, 8, 4)], WHITE[:3])], "nothing")
+    badge = drawn(16, 16, [Paint([poly((8, 0), (16, 8), (8, 16), (0, 8))], (0x1E, 0x6F, 0xD9)), Paint([rect(6, 5, 4, 2), rect(6, 9, 4, 2)], WHITE[:3])], "nothing")
     text = "Meet at 18:30, gate B"
     return {"$schema": "../../examples.schema.json", "examples": [
-        example("badge", {"file": {"type": "input", "value": {"text": BADGE, "valueType": "text"}}, "draw": values.op_node(OP, size=32, on="nothing")},
-                [("file.out", "draw.in")], "The badge", "draw", ("image", values.out_of(badge.value))),
+        example("badge", {"file": {"type": "input", "value": {"text": BADGE, "valueType": "text"}}, "draw": values.op_node(OP, size=16, on="nothing")},
+                [("file.out", "draw.in")], "The badge", "draw", ("image", {"hex": badge.value.hex()})),
         example("qr", {"text": {"type": "input", "value": {"text": text, "valueType": "text"}}, "make": values.op_node("generate.qr.make", format="svg"),
                        "draw": values.op_node(OP), "read": values.op_node("image.qr.read")},
                 [("text.out", "make.in"), ("make.image", "draw.in"), ("draw.image", "read.in")], "What Generate QR was given", "read", ("text", {"text": text}))]}
 
 
 def files():
-    for group in (shape_cases, path_cases, stroke_cases, transform_cases, group_cases, clip_cases, use_cases, style_cases, colour_cases, gradient_cases, size_cases, left_out_cases, file_cases):
+    for group in (shape_cases, path_cases, stroke_cases, transform_cases, group_cases, clip_cases, use_cases, style_cases, colour_cases, gradient_cases, size_cases, left_out_cases, file_cases, decode_cases):
         group()
-    names = [c["name"] for c in CASES]
-    assert len(set(names)) == len(names), sorted(n for n in names if names.count(n) > 1)
+    for cases in (CASES, DECODED):
+        names = [c["name"] for c in cases]
+        assert len(set(names)) == len(names), sorted(n for n in names if names.count(n) > 1)
+    by_hand = "SVGs with the shapes they give worked out by hand after SVG 1.1, SVG 2 and CSS, their cover of each pixel in fractions, by " + SOURCE
     return {FOLDER + "vectors/draw.json": {
-        "source": "SVGs with the shapes they give worked out by hand after SVG 1.1, SVG 2 and CSS, their cover of each pixel in fractions, by " + SOURCE,
-        "made": f"python -B {SOURCE} --write", "cases": CASES}, FOLDER + "examples.json": examples()}
+        "source": by_hand, "made": f"python -B {SOURCE} --write", "cases": CASES},
+        "image/decode/vectors/svg.json": {"source": by_hand, "made": f"python -B {SOURCE} --write", "cases": DECODED},
+        FOLDER + "examples.json": examples()}
 
 
 def main():
@@ -514,7 +548,7 @@ def main():
         for i, c in enumerate(CASES):
             if "text" in c["in"]["in"] and "out" in c:
                 (folder / f"{i:03d}.svg").write_text(c["in"]["in"]["text"], encoding="utf-8", newline="\n")
-    print(f"{len(CASES)} vectors, {len(docs[FOLDER + 'examples.json']['examples'])} examples")
+    print(f"{len(CASES) + len(DECODED)} vectors, {len(docs[FOLDER + 'examples.json']['examples'])} examples")
 
 
 if __name__ == "__main__":

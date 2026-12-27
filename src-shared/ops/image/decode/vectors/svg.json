@@ -1,0 +1,288 @@
+{
+  "source": "SVGs with the shapes they give worked out by hand after SVG 1.1, SVG 2 and CSS, their cover of each pixel in fractions, by scripts/bitsmixer/svg-oracle.py",
+  "made": "python -B scripts/bitsmixer/svg-oracle.py --write",
+  "cases": [
+    {
+      "name": "an SVG",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 1\"><path d=\"M125 0H500V1H125z\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "e655fab2dfa275bc14bf9b87976bae2f54581523dd8bb250124cf92dbfa44d87"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"svg\":{\"width\":1000,\"height\":1}}"
+        }
+      }
+    },
+    {
+      "name": "an SVG of its own small size",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\".008\"><path d=\"M1 0h3v.008H1z\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "e655fab2dfa275bc14bf9b87976bae2f54581523dd8bb250124cf92dbfa44d87"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"svg\":{\"width\":1000,\"height\":1}}"
+        }
+      }
+    },
+    {
+      "name": "an SVG higher than wide",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\".008\" height=\"8\"><path d=\"M0 1v3h.008V1z\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "10bfeaf7661d6a199b9162a82d1a5c08dd4921b4277c4d5a8045338294e44814"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"svg\":{\"width\":1,\"height\":1000}}"
+        }
+      }
+    },
+    {
+      "name": "an SVG after its declaration and a comment, with a byte order mark",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "efbbbf3c3f786d6c2076657273696f6e3d27312e30273f3e0a3c212d2d20612064726177696e67202d2d3e0a3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222076696577426f783d2230203020313030302031223e3c7061746820643d224d3132352030483530305631483132357a222066696c6c3d22726564222f3e3c2f7376673e"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "e655fab2dfa275bc14bf9b87976bae2f54581523dd8bb250124cf92dbfa44d87"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"svg\":{\"width\":1000,\"height\":1}}"
+        }
+      }
+    },
+    {
+      "name": "an SVG in UTF-16",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "fffe3c00730076006700200078006d006c006e0073003d00220068007400740070003a002f002f007700770077002e00770033002e006f00720067002f0032003000300030002f0073007600670022002000760069006500770042006f0078003d002200300020003000200031003000300030002000310022003e003c007000610074006800200064003d0022004d003100320035002000300048003500300030005600310048003100320035007a0022002000660069006c006c003d00220072006500640022002f003e003c002f007300760067003e00"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "e655fab2dfa275bc14bf9b87976bae2f54581523dd8bb250124cf92dbfa44d87"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"svg\":{\"width\":1000,\"height\":1}}"
+        }
+      }
+    },
+    {
+      "name": "an SVG that isn't all drawn",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 1\"><text>a</text><text>b</text><mask/><path d=\"M125 0H500V1H125z\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "e655fab2dfa275bc14bf9b87976bae2f54581523dd8bb250124cf92dbfa44d87"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"svg\":{\"width\":1000,\"height\":1,\"missing\":{\"text\":2}}}"
+        }
+      }
+    },
+    {
+      "name": "an SVG in white",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 1\"><path d=\"M125 0H500V1H125z\" fill=\"#fff\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "13df96cb76b0bed4c98f300ae4494cdb6d1c4e38d36ffb1255113398b1e4ea5c"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"svg\":{\"width\":1000,\"height\":1,\"blank\":true}}"
+        }
+      }
+    },
+    {
+      "name": "an SVG has one picture",
+      "params": {
+        "frame": 2
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 1\"><path d=\"M125 0H500V1H125z\" fill=\"red\"/></svg>"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.onePicture",
+        "values": {}
+      }
+    },
+    {
+      "name": "a damaged SVG",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 1\"><path d=\"M125 0H500V1H125z\" fill=\"red\"></svg>"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.badXml",
+        "values": {
+          "line": "1",
+          "column": "103",
+          "offset": "102"
+        }
+      }
+    },
+    {
+      "name": "an SVG without a size",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"0\" height=\"10\"></svg>"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.noSize",
+        "values": {}
+      }
+    },
+    {
+      "name": "a page with an SVG in it",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "<html><body><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 1\"><path d=\"M125 0H500V1H125z\" fill=\"red\"/></svg></body></html>"
+        }
+      },
+      "error": {
+        "key": "image.file.decode.errors.notPicture",
+        "values": {}
+      }
+    }
+  ]
+}
