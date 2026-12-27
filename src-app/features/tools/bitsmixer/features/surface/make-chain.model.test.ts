@@ -44,7 +44,7 @@ import {
 import { project, recipes } from '@/bitsmixer/stores/chain-test-utils';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import { applyHistory, flushHistory, holdHistory } from '@/bitsmixer/stores/history';
+import { applyHistory, flushHistory, historyTyping, holdHistory } from '@/bitsmixer/stores/history';
 import {
   goTo,
   isOpen,
@@ -443,6 +443,8 @@ it('says that the values are too much together, and converts none of them for it
   press('collapse', ids);
   expect(said()).toEqual([expect.stringContaining('at most 1 MiB together')]);
   expect(encode).not.toHaveBeenCalled();
+  // The bar and a menu, one after the other
+  expect(collapseRefused([...ids])).toBe(collapseRefused(ids));
 });
 
 it.each(ACTIONS)('a refusal goes once %s has made a chain', async action => {
@@ -604,7 +606,8 @@ it('what is typed elsewhere meanwhile is a step of its own', async () => {
   const other = inputs().find(({ id }) => id !== node.id);
   const reading = jest.spyOn(client, 'readInputBytes');
   collapseNodes([node.id]);
-  // As the field puts it, before its step of the history is closed
+  // The field that is typed in keeps its step open
+  historyTyping(new EventTarget());
   const id = other?.source ?? '';
   const typed = {
     ref: inlineRef(id, new Uint8Array([4, 5]), HEX),

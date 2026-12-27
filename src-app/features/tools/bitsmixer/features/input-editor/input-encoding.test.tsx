@@ -1,6 +1,6 @@
 /** A saved text in an encoding whose tables aren't loaded yet, as it is after a start */
 import '@i18n';
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import type * as Encodings from '@shared/tools/bitsmixer/encodings/encodings';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -19,7 +19,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   },
 }));
 
-const mockTables = { here: false };
+const mockTables = { here: false, come: () => undefined as void };
 jest.mock('@shared/tools/bitsmixer/encodings/encodings', () => {
   const actual = jest.requireActual<typeof Encodings>(
     '@shared/tools/bitsmixer/encodings/encodings'
@@ -35,6 +35,7 @@ jest.mock('@shared/tools/bitsmixer/encodings/encodings', () => {
     encodingOrDefault: (id: string) => later(actual.encodingOrDefault(id).id),
     loadEncoding: async (id: string) => {
       await actual.loadEncoding(id);
+      await new Promise<void>(come => (mockTables.come = come));
       mockTables.here = true;
       return later(id);
     },
@@ -74,7 +75,13 @@ it.each(['hex', 'text'] as const)('is read once they are, and shown (%s)', async
   const { container, unmount } = render(
     <InputField nodeId={id} sourceId="src-1" width={300} maxHeight={200} />
   );
+  const isHere = () => useSourceStore.getState().sources['src-1']?.state === 'ready';
+  await waitFor(() => expect(isHere()).toBe(true));
+  await act(() => new Promise(done => setTimeout(done, 20)));
+  // The value is here and its tables aren't
   expect(container.textContent).toContain('Reading…');
+  expect(container.querySelector('textarea')).toBeNull();
+  mockTables.come();
   const field = await waitFor(() => {
     const found = container.querySelector('textarea');
     if (!found) throw new Error('still reading');
