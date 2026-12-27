@@ -150,9 +150,14 @@ export function useSheetClipboard(
       if (take(clipboardData, over && element.contains(over) ? at : null)) e.preventDefault();
     };
 
-    /** A text selected in a view, or anywhere on the page, is what the user copies */
+    /**
+     * A text selected in a view, or anywhere on the page, is what the user copies. One in a field that
+     * was left isn't, which a press that starts a drag leaves selected: a `Range` that is collapsed
+     */
     const isNodes = () =>
-      document.getSelection()?.type !== 'Range' && !place()?.closest(PART_SELECTED) && isSheets();
+      document.getSelection()?.isCollapsed !== false &&
+      !place()?.closest(PART_SELECTED) &&
+      isSheets();
     const onBeforeCopy = (e: Event) => {
       if (copying && isNodes()) e.preventDefault();
     };

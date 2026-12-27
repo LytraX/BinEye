@@ -200,6 +200,18 @@ describe('with nodes selected', () => {
     expect(keys()).toEqual(ALL);
   });
 
+  it('what is selected in the page’s text is copied, not what is in a field that was left', () => {
+    click(screen.getByTestId('node'));
+    const selection = document.getSelection();
+    selection?.selectAllChildren(screen.getByText('Its text'));
+    expect(keys()).toEqual({ ...ALL, copy: false, cut: false });
+    selection?.removeAllRanges();
+    // As a browser shows what is selected in a field
+    const type = jest.spyOn(Selection.prototype, 'type', 'get').mockReturnValue('Range');
+    expect(keys()).toEqual(ALL);
+    type.mockRestore();
+  });
+
   it('Ctrl+D never reaches the browser, also where nothing is duplicated', () => {
     show({ popover: true });
     expect(keys()).toEqual({ ...NONE, duplicate: true });
