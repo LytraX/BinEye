@@ -19,7 +19,12 @@ import {
 import { type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import { nameTaken } from '@shared/utils/names';
 import { NO_FRAMES, type SheetFrame } from '@shared/format/common/frames';
-import { canonicalJson, chainsForWrite, chainsOf } from '@shared/format/bitsmixer/chains';
+import {
+  canonicalJson,
+  chainsForWrite,
+  chainsOf,
+  definitionsIn,
+} from '@shared/format/bitsmixer/chains';
 import { repeatReason, bypassReason, specOf } from '@shared/tools/bitsmixer/ops';
 import { chainUses, promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 import { lookOf, type InputMode } from '@shared/tools/bitsmixer/input-look';
@@ -169,7 +174,7 @@ export function editDocument(
     nextIds: new Map(read.sheets.map(s => [s.id, nextNodeId(s.nodes)])),
     nextSource,
     insertConverters,
-    pool: read.chains.entries.flatMap(e => ('definition' in e ? [e.definition] : [])),
+    pool: definitionsIn(read.chains),
     removedChains: new Set(),
     ...(drawn ? { drawn: drawnSizes(read.sheets as DocSheet[], read.sources, drawn) } : {}),
   };
@@ -618,10 +623,10 @@ const chainIdOf = (raw: unknown) => (raw as { id?: unknown } | null)?.id;
 
 /** The chains a write of the document as it is now keeps: their readable versions, and the others */
 export function heldChains(doc: EditedDocument): { versions: ChainDoc[]; unreadable: unknown[] } {
-  const { entries } = chainsOf(chainsForWrite(editedManifest(doc)));
+  const read = chainsOf(chainsForWrite(editedManifest(doc)));
   return {
-    versions: entries.flatMap(e => ('definition' in e ? [e.definition] : [])),
-    unreadable: entries.flatMap(e => ('definition' in e ? [] : [e.raw])),
+    versions: definitionsIn(read),
+    unreadable: read.entries.flatMap(e => ('definition' in e ? [] : [e.raw])),
   };
 }
 

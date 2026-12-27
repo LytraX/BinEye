@@ -38,6 +38,8 @@ export interface LiveDocument<Content = unknown> {
   busy: () => boolean;
   /** Why the app takes no edits of it now, in the words it shows */
   refuses: () => string | null;
+  /** Loads what that content needs of the app before it can be taken; null where it needs nothing */
+  loads?: (content: string) => Promise<void> | null;
   /**
    * Puts an agent's content in the place of what it holds, as one step with the agent's name. What
    * is the same stays the object it is, and what the user sees stays where it is. The step's

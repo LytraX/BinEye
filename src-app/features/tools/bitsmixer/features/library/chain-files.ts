@@ -26,6 +26,8 @@ import {
   type ChainNotice,
   type ManifestDoc,
 } from '@shared/format/bitsmixer';
+import { definitionsIn } from '@shared/format/bitsmixer/chains';
+import { loadChainTexts } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmFileSource } from '@shared/tools/bitsmixer/client/types';
 import type { DesktopBindings } from '@shared/host/bindings';
 import { withoutDocumentFlags } from '@shared/tools/bitsmixer/chain-edit';
@@ -290,7 +292,7 @@ export function importable(manifest: ManifestDoc): {
   const read = readChains(manifest.chains ?? [], {
     isEffectOp: op => specOf(op)?.purity === 'effect',
   });
-  const versions = read.entries.flatMap(e => ('definition' in e ? [e.definition] : []));
+  const versions = definitionsIn(read);
   // The versions the sheets' instances name, in the sheets' order
   const onSheets = [
     ...new Set(
@@ -374,5 +376,6 @@ export async function importChains(): Promise<void> {
     return cantRead
       ? say(cantRead, 'error')
       : say(i18n.t(`${K}.importNone`, { name: picked.name }));
+  await loadChainTexts(versions);
   await addVersions(roots, { file: { versions, name: picked.name, footer: cantRead } });
 }

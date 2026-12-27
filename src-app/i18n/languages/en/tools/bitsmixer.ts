@@ -2021,6 +2021,7 @@ export default {
       newer: 'This needs a newer BinEye',
       encoding:
         'This text is in {{encoding}}, an encoding this BinEye doesn’t have: a newer BinEye reads it',
+      text: 'This text can’t be read as {{encoding}}',
       device: 'A device path is never read: {{path}}',
       globalroot: 'A device path is never read: {{path}}',
       stream: 'A file’s alternate stream is never read: {{path}}',
@@ -2617,8 +2618,10 @@ export default {
     expandHint: 'Replace with its nodes',
     name: 'Chain {{n}}',
     rename: 'Rename',
+    changed: 'The nodes changed first, so no chain was made',
     // Refused, nothing changed: said in the toolbar's message (and the bar inside a definition)
     refused: {
+      unreadable: 'The data of {{node}} can’t be read, so it can’t go in a chain',
       nothing:
         'Select an op, an input or a chain to collapse: File nodes, monitors and reroutes alone make no chain',
       saveNode: 'Save to file can only be used on a sheet. Leave it out of the chain selection.',

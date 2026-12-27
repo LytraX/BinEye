@@ -116,7 +116,7 @@ import { SelectionBar } from '@features/node-canvas/ui/selection-bar';
 import { useDragGone } from '@ui/use-drag-gone';
 import { selectionActions } from '@/bitsmixer/features/nodes/selection-actions';
 import { toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
-import { collapse } from '@/bitsmixer/stores/chain-actions';
+import { collapseNodes } from '@/bitsmixer/features/surface/make-chain';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
@@ -187,7 +187,7 @@ const MINIMAP_NODES: MinimapNodes<BmUiNode> = {
 function collapseByKey(target: EventTarget | null): boolean {
   const store = useSheetStore.getState();
   if (isTyping(target) || store.selected.length === 0 || popupOpen()) return false;
-  collapse(store.selected);
+  collapseNodes(store.selected);
   return true;
 }
 

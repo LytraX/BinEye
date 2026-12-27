@@ -15,8 +15,9 @@ import {
   collapse,
   collapseAll,
   collapseRefused,
-  chainFromSelection,
-  chainFromSheet,
+  copiedChain,
+  selectionPlan,
+  sheetPlan,
   duplicateChain,
   expand,
   joinPromoted,
@@ -44,6 +45,9 @@ import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import * as ports from '@shared/tools/bitsmixer/edit/wires';
 
 beforeAll(() => registerOpTexts());
+
+const chainFromSheet = (note?: (text: string) => void) =>
+  copiedChain(sheetPlan(useSheetsStore.getState().activeId), note);
 
 /** The sheet store's state a refusal must leave as it was */
 const sheetState = () => {
@@ -530,7 +534,7 @@ describe('Collapse and Expand on the page', () => {
     useSheetStore.setState(plainByteRun());
     const before = sheetState();
     const versions = useChainsStore.getState().versions;
-    const copy = chainFromSheet(useSheetsStore.getState().activeId);
+    const copy = chainFromSheet();
     expect(copy).toMatchObject({ card: { name: 'Sheet 1' }, inputs: [{ port: 'i1', node: 'in' }] });
     expect(copy?.outputs).toHaveLength(1);
     expect(sheetState()).toEqual(before);
@@ -545,7 +549,7 @@ describe('Collapse and Expand on the page', () => {
     const ids = ['rev', 'hx2', 'rev2'];
     const before = sheetState();
     const versions = useChainsStore.getState().versions;
-    const copy = chainFromSelection(ids);
+    const copy = copiedChain(selectionPlan(ids));
     expect(copy?.card.name).toBe('Chain 1');
     expect(copy?.sheet.nodes.filter(n => ids.includes(n.id))).toHaveLength(3);
     expect(sheetState()).toEqual(before);
@@ -559,7 +563,7 @@ describe('Collapse and Expand on the page', () => {
     const key = useSheetStore.getState().addNode({ kind: 'input', mode: 'hex' }, { x: 0, y: 300 });
     useSheetStore.getState().connect({ node: key, port: 'out' }, { node: 'x2', port: 'key' });
     const shown = shownVersion();
-    const copy = chainFromSelection([key, 'x2', 'b64']);
+    const copy = copiedChain(selectionPlan([key, 'x2', 'b64']));
     expect(copy?.sources).toHaveLength(1);
     expect(shownVersion()).toBe(shown);
     expect(collapse([key, 'x2', 'b64'])).toBe(true);
@@ -578,7 +582,7 @@ describe('Collapse and Expand on the page', () => {
       collapse: expect.stringMatching(/Key is shown on this chain/),
       copy: null,
     });
-    expect(chainFromSelection(['x1', 'x2'])?.params).toEqual([]);
+    expect(copiedChain(selectionPlan(['x1', 'x2']))?.params).toEqual([]);
     expect(useDocStore.getState().message).toBeNull();
   });
 
@@ -774,7 +778,7 @@ describe('Collapse and Expand on the page', () => {
       expect(output?.x).toBeGreaterThan(100);
       expect(output?.y).toBeGreaterThan(100 + 190);
     };
-    check(chainFromSheet(useSheetsStore.getState().activeId));
+    check(chainFromSheet());
     expect(collapseAll()).toBe(true);
     check(shownVersion());
   });
@@ -792,7 +796,7 @@ describe('Collapse and Expand on the page', () => {
         from.node === 'first' && from.port === 'out' ? 'any' : outputTypeOf(sheet, from)
       );
     try {
-      expect(chainFromSheet(useSheetsStore.getState().activeId, note)?.outputs).toEqual([]);
+      expect(chainFromSheet(note)?.outputs).toEqual([]);
       expect(note).toHaveBeenCalledWith(expect.stringMatching(/First.*\(any\)/i));
       expect(collapseAll()).toBe(true);
       expect(shownVersion()?.outputs).toEqual([]);

@@ -300,7 +300,7 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
         actions:
           why === 'pickAgain' || why === 'noPath' || why === 'otherPlatform'
             ? [f.host === 'vscode' ? 'locate' : 'pickAgain', 'removeLink']
-            : why === 'newer' || why === 'encoding'
+            : why === 'newer' || why === 'encoding' || why === 'text'
               ? []
               : ['removeLink'],
       };

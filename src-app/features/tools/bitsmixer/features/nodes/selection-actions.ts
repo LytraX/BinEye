@@ -13,8 +13,9 @@ import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { bypassToggle } from '@shared/tools/bitsmixer/edit/bypass';
 import { sheetCopies } from '@/bitsmixer/features/sheets/bitsmixer-sheet/copied-nodes';
 import { sheetFrames } from '@/bitsmixer/features/sheets/bitsmixer-sheet/shown-sheet';
+import { collapseNodes } from '@/bitsmixer/features/surface/make-chain';
 import { saveSelectionChain } from '@/bitsmixer/features/surface/save-sheet-chain';
-import { collapse, collapseRefused } from '@/bitsmixer/stores/chain-actions';
+import { collapseRefused } from '@/bitsmixer/stores/chain-actions';
 import { shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { toggleBypassOf } from './bypass-toggle';
@@ -72,7 +73,7 @@ export function selectionActions(
       },
       keys: shortcutKeys('chain.collapse'),
       refused: readOnly ?? cant(refused.collapse),
-      run: () => collapse(ids),
+      run: () => collapseNodes(ids),
     },
     {
       id: 'save',

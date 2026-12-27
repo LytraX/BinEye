@@ -1,13 +1,7 @@
 /** Page inputs to the shared graph projector and the edits that keep the engine in sync. */
-import type {
-  BmEdit,
-  BmGraph,
-  BmInputValue,
-  BmNode,
-  BmWire,
-} from '@shared/tools/bitsmixer/client/types';
+import type { BmEdit, BmGraph, BmNode, BmWire } from '@shared/tools/bitsmixer/client/types';
 import type { Edge } from '@shared/domain/edges';
-import { graphProjection } from '@shared/tools/bitsmixer/projection/graph';
+import { graphProjection, type ValueOf } from '@shared/tools/bitsmixer/projection/graph';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { usePinDrafts, type VersionView } from '@/bitsmixer/stores/pin-drafts';
 import { type PinDraft, type CopyProbe } from '@shared/tools/bitsmixer/projection/hidden-ids';
@@ -25,7 +19,7 @@ export const { engineEndOf, wireSource } = projection;
 
 export function projectGraph(
   sheet: BmSheet,
-  valueOf: (source: string | null) => BmInputValue | null = sourceValue,
+  valueOf: ValueOf = sourceValue,
   drafts: Record<string, PinDraft> = usePinDrafts.getState().drafts,
   probes: Record<string, CopyProbe> = usePinDrafts.getState().probes,
   queries: Record<string, readonly string[]> = usePinDrafts.getState().queries,
@@ -55,7 +49,7 @@ export function projectGraph(
  */
 export function projectAlone(
   sheet: BmSheet,
-  valueOf?: (source: string | null) => BmInputValue | null,
+  valueOf?: ValueOf,
   /**
    * The definition's own view, by node id: its Text views' items and encodings, a copy's probe, a
    * row menu's queries
@@ -125,10 +119,7 @@ const checksMemo = new WeakMap<
  * which sources have a value: a linked file can get its own after the sheet is drawn, and a row on
  * it is checked only then
  */
-export function checkGraphsOf(
-  sheet: BmSheet,
-  valueOf?: (source: string | null) => BmInputValue | null
-): Map<string, CheckGraph> {
+export function checkGraphsOf(sheet: BmSheet, valueOf?: ValueOf): Map<string, CheckGraph> {
   // Another source of values (the tests'): not memoised
   if (valueOf) {
     const m = new Map<string, CheckGraph>();

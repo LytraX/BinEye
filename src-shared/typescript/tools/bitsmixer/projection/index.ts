@@ -10,12 +10,26 @@ import { graphProjection } from './graph';
 import { listDefaultId, type CopyProbe } from './hidden-ids';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { bytesToHex } from '../../../utils/hex';
-import { inlineBytes } from './inline-data';
+import { encodingAwaited, inlineBytes, unreadText } from './inline-data';
 import type { OpLookup } from './ports';
 import type { PatchNames } from './diff';
 import { definitionOfProjection, keepDefinition } from './projected-definitions';
 
 export { definitionOfProjection } from './projected-definitions';
+
+/**
+ * Whether a chain's graph, or one inside it, is without a text whose tables aren't here: it's
+ * another one once they are, so nobody keeps it till then
+ */
+export function awaitsText(chain: BmChain): boolean {
+  const made = definitionOfProjection(chain);
+  if (!made) return false;
+  const { definition, sheet } = made;
+  return (
+    definition.sources.some(source => encodingAwaited(source) !== null) ||
+    Object.values(sheet.chains?.graph ?? {}).some(awaitsText)
+  );
+}
 
 /** The definitions found inside others, by the read they were resolved with */
 const nestedProjections = new WeakMap<ChainRead, Map<string, BmChain>>();
@@ -31,7 +45,7 @@ function nestedChains(nodes: BmSheet['nodes'], chains: ChainRead, specOf: OpLook
     let graph = known.get(definition.hash);
     if (!graph) {
       graph = projectDefinition(definition, chains, specOf);
-      known.set(definition.hash, graph);
+      if (!awaitsText(graph)) known.set(definition.hash, graph);
     }
     const inside = definitionOfProjection(graph)?.sheet.chains;
     Object.assign(nested.graph, inside?.graph, { [definition.hash]: graph });
@@ -134,8 +148,9 @@ export function projectDefinition(
     sheet,
     id => {
       const source = id ? inline.get(id) : undefined;
-      const bytes = source && inlineBytes(source);
-      return bytes ? { hex: bytesToHex(bytes) } : null;
+      if (!source) return null;
+      const bytes = inlineBytes(source);
+      return bytes ? { hex: bytesToHex(bytes) } : unreadText(source);
     },
     { outputs, ...view }
   );

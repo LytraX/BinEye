@@ -4,7 +4,7 @@ import { graphProjection } from '../../tools/bitsmixer/projection/graph';
 import { portRules } from '../../tools/bitsmixer/projection/ports';
 import { specOf } from '../../tools/bitsmixer/ops';
 
-export const { fromManifest } = manifestReader(specOf);
+export const { fromManifest, chainGraphs } = manifestReader(specOf);
 export const { projectGraph, engineEndOf, wireSource, wireType } = graphProjection(specOf);
 export const { missingInput, outputTypeOf, portsOf, wireEmpty } = portRules(specOf);
 

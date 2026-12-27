@@ -1,6 +1,6 @@
 import '@i18n';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
-import { chainFromSheet, collapse, expand } from './chain-actions';
+import { collapse, copiedChain, expand, sheetPlan } from './chain-actions';
 import { useChainsStore } from './chains';
 import { applyHistory, flushHistory, resetHistory, useHistoryStore } from './history';
 import { nameNode, nodeAddress } from './node-name';
@@ -179,7 +179,7 @@ describe('a chain’s ports and the nodes’ names', () => {
 
   it('a sheet saved as a chain has its named inputs, and its result under its view’s name', () => {
     tagSheet();
-    const chain = chainFromSheet('sheet-1');
+    const chain = copiedChain(sheetPlan('sheet-1'));
     const names = (type: string) =>
       chain?.sheet.nodes.flatMap(n => (n.type === type ? [(n as { name: string }).name] : []));
     expect(names('chainInput')?.sort()).toEqual(['Key', 'Message']);

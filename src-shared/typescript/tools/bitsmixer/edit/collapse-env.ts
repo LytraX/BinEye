@@ -4,11 +4,18 @@
  * the values its Chain inputs start with. What only a page has, the nodes' drawn sizes and the
  * words of a refusal, is given.
  */
-import type { ChainDoc, ChainInputNodeDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
+import type {
+  ChainDoc,
+  ChainInputNodeDoc,
+  InlineDataDoc,
+  SourceDoc,
+} from '@shared/format/bitsmixer/schema';
 import { constantFits, InlineDataSchema, isEmbedded } from '@shared/format/bitsmixer/schema';
-import { hashChain } from '@shared/format/bitsmixer/chains';
+import { bytesInText, CHAIN_CONSTANT_MAX_BYTES, hashChain } from '@shared/format/bitsmixer/chains';
 import { newChainId } from '@shared/tools/bitsmixer/chain-edit';
 import { chainPortLabel } from '@shared/tools/bitsmixer/chain-texts';
+import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
+import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import { opText } from '@shared/tools/bitsmixer/ops';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
@@ -21,9 +28,10 @@ import {
 import type { FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { Wired } from '@shared/tools/bitsmixer/param-rows';
-import { bytesToHex } from '@shared/utils/hex';
+import { bytesToHex, hexToBytes } from '@shared/utils/hex';
 import { definitionBody } from './chain-sheet';
 import { UNKNOWN, type CollapseEnv, type CollapseSheet } from './collapse';
+import { inlineRef } from './input-value';
 import { estimatedSize } from './node-sizes';
 import { outputTypeOf, portsOf, typeKnown } from './wires';
 
@@ -37,20 +45,100 @@ export interface HeldSource {
   captured?: Uint8Array;
 }
 
-/** A source as a chain keeps it: embedded data whose bytes are at hand travels inline */
-export function chainSource({ ref, hex: own, captured }: HeldSource): SourceDoc {
-  const hex = own ?? (captured && bytesToHex(captured));
-  return ref.kind === 'data' && isEmbedded(ref) && hex !== undefined
-    ? {
-        id: ref.id,
-        kind: 'data',
-        kindVersion: 1,
-        mode: 'inline',
-        form: 'hex',
-        value: hex,
-        name: ref.name,
-      }
-    : ref;
+const isInlineData = (ref: SourceDoc): ref is InlineDataDoc =>
+  ref.kind === 'data' && ref.mode === 'inline';
+
+/**
+ * A chain counts a text in UTF-8, where it can be longer than the Input's bytes: past the limit
+ * those are kept as hex, and the editor shows the same text
+ */
+function withinLimit(ref: InlineDataDoc): InlineDataDoc {
+  if (ref.form !== 'text' || bytesInText(ref.value) <= CHAIN_CONSTANT_MAX_BYTES) return ref;
+  const bytes = inlineBytes(ref);
+  if (!bytes || bytes.length > CHAIN_CONSTANT_MAX_BYTES) return ref;
+  return { ...ref, kindVersion: 1, form: 'hex', value: bytesToHex(bytes), view: 'text' };
+}
+
+/**
+ * A source as a chain keeps it: embedded data whose bytes are at hand travels inline, as it's
+ * shown. A text's encoding has to be loaded (`loadEncoding`), else it travels as hex
+ */
+export function chainSource({ ref, hex, captured }: HeldSource): SourceDoc {
+  if (isInlineData(ref)) return withinLimit(ref);
+  if (ref.kind !== 'data' || !isEmbedded(ref)) return ref;
+  const bytes = captured ?? (hex === undefined ? undefined : hexToBytes(hex));
+  return bytes ? withinLimit(inlineRef(ref.id, bytes, lookOf(ref), { name: ref.name })) : ref;
+}
+
+/** The most bytes a text has for one of its UTF-8 */
+function mostPerByte(encoding: string): number {
+  const { kind, unit = 1 } = encodingOf(encoding) ?? {};
+  if (kind === 'iso-2022-jp') return 3;
+  return kind === 'gb18030' || kind === 'euc-jp' ? 2 : unit;
+}
+
+/** Shorter values are taken as they are */
+const SHORT_BYTES = 256;
+
+/**
+ * Sources to tell whether a chain can be made of them: long values aren't converted, nor read from
+ * the document, for a few digits stand for each. `sizeOf` tells how many bytes a chain counts for
+ * those (`ChainReadOptions`)
+ */
+export function measuredSources() {
+  const sizes = new Map<string, number>();
+  const mark = crypto.randomUUID().replace(/-/g, '');
+  /** Digits that no value has, which are both a text and hex */
+  const standIn = (bytes: number): string => {
+    const value = `${mark}${sizes.size.toString(16).padStart(8, '0')}`;
+    sizes.set(value, bytes);
+    return value;
+  };
+
+  /**
+   * The source with its value's digits. One that isn't inline counts as long as its text at least
+   * is; one that is too long whatever it holds stays as it is, and so does one that is short
+   */
+  function measured(
+    source: HeldSource,
+    size: number | null,
+    max = CHAIN_CONSTANT_MAX_BYTES
+  ): HeldSource {
+    const { ref } = source;
+    if (ref.kind !== 'data' || size === null) return source;
+    const isInline = isInlineData(ref);
+    if (isInline && size <= SHORT_BYTES) return source;
+    if (!isInline && !isEmbedded(ref)) return source;
+    const { mode, encoding } = lookOf(ref);
+    const isText = isInline ? ref.form === 'text' : mode === 'text';
+    let counted = size;
+    if (isText && isInline) counted = textSize(ref);
+    else if (isText) counted = Math.ceil(size / mostPerByte(encoding));
+    // As `withinLimit` does, whichever form the chain takes
+    if (counted > max && size <= max) counted = size;
+    if (counted > max && !isInline) return source;
+    const bytes = standIn(size);
+    const { id } = ref;
+    return {
+      ref: {
+        ...{ id, kind: 'data', kindVersion: 1, mode: 'inline' },
+        ...(isText
+          ? { form: 'text', encoding, value: standIn(counted) }
+          : { form: 'hex', value: bytes }),
+      },
+      hex: bytes,
+    };
+  }
+
+  return { measured, sizeOf: (value: string) => sizes.get(value) };
+}
+
+const textSizes = new WeakMap<InlineDataDoc, number>();
+
+function textSize(ref: InlineDataDoc): number {
+  let size = textSizes.get(ref);
+  if (size === undefined) textSizes.set(ref, (size = bytesInText(ref.value)));
+  return size;
 }
 
 /**
@@ -188,7 +276,7 @@ export function collapseEnv({
         }
         const source = sourceOf(node.source);
         if (!source) return undefined;
-        const inline = InlineDataSchema.safeParse(source.ref);
+        const inline = InlineDataSchema.safeParse(chainSource(source));
         if (!inline.success) return null;
         const { form, value, encoding } = inline.data;
         if (node.kind === 'input.list') {

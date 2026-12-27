@@ -835,7 +835,8 @@ async function runSequence(seed: number): Promise<string | undefined> {
     return undefined;
   } catch (error) {
     world.dispose();
-    return `seed ${seed}: ${(error as Error).message}; events ${trail.join(' ')}; log ${world.log.slice(-30).join(' | ')}; wb ${JSON.stringify({ index: world.wb.index, savePoint: world.wb.savePoint, ids: world.wb.edits.map(e => e.step), signalled: world.wb.signalled })} page ${JSON.stringify({ ...historyStepIds(), skipped: [...historyStepIds().skipped] })}`;
+    const { message } = error as Error;
+    return `seed ${seed}: ${message}; events ${trail.join(' ')}; log ${world.log.slice(-30).join(' | ')}; wb ${JSON.stringify({ index: world.wb.index, savePoint: world.wb.savePoint, ids: world.wb.edits.map(e => e.step), signalled: world.wb.signalled })} page ${JSON.stringify({ ...historyStepIds(), skipped: [...historyStepIds().skipped] })}`;
   }
 }
 
