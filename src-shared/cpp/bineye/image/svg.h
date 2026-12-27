@@ -1,8 +1,8 @@
 #pragma once
 // An SVG file's drawing as pixels: SVG 1.1's shapes, paths, groups, `use`, transforms, fills,
 // strokes, clip paths, gradients and style sheets. What it leaves out is counted by name. Nothing
-// is loaded and nothing runs: a reference goes only to the file itself, and an entity that the
-// file declares is refused.
+// is loaded and nothing runs: a reference goes only to the file itself, and of the entities that
+// the file declares only those of plain text are read.
 //
 // In steps: the XML's record, the index of its elements, the style sheets, the walk that makes the
 // canvas's list, and its rows.
@@ -37,8 +37,9 @@ public:
     // and LimitError
     bool step(uint64_t bytes, ChunkSink& out);
 
-    // Of 1,000
-    uint32_t progress() const;
+    // The rows' bytes so far, and all of them: 0 before the first row
+    uint64_t done() const;
+    uint64_t total() const;
     // Known before the first row
     uint32_t width() const;
     uint32_t height() const;

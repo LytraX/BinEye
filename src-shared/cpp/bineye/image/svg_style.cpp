@@ -278,6 +278,10 @@ enum Property : uint8_t {
     kVectorEffect,
     kVisibility,
     kAnimation,
+    kGround,
+    kGroundColour,
+    kInterpolation,
+    kOrigin,
     // The attributes of Attr that CSS sets too, from here on
     kGeometry,
 };
@@ -289,9 +293,12 @@ struct PropertyName {
 constexpr PropertyName kProperties[] = {
     {"animation", kAnimation, false},
     {"animation-name", kAnimation, false},
+    {"background", kGround, false},
+    {"background-color", kGroundColour, false},
     {"clip-path", kClipPath, true},
     {"clip-rule", kClipRule, true},
     {"color", kColour, true},
+    {"color-interpolation", kInterpolation, true},
     {"cx", kGeometry + static_cast<int>(Attr::Cx), false},
     {"cy", kGeometry + static_cast<int>(Attr::Cy), false},
     {"display", kDisplay, true},
@@ -325,6 +332,7 @@ constexpr PropertyName kProperties[] = {
     {"stroke-opacity", kStrokeOpacity, true},
     {"stroke-width", kStrokeWidth, true},
     {"transform", kTransform, true},
+    {"transform-origin", kOrigin, true},
     {"vector-effect", kVectorEffect, true},
     {"visibility", kVisibility, true},
     {"width", kGeometry + static_cast<int>(Attr::Width), false},
@@ -353,7 +361,6 @@ constexpr std::pair<std::string_view, Attr> kAttributes[] = {
     {"href", Attr::Href},
     {"id", Attr::Id},
     {"offset", Attr::Offset},
-    {"pathLength", Attr::PathLength},
     {"points", Attr::Points},
     {"preserveAspectRatio", Attr::Aspect},
     {"r", Attr::R},
@@ -363,7 +370,6 @@ constexpr std::pair<std::string_view, Attr> kAttributes[] = {
     {"spreadMethod", Attr::Spread},
     {"style", Attr::Style},
     {"systemLanguage", Attr::Language},
-    {"type", Attr::Type},
     {"viewBox", Attr::ViewBox},
     {"width", Attr::Width},
     {"x", Attr::X},
@@ -415,6 +421,82 @@ std::string withoutComments(std::string_view s) {
         }
     }
     return out;
+}
+
+// CSS Transforms 1, 11: `transform` in a style sheet or a `style`, which has units and commas
+bool cssTransform(std::string_view text, double font, Matrix& out) {
+    out = {};
+    for (text = trimmed(text); !text.empty();) {
+        const size_t open = text.find('('), close = text.find(')');
+        if (open == text.npos || close == text.npos || close < open) return false;
+        const std::string name = lower(text.substr(0, open));
+        std::string_view args[6];
+        size_t n = 0;
+        for (size_t at = open + 1; at <= close; ++n) {
+            const size_t e = std::min(text.find(',', at), close);
+            if (n == 6) return false;
+            args[n] = trimmed(text.substr(at, e - at));
+            at = e + 1;
+        }
+        text = trimmed(text.substr(close + 1));
+        const auto length = [&](size_t i, double& v) {
+            Length l;
+            // Without a unit only 0 is one
+            if (!readLength(args[i], l) || l.unit == Length::Unit::Percent) return false;
+            const char last = args[i].back();
+            if (l.v != 0 && ((last >= '0' && last <= '9') || last == '.')) return false;
+            v = l.in(0, font);
+            return true;
+        };
+        const auto number = [&](size_t i, double& v, bool percent) {
+            Scan in(args[i]);
+            if (!in.number(v)) return false;
+            if (percent && in.peek() == '%') in.skip(), v /= 100;
+            return in.done();
+        };
+        const auto angle = [&](size_t i, double& v) {
+            Scan in(args[i]);
+            if (!in.number(v)) return false;
+            const std::string unit = lower(in.rest());
+            if (unit == "grad") v *= 0.9;
+            if (unit == "turn") v *= 360;
+            if (unit == "rad") v *= 57.295779513082320877;
+            return unit == "deg" || unit == "grad" || unit == "turn" || unit == "rad" ||
+                   (unit.empty() && v == 0);
+        };
+        double v[6] = {};
+        Matrix m;
+        if (name == "translate" && n < 3) {
+            if (!length(0, v[0]) || (n == 2 && !length(1, v[1]))) return false;
+            m = moved(v[0], v[1]);
+        } else if ((name == "translatex" || name == "translatey") && n == 1) {
+            if (!length(0, v[0])) return false;
+            m = name.back() == 'x' ? moved(v[0], 0) : moved(0, v[0]);
+        } else if (name == "scale" && n < 3) {
+            if (!number(0, v[0], true) || (n == 2 && !number(1, v[1], true))) return false;
+            m = scaled(v[0], v[n - 1]);
+        } else if ((name == "scalex" || name == "scaley") && n == 1) {
+            if (!number(0, v[0], true)) return false;
+            m = name.back() == 'x' ? scaled(v[0], 1) : scaled(1, v[0]);
+        } else if ((name == "rotate" || name == "rotatez") && n == 1) {
+            if (!angle(0, v[0])) return false;
+            m = turned(v[0]);
+        } else if (name == "skew" && n < 3) {
+            if (!angle(0, v[0]) || (n == 2 && !angle(1, v[1]))) return false;
+            m = slanted(v[0], v[1]);
+        } else if ((name == "skewx" || name == "skewy") && n == 1) {
+            if (!angle(0, v[0])) return false;
+            m = name.back() == 'x' ? slanted(v[0], 0) : slanted(0, v[0]);
+        } else if (name == "matrix" && n == 6) {
+            for (size_t i = 0; i < 6; ++i)
+                if (!number(i, v[i], false)) return false;
+            m = {v[0], v[1], v[2], v[3], v[4], v[5]};
+        } else {
+            return false;
+        }
+        out = out * m;
+    }
+    return out.finite();
 }
 } // namespace
 
@@ -499,6 +581,8 @@ Style Style::inherited() const {
     s.fixedStroke = s.overflow = false;
     s.stop = kFirst.stop;
     s.transform = {};
+    s.ground = kFirst.ground;
+    s.otherGround = false;
     return s;
 }
 
@@ -515,7 +599,7 @@ bool attributeNamed(std::string_view name, Attr& out) {
 bool Setter::attribute(std::string_view name, std::string_view value) {
     const PropertyName* p = property(name);
     if (!p || !p->attribute) return false;
-    set(p->property, value);
+    set(p->property, value, true);
     return true;
 }
 
@@ -534,14 +618,14 @@ uint32_t Setter::reference(std::string_view& value) {
 
 bool Setter::ink(std::string_view value, Ink& out) {
     Ink ink;
-    if (value.starts_with("url(")) {
+    if (lower(value.substr(0, 4)) == "url(") {
         ink.server = reference(value);
         if (value.empty()) {
             out = ink;
             return true;
         }
     }
-    if (value != "none") {
+    if (lower(value) != "none") {
         switch (readColour(value, ink.colour)) {
         case ColourRead::Yes:
             ink.kind = Ink::Kind::Plain;
@@ -556,6 +640,25 @@ bool Setter::ink(std::string_view value, Ink& out) {
     }
     out = ink;
     return true;
+}
+
+// `background`, or its colour alone
+void Setter::ground(std::string_view value, bool only) {
+    s_.ground = {};
+    s_.otherGround = false;
+    while (!value.empty()) {
+        const size_t e = only ? value.size() : findOutside(value, 0, " \t\r\n\f,");
+        const std::string one = lower(value.substr(0, e));
+        value = trimmed(value.substr(std::min(e + 1, value.size())));
+        Colour c;
+        const auto r = readColour(one, c);
+        if (r == ColourRead::No) {
+            s_.otherGround |= one != "none";
+        } else {
+            s_.ground.kind = r == ColourRead::Yes ? Ink::Kind::Plain : Ink::Kind::Current;
+            s_.ground.colour = c;
+        }
+    }
 }
 
 bool Setter::dashes(std::string_view value) {
@@ -578,13 +681,19 @@ bool Setter::dashes(std::string_view value) {
     return true;
 }
 
-void Setter::set(uint8_t property, std::string_view value) {
-    value = trimmed(value);
+void Setter::set(uint8_t property, std::string_view value, bool written) {
+    const std::string_view own = trimmed(value);
+    // CSS's own words can have capitals; an id can't change its
+    const std::string low = lower(own);
+    value = low;
     static const Style kFirst;
+    Style plain;
     // From the parent, or as at first, whatever the property
     const Style* from = nullptr;
     if (value == "inherit") from = &parent_;
     if (value == "initial") from = &kFirst;
+    if (value == "unset" || value == "revert" || value == "revert-layer")
+        plain = parent_.inherited(), from = &plain;
     if (value.find("var(") != value.npos) {
         missing_.add(Missing::Style);
         return;
@@ -616,13 +725,13 @@ void Setter::set(uint8_t property, std::string_view value) {
     };
     switch (property) {
     case kFill:
-        from ? void(s_.fill = from->fill) : void(ink(value, s_.fill));
+        from ? void(s_.fill = from->fill) : void(ink(own, s_.fill));
         break;
     case kStroke:
-        from ? void(s_.stroke = from->stroke) : void(ink(value, s_.stroke));
+        from ? void(s_.stroke = from->stroke) : void(ink(own, s_.stroke));
         break;
     case kStopColour:
-        from ? void(s_.stop = from->stop) : void(ink(value, s_.stop));
+        from ? void(s_.stop = from->stop) : void(ink(own, s_.stop));
         break;
     case kColour: {
         Colour c;
@@ -716,16 +825,30 @@ void Setter::set(uint8_t property, std::string_view value) {
     case kTransform:
         if (from) {
             s_.transform = from->transform;
-        } else if (Matrix m; readTransform(value, m)) {
+        } else if (Matrix m; value == "none" || (written ? readTransform(own, m)
+                                                         : cssTransform(own, s_.fontSize, m))) {
             s_.transform = m;
         } else {
-            missing_.add(Missing::Damaged);
+            missing_.add(written ? Missing::Damaged : Missing::Style);
         }
+        break;
+    case kOrigin:
+        if (!value.empty()) missing_.add(Missing::Style);
+        break;
+    case kInterpolation:
+        if (from) s_.linearLight = from->linearLight;
+        if (value == "srgb" || value == "auto") s_.linearLight = false;
+        if (value == "linearrgb") s_.linearLight = true;
+        break;
+    case kGround:
+    case kGroundColour:
+        from ? void(s_.ground = from->ground) : ground(value, property == kGroundColour);
         break;
     case kClipPath:
         if (from) {
             s_.clip = from->clip;
         } else if (value.starts_with("url(")) {
+            value = own;
             s_.clip = reference(value);
         } else {
             s_.clip = kNoNode;
@@ -769,8 +892,8 @@ void readDeclarations(std::string_view text, std::vector<Declaration>& out, Miss
         const PropertyName* p = property(name);
         if (!p) {
             // Another of the ways to place or turn an element
-            for (const std::string_view other : {"rotate", "scale", "translate", "transform-origin",
-                                                 "transform-box", "d", "zoom", "offset-path"})
+            for (const std::string_view other :
+                 {"rotate", "scale", "translate", "transform-box", "d", "zoom", "offset-path"})
                 if (name == other) missing.add(Missing::Style);
             continue;
         }
@@ -782,6 +905,42 @@ void readDeclarations(std::string_view text, std::vector<Declaration>& out, Miss
         }
         out.push_back({p->property, important, std::string(value)});
     }
+}
+
+bool shows(std::string_view query, bool& known) {
+    std::string q;
+    for (const char c : lower(query))
+        if (!space(c)) q += c;
+    known = true;
+    if (q.empty()) return true;
+    for (std::string_view rest = q; !rest.empty();) {
+        auto one = rest.substr(0, findOutside(rest, 0, ","));
+        rest = rest.substr(std::min(one.size() + 1, rest.size()));
+        const bool against = one.starts_with("not");
+        if (against) one = one.substr(3);
+        if (one.starts_with("only")) one = one.substr(4);
+        bool all = true, sure = true;
+        while (!one.empty()) {
+            const auto part = one.substr(0, one.find("and("));
+            one = one.substr(std::min(part.size() + 3, one.size()));
+            bool is = false, isnt = false;
+            for (const std::string_view w : {"all", "screen", "(prefers-color-scheme:light)",
+                                             "(prefers-reduced-motion:no-preference)"})
+                is |= part == w;
+            for (const std::string_view w : {"print", "speech", "(prefers-color-scheme:dark)",
+                                             "(prefers-reduced-motion:reduce)"})
+                isnt |= part == w;
+            if (isnt) all = false;
+            if (!is && !isnt) sure = false;
+        }
+        // One part that isn't so is enough
+        if (all && !sure) {
+            known = false;
+        } else if (all != against) {
+            return known = true;
+        }
+    }
+    return false;
 }
 
 const std::vector<Sheets::Entry>* Sheets::find(const std::string& key) const {
@@ -796,10 +955,9 @@ void Sheets::read(std::string_view selector, std::string_view block, Misses& mis
     }
     Rule rule;
     try {
-        rule.selectors = css::parse(selector);
-    } catch (const css::CssError& e) {
-        // Under a pointer or before a text: nothing of a still drawing's
-        if (e.name != "cssStatePseudo" && e.name != "cssPseudoElement") missing.add(Missing::Style);
+        rule.selectors = css::parse(selector, true);
+    } catch (const css::CssError&) {
+        missing.add(Missing::Style);
         return;
     }
     readDeclarations(block, rule.declarations, missing);
@@ -855,19 +1013,15 @@ bool Sheets::step(size_t rules, Misses& missing) {
                 continue;
             }
             const std::string name = lower(before);
-            const auto query = trimmed(std::string_view(name).substr(
-                std::min(name.size(), name.find_first_of(" (\t\r\n\f"))));
+            bool known = false;
             // Its rules are read as if it weren't there
-            if (name.starts_with("@media") &&
-                (query == "all" || query == "screen" || query == "(prefers-color-scheme: light)")) {
+            if (name.starts_with("@media") && shows(std::string_view(name).substr(6), known)) {
                 pos_ = head + 1;
                 continue;
             }
-            const bool never = name.starts_with("@media") &&
-                               (query == "print" || query == "(prefers-color-scheme: dark)");
             if (name.starts_with("@keyframes") || name.starts_with("@-webkit-keyframes")) {
                 missing.add(Missing::Animation);
-            } else if (!never && !name.starts_with("@font-face")) {
+            } else if (!known && !name.starts_with("@font-face")) {
                 missing.add(Missing::Style);
             }
             pos_ = close() + 1;

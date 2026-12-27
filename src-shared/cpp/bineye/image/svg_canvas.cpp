@@ -11,6 +11,8 @@ constexpr int32_t kUnit = 256;         // a pixel in the places edges are on
 constexpr uint32_t kFull = 255 * 256;  // a channel, and an alpha, at its most
 constexpr size_t kSortedAtOnce = 4096; // edges
 constexpr int kEighth = kUnit / 8;
+constexpr double kSame =
+    1.0 / 2048; // of a gradient's circles, what is no difference, as in browsers
 constexpr double kFine =
     4294967296.0; // an edge's own places: at 1/65536 a long one would end beside its end
 
@@ -424,7 +426,9 @@ void Canvas::gradient(const Paint& p, uint32_t opacity, int32_t left, int32_t ri
     const Point way{p.to.x - p.from.x, p.to.y - p.from.y};
     const double grows = p.toRadius - p.fromRadius;
     const double square = way.x * way.x + way.y * way.y;
-    const double a = square - grows * grows;
+    // A focus on the circle's edge stays there, whatever the last bits of its numbers say
+    const double apart = square - grows * grows;
+    const double a = std::abs(apart) > kSame * std::max(square, grows * grows) ? apart : 0;
     for (int32_t x = left; x < right; ++x, d += 4) {
         if (!c[x]) continue;
         const auto covered = static_cast<uint64_t>(c[x]) * opacity >> 16;

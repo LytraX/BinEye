@@ -40,7 +40,6 @@ enum class Pseudo : uint8_t {
     Has,
     Scope,
     Lang,
-    Link,
     Always,
     Never,
 };
@@ -160,9 +159,11 @@ const char* const kStatePseudos[] = {
 const char* const kLegacyPseudoElements[] = {"before", "after", "first-line", "first-letter"};
 // The others. One that isn't known makes its whole list invalid
 const char* const kPseudoElements[] = {
-    "backdrop",  "cue",           "file-selector-button", "grammar-error", "highlight",
-    "marker",    "part",          "placeholder",          "selection",     "slotted",
-    "cue-region", "spelling-error", "target-text",
+    "backdrop",      "cue",         "file-selector-button",
+    "grammar-error", "highlight",   "marker",
+    "part",          "placeholder", "selection",
+    "slotted",       "cue-region",  "spelling-error",
+    "target-text",
 };
 
 // ---- the parser ---------------------------------------------------------------------------------
@@ -649,11 +650,9 @@ private:
             }
         }
         for (const char* st : kStatePseudos) {
-            // `:dir()` depends on the text, not on a state
+            // `:dir()` depends on the text, not on a state. A picture has no links to follow
             if (n == st && still_ && n != "dir")
-                return still(n == "link" || n == "any-link"          ? Pseudo::Link
-                             : n == "defined" || n == "read-only" ? Pseudo::Always
-                                                                     : Pseudo::Never);
+                return still(n == "defined" ? Pseudo::Always : Pseudo::Never);
             if (n == st) fail("cssStatePseudo", at, {{"name", ":" + n}});
         }
         fail("cssUnknownPseudo", at, {{"name", ":" + n + (fn ? "()" : "")}});
@@ -1003,15 +1002,6 @@ struct Evaluation::State {
             return anyOf(s.list, e, scope);
         case Pseudo::Has:
             return markup ? has(s.list, e) : hasOnce(s.list, e);
-        case Pseudo::Link: {
-            if (x.name != "a") return false;
-            const Item it = r.rawItem(x.item);
-            for (uint32_t k = 0; k < it.attrs; ++k) {
-                const std::string n = r.key(r.rawItem(uint64_t{it.first} + k));
-                if (n == "href" || n.ends_with(":href")) return true;
-            }
-            return false;
-        }
         case Pseudo::Always:
             return true;
         case Pseudo::Never:

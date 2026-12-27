@@ -24,7 +24,7 @@ public:
             if (!drawing_) start(ctx);
             ChunkSink& out = ctx.out(spec::outputs::image);
             if (!drawing_->step(bytes, out)) {
-                ctx.progress.set(drawing_->progress(), 1000);
+                ctx.progress.set(drawing_->done(), drawing_->total());
                 return false;
             }
             finish(ctx, out);

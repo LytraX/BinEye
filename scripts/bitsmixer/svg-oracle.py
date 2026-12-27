@@ -153,9 +153,9 @@ def svg(inside, w=8, h=8, more="", box=None):
     return f'<svg {NS} {size}{" " * bool(more)}{more}>{inside}</svg>'
 
 
-def eight(name, inside, items, **more):
+def eight(name, inside, items, root="", **more):
     """8 × 8, a unit a pixel"""
-    case(name, svg(inside), 8, 8, items, **more)
+    case(name, svg(inside, more=root), 8, 8, items, **more)
 
 
 def refused(name, text, key, params=None, /, **more):
@@ -290,6 +290,15 @@ def transform_cases():
             ("several, the last one first", "translate(1,1)scale(2)translate(1 0)", rect(3, 1, 8, 4)), ("mirrored", "translate(8 8) scale(-1)", rect(4, 6, 4, 2)),
             ("one that leaves nothing", "scale(0)", None)):
         eight(f"transform: {name}", f'<rect width="4" height="2" fill="blue" transform="{how}"/>', [Paint([shape], BLUE)] if shape else [], blank=not shape)
+    for name, how, shape in (
+            ("translate", "translate(3px, 1px)", rect(3, 1, 4, 2)), ("translateX and translateY", "translateX(2px) translateY(3px)", rect(2, 3, 4, 2)), ("scaleX", "scaleX(2)", rect(0, 0, 8, 2)),
+            ("scaleY, in percent", "scaleY(150%)", rect(0, 0, 4, 3)), ("a quarter turn", "translate(5px,1px) rotate(.25turn)", rect(3, 1, 2, 4)), ("a half turn in gradians", "translate(6px,6px) rotate(200grad)", rect(2, 4, 4, 2)),
+            ("skew", "skew(45deg)", poly((0, 0), (4, 0), (6, 2), (2, 2))), ("matrix", "matrix(0,1,1,0,2,3)", rect(2, 3, 2, 4)), ("in capitals", "TRANSLATE(3PX) Scale(1.5)", rect(3, 0, 6, 3)),
+            ("a font's size", "translate(.25em)", rect(4, 0, 4, 2)), ("0 without a unit", "translate(0,0) rotate(0) scale(2)", rect(0, 0, 8, 4))):
+        eight(f"transform in CSS: {name}", f'<rect width="4" height="2" fill="blue" style="transform:{how}"/>', [Paint([shape], BLUE)])
+    for name, how in (("an angle without its unit", "rotate(30)"), ("a length without its unit", "translate(1,1)"), ("no comma", "translate(1px 1px)"), ("a part of the element", "translate(10%,0)")):
+        eight(f"transform in CSS: not with {name}", f'<rect width="4" height="2" fill="blue" style="transform:{how}"/>', [Paint([rect(0, 0, 4, 2)], BLUE)], missing={"style": 1})
+    eight("transform: an attribute has no units", '<rect width="4" height="2" fill="blue" transform="translate(3px)"/>', [Paint([rect(0, 0, 4, 2)], BLUE)], missing={"damaged": 1})
     eight("transform: groups in groups", '<g transform="translate(2 2)"><g transform="scale(2)"><rect x="1" width="2" height="1"/></g><rect y="4" width="2" height="2"/></g>',
           [Paint([rect(4, 2, 4, 2)]), Paint([rect(2, 6, 2, 2)])])
     d = sqrt(2)
@@ -367,6 +376,20 @@ def style_cases():
     style("lists, comments and white space", "/* a */ .a , .b\n{ fill : blue ; }/* { */", bars('class="a"', 'class="b"'), BLUE, BLUE)
     style("in a CDATA section, for any screen", "<![CDATA[@media screen{.a{fill:red}}@media print{.a{fill:blue}}]]>", bars('class="a"'), RED)
     style("inherited, and by name", ".r{fill:red}", f'<g class="r">{bars("", "fill=" + chr(34) + "inherit" + chr(34))}<g fill="blue"><rect x="4" width="2" height="8"/></g></g>', RED, RED, BLUE)
+    # Nobody points at a picture: what depends on that matches nothing, and the rest of its list counts
+    style("a list with :hover in it", ".a,.a:hover{fill:red}.b:focus-visible,.b{fill:blue}", bars('class="a"', 'class="b"'), RED, BLUE)
+    style(":hover alone, and what isn't under it", "rect{fill:lime}.a:hover{fill:red}.b:not(:hover){fill:blue}.c:not(:active,.c){fill:red}", bars('class="a"', 'class="b"', 'class="c"'), LIME, BLUE, LIME)
+    style("a list with ::before in it", ".a,.a::before,.a:after,.b::part(x){fill:red}", bars('class="a"'), RED)
+    style("a list with one nobody knows is left out", ".a{fill:lime}.a,.a:no-such{fill:red}", bars('class="a"'), LIME, missing={"style": 1})
+    style("what has another in it", "g:has(.b) .a{fill:red}g:has(.c) .a{fill:blue}", f'<g>{bars(chr(105) + "d=" + chr(34) + "x" + chr(34), "class=" + chr(34) + "a" + chr(34))}<g class="b"/></g>', (0, 0, 0), RED)
+    style("media of every kind", "@media only screen{.a{fill:red}}@media(prefers-color-scheme:light){.b{fill:lime}}@media not print{.c{fill:blue}}"
+          "@media screen and (prefers-color-scheme: dark){.a{fill:black}}@media print, not all{.b{fill:black}}", bars('class="a"', 'class="b"', 'class="c"'), RED, LIME, BLUE)
+    style("capitals", "", bars('fill="RED" style="DISPLAY:Inline"', 'visibility="HIDDEN"', 'fill="NONE" style="FILL:Lime"', 'fill="lime" style="fill:INHERIT"'), RED, (0, 0, 0, 0), LIME, (0, 0, 0))
+    style("unset", "", f'<g fill="red" opacity="1">{bars("fill=" + chr(34) + "blue" + chr(34) + " style=" + chr(34) + "fill:unset" + chr(34), "opacity=" + chr(34) + "0" + chr(34) + " style=" + chr(34) + "opacity:unset" + chr(34))}</g>', RED, RED)
+    a = bars('class="a"')
+    for name, tag, colour in (("for print", 'media="print"', (0, 0, 0)), ("for a screen", 'media="screen, print"', RED), ("of another language", 'type="text/less"', (0, 0, 0)), ("of CSS", 'type="Text/CSS"', RED)):
+        eight(f"style: a sheet {name}", f"<style {tag}>.a{{fill:red}}</style>{a}", [Paint([rect(0, 0, 2, 8)], colour)])
+    eight("style: a sheet with a comment after it", f"<style>.a{{fill:red}}<!-- a --></style>{a}", [Paint([rect(0, 0, 2, 8)], RED)])
     style("the first of its kind", "rect:first-of-type{fill:red}rect:nth-child(3){fill:blue}", bars("", ""), RED, BLUE)
     style("a value nobody can read is left out", "rect{fill:red;fill:no-colour}", bars("", 'fill="also-none"'), RED, RED, missing={"colour": 3})
 
@@ -426,6 +449,12 @@ def gradient_cases():
     def round_(x, y):
         return slope(0, 4, ends)(F(sqrt(float((x - 4) ** 2 + (y - 4) ** 2))), 0)
     gradient("round", f'<radialGradient id="g">{two}</radialGradient>', full, [Paint(all_, round_)])
+    # The focus on the circle's edge, at (3.2, 4): a circle through a point on its other side there is none
+    def edge(x, y):
+        x, y = x - F(16, 5), y - 4
+        return slope(0, 1, ends)((x * x + y * y) / (F(16, 5) * x), 0) if x > 0 else (0, 0, 0, 0)
+    gradient("round, its focus on its edge", f'<radialGradient id="g" cx=".6" r=".2" fx=".4">{two}</radialGradient>', full, [Paint(all_, edge)])
+    gradient("mixed as light is, which isn't done", '<linearGradient id="g" color-interpolation="linearRGB"><stop stop-color="lime"/><stop offset="1" stop-color="lime"/></linearGradient>', full, [Paint(all_, LIME)], missing={"style": 1})
     gradient("in a stroke", f'<linearGradient id="g" gradientUnits="userSpaceOnUse" x2="8">{two}</linearGradient>', '<path d="M0 4H8" stroke="url(#g)" stroke-width="2"/>', [Paint([rect(0, 3, 8, 2)], slope(0, 8, ends))])
 
 
@@ -442,6 +471,8 @@ def size_cases():
     case("size: width and height in percent take the viewBox", svg(box, "100%", "100%", 'viewBox="0 0 4 2"'), 8, 4, [Paint([rect(0, 0, 4, 2)], RED)])
     case("size: a width alone, the rest from the viewBox", f'<svg {NS} width="16" viewBox="0 0 4 2">{box}</svg>', 8, 4, [Paint([rect(0, 0, 4, 2)], RED)])
     case("size: none at all is 300 × 150", f'<svg {NS}><rect width="150" height="75"/></svg>', 8, 4, [Paint([rect(0, 0, 4, 2)])])
+    case("size: the attributes', not the style's", svg(box, 4, 2, 'style="width:20px;height:80px"'), 8, 4, [Paint([rect(0, 0, 4, 2)], RED)])
+    case("size: the style's, when there's no other", f'<svg {NS} style="width:4px;height:2px">{box}</svg>', 8, 4, [Paint([rect(0, 0, 4, 2)], RED)])
     fit = '<rect width="2" height="2" fill="blue"/><rect x="2" y="2" width="2" height="2"/>'
     for align, x, y, scale in (("", 2, 0, 1), ("xMinYMin", 0, 0, 1), ("xMaxYMax meet", 4, 0, 1), ("xMidYMid slice", 0, -2, 2), ("xMinYMin slice", 0, 0, 2), ("xMaxYMax slice", 0, -4, 2)):
         case(f"size: preserveAspectRatio {align or 'when not said'}", svg(fit, 8, 4, 'viewBox="0 0 4 4"' + (f' preserveAspectRatio="{align}"' if align else "")), 8, 4,
@@ -450,6 +481,28 @@ def size_cases():
     eight("size: percentages are parts of the drawing", '<rect x="25%" y="50%" width="50%" height="25%"/>', [Paint([rect(2, 4, 4, 2)])])
     eight("size: an SVG in an SVG", '<svg x="2" y="2" width="4" height="4" viewBox="0 0 2 2"><rect width="1" height="1" fill="red"/><rect x="1" y="1" width="9" height="9"/></svg>', [Paint([rect(2, 2, 2, 2)], RED), Paint([rect(4, 4, 2, 2)])])
     eight("size: an SVG in an SVG that shows what's past it", '<svg x="2" y="2" width="4" height="4" overflow="visible"><rect x="2" y="2" width="9" height="9"/></svg>', [Paint([rect(4, 4, 4, 4)])])
+
+
+def root_cases():
+    """What the root says of the whole drawing"""
+    bar = '<rect x="1" y="1" width="2" height="2" fill="red"/>'
+    red, all_ = Paint([rect(1, 1, 2, 2)], RED), [rect(0, 0, 8, 8)]
+
+    def ground(name, how, colour, items=(red,), **more):
+        eight(f"the root's background: {name}", f'{how[1] if isinstance(how, tuple) else ""}{bar}', [Paint(all_, colour), *items], root=how[0] if isinstance(how, tuple) else f'style="{how}"', **more)
+    ground("a colour", "background-color:#1e1e1e", (30, 30, 30))
+    ground("among others", "background: none rgb(0, 0, 255) no-repeat", BLUE, missing={"style": 1})
+    ground("the text's colour", "color:lime;background:currentColor", LIME)
+    ground("from a style sheet", ("", "<style>svg{background:blue}rect{background:lime}</style>"), BLUE)
+    ground("half of one, on nothing", "background:rgba(0,0,255,.4)", (0, 0, 255, F(2, 5)), on="nothing")
+    ground("of the picture, not of what's in it", "background:blue;opacity:0;transform:scale(.5)", BLUE, ())
+    ground("none", "background:blue;background:none", (0, 0, 0, 0))
+    eight("the root's background: alone, it's a drawing", "", [Paint(all_, BLUE)], root='style="background:blue"')
+    eight("the root's transform", bar, [Paint([rect(4, 3, 2, 2)], RED)], root='transform="translate(3 2)"')
+    eight("the root's transform: about its middle", bar, [Paint([rect(F(5, 2), F(5, 2), 1, 1)], RED)], root='transform="scale(.5)"')
+    eight("the root's transform: a style's, over the attribute", bar, [Paint([rect(5, 1, 2, 2)], RED)], root='transform="scale(2)" style="transform:rotate(90deg)"')
+    case("the root's transform: before its viewBox", svg('<rect width="1" height="1" fill="red"/>', 8, 8, 'viewBox="0 0 4 4" transform="translate(4 2)"'), 8, 8, [Paint([rect(4, 2, 2, 2)], RED)])
+    eight("a root that isn't displayed is a file all the same", bar, [red], root='style="display:none"')
 
 
 def left_out_cases():
@@ -471,6 +524,27 @@ def left_out_cases():
         eight(f"white, on {on}", '<rect width="4" height="4" fill="#fff"/>', [Paint([rect(0, 0, 4, 4)], WHITE[:3])], on=on, blank=blank)
 
 
+def entity_cases():
+    bar = '<rect width="4" height="4" fill="red"/>'
+    items = [Paint([rect(0, 0, 4, 4)], RED)]
+
+    def doctype(*declared):
+        return "<!DOCTYPE svg [\n" + "".join(f"\t<!ENTITY {d}>\n" for d in declared) + "]>\n"
+    old = doctype('ns_svg "http://www.w3.org/2000/svg"', 'ns_xlink "http://www.w3.org/1999/xlink"', "ns_ai 'http://ns.adobe.com/AdobeIllustrator/10.0/'")
+    case("entities: an old drawing program's namespaces",
+         f'<?xml version="1.0" encoding="utf-8"?>\n{old}<svg version="1.1" xmlns:i="&ns_ai;" xmlns="&ns_svg;" xmlns:xlink="&ns_xlink;" width="8" height="8"><defs><rect id="r" width="4" height="4" fill="red"/></defs><i:pgf/><use xlink:href="#r"/></svg>',
+         8, 8, items)
+    case("entities: in a style, and in a style sheet", doctype("st0 'fill:red;'", 'four "4"', 'sheet ".a{stroke:none}"') + svg('<style>&sheet;</style><rect class="a" width="&four;" height="&four;" style="&st0;"/>'), 8, 8, items)
+    case("entities: one with quotes and a >", doctype("sheet 'g>rect[id=\"a\"]{fill:red}'") + svg('<style>&sheet;</style><g><rect id="a" width="4" height="4"/></g>'), 8, 8, items)
+    case("entities: the first of two of a name", doctype("c 'red'", "c 'blue'") + svg('<rect width="4" height="4" fill="&c;"/>'), 8, 8, items)
+    case("entities: ones that aren't used", doctype("a '&b;'", "b SYSTEM 'file:///etc/passwd'", "% c 'red'") + svg(bar), 8, 8, items)
+    case("entities: in UTF-16", {"hex": (b"\xff\xfe" + ('<?xml version="1.0" encoding="UTF-16"?>' + doctype("c 'red'") + svg('<rect width="4" height="4" fill="&c;"/>')).encode("utf-16-le")).hex()}, 8, 8, items)
+    use = svg('<rect width="4" height="4" fill="&a;"/>')
+    for name, declared in (("one with another in it", ("b 'red'", "a '&b;'")), ("one with a tag in it", ("a '<g/>'",)), ("one of another file", ("a SYSTEM 'red.txt'",))):
+        refused(f"entities: {name}", doctype(*declared) + use, "entity", line=3 + len(declared))
+    refused("entities: one that a parameter entity may declare", "<!DOCTYPE svg [<!ENTITY % p SYSTEM 'a.dtd'>%p;<!ENTITY a 'red'>]>" + use, "entity", line=1)
+
+
 def file_cases():
     plain = svg('<rect width="4" height="4" fill="red"/>')
     items = [Paint([rect(0, 0, 4, 4)], RED)]
@@ -484,7 +558,11 @@ def file_cases():
     refused("no SVG: a page with one in it", f"<html><body>{plain}</body></html>", "notSvg")
     refused("no SVG: a PNG's start", {"hex": "89504e470d0a1a0a"}, "notSvg")
     refused("damaged: an end that isn't its start's", f'<svg {NS}>\n<g><rect/></svg>', "badXml", line=2, column=11)
-    refused("an entity", f'<!DOCTYPE svg [<!ENTITY a "red">]>\n<svg {NS}><rect fill="&a;"/></svg>', "entity", name="a", line=2, column=53)
+    named = '<?xml version="1.0" encoding="ISO-8859-1"?>' + svg("<title>caf\u00e9</title>")
+    refused("in another encoding, which it says", {"hex": named.encode("latin-1").hex()}, "encoding", encoding="ISO-8859-1")
+    refused("in another encoding, which it doesn't say", {"hex": svg("<title>caf\u00e9</title>").encode("latin-1").hex()}, "notUtf8")
+    for encoding, codec, mark in (("UTF-16LE", "utf-16-le", ""), ("UTF-16BE", "utf-16-be", ""), ("UTF-32LE", "utf-32-le", "\ufeff"), ("UTF-32BE", "utf-32-be", "\ufeff"), ("UTF-32BE", "utf-32-be", "")):
+        refused(f"in {encoding}, {'with' if mark else 'without'} a byte order mark", {"hex": (mark + plain).encode(codec).hex()}, "encoding", encoding=encoding)
     refused("no size: a viewBox without a width", svg("", box="0 0 0 10"), "noSize")
     refused("no size: a height of 0", svg("", 10, 0), "noSize")
     refused("over 100 megapixels", svg("", 10, 10), "tooLarge", {"size": 20000}, width=20000, height=20000, max=100)
@@ -519,6 +597,12 @@ def decode_cases():
     open_path = bar.replace("/>", ">")
     end = open_path.index("</svg>")
     not_read("a damaged SVG", open_path, "badXml", line=1, column=end + 1)
+    not_read("an SVG with an entity in another", "<!DOCTYPE svg [<!ENTITY a '&#38;'>]>\n" + bar.replace("red", "&a;"), "entity", line=2)
+    through("an SVG with entities", "<!DOCTYPE svg [<!-- it's a > --><!ENTITY b ']>'><!ENTITY a 'red'>]>" + bar.replace("red", "&a;"), items)
+    for encoding, codec in (("windows-1252", "cp1252"), (None, "cp1252")):
+        head = f'<?xml version="1.0" encoding="{encoding}"?>' if encoding else ""
+        DECODED.append({"name": f"an SVG in another encoding, which it {'says' if encoding else 'does not say'}", "params": {}, "in": {"in": {"hex": (head + bar.replace("<path", "<!-- caf\u00e9 --><path")).encode(codec).hex()}},
+                        "error": {"key": "image.file.decode.errors." + ("encoding" if encoding else "notUtf8"), "values": {"encoding": encoding} if encoding else {}}})
     not_read("an SVG without a size", svg("", 0, 10), "noSize")
     not_read("a page with an SVG in it", f"<html><body>{bar}</body></html>", "notPicture")
 
@@ -548,7 +632,7 @@ def examples():
 
 
 def files():
-    for group in (shape_cases, path_cases, stroke_cases, transform_cases, group_cases, clip_cases, use_cases, style_cases, colour_cases, gradient_cases, size_cases, left_out_cases, file_cases, decode_cases):
+    for group in (shape_cases, path_cases, stroke_cases, transform_cases, group_cases, clip_cases, use_cases, style_cases, colour_cases, gradient_cases, size_cases, root_cases, left_out_cases, entity_cases, file_cases, decode_cases):
         group()
     for cases in (CASES, DECODED):
         names = [c["name"] for c in cases]

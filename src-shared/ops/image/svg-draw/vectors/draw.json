@@ -1677,6 +1677,310 @@
       }
     },
     {
+      "name": "transform in CSS: translate",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:translate(3px, 1px)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: translateX and translateY",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:translateX(2px) translateY(3px)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: scaleX",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:scaleX(2)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: scaleY, in percent",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:scaleY(150%)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: a quarter turn",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:translate(5px,1px) rotate(.25turn)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: a half turn in gradians",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:translate(6px,6px) rotate(200grad)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: skew",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:skew(45deg)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "8080ffff0000ffff0000ffff0000ffff8080ffffffffffffffffffffffffffffffffffff8080ffff0000ffff0000ffff0000ffff8080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: matrix",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:matrix(0,1,1,0,2,3)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: in capitals",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:TRANSLATE(3PX) Scale(1.5)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: a font's size",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:translate(.25em)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: 0 without a unit",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:translate(0,0) rotate(0) scale(2)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: not with an angle without its unit",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:rotate(30)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8,\"missing\":{\"style\":1}}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: not with a length without its unit",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:translate(1,1)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8,\"missing\":{\"style\":1}}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: not with no comma",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:translate(1px 1px)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8,\"missing\":{\"style\":1}}}"
+        }
+      }
+    },
+    {
+      "name": "transform in CSS: not with a part of the element",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" style=\"transform:translate(10%,0)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8,\"missing\":{\"style\":1}}}"
+        }
+      }
+    },
+    {
+      "name": "transform: an attribute has no units",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"2\" fill=\"blue\" transform=\"translate(3px)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8,\"missing\":{\"damaged\":1}}}"
+        }
+      }
+    },
+    {
       "name": "transform: groups in groups",
       "params": {
         "size": 8
@@ -2458,6 +2762,253 @@
       }
     },
     {
+      "name": "style: a list with :hover in it",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style>.a,.a:hover{fill:red}.b:focus-visible,.b{fill:blue}</style><rect x=\"0\" width=\"2\" height=\"8\" class=\"a\"/><rect x=\"2\" width=\"2\" height=\"8\" class=\"b\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ff0000ffff0000ffffffffffffffffffffffffffffffffffffff0000ffff0000ff0000ffff0000ffffffffffffffffffffffffffffffffffffff0000ffff0000ff0000ffff0000ffffffffffffffffffffffffffffffffffffff0000ffff0000ff0000ffff0000ffffffffffffffffffffffffffffffffffffff0000ffff0000ff0000ffff0000ffffffffffffffffffffffffffffffffffffff0000ffff0000ff0000ffff0000ffffffffffffffffffffffffffffffffffffff0000ffff0000ff0000ffff0000ffffffffffffffffffffffffffffffffffffff0000ffff0000ff0000ffff0000ffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "style: :hover alone, and what isn't under it",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style>rect{fill:lime}.a:hover{fill:red}.b:not(:hover){fill:blue}.c:not(:active,.c){fill:red}</style><rect x=\"0\" width=\"2\" height=\"8\" class=\"a\"/><rect x=\"2\" width=\"2\" height=\"8\" class=\"b\"/><rect x=\"4\" width=\"2\" height=\"8\" class=\"c\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "00ff00ff00ff00ff0000ffff0000ffff00ff00ff00ff00ffffffffffffffffff00ff00ff00ff00ff0000ffff0000ffff00ff00ff00ff00ffffffffffffffffff00ff00ff00ff00ff0000ffff0000ffff00ff00ff00ff00ffffffffffffffffff00ff00ff00ff00ff0000ffff0000ffff00ff00ff00ff00ffffffffffffffffff00ff00ff00ff00ff0000ffff0000ffff00ff00ff00ff00ffffffffffffffffff00ff00ff00ff00ff0000ffff0000ffff00ff00ff00ff00ffffffffffffffffff00ff00ff00ff00ff0000ffff0000ffff00ff00ff00ff00ffffffffffffffffff00ff00ff00ff00ff0000ffff0000ffff00ff00ff00ff00ffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "style: a list with ::before in it",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style>.a,.a::before,.a:after,.b::part(x){fill:red}</style><rect x=\"0\" width=\"2\" height=\"8\" class=\"a\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "style: a list with one nobody knows is left out",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style>.a{fill:lime}.a,.a:no-such{fill:red}</style><rect x=\"0\" width=\"2\" height=\"8\" class=\"a\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "00ff00ff00ff00ffffffffffffffffffffffffffffffffffffffffffffffffff00ff00ff00ff00ffffffffffffffffffffffffffffffffffffffffffffffffff00ff00ff00ff00ffffffffffffffffffffffffffffffffffffffffffffffffff00ff00ff00ff00ffffffffffffffffffffffffffffffffffffffffffffffffff00ff00ff00ff00ffffffffffffffffffffffffffffffffffffffffffffffffff00ff00ff00ff00ffffffffffffffffffffffffffffffffffffffffffffffffff00ff00ff00ff00ffffffffffffffffffffffffffffffffffffffffffffffffff00ff00ff00ff00ffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8,\"missing\":{\"style\":1}}}"
+        }
+      }
+    },
+    {
+      "name": "style: what has another in it",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style>g:has(.b) .a{fill:red}g:has(.c) .a{fill:blue}</style><g><rect x=\"0\" width=\"2\" height=\"8\" id=\"x\"/><rect x=\"2\" width=\"2\" height=\"8\" class=\"a\"/><g class=\"b\"/></g></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000000ff000000ffff0000ffff0000ffffffffffffffffffffffffffffffffff000000ff000000ffff0000ffff0000ffffffffffffffffffffffffffffffffff000000ff000000ffff0000ffff0000ffffffffffffffffffffffffffffffffff000000ff000000ffff0000ffff0000ffffffffffffffffffffffffffffffffff000000ff000000ffff0000ffff0000ffffffffffffffffffffffffffffffffff000000ff000000ffff0000ffff0000ffffffffffffffffffffffffffffffffff000000ff000000ffff0000ffff0000ffffffffffffffffffffffffffffffffff000000ff000000ffff0000ffff0000ffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "style: media of every kind",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style>@media only screen{.a{fill:red}}@media(prefers-color-scheme:light){.b{fill:lime}}@media not print{.c{fill:blue}}@media screen and (prefers-color-scheme: dark){.a{fill:black}}@media print, not all{.b{fill:black}}</style><rect x=\"0\" width=\"2\" height=\"8\" class=\"a\"/><rect x=\"2\" width=\"2\" height=\"8\" class=\"b\"/><rect x=\"4\" width=\"2\" height=\"8\" class=\"c\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ff00ff00ff00ff00ff0000ffff0000ffffffffffffffffffffff0000ffff0000ff00ff00ff00ff00ff0000ffff0000ffffffffffffffffffffff0000ffff0000ff00ff00ff00ff00ff0000ffff0000ffffffffffffffffffffff0000ffff0000ff00ff00ff00ff00ff0000ffff0000ffffffffffffffffffffff0000ffff0000ff00ff00ff00ff00ff0000ffff0000ffffffffffffffffffffff0000ffff0000ff00ff00ff00ff00ff0000ffff0000ffffffffffffffffffffff0000ffff0000ff00ff00ff00ff00ff0000ffff0000ffffffffffffffffffffff0000ffff0000ff00ff00ff00ff00ff0000ffff0000ffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "style: capitals",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect x=\"0\" width=\"2\" height=\"8\" fill=\"RED\" style=\"DISPLAY:Inline\"/><rect x=\"2\" width=\"2\" height=\"8\" visibility=\"HIDDEN\"/><rect x=\"4\" width=\"2\" height=\"8\" fill=\"NONE\" style=\"FILL:Lime\"/><rect x=\"6\" width=\"2\" height=\"8\" fill=\"lime\" style=\"fill:INHERIT\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffffffffffffffffff00ff00ff00ff00ff000000ff000000ffff0000ffff0000ffffffffffffffffff00ff00ff00ff00ff000000ff000000ffff0000ffff0000ffffffffffffffffff00ff00ff00ff00ff000000ff000000ffff0000ffff0000ffffffffffffffffff00ff00ff00ff00ff000000ff000000ffff0000ffff0000ffffffffffffffffff00ff00ff00ff00ff000000ff000000ffff0000ffff0000ffffffffffffffffff00ff00ff00ff00ff000000ff000000ffff0000ffff0000ffffffffffffffffff00ff00ff00ff00ff000000ff000000ffff0000ffff0000ffffffffffffffffff00ff00ff00ff00ff000000ff000000ff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "style: unset",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><g fill=\"red\" opacity=\"1\"><rect x=\"0\" width=\"2\" height=\"8\" fill=\"blue\" style=\"fill:unset\"/><rect x=\"2\" width=\"2\" height=\"8\" opacity=\"0\" style=\"opacity:unset\"/></g></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "style: a sheet for print",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style media=\"print\">.a{fill:red}</style><rect x=\"0\" width=\"2\" height=\"8\" class=\"a\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "style: a sheet for a screen",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style media=\"screen, print\">.a{fill:red}</style><rect x=\"0\" width=\"2\" height=\"8\" class=\"a\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "style: a sheet of another language",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style type=\"text/less\">.a{fill:red}</style><rect x=\"0\" width=\"2\" height=\"8\" class=\"a\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "style: a sheet of CSS",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style type=\"Text/CSS\">.a{fill:red}</style><rect x=\"0\" width=\"2\" height=\"8\" class=\"a\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "style: a sheet with a comment after it",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style>.a{fill:red}<!-- a --></style><rect x=\"0\" width=\"2\" height=\"8\" class=\"a\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
       "name": "style: the first of its kind",
       "params": {
         "size": 8
@@ -2778,6 +3329,44 @@
         },
         "facts": {
           "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "gradient: round, its focus on its edge",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><defs><radialGradient id=\"g\" cx=\".6\" r=\".2\" fx=\".4\"><stop stop-color=\"#fa0000\"/><stop offset=\"1\" stop-color=\"#0000fa\"/></radialGradient></defs><rect width=\"8\" height=\"8\" fill=\"url(#g)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffff0000faff0000faff0000faff0000faff0000faffffffffffffffffffffffffff0000faff0000faff0000faff0000faff0000faffffffffffffffffffffffffff0000faff0d00edff0000faff0000faff0000faffffffffffffffffffffffffffa10059ff850075ff3e00bcff0000faff0000faffffffffffffffffffffffffffa10059ff850075ff3e00bcff0000faff0000faffffffffffffffffffffffffff0000faff0d00edff0000faff0000faff0000faffffffffffffffffffffffffff0000faff0000faff0000faff0000faff0000faffffffffffffffffffffffffff0000faff0000faff0000faff0000faff0000faff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "gradient: mixed as light is, which isn't done",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><defs><linearGradient id=\"g\" color-interpolation=\"linearRGB\"><stop stop-color=\"lime\"/><stop offset=\"1\" stop-color=\"lime\"/></linearGradient></defs><rect width=\"8\" height=\"8\" fill=\"url(#g)\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8,\"missing\":{\"style\":1}}}"
         }
       }
     },
@@ -3105,6 +3694,44 @@
       }
     },
     {
+      "name": "size: the attributes', not the style's",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"2\" style=\"width:20px;height:80px\"><rect width=\"2\" height=\"1\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000004000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":4}}"
+        }
+      }
+    },
+    {
+      "name": "size: the style's, when there's no other",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" style=\"width:4px;height:2px\"><rect width=\"2\" height=\"1\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000004000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":4}}"
+        }
+      }
+    },
+    {
       "name": "size: preserveAspectRatio when not said",
       "params": {
         "size": 8
@@ -3288,6 +3915,254 @@
       "out": {
         "image": {
           "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ff000000ff000000ffffffffffffffffffffffffffffffffff000000ff000000ff000000ff000000ffffffffffffffffffffffffffffffffff000000ff000000ff000000ff000000ffffffffffffffffffffffffffffffffff000000ff000000ff000000ff000000ff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "the root's background: a colour",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" style=\"background-color:#1e1e1e\"><rect x=\"1\" y=\"1\" width=\"2\" height=\"2\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1effff0000ffff0000ff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1effff0000ffff0000ff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff1e1e1eff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "the root's background: among others",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" style=\"background: none rgb(0, 0, 255) no-repeat\"><rect x=\"1\" y=\"1\" width=\"2\" height=\"2\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffffff0000ffff0000ff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffffff0000ffff0000ff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8,\"missing\":{\"style\":1}}}"
+        }
+      }
+    },
+    {
+      "name": "the root's background: the text's colour",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" style=\"color:lime;background:currentColor\"><rect x=\"1\" y=\"1\" width=\"2\" height=\"2\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ffff0000ffff0000ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ffff0000ffff0000ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "the root's background: from a style sheet",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style>svg{background:blue}rect{background:lime}</style><rect x=\"1\" y=\"1\" width=\"2\" height=\"2\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffffff0000ffff0000ff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffffff0000ffff0000ff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "the root's background: half of one, on nothing",
+      "params": {
+        "size": 8,
+        "on": "nothing"
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" style=\"background:rgba(0,0,255,.4)\"><rect x=\"1\" y=\"1\" width=\"2\" height=\"2\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff66ff0000ffff0000ff0000ff660000ff660000ff660000ff660000ff660000ff66ff0000ffff0000ff0000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff660000ff66424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "the root's background: of the picture, not of what's in it",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" style=\"background:blue;opacity:0;transform:scale(.5)\"><rect x=\"1\" y=\"1\" width=\"2\" height=\"2\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "the root's background: none",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" style=\"background:blue;background:none\"><rect x=\"1\" y=\"1\" width=\"2\" height=\"2\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "the root's background: alone, it's a drawing",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" style=\"background:blue\"></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "the root's transform",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" transform=\"translate(3 2)\"><rect x=\"1\" y=\"1\" width=\"2\" height=\"2\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "the root's transform: about its middle",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" transform=\"scale(.5)\"><rect x=\"1\" y=\"1\" width=\"2\" height=\"2\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffbfbfffffbfbfffffffffffffffffffffffffffffffffffffffffffffffffffffbfbfffffbfbfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "the root's transform: a style's, over the attribute",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" transform=\"scale(2)\" style=\"transform:rotate(90deg)\"><rect x=\"1\" y=\"1\" width=\"2\" height=\"2\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "the root's transform: before its viewBox",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" viewBox=\"0 0 4 4\" transform=\"translate(4 2)\"><rect width=\"1\" height=\"1\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "a root that isn't displayed is a file all the same",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" style=\"display:none\"><rect x=\"1\" y=\"1\" width=\"2\" height=\"2\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         },
         "facts": {
           "text": "{\"svg\":{\"width\":8,\"height\":8}}"
@@ -3620,6 +4495,180 @@
       }
     },
     {
+      "name": "entities: an old drawing program's namespaces",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE svg [\n\t<!ENTITY ns_svg \"http://www.w3.org/2000/svg\">\n\t<!ENTITY ns_xlink \"http://www.w3.org/1999/xlink\">\n\t<!ENTITY ns_ai 'http://ns.adobe.com/AdobeIllustrator/10.0/'>\n]>\n<svg version=\"1.1\" xmlns:i=\"&ns_ai;\" xmlns=\"&ns_svg;\" xmlns:xlink=\"&ns_xlink;\" width=\"8\" height=\"8\"><defs><rect id=\"r\" width=\"4\" height=\"4\" fill=\"red\"/></defs><i:pgf/><use xlink:href=\"#r\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "entities: in a style, and in a style sheet",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<!DOCTYPE svg [\n\t<!ENTITY st0 'fill:red;'>\n\t<!ENTITY four \"4\">\n\t<!ENTITY sheet \".a{stroke:none}\">\n]>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style>&sheet;</style><rect class=\"a\" width=\"&four;\" height=\"&four;\" style=\"&st0;\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "entities: one with quotes and a >",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<!DOCTYPE svg [\n\t<!ENTITY sheet 'g>rect[id=\"a\"]{fill:red}'>\n]>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><style>&sheet;</style><g><rect id=\"a\" width=\"4\" height=\"4\"/></g></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "entities: the first of two of a name",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<!DOCTYPE svg [\n\t<!ENTITY c 'red'>\n\t<!ENTITY c 'blue'>\n]>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"4\" fill=\"&c;\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "entities: ones that aren't used",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<!DOCTYPE svg [\n\t<!ENTITY a '&b;'>\n\t<!ENTITY b SYSTEM 'file:///etc/passwd'>\n\t<!ENTITY % c 'red'>\n]>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"4\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "entities: in UTF-16",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "hex": "fffe3c003f0078006d006c002000760065007200730069006f006e003d00220031002e0030002200200065006e0063006f00640069006e0067003d0022005500540046002d003100360022003f003e003c00210044004f0043005400590050004500200073007600670020005b000a0009003c00210045004e005400490054005900200063002000270072006500640027003e000a005d003e000a003c00730076006700200078006d006c006e0073003d00220068007400740070003a002f002f007700770077002e00770033002e006f00720067002f0032003000300030002f0073007600670022002000770069006400740068003d0022003800220020006800650069006700680074003d002200380022003e003c0072006500630074002000770069006400740068003d0022003400220020006800650069006700680074003d002200340022002000660069006c006c003d002200260063003b0022002f003e003c002f007300760067003e00"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "entities: one with another in it",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "<!DOCTYPE svg [\n\t<!ENTITY b 'red'>\n\t<!ENTITY a '&b;'>\n]>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"4\" fill=\"&a;\"/></svg>"
+        }
+      },
+      "error": {
+        "key": "image.svg.draw.errors.entity",
+        "values": {
+          "line": "5"
+        }
+      }
+    },
+    {
+      "name": "entities: one with a tag in it",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "<!DOCTYPE svg [\n\t<!ENTITY a '<g/>'>\n]>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"4\" fill=\"&a;\"/></svg>"
+        }
+      },
+      "error": {
+        "key": "image.svg.draw.errors.entity",
+        "values": {
+          "line": "4"
+        }
+      }
+    },
+    {
+      "name": "entities: one of another file",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "<!DOCTYPE svg [\n\t<!ENTITY a SYSTEM 'red.txt'>\n]>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"4\" fill=\"&a;\"/></svg>"
+        }
+      },
+      "error": {
+        "key": "image.svg.draw.errors.entity",
+        "values": {
+          "line": "4"
+        }
+      }
+    },
+    {
+      "name": "entities: one that a parameter entity may declare",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "<!DOCTYPE svg [<!ENTITY % p SYSTEM 'a.dtd'>%p;<!ENTITY a 'red'>]><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"4\" height=\"4\" fill=\"&a;\"/></svg>"
+        }
+      },
+      "error": {
+        "key": "image.svg.draw.errors.entity",
+        "values": {
+          "line": "1"
+        }
+      }
+    },
+    {
       "name": "file: its declaration, a comment and a DOCTYPE",
       "params": {
         "size": 8
@@ -3783,19 +4832,105 @@
       }
     },
     {
-      "name": "an entity",
+      "name": "in another encoding, which it says",
       "params": {},
       "in": {
         "in": {
-          "text": "<!DOCTYPE svg [<!ENTITY a \"red\">]>\n<svg xmlns=\"http://www.w3.org/2000/svg\"><rect fill=\"&a;\"/></svg>"
+          "hex": "3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d2249534f2d383835392d31223f3e3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222077696474683d223822206865696768743d2238223e3c7469746c653e636166e93c2f7469746c653e3c2f7376673e"
         }
       },
       "error": {
-        "key": "image.svg.draw.errors.entity",
+        "key": "image.svg.draw.errors.encoding",
         "values": {
-          "name": "a",
-          "line": "2",
-          "column": "53"
+          "encoding": "ISO-8859-1"
+        }
+      }
+    },
+    {
+      "name": "in another encoding, which it doesn't say",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222077696474683d223822206865696768743d2238223e3c7469746c653e636166e93c2f7469746c653e3c2f7376673e"
+        }
+      },
+      "error": {
+        "key": "image.svg.draw.errors.notUtf8",
+        "values": {}
+      }
+    },
+    {
+      "name": "in UTF-16LE, without a byte order mark",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "3c00730076006700200078006d006c006e0073003d00220068007400740070003a002f002f007700770077002e00770033002e006f00720067002f0032003000300030002f0073007600670022002000770069006400740068003d0022003800220020006800650069006700680074003d002200380022003e003c0072006500630074002000770069006400740068003d0022003400220020006800650069006700680074003d002200340022002000660069006c006c003d00220072006500640022002f003e003c002f007300760067003e00"
+        }
+      },
+      "error": {
+        "key": "image.svg.draw.errors.encoding",
+        "values": {
+          "encoding": "UTF-16LE"
+        }
+      }
+    },
+    {
+      "name": "in UTF-16BE, without a byte order mark",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "003c00730076006700200078006d006c006e0073003d00220068007400740070003a002f002f007700770077002e00770033002e006f00720067002f0032003000300030002f0073007600670022002000770069006400740068003d0022003800220020006800650069006700680074003d002200380022003e003c0072006500630074002000770069006400740068003d0022003400220020006800650069006700680074003d002200340022002000660069006c006c003d00220072006500640022002f003e003c002f007300760067003e"
+        }
+      },
+      "error": {
+        "key": "image.svg.draw.errors.encoding",
+        "values": {
+          "encoding": "UTF-16BE"
+        }
+      }
+    },
+    {
+      "name": "in UTF-32LE, with a byte order mark",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "fffe00003c00000073000000760000006700000020000000780000006d0000006c0000006e000000730000003d00000022000000680000007400000074000000700000003a0000002f0000002f0000007700000077000000770000002e00000077000000330000002e0000006f00000072000000670000002f000000320000003000000030000000300000002f000000730000007600000067000000220000002000000077000000690000006400000074000000680000003d000000220000003800000022000000200000006800000065000000690000006700000068000000740000003d0000002200000038000000220000003e0000003c000000720000006500000063000000740000002000000077000000690000006400000074000000680000003d000000220000003400000022000000200000006800000065000000690000006700000068000000740000003d0000002200000034000000220000002000000066000000690000006c0000006c0000003d00000022000000720000006500000064000000220000002f0000003e0000003c0000002f0000007300000076000000670000003e000000"
+        }
+      },
+      "error": {
+        "key": "image.svg.draw.errors.encoding",
+        "values": {
+          "encoding": "UTF-32LE"
+        }
+      }
+    },
+    {
+      "name": "in UTF-32BE, with a byte order mark",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0000feff0000003c00000073000000760000006700000020000000780000006d0000006c0000006e000000730000003d00000022000000680000007400000074000000700000003a0000002f0000002f0000007700000077000000770000002e00000077000000330000002e0000006f00000072000000670000002f000000320000003000000030000000300000002f000000730000007600000067000000220000002000000077000000690000006400000074000000680000003d000000220000003800000022000000200000006800000065000000690000006700000068000000740000003d0000002200000038000000220000003e0000003c000000720000006500000063000000740000002000000077000000690000006400000074000000680000003d000000220000003400000022000000200000006800000065000000690000006700000068000000740000003d0000002200000034000000220000002000000066000000690000006c0000006c0000003d00000022000000720000006500000064000000220000002f0000003e0000003c0000002f0000007300000076000000670000003e"
+        }
+      },
+      "error": {
+        "key": "image.svg.draw.errors.encoding",
+        "values": {
+          "encoding": "UTF-32BE"
+        }
+      }
+    },
+    {
+      "name": "in UTF-32BE, without a byte order mark",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "0000003c00000073000000760000006700000020000000780000006d0000006c0000006e000000730000003d00000022000000680000007400000074000000700000003a0000002f0000002f0000007700000077000000770000002e00000077000000330000002e0000006f00000072000000670000002f000000320000003000000030000000300000002f000000730000007600000067000000220000002000000077000000690000006400000074000000680000003d000000220000003800000022000000200000006800000065000000690000006700000068000000740000003d0000002200000038000000220000003e0000003c000000720000006500000063000000740000002000000077000000690000006400000074000000680000003d000000220000003400000022000000200000006800000065000000690000006700000068000000740000003d0000002200000034000000220000002000000066000000690000006c0000006c0000003d00000022000000720000006500000064000000220000002f0000003e0000003c0000002f0000007300000076000000670000003e"
+        }
+      },
+      "error": {
+        "key": "image.svg.draw.errors.encoding",
+        "values": {
+          "encoding": "UTF-32BE"
         }
       }
     },

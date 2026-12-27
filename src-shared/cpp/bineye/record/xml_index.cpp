@@ -142,6 +142,10 @@ struct XmlIndexer::Impl {
     // The DTD
     bool hasDtd = false, externalSubset = false, peSeen = false, standalone = false;
     std::unordered_map<std::string, EntityKind> entities;
+    std::unordered_map<std::string, std::string> plain; // as text in a tag or between tags
+    std::string whole;                                  // up to `replaced` in buf
+    size_t replaced = 0;
+    uint64_t entityBytes = 0;
     std::unordered_map<std::string, std::vector<AttDecl>> attlists;
     std::unordered_set<std::string> declaredAtts; // "element attribute", first declaration wins
 
@@ -388,6 +392,15 @@ struct XmlIndexer::Impl {
         if (xml::predefined(n)) return e + 1;
         auto f = entities.find(n);
         if (f != entities.end()) {
+            if (const auto p = plain.find(n); p != plain.end()) {
+                entityBytes += p->second.size();
+                if (entityBytes > opt.entityText) fail("limitItems", i, {}, true);
+                // The declaration's encoding is the file's, not this text's
+                if (whole.empty() && lit(0, "<?xml")) replaced = buf.find("?>") + 2;
+                whole.append(buf, replaced, i - replaced).append(p->second);
+                replaced = e + 1;
+                return e + 1;
+            }
             // 4.4.4 Forbidden: a reference to an unparsed entity
             if (f->second == EntityKind::Unparsed) fail("unparsedEntity", i, {{"name", n}});
             if (f->second == EntityKind::External && inAttr)
@@ -1130,6 +1143,7 @@ struct XmlIndexer::Impl {
         std::string n = buf.substr(k, ne - k);
         k = dsNeed(ne, "white space after the entity's name");
         EntityKind kind;
+        const size_t from = k;
         if (k < buf.size() && (buf[k] == '"' || buf[k] == '\'')) {
             // [9] EntityValue ::= '"' ([^%&"] | PEReference | Reference)* '"'
             char q = buf[k];
@@ -1163,7 +1177,22 @@ struct XmlIndexer::Impl {
             expected("a quoted value, SYSTEM or PUBLIC", k);
         }
         // The first declaration of a name binds it (4.2); none after an unread parameter entity
-        if (!pe && !peSeen) entities.emplace(n, kind);
+        if (!pe && !peSeen && entities.emplace(n, kind).second && opt.entityText &&
+            kind == EntityKind::Internal) {
+            std::string text;
+            bool all = true;
+            for (size_t v = from + 1; v + 1 < k; ++v) {
+                const char c = buf[v];
+                all = all && c != '&' && c != '<';
+                // What would end the value or the text it's put in
+                if (c == '"' || c == '\'' || c == '>') {
+                    text += c == '"' ? "&quot;" : c == '>' ? "&gt;" : "&apos;";
+                } else {
+                    text += c;
+                }
+            }
+            if (all) plain.emplace(n, std::move(text));
+        }
         return declEnd(k, "entity declaration");
     }
 
@@ -1392,6 +1421,14 @@ void XmlIndexer::finish() {
 
 const CommentList& XmlIndexer::comments() const {
     return impl_->comments;
+}
+
+std::string XmlIndexer::takeExpanded() {
+    Impl& x = *impl_;
+    if (!x.replaced) return {};
+    x.whole.append(x.buf, x.replaced);
+    x.replaced = 0;
+    return std::move(x.whole);
 }
 
 uint32_t XmlIndexer::trailerFlags() const {

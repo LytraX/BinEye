@@ -95,6 +95,20 @@ Matrix scaled(double x, double y) {
     return {x, 0, 0, y, 0, 0};
 }
 
+Matrix turned(double by) {
+    double s = 0, c = 0;
+    sineCosine(by, s, c);
+    return {c, s, -s, c, 0, 0};
+}
+Matrix slanted(double x, double y) {
+    const auto tangent = [](double by) {
+        double s = 0, c = 0;
+        sineCosine(by, s, c);
+        return s / c;
+    };
+    return {1, tangent(y), tangent(x), 1, 0, 0};
+}
+
 std::string_view trimmed(std::string_view s) {
     while (!s.empty() && space(s.front())) s.remove_prefix(1);
     while (!s.empty() && space(s.back())) s.remove_suffix(1);
@@ -135,13 +149,8 @@ bool readTransform(std::string_view text, Matrix& out) {
         size_t n = 0;
         for (in.spaces(); !in.done(); in.separator()) {
             if (n == 6 || !in.number(v[n++])) return false;
-            // CSS writes its units
-            for (const std::string_view u : {"px", "deg"})
-                if (in.rest().starts_with(u))
-                    for (size_t i = 0; i < u.size(); ++i) in.skip();
         }
         Matrix m;
-        double s = 0, c = 0;
         if (name == "matrix" && n == 6) {
             m = {v[0], v[1], v[2], v[3], v[4], v[5]};
         } else if (name == "translate" && (n == 1 || n == 2)) {
@@ -149,14 +158,11 @@ bool readTransform(std::string_view text, Matrix& out) {
         } else if (name == "scale" && (n == 1 || n == 2)) {
             m = scaled(v[0], n == 1 ? v[0] : v[1]);
         } else if (name == "rotate" && (n == 1 || n == 3)) {
-            sineCosine(v[0], s, c);
-            m = moved(v[1], v[2]) * Matrix{c, s, -s, c, 0, 0} * moved(-v[1], -v[2]);
+            m = moved(v[1], v[2]) * turned(v[0]) * moved(-v[1], -v[2]);
         } else if (name == "skewX" && n == 1) {
-            sineCosine(v[0], s, c);
-            m.c = s / c;
+            m = slanted(v[0], 0);
         } else if (name == "skewY" && n == 1) {
-            sineCosine(v[0], s, c);
-            m.b = s / c;
+            m = slanted(0, v[0]);
         } else {
             return false;
         }

@@ -1,5 +1,6 @@
 #include "image/svg.h"
 
+#include "core/errors.h"
 #include "record/css_select.h"
 #include "record/record.h"
 #include "record/xml_index.h"
@@ -21,6 +22,8 @@ constexpr uint32_t kMostDepth = 512;
 // dash), and the pixels and edges its rows come to
 constexpr uint64_t kMostParts = 60'000'000;
 constexpr uint64_t kMostWork = 8'000'000'000;
+// The selectors tried for one element, or for a clip path or a gradient with all it's in
+constexpr uint64_t kMostTried = 500'000;
 constexpr int kMostClips = 16; // one in another
 constexpr uint64_t kHead = 65536;
 
@@ -146,13 +149,19 @@ bool isSvg(const Rope& file) {
     std::string s(static_cast<size_t>(std::min(file.size(), kHead)), '\0');
     file.read(0, s.size(), reinterpret_cast<uint8_t*>(s.data()));
     size_t at = s.starts_with("\xEF\xBB\xBF") ? 3 : 0;
+    const auto zeroIn = [&](size_t from) {
+        return std::string_view(s).substr(from, 4).find('\0') != s.npos;
+    };
     const bool little = s.starts_with("\xFF\xFE");
-    if (little || s.starts_with("\xFE\xFF")) {
+    if (const bool marked = little || s.starts_with("\xFE\xFF"); marked && !zeroIn(0)) {
         // UTF-16: what's looked for has no other character than ASCII's
         size_t n = 0;
         for (size_t i = 2; i + 1 < s.size(); i += 2)
             s[n++] = s[little ? i + 1 : i] ? '?' : s[little ? i : i + 1];
         s.resize(n);
+    } else if (zeroIn(0)) {
+        // UTF-16 without its mark, or UTF-32: it isn't read, but it's an SVG
+        std::erase_if(s, [](char c) { return !c || c == '\xFE' || c == '\xFF'; });
     }
     const auto past = [&](const char* what, size_t from) {
         const size_t e = s.find(what, from);
@@ -167,9 +176,19 @@ bool isSvg(const Rope& file) {
         } else if (s.compare(at, 4, "<!--") == 0) {
             if (!past("-->", at + 4)) return false;
         } else if (s.compare(at, 9, "<!DOCTYPE") == 0) {
-            const size_t close = s.find('>', at), open = s.find('[', at);
-            if (open < close && !past("]", open + 1)) return false;
-            if (!past(">", at)) return false;
+            // Its end, past its declarations with their values and comments
+            for (bool inside = false; at < s.size() && (inside || s[at] != '>');) {
+                const char c = s[at];
+                if (s.compare(at, 4, "<!--") == 0) {
+                    if (!past("-->", at + 4)) return false;
+                } else if (c == '"' || c == '\'') {
+                    if (!past(c == '"' ? "\"" : "'", at + 1)) return false;
+                } else {
+                    inside = c == '[' || (inside && c != ']');
+                    ++at;
+                }
+            }
+            if (++at > s.size()) return false;
         } else {
             break;
         }
@@ -216,13 +235,20 @@ struct Drawing::State final : PieceTaker {
     };
 
     State(const Rope& f, Store& st, const Options& o, std::function<void()> c)
-        : file(f), options(o), check(std::move(c)), sink(st), find([this](std::string_view id) {
+        : file(f), store(st), options(o), check(std::move(c)), find([this](std::string_view id) {
               return named(id);
           }) {
-        sink.appendShared(file);
+        // What entities give counts as any other part of the drawing
+        read(file, kMostParts);
+    }
+
+    void read(const Rope& text, uint64_t entities) {
+        sink.emplace(store);
+        sink->appendShared(text);
         record::XmlOptions xo;
         xo.maxDepth = kMostDepth;
-        xml = std::make_unique<record::XmlIndexer>(file, sink, xo);
+        xo.entityText = entities;
+        xml = std::make_unique<record::XmlIndexer>(text, *sink, xo);
     }
 
     // ---- its elements -----------------------------------------------------------------------
@@ -231,10 +257,18 @@ struct Drawing::State final : PieceTaker {
         if (!isSvg(file)) throw Fault{"notSvg", {}};
         if (e.name == "limitDepth") throw Fault{"tooDeep", {{"limit", std::to_string(kMostDepth)}}};
         if (e.name == "limitItems") throw Fault{"tooMuch", {}};
-        Fault f{e.name == "entityNotExpanded" ? "entity" : "badXml", {}};
+        const auto is = [&](std::initializer_list<std::string_view> names) {
+            return std::find(names.begin(), names.end(), e.name) != names.end();
+        };
+        Fault f{"badXml", {}};
+        if (is({"entityNotExpanded", "externalInAttribute", "unparsedEntity", "entityUnread"}))
+            f.id = "entity";
+        if (is({"encodingOther", "notUtf8Zeros", "notUtf8Bom"})) f.id = "encoding";
+        if (is({"badUtf8"})) f.id = "notUtf8";
+        const std::string_view id = f.id;
         for (const auto& [name, value] : e.values)
-            if (name == "line" || name == "column" ||
-                (name == "name" && e.name == "entityNotExpanded"))
+            if ((name == "line" && (id == "badXml" || id == "entity")) ||
+                (name == "column" && id == "badXml") || (name == "encoding" && id == "encoding"))
                 f.values.emplace_back(name, value);
         throw f;
     }
@@ -290,6 +324,7 @@ struct Drawing::State final : PieceTaker {
             Climb& c = climbs.back();
             const Item it = reader->rawItem(nodes[c.node].item);
             if (c.k == it.count) {
+                if (nodes[c.node].tag == Tag::Style) endSheet(c.node);
                 for (; scopes.size() > c.scopes; scopes.pop_back())
                     prefixes[scopes.back()].pop_back();
                 climbs.pop_back();
@@ -305,10 +340,34 @@ struct Drawing::State final : PieceTaker {
             } else if (nodes[c.node].tag == Tag::Style &&
                        (ci.kind == Kind::Text || ci.kind == Kind::CData)) {
                 sheet += reader->text(ci);
-                if (c.k == it.count) sheets.add(std::move(sheet)), sheet.clear();
             }
         }
         return climbs.empty();
+    }
+
+    void endSheet(uint32_t node) {
+        const std::string text = std::exchange(sheet, {});
+        if (text.empty()) return;
+        std::string type = written(node, "type");
+        for (char& c : type)
+            if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + 32);
+        if (!type.empty() && type != "text/css") return;
+        bool known = false;
+        if (shows(written(node, "media"), known)) {
+            sheets.add(text);
+        } else if (!known) {
+            missing.add(Missing::Style);
+        }
+    }
+
+    // An element's attribute as the file has it, whatever a style sheet says
+    std::string written(uint32_t node, std::string_view name) const {
+        const Item it = reader->rawItem(nodes[node].item);
+        for (uint32_t k = 0; k < it.attrs; ++k) {
+            const Item x = reader->rawItem(uint64_t{it.first} + k);
+            if (reader->key(x) == name) return reader->text(x);
+        }
+        return {};
     }
 
     uint32_t named(std::string_view id) const {
@@ -379,6 +438,7 @@ struct Drawing::State final : PieceTaker {
                     entries.push_back(e);
             }
         };
+        const uint64_t before = matcher->steps();
         if (a.has(Attr::Id)) collect("#" + a[Attr::Id]);
         std::vector<std::string_view> seen;
         for (std::string_view c = trimmed(a[Attr::Class]); !c.empty();) {
@@ -392,6 +452,7 @@ struct Drawing::State final : PieceTaker {
         const std::string name = reader->key(reader->rawItem(nodes[node].item));
         collect("e" + std::string(localName(name)));
         collect("");
+        parts += matcher->steps() - before;
         std::sort(entries.begin(), entries.end(), [](const auto& x, const auto& y) {
             return x.specificity != y.specificity ? x.specificity < y.specificity : x.rule < y.rule;
         });
@@ -429,13 +490,15 @@ struct Drawing::State final : PieceTaker {
         double box[4] = {};
         const bool boxed = attributes.has(Attr::ViewBox) && readBox(attributes[Attr::ViewBox], box);
         // A size that depends on the page it's on is none
-        const auto side = [&](Attr which) {
+        const auto side = [&](const std::string& text) {
             Length l;
-            const bool own = attributes.has(which) && readLength(attributes[which], l) &&
-                             l.unit != Length::Unit::Percent;
+            const bool own = readLength(text, l) && l.unit != Length::Unit::Percent;
             return own ? l.in(0, style.fontSize) : -1;
         };
-        double w = side(Attr::Width), h = side(Attr::Height);
+        // A picture's size is its attributes', a style's only when there's nothing else
+        double w = side(written(0, "width")), h = side(written(0, "height"));
+        if (w < 0 && h < 0 && !boxed)
+            w = side(attributes[Attr::Width]), h = side(attributes[Attr::Height]);
         if (boxed && box[2] > 0 && box[3] > 0) {
             if (w < 0 && h < 0) {
                 w = box[2], h = box[3];
@@ -455,16 +518,38 @@ struct Drawing::State final : PieceTaker {
         checkSize(width, height);
         canvas.emplace(width, height, options.ground);
         pixels = scaled(width / w, height / h);
+        if (style.otherGround) missing.add(Missing::Style);
+        if (style.ground.kind != Ink::Kind::None) {
+            // The picture's, whatever else is said of the root
+            const Point corners[4] = {{0, 0}, {w, 0}, {w, h}, {0, h}};
+            fillWith(corners, pixels);
+            canvas->paint(
+                canvas->fill(),
+                style.ground.kind == Ink::Kind::Current ? style.colour : style.ground.colour,
+                Canvas::kOne);
+        }
 
         Frame f;
         f.node = 0;
         f.child = nodes[0].first;
-        f.at = boxed ? pixels * fitted(box, attributes[Attr::Aspect], w, h) : pixels;
+        // Its transform turns it about its middle
+        const Matrix placed =
+            pixels * moved(w / 2, h / 2) * style.transform * moved(-w / 2, -h / 2);
+        if (Matrix back; !placed.finite() || !placed.inverse(back)) return;
+        f.at = boxed ? placed * fitted(box, attributes[Attr::Aspect], w, h) : placed;
         f.width = boxed ? box[2] : w;
         f.height = boxed ? box[3] : h;
         f.style = style;
         if (!f.at.finite()) throw Fault{"noSize", {}};
-        if (style.display) start(std::move(f), true);
+        // `display:none` hides a drawing in a page, not the file
+        start(std::move(f), true);
+    }
+
+    void fillWith(const Point (&corners)[4], const Matrix& at) {
+        canvas->beginFill();
+        canvas->part(false);
+        for (int i = 0; i < 4; ++i) canvas->edge(at(corners[i]), at(corners[(i + 1) % 4]));
+        canvas->endFill(SIZE_MAX);
     }
 
     // ---- the walk ---------------------------------------------------------------------------
@@ -602,11 +687,8 @@ struct Drawing::State final : PieceTaker {
         }
         if (!f.at.finite()) return false;
         if (f.style.overflow) return true;
-        canvas->beginFill();
-        canvas->part(false);
         const Point corners[4] = {{0, 0}, {w, 0}, {w, h}, {0, h}};
-        for (int i = 0; i < 4; ++i) canvas->edge(outer(corners[i]), outer(corners[(i + 1) % 4]));
-        canvas->endFill(SIZE_MAX);
+        fillWith(corners, outer);
         clips.push_back(canvas->fill());
         return true;
     }
@@ -803,12 +885,16 @@ struct Drawing::State final : PieceTaker {
         const auto [f, fresh] = stops.try_emplace(node);
         if (!fresh) return f->second;
         const svg::Style above = styleOf(node);
+        if (const Matrix& m = above.transform;
+            above.linearLight || m.a != 1 || m.b || m.c || m.d != 1 || m.e || m.f)
+            missing.add(Missing::Style);
         Attributes a;
         uint32_t before = 0;
         Stops s;
         for (uint32_t c = nodes[node].first; c != kNoNode; c = nodes[c].next) {
             if (nodes[c].tag != Tag::Stop) continue;
             if (!(s.count & 1023)) check();
+            if (matcher) matcher->allow(kMostTried);
             svg::Style own;
             compute(c, above, own, a);
             double at = 0;
@@ -838,6 +924,7 @@ struct Drawing::State final : PieceTaker {
             for (uint32_t k = 0; k < it.attrs; ++k, ++parts) {
                 const Item x = reader->rawItem(uint64_t{it.first} + k);
                 const std::string name = reader->key(x);
+                parts += x.length / 8;
                 Attr which{};
                 if (attributeNamed(name, which)) {
                     own.set(which, reader->text(x));
@@ -977,7 +1064,8 @@ struct Drawing::State final : PieceTaker {
         const double d = across(shape);
         double k = 1;
         if (s.dashes) {
-            const double said = length(pathLength(), d);
+            // The attributes at hand are another element's by now
+            const double said = length(written(shape.node, "pathLength"), d);
             if (said > 0) {
                 double whole = 0;
                 for (size_t i = 0; i < outline.lines.size(); ++i) {
@@ -1009,15 +1097,6 @@ struct Drawing::State final : PieceTaker {
         }
         stroker.emplace(outline, pen, before, after, *this);
     }
-    // The shape's, read again: the attributes are another element's by now
-    std::string pathLength() const {
-        const Item it = reader->rawItem(nodes[shape.node].item);
-        for (uint32_t k = 0; k < it.attrs; ++k) {
-            const Item x = reader->rawItem(uint64_t{it.first} + k);
-            if (reader->key(x) == "pathLength") return reader->text(x);
-        }
-        return {};
-    }
     static double length(const std::string& text, double whole) {
         Length l;
         return readLength(text, l) ? l.in(whole, 16) : 0;
@@ -1041,8 +1120,17 @@ struct Drawing::State final : PieceTaker {
             } catch (const record::ParseError& e) {
                 refuse(e);
             }
+            if (const std::string text = xml->takeExpanded(); !text.empty()) {
+                parts += text.size() / 8;
+                ChunkSink to(store);
+                to.write(reinterpret_cast<const uint8_t*>(text.data()), text.size());
+                expanded = to.finish();
+                read(expanded, 0);
+                return;
+            }
             xml.reset();
-            record = sink.finish();
+            record = sink->finish();
+            sink.reset();
             reader.emplace(record);
             phase = Phase::Index;
             break;
@@ -1055,7 +1143,6 @@ struct Drawing::State final : PieceTaker {
             if (sheets.empty()) return;
             {
                 css::EvalLimits limits;
-                limits.maxSteps = kMostParts * 4;
                 limits.check = [](void* s) { static_cast<State*>(s)->check(); };
                 limits.checkArg = this;
                 matcher = std::make_unique<css::Matcher>(*reader, limits);
@@ -1066,6 +1153,7 @@ struct Drawing::State final : PieceTaker {
             if (matcher->step(many)) phase = Phase::Begin;
             break;
         case Phase::Begin:
+            if (matcher) matcher->allow(kMostTried);
             phase = Phase::Walk;
             begin();
             break;
@@ -1092,6 +1180,7 @@ struct Drawing::State final : PieceTaker {
     }
 
     void one(size_t many) {
+        if (matcher) matcher->allow(kMostTried);
         const size_t given = many;
         const auto count = [&] { parts += given - many; };
         switch (phase) {
@@ -1155,9 +1244,11 @@ struct Drawing::State final : PieceTaker {
     }
 
     const Rope& file;
+    Store& store;
+    Rope expanded; // the file with its entities' texts, when it has some
     Options options;
     std::function<void()> check;
-    ChunkSink sink;
+    std::optional<ChunkSink> sink; // the record's
     Setter::Find find;
     Phase phase = Phase::Xml;
     std::unique_ptr<record::XmlIndexer> xml;
@@ -1222,23 +1313,22 @@ bool Drawing::step(uint64_t bytes, ChunkSink& out) {
         s_->step(std::max<uint64_t>(bytes, 1), out);
     } catch (const css::CssError&) {
         throw Fault{"tooMuch", {}};
+    } catch (const LimitError& e) {
+        // The store's. What it's short of is this drawing's
+        if (!std::strcmp(e.id().name, engine_errors::outOfMemory.name)) throw std::bad_alloc();
+        throw;
     }
     return s_->phase == State::Phase::Done;
 }
 
-uint32_t Drawing::progress() const {
+uint64_t Drawing::done() const {
     const State& s = *s_;
-    switch (s.phase) {
-    case State::Phase::Xml:
-        return static_cast<uint32_t>(300 * s.xml->position() /
-                                     std::max<uint64_t>(s.file.size(), 1));
-    case State::Phase::Rows:
-        return 400 + static_cast<uint32_t>(uint64_t{600} * s.canvas->row() / s.height);
-    case State::Phase::Done:
-        return 1000;
-    default:
-        return 300;
-    }
+    if (s.phase == State::Phase::Done) return total();
+    return s.phase == State::Phase::Rows ? uint64_t{s.canvas->row()} * s.width * 4 : 0;
+}
+uint64_t Drawing::total() const {
+    const State& s = *s_;
+    return s.phase >= State::Phase::Rows ? uint64_t{s.width} * s.height * 4 : 0;
 }
 uint32_t Drawing::width() const {
     return s_->width;

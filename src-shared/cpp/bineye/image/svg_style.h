@@ -73,6 +73,7 @@ struct Style {
     Ink fill{Ink::Kind::Plain, {}, kNoNode}, stroke;
     double fillOpacity = 1, strokeOpacity = 1;
     bool evenOdd = false, clipEvenOdd = false, visible = true, strokeFirst = false, marker = false;
+    bool linearLight = false; // `color-interpolation`
     Cap cap = Cap::Butt;
     Join join = Join::Miter;
     double miter = 4, fontSize = 16;
@@ -85,6 +86,9 @@ struct Style {
     bool display = true, fixedStroke = false, overflow = false;
     Ink stop{Ink::Kind::Plain, {}, kNoNode};
     Matrix transform;
+    // The whole drawing's, which only its root has. `otherGround`: it's no colour, or not only one
+    Ink ground;
+    bool otherGround = false;
 
     // What a child begins with
     Style inherited() const;
@@ -118,8 +122,6 @@ enum class Attr : uint8_t {
     Style,
     Class,
     Id,
-    Type,
-    PathLength,
     GradientUnits,
     GradientTransform,
     Spread,
@@ -155,6 +157,9 @@ struct Declaration {
 };
 // Of a `style`, or of a rule: what isn't known here is left out
 void readDeclarations(std::string_view text, std::vector<Declaration>& out, Misses& missing);
+
+// What a media query says of a still picture on a light page; `known`: whether that's sure
+bool shows(std::string_view query, bool& known);
 
 // The style sheets' rules, found by what an element has
 class Sheets {
@@ -193,9 +198,12 @@ public:
 
     // An attribute that is a property; false when it's none
     bool attribute(std::string_view name, std::string_view value);
-    void set(uint8_t property, std::string_view value);
+    void set(uint8_t property, std::string_view value) { set(property, value, false); }
 
 private:
+    // `written`: as an attribute, where a transform has no units
+    void set(uint8_t property, std::string_view value, bool written);
+    void ground(std::string_view value, bool only);
     bool ink(std::string_view value, Ink& out);
     bool dashes(std::string_view value);
     uint32_t reference(std::string_view& value);

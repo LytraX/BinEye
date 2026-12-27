@@ -153,7 +153,7 @@ private:
     void draw(OpContext& ctx, uint64_t bytes) {
         ChunkSink& out = ctx.out(spec::outputs::image);
         const bool ended = drawing_->step(bytes, out);
-        ctx.progress.set(drawing_->progress(), 1000);
+        ctx.progress.set(drawing_->done(), drawing_->total());
         if (!ended) return;
         image::Info info;
         info.width = drawing_->width();

@@ -67,6 +67,9 @@ struct Matrix {
 };
 Matrix moved(double x, double y);
 Matrix scaled(double x, double y);
+// In degrees
+Matrix turned(double by);
+Matrix slanted(double x, double y);
 
 // SVG's white space
 inline bool space(char c) {
@@ -98,7 +101,7 @@ private:
     const char* end_;
 };
 
-// A `transform`'s functions; false when it can't be read
+// The functions of a `transform`, as an attribute; false when it can't be read
 bool readTransform(std::string_view text, Matrix& out);
 
 struct Vertex {
