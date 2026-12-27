@@ -1,0 +1,225 @@
+{
+  "source": "made: the frames of an animated WebP, back and forth, by scripts/bitsmixer/webp-oracle.py",
+  "graph": {
+    "nodes": {
+      "file": {
+        "type": "input",
+        "value": {
+          "hex": "52494646c001000057454250565038580a00000012000000070000050000414e494d060000000ac81eff0000414e4d46b000000000000000000007000005000064000000414c50482200000001998ce87f48d03492940efcfbc2105861f3d3464c409c1b0b3d4226c24564227c22565038206e0000007002009d012a0800060002c04c25b0027432927d8001a7cc2a3b2d0000fee8a299f695048766cfb9a6b882288562813e1fe51db43e3431300e1f677dbff97c0582c50fdf314572ffa11d8ff27215546f4e6633fc4a6993b8fe656570fe67f195ebc2eafef5ff8329fea6ff700000414e4d4660000000000000000000070000050000640000005650384c480000002f074001101f2010208e444a73e4462040c4c8b4e5c49082b66d98b67bfc195d600201826b07b6e32becc5a8178a0280708c323a69a18c100ae9e0797b0489e87f48696e6bcebf07414e4d467400000000000000000007000005000064000000565038205c000000d002009d012a0800060000000625004e97403f0010001e4aa0d80b90b6b8a200fefffecb51b3da79bc6a163a45ccea64a751629f8af4289e12ffd8ed523c0c374be8cdfa337f600ffe5c9554f86f9ffefce4cdd2e45bd66be7cf0000",
+          "valueType": "bytes"
+        }
+      },
+      "decode": {
+        "type": "op",
+        "op": "image.file.decode",
+        "opVersion": 1
+      }
+    },
+    "wires": [
+      {
+        "from": "file.out",
+        "to": "decode.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "to frame 3 as drawn: frame",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "frame",
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "to frame 3 as drawn: take",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "take",
+          "value": "drawn"
+        }
+      }
+    },
+    {
+      "name": "frame 3 as drawn",
+      "request": {
+        "node": "decode",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "80b199ffd8f7dffff0ecd0fff9e1c7fff9e1c9fff9dfc8fff8dcc8fff7dac6ffd8f7dfffddefd4fff1e8cbfffae3c6fff9e1c9fff6dfc7fff5dcc4fff4dac3fff0ecd0fff1e8cbfff8e6c7fff5dec2fff6dfc7fff4dcc4fff3dcc1fff0d9bffff9e2c5fff9e2c5fff5dec2fff4ddc0fff3dbc3fff2dac2ffefd8beffeed7bdfff9e1cbfff7e0c8fff5dec4fff4ddc2fff2dbc0fff0d9c1ffeed7bfffeed5bdfff6decbfff4dcc6fff3dbc3fff2dbc0ffefd8beffeed7bdffedd3bcffecd2bbff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to frame 2 as drawn: frame",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "to frame 2 as drawn: take",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "take",
+          "value": "drawn"
+        }
+      }
+    },
+    {
+      "name": "frame 2 as drawn",
+      "request": {
+        "node": "decode",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "7eeb62e471a1caff71a1caff6a9655ef0015dfe771a1caff71a1caff3a1f1afb82ffedc671a1caff4e1fc7ff4e1fc7ff6a8864ef71a1caff4e1fc7ff1d0728f5d4ed61de71a1caff44d3d9cd37ddffd471a1caff6a8e4eef0e238ee84e1fc7ffffd8c8b9dcf06cdea5ffffc73cd2ddcd32d5f4d44e1fc7ff4e1fc7ff71a1caffe9cad2b3d9e465dad1ec6bdec1f676e189e369e535e5fed44cd3ffdb004498e2dae064d34e1fc7ffeadbd4bac6f2e3c081ffffc771a1caff71a1caff71a1caff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to frame 1 as drawn: frame",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "frame",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "to frame 1 as drawn: take",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "take",
+          "value": "drawn"
+        }
+      }
+    },
+    {
+      "name": "frame 1 as drawn",
+      "request": {
+        "node": "decode",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "20e5c7cc3cf3ecd347e6ffda003ba3e10015dfe72e19d4ee250b46f53a1f1afb82ffedc646d5c9cd4ae3fdd34dcbffda001ec1e1101dbce8180e58ee1d0728f5d6e8cbc0b8f3e2c644d3d9cd37ddffd44bcdffda002b95e10e238ee80d056fefffd8c8b9e6efe3c0a5ffffc73cd2ddcd32d5f4d455ddffdb00298ee10328a2e8e9cad2b3e1d4d9b9cee6e0c0adfbf5c737d4d6cd35e5fed44cd3ffdb004498e2e4cadeace7d0ddb3eadbd4bac6f2e3c081ffffc71cdfe6ce3de5ffd440dcffdb424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to frame 3 as stored: frame",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "frame",
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "to frame 3 as stored: take",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "take",
+          "value": "stored"
+        }
+      }
+    },
+    {
+      "name": "frame 3 as stored",
+      "request": {
+        "node": "decode",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "80b199ffd8f7dffff0ecd0fff9e1c7fff9e1c9fff9dfc8fff8dcc8fff7dac6ffd8f7dfffddefd4fff1e8cbfffae3c6fff9e1c9fff6dfc7fff5dcc4fff4dac3fff0ecd0fff1e8cbfff8e6c7fff5dec2fff6dfc7fff4dcc4fff3dcc1fff0d9bffff9e2c5fff9e2c5fff5dec2fff4ddc0fff3dbc3fff2dac2ffefd8beffeed7bdfff9e1cbfff7e0c8fff5dec4fff4ddc2fff2dbc0fff0d9c1ffeed7bfffeed5bdfff6decbfff4dcc6fff3dbc3fff2dbc0ffefd8beffeed7bdffedd3bcffecd2bbff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to frame 2 as stored: frame",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "to frame 2 as stored: take",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "take",
+          "value": "stored"
+        }
+      }
+    },
+    {
+      "name": "frame 2 as stored",
+      "request": {
+        "node": "decode",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "d3f1077871a1caff71a1caffd3f1077825638e0071a1caff71a1caff25638e0025638e0071a1caff4e1fc7ff4e1fc7ffd3f1077871a1caff4e1fc7ff25638e00d3f1077871a1caff25638e0025638e0071a1caffd3f1077825638e004e1fc7ff25638e00d3f1077825638e0025638e0025638e004e1fc7ff4e1fc7ff71a1caff25638e00d3f10778d3f10778d3f10778d3f1077825638e0025638e0025638e00d3f107784e1fc7ff25638e0025638e0025638e0071a1caff71a1caff71a1caff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "to frame 2 as drawn: frame",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "frame",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "to frame 2 as drawn: take",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "take",
+          "value": "drawn"
+        }
+      }
+    },
+    {
+      "name": "frame 2 as drawn",
+      "request": {
+        "node": "decode",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "7eeb62e471a1caff71a1caff6a9655ef0015dfe771a1caff71a1caff3a1f1afb82ffedc671a1caff4e1fc7ff4e1fc7ff6a8864ef71a1caff4e1fc7ff1d0728f5d4ed61de71a1caff44d3d9cd37ddffd471a1caff6a8e4eef0e238ee84e1fc7ffffd8c8b9dcf06cdea5ffffc73cd2ddcd32d5f4d44e1fc7ff4e1fc7ff71a1caffe9cad2b3d9e465dad1ec6bdec1f676e189e369e535e5fed44cd3ffdb004498e2dae064d34e1fc7ffeadbd4bac6f2e3c081ffffc771a1caff71a1caff71a1caff424d4931010004000800000006000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    }
+  ]
+}

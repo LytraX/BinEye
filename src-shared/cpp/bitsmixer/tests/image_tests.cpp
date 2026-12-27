@@ -562,11 +562,11 @@ void noRoom(Tally& t, Store& store) {
         return "";
     };
     // The bytes that a picture's refusal names, with a MiB to run in
-    const auto needed = [&](const Bytes& picture) -> uint64_t {
+    const auto needed = [&](const Bytes& picture, int64_t frame = 1) -> uint64_t {
         RunOptions o;
         o.memoryLimit = 1u << 20;
         try {
-            runOp(store, decode(), {}, {{"in", ropeOf(picture)}}, o);
+            runOp(store, decode(), asked(frame, false, false), {{"in", ropeOf(picture)}}, o);
         } catch (const OpError& e) {
             for (const ErrorValue& v : e.values())
                 if (v.name == "needed") return std::stoull(v.value);
@@ -641,6 +641,18 @@ void noRoom(Tally& t, Store& store) {
                 "a lossless WebP of " + std::to_string(colours) + " colours says that it needs " +
                     std::to_string(n) + " bytes, its pixels " + std::to_string(pixels));
     }
+    // An alpha before a lossless picture is none of it, and isn't read
+    const auto afterAlpha = [](size_t size) {
+        Bytes chunks;
+        webpChunk(chunks, "ALPH", Bytes(size));
+        const Bytes picture = webpPicture({1600, 1200, true}, fewColours(200));
+        chunks.insert(chunks.end(), picture.begin(), picture.end());
+        return webpFile(1600, 1200, 0x10, chunks);
+    };
+    const uint64_t with = needed(afterAlpha(1 << 20)), little = needed(afterAlpha(2));
+    t.check(little && with == little,
+            "a lossless WebP after an alpha of a MiB says that it needs " + std::to_string(with) +
+                " bytes, and after one of 2 " + std::to_string(little));
     const uint64_t block = uint64_t{4} * 1600 * (1200 + 17);
     said = within(webpOf({1600, 1200, true}, codes), block + block / 2);
     t.check(said.rfind("image ", 0) == 0,
@@ -689,6 +701,14 @@ void noRoom(Tally& t, Store& store) {
             "the lossless frames of a WebP in one and a half times one's pixels: " + said);
     said = last(animation(1600, 1200, 5), canvas + block / 2, 5);
     t.check(said.rfind("memory", 0) == 0, "lossless frames in half of one's pixels: " + said);
+    // Of all frames that are read the largest counts, not the one that's asked for
+    const uint64_t most = needed(webpAnimation(1600, 1200,
+                                               {{0, 0, {1600, 1200, true}, fewColours(200)},
+                                                {0, 0, {4, 4, true}, fewColours(200)}}),
+                                 2);
+    t.check(most > canvas + block && most < canvas + block + block / 10,
+            "a small frame over a large one says that it needs " + std::to_string(most) +
+                " bytes, the large one's " + std::to_string(canvas + block));
     // Of 3,000 small ones, with 16 KB of pixels each, only what says where they are stays
     said = last(animation(64, 48, 3000), canvas + (4 << 20), 3000);
     t.check(

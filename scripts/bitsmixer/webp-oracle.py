@@ -26,11 +26,13 @@ animation's frames are pictures like these, put together here by the standard's 
 
 import argparse
 import base64
+import hashlib
 import importlib.util
 import io
 import json
 from pathlib import Path
 import random
+import re
 import struct
 import subprocess
 
@@ -468,8 +470,9 @@ class Frame:
     """A picture on the canvas. `inside` is its chunks, and `px` the pixels it was made from, where they are
     known; the others are those that Pillow reads in a file of them alone"""
 
-    def __init__(self, x, y, w, h, inside, px=None, ms=100, blend=True, clear=False, ends=None):
-        assert not x % 2 and not y % 2
+    def __init__(self, x, y, w, h, inside, px=None, ms=100, blend=True, clear=False, ends=None, reserved=0):
+        assert not x % 2 and not y % 2 and not reserved & 3
+        self.reserved = reserved
         self.x, self.y, self.w, self.h, self.ms = x, y, w, h, ms
         self.inside, self.blend, self.clear, self.ends = inside, blend, clear, ends
         self.px = px or rgba(pillow(alone(w, h, inside))).pixels
@@ -477,7 +480,7 @@ class Frame:
     def chunk(self):
         sizes = (self.x // 2, self.y // 2, self.w - 1, self.h - 1, self.ms)
         return chunk(b"ANMF", b"".join(n.to_bytes(3, "little") for n in sizes) +
-                     bytes((self.clear + 2 * (not self.blend),)) + b"".join(chunk(n, d) for n, d in self.inside))
+                     bytes((self.reserved | self.clear + 2 * (not self.blend),)) + b"".join(chunk(n, d) for n, d in self.inside))
 
 
 def framed(rng, x, y, w, h, how, kind="noise", hint=None, **more):
@@ -643,7 +646,21 @@ def animation_cases():
         vp8x(6, 4, 18), ANIM, two.frames[0].chunk(), chunk(b"abcd", b"xyz"), two.frames[1].chunk())))
     out.append(two.case("bytes after the file", 2, blob=two.webp() + b"more", facts={}, left=4))
     out.append(two.case("4 bytes said that aren't there", 2, blob=two.webp(more=4), facts={}))
+    bits = random.Random(249)
+    # The last frame's data ends in no zero, which in a cut file is none of it
+    pairs = (Animation(6, 4, [framed(bits, 0, 0, 6, 4, "plain"), framed(bits, 2, 2, 3, 2, "plain")]) for _ in range(99))
+    pair = next(a for a in pairs if a.frames[1].inside[0][1][-1])
+    out.append(pair.case("8 bytes said that aren't there", 2, blob=pair.webp(more=8), facts={}))
+    nine, said = pair.webp(more=9), "9 bytes said that aren't there"
+    out.append(error(f"{said}, frame 2", nine, "fileEnds", {"frame": 2}, offset=offset(len(nine))))
+    out.append(pair.case(f"{said}, kept", 2, blob=nine, params={"keepRows": True}))
+    noted = Animation(6, 4, [framed(bits, 0, 0, 6, 4, "plain", reserved=0xF8)] + [
+        framed(bits, 2 * k, 0, 2, 4, "plain", blend=k != 1, clear=k < 2, reserved=0xF8) for k in range(3)])
+    out += [noted.case("the flags' reserved bits", n, facts={}) for n in (2, 3, 4)]
+    # A lossless picture has its alpha itself
     f = two.frames[1]
+    with_alpha = Frame(2, 2, 3, 2, [(b"ALPH", bytes((0, *range(6)))), *f.inside], f.px, clear=True)
+    out.append(Animation(6, 4, [two.frames[0], with_alpha]).case("an alpha before a lossless picture", 2, facts={}))
     more = Frame(2, 2, 3, 2, [(b"abcd", b"xyz"), *f.inside, (b"efgh", b"1"), (b"VP8L", lossless(3, 2, bytes(24))[0])], f.px, clear=True)
     out.append(two.case("chunks nobody knows and a second picture inside a frame", 2, facts={},
                         blob=Animation(6, 4, [two.frames[0], more]).webp()))
@@ -947,9 +964,61 @@ def doc(cases, made="--write"):
             "made": f"python -B {SOURCE} {made}", "cases": cases}
 
 
-def files():
-    return {FOLDER + "webp.json": doc(sound_cases() + facts_cases()), FOLDER + "webp-damaged.json": doc(damaged_cases()),
-            FOLDER + "webp-animation.json": doc(animation_cases() + damaged_animations())}
+def by_file(cases):
+    """The cases with their larger files beside the JSON, each once, and those by name"""
+    names, beside, out = {}, {}, []
+    for c in cases:
+        given = c["in"]["in"]
+        if "base64" in given:
+            blob = base64.b64decode(given["base64"])
+            if blob not in names:
+                slug = re.sub("[^a-z0-9]+", "-", re.sub("(, frame [0-9]+.*|: no frame .*|, kept.*)$", "", c["name"].lower())).strip("-")
+                names[blob] = f"{slug[:48].strip('-')}-{hashlib.sha256(blob).hexdigest()[:8]}.webp"
+                beside[names[blob]] = blob
+            c = {**c, "in": {"in": {"file": names[blob]}}}
+        out.append(c)
+    assert len(beside) == len(names)
+    return out, beside
+
+
+def scenario():
+    """One node asked for each kind of frame, back and forth: a frame can start from what the run before it
+    left, and must give the same"""
+    rng = random.Random(86)
+    four = [rng.randbytes(3) + bytes((alpha,)) for alpha in (255, 255, 120, 0)]
+    px = b"".join(rng.choice(four) for _ in range(48))
+    few = [(n, d) for n, d in chunks_of(write("RGBA", 8, 6, px, lossless=True)) if n == b"VP8L"]
+    a = Animation(8, 6, [framed(rng, 0, 0, 8, 6, "lossy, alpha", "slopes"), Frame(0, 0, 8, 6, few, px),
+                         framed(rng, 0, 0, 8, 6, "lossy", "slopes")])
+    steps = []
+    for n, take in ((3, "drawn"), (2, "drawn"), (1, "drawn"), (3, "stored"), (2, "stored"), (2, "drawn")):
+        name = f"frame {n} as {take}"
+        steps += [{"name": f"to {name}: {param}", "edit": {"setParam": {"node": "decode", "param": param, "value": value}}}
+                  for param, value in (("frame", n), ("take", take))]
+        w, h, pixels = a.picks(n, take)
+        steps.append({"name": name, "request": {"node": "decode", "port": "image"}, "expect": {
+            "outcome": "value", "out": values.out_of(values.Image(values.RGBA8, w, h, pixels).value)}})
+    return {"source": "made: the frames of an animated WebP, back and forth, by " + SOURCE,
+            "graph": {"nodes": {"file": {"type": "input", "value": {"hex": a.webp().hex(), "valueType": "bytes"}},
+                                "decode": values.op_node(base.OP)},
+                      "wires": [{"from": "file.out", "to": "decode.in"}]}, "steps": steps}
+
+
+def check_or_write(writes):
+    animated, beside = by_file(animation_cases() + damaged_animations())
+    base.check_or_write({
+        FOLDER + "webp.json": doc(sound_cases() + facts_cases()), FOLDER + "webp-damaged.json": doc(damaged_cases()),
+        FOLDER + "webp-animation.json": doc(animated), "graphs/image-frames-webp.json": scenario()}, writes)
+    folder = base.OPS / FOLDER
+    there = {f.name for f in folder.glob("*.webp")}
+    for name in there - set(beside) if writes else ():
+        (folder / name).unlink()
+    for name, blob in beside.items():
+        if writes:
+            (folder / name).write_bytes(blob)
+        assert (folder / name).read_bytes() == blob, name
+    assert writes or there == set(beside), there ^ set(beside)
+    print(f"files: {len(beside)} of {sum(map(len, beside.values()))} bytes")
 
 
 def bench_files(folder):
@@ -1004,7 +1073,7 @@ def main():
         (folder / f"random-webp-{args.seed}.json").write_text(json.dumps(doc(cases, made)), encoding="utf-8")
         print(f"{len(cases)} cases")
     if args.check or args.write:
-        base.check_or_write(files(), args.write)
+        check_or_write(args.write)
 
 
 if __name__ == "__main__":

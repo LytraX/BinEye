@@ -2832,7 +2832,8 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
     that it has no alpha is no part of its pixels.
   - *An animated one* is what its header's flag says. Its frames are ours to find and to draw: libwebp's
     demuxer isn't used. As in browsers, the canvas starts transparent, and the background colour in the file
-    isn't used. A pixel over another is worked out by the standard's formula and rounded to the nearest. The
+    isn't used. A pixel over another is worked out by the standard's formula and rounded to the nearest. Of two
+    that don't show, the one below stays, where the standard has 0, as for an APNG. The
     standard also asks for a linear colour space there, which no reader known does, and neither do we. In a step
     libwebp's own compositor is up to 1 lower where the result is opaque, and a few where it hardly shows, as
     it counts in 24 bits and rounds down. A frame whose picture has another size, or none, and one outside the
@@ -2875,9 +2876,10 @@ their pixels are those that Pillow reads, whose reader is libjpeg-turbo. `webp-o
 lossless WebPs of its own, where each pixel's place in the file is known, and others by Pillow's
 libwebp; a lossless one's pixels are those it was made from, a lossy one's what Pillow reads, and
 `--ffmpeg` compares these with FFmpeg's decoder. Animations are put together from such frames, and drawn
-by a model of its own; `--pillow` says how far libwebp's compositor is from it. `--random <dir>` makes thousands for
-`bm-engine-tests --vectors`. In `src-shared/ops/graphs/`, `image-frames.json` and `image-frames-gif.json` step through
-the frames of animations, forward, back and by a wire. `tests/image_tests.cpp` compares any order of
+by a model of its own; `--pillow` says how far libwebp's compositor is from it. Their files lie beside
+`webp-animation.json`, each once. `--random <dir>` makes thousands for
+`bm-engine-tests --vectors`. In `src-shared/ops/graphs/`, `image-frames.json`, `image-frames-gif.json` and
+`image-frames-webp.json` step through the frames of animations, forward, back and by a wire. `tests/image_tests.cpp` compares any order of
 frames, *Take* and *Keep damaged* on one node with runs that find nothing kept, counts the bytes a step
 reads, and compares the rows kept of GIFs, BMPs, JPEGs and WebPs with a bit changed or their end cut
 off, and of the last two with zeros for their end, with the sound file's.

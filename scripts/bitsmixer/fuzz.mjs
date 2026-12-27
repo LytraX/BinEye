@@ -94,7 +94,7 @@ import {
   isCommit,
 } from './lib/changes.mjs';
 import { AROUND_SECONDS, LEAST_SECONDS, leastMinutes, roundsOf, shareOf } from './lib/fuzz-time.ts';
-import { generateSeedFiles } from './lib/seeds.mjs';
+import { generateSeedFiles, inputBytes } from './lib/seeds.mjs';
 import { cppName, loadOps, REPO } from './lib/ops.mjs';
 import { availableMemory, buildEnv, isWindows, log, parseArgs } from './lib/toolchain.mjs';
 
@@ -1149,9 +1149,8 @@ async function fuzzOne(id, seconds) {
     for (const name of fs.readdirSync(vectors).filter(f => f.endsWith('.json'))) {
       const { cases } = JSON.parse(fs.readFileSync(path.join(vectors, name), 'utf8'));
       for (const c of cases) {
-        const { hex, base64 } = c.in.in;
-        const file = hex ? Buffer.from(hex, 'hex') : Buffer.from(base64 ?? '', 'base64');
-        if (file.length && file.length + 24 <= maxLen) decode(1, [], file);
+        const file = inputBytes(c.in.in, vectors);
+        if (file?.length && file.length + 24 <= maxLen) decode(1, [], file);
       }
     }
     for (let kind = 0; kind < 16; kind++)
