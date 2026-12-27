@@ -235,6 +235,8 @@ export interface HeadlessHost {
     fatal: boolean,
     keepBom: boolean
   ): string | null;
+  /** The lowercase SHA-256 of bytes, by the engine */
+  sha256(bytes: ArrayBufferLike, offset: number, length: number): string;
 }
 
 /**

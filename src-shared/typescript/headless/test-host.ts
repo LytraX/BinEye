@@ -563,6 +563,10 @@ export function installHost(given: StandIn): StandInLog {
         return null;
       }
     },
+    sha256: (bytes, offset, length) =>
+      createHash('sha256')
+        .update(new Uint8Array(bytes, offset, length))
+        .digest('hex'),
   };
   globalThis.bineyeHost = host;
   return log;
