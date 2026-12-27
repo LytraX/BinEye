@@ -433,6 +433,10 @@
 
 .stripError {
   color: var(--joy-colour-app-status-error);
+}
+
+.stripError,
+.stripStopped {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -2,6 +2,7 @@
  * A strip's words while its value is on its way; once the engine stopped twice in a row none is, and it
  * says that, as the sheet's notice does.
  */
+import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { engineProblemWords } from '@/bitsmixer/features/sheets/bitsmixer-sheet/engine-notice';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -14,7 +15,7 @@ export function StripWorking() {
     return <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
   const words = engineProblemWords(t, problem);
   return (
-    <span className={styles.stripQuiet} title={words} data-bm-engine-stopped>
+    <span className={cc([styles.stripQuiet, styles.stripStopped])} title={words}>
       {words}
     </span>
   );
