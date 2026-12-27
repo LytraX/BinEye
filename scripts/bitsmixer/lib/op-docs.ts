@@ -52,7 +52,8 @@ export function checkOpDocs(opsDir: string): string[] {
       try {
         return JSON.parse(fs.readFileSync(p, 'utf8'));
       } catch (e) {
-        problems.push(`${rel}/${file}: ${(e as Error).message}`);
+        const { message } = e as Error;
+        problems.push(`${rel}/${file}: ${message}`);
         return null;
       }
     };
