@@ -68,22 +68,33 @@ export function applyEdit(
   { id, revision, content, wait }: { id: string; revision: string; content: string; wait: number },
   answer: (given: ApplyAnswer) => void
 ): () => void {
-  return whenFree<ApplyAnswer>(
-    id,
-    wait,
-    live => {
-      if (revisionOf(id, live) !== revision) return { changed: true };
-      const step = live.apply(content, by.name);
-      if (typeof step === 'string') return { refused: step };
-      if (step !== null) {
-        for (const key of made.keys()) if (!documentCalled(key.split(' ')[0])) made.delete(key);
-        const key = madeBy(by.session, id);
-        made.set(key, (made.get(key) ?? new Set()).add(step));
-      }
-      return { revision: revisionOf(id, live) };
-    },
-    answer
-  );
+  const put = () =>
+    whenFree<ApplyAnswer>(
+      id,
+      wait,
+      live => {
+        if (revisionOf(id, live) !== revision) return { changed: true };
+        const step = live.apply(content, by.name);
+        if (typeof step === 'string') return { refused: step };
+        if (step !== null) {
+          for (const key of made.keys()) if (!documentCalled(key.split(' ')[0])) made.delete(key);
+          const key = madeBy(by.session, id);
+          made.set(key, (made.get(key) ?? new Set()).add(step));
+        }
+        return { revision: revisionOf(id, live) };
+      },
+      answer
+    );
+  const loading = documentCalled(id)?.source.live?.loads?.(content);
+  if (!loading) return put();
+  let isOver = false;
+  let stop = () => {
+    isOver = true;
+  };
+  void loading.then(() => {
+    if (!isOver) stop = put();
+  });
+  return () => stop();
 }
 
 /** Undoes the last step, where this session made it */

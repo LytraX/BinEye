@@ -15,7 +15,8 @@ import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { entryKey, type ChainRead } from '@shared/format/bitsmixer/chains';
 import type { BmChain } from '@shared/tools/bitsmixer/client/types';
 import type { SheetChains } from '@shared/tools/bitsmixer/projection/sheet';
-import { projectDefinition } from '@shared/tools/bitsmixer/projection';
+import { awaitsText, projectDefinition } from '@shared/tools/bitsmixer/projection';
+import { loadChainTexts } from '@shared/tools/bitsmixer/projection/inline-data';
 import {
   chainReadOf,
   versionKey,
@@ -187,6 +188,17 @@ export function versionOf(ref: ChainRef): ChainDoc | undefined {
 
 const projected = new WeakMap<ChainDoc, BmChain>();
 
+/**
+ * What gives every sheet its catalogue again (open-chain.ts) once the tables are here that a
+ * chain's text waited for. Who brings chains into the page loads them before (`loadChainTexts`);
+ * this is for what comes at once
+ */
+let textsHere = (): void => undefined;
+
+export function onTextsHere(fn: () => void): void {
+  textsHere = fn;
+}
+
 let lastCatalogue: { versions: readonly ChainDoc[]; catalogue: SheetChains | undefined } | null =
   null;
 
@@ -194,6 +206,11 @@ export function catalogueOf(versions: readonly ChainDoc[]): SheetChains | undefi
   // The same versions give the same catalogue object, so a sheet that has it sees no change
   if (lastCatalogue?.versions === versions) return lastCatalogue.catalogue;
   const catalogue = buildCatalogue(versions);
+  void loadChainTexts(versions)?.then(() => {
+    // Even when they didn't load: the next one who asks tries again
+    if (lastCatalogue?.catalogue === catalogue) lastCatalogue = null;
+    if (!Object.values(catalogue?.graph ?? {}).some(awaitsText)) textsHere();
+  });
   lastCatalogue = { versions, catalogue };
   return catalogue;
 }
@@ -208,7 +225,7 @@ function buildCatalogue(versions: readonly ChainDoc[]): SheetChains | undefined 
     let chain = projected.get(v);
     if (!chain) {
       chain = projectDefinition(v, read, specOf);
-      projected.set(v, chain);
+      if (!awaitsText(chain)) projected.set(v, chain);
     }
     graph[v.hash] = chain;
     names[v.hash] = v.card.name;

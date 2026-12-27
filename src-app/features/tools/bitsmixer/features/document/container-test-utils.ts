@@ -25,7 +25,10 @@ export function mayFail(): void {
 }
 
 const ENTRIES = '\u0000';
-const textOfHex = (hex: string) => Buffer.from(hexToBytes(hex)).toString();
+/** What a file or an entry holds: a character for each byte */
+export const heldOf = (bytes: Uint8Array) => Buffer.from(bytes).toString('latin1');
+const bytesOf = (held: string) => Buffer.from(held, 'latin1');
+const textOfHex = (hex: string) => heldOf(hexToBytes(hex));
 export const hexOfText = (text: string) => bytesToHex(new Uint8Array(Buffer.from(text)));
 
 /** A container's manifest, and the texts its entries hold */
@@ -69,10 +72,10 @@ export function documentsOver(files: {
 
   /** What a value's file or entry gives with the edits over it */
   function patched(text: string, patch: readonly BmPatchPiece[] = []): string {
-    let bytes = Buffer.from(text);
+    let bytes = bytesOf(text);
     for (const { at, delete: gone, hex } of [...patch].reverse())
       bytes = Buffer.concat([bytes.subarray(0, at), hexToBytes(hex), bytes.subarray(at + gone)]);
-    return bytes.toString();
+    return heldOf(bytes);
   }
   function read(value: BmInputValue | null | undefined): string | null {
     if (!value) return null;
@@ -111,7 +114,7 @@ export function documentsOver(files: {
     client: {
       readInputBytes: (value: BmInputValue, at: number, length: number) =>
         Promise.resolve().then(() =>
-          Uint8Array.from(Buffer.from(read(value) ?? '').subarray(at, at + length))
+          Uint8Array.from(bytesOf(read(value) ?? '').subarray(at, at + length))
         ),
       docOpen: (doc: string, file: string) => {
         const { manifest, entries } = containerOf(files.read(file));

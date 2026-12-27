@@ -1,7 +1,8 @@
 /** A BitsMixer document as the commands see it */
 import { sidesOf } from '../../domain/wire-sides';
 import { parseManifest, type ManifestReadError } from '../../format/bitsmixer';
-import type { ChainRead } from '../../format/bitsmixer/chains';
+import { definitionsIn, type ChainRead } from '../../format/bitsmixer/chains';
+import { loadChainTexts } from '../../tools/bitsmixer/projection/inline-data';
 import { isEmbedded, type ChainDoc, type SourceDoc } from '../../format/bitsmixer/schema';
 import type { BmInputValue } from '../../tools/bitsmixer/client/types';
 import { isEffectOp, opText, registerOpTexts, specOf } from '../../tools/bitsmixer/ops';
@@ -54,6 +55,7 @@ import { shownText } from './shown-text';
 import { sourceValue, type Sources } from './sources';
 import {
   DOC,
+  chainGraphs,
   fromManifest,
   outputTypeOf,
   portsOf,
@@ -447,6 +449,12 @@ class BitsMixerDocument implements OpenDocument {
 
   private async loadSources(sheet: ReadSheet): Promise<void> {
     const { values, unread } = this.sources;
+    const loading = loadChainTexts(definitionsIn(this.chains));
+    if (loading && sheet.chains) {
+      await loading;
+      // Every sheet has these graphs
+      Object.assign(sheet.chains.graph, chainGraphs(this.chains));
+    }
     // A Report's pictures are sources of the document, on no node
     const ids = sheet.nodes.flatMap(node =>
       node.kind === 'monitor.report'

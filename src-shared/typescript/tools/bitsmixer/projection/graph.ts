@@ -54,6 +54,7 @@ import {
   type PatchNames,
 } from './diff';
 import { converterId, converterOutput, passesThrough, typeGiven } from './converters';
+import type { UnreadText } from './inline-data';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { TEMPLATE_OP, templateEnginePort, templateRules, templateSlotOf } from './template';
 import { TREE_ROWS_OP } from './tree-rows';
@@ -139,6 +140,9 @@ function usedDefinitions(
   return used;
 }
 
+/** What the engine reads of a source; null for one that has no value */
+export type ValueOf = (source: string | null) => BmInputValue | UnreadText | null;
+
 export function graphProjection(specOf: OpLookup) {
   const { flowOf, portOf, outputTypeOf, typeKnown, wireEmpty, converterOf, passingPair } =
     portRules(specOf);
@@ -152,7 +156,7 @@ export function graphProjection(specOf: OpLookup) {
    */
   function projectGraph(
     sheet: BmSheet,
-    valueOf: (source: string | null) => BmInputValue | null,
+    valueOf: ValueOf,
     options: ProjectionOptions = {}
   ): BmGraph {
     const { nodes } = sheet;
@@ -181,7 +185,7 @@ export function graphProjection(specOf: OpLookup) {
   function projectOnce(
     sheet: BmSheet,
     typed: FlowSheet,
-    valueOf: (source: string | null) => BmInputValue | null,
+    valueOf: ValueOf,
     {
       drafts = {},
       probes = {},
@@ -225,7 +229,7 @@ export function graphProjection(specOf: OpLookup) {
         };
       } else if (n.kind === 'file' || n.kind === 'input') {
         const value = valueOf(n.source);
-        if (value) nodes[n.id] = { type: 'input', value };
+        if (value) nodes[n.id] = 'op' in value ? value : { type: 'input', value };
       } else if (n.kind === 'input.number') {
         // The Number input: its number value, typed
         const number = numberOf(n);
@@ -255,6 +259,10 @@ export function graphProjection(specOf: OpLookup) {
       if (n.kind !== 'input.list') continue;
       const value = valueOf(n.source);
       if (!value) continue;
+      if ('op' in value) {
+        nodes[n.id] = value;
+        continue;
+      }
       addListProducer(nodes, wires, {
         owner: n.id,
         producer: n.id,

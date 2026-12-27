@@ -601,6 +601,10 @@ the app rounds and clamps. An op's `params` are the op's (below).
     BinEye reads it". An embedded value in such an encoding still reads (its bytes are the entry);
     its editor's chip shows the id as itself. An op's `encoding` parameter with such an id is
     refused by the engine (`engine.errors.paramValue`).
+  - A text in an encoding whose tables come later (the Chinese, Japanese and Korean ones) has no
+    bytes until they're here. Who reads a document loads them first for its chains' texts too
+    (`loadChainTexts`). A text of a chain that still can't be read is in the engine's graph as an op
+    that no engine has, so what reads it fails and says why: never an empty value.
   - **An op's `encoding` parameter** holds a table id or one of its spec's own `values`:
     Decode text's `"detect"` (the encoding from the bytes; an older document's ids mean what they
     meant), Fix mojibake's `"auto"` (its *Wrong
@@ -763,7 +767,8 @@ Wires use stable port ids such as `i1` and `o1` on the instance.
   it, as the engine does. A parameter taken off the chain takes
   the instances' values for it with it (and the wires on its port). An instance can also carry
   `bypass`, `repeat` and `limits`.
-- Each definition has its own inline `data` sources. A sheet or another definition can use the
+- Each definition has its own inline `data` sources: an Input's value that the document has in an entry goes in
+  as inline data of the same `form` and `encoding`. A sheet or another definition can use the
   same source id independently. On write, the format keeps what the sheets reference through
   nested instances, what unreadable entries reference, and **each chain's latest versions even
   when nothing uses them** (a *New chain* is saved): among one id's readable versions, a version
@@ -875,7 +880,9 @@ Messages below use “Example” as the definition name.
 | Repeated chain id on a path | “Example contains itself or a nested chain contains itself (through Inner).” |
 | A path deeper than 16 definitions | “Example is nested deeper than 16.” |
 
-The constant limits count decoded hex bytes and the UTF-8 bytes of stored text.
+The constant limits count decoded hex bytes and the UTF-8 bytes of stored text. A text that is past 64 KiB
+only in UTF-8, as one in Windows-1253 can be, is stored as hex with `view: "text"`. An `embedded` constant
+past 64 KiB is refused for its size.
 
 The manifest stays at version 1. An older reader keeps `chains` as an unknown field, preserves
 the instances as opaque nodes and writes their wires back. Jest archives the codec at
