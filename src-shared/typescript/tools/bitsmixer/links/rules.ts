@@ -273,11 +273,32 @@ export interface ResolveContext {
   /** The approvals' owner (ownerKey of the document's id and file) */
   owner: string;
   approvals: Approvals;
-  /** Network paths allowed this session (normcase), never kept */
+  /** Network paths allowed this session (normcase), never kept: `allow` says which */
   networkAllowed: Set<string>;
   /** False in a VS Code Restricted Mode window: every link waits, whatever the approvals say */
   trusted: boolean;
   remoteDrive?: (letter: string) => boolean;
+}
+
+/** Whether a path may be read: a network one was allowed this session, any other is approved */
+export function isAllowed(path: string, ctx: Omit<ResolveContext, 'trusted'>): boolean {
+  const key = normcase(path, ctx.platform);
+  return classify(path, ctx.platform, ctx.remoteDrive).kind === 'network'
+    ? ctx.networkAllowed.has(key)
+    : ctx.approvals.has(ctx.owner, key);
+}
+
+/** The paths of one file the user allowed: true when an approval was added, which is to be kept */
+export function allow(paths: string[], ctx: Omit<ResolveContext, 'trusted'>): boolean {
+  const kept: string[] = [];
+  for (const path of paths) {
+    const key = normcase(path, ctx.platform);
+    if (classify(path, ctx.platform, ctx.remoteDrive).kind === 'network')
+      ctx.networkAllowed.add(key);
+    else kept.push(key);
+  }
+  if (kept.length) ctx.approvals.add(ctx.owner, kept);
+  return kept.length > 0;
 }
 
 /**
@@ -316,11 +337,9 @@ export async function resolveLink<T>(
         restricted: true,
       };
     }
-    const approvedHere =
-      c.kind === 'network'
-        ? ctx.networkAllowed.has(key(c.path))
-        : ctx.approvals.has(ctx.owner, key(c.path));
-    if (!approvedHere) {
+    const isNetwork = (path: string) =>
+      classify(path, ctx.platform, ctx.remoteDrive).kind === 'network';
+    if (!isAllowed(c.path, ctx)) {
       // The same-name fallback is a convenience: tried only when approved, never asked about
       if (cand.tag === 'name') continue;
       if (!firstAsk) {
@@ -332,12 +351,13 @@ export async function resolveLink<T>(
     tried.push(c.path);
     const real = await io.realPath(c.path);
     if (real === null) continue; // not there: the next candidate
-    const realOk = key(real) === key(c.path) || ctx.approvals.has(ctx.owner, key(real));
+    const realOk = key(real) === key(c.path) || isAllowed(real, ctx);
     if (!realOk) {
       // A link that points elsewhere (a symlink, a junction): asked again, naming it
       if (!firstAsk) {
         firstAsk = c.path;
         askReal = real;
+        askNetwork = c.kind === 'network' || isNetwork(real);
       }
       continue;
     }

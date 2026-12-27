@@ -23,6 +23,7 @@ import {
   type BmSheet,
   type BmEdge,
   type ConverterOp,
+  type NumberInputNode,
 } from './sheet';
 
 export type OpLookup = (id: string) => OpSpec | undefined;
@@ -68,6 +69,8 @@ export type FlowSheet = Pick<BmSheet, 'nodes' | 'edges'>;
 export interface ValueFacts {
   /** Whether a source has data */
   source?: (id: string | null) => boolean;
+  /** Whether a Number has one: a linked one may not */
+  number?: (node: NumberInputNode) => boolean;
   /** Whether a Tree view's pin found its value */
   pin?: (tree: string, pin: string) => boolean;
   /** A Chain input's value inside an instance (its port's wire, else its default) */
@@ -561,7 +564,7 @@ export function portRules(specOf: OpLookup) {
     const { source = () => true, boundary = () => true, promoted } = facts;
     if (node.kind === 'file' || node.kind === 'input' || node.kind === 'input.list')
       return source(node.source) ? null : FILE_OUT;
-    if (node.kind === 'input.number') return null;
+    if (node.kind === 'input.number') return facts.number?.(node) === false ? FILE_OUT : null;
     if (node.kind === 'chainInput') return boundary(node.id) ? null : FILE_OUT;
     if (node.kind === 'chainOutput' && onlyPort === undefined) return null;
     if (node.kind === 'opaque') return FILE_OUT;

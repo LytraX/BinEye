@@ -3,7 +3,8 @@
  * keys stay the sheet's after a press on it: it takes neither the focus nor the selection. It isn't
  * there during a gesture, but keeps its place, so a notice above it stays where it is.
  */
-import { useRef, useSyncExternalStore } from 'react';
+import { useRef } from 'react';
+import { useSnapshot } from '@utils/store/shown-value';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuX } from 'react-icons/lu';
@@ -55,7 +56,7 @@ interface SelectionBarProps {
 export function SelectionBar({ count, actions, onClear }: SelectionBarProps) {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
-  const busy = useSyncExternalStore(engine.subscribeBusy, engine.isBusy);
+  const busy = useSnapshot(engine.subscribeBusy, engine.isBusy);
   if (count < 2) return null;
   const shown = busy
     ? []

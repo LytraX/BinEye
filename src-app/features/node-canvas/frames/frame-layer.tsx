@@ -2,14 +2,8 @@
  * A sheet's frames, under its wires and its nodes. Only a frame's title and its edges take the
  * pointer: inside it the canvas is as it is without one.
  */
-import React, {
-  memo,
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import React, { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useSnapshot } from '@utils/store/shown-value';
 import { frameColour, framesInDrawOrder, type FrameEdge } from '@shared/domain/frames';
 import type { SheetFrame } from '@shared/format/common/frames';
 import { themeCssColor } from '@shared/theme/theme';
@@ -118,8 +112,8 @@ export function FrameLayer({
   spacePressed,
   onRefused,
 }: FrameLayerProps) {
-  const list = useSyncExternalStore(frames.subscribe, frames.list);
-  const selected = useSyncExternalStore(frames.subscribe, () => frames.actions().selectedFrame);
+  const list = useSnapshot(frames.subscribe, frames.list);
+  const selected = useSnapshot(frames.subscribe, () => frames.actions().selectedFrame);
   const [menu, setMenu] = useState<{ id: string; at: { x: number; y: number } } | null>(null);
   const openMenu = useCallback((id: string, at: { x: number; y: number }) => {
     setMenu({ id, at });

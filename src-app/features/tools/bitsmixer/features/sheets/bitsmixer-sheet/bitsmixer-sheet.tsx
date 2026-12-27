@@ -59,6 +59,7 @@ import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet'
 import { OpNode } from '@/bitsmixer/features/nodes/op-node/op-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
+import { WordsValuePicker } from '@/bitsmixer/features/nodes/words-value-picker';
 import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
 import { InputNode, inputDrops } from '@/bitsmixer/features/nodes/input-node';
 import { ChainNode } from '@/bitsmixer/features/nodes/chain-node';
@@ -71,6 +72,7 @@ import {
   shownReadOnly,
   up,
   useOpenChain,
+  useShownReadOnly,
 } from '@/bitsmixer/stores/open-chain';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
@@ -487,7 +489,7 @@ export function BitsMixerSheet() {
     () => (quickAdd ? everyCandidate(pickerEntries) : []),
     [quickAdd, pickerEntries]
   );
-  const { button: pasteButton, entry: pasteEntry } = usePasteCommand(useOpenChain(shownReadOnly));
+  const { button: pasteButton, entry: pasteEntry } = usePasteCommand(useShownReadOnly());
   const canPaste = !pasteButton.disabled;
   const quickEntries = useMemo(
     () => [...(quickAdd?.paste ? [pasteEntry] : []), ...quickChoices.map(c => c.entry)],
@@ -817,6 +819,7 @@ export function BitsMixerSheet() {
         )}
       </NodeCanvas>
       {outputMenu && <OutputMenu menu={outputMenu} engine={engine} onClose={closeOutputMenu} />}
+      <WordsValuePicker />
       {quickAdd && (
         <DropAddPopover
           entries={quickEntries}

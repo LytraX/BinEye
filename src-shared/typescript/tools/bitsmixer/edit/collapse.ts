@@ -141,7 +141,10 @@ export interface Collapsed {
 }
 
 /** Kinds that stay outside: their wires cross in (a linked file; a definition's own ports) */
-const STAYS = new Set<BmUiNode['kind']>(['file', 'chainInput', 'chainOutput']);
+const STAY_KINDS = new Set<BmUiNode['kind']>(['file', 'chainInput', 'chainOutput']);
+/** A Number linked to a document does too: a chain reads none */
+const stays = (node: BmUiNode) =>
+  STAY_KINDS.has(node.kind) || (node.kind === 'input.number' && !!node.link);
 /** Kinds a selection needs one of: the others only show or bend a value */
 const COMPUTES = new Set<BmUiNode['kind']>([
   'op',
@@ -311,9 +314,7 @@ export function collapseSelection(
   const byId = new Map(sheet.nodes.map(n => [n.id, n]));
   // The caller gives a free id: a taken one would make two nodes one
   if (byId.has(env.instanceId)) throw new Error(`The instance's id ${env.instanceId} is taken`);
-  const chosen = selection
-    .map(id => byId.get(id))
-    .filter((n): n is BmUiNode => !!n && !STAYS.has(n.kind));
+  const chosen = selection.map(id => byId.get(id)).filter((n): n is BmUiNode => !!n && !stays(n));
   if (chosen.some(n => n.kind === 'monitor.save')) return { refusal: refusal('saveNode') };
   if (!chosen.some(n => COMPUTES.has(n.kind))) return { refusal: refusal('nothing') };
   const inside = new Set(chosen.map(n => n.id));
@@ -615,7 +616,7 @@ export function collapseSelection(
 
 /** Collapse all: every node of the sheet but its File nodes */
 export function collapseAllIds(sheet: CollapseSheet): string[] {
-  return sheet.nodes.filter(n => !STAYS.has(n.kind)).map(n => n.id);
+  return sheet.nodes.filter(n => !stays(n)).map(n => n.id);
 }
 
 // ---- Expand -------------------------------------------------------------------------------------

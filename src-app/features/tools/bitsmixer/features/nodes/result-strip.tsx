@@ -188,6 +188,10 @@ export const ResultStrip = memo(function ResultStrip({
       ? n.source
       : null;
   });
+  // A Number linked to Words has none where its link gives none
+  const ownNumber = useSheetStore(s =>
+    s.nodes.some(n => n.id === nodeId && n.kind === 'input.number')
+  );
   const ownAbsent = useSourceStore(s => !!ownSource && !s.sources[ownSource]);
   const waitingOn = status?.state === 'waiting' ? status.waitingOn : undefined;
   // Null for a node deleted while the engine still says that this one waits for it, and for a step
@@ -299,7 +303,7 @@ export const ResultStrip = memo(function ResultStrip({
         {chainError}
       </span>
     );
-  } else if (noInput && ownSource) {
+  } else if (noInput && (ownSource || ownNumber)) {
     content = (
       <span className={styles.stripQuiet} data-bm-strip-no-value={ownAbsent ? 'absent' : 'reason'}>
         {t(ownAbsent ? 'tools.bitsmixer.strip.absent' : 'tools.bitsmixer.strip.noValue')}

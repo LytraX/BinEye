@@ -2051,6 +2051,38 @@ export default {
     restrictedLine: 'Restricted Mode: {{count}} linked files are read once you trust this folder',
     restrictedLineOne: 'Restricted Mode: a linked file is read once you trust this folder',
   },
+  // A Number linked to a value of a Words document
+  link: {
+    label: 'Link to Words',
+    menu: 'Link to Words…',
+    menuAnother: 'Link to another value…',
+    row: 'From Words',
+    noValue: 'No value',
+    // Under _No value_, in place of the width
+    caption: { none: 'IN WORDS', float: 'NOT A WHOLE NUMBER', narrow: 'ONE BIT' },
+    from: '“{{label}}” of {{name}}',
+    fromOpen: '“{{label}}” of {{name}}, open in Words',
+    unread: 'The last value of “{{label}}” of {{name}}',
+    kept: 'The Number keeps the last value',
+    gone: '{{name}} has no “{{label}}”',
+    now: {
+      none: '“{{label}}” of {{name}} has no value now',
+      float: '“{{label}}” of {{name}} isn’t a whole number now',
+      narrow: '“{{label}}” of {{name}} is a single bit now',
+    },
+    tooLarge: '{{name}} is too large for a Words document',
+    notWords: '{{name}} isn’t a Words document this BinEye can read',
+    chosenNotWords: 'This isn’t a Words document this BinEye can read',
+    anotherFile: 'Another file…',
+    width: ' · {{bits}} bits',
+    saveFirst: 'save it in Words first',
+    // Why a value can't be chosen, after its name
+    refused: { none: 'no value', float: 'not a whole number', narrow: 'one bit' },
+    actions: {
+      openInWords: 'Open in Words',
+      breakLink: 'Break link',
+    },
+  },
   // The document (DOCUMENT.md): the toolbar, Open, Save, the working copy
 
   history: {
@@ -2109,6 +2141,9 @@ export default {
       setNodeName: 'Rename',
       setHideSpeedNotes: 'Toggle speed notes',
       setInputFields: 'Edit input',
+      linkNumber: 'Link to Words',
+      unlinkNumber: 'Break link',
+      relinkNumbers: 'Locate a linked document',
       convertLineEnds: 'Convert line ends',
       setMonitorEncoding: 'Change encoding',
       setNumberBase: 'Change number base',

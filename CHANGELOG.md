@@ -72,6 +72,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: *Edit in sidebar* and *Edit in window*, in the menu of an Input and of a List, open it in a tab of
   the monitor sidebar or of its window, with room for a long text. The node shows what you type there.
   BinEye in VS Code has *Edit in sidebar*.
+- BitsMixer: a Number can show a value of a Words document: *Link to Words…* in its menu lists the values of the
+  document open in Words, or of a file. The Number follows what you change in Words, before you save it too, and
+  keeps the last value when the document isn't there. *Open in Words* goes to where the value is changed,
+  and *Break link* makes it an ordinary Number again. In BinEye for Windows,
+  macOS and Linux; elsewhere, and in BinEye 4.3, such a Number shows the last value.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 - Ctrl and the wheel zoom the sheet over every node: Hex, Text, Tree, Diff, a large Image and an Input's bytes
@@ -413,6 +418,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   half of it.
 - On a Mac with Safari older than 17.5, as macOS before 14.5 can have, the sheets' tabs and *Welcome* show their
   accent colours, and the preview of a Report the colours of its code. They were missing there.
+- BitsMixer: in BinEye for Windows, a linked file on a mapped network drive is read after *Allow*. It asked for
+  it again each time.
+- Words: a sheet that an agent renamed while you were in BitsMixer has its new name in its tab when you go back. It kept
+  the old one until the next change.
 
 ## 4.3.0 – 2026-12-22
 

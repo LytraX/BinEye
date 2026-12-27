@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { TOOL_ROUTES } from '@shared/domain/tools';
 import { useVscodeHostStore, type VscodeHostState } from './host';
+import { useSelected } from '@utils/store/shown-value';
 
 function routeOf(state: VscodeHostState): string | null {
   switch (state.status) {
@@ -23,7 +24,7 @@ function routeOf(state: VscodeHostState): string | null {
  * pages (/help/...) - straight back to the tool. A document loaded again keeps the route too.
  */
 export function VscodeNavigation() {
-  const route = useVscodeHostStore(routeOf);
+  const route = useSelected(useVscodeHostStore, routeOf);
   const navigate = useNavigate();
   const routed = useRef<string | null>(null);
 

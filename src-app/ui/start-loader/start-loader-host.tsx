@@ -34,7 +34,7 @@ function shortName(name: string): string {
 export function StartLoaderHost() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const { marks, documentName, bytes, failure } = useStartStore();
+  const { marks, documentName, bytes, failure } = useStartStore(state => state);
   const tool = toolOf(pathname);
   const origin = useMemo(loaderOrigin, []);
   const done = startDone(marks, tool);

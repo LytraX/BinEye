@@ -29,7 +29,7 @@ import { usePasteCommand } from '@features/node-canvas/ui/use-paste-command';
 import { useSidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window-state';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { isScopedSource, shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { isScopedSource, useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { isEmbedded } from '@shared/format/bitsmixer/schema';
 import { EMBED_CONFIRM_BYTES } from './embed-limits';
 import { openDocumentDialog } from './open';
@@ -191,7 +191,7 @@ function DocRow() {
       run: runHistory,
     });
   };
-  const { button: paste } = usePasteCommand(useOpenChain(shownReadOnly) || hostOff || reopen);
+  const { button: paste } = usePasteCommand(useShownReadOnly() || hostOff || reopen);
   const web = documents.host === 'web';
 
   const close = useCloseDocument({

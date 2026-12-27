@@ -38,6 +38,7 @@ jest.mock('./links', () => ({
   resolveAll: jest.fn(() => Promise.resolve()),
   setTrusted: jest.fn(),
   fillChosen: jest.requireActual<typeof Links>('./links').fillChosen,
+  parentDir: jest.requireActual<typeof Links>('./links').parentDir,
   SaveFailed: jest.requireActual<typeof Links>('./links').SaveFailed,
 }));
 jest.mock('./vscode-host', () => ({

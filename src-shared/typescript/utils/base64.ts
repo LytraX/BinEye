@@ -9,3 +9,6 @@ export function bytesToBase64(bytes: Uint8Array): string {
   }
   return btoa(binary);
 }
+
+export const base64ToBytes = (text: string) =>
+  Uint8Array.from(atob(text), char => char.charCodeAt(0));

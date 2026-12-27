@@ -1,5 +1,6 @@
 #include "Process.h"
 
+#include <algorithm>
 #include <cstring>
 
 #ifdef _WIN32
@@ -357,6 +358,23 @@ void closeOpened(OpenedFile& f) {
     f.handle = -1;
 }
 
+bool readOpened(const OpenedFile& f, std::string& out, std::string& error) {
+    out.resize(static_cast<size_t>(f.size));
+    size_t at = 0;
+    while (at < out.size()) {
+        const DWORD part = static_cast<DWORD>(std::min<size_t>(out.size() - at, 1u << 20));
+        DWORD got = 0;
+        if (!ReadFile(reinterpret_cast<HANDLE>(f.handle), out.data() + at, part, &got, nullptr)) {
+            error = lastError("ReadFile");
+            return false;
+        }
+        if (got == 0) break; // shorter by now
+        at += got;
+    }
+    out.resize(at);
+    return true;
+}
+
 #else // POSIX
 
 namespace {
@@ -694,6 +712,23 @@ bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, b
 void closeOpened(OpenedFile& f) {
     if (f.handle >= 0) ::close(static_cast<int>(f.handle));
     f.handle = -1;
+}
+
+bool readOpened(const OpenedFile& f, std::string& out, std::string& error) {
+    out.resize(static_cast<size_t>(f.size));
+    size_t at = 0;
+    while (at < out.size()) {
+        const ssize_t got = ::read(static_cast<int>(f.handle), out.data() + at, out.size() - at);
+        if (got < 0 && errno == EINTR) continue;
+        if (got < 0) {
+            error = errnoText("read");
+            return false;
+        }
+        if (got == 0) break; // shorter by now
+        at += static_cast<size_t>(got);
+    }
+    out.resize(at);
+    return true;
 }
 
 #endif

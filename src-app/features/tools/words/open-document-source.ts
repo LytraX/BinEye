@@ -42,6 +42,21 @@ function kept(now: SheetV2 | undefined, next: SheetV2): SheetV2 {
   };
 }
 
+/** Shows a sheet with nodes of it in view and selected; `missing`, changing nothing, without them */
+export function showWordsNodes(id: string, ids: readonly string[]): 'missing' | null {
+  const sheet = useDocumentStore.getState().sheets[id];
+  if (!sheet) return 'missing';
+  const nodes = new Set(sheet.type === 'calculator' ? sheet.nodes.map(node => node.id) : []);
+  if (!ids.every(node => nodes.has(node))) return 'missing';
+  setActiveSheet(id);
+  for (const node of ids) useCalculatorStore.getState().bringNodeToFront(node);
+  if (ids.length) {
+    useCalculatorStore.setState({ selected: [...ids] });
+    sheetFit.showNodes(ids);
+  }
+  return null;
+}
+
 const live: LiveDocument<DocumentData> = {
   content() {
     commitHistoryTyping();
@@ -77,18 +92,11 @@ const live: LiveDocument<DocumentData> = {
   },
   undo: undoAgentStep,
   show(id, ids, monitor) {
+    if (!monitor) return showWordsNodes(id, ids);
     const sheet = useDocumentStore.getState().sheets[id];
-    if (!sheet) return 'missing';
-    const nodes = new Set(sheet.type === 'calculator' ? sheet.nodes.map(node => node.id) : []);
-    if (!ids.every(node => nodes.has(node))) return 'missing';
-    if (monitor) return 'notMonitor';
-    setActiveSheet(id);
-    for (const node of ids) useCalculatorStore.getState().bringNodeToFront(node);
-    if (ids.length) {
-      useCalculatorStore.setState({ selected: [...ids] });
-      sheetFit.showNodes(ids);
-    }
-    return null;
+    const has = (node: string) =>
+      sheet?.type === 'calculator' && sheet.nodes.some(n => n.id === node);
+    return sheet && ids.every(has) ? 'notMonitor' : 'missing';
   },
   drawing: {
     nodes(id) {
