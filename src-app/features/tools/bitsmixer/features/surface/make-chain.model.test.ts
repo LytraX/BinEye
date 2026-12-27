@@ -414,6 +414,50 @@ describe.each(ACTIONS)('%s', action => {
 });
 
 it('says beforehand what can go in a chain without reading it', async () => {
+it.each(['typed', 'saved'])('names the node of a value that is too long (%s)', async how => {
+  await begin();
+  const bytes = new Uint8Array(LIMIT + 1).fill(7);
+  const node = how === 'typed' ? add(bytes, HEX) : await saved(bytes, HEX);
+  // Wired from outside too, it goes in as an Input and not as a Chain input
+  const outside = sheet().addNode(REVERSE, { x: 900, y: 0 });
+  sheet().connect({ node: node.reader, port: 'out' }, { node: outside, port: 'in' });
+  nameNode(node.id, 'Customer list');
+  const ids = [node.id, node.reader];
+  for (const nodes of [[node.id], ids]) {
+    const { collapse } = collapseRefused(nodes);
+    expect(collapse).toContain('(Customer list would hold 65537 bytes)');
+    press('collapse', nodes);
+    expect(said()).toEqual([collapse]);
+    forget();
+  }
+});
+
+it('says that the values are too much together, and converts none of them for it', async () => {
+  await begin();
+  const text = textOf('utf-16le', 57_000);
+  const ids = Array.from({ length: 20 }, () => add(text, asText('utf-16le')).id);
+  const codec = encodingOf('utf-16le');
+  if (!codec) throw new Error('no UTF-16');
+  const encode = jest.spyOn(codec, 'encode');
+  expect(collapseRefused(ids).collapse).toContain('at most 1 MiB together');
+  press('collapse', ids);
+  expect(said()).toEqual([expect.stringContaining('at most 1 MiB together')]);
+  expect(encode).not.toHaveBeenCalled();
+});
+
+it.each(ACTIONS)('a refusal goes once %s has made a chain', async action => {
+  await begin();
+  const long = add(new Uint8Array(LIMIT + 1), HEX);
+  const node = add(new Uint8Array([1, 2]), HEX);
+  press('saveSheet', []);
+  expect(said()).toHaveLength(1);
+  sheet().removeNodes([long.id]);
+  press(action, [node.id]);
+  await settle();
+  expect(await made(action)).not.toBeNull();
+  expect(said()).toEqual([]);
+});
+
   await begin();
   const node = await saved(textOf('utf-16le', 100_000), asText('utf-16le'));
   const read = jest.spyOn(client, 'readInputBytes');

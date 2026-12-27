@@ -45,7 +45,7 @@ import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { inlineRuntime } from './inline-source';
 import { useChainsStore, versionOf } from './chains';
 import { definitionSheet } from '@shared/tools/bitsmixer/edit/chain-sheet';
-import { useDocStore } from './doc-store';
+import { useDocStore, type DocState } from './doc-store';
 import {
   applyQuietly,
   commitPendingTyping,
@@ -76,10 +76,20 @@ import {
 import { newChainCopy } from './chain-copy';
 import { expandEnvOf } from './expand-env';
 
+let said: DocState['message'] = null;
+
 /** A refusal said in the toolbar's message, and on the bar's line inside a definition */
 export function sayRefused(words: string): void {
-  useDocStore.getState().set({ message: { kind: 'error', text: words } });
+  said = { kind: 'error', text: words };
+  useDocStore.getState().set({ message: said });
   if (isOpen()) refuse();
+}
+
+/** A chain was made: a refusal said before it holds no more */
+function takeBackRefusal(): void {
+  const store = useDocStore.getState();
+  if (said && store.message === said) store.set({ message: null });
+  said = null;
 }
 
 function wordsOf(r: { key: string; values: Record<string, string | number> }): string {
@@ -340,6 +350,7 @@ export function sheetPlan(tabId: string): ChainPlan | null {
     name,
     wholeSheet: true,
     useMeasuredBounds: !isOpen() && useSheetsStore.getState().activeId === tabId,
+  takeBackRefusal();
   };
   return { sheet, ids: collapseAllIds(sheet), options };
 }
@@ -388,6 +399,7 @@ function dropMovedSources(moved: readonly BmUiNode[]): void {
   }
 }
 
+  takeBackRefusal();
 /** A source of the document (or of the definition shown), under a new id, as `ref` holds it */
 function putSourceRef(ref: Omit<InlineDataDoc, 'id'>): string {
   const store = useSourceStore.getState();
