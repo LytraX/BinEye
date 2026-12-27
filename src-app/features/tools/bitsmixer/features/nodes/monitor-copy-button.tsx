@@ -48,7 +48,7 @@ function rangeReader({
   const read =
     source && length > 0
       ? async () => {
-          const client = await runtime.ensureClient();
+          const client = await runtime.ensureClient({ now: true });
           const window = await client.request(
             source,
             port,

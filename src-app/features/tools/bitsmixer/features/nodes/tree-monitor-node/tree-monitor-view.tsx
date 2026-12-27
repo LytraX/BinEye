@@ -468,7 +468,8 @@ function TreeMonitorViewImpl({
       ? {
           read:
             listInfo && endNode && !copyBlocked
-              ? async () => readListCopy(await runtime.ensureClient(), endNode, listPort)
+              ? async () =>
+                  readListCopy(await runtime.ensureClient({ now: true }), endNode, listPort)
               : null,
           tooLarge: !!listInfo && listInfo.count - 1 > COPY_MAX,
         }

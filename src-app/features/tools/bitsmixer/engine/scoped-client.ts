@@ -55,7 +55,12 @@ export function engineEnd(prefix: string, node: string, port: string | undefined
  * the engine's value isn't the page's ends as stale (`asks`); a write doesn't, as nothing may be
  * written once it has ended: who writes checks each piece itself (steady-reads.ts)
  */
-export function scopedClient(client: BmClient, prefix: () => string, asks: ValueAsks): BmClient {
+export function scopedClient(
+  client: BmClient,
+  prefix: () => string,
+  asks: ValueAsks,
+  now = false
+): BmClient {
   // Under an instance run per item or repeating: the item and pass the stepper shows
   const ask = <O>(node: string, port: string | undefined, options: O) => {
     const end = engineEnd(prefix(), node, port);
@@ -72,8 +77,8 @@ export function scopedClient(client: BmClient, prefix: () => string, asks: Value
           options: BmRequestOptions = {}
         ) => {
           const shown = ask(node, port, options);
-          return asks.ask(node, shown.node, shown.port, () =>
-            target.request(shown.node, shown.port, offset, length, shown.options)
+          return asks.ask(node, shown.node, shown.port, value =>
+            target.request(shown.node, shown.port, offset, length, { ...shown.options, value, now })
           );
         };
       if (prop === 'writeValue')

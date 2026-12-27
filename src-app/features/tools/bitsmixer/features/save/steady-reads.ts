@@ -48,13 +48,16 @@ const gone = (e: unknown) => e instanceof BmError && e.code === 'engine-gone';
 const stale = (e: unknown) => e instanceof BmError && e.code === 'stale';
 const pause = () => new Promise(resolve => setTimeout(resolve, RETRY_MS));
 
+/** The engine stopped at the same work again: this may be what it stopped at */
+const failing = () => useEngineStore.getState().problem?.kind === 'failing';
+
 /** A read or write of a piece, again after an engine restart, as monitors do */
 export async function retrying<T>(work: () => Promise<T>): Promise<T> {
   for (let n = 0; ; n++) {
     try {
       return await work();
     } catch (e) {
-      if (!gone(e) || n >= RETRIES) throw e;
+      if (!gone(e) || failing() || n >= RETRIES) throw e;
       await pause();
     }
   }

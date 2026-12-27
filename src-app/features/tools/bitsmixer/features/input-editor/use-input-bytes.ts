@@ -586,7 +586,7 @@ export function useInputBytes(
           continue;
         }
         try {
-          const client = await runtime.ensureClient();
+          const client = await runtime.ensureClient({ now: true });
           const w = await client.request(nodeId, undefined, 0, Math.max(1, size), {
             priority: 10,
           }).result;

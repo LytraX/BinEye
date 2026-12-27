@@ -121,13 +121,15 @@ export function usePortHeadResult(
 
 /**
  * What the node's first output gave, for a strip or a view: an error of the value before goes as
- * another output's does, at the same moment
+ * another output's does, at the same moment. So does the value before itself once the engine stopped
+ * twice in a row: no other comes to take its place
  */
 export function useFirstResult(node: string | null): StripResult | undefined {
   const result = useEngineStore(s => (node ? s.results[node] : undefined));
   const valueKey = useValueKey(node);
   const late = useIsLate(valueKey, result?.key === undefined || result.key === valueKey);
-  return result?.error && late ? undefined : result;
+  const stopped = useEngineStore(s => s.problem?.kind === 'failing');
+  return late && (stopped || result?.error) ? undefined : result;
 }
 
 export function usePortHead(

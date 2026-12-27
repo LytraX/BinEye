@@ -51,6 +51,7 @@ import { HtmlErrorsNote } from './html-errors-note';
 import { OutputFormatBadge } from './output-format-badge';
 import styles from './bm-node.module.scss';
 import { NodeActionButton } from './node-action-button';
+import { StripWorking } from './strip-working';
 
 interface ResultStripProps {
   ref?: React.Ref<HTMLDivElement>;
@@ -408,7 +409,7 @@ export const ResultStrip = memo(function ResultStrip({
     );
   } else if (isRecordOut && otherPort && json.state !== 'refused') {
     // Another output's record while its JSON is on its way: never its own bytes
-    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
+    content = <StripWorking />;
   } else if (listOut && (result || otherPort)) {
     content = <ListStripContent list={list} lift={result?.lift} opId={opId} />;
   } else if (shown && isScalar(outType) && shown.head.length > 0) {
@@ -482,7 +483,7 @@ export const ResultStrip = memo(function ResultStrip({
       </>
     );
   } else {
-    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
+    content = <StripWorking />;
     working = true;
   }
   if (waitingOn) tone = styles.stripWaiting;

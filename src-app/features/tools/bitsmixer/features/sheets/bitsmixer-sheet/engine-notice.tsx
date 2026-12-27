@@ -30,14 +30,7 @@ export function EngineNotice() {
     <div className={styles.notice} role="status">
       <span>{engineProblemWords(t, problem)}</span>
       {problem.kind === 'failing' && (
-        <button
-          type="button"
-          className={styles.noticeAction}
-          onClick={() => {
-            useEngineStore.getState().setProblem(null);
-            runtime.refreshAll();
-          }}
-        >
+        <button type="button" className={styles.noticeAction} onClick={() => runtime.tryAgain()}>
           {t('tools.bitsmixer.engineState.retry')}
         </button>
       )}

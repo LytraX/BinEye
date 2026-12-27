@@ -10,8 +10,9 @@
  * - Cancel (4.5) stops a node and every node after it: their requests are cancelled, and nothing
  *   is asked for them until Run (or an edit upstream, which is the same as Run).
  * - The engine restarting is invisible: the client replays the graph, and the requests that ended
- *   with `engine-gone` are asked again. Two restarts in a row with no result between show a
- *   notice (`problem: failing`).
+ *   with `engine-gone` are asked again. Once two engines ended at the same work, the client keeps
+ *   what is asked and starts no other, and a notice says so (`problem: failing`), until an edit, a
+ *   Run, a Cancel or the notice's button.
  */
 import i18n from 'i18next';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
@@ -125,6 +126,7 @@ class Runtime {
   private sync: GraphSync | null = null;
   private client: BmClient | null = null;
   private scoped: BmClient | null = null;
+  private scopedNow: BmClient | null = null;
   /** What the engine computes, and the shown sheet's place in it (open-chain.ts) */
   private scope: EngineScope = {
     sheet: { nodes: [], edges: [] },
@@ -142,8 +144,6 @@ class Runtime {
   private answers: (() => boolean)[] | null = null;
   private strips = new Map<string, BmRequest>();
   private readonly asks = new ValueAsks();
-  /** Engine restarts since the last result: two in a row and the sheet says so */
-  private goneStreak = 0;
   private statsTimer: ReturnType<typeof setInterval> | null = null;
   private retryTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Strips asked again once for their size: a value that finished before its strip's reply */
@@ -690,12 +690,13 @@ class Runtime {
 
   /**
    * The client, started at the first need, its node ids the shown sheet's (inside a definition
-   * opened from an instance, the engine's under its path)
+   * opened from an instance, the engine's under its path). `now`: for what the user asks for, as a
+   * copy, a save or a field opened (`BmRequestOptions.now`)
    */
-  async ensureClient(): Promise<BmClient> {
+  async ensureClient({ now = false } = {}): Promise<BmClient> {
     const client = await this.rawClient();
-    this.scoped ??= scopedClient(client, () => this.scope.prefix, this.asks);
-    return this.scoped;
+    const scoped = () => scopedClient(client, () => this.scope.prefix, this.asks, now);
+    return now ? (this.scopedNow ??= scoped()) : (this.scoped ??= scoped());
   }
 
   /** The client with the engine's own node ids; its events feed the engine store */
@@ -802,12 +803,14 @@ class Runtime {
       // may say nothing at all (a node stuck busy after a cancel past its deadline)
       store.engineGone();
       this.watchStats(false);
-      this.goneStreak++;
-      if (this.goneStreak >= 2) {
-        store.setProblem({ kind: 'failing', reason: e.reason });
+    } else if (e.type === 'failing') {
+      if (e.failing) {
+        const reason = e.reason ?? 'crash';
+        store.setProblem({ kind: 'failing', reason });
         // Never started at all: the start's loader says so, with Retry
-        reportStartFailure(`the engine stopped: ${e.reason}`);
-      }
+        reportStartFailure(`the engine stopped: ${reason}`);
+      } else if (store.problem?.kind === 'failing') store.setProblem(null);
+      this.syncChanged();
     } else if (e.type === 'restart') {
       // The keys are still the graph's if they were before. If an edit was on its way they aren't,
       // and the new count could reach the old number by chance: 0 is no graph's
@@ -1063,8 +1066,12 @@ class Runtime {
       seen.add(token);
       if (this.treeDetections.get(token) === key) return;
       this.treeDetections.set(token, key);
-      const request = this.asks.ask(id, id, 'content', () =>
-        client.request(id, 'content', 0, 4, { priority: STRIP_PRIORITY, ...stepOptions(id) })
+      const request = this.asks.ask(id, id, 'content', value =>
+        client.request(id, 'content', 0, 4, {
+          priority: STRIP_PRIORITY,
+          value,
+          ...stepOptions(id),
+        })
       );
       void request.result.then(
         window => {
@@ -1209,9 +1216,10 @@ class Runtime {
     const format =
       !!node && !!first && outputTypeOf(sheetNow, { node: id, port: first }) === 'bytes';
     const end = engineEnd(this.scope.prefix, id, chain ? first : undefined);
-    const r = this.asks.ask(id, end.node, end.port, () =>
+    const r = this.asks.ask(id, end.node, end.port, value =>
       client.request(end.node, end.port, 0, STRIP_WINDOW, {
         priority: STRIP_PRIORITY,
+        value,
         ...(format ? { format: true } : {}),
         ...stepOptions(end.node),
       })
@@ -1229,9 +1237,7 @@ class Runtime {
         }
         this.inTurn(id, r, () => {
           if (isVSCode && missingInput(currentSheet(), id) !== null) return;
-          this.goneStreak = 0;
           const store = useEngineStore.getState();
-          if (store.problem?.kind === 'failing') store.setProblem(null);
           // The value finished before this reply came (its status said done first): its size is
           // known now, so ask once more
           const state = store.status[id]?.state;
@@ -1375,10 +1381,25 @@ class Runtime {
       }
     }
     this.client?.enforceCancels();
+    this.goOn();
+  }
+
+  /** What waits since the engine stopped twice in a row is tried again: the user did something */
+  private goOn(): void {
+    if (!this.client?.failing) return;
+    this.client.resume();
+    this.sync?.retry();
+  }
+
+  /** The user's *Try again* */
+  tryAgain(): void {
+    this.goOn();
+    this.refreshAll();
   }
 
   /** Run after a cancel: this node and what waits on it */
   run(id?: string): void {
+    this.goOn();
     const ids =
       id === undefined
         ? Object.keys(useEngineStore.getState().cancelled)
