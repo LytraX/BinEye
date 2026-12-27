@@ -8,6 +8,14 @@
   flex-direction: column;
 }
 
+// Along the canvas's bottom, for its width only: the engine notice makes room in a narrow one
+.engineLine {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 20;
+  container-type: inline-size;
+}
+
 // The engine notice: a quiet line at the canvas's bottom-left, clear of the minimap
 .notice {
   position: absolute;
@@ -27,8 +35,18 @@
 }
 
 // Above the selected nodes' bar
-[data-selection-bar] ~ .notice {
+[data-selection-bar] ~ .notice,
+[data-selection-bar] ~ .engineLine .notice {
   bottom: 56px;
+}
+
+// Beside the minimap there's no room for a line: above it, over the whole width
+.engineLine .notice {
+  @container (max-width: 620px) {
+    bottom: 174px;
+    flex-wrap: wrap;
+    max-width: calc(100% - 24px);
+  }
 }
 
 // The host's version line (host-notice.tsx): at the top left, where the sheet's other lines are
@@ -57,6 +75,15 @@
   }
 }
 
+// The engine notice has its place, in two lines at most, and its button is to be pressed
+.engineLine ~ .bypassNotice {
+  bottom: 66px;
+}
+
+[data-selection-bar] ~ .engineLine ~ .bypassNotice {
+  bottom: 110px;
+}
+
 .noticeQuiet {
   color: var(--joy-palette-text-tertiary);
 }
@@ -67,6 +94,7 @@
   background: transparent;
   color: var(--joy-palette-primary-plainColor);
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
   padding: 0 4px;
   border-radius: 3px;

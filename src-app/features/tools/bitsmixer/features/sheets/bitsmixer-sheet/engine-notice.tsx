@@ -27,13 +27,15 @@ export function EngineNotice() {
   const problem = useEngineStore(s => s.problem);
   if (!problem) return null;
   return (
-    <div className={styles.notice} role="status">
-      <span>{engineProblemWords(t, problem)}</span>
-      {problem.kind === 'failing' && (
-        <button type="button" className={styles.noticeAction} onClick={() => runtime.tryAgain()}>
-          {t('tools.bitsmixer.engineState.retry')}
-        </button>
-      )}
+    <div className={styles.engineLine}>
+      <div className={styles.notice} role="status">
+        <span>{engineProblemWords(t, problem)}</span>
+        {problem.kind === 'failing' && (
+          <button type="button" className={styles.noticeAction} onClick={() => runtime.tryAgain()}>
+            {t('tools.bitsmixer.engineState.retry')}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
