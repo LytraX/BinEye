@@ -33,7 +33,7 @@ import {
   rowForOffset,
 } from '@/bitsmixer/features/hex/hex-windows';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
-import { useOutputState } from './use-wired-source';
+import { useOutputState, useStop } from './use-wired-source';
 import { useFailedTitle, useInputErrorText } from './error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -146,7 +146,8 @@ function HexMonitorViewImpl({
   });
   // Another output's bytes or list say what it gave by their own reads: only a record's is asked
   const wired = useOutputState(isRecord || !sourcePort ? engineSource : null, sourcePort);
-  const failedTitle = useFailedTitle(wired?.error, source);
+  const stop = useStop(engineSource, sourcePort, true);
+  const failedTitle = useFailedTitle(wired?.error ?? stop, source);
   const facts = useRecordFacts(
     isRecord && !noInput ? engineSource : null,
     isRecord,
@@ -298,7 +299,9 @@ function HexMonitorViewImpl({
   else if (inputError) empty = inputError;
   else if (isListValue && listView.info?.count === 0) empty = t('tools.bitsmixer.list.noItems');
   else if (!wired && (isRecord ? !facts : bytes === 0 && windows.shownSize === null))
-    empty = t('tools.bitsmixer.nodes.hex.loading');
+    empty = stop
+      ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
+      : t('tools.bitsmixer.nodes.hex.loading');
   else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
 
   return (

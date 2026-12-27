@@ -50,7 +50,7 @@ import {
 } from '@/bitsmixer/features/text/text-view';
 import { useLineIndex } from '@/bitsmixer/features/text/use-line-index';
 import { useSteadyText } from '@/bitsmixer/utils/use-steady-text';
-import { useOutputState } from './use-wired-source';
+import { useOutputState, useStop } from './use-wired-source';
 import { useFailedTitle, useInputErrorText } from './error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -175,7 +175,8 @@ function TextMonitorViewImpl({
   const scalar = isScalar(scalarBase) ? scalarBase : null;
   // Another output's bytes or list say what it gave by their own reads: only a record's is asked
   const wired = useOutputState(recordMode || !sourcePort ? engineSource : null, sourcePort);
-  const failedTitle = useFailedTitle(wired?.error, source);
+  const stop = useStop(engineSource, sourcePort, true);
+  const failedTitle = useFailedTitle(wired?.error ?? stop, source);
   const facts = useRecordFacts(
     recordMode && !noInput ? engineSource : null,
     recordMode,
@@ -453,6 +454,7 @@ function TextMonitorViewImpl({
   // The bar's size and lines
   let sizeText = '';
   const failed = !!(wired?.error || windows.error || listFacts.state === 'error');
+  const isCounted = !failed && !stop;
   if (recordMode || scalar || failed) sizeText = '';
   else if (source && !sourceCancelled && size !== null) sizeText = formatSize(size);
   else if (source && !sourceCancelled && extent > 0) {
@@ -474,7 +476,7 @@ function TextMonitorViewImpl({
   // Not counted yet: the bar keeps what it showed (the last item's lines, stepping a list) and
   // says "Counting lines…" only after half a second (never flashing on every step)
   const linesPending = counts && !scalar && !(index.total !== null && size !== null);
-  const linesShown = useSteadyText(failed ? '' : linesText, !failed && linesPending, source);
+  const linesShown = useSteadyText(isCounted ? linesText : '', isCounted && linesPending, source);
   const offsetsShown = counts && !scalar && index.before(anchor.block) === null && extent > 0;
 
   let empty: string | null = null;
@@ -485,7 +487,9 @@ function TextMonitorViewImpl({
   else if (inputError) empty = inputError;
   else if (isListValue && listInfo?.count === 0) empty = t('tools.bitsmixer.list.noItems');
   else if (!wired && (recordMode ? !facts : extent === 0 && size === null))
-    empty = t('tools.bitsmixer.nodes.text.loading');
+    empty = stop
+      ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
+      : t('tools.bitsmixer.nodes.text.loading');
   else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
 
   return (

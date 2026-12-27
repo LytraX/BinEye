@@ -87,6 +87,7 @@ import { formatSize } from '@shared/utils/format-size';
 import { NodeActionButton } from '../node-action-button';
 import { nodeTitle } from '../node-look';
 import { useFailedTitle } from '../error-node-title';
+import { useStop } from '../use-wired-source';
 import { MonitorCopyButton, useMonitorCopy } from '../monitor-copy-button';
 import { formatName } from '@shared/tools/bitsmixer/record/record-facts';
 import { useSettled } from '../use-corner-resize';
@@ -138,6 +139,7 @@ function TreeMonitorViewImpl({
   const sourceError = useEngineStore(s =>
     endNode && !sourcePort ? s.results[endNode]?.error : undefined
   );
+  const stop = useStop(endNode, sourcePort, true);
   const sourceCancelled = useEngineStore(s => !!endNode && s.cancelled[endNode] === true);
   const active = endNode !== null && !noInput;
   // A list: an array of its items, read from its index (ListTree), not a record
@@ -495,7 +497,10 @@ function TreeMonitorViewImpl({
   // Parse YAML's Document: All (its root has no bytes of its own): every document is shown
   const rootItem = tree.root ? record.item(tree.root.item) : undefined;
   const allDocuments = !!rootItem && (rootItem.flags & FLAG.synthetic) !== 0;
-  const failedTitle = useFailedTitle(record.error ?? sourceError, source);
+  const failedTitle = useFailedTitle(record.error ?? sourceError ?? stop, source);
+  const waits = stop
+    ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
+    : t('tools.bitsmixer.nodes.tree.loading');
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.tree.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
@@ -506,10 +511,10 @@ function TreeMonitorViewImpl({
   else if (sourceError) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
   else if (isListValue) {
     if (listFacts.state === 'error') empty = errorText(listFacts.error);
-    else if (listFacts.state !== 'value') empty = t('tools.bitsmixer.nodes.tree.loading');
+    else if (listFacts.state !== 'value') empty = waits;
     else if (listFacts.facts.info.count === 0) empty = t('tools.bitsmixer.list.noItems');
   } else if (record.notRecord) empty = t('tools.bitsmixer.nodes.tree.notRecord');
-  else if (!trailer || !tree.root) empty = t('tools.bitsmixer.nodes.tree.loading');
+  else if (!trailer || !tree.root) empty = waits;
 
   return (
     <div className={place === 'node' ? treeStyles.canvasLayout : treeStyles.monitorLayout}>
