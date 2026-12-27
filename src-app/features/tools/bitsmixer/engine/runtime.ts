@@ -32,7 +32,7 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { numbersKey, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { ReportRuntime } from './report-runtime';
 import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { isAboutNodes, useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { DIFF_PATCH, type BmEdge, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   TEMPLATE_OP,
@@ -121,6 +121,9 @@ function patchWired(sheet: BmSheet, id: string): boolean {
  */
 const ANSWERS_A_TURN = 25;
 
+/** What a strip says of the node that ends each engine */
+const STOPS_ENGINE = 'nodes.stopsEngine';
+
 class Runtime {
   private started = false;
   private sync: GraphSync | null = null;
@@ -172,8 +175,9 @@ class Runtime {
   /** Whether something of the sheet shown is still to come: its graph's load, a run, a result */
   get working(): boolean {
     const { problem, status } = useEngineStore.getState();
-    if (problem) return false;
-    if (!this.sync?.current || this.sync.syncing || this.strips.size > 0) return true;
+    if (problem && !isAboutNodes(problem)) return false;
+    if (!this.sync?.current || this.sync.syncing) return true;
+    if ([...this.strips.keys()].some(id => !this.stopped.has(id))) return true;
     return Object.values(status).some(({ state }) => state === 'running' || state === 'waiting');
   }
 
@@ -717,6 +721,7 @@ class Runtime {
     this.keyed.clear();
     for (const r of this.strips.values()) r.cancel();
     this.strips.clear();
+    this.stopped.clear();
     this.treeDetections.clear();
     for (const t of this.retryTimers.values()) clearTimeout(t);
     this.retryTimers.clear();
@@ -806,10 +811,13 @@ class Runtime {
     } else if (e.type === 'failing') {
       if (e.failing) {
         const reason = e.reason ?? 'crash';
-        store.setProblem({ kind: 'failing', reason });
+        store.setProblem({ kind: 'failing', reason, nodes: e.nodes, graph: e.graph });
         // Never started at all: the start's loader says so, with Retry
-        reportStartFailure(`the engine stopped: ${reason}`);
+        if (e.graph) reportStartFailure(`the engine stopped: ${reason}`);
       } else if (store.problem?.kind === 'failing') store.setProblem(null);
+      store.atOnce(() => {
+        for (const id of new Set([...this.strips.keys(), ...this.stopped])) this.sayStopped(id);
+      });
       this.syncChanged();
     } else if (e.type === 'restart') {
       // The keys are still the graph's if they were before. If an edit was on its way they aren't,
@@ -1226,6 +1234,7 @@ class Runtime {
     );
     const key = useEngineStore.getState().keys[id];
     this.strips.set(id, r);
+    this.sayStopped(id);
     r.result.then(
       async w => {
         if (isVSCode && this.strips.get(id) === r && (w.state === 'done' || w.state === 'cut')) {
@@ -1237,6 +1246,7 @@ class Runtime {
         }
         this.inTurn(id, r, () => {
           if (isVSCode && missingInput(currentSheet(), id) !== null) return;
+          this.stopped.delete(id);
           const store = useEngineStore.getState();
           // The value finished before this reply came (its status said done first): its size is
           // known now, so ask once more
@@ -1267,6 +1277,44 @@ class Runtime {
       },
       (error: unknown) => this.inTurn(id, r, () => this.onStripError(id, key, error))
     );
+  }
+
+  private setError(id: string, key: string | undefined, error: BmErrorInfo): void {
+    useEngineStore.getState().setResult(id, {
+      head: new Uint8Array(0),
+      size: null,
+      known: 0,
+      state: 'error',
+      error,
+      ...(key !== undefined ? { key } : {}),
+    });
+  }
+
+  /**
+   * Why an output of a shown node has no value while something ends each engine: it does, or a node it's
+   * worked out from does. `port` undefined: its first. `isAll`: any part of it, else its start, which is
+   * all that a strip has
+   */
+  stopOf(id: string, port?: string, isAll = false): BmErrorInfo | null {
+    if (!this.client?.failing) return null;
+    const node = currentSheet().nodes.find(n => n.id === id);
+    const asked = port ?? (node?.kind === 'chain' ? firstOutputPort(node) : undefined);
+    const end = engineEnd(this.scope.prefix, id, asked);
+    const culprit = this.client.culpritOf(end.node, end.port, isAll);
+    if (!culprit) return null;
+    return { key: STOPS_ENGINE, values: {}, node: shownErrorNode(this.scope.prefix, culprit) };
+  }
+
+  /** The strips that say so in place of a result: they are still asked for, and wait */
+  private readonly stopped = new Set<string>();
+
+  private sayStopped(id: string): void {
+    const store = useEngineStore.getState();
+    const error = this.stopOf(id);
+    if (error) {
+      this.stopped.add(id);
+      this.setError(id, store.keys[id], error);
+    } else if (this.stopped.delete(id)) store.setResult(id, null);
   }
 
   private onStripError(id: string, key: string | undefined, error: unknown): void {
@@ -1315,17 +1363,11 @@ class Runtime {
         // status came last (a snapshot taken while it ran) or never came. Its status gives way to
         // the error below, so the icon shows the refusal, not the spinner
         store.endRuns([id]);
-        store.setResult(id, {
-          head: new Uint8Array(0),
-          size: null,
-          known: 0,
-          state: 'error',
-          error: {
-            key: error.key ?? 'engine.errors.ioError',
-            values: error.values ?? {},
-            node: shownErrorNode(this.scope.prefix, error.node),
-          },
-          ...(key !== undefined ? { key } : {}),
+        this.stopped.delete(id);
+        this.setError(id, key, {
+          key: error.key ?? 'engine.errors.ioError',
+          values: error.values ?? {},
+          node: shownErrorNode(this.scope.prefix, error.node),
         });
         this.pinAnswered(id);
         return;

@@ -627,17 +627,35 @@ await client.status(['aes']);
   emits `restart`. A `started` event from an engine the client hasn't seen (another pid) does the same,
   unless a replay is under way: the worker's transport starts its engine as the replay's first
   command comes, and a second replay would follow. A document's command needs only the documents opened
-  again, not the graph. A document that `docCreate` made and no `docSave` has answered for is made
-  again: its file is empty, or has a part of that save, and can't be opened.
-- **An engine that stops at each start** (`waitsAfterStops`, the app's client; `repeated-stops.ts`).
-  Views ask again by themselves, so a sheet that ends the engine would start one after another without
-  an end. The client counts, for each call, the engines in a row that ended without an answer to it; one
-  that the page replaced itself (`killed`) isn't counted. At two it emits `failing`, and what is asked
-  waits, until a load or an edit is taken or `resume()` is called; a graph that ends two engines as it's
-  sent isn't sent again until it's another one (`graphHeld`). `failing` is over once none of what waits
-  is such a call. A request with `now` isn't kept waiting, but one of those calls ends at once with
-  `engine-gone`. A client without the option, as the command line's, waits for nothing: each call ends
-  with its error.
+  again, not the graph. A document that `docCreate` made and no `docSave` has answered for is opened
+  first too, as a save can be written and its answer lost with the engine. It's made again only when its
+  file has no container (`notContainer`, `notBitsMixer`, `noDirectory`, `badDirectory`, `badZip64`);
+  any other error is the call's.
+- **What stops each engine** (`waitsAfterStops`, the app's client; `stop-suspects.ts`). Views ask again
+  by themselves, so a sheet that ends the engine would start one after another without an end. An engine
+  that ends doesn't say why, and it can have had many calls.
+  - All it had without an answer are _suspects_. Everything else is asked as always. The suspects are
+    asked again one at a time, once the engine has nothing else to do: what is worked out from another
+    suspect after it (`value-needs.ts` reads that from the graph), then the one with the fewest stops,
+    then the last one asked for. An answer clears one. One that works for long keeps only the other
+    suspects waiting.
+  - A suspect that ends an engine alone is a _culprit_: two engines ended at it, the second with nothing
+    else to do. It waits, and so does what is worked out from it. The rest of the sheet has its results.
+  - A load or an edit that is taken, and `resume()`, have the culprits tried once more, each in its turn.
+  - `failing` names the culprits' nodes that a view asks for, and `culpritOf` the one that a value waits
+    for. A culprit that is tried again stays named until the engine has worked on it for 300 ms, so
+    that the page doesn't blink; one that nobody asks for any more is named no longer.
+  - A graph that was being sent as an engine ended goes to the next one before anything is asked. One that
+    ends two engines alone isn't sent again until it's another one (`graphHeld`, and `graph` in
+    `failing`). Nothing is asked of an engine without a graph.
+  - **How many engines start:** for a change of the sheet or a `resume()`, at most two and one more for
+    each culprit. The first ends with everything it was asked, each culprit ends one, and the last goes
+    on. A request that comes in just as a culprit is tried is suspected with it, which can cost one more.
+  - A request with `now` is the user's own, as a copy: where a view's would wait for a culprit, it ends
+    with `engine-gone` and the reason `held`. That is the client's own answer: no engine stopped, and
+    the one that runs keeps its graph.
+  - An engine that the page replaced itself (`killed`) counts for nothing. A client without the option,
+    as the command line's, waits for nothing: each call ends with its error.
 - **Files.** `openFile` takes a path on the desktop (one the user picked in the open dialog), and a
   `File` or an OPFS file handle on the web (WEB.md); each transport refuses the other kind.
 

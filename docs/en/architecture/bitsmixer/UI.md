@@ -264,13 +264,16 @@ engine: the runtime's first sync, or a file the user picks.
 **A restart is invisible.** When the engine goes (a crash, a kill, a trap), every pending request
 ends with `engine-gone`; the client replays the graph and its edits at the next call (HOST.md, "A
 restart"), and the runtime and the monitors ask again what they were waiting for, 100 ms later.
-Once two engines in a row stopped at the same work, the client starts no other for the sheet
-(HOST.md, "A restart") and the sheet's one notice says so ("The engine stopped twice in a row…",
-with _Try again_), as does the strip of each node without a result (`strip-working.tsx`). The work is
-known by the node, the window and the value's key, so another node's answer in between takes nothing
-back. It's tried again after an edit, another sheet, a Cancel, a Run or _Try again_, and the notice goes
-once what stopped the engines has its answer or nobody asks for it. What the user asks for by hand
-meanwhile, as a copy, a save or an input's field (`ensureClient({ now: true })`), doesn't wait. Words
+The client finds what stops each engine (HOST.md, "What stops each engine"), and only that waits. The
+node's strip says so as its error ("The engine stops at this node"), and what comes after it says what it
+says after any error ("no value: SHA-2 failed"), in its strip and in the views: the runtime puts an error
+in place of the result (`stopOf`, `sayStopped`), and a view that reads a value by its own windows asks for
+it (`useStop`). Every other node has its result. The sheet's one notice is there meanwhile ("The engine
+stopped twice in a row…", with _Try again_). The node is tried again after an edit, another sheet, a
+Cancel, a Run or _Try again_; the notice goes once it has its answer, or the engine works on it for a
+moment, or nobody asks for it. When the graph itself stops each engine as it's sent, no node is named, and
+each strip without a result says what the notice says (`strip-working.tsx`). What the user asks for by
+hand meanwhile, as a copy, a save or an input's field (`ensureClient({ now: true })`), doesn't wait. Words
 has no engine. A build without an engine (`unavailable`) shows the notice too, once.
 
 ## The sheet and its stores
@@ -4863,8 +4866,8 @@ The Save actions show why they are unavailable when the input has no value, fail
   hundreds of MiB is never held whole. A stretch is 1 MiB at first, twice the last one while they
   take less than 0.1 s, to 16 MiB, and half of it once one takes more than 0.4 s, so the progress
   moves on a slow value too. One asked when the engine restarted (`engine-gone`) is asked again at
-  its place, as the monitors' reads, unless this is what the engine stops at: the save ends then. A text the page makes (a Diff's patch, a Report) goes to
-  `fileWrite` 1 MiB at a time.
+  its place, as the monitors' reads, unless each engine stops at it: the save ends then. A text the page
+  makes (a Diff's patch, a Report) goes to `fileWrite` 1 MiB at a time.
 - **One value** (`steady-reads.ts`): the file holds the value as it was at its first window: the
   save keeps the value's key (`value-keys.ts`) from that read. An edit that changes it while the save runs (a
   parameter upstream), seen as a new key, fails the save: "The data

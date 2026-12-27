@@ -284,7 +284,11 @@ export class GraphSync {
         asked = client;
         if (this.disposed) return;
         target = this.wanted;
-        if (client.graphHeld) client.resumeGraph();
+        if (client.graphHeld) {
+          client.resumeGraph();
+          // Whole, as edits would need the graph that ends the engine first
+          this.reloadWanted = true;
+        }
         if (!this.sent || this.reloadWanted) {
           // Probes arrive as edits so a refused probe cannot refuse the sheet's load.
           const load = this.loadGraph;
@@ -382,9 +386,7 @@ export class GraphSync {
       // it sent at the next call, so the next pump continues from `sent`
       console.warn('BitsMixer: syncing the graph failed; trying again', error);
       if (asked?.graphHeld) {
-        // Whole, as edits would need the graph that ends the engine first. The same one again only
-        // when the user asks
-        this.reloadWanted = true;
+        // The same one again only when the user asks
         if (this.wanted === target) return;
       }
       const wait = this.retryMs;

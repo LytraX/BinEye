@@ -440,7 +440,8 @@ describe('WorkerTransport', () => {
   it('a worker that ends as it starts is an engine that stopped', async () => {
     const t = makeTransport();
     const start = t.command({ cmd: 'stats' }).catch((e: unknown) => e);
-    FakeWorker.all[0].onerror?.({ message: 'x', preventDefault: () => undefined } as ErrorEvent);
+    const event = { message: 'x', preventDefault: () => undefined } as ErrorEvent;
+    FakeWorker.all[0].onerror?.(event);
     expect(await start).toMatchObject({ code: 'engine-gone' });
     expect(FakeWorker.all[0].terminated).toBe(true);
     expect((await t.command({ cmd: 'stats' })).ok).toBe(true);

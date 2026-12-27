@@ -120,3 +120,10 @@ export function errorInfoOf(e: unknown): BmErrorInfo | null {
 export function isRetryable(e: unknown): e is BmError {
   return e instanceof BmError && (e.code === 'engine-gone' || e.code === 'stale');
 }
+
+/** The client's own refusal of what ends each engine: no engine was asked for it (stop-suspects.ts) */
+export const heldBackError = () =>
+  new BmError('engine-gone', 'it ends each engine that is asked for it', { reason: 'held' });
+
+export const isHeldBack = (e: unknown): boolean =>
+  e instanceof BmError && e.code === 'engine-gone' && e.reason === 'held';

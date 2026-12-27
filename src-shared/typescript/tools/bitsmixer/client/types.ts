@@ -288,10 +288,10 @@ export type BmClientEvent =
   | { type: 'engine-started'; pid: number; startMs: number; starts: number }
   | { type: 'engine-gone'; reason: BmGoneReason; exitCode: number; detail: Record<string, unknown> }
   /**
-   * Two engines in a row ended at the same work, and no other is started for it (`waitsAfterStops`);
-   * then, that all of it has its answer or nobody asks for it any more
+   * What ends each engine that works on it isn't asked again by itself (`waitsAfterStops`): `nodes` by
+   * their engine ids, or the graph as it's sent (`graph`). Said again as they change
    */
-  | { type: 'failing'; failing: boolean; reason?: string }
+  | { type: 'failing'; failing: boolean; reason?: string; nodes: readonly string[]; graph: boolean }
   /**
    * The engine was started again, and the graph sent to it again. A new engine counts its
    * generations anew: `generation` is the graph's now, `before` what it was in the engine that went

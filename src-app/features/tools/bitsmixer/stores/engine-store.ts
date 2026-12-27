@@ -43,8 +43,15 @@ export type EngineProblem =
   | { kind: 'load'; message: string }
   /** No engine in this build or host; `offline`: the web, offline with no .wasm kept yet */
   | { kind: 'unavailable'; message: string; offline?: boolean }
-  /** The engine stopped twice in a row without a result between: restarts aren't helping */
-  | { kind: 'failing'; reason: string };
+  /**
+   * Each engine ends at the same work, which waits: at these nodes by their engine ids, or at the graph
+   * as it's sent (`graph`)
+   */
+  | { kind: 'failing'; reason: string; nodes: readonly string[]; graph: boolean };
+
+/** Whether the rest of the sheet still has its results: one or more of its nodes end the engine */
+export const isAboutNodes = (problem: EngineProblem): boolean =>
+  problem.kind === 'failing' && !problem.graph;
 
 export interface EngineState {
   status: Record<string, BmNodeStatus>;

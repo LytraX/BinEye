@@ -36,18 +36,25 @@ jest.mock('@/bitsmixer/features/document/document', () => ({
 
 const SAYS = 'The engine stopped twice in a row. Results come back once it runs again';
 
-/** Two rows from one input: `a0` and `a1` after it, and `b` */
+const STOPS = 'The engine stops at this node';
+const ROWS = Array.from({ length: 9 }, (_, k) => `r${k}`);
+const input = { id: 'in', type: 'input', ...at, source: 'text' };
+
+/** Two rows from one input: `a0` and `a1` after it, and `b`; on the last sheet nine of one node each */
 const manifest = {
   ...{ tool: 'bitsmixer', version: 1, id: `doc-${'0'.repeat(32)}` },
-  sheets: ['sheet-1', 'sheet-2'].map(id => ({
-    ...{ id, displayName: id, zoom: 1, pan: at },
-    nodes: [
-      { id: 'in', type: 'input', ...at, source: 'text' },
-      ...[xor('a0', '01'), xor('b', '03')],
-      op('a1', 'hash.sha2.digest'),
-    ],
-    edges: [wire('in.out', 'a0.in'), wire('a0.out', 'a1.in'), wire('in.out', 'b.in')],
-  })),
+  sheets: [
+    ...['sheet-1', 'sheet-2'].map(id => ({
+      ...{ id, displayName: id, zoom: 1, pan: at },
+      nodes: [input, xor('a0', '01'), xor('b', '03'), op('a1', 'hash.sha2.digest')],
+      edges: [wire('in.out', 'a0.in'), wire('a0.out', 'a1.in'), wire('in.out', 'b.in')],
+    })),
+    {
+      ...{ id: 'sheet-9', displayName: 'nine', zoom: 1, pan: at },
+      nodes: [input, ...ROWS.map((id, k) => xor(id, `1${k}`))],
+      edges: ROWS.map(id => wire('in.out', `${id}.in`)),
+    },
+  ],
   sources: [{ id: 'text', kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'x' }],
   chains: [chain],
 } as unknown as ManifestDoc;
@@ -68,7 +75,7 @@ beforeEach(async () => {
   render(
     <>
       <EngineNotice />
-      {['a0', 'a1', 'b'].map(id => (
+      {['a0', 'a1', 'b', ...ROWS].map(id => (
         <ResultStrip key={id} nodeId={id} opId="bits.logic.xor" />
       ))}
     </>
@@ -93,10 +100,54 @@ it('says it after two engines and starts no other, though another node has its a
   expect(notice()).toContain(SAYS);
 });
 
-it('shows it in a strip without a value, in place of one that goes on working', async () => {
+it('says it at that node alone, and that the one behind it has no value for it', async () => {
   await key('a0', DEADLY_KEY);
-  expect(strip('a1')).not.toContain('working');
-  expect(strip('a1')).toContain(SAYS);
+  expect(strip('a0')).toContain(STOPS);
+  expect(strip('a1')).toMatch(/^no value: .*xor.* failed$/i);
+  expect(isThere('b')).toBe(true);
+  await key('a0', '05');
+  expect([strip('a0'), strip('a1')].join()).not.toMatch(/stops|failed|working/);
+});
+
+it.each([
+  ['one', ['r4']],
+  ['two', ['r2', 'r7']],
+  ['the first and the last', ['r0', 'r8']],
+])(
+  'gives every other of nine rows its result beside %s that ends the engine',
+  async (_, causes) => {
+    const shown = () => ROWS.filter(isThere);
+    const saying = () => ROWS.filter(id => strip(id).includes(STOPS));
+    act(() => useSheetsStore.getState().select('sheet-9'));
+    await pass(1500);
+    expect(shown()).toEqual(ROWS);
+    const before = engines();
+    act(() =>
+      causes.forEach(id => useSheetStore.getState().setParam(id, 'key', { hex: DEADLY_KEY }))
+    );
+    await pass(3000);
+    expect(saying()).toEqual(causes);
+    expect(shown()).toEqual(ROWS.filter(id => !causes.includes(id)));
+    // The first engine stops with all it was asked, then one at each cause
+    expect(engines() - before).toBeLessThanOrEqual(1 + causes.length);
+    expect(notice()).toContain(SAYS);
+    await key(causes[0], '21');
+    expect(saying()).toEqual(causes.slice(1));
+    expect(notice() !== '').toBe(causes.length > 1);
+    for (const id of causes) await key(id, '22');
+    expect([shown(), saying(), notice()]).toEqual([ROWS, [], '']);
+  }
+);
+
+it('goes on saying it while what ends each engine is tried again and ends the next', async () => {
+  await key('a0', DEADLY_KEY);
+  let isSilent = false;
+  const stop = useEngineStore.subscribe(({ problem }) => (isSilent ||= !problem));
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await pass(1500);
+  stop();
+  expect(isSilent).toBe(false);
+  expect(strip('a0')).toContain(STOPS);
 });
 
 it('brings the results back once the value is another one', async () => {

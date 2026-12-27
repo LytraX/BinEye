@@ -444,9 +444,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   again. BinEye showed *Something went wrong* at each start.
 - Words: a sheet that an agent renamed while you were in BitsMixer has its new name in its tab when you go back. It kept
   the old one until the next change.
-- BitsMixer: a sheet that stops the engine each time no longer keeps the computer busy with starting it
-  again. After the second stop in a row BinEye says so and waits for a change, *Run* or *Try again*; the
-  other results then come back by themselves, and the document can be saved meanwhile.
+- BitsMixer: a node that stops the engine each time no longer keeps the computer busy with starting it
+  again, or the other nodes without a result. BinEye finds the node, which says *The engine stops at this
+  node* and waits for a change, *Run* or *Try again*. The rest of the sheet works on, and the document
+  can be saved meanwhile.
 - BitsMixer: when the engine stopped just as BinEye kept a sheet's first change, the sheet had no more
   results until it was opened again. It goes on now.
 - BitsMixer: in the web app and in VS Code, a node no longer stays at *working…* for good after the browser

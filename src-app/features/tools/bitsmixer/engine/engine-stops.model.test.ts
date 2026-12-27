@@ -1,9 +1,10 @@
 /**
  * The page's side of the web engine while engines stop at any point and in every way: the client, its transport
  * and the graph's sync are the page's own, over a model of the worker. What is asked is asked again as a strip
- * does. However the engines end, each request is answered once and only once, a node shows what the last graph
- * gives, a document's file holds the last save that was answered, and a sheet that stops every engine doesn't
- * start one after another.
+ * does, and by hand as a copy does. However the engines end, each request is answered once and only once, every
+ * node that doesn't end an engine shows what the last graph gives, also beside some that do, the page says that
+ * the engine stops exactly while one of those is asked for and names it, a document's file holds the last save
+ * that was answered or a later one, and the engines started for a change of the sheet are counted.
  *
  * More of it: STOPS_MODEL_SEQUENCES, from STOPS_MODEL_FIRST.
  */
@@ -22,6 +23,11 @@ const FIRST = Number(process.env.STOPS_MODEL_FIRST ?? 1);
 /** A value that ends the engine that works on it, always; one that ends it as the graph comes */
 const DEADLY = 'deadly';
 const DEADLY_GRAPH = 'deadly graph';
+/** A value that takes long */
+const SLOW = 'slow';
+const SLOW_MS = 1500;
+/** A value made of another node's */
+const FROM = 'from ';
 /** What a file holds when an engine ended within its first save: no document yet */
 const PART = 'a part';
 
@@ -53,9 +59,10 @@ class ModelLocks {
 class World {
   readonly locks = new ModelLocks();
   readonly disk = new Map<string, string>();
-  /** The page has heard that its document is saved */
-  saved = false;
   readonly engines: ModelWorker[] = [];
+  /** No engine ends but by what it is asked for */
+  isCalm = false;
+  ended = 0;
   /** The request ids any engine was sent */
   readonly asked = new Set<number>();
   readonly wrong: string[] = [];
@@ -64,6 +71,10 @@ class World {
   odds = 0;
   /** The longest a value takes, in ms */
   work = 3;
+  /** The engine works on several values at once, as the desktop's does */
+  isParallel = false;
+  /** Each strip asks again after a change, as the page's do, not only one whose value is another */
+  asksAll = false;
   constructor(readonly rng: Rng) {}
 
   unlucky(): boolean {
@@ -82,7 +93,7 @@ class ModelWorker {
   private readonly lock: string;
   private readonly files = new Set<string>();
   private readonly docs = new Map<string, string>();
-  private readonly tickets = new Map<number, { node: string; left: number }>();
+  private readonly tickets = new Map<number, { node: string; priority: number; left: number }>();
   private graph: BmGraph | null = null;
   private generation = 0;
   private last = 0;
@@ -115,6 +126,7 @@ class ModelWorker {
   /** The engine ends by itself */
   end(): void {
     if (this.over) return;
+    this.world.ended++;
     const way = this.world.rng.pick(WAYS);
     if (way === 'fatal') this.send({ t: 'fatal', reason: 'crash', message: 'RangeError' });
     this.over = true;
@@ -132,7 +144,8 @@ class ModelWorker {
 
   private send(m: Json, bytes?: ArrayBuffer): void {
     const data = bytes ? { ...m, bytes } : m;
-    this.tell(() => this.onmessage?.({ data } as MessageEvent));
+    const event = { data } as MessageEvent;
+    this.tell(() => this.onmessage?.(event));
   }
 
   private reply(m: Json, reply: Json, bytes?: ArrayBuffer): void {
@@ -156,15 +169,20 @@ class ModelWorker {
         this.files.add(String(m.file));
         this.reply(m, { ok: true, size: 4 });
         return;
-      case 'command':
-        this.command(m, m.cmd as Json);
+      case 'command': {
+        const cmd = m.cmd as Json;
+        this.command(m, cmd);
         return;
+      }
       case 'request':
         if (this.world.asked.has(m.id as number)) this.world.wrong.push('a request sent twice');
         this.world.asked.add(m.id as number);
+        if (!this.graph) this.world.wrong.push('a request without a graph');
         this.tickets.set(m.id as number, {
           node: String(m.node),
-          left: this.world.rng.int(this.world.work + 1),
+          priority: Number(m.priority ?? 1),
+          left:
+            this.world.rng.int(this.world.work + 1) + (this.isSlow(String(m.node)) ? SLOW_MS : 0),
         });
         this.slice();
         return;
@@ -186,10 +204,10 @@ class ModelWorker {
         if (!this.files.has(file)) this.world.wrong.push(`${file} isn't the engine's`);
         if (this.docs.has(doc)) this.world.wrong.push(`${doc} is opened twice`);
         if (cmd.cmd === 'docCreate') {
-          if (this.world.saved) this.world.wrong.push('a saved document is emptied');
+          if (this.isSaved(file)) this.world.wrong.push('a save that was written is emptied');
           this.world.disk.set(file, '');
-        } else if (['', PART].includes(this.world.disk.get(file) ?? '')) {
-          const error = { code: 'document', reason: 'notZip', message: 'too short' };
+        } else if (!this.isSaved(file)) {
+          const error = { code: 'document', reason: 'notContainer', message: 'too short' };
           this.reply(m, { ok: false, error });
           return;
         }
@@ -210,17 +228,29 @@ class ModelWorker {
       case 'load':
       case 'edit': {
         const edits = (cmd.edits ?? [cmd.edit]) as Parameters<typeof applyEdits>[1];
+        const graph = cmd.graph as BmGraph;
         if (cmd.cmd === 'edit' && !this.graph) this.world.wrong.push('an edit without a graph');
-        this.graph =
-          cmd.cmd === 'load'
-            ? (cmd.graph as BmGraph)
-            : applyEdits(this.graph ?? { nodes: {} }, edits);
+        this.graph = cmd.cmd === 'load' ? graph : applyEdits(this.graph ?? { nodes: {} }, edits);
         if (JSON.stringify(this.graph).includes(DEADLY_GRAPH)) return this.end();
         this.reply(m, { ok: true, generation: ++this.generation });
         return;
       }
     }
     this.reply(m, { ok: true, nodes: {}, generation: this.generation });
+  }
+
+  private isSaved(file: string): boolean {
+    return !['', PART].includes(this.world.disk.get(file) ?? '');
+  }
+
+  private isSlow(node: string): boolean {
+    return this.graph !== null && valueOf(this.graph, node)?.startsWith(SLOW) === true;
+  }
+
+  /** What it works on now: all, or the first of the highest priority */
+  private get underWay(): [number, { node: string; priority: number; left: number }][] {
+    const all = [...this.tickets].sort(([, a], [, b]) => b.priority - a.priority);
+    return this.world.isParallel ? all : all.slice(0, 1);
   }
 
   private slice(): void {
@@ -231,10 +261,10 @@ class ModelWorker {
       this.working = false;
       if (this.over || !this.tickets.size) return;
       if (this.unlucky()) return this.end();
-      for (const [id, ticket] of [...this.tickets]) {
+      for (const [id, ticket] of this.underWay) {
         if ((ticket.left -= slice) >= 0) continue;
         const value = this.graph && valueOf(this.graph, ticket.node);
-        if (value === DEADLY) return this.end();
+        if (value?.startsWith(DEADLY)) return this.end();
         this.tickets.delete(id);
         if (value === null) {
           const error = { key: 'engine.errors.graphUnknownNode', values: {}, node: ticket.node };
@@ -250,16 +280,26 @@ class ModelWorker {
   }
 }
 
+/** What a node gives, or null for one that isn't there or has nothing to be made of */
 const valueOf = (graph: BmGraph, node: string): string | null => {
   const n = graph.nodes[node];
-  return n?.type === 'input' && 'text' in n.value ? n.value.text : null;
+  if (n?.type === 'input') return 'text' in n.value ? n.value.text : null;
+  const wire = graph.wires?.find(w => w.to === `${node}.in`);
+  return wire ? valueOf(graph, wire.from.split('.')[0]) : null;
 };
-const graphOf = (values: Record<string, string>): BmGraph => ({
-  nodes: Object.fromEntries(
-    Object.entries(values).map(([id, text]) => [id, { type: 'input', value: { text } }])
-  ),
-  wires: [],
-});
+const graphOf = (values: Record<string, string>): BmGraph => {
+  const graph: BmGraph = { nodes: {}, wires: [] };
+  for (const [id, value] of Object.entries(values)) {
+    if (!value.startsWith(FROM)) {
+      graph.nodes[id] = { type: 'input', value: { text: value } };
+      continue;
+    }
+    const from = value.slice(FROM.length);
+    graph.nodes[id] = { type: 'op', op: 'model.same' };
+    if (from in values) graph.wires?.push({ from: `${from}.out`, to: `${id}.in` });
+  }
+  return graph;
+};
 
 /** The page: the client over its transport, the graph's sync, and a strip for each node */
 class Page {
@@ -268,27 +308,46 @@ class Page {
   readonly sync: GraphSync;
   readonly shown = new Map<string, string>();
   failing = false;
+  /** The nodes that the page names */
+  named: readonly string[] = [];
   values: Record<string, string>;
-  private readonly strips = new Map<string, BmRequest>();
-  private readonly cancelled = new Set<string>();
+  /** Copies by hand without an end */
+  copying = 0;
+  /** Engines that the client knows to have ended */
+  gone = 0;
+  readonly cancelled = new Set<string>();
   settledTwice = 0;
+  private readonly strips = new Map<string, { request: BmRequest; value: string | null }>();
+  /** What each node's strip was last answered for */
+  private readonly answered = new Map<string, string | null>();
 
   constructor(
     private readonly world: World,
     values: Record<string, string>
   ) {
     this.values = values;
+    const createWorker = () => {
+      const worker: unknown = new ModelWorker(world);
+      return worker as Worker;
+    };
     this.transport = new WorkerTransport({
-      createWorker: () => new ModelWorker(world) as unknown as Worker,
+      createWorker,
       glue: 'https://example.test/bm-engine.mjs',
       wasm: new ArrayBuffer(64),
     });
     this.client = new BmClient(this.transport, { waitsAfterStops: true });
     this.client.on(e => {
-      if (e.type === 'failing') this.failing = e.failing;
+      if (e.type === 'engine-gone') this.gone++;
+      if (e.type !== 'failing') return;
+      this.failing = e.failing;
+      this.named = e.nodes;
     });
     this.sync = new GraphSync(() => Promise.resolve(this.client), {
       synced: () => this.refresh(),
+      settled: () => {
+        const graph = this.sync.engineGraph;
+        if (graph) this.client.checkpoint(graph, new Set());
+      },
     });
     this.sync.update(graphOf(values));
   }
@@ -298,53 +357,109 @@ class Page {
     this.sync.update(graphOf(values));
   }
 
+  private valueOf(id: string): string | null {
+    const graph = this.sync.engineGraph;
+    return graph && valueOf(graph, id);
+  }
+
   refresh(): void {
-    for (const id of Object.keys(this.sync.engineGraph?.nodes ?? {})) this.ask(id);
+    for (const [id, strip] of this.strips)
+      if (!this.sync.engineGraph?.nodes[id]) strip.request.cancel();
+    for (const id of Object.keys(this.sync.engineGraph?.nodes ?? {})) {
+      const value = this.valueOf(id);
+      const last = this.strips.get(id)?.value ?? this.answered.get(id);
+      if (last !== value || this.world.asksAll) this.ask(id);
+    }
   }
 
   private ask(id: string): void {
     if (this.cancelled.has(id) || !this.sync.engineGraph?.nodes[id]) return;
-    this.strips.get(id)?.cancel();
-    const asked = this.client.request(id, undefined, 0, 64);
-    this.strips.set(id, asked);
+    this.strips.get(id)?.request.cancel();
+    const value = this.valueOf(id);
+    const request = this.client.request(id, undefined, 0, 64, {
+      priority: 3,
+      value: String(value),
+    });
+    this.strips.set(id, { request, value });
     let settled = 0;
     const settle = () => {
       if (++settled > 1) this.settledTwice++;
-      return this.strips.get(id) === asked && this.strips.delete(id);
+      return this.strips.get(id)?.request === request && this.strips.delete(id);
     };
-    asked.result.then(
-      w => settle() && this.shown.set(id, new TextDecoder().decode(w.bytes)),
+    request.result.then(
+      w => {
+        if (!settle()) return;
+        this.answered.set(id, value);
+        this.shown.set(id, new TextDecoder().decode(w.bytes));
+      },
       (error: unknown) => {
         if (!settle()) return;
+        this.shown.delete(id);
         if (error instanceof BmError && error.code === 'engine-gone')
           setTimeout(() => !this.strips.has(id) && this.ask(id), 100);
+        else if (error instanceof BmError && error.code === 'cancelled') this.answered.delete(id);
+        else this.answered.set(id, value);
       }
     );
   }
 
+  /** By hand, as a copy: it's given up when its engine ends */
+  copy(id: string): void {
+    const value = this.valueOf(id);
+    if (value === null) return;
+    const { gone } = this;
+    this.copying++;
+    let settled = 0;
+    const settle = () => {
+      this.copying--;
+      if (++settled > 1) this.settledTwice++;
+    };
+    this.client
+      .request(id, undefined, 0, 64, { now: true, value })
+      .result.then(settle, (error: unknown) => {
+        settle();
+        // Without a graph there is nothing to copy from
+        const { takesGraph } = asked(this);
+        const refused = error instanceof BmError && error.code === 'engine-gone' && takesGraph;
+        if (refused && this.world.isCalm && this.gone === gone && !isDeadly(value))
+          this.world.wrong.push('a copy of a node that ends no engine is refused');
+      });
+  }
+
   cancel(id: string): void {
     this.cancelled.add(id);
-    this.strips.get(id)?.cancel();
+    this.answered.delete(id);
+    this.shown.delete(id);
+    this.strips.get(id)?.request.cancel();
     this.client.resume();
   }
 
-  run(): void {
-    this.cancelled.clear();
+  tryAgain(): void {
     this.client.resume();
     this.sync.retry();
     this.refresh();
+  }
+
+  run(): void {
+    const again = [...this.cancelled];
+    this.cancelled.clear();
+    this.tryAgain();
+    for (const id of again) this.ask(id);
   }
 
   get waiting(): string[] {
     return [...this.strips.keys()];
   }
 
+  /** The last save that was answered */
+  heard: string | null = null;
+
   /** As a document's delayed write: made again when its engine stopped */
   async save(doc: string, text: string): Promise<void> {
     for (let n = 0; ; n++) {
       try {
         await this.client.docSave(doc, { manifest: text });
-        this.world.saved = true;
+        this.heard = text;
         return;
       } catch (error) {
         if (n === 2 || !(error instanceof BmError) || error.code !== 'engine-gone') throw error;
@@ -364,13 +479,18 @@ async function wait(ms: number, until: () => boolean = () => false): Promise<voi
   }
 }
 
-const NODES = ['a', 'b', 'c', 'd'];
+const NODES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+/** Two of them, and one more made of each, end engines at most */
+const isDeadly = (value: string | null) => value?.startsWith(DEADLY) === true;
 
+const complaints: string[] = [];
 beforeEach(() => {
   jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'nextTick'] });
   jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  jest.spyOn(console, 'error').mockImplementation((...said) => complaints.push(said.join(' ')));
 });
 afterEach(() => {
+  expect(complaints.splice(0)).toEqual([]);
   jest.useRealTimers();
   Reflect.deleteProperty(navigator, 'locks');
 });
@@ -381,13 +501,48 @@ function worldOf(seed: number): World {
   return world;
 }
 
+/** What the page's nodes ask for, and what ends an engine of it: itself, not what comes before it */
+function asked(page: Page) {
+  const graph = graphOf(page.values);
+  const nodes = Object.keys(graph.nodes).filter(id => !page.cancelled.has(id));
+  const isCause = (id: string) => isDeadly(valueOf(graph, id));
+  const isMade = (id: string) => page.values[id].startsWith(FROM);
+  const causes = nodes.filter(
+    id => isCause(id) && !(isMade(id) && nodes.includes(page.values[id].slice(FROM.length)))
+  );
+  const takesGraph = !Object.values(page.values).some(v => v.startsWith(DEADLY_GRAPH));
+  return { graph, nodes, isCause, causes, takesGraph };
+}
+
+/** Once nothing more happens: what a user sees of the sheet */
+function look(page: Page, world: World, when: string): void {
+  const { graph, nodes, isCause, causes, takesGraph } = asked(page);
+  const say = (what: string) => world.wrong.push(`${what}, ${when}`);
+  if (page.failing !== (causes.length > 0 || !takesGraph))
+    say(page.failing ? 'says that the engine stops, and none does' : 'says nothing of the stops');
+  if (page.failing !== page.client.failing) say('the last word is not the client’s');
+  if (page.copying) say('a copy without an end');
+  if (!takesGraph) return;
+  if ([...page.named].sort().join() !== causes.sort().join())
+    say(`names ${page.named.join(' ') || 'none'}, not ${causes.join(' ') || 'none'}`);
+  for (const id of nodes.filter(n => !isCause(n))) {
+    const value = valueOf(graph, id) ?? undefined;
+    if (page.shown.get(id) !== value) say(`${id} ends no engine and has no result`);
+    if (page.waiting.includes(id)) say(`${id} ends no engine and waits`);
+  }
+}
+
 async function sequence(seed: number): Promise<string[]> {
   const rng = new Rng(seed * 7919);
   const world = worldOf(seed);
-  world.chance = rng.pick([0, 1, 2, 5, 12]);
+  world.chance = rng.pick([0, 0, 0, 1, 2, 5, 12]);
+  world.isCalm = world.chance === 0;
   world.odds = rng.pick([0.02, 0.1, 0.4]);
   world.work = rng.pick([0, 3, 40]);
-  const page = new Page(world, { a: '1', b: '2', c: '3' });
+  world.isParallel = rng.int(2) === 0;
+  world.asksAll = rng.int(2) === 0;
+  const given = world.chance;
+  const page = new Page(world, Object.fromEntries(NODES.map((id, k) => [id, String(k)])));
   // An engine that ends as it opens the file: it's opened again, as a user would
   let file = '';
   for (let n = 0; n < 50 && !file; n++) {
@@ -417,54 +572,82 @@ async function sequence(seed: number): Promise<string[]> {
   }
   if (!open) world.wrong.push('a document that never opens');
   const saves: Promise<void>[] = [];
-  for (let k = 0; k < 10; k++) {
+  let made = 0;
+  const save = () => {
+    const text = `save ${++made}`;
+    saves.push(page.save('work', text).catch(() => undefined));
+  };
+  const change = (id: string, value: string | null) => {
+    const { [id]: _before, ...rest } = page.values;
+    page.set(value === null ? rest : { ...rest, [id]: value });
+  };
+  // The engines that a change may start: the one it needs, one more as what is asked together ends it, and one
+  // for each node that ends it alone
+  let allowed = world.engines.length + world.chance + 1;
+  const allow = () => {
+    allowed += 2 + asked(page).causes.length;
+  };
+  for (let k = 0; k < 12; k++) {
     const id = rng.pick(NODES);
+    const deadly = NODES.filter(n => page.values[n]?.startsWith(DEADLY));
+    const culprit = deadly.length ? rng.pick(deadly) : id;
     rng.weighted([
-      [() => page.set({ ...page.values, [id]: String(rng.int(1e6)) }), 8],
-      [() => page.set({ ...page.values, [id]: DEADLY }), 3],
-      [() => page.set({ ...page.values, [id]: DEADLY_GRAPH }), 1],
+      [() => change(id, String(rng.int(1e6))), 6],
+      [() => change(id, `${SLOW} ${rng.int(1e6)}`), 2],
+      [() => change(deadly.length < 2 ? id : culprit, `${DEADLY} ${rng.int(1e6)}`), 4],
+      [() => change(culprit, `${rng.int(1e6)} again`), 3],
+      // Only of an input, so that there is no loop
+      [() => change('h', FROM + rng.pick(NODES.slice(0, 7))), 2],
+      [() => change('g', FROM + rng.pick(NODES.slice(0, 6))), 2],
+      [() => change(id, DEADLY_GRAPH), 1],
+      [() => change(id, null), 2],
       [() => page.cancel(id), 2],
       [() => page.run(), 2],
-      [
-        () => {
-          const rest = { ...page.values };
-          delete rest[id];
-          page.set(rest);
-        },
-        2,
-      ],
-      [() => saves.push(page.save('work', `save ${k}`).catch(() => undefined)), 4],
+      [() => page.tryAgain(), 2],
+      [() => (page.copy(culprit), (allowed += 2)), 3],
+      [() => page.copy(id), 3],
+      [save, 4],
+      [() => (save(), page.copy(culprit), (allowed += 2)), 2],
     ])();
-    const before = world.engines.length + world.chance;
-    await wait(rng.pick([0, 1, 5, 30, 200, 3000]));
-    // One change of the user's: the engines that end by chance, two that it ends itself, and the next
-    const started = world.engines.length + world.chance - before;
-    if (started > 6) world.wrong.push(`${started} engines after one change`);
+    allow();
+    const ms = rng.pick([0, 1, 5, 30, 400, 3000]);
+    await wait(ms);
+    const { causes, takesGraph } = asked(page);
+    if (world.isCalm && ms >= 400 && page.failing && !causes.length && takesGraph)
+      world.wrong.push('says that the engine stops while it works');
+    if (world.engines.length > allowed) {
+      world.wrong.push(`${world.engines.length} engines, not ${allowed}`);
+      break;
+    }
   }
   // No engine ends by chance any more; one that ended as it started is given up after 30 s
   world.chance = 0;
   await wait(100_000);
-  const deadly = Object.values(page.values).filter(v => v.startsWith(DEADLY));
+  if (world.isCalm) look(page, world, 'after the changes');
   const engines = world.engines.length;
   await wait(60_000);
   if (world.engines.length > engines) world.wrong.push('engines start without an end');
-  const byChance = world.engines.slice(-2).some(e => e.byChance);
-  if (!deadly.length && !byChance && page.failing)
-    world.wrong.push('says that the engine stops, and it runs');
-  if (page.failing !== page.client.failing) world.wrong.push('the last word is not the client’s');
+  if (world.engines.length > allowed)
+    world.wrong.push(`${world.engines.length} engines, not ${allowed} (${given} by chance)`);
+  // One that ended by chance as nothing else was asked of it is told from one that always does
+  page.tryAgain();
+  await wait(100_000);
+  look(page, world, 'tried again');
   const live = world.engines.filter(e => !e.over);
   if (live.length > 1) world.wrong.push(`${live.length} engines at once`);
+  const kept = world.disk.get(file) ?? '';
+  if (page.heard && Number(kept.split(' ')[1]) < Number(page.heard.split(' ')[1]))
+    world.wrong.push(`the file has ${kept}, and ${page.heard} was answered`);
+  if (page.heard && !kept) world.wrong.push('the file is empty after a save that was answered');
   // Whatever stopped the engines goes, and the results come back by themselves
   const good = Object.fromEntries(NODES.map((id, k) => [id, `${seed}.${k}`]));
   page.set(good);
   await wait(5000);
+  if (!page.cancelled.size) look(page, world, 'repaired');
   page.run();
   await wait(5000);
-  for (const id of NODES)
-    if (page.shown.get(id) !== good[id])
-      world.wrong.push(`${id} shows ${page.shown.get(id)}, not ${good[id]}`);
+  look(page, world, 'repaired and run');
   if (page.waiting.length) world.wrong.push(`no answer for ${page.waiting.join(' ')}`);
-  if (page.failing) world.wrong.push('says that the engine stops, and all is there');
   if (page.client.pendingCount) world.wrong.push('requests without an end');
   if (page.settledTwice) world.wrong.push('a request answered twice');
   saves.push(page.save('work', 'the last').catch(() => undefined));
@@ -476,13 +659,20 @@ async function sequence(seed: number): Promise<string[]> {
   return [...new Set(world.wrong)];
 }
 
-it('answers what is asked once, and starts no engine after another', async () => {
+it('answers what is asked, names what ends the engines, and starts few', async () => {
   const failed: string[] = [];
-  for (let seed = FIRST; seed < FIRST + SEQUENCES && failed.length < 5; seed++) {
+  const rules = new Map<string, number[]>();
+  for (let seed = FIRST; seed < FIRST + SEQUENCES; seed++) {
     const wrong = await sequence(seed);
-    if (wrong.length) failed.push(`seed ${seed}:\n  ${wrong.join('\n  ')}`);
+    if (!wrong.length) continue;
+    if (failed.length < 5) failed.push(`seed ${seed}:\n  ${wrong.join('\n  ')}`);
+    for (const what of new Set(wrong.map(w => w.replace(/\b(\d+|[a-h]( [a-h])*)\b/g, '#'))))
+      rules.set(what, [...(rules.get(what) ?? []), seed]);
   }
-  expect(failed.join('\n')).toBe('');
+  const counted = [...rules].map(
+    ([what, seeds]) => `${seeds.length} × ${what} (seeds ${seeds.slice(0, 5).join(' ')})`
+  );
+  expect([...failed, ...counted].join('\n')).toBe('');
 }, 600_000);
 
 it('says that the engine stops though another node is answered each time, and stops trying', async () => {

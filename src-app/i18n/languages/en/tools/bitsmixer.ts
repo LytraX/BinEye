@@ -316,6 +316,8 @@ export default {
     treeHint: 'A list: an item a row. Pick one to see it in the Hex or Text view of its source',
   },
   nodes: {
+    // In a strip, as its error
+    stopsEngine: 'The engine stops at this node',
     // A parameter wired from a Tree view's pin that has no value: the pin's state
     wired: {
       noValue: 'no value',

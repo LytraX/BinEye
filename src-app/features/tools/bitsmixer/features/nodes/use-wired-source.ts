@@ -116,20 +116,33 @@ export function usePortHeadResult(
   // The last value stays until the next comes. Its error doesn't: the node's first output shows the
   // next value from its first bytes on, and the error would stand beside it for all of the run
   const late = useIsLate(valueKey, read?.of === valueKey);
+  const stop = useStop(node, port ?? undefined);
+  const stopped = useMemo(() => stop && { error: stop }, [stop]);
+  if (stopped && read?.of !== valueKey) return stopped;
   return read?.result.error && late ? null : (read?.result ?? null);
+}
+
+/** Why a node's output has no value while something ends each engine (`runtime.stopOf`) */
+export function useStop(node: string | null, port?: string, isAll = false): BmErrorInfo | null {
+  const said = useEngineStore(s => {
+    const stop = node && s.problem?.kind === 'failing' ? runtime.stopOf(node, port, isAll) : null;
+    return stop && JSON.stringify(stop);
+  });
+  return useMemo(() => {
+    const stop: BmErrorInfo | null = said ? JSON.parse(said) : null;
+    return stop;
+  }, [said]);
 }
 
 /**
  * What the node's first output gave, for a strip or a view: an error of the value before goes as
- * another output's does, at the same moment. So does the value before itself once the engine stopped
- * twice in a row: no other comes to take its place
+ * another output's does, at the same moment
  */
 export function useFirstResult(node: string | null): StripResult | undefined {
   const result = useEngineStore(s => (node ? s.results[node] : undefined));
   const valueKey = useValueKey(node);
   const late = useIsLate(valueKey, result?.key === undefined || result.key === valueKey);
-  const stopped = useEngineStore(s => s.problem?.kind === 'failing');
-  return late && (stopped || result?.error) ? undefined : result;
+  return result?.error && late ? undefined : result;
 }
 
 export function usePortHead(

@@ -9,17 +9,18 @@
  * - When the engine stops (a crash, a kill, a limit), every pending request ends with a BmError
  *   of code "engine-gone", and the page stays usable. The next call starts a new engine: the
  *   client sends it the graph and the edits again first, and says so with a "restart" event.
- * - With `waitsAfterStops`, for a page whose views ask again by themselves: once two engines in a
- *   row ended at the same work, what is asked waits, and no engine is started for it, until the
- *   graph is another one or `resume` is called; a "failing" event says so.
+ * - With `waitsAfterStops`, for a page whose views ask again by themselves: what ends each engine
+ *   that is asked for it waits, and what is worked out from it, until the graph is another one or
+ *   `resume` is called; a "failing" event names it (stop-suspects.ts).
  * - Documents (DOCUMENT.md): docOpen, docCreate, docSave, docCompact over files the
  *   transport opened writable. The documents open are opened again in a new engine before the
- *   graph (whose embedded sources read from them), a created one as opened: its first save made
- *   it a container.
+ *   graph (whose embedded sources read from them). One that no save has answered for is made anew
+ *   only when its file has no container in it: a save can be written and its answer lost.
  */
-import { BmError, errorOfReply, type BmErrorCode } from './errors';
+import { BmError, errorOfReply, heldBackError, isHeldBack, type BmErrorCode } from './errors';
 import { splitWindow } from './framing';
-import { RepeatedStops, type OpenCall } from './repeated-stops';
+import { StopSuspects, type Asked, type OpenCall } from './stop-suspects';
+import { ValueNeeds } from './value-needs';
 import { sha256 } from '../../../format/bitsmixer/sha256';
 import { bytesToHex, hexToBytes } from '../../../utils/hex';
 import type {
@@ -46,18 +47,16 @@ import type {
   BmWritten,
 } from './types';
 
-/** The calls that give the engine a graph, as repeated-stops.ts counts them */
-const GRAPH_CALLS: readonly string[] = ['load', 'edit', 'replay'];
-
 interface OpenDoc {
   file: string;
   writable: boolean;
-  /** Its file has no container yet, perhaps a part of one: only its first save makes it one */
+  /** No save has answered: its file may have no container yet, or a part of one */
   unsaved?: boolean;
 }
 
 interface Pending {
   node: string;
+  call: OpenCall;
   cancel: () => void;
   reject: (e: BmError) => void;
 }
@@ -96,12 +95,24 @@ const ANSWERS: ReadonlySet<BmErrorCode> = new Set([
   'document',
 ]);
 
-/** What ended two engines is asked again only after this, as what is asked with it comes within it */
-const SUSPECT_MS = 50;
+/** What the engine says of a file without a whole container in it (container.cpp) */
+const NO_CONTAINER: ReadonlySet<string | undefined> = new Set([
+  'notContainer',
+  'notBitsMixer',
+  'noDirectory',
+  // A file embedded by a first save that was cut short can have a directory of its own
+  'badDirectory',
+  'badZip64',
+]);
 
-const heldError = () =>
-  new BmError('engine-gone', 'it ended each engine that was asked it', { reason: 'crash' });
 const cancelledError = () => new BmError('cancelled', 'the request was cancelled');
+
+const askedOf = (
+  node: string,
+  port: string | undefined,
+  offset: number,
+  { item, pass }: BmRequestOptions
+): Asked => ({ node, port, offset, isStep: item !== undefined || pass !== undefined });
 
 /** The same for each time that the same is asked */
 const askKey = (
@@ -129,13 +140,15 @@ export class BmClient {
   private graphAgain: Promise<void> | null = null;
   /** How often either was begun: a call from before it says nothing of the engine it's for */
   private begun = 0;
-  private readonly stops = new RepeatedStops();
   private readonly waitsAfterStops: boolean;
-  /** What is asked waits here (`waitsAfterStops`) */
-  private held: { ended: Promise<void>; end: () => void } | null = null;
-  /** The graph itself ended two engines: it isn't sent again */
-  private graphIsHeld = false;
-  private isFailing = false;
+  private readonly stops = new StopSuspects(
+    () => this.values(),
+    () => this.tellFailing()
+  );
+  private valuesOf: { graph: BmGraph | null; values: ValueNeeds } | null = null;
+  /** What the last "failing" event said */
+  private toldFailing = '';
+  private stopReason: string | undefined;
   private enginePid = 0;
   private restartCount = 0;
   private disposed = false;
@@ -163,26 +176,32 @@ export class BmClient {
     return this.restartCount;
   }
 
-  /** Two engines in a row ended at the same work, and it has no answer yet (`waitsAfterStops`) */
+  /** Something ends each engine, and it's still asked for (`waitsAfterStops`) */
   get failing(): boolean {
-    return this.isFailing;
+    return this.stops.isGraphAtFault || this.stops.named.length > 0;
   }
 
-  /** The graph itself ended two engines in a row: only another one is worth sending */
+  /** The graph itself ended two engines: only another one is worth sending */
   get graphHeld(): boolean {
-    return this.graphIsHeld;
+    return this.stops.graphHeld;
+  }
+
+  /**
+   * The node that ends each engine, where a value waits for it: its own, or one before it. `isAll`: where
+   * any part of the value does, else its start
+   */
+  culpritOf(node: string, port?: string, isAll = false): string | null {
+    return this.stops.culpritOf({ node, port }, isAll);
   }
 
   /** The user wants it tried again: what waits is asked, of a new engine */
   resume(): void {
-    this.graphIsHeld = false;
-    this.fails(false);
-    this.letGo();
+    this.stops.release();
   }
 
   /** Another graph than the one that ended the engines is to be sent */
   resumeGraph(): void {
-    this.graphIsHeld = false;
+    this.stops.graphHeld = false;
   }
 
   /** The number of requests not finished yet */
@@ -197,17 +216,17 @@ export class BmClient {
 
   /** Sends a new graph; its generation */
   async load(graph: BmGraph): Promise<number> {
-    if (this.needsGraph && this.stops.isRepeated('replay')) {
+    if (this.needsGraph && this.stops.replayHeld) {
       // The one before ends each engine: it goes without being sent once more
       this.graph = null;
       this.edits = [];
+      this.stops.dropGraph();
     }
     await this.ready();
     const r = await this.command({ cmd: 'load', graph });
     this.graph = JSON.parse(JSON.stringify(graph)) as BmGraph;
     this.edits = [];
     this.gen = Number(r.generation);
-    this.letGo();
     return this.gen;
   }
 
@@ -230,7 +249,6 @@ export class BmClient {
     const r = await this.command({ cmd: 'edit', ...sent });
     this.edits.push(JSON.parse(JSON.stringify(sent)) as typeof sent);
     this.gen = Number(r.generation);
-    this.letGo();
     return this.gen;
   }
 
@@ -324,6 +342,7 @@ export class BmClient {
   checkpoint(graph: BmGraph, waiting: ReadonlySet<string>): void {
     this.graph = graph;
     this.edits = [];
+    this.stops.graphSettled();
     if (!this.content.size) return;
     const used = new Set(waiting);
     for (const nodes of [
@@ -490,19 +509,11 @@ export class BmClient {
   ): BmRequest {
     const pieces = splitWindow(offset, length, this.transport.maxPiece);
     const key = askKey('request', node, port, offset, options);
-    return this.track(node, key, options.signal, async (nextRid, call) => {
-      if (options.now && this.held && this.stops.isRepeated(key)) throw heldError();
-      // Tried again, it goes last: the others have their answers before it ends this engine too
-      const isSuspect = () => this.waitsAfterStops && this.stops.isRepeated(key);
-      const giveWay = async () => {
-        if (isSuspect()) await new Promise(resolve => setTimeout(resolve, SUSPECT_MS));
-      };
-      await giveWay();
-      while (this.held && !options.now) {
-        await this.held.ended;
-        await giveWay();
-      }
-      await this.ready();
+    const call = this.stops.begin(key, askedOf(node, port, offset, options), options.now);
+    return this.track(node, call, options.signal, async nextRid => {
+      await this.turn(call);
+      // What is asked meanwhile goes before one that may end the engine
+      const priority = this.stops.isTried(call) ? 0 : options.priority;
       const parts: Uint8Array[] = [];
       let size: number | null = null;
       let state: BmNodeState = 'idle';
@@ -510,10 +521,9 @@ export class BmClient {
       let repeat: BmWindow['repeat'];
       let lift: BmWindow['lift'];
       let formats: BmWindow['formats'];
-      const priority = isSuspect() ? 0 : options.priority;
       for (const p of pieces) {
         const rid = nextRid();
-        call.sent = true;
+        this.stops.sent(call);
         const { reply, bytes } = await this.transport.piece({
           rid,
           node,
@@ -567,10 +577,11 @@ export class BmClient {
   ): Promise<BmWritten> {
     const { priority, signal, item, pass } = options;
     const key = askKey('write', node, port, offset, options);
-    return this.track(node, key, signal, async (nextRid, call) => {
-      await this.ready();
+    const call = this.stops.begin(key, askedOf(node, port, offset, options), true);
+    return this.track(node, call, signal, async nextRid => {
+      await this.turn(call);
       const rid = nextRid();
-      call.sent = true;
+      this.stops.sent(call);
       const reply = await this.transport.write({
         rid,
         node,
@@ -593,7 +604,7 @@ export class BmClient {
     if (this.disposed) return;
     this.disposed = true;
     this.unsubscribe();
-    this.failPending('exit');
+    this.failPending('exit', true);
     this.transport.dispose();
   }
 
@@ -605,12 +616,11 @@ export class BmClient {
    */
   private track<T>(
     node: string,
-    key: string,
+    call: OpenCall,
     signal: AbortSignal | undefined,
-    work: (nextRid: () => number, call: OpenCall) => Promise<T>
+    work: (nextRid: () => number) => Promise<T>
   ): { id: number; result: Promise<T>; cancel: () => void } {
     const id = this.nextId++;
-    const call = this.stops.begin(key, false);
     let cancelled = false;
     let over = false;
     let currentRid = 0;
@@ -627,20 +637,20 @@ export class BmClient {
       // No engine has it yet, and none is waited for
       else rejectGone(cancelledError());
     };
-    this.pending.set(id, { node, cancel, reject: e => rejectGone(e) });
+    this.pending.set(id, { node, call, cancel, reject: e => rejectGone(e) });
     let { begun } = this;
     const nextRid = () => {
       if (cancelled || over) throw cancelledError();
       begun = this.begun;
       return (currentRid = this.nextId++);
     };
-    const result = Promise.race([work(nextRid, call), gone])
+    const result = Promise.race([work(nextRid), gone])
       .catch((error: unknown) => {
         this.callFailed(call, error, begun);
         throw error;
       })
       .then(got => {
-        this.callEnded(call, true);
+        this.stops.end(call, true);
         return got;
       })
       .finally(() => {
@@ -664,7 +674,7 @@ export class BmClient {
     }
   }
 
-  /** `counted`: as a call of its own, not a part of one that is counted (repeated-stops.ts) */
+  /** `counted`: as a call of its own, not a part of one that is counted (stop-suspects.ts) */
   private async command(
     cmd: Record<string, unknown>,
     counted = true
@@ -675,7 +685,7 @@ export class BmClient {
       const r = await this.transport.command(cmd);
       const err = errorOfReply(r);
       if (err) throw err;
-      if (call) this.callEnded(call, true);
+      if (call) this.stops.end(call, true);
       return r;
     } catch (error) {
       this.callFailed(call, error, begun);
@@ -683,48 +693,49 @@ export class BmClient {
     }
   }
 
-  /** A call that ended without what it asked for: by the engine's own word, or with the engine */
-  private callFailed(call: OpenCall | null, error: unknown, begun: number): void {
-    const code = error instanceof BmError ? error.code : null;
-    if (code === 'engine-gone') {
-      if (begun === this.begun) this.markGone();
-      // An engine that never started is told by no event
-      if (call?.sent) this.engineStopped((error as BmError).reason ?? 'crash');
-    }
-    if (call) this.callEnded(call, code !== null && ANSWERS.has(code));
+  /** Resolves once the engine can be asked, with this client's documents and graph in it */
+  private async turn(call: OpenCall): Promise<void> {
+    if (!this.waitsAfterStops) return this.ready();
+    do {
+      if (!(await this.stops.turn(call))) throw heldBackError();
+      await this.ready();
+      // An engine can have ended meanwhile, at this too
+    } while (!this.stops.canGo(call));
   }
 
-  private callEnded(call: OpenCall, answered: boolean): void {
-    this.stops.end(call, answered);
-    if (!this.held && !this.stops.isRepeatedNow) this.fails(false);
+  /** What the engine's values are worked out from */
+  private values(): ValueNeeds {
+    if (this.valuesOf?.graph !== this.graph || !this.valuesOf)
+      this.valuesOf = { graph: this.graph, values: new ValueNeeds(this.graph ?? { nodes: {} }) };
+    return this.valuesOf.values;
+  }
+
+  /** A call that ended without what it asked for: by the engine's own word, or with the engine */
+  private callFailed(call: OpenCall | null, error: unknown, begun: number): void {
+    const failure = error instanceof BmError ? error : null;
+    if (failure?.code === 'engine-gone' && !isHeldBack(failure)) {
+      if (begun === this.begun) this.markGone();
+      // An engine that never started is told by no event
+      if (call?.sent) this.engineStopped(failure.reason ?? 'crash');
+    }
+    if (!call) return;
+    const isAnswer = failure !== null && ANSWERS.has(failure.code);
+    this.stops.end(call, isAnswer, failure?.code === 'cancelled');
   }
 
   private engineStopped(reason: string): void {
-    // One that the page replaced itself isn't counted
-    const keys = this.stops.stopped(reason !== 'killed');
-    if (!this.waitsAfterStops || this.disposed || !keys.some(key => this.stops.isRepeated(key)))
-      return;
-    // Nothing else was asked of this engine: it's the graph that ends them
-    if (this.held && keys.some(key => GRAPH_CALLS.includes(key))) this.graphIsHeld = true;
-    if (!this.held) {
-      let end: () => void = () => undefined;
-      const ended = new Promise<void>(resolve => (end = resolve));
-      this.held = { ended, end };
-    }
-    this.fails(true, reason);
+    this.stopReason = reason;
+    // One that the page replaced itself says nothing of what it was asked
+    this.stops.stopped(this.waitsAfterStops && reason !== 'killed');
   }
 
-  private letGo(): void {
-    const { held } = this;
-    this.held = null;
-    held?.end();
-    if (!this.stops.isRepeatedNow) this.fails(false);
-  }
-
-  private fails(failing: boolean, reason?: string): void {
-    if (failing === this.isFailing) return;
-    this.isFailing = failing;
-    this.emit({ type: 'failing', failing, ...(reason && { reason }) });
+  private tellFailing(): void {
+    const { named: nodes, isGraphAtFault: graph } = this.stops;
+    const { failing, stopReason: reason } = this;
+    const told = failing ? JSON.stringify([nodes, graph]) : '';
+    if (told === this.toldFailing || this.disposed) return;
+    this.toldFailing = told;
+    this.emit({ type: 'failing', failing, nodes, graph, ...(failing && reason && { reason }) });
   }
 
   private markGone(): void {
@@ -732,10 +743,11 @@ export class BmClient {
     this.needsGraph = true;
   }
 
-  private failPending(reason: BmGoneReason): void {
-    const all = [...this.pending.values()];
-    this.pending.clear();
-    for (const p of all) {
+  /** What waits for its turn has lost nothing with an engine: only `all` ends that too */
+  private failPending(reason: BmGoneReason, all = false): void {
+    for (const [id, p] of [...this.pending]) {
+      if (p.call.go && !all) continue;
+      this.pending.delete(id);
       p.reject(new BmError('engine-gone', `the engine stopped (${reason})`, { reason }));
     }
   }
@@ -748,8 +760,9 @@ export class BmClient {
     if (e.state === 'gone') {
       this.enginePid = 0;
       this.markGone();
-      this.engineStopped(e.reason);
+      // First: what is given its turn after the stop is the next engine's
       this.failPending(e.reason);
+      this.engineStopped(e.reason);
       this.emit({ type: 'engine-gone', reason: e.reason, exitCode: e.exitCode, detail: { ...e } });
       return;
     }
@@ -797,18 +810,35 @@ export class BmClient {
   }
 
   private async openDocs(): Promise<void> {
-    for (const [doc, { file, writable, unsaved }] of this.docs)
-      await this.command(
-        unsaved ? { cmd: 'docCreate', doc, file } : { cmd: 'docOpen', doc, file, writable }
-      );
+    if (!this.docs.size) return;
+    const call = this.stops.begin('docs');
+    const { begun } = this;
+    try {
+      for (const [doc, open] of this.docs) await this.openDoc(doc, open);
+      this.stops.end(call, true);
+    } catch (error) {
+      this.callFailed(call, error, begun);
+      throw error;
+    }
+  }
+
+  private async openDoc(doc: string, open: OpenDoc): Promise<void> {
+    const { file, writable, unsaved } = open;
+    try {
+      await this.command({ cmd: 'docOpen', doc, file, writable }, false);
+      open.unsaved = false;
+    } catch (error) {
+      const isEmpty =
+        error instanceof BmError && error.code === 'document' && NO_CONTAINER.has(error.reason);
+      if (!unsaved || !isEmpty) throw error;
+      await this.command({ cmd: 'docCreate', doc, file }, false);
+    }
   }
 
   /** The documents, then the graph and its edits, sent again to a new engine, once */
   private ready(): Promise<void> {
     if (this.needsGraph && !this.graphAgain) {
-      if (this.graphIsHeld) {
-        return Promise.reject(heldError());
-      }
+      if (this.stops.replayHeld) return Promise.reject(heldBackError());
       this.needsGraph = false;
       this.begun++;
       this.graphAgain = this.replay()
@@ -831,7 +861,7 @@ export class BmClient {
       for (const { reference, bytes } of this.content.values())
         await this.uploadContent(reference, bytes, false);
       if (this.graph) await this.replayGraph(this.graph);
-      this.callEnded(call, true);
+      this.stops.end(call, true);
     } catch (error) {
       this.callFailed(call, error, begun);
       throw error;

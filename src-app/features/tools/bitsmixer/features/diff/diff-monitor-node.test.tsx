@@ -444,7 +444,11 @@ describe('the Diff monitor’s reads', () => {
     async () => {
       jest.useFakeTimers();
       CLIENT = { request: () => ({ result: Promise.reject(gone) }) };
-      act(() => useEngineStore.getState().setProblem({ kind: 'failing', reason: 'restarts' }));
+      act(() =>
+        useEngineStore
+          .getState()
+          .setProblem({ kind: 'failing', reason: 'restarts', nodes: [], graph: true })
+      );
       wiredDiff();
       await settle(10_000);
       expect(

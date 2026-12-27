@@ -3,9 +3,11 @@ import { BmError, errorOfReply } from './errors';
 import type {
   BmClientEvent,
   BmEngineEvent,
+  BmGoneReason,
   BmGraph,
   BmPieceReply,
   BmPieceRequest,
+  BmRequestOptions,
   BmTransport,
   BmWritePiece,
 } from './types';
@@ -408,20 +410,31 @@ describe('BmClient', () => {
     expect(t.commands.map(x => x.cmd)).toEqual(['load', 'status']);
   });
 
-  it('makes a document again that no save has answered for, and opens it after one', async () => {
+  it('makes a document again only when its file has none, though no save has answered', async () => {
     const t = new FakeTransport();
     const c = new BmClient(t);
-    const gone = () =>
+    /** What the engine says of the file at the next `docOpen` */
+    let file: string | null = 'notContainer';
+    t.refuse = ({ cmd }) =>
+      cmd === 'docOpen' && file ? { ok: false, error: { code: 'document', reason: file } } : null;
+    const sentAfterStop = async () => {
       t.emit({ event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: 1 });
+      t.commands = [];
+      await c.docInfo('d').catch(() => undefined);
+      return t.commands.map(x => x.cmd);
+    };
     await c.docCreate('d', 'f1');
-    gone();
-    t.commands = [];
-    await c.docSave('d', { manifest: '{}' });
-    expect(t.commands.map(x => x.cmd)).toEqual(['docCreate', 'docSave']);
-    gone();
-    t.commands = [];
-    await c.docSave('d', { manifest: '{}' });
-    expect(t.commands.map(x => x.cmd)).toEqual(['docOpen', 'docSave']);
+    expect(await sentAfterStop()).toEqual(['docOpen', 'docCreate', 'docInfo']);
+    // A part of the first save, with a file embedded that ends as a container does
+    file = 'badDirectory';
+    expect(await sentAfterStop()).toEqual(['docOpen', 'docCreate', 'docInfo']);
+    file = 'ioError';
+    expect(await sentAfterStop()).toEqual(['docOpen']);
+    // A save was written, and its answer lost
+    file = null;
+    expect(await sentAfterStop()).toEqual(['docOpen', 'docInfo']);
+    file = 'notContainer';
+    expect(await sentAfterStop()).toEqual(['docOpen']);
   });
 
   it('forwards status events', () => {
@@ -440,106 +453,141 @@ describe('BmClient', () => {
   });
 });
 
-describe('BmClient: engines that end at the same work', () => {
-  const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
-  /** `in` has its value each time; `b64` ends the engine */
+describe('BmClient: what ends each engine', () => {
+  const tick = (ms = 0) => jest.advanceTimersByTimeAsync(ms);
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  /** `in` and `other` have their values; an engine ends 1 ms after it's asked for `b64`, while it does */
   async function deadly(waitsAfterStops = true) {
     const t = new FakeTransport();
-    t.values.in = bytesOf('in');
-    t.values.b64 = bytesOf('b64');
-    t.hold = ({ node }) => (node === 'b64' ? new Promise(() => undefined) : Promise.resolve(null));
+    for (const id of ['in', 'b64', 'other']) t.values[id] = bytesOf(id);
+    const reasons: { reason: BmGoneReason } = { reason: 'crash' };
+    const engine = { ...reasons, ends: true, stops: 0, ms: 1 };
+    t.hold = async ({ node }) => {
+      await new Promise(resolve => setTimeout(resolve, node === 'b64' ? engine.ms : 0));
+      if (node !== 'b64' || !engine.ends) return null;
+      engine.stops++;
+      t.emit({ event: 'engine', state: 'gone', reason: engine.reason, exitCode: 1, pid: 1 });
+      return new Promise(() => undefined);
+    };
     const c = new BmClient(t, { waitsAfterStops });
-    const said: boolean[] = [];
-    c.on(e => e.type === 'failing' && said.push(e.failing));
-    await c.load(GRAPH);
-    const ask = (node: string, o = {}) => {
-      const r = c.request(node, undefined, 0, 4, o);
-      const got = { says: '' };
-      r.result.then(
-        w => (got.says = new TextDecoder().decode(w.bytes)),
-        (e: BmError) => (got.says = e.code)
-      );
+    const said: string[] = [];
+    c.on(e => e.type === 'failing' && said.push(e.failing ? e.nodes.join(' ') : 'over'));
+    await c.load({ ...GRAPH, nodes: { ...GRAPH.nodes, other: GRAPH.nodes.in } });
+    /** As a view: asked again 100 ms after a stop. `now` is given up */
+    const ask = (node: string, o: BmRequestOptions = {}) => {
+      const got = { says: '', stops: 0 };
+      let r = c.request(node, undefined, 0, 9, o);
+      const follow = () =>
+        r.result.then(
+          w => (got.says = new TextDecoder().decode(w.bytes)),
+          (e: BmError) => {
+            if (e.code !== 'engine-gone' || o.now) return (got.says = e.reason ?? e.code);
+            got.stops++;
+            return setTimeout(() => {
+              r = c.request(node, undefined, 0, 9, o);
+              void follow();
+            }, 100);
+          }
+        );
+      void follow();
       return { got, cancel: () => r.cancel() };
     };
-    const stop = async (reason: 'crash' | 'killed' = 'crash') => {
-      const lost = ask('b64');
-      await tick();
-      t.emit({ event: 'engine', state: 'gone', reason, exitCode: 1, pid: 1 });
-      await tick();
-      expect(lost.got.says).toBe('engine-gone');
-    };
-    return { t, c, said, ask, stop };
+    return { t, c, said, ask, engine };
   }
 
-  it('asks no third one, though another request is answered in between, until the graph changes', async () => {
-    const { t, c, said, ask, stop } = await deadly();
-    await stop();
-    const other = ask('in');
-    await tick();
-    expect([other.got.says, c.failing]).toEqual(['in', false]);
-    await stop();
-    expect([c.failing, said]).toEqual([true, [true]]);
-    t.commands = [];
-    const waiting = [ask('b64'), ask('in')];
-    await tick();
-    expect([t.commands, waiting.map(w => w.got.says)]).toEqual([[], ['', '']]);
-    t.hold = null;
+  it('asks one at a time what an engine left unanswered, and names what ends the next', async () => {
+    const { c, said, ask, engine } = await deadly();
+    const all = ['in', 'b64', 'other'].map(node => ask(node));
+    await tick(500);
+    expect(all.map(a => a.got.says)).toEqual(['in', '', 'other']);
+    expect([engine.stops, c.failing, said]).toEqual([2, true, ['b64']]);
+    await tick(60_000);
+    expect(engine.stops).toBe(2);
+    // An edit is tried once: it stays said meanwhile
+    await c.edit({ setBypass: { node: 'in', bypass: true } });
+    await tick(500);
+    expect([engine.stops, said]).toEqual([3, ['b64']]);
+    engine.ends = false;
     await c.edit({ setBypass: { node: 'b64', bypass: true } });
-    // What ended the engines comes last
-    await tick();
-    expect(waiting.map(w => w.got.says)).toEqual(['', 'in']);
-    await tick(100);
-    expect(waiting.map(w => w.got.says)).toEqual(['b64', 'in']);
-    expect([c.failing, said]).toEqual([false, [true, false]]);
+    await tick(500);
+    expect([all[1].got.says, c.failing, said]).toEqual(['b64', false, ['b64', 'over']]);
   });
 
-  it('goes on when the user asks for it, and a request that waits can be cancelled', async () => {
-    const { t, c, ask, stop } = await deadly();
-    await stop();
-    await stop();
-    const [left, waiting] = [ask('in'), ask('b64')];
-    left.cancel();
-    await tick();
-    expect([left.got.says, waiting.got.says]).toEqual(['cancelled', '']);
-    t.hold = null;
+  it('says nothing of one that is worked on for long', async () => {
+    const { c, said, ask, engine } = await deadly();
+    ask('b64');
+    await tick(500);
+    engine.ms = 10_000;
     c.resume();
-    await tick(100);
-    expect([waiting.got.says, c.failing]).toEqual(['b64', false]);
+    await tick(200);
+    expect(said).toEqual(['b64']);
+    await tick(300);
+    expect([said, c.failing, c.pendingCount]).toEqual([['b64', 'over'], false, 1]);
   });
 
-  it('reads what the user asks for meanwhile, but not what ended the engines', async () => {
-    const { t, c, ask, stop } = await deadly();
-    await stop();
-    await stop();
+  it('refuses it by hand while a view waits for it, and gives any other', async () => {
+    const { t, c, ask, engine } = await deadly();
+    ask('b64');
+    await tick(500);
     const pieces = t.pieces.length;
     const [other, same] = [ask('in', { now: true }), ask('b64', { now: true })];
-    await tick();
-    expect([other.got.says, same.got.says]).toEqual(['in', 'engine-gone']);
-    expect(t.pieces.length - pieces).toBe(1);
-    expect(c.failing).toBe(true);
+    await tick(500);
+    expect([other.got.says, same.got.says]).toEqual(['in', 'held']);
+    expect([t.pieces.length - pieces, engine.stops, c.failing]).toEqual([1, 2, true]);
   });
 
-  it('counts no engine that a Cancel ended, and another value of the node is another work', async () => {
-    const { c, ask, stop, t } = await deadly();
-    await stop('killed');
-    await stop('killed');
-    await stop();
-    expect(c.failing).toBe(false);
-    ask('b64', { value: 'another' });
+  it('takes its own refusal for no stop: the engine keeps its graph and its documents', async () => {
+    const { t, c, ask } = await deadly();
+    ask('b64');
+    await tick(500);
+    await c.docCreate('d', 'f1');
+    ask('in', { now: true });
+    await tick(500);
+    t.commands = [];
+    ask('b64', { now: true });
+    ask('other', { now: true });
+    await tick(500);
+    await c.docSave('d', { manifest: '{}' });
+    expect(t.commands.map(x => x.cmd)).toEqual(['docSave']);
+  });
+
+  it('says nothing of what only the user asked for by hand', async () => {
+    const { c, said, ask, engine } = await deadly();
+    for (let n = 0; n < 5; n++) {
+      ask('b64', { now: true });
+      await tick(100);
+    }
+    // Refused once two engines ended at it
+    expect([engine.stops, said, c.failing]).toEqual([2, [], false]);
+  });
+
+  it('is over once nobody asks for it', async () => {
+    const { c, said, ask } = await deadly();
+    const view = ask('b64');
+    await tick(500);
+    view.cancel();
     await tick();
-    t.emit({ event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: 1 });
+    expect([view.got.says, c.failing, said]).toEqual(['cancelled', false, ['b64', 'over']]);
+  });
+
+  it('counts no engine that a Cancel ended', async () => {
+    const { c, ask, engine } = await deadly();
+    engine.reason = 'killed';
+    ask('b64');
+    await tick(1000);
+    expect(engine.stops).toBeGreaterThan(5);
     expect(c.failing).toBe(false);
   });
 
   it('waits for nothing in a client that wasn’t made to', async () => {
-    const { t, c, said, ask, stop } = await deadly(false);
-    await stop();
-    await stop();
-    await stop();
-    t.hold = null;
-    const next = ask('b64');
-    await tick();
-    expect([next.got.says, c.failing, said]).toEqual(['b64', false, []]);
+    const { c, said, ask, engine } = await deadly(false);
+    const view = ask('b64');
+    await tick(1000);
+    engine.ends = false;
+    await tick(200);
+    expect([view.got.says, c.failing, said]).toEqual(['b64', false, []]);
   });
 });
 
