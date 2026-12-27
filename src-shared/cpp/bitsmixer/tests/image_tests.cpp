@@ -185,6 +185,10 @@ std::optional<Pixels> pixelsOf(Store& store, const Bytes& file, int64_t frame, b
         p.rows.resize(p.rowBytes * info.height);
         for (uint32_t y = 0; y < info.height; ++y)
             reader.rgba8(y, 0, info.width, &p.rows[y * p.rowBytes]);
+        // What's left of an animation can be a still picture, whose pixels that don't show have
+        // their colours
+        for (size_t i = 0; !opened->frames().empty() && i < p.rows.size(); i += 4)
+            if (!p.rows[i + 3]) std::fill_n(&p.rows[i], 4, uint8_t{0});
         return p;
     } catch (const OpError&) {
         return std::nullopt;
@@ -323,12 +327,12 @@ void damagedJpegs(Tally& t, Store& store, const std::vector<OpVectors>& vectors)
 
 // Where a WebP's picture is: its chunk's header, and the data's length. The bytes around the chunks
 // are the file's own
-struct WebpPicture {
+struct WebpData {
     size_t at = 12, size = 0;
     size_t end() const { return at + 8 + size; }
 };
-WebpPicture webpPicture(const Bytes& file) {
-    WebpPicture p;
+WebpData webpData(const Bytes& file) {
+    WebpData p;
     for (;; p.at = p.end() + p.size % 2) {
         p.size = media::le32(file.data() + p.at + 4);
         if (!std::memcmp(file.data() + p.at, "VP8 ", 4) ||
@@ -340,7 +344,7 @@ WebpPicture webpPicture(const Bytes& file) {
 // Zeros behind a lossy picture's data are counted each. A second time with its second half empty:
 // the node says so when enough of the zeros were read as pixels
 void leftOver(Tally& t, Store& store, const std::string& name, const Bytes& sound, int& said) {
-    const WebpPicture p = webpPicture(sound);
+    const WebpData p = webpData(sound);
     const auto from = sound.begin() + static_cast<std::ptrdiff_t>(p.at + 8);
     const Bytes data(from, from + static_cast<std::ptrdiff_t>(p.size));
     for (const bool emptied : {false, true}) {
@@ -390,7 +394,7 @@ void leftOver(Tally& t, Store& store, const std::string& name, const Bytes& soun
 // Cut inside the picture, with zeros behind up to each length past the picture's end: the same as
 // cut alone, but at the picture's own end, where some writers' whole files end too
 int zerosBehind(Tally& t, Store& store, const std::string& name, const Bytes& sound) {
-    const WebpPicture p = webpPicture(sound);
+    const WebpData p = webpData(sound);
     int tried = 0;
     for (const size_t part : {4, 6, 7}) {
         const size_t at = p.at + 8 + p.size * part / 8;
@@ -424,13 +428,13 @@ void damagedWebps(Tally& t, Store& store, const std::vector<OpVectors>& vectors)
     for (const auto& v : vectors) {
         for (const auto& one : v.cases) {
             if (one.file.find("webp") == std::string::npos || !one.errorKey.empty() ||
-                one.params.count("keepRows"))
+                one.file.find("animation") != std::string::npos || one.params.count("keepRows"))
                 continue;
             const Bytes& file = one.inputs.at("in").bytes;
             ++files;
             keptRows(t, store, one.name, file, 1, false, random, Harm::Bit, 40);
             cuts += keptRows(t, store, one.name, file, 1, false, random, Harm::Cut, 40);
-            const WebpPicture p = webpPicture(file);
+            const WebpData p = webpData(file);
             const size_t end = size_t{media::le32(file.data() + 4)} + 8;
             zeros += keptRows(
                 t, store, one.name, file, 1, false, random, Harm::CutThenZeros, 40,
@@ -446,6 +450,33 @@ void damagedWebps(Tally& t, Store& store, const std::vector<OpVectors>& vectors)
             std::to_string(files) + " WebPs gave rows: " + std::to_string(cuts) + " and " +
                 std::to_string(zeros) + "; an empty end was said " + std::to_string(said) +
                 " times, " + std::to_string(behind) + " had zeros behind a cut");
+}
+
+// The vectors' animated ones, at a frame that each is asked for
+void damagedAnimations(Tally& t, Store& store, const std::vector<OpVectors>& vectors) {
+    std::mt19937 random(14);
+    int files = 0, bits = 0, cuts = 0, zeros = 0;
+    for (const auto& v : vectors) {
+        for (const auto& one : v.cases) {
+            const auto frame = one.params.find("frame"), take = one.params.find("take");
+            if (one.file.find("webp-animation") == std::string::npos || !one.errorKey.empty() ||
+                one.params.count("keepRows") || frame == one.params.end() || !frame->second.i ||
+                take == one.params.end() || take->second.s == "stored")
+                continue;
+            const Bytes& file = one.inputs.at("in").bytes;
+            const int64_t n = frame->second.i;
+            ++files;
+            bits += keptRows(t, store, one.name, file, n, false, random, Harm::Bit, 30);
+            cuts += keptRows(t, store, one.name, file, n, false, random, Harm::Cut, 30);
+            // Files that lack no more than writers miscount
+            const size_t end = size_t{media::le32(file.data() + 4)} + 8;
+            zeros += keptRows(t, store, one.name, file, n, false, random, Harm::CutThenZeros, 30,
+                              [&](size_t size) { return size + 8 >= end; });
+        }
+    }
+    t.check(files > 100 && bits > 100 && cuts > 500 && zeros > 500,
+            std::to_string(files) + " animated WebPs gave rows: " + std::to_string(bits) + ", " +
+                std::to_string(cuts) + " and " + std::to_string(zeros));
 }
 
 struct CountedFile : ChunkSource {
@@ -482,6 +513,21 @@ void stepReads(Tally& t, Store& store, uint64_t chunk, const Bytes& file, uint32
     }
     const uint64_t n = reads(39, true, &kept);
     t.check(n <= most, "a frame as it's stored reads its own bytes: " + std::to_string(n));
+}
+
+// Lossy WebP frames of noise, each but the first a row less than the picture
+Bytes webpRecording(uint32_t side, uint32_t frames) {
+    std::mt19937 random(5);
+    std::vector<WebpFrame> all;
+    for (uint32_t k = 0; k < frames; ++k) {
+        // Its first part says nothing of its own; any samples can follow
+        constexpr uint32_t kFirst = 400;
+        WebpFrame f{0, 0, {side, k ? side - 1 : side, false, kFirst}, Bytes(size_t{side} * side)};
+        std::generate(f.data.begin() + kFirst, f.data.end(),
+                      [&] { return static_cast<uint8_t>(random()); });
+        all.push_back(std::move(f));
+    }
+    return webpAnimation(side, side, all);
 }
 
 // A lossless WebP's data: a table of so many colours, then pixels that are all its first
@@ -623,6 +669,32 @@ void noRoom(Tally& t, Store& store) {
             "a lossless WebP without room for its data leaves " +
                 std::to_string(store.opUsed() - held) + ": " + said);
 
+    // An animation's canvas, and the same block for each of its frames: for two there's no room
+    const auto animation = [&](uint32_t width, uint32_t height, uint32_t frames) {
+        std::vector<WebpFrame> all;
+        for (uint32_t k = 0; k < frames; ++k)
+            all.push_back({0, 0, {width, height, true}, fewColours(k % 2 ? 17 : 200)});
+        return webpAnimation(1600, 1200, all);
+    };
+    const auto last = [&](const Bytes& picture, uint64_t most, int64_t frame) {
+        const Rope in = ropeOf(picture);
+        setOpMemoryCeiling(store.used() + most);
+        const std::string got = result(store, in, asked(frame, false, false), nullptr, 0);
+        setOpMemoryCeiling(0);
+        return got;
+    };
+    const uint64_t canvas = uint64_t{4} * 1600 * 1200;
+    said = last(animation(1600, 1200, 5), canvas + block + block / 2, 5);
+    t.check(said.rfind("image ", 0) == 0,
+            "the lossless frames of a WebP in one and a half times one's pixels: " + said);
+    said = last(animation(1600, 1200, 5), canvas + block / 2, 5);
+    t.check(said.rfind("memory", 0) == 0, "lossless frames in half of one's pixels: " + said);
+    // Of 3,000 small ones, with 16 KB of pixels each, only what says where they are stays
+    said = last(animation(64, 48, 3000), canvas + (4 << 20), 3000);
+    t.check(
+        said.rfind("image ", 0) == 0 && store.opUsed() == held,
+        "3,000 small lossless frames leave " + std::to_string(store.opUsed() - held) + ": " + said);
+
     // Whichever of its library's allocations fails, and there's enough at last
     Bytes alpha(1 + 200 * 180, 7);
     alpha[0] = 0;
@@ -679,9 +751,11 @@ void runImageTests(Tally& t, const std::string& opsDir) {
     constexpr uint32_t kSide = 120, kFrames = 40;
     stepReads(t, store, kChunk, recording(kSide, kFrames), kFrames);
     stepReads(t, store, kChunk, gifRecording(kSide, kFrames), kFrames);
+    stepReads(t, store, kChunk, webpRecording(kSide, kFrames), kFrames);
     damagedFiles(t, store);
     damagedJpegs(t, store, vectors);
     damagedWebps(t, store, vectors);
+    damagedAnimations(t, store, vectors);
     noRoom(t, store);
 }
 

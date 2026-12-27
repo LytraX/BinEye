@@ -9,6 +9,9 @@ where each pixel lies is known, and Pillow, which has a libwebp of its own, for 
       writes random cases into <dir>/image/decode/vectors: files by this writer and by Pillow's, and those of
       <folder>. <dir> is a copy of src-shared/ops without its vectors, in a copy of src-shared, for
       bm-engine-tests --ops <dir> --op image.file.decode --vectors
+      with --animations: animated ones, whole and cut
+  python -B scripts/bitsmixer/webp-oracle.py --pillow [--count 300] [--seed 1]
+      how far libwebp's compositor, which draws Pillow's frames, is from the standard's formula
   python -B scripts/bitsmixer/webp-oracle.py --ffmpeg <program> [--count 300] [--seed 1] [--files <folder>]
       has FFmpeg's own decoder read random lossy files, and compares its planes, put together by the
       formulas below, with Pillow's pixels
@@ -17,7 +20,8 @@ where each pixel lies is known, and Pillow, which has a libwebp of its own, for 
 
 Nothing is taken from the engine. The image value is image-oracle.py's, from ENGINE.md's table. A lossless
 file's pixels are those it was made from. A lossy one's are what Pillow reads: the standard gives the samples
-(RFC 6386), and leaves open how the halved colours grow; Pillow has libwebp's way, as browsers do.
+(RFC 6386), and leaves open how the halved colours grow; Pillow has libwebp's way, as browsers do. An
+animation's frames are pictures like these, put together here by the standard's rules.
 """
 
 import argparse
@@ -418,13 +422,6 @@ def damaged_cases():
         file = lossy[:at]
         assert file[-1], name
         out.append(error(f"lossy, cut {name}", file, "endsInRow", row=1, rows=30, offset=offset(at)))
-    # What isn't read
-    frame = [chunk(b"ANIM", bytes(6)), chunk(b"ANMF", bytes(16) + chunk(b"VP8L", data))]
-    out += [
-        error("animated", riff(vp8x(w, h, 2), *frame), "animated"),
-        error("animated, and it doesn't say so", riff(vp8x(w, h), *frame), "animated"),
-        error("animated, by its flag alone", riff(vp8x(w, h, 2), chunk(b"VP8L", data)), "animated"),
-    ]
     big = Bits()
     for v, n in ((0x2F, 8), (16382, 14), (16382, 14), (0, 4)):
         big.put(v, n)
@@ -449,7 +446,363 @@ def damaged_cases():
     return out
 
 
+# ---- animations ------------------------------------------------------------------------------------
+
+def over(a, b):
+    """RFC 9649, 2.7.1.1, "Alpha-Blending": exact, then the nearest. Of the colour space it asks for, light in
+    proportion, no reader known takes notice. Two pixels that don't show: the one below stays, as with
+    libwebp, where the standard has the colour 0"""
+    if not a[3]:
+        return b
+    top, rest = a[3] * 255, b[3] * (255 - a[3])
+    most = top + rest
+    return tuple((2 * (a[i] * top + b[i] * rest) + most) // (2 * most) for i in range(3)) + ((2 * most + 255) // 510,)
+
+
+def alone(w, h, inside):
+    """A frame's chunks as a file of their own"""
+    return riff(vp8x(w, h, 16 if any(n == b"ALPH" for n, _ in inside) else 0), *(chunk(n, d) for n, d in inside))
+
+
+class Frame:
+    """A picture on the canvas. `inside` is its chunks, and `px` the pixels it was made from, where they are
+    known; the others are those that Pillow reads in a file of them alone"""
+
+    def __init__(self, x, y, w, h, inside, px=None, ms=100, blend=True, clear=False, ends=None):
+        assert not x % 2 and not y % 2
+        self.x, self.y, self.w, self.h, self.ms = x, y, w, h, ms
+        self.inside, self.blend, self.clear, self.ends = inside, blend, clear, ends
+        self.px = px or rgba(pillow(alone(w, h, inside))).pixels
+
+    def chunk(self):
+        sizes = (self.x // 2, self.y // 2, self.w - 1, self.h - 1, self.ms)
+        return chunk(b"ANMF", b"".join(n.to_bytes(3, "little") for n in sizes) +
+                     bytes((self.clear + 2 * (not self.blend),)) + b"".join(chunk(n, d) for n, d in self.inside))
+
+
+def framed(rng, x, y, w, h, how, kind="noise", hint=None, **more):
+    """A frame by this writer or by Pillow's. `hint`: whether a lossless one says that it has an alpha, which
+    it always has"""
+    if how == "plain":
+        px = picture(rng, w, h, "RGBA", kind)
+        if rng.random() < 0.5:  # some of it doesn't show at all, some of it all
+            px = b"".join(px[i:i + 3] + rng.choice((b"\0", px[i + 3:i + 4], b"\xFF")) for i in range(0, len(px), 4))
+        data, ends = lossless(w, h, px, hint=rng.randint(0, 1) if hint is None else hint)
+        return Frame(x, y, w, h, [(b"VP8L", data)], px, ends=ends, **more)
+    mode = "RGBA" if "alpha" in how else "RGB"
+    px = picture(rng, w, h, mode, kind)
+    blob = write(mode, w, h, px, **({"lossless": True} if "lossless" in how else {"quality": rng.randint(0, 100)}))
+    inside = [(n, d) for n, d in chunks_of(blob) if n in (b"ALPH", b"VP8 ", b"VP8L")]
+    return Frame(x, y, w, h, inside, rgba((mode, w, h, px)).pixels if "lossless" in how else None, **more)
+
+
+HOWS = ("plain", "lossless", "lossless, alpha", "lossy", "lossy, alpha")
+ANIM = chunk(b"ANIM", bytes((10, 200, 30, 255, 0, 0)))  # a background, which is only a hint
+
+
+class Animation:
+    def __init__(self, w, h, frames):
+        self.w, self.h, self.frames = w, h, frames
+
+    def webp(self, before=(ANIM,), after=(), flags=18, more=0):
+        return riff(vp8x(self.w, self.h, flags), *before, *(f.chunk() for f in self.frames), *after, more=more)
+
+    def drawn(self, n):
+        """The canvas as frame n (from 1) shows it, from nothing on"""
+        canvas = [(0, 0, 0, 0)] * (self.w * self.h)
+        for k, f in enumerate(self.frames[:n], 1):
+            place = [(f.y + j) * self.w + f.x + i for j in range(f.h) for i in range(f.w)]
+            for m, at in enumerate(place):
+                px = tuple(f.px[4 * m:4 * m + 4])
+                canvas[at] = over(px, canvas[at]) if f.blend else px
+            if f.clear and k < n:
+                for at in place:
+                    canvas[at] = (0, 0, 0, 0)
+        return b"".join(map(bytes, canvas))
+
+    def picks(self, n, take="drawn"):
+        """Width, height and pixels"""
+        f = self.frames[n - 1]
+        return (f.w, f.h, f.px) if take == "stored" else (self.w, self.h, self.drawn(n))
+
+    def outputs(self, n, take="drawn", rows=None, count=None, left=0):
+        w, h, px = self.picks(n, take)
+        h = h if rows is None else rows
+        return {**jpeg.outputs(values.Image(values.RGBA8, w, h, px[:4 * w * h], left_out=left)),
+                "frames": base.number(count or len(self.frames)), "delay": base.number(self.frames[n - 1].ms)}
+
+    def case(self, name, n, take="drawn", blob=None, facts=None, params=None, **more):
+        out = self.outputs(n, take, **more)
+        if facts is not None:
+            f = self.frames[n - 1]
+            out["facts"] = {"text": json.dumps({
+                "frames": more.get("count") or len(self.frames), "first": 1, "frame": n, "x": f.x, "y": f.y, "width": f.w,
+                "height": f.h, "delay": f.ms, "delayOf": 1000, **facts}, separators=(",", ":"))}
+        return {"name": f"{name}, frame {n}{' as stored' if take == 'stored' else ''}",
+                "params": {"frame": n, "take": take, **(params or {})}, **file_in(blob or self.webp()), "out": out}
+
+
+def animations():
+    """Every rule, on small canvases"""
+    rng, out = random.Random(9649), {}
+    places = [(0, 0), (6, 0), (0, 4), (6, 4), (2, 2)]
+    # Each blend and disposal after each other one, at the canvas's edges
+    ways = [0, 0, 1, 0, 2, 0, 3, 1, 1, 2, 1, 3, 2, 2, 3, 3, 0]
+    assert len(set(zip(ways, ways[1:]))) == 16
+    for how in HOWS:
+        frames = [framed(rng, 0, 0, 9, 7, how, ms=80)]
+        for k, way in enumerate(ways):
+            frames.append(framed(rng, *places[k % 5], 3, 3, how, ms=k, blend=way < 2, clear=way % 2 == 1))
+        out[f"every blend and disposal, {how}"] = Animation(9, 7, frames)
+    out["lossy and lossless in turn"] = Animation(20, 18, [
+        framed(rng, 2 * (k % 3), 2 * (k % 4), 20 - 2 * (k % 3) - k % 2, 18 - 2 * (k % 4), HOWS[k * 2 % 5],
+               "slopes and noise", clear=k % 3 == 1) for k in range(8)])
+    out["whole frames"] = Animation(5, 4, [
+        framed(rng, 0, 0, *((5, 4) if whole else (2, 2)), "plain", blend=blend, clear=clear)
+        for whole, blend, clear in ((1, 1, 0), (0, 1, 0), (1, 0, 0), (0, 1, 1), (1, 1, 1), (0, 1, 0), (1, 1, 1), (1, 0, 1),
+                                    (0, 1, 0), (1, 1, 0))])
+    out["the first frame isn't all of the canvas"] = Animation(7, 5, [
+        framed(rng, 2, 2, 3, 2, "plain"), framed(rng, 4, 0, 3, 5, "lossy")])
+    out["one frame, smaller than the canvas"] = Animation(6, 5, [framed(rng, 2, 0, 3, 4, "plain", ms=0xFFFFFF)])
+    out["30 small frames"] = Animation(40, 30, [framed(rng, 0, 0, 40, 30, "lossy", "slopes")] + [
+        framed(rng, k, 2 * (k % 11), 8, 8, "lossless", "colours", ms=33) for k in range(0, 32, 2)] + [
+        framed(rng, 30 - 2 * k, k // 2 * 2, 6, 5, "plain", "colours", ms=33) for k in range(13)])
+    return out
+
+
+def by_pillow(rng, mode, lossless_, count=6, **how):
+    """An animation by Pillow's writer, which looks for what changed, and the pictures it was given"""
+    from PIL import Image
+    w, h = 24, 17
+    px = bytearray(rgba((mode, w, h, picture(rng, w, h, mode, "slopes and noise"))).pixels)
+    if mode == "RGBA":  # what doesn't show has no colour, and the rest shows
+        px = bytearray(b"".join(bytes(px[i:i + 3]) + b"\xFF" if px[i + 3] > 90 else bytes(4) for i in range(0, len(px), 4)))
+    given = []
+    for k in range(count):
+        for y in range(k, k + 7):
+            for x in range(3 * k, 3 * k + 6):
+                i = 4 * (y * w + x)
+                px[i:i + 4] = bytes(4) if mode == "RGBA" and (x + y + k) % 4 == 0 else bytes((40 * k, 9 * x, 9 * y, 255))
+        given.append(bytes(px))
+    ims = [Image.frombytes("RGBA", (w, h), g).convert(mode) for g in given]
+    file = io.BytesIO()
+    ims[0].save(file, "WEBP", save_all=True, append_images=ims[1:], duration=[10 * k + 5 for k in range(count)],
+                lossless=lossless_, exact=True, **how)
+    return file.getvalue(), given
+
+
+def read_animation(blob):
+    """What the file's own chunks say, each frame's pixels by Pillow"""
+    chunks = chunks_of(blob)
+    head = dict(chunks)[b"VP8X"]
+    assert head[0] & 2
+
+    def le24(data, at):
+        return int.from_bytes(data[at:at + 3], "little")
+    frames = []
+    for name, data in chunks:
+        if name == b"ANMF":
+            inside = [(n, d) for n, d in chunks_of(bytes(12) + data[16:]) if n in (b"ALPH", b"VP8 ", b"VP8L")]
+            frames.append(Frame(2 * le24(data, 0), 2 * le24(data, 3), le24(data, 6) + 1, le24(data, 9) + 1, inside,
+                                ms=le24(data, 12), blend=not data[15] & 2, clear=bool(data[15] & 1)))
+    return Animation(le24(head, 4) + 1, le24(head, 7) + 1, frames)
+
+
+def animation_cases():
+    out = []
+    for name, a in animations().items():
+        blob, count = a.webp(), len(a.frames)
+        for n in range(1, count + 1) if count < 20 else (1, 2, 17, count):
+            out.append(a.case(name, n, facts={}))
+        for n in sorted({1, min(2, count), count}):
+            out.append(a.case(name, n, "stored", facts={}))
+        says = {"first": 1, "last": count} if count > 1 else {}
+        for n in (0, count + 1):
+            out.append(error(f"{name}: no frame {n}", blob, "noFrame" if says else "oneFrame", {"frame": n}, **says))
+    rng = random.Random(27)
+    for mode in ("RGB", "RGBA"):
+        for lossless_ in (True, False):
+            blob, given = by_pillow(rng, mode, lossless_)
+            a = read_animation(blob)
+            assert len(a.frames) == len(given) and any(f.w < a.w for f in a.frames)
+            for n, px in enumerate(given, 1):
+                assert not lossless_ or a.drawn(n) == px, (mode, n)
+                out.append(a.case(f"Pillow's, {mode}{', lossless' if lossless_ else ''}", n, blob=blob, facts={}))
+    # An animation of one picture that is all of its canvas is a still one
+    one = Animation(4, 3, [framed(rng, 0, 0, 4, 3, "plain")])
+    read = ("RGBA", 4, 3, one.frames[0].px)
+    out.append(case("an animation of one picture", one.webp(), read, {}))
+    out.append(error("no frame 0 of an animation of one picture", one.webp(), "onePicture", {"frame": 0}))
+    two = Animation(6, 4, [framed(rng, 0, 0, 6, 4, "plain"), framed(rng, 2, 2, 3, 2, "plain", clear=True)])
+    # Chunks around the frames and inside them
+    icc, turned = chunk(b"ICCP", jpeg.profile("Display P3")), chunk(b"EXIF", jpeg.tiff([(0x112, 3, 6)]))
+    out.append(two.case("a profile, and how it's turned", 2, blob=two.webp((icc, ANIM), (turned, chunk(b"XMP ", b"<x/>"))),
+                        facts={"profile": "Display P3", "orientation": 6}))
+    out.append(two.case("no ANIM chunk", 2, blob=two.webp(()), facts={}))
+    out.append(two.case("a chunk nobody knows between the frames", 2, facts={}, blob=riff(
+        vp8x(6, 4, 18), ANIM, two.frames[0].chunk(), chunk(b"abcd", b"xyz"), two.frames[1].chunk())))
+    out.append(two.case("bytes after the file", 2, blob=two.webp() + b"more", facts={}, left=4))
+    out.append(two.case("4 bytes said that aren't there", 2, blob=two.webp(more=4), facts={}))
+    f = two.frames[1]
+    more = Frame(2, 2, 3, 2, [(b"abcd", b"xyz"), *f.inside, (b"efgh", b"1"), (b"VP8L", lossless(3, 2, bytes(24))[0])], f.px, clear=True)
+    out.append(two.case("chunks nobody knows and a second picture inside a frame", 2, facts={},
+                        blob=Animation(6, 4, [two.frames[0], more]).webp()))
+    # A picture beside the frames, which the standard doesn't have
+    px = picture(rng, 6, 4, "RGBA", "noise")
+    still = chunk(b"VP8L", lossless(6, 4, px)[0])
+    beside = two.webp((still, ANIM))
+    kept = case("a picture beside the frames, frame 0", beside, ("RGBA", 6, 4, px), frame=0)
+    kept["out"]["frames"] = base.number(2)
+    out += [kept, two.case("a picture beside the frames", 2, blob=beside)]
+    out.append(case("an animation by its flag alone", riff(vp8x(6, 4, 18), ANIM, still), ("RGBA", 6, 4, px), {}))
+    out.append(case("frames in a file that says it's a picture", riff(vp8x(6, 4, 16), still, *(f.chunk() for f in two.frames)),
+                    ("RGBA", 6, 4, px), {"unused": "ANMF"}))
+    # A canvas over the limit, and a frame of it
+    large = Animation(20000, 20000, two.frames)
+    out.append(error("a canvas over the limit", large.webp(), "tooLarge", width=20000, height=20000, max=100))
+    out.append(large.case("a canvas over the limit", 1, "stored"))
+    return out
+
+
+def cut_animation(name, a, at, zeros=0):
+    """An animation of plain frames cut at `at`: the frame it's cut in and the one before. The zeros are left
+    out where they would be read as a frame's or a picture's header"""
+    begins, k = 12 + 18 + len(ANIM), 0
+    while begins + len(a.frames[k].chunk()) <= at:
+        begins += len(a.frames[k].chunk())
+        k += 1
+    f, data = a.frames[k], begins + 8 + 16 + 8
+    file = a.webp()[:at] + bytes(zeros if at >= data + 5 else 0)
+    there = k + (at >= data + 5)  # with what says a picture's size, there's a picture
+    keep, out = {"keepRows": True}, []
+    if k:
+        out.append(error(f"{name}, frame {k}", file, "fileEnds", {"frame": k}, offset=offset(len(file))))
+        still = there == 1 and (a.frames[0].w, a.frames[0].h) == (a.w, a.h)
+        out.append(case(f"{name}, kept", file, ("RGBA", a.w, a.h, a.frames[0].px), **keep) if still else
+                   a.case(f"{name}, kept", k, blob=file, count=there, params=keep))
+    if there == k:
+        if not k:
+            out.append(error(f"{name}, frame 1, kept", file, "fileEnds", keep, offset=offset(len(file))))
+        elif k > 1:
+            out.append(error(f"{name}, frame {k + 1}, kept", file, "noFrame", {"frame": k + 1, **keep}, first=1, last=k))
+        else:
+            out.append(error(f"{name}, frame 2, kept", file, "onePicture" if still else "oneFrame", {"frame": 2, **keep}))
+        return out
+    end = max(len(file.rstrip(b"\0")), data + 5)
+    whole = sum(1 for n in f.ends if n <= (end - data) * 8) // f.w
+    says = ("fileEnds", {}) if whole == f.h else ("endsInRow", {"row": whole + 1, "rows": f.h})
+    for take in ("drawn", "stored"):
+        refused = error(f"{name}, frame {k + 1}, {take}", file, says[0], {"frame": k + 1, "take": take}, offset=offset(end), **says[1])
+        out.append(refused)
+        top, high = (f.y, a.h) if take == "drawn" else (0, f.h)
+        rows = high if whole == f.h else top + whole
+        if rows:
+            out.append(a.case(f"{name}, kept, {take}", k + 1, take, file, rows=rows, count=there, params=keep))
+        else:
+            out.append({**refused, "name": refused["name"] + ", no row to keep", "params": {**refused["params"], **keep}})
+    return out
+
+
+def damaged_animations():
+    rng, out = random.Random(2711), []
+    a = Animation(8, 9, [framed(rng, 0, 0, 8, 9, "plain"), framed(rng, 2, 2, 5, 6, "plain"), framed(rng, 0, 4, 7, 5, "plain", blend=False)])
+    size = len(a.webp())
+    starts, at = [], 12 + 18 + len(ANIM)
+    for f in a.frames:
+        starts.append(at)
+        at += len(f.chunk())
+    second, third = starts[1:]
+    for at in (starts[0] + 20, starts[0] + 200, second + 4, second + 20, second + 30, second + 34, second + 36, second + 37, second + 38, second + 110,
+               third - 30, third - 1, third + 33, third + 90, size - 1):
+        out += cut_animation(f"cut at {at} of {size}", a, at)
+    out += cut_animation("cut in frame 2, and zeros after it", a, second + 100, 25)
+    # What a download that broke off leaves: zeros to the end
+    zeroed = a.webp()[:second + 100] + bytes(size - second - 100)
+    whole = sum(1 for n in a.frames[1].ends if n <= (second + 100 - second - 32) * 8) // 5
+    keep = {"keepRows": True}
+    out.append(error("zeros from frame 2 on, frame 1", zeroed, "notChunk", {"frame": 1}, offset=offset(third)))
+    out.append(a.case("zeros from frame 2 on, kept", 1, blob=zeroed, count=2, params=keep))
+    out.append(error("zeros from frame 2 on, frame 2", zeroed, "endsInRow", {"frame": 2}, row=whole + 1, rows=6,
+                     offset=offset(len(zeroed.rstrip(b"\0")))))
+    out.append(a.case("zeros from frame 2 on, kept", 2, blob=zeroed, count=2, rows=2 + whole, params=keep))
+    blob = a.webp()
+    hole = blob[:third] + bytes(len(a.frames[2].chunk())) + chunk(b"XMP ", b"<x/>")
+    hole = blob[:4] + struct.pack("<I", len(hole) - 8) + hole[8:]
+    out.append(error("zeros where a frame was", hole, "notChunk", {"frame": 2}, offset=offset(third)))
+    out.append(a.case("zeros where a frame was, kept", 2, blob=hole, count=2, params=keep))
+    # Cut between two frames: only the file's length says that some are missing
+    out.append(error("cut between two frames", blob[:third], "fileEnds", {"frame": 2}, offset=offset(third)))
+    out.append(a.case("cut between two frames, kept", 2, blob=blob[:third], count=2, params=keep))
+    # Its chunks' rules, at the third frame
+    f = a.frames[2]
+    good = f.chunk()
+
+    def ends(name, chunk_, key, **says):
+        file = riff(vp8x(8, 9, 18), ANIM, a.frames[0].chunk(), a.frames[1].chunk(), chunk_)
+        out.append(error(name, file, key, {"frame": 3}, **says))
+        out.append(a.case(f"{name}, kept", 2, blob=file, count=2, params=keep))
+        out.append(error(f"{name}, not there to keep", file, "noFrame", {"frame": 3, **keep}, first=1, last=2))
+    ends("a frame without a picture", Frame(0, 4, 7, 5, [], f.px).chunk(), "noFrameData", frame=3)
+    ends("a frame with an alpha and no picture", Frame(0, 4, 7, 5, [(b"ALPH", bytes(36))], f.px).chunk(), "noFrameData", frame=3)
+    for name, x, y in (("right", 2, 4), ("bottom", 0, 6), ("right, far", 2 ** 25 - 2, 0)):
+        ends(f"a frame past the {name}", Frame(x, y, 7, 5, f.inside, f.px).chunk(), "frameOutside", frame=3, width=7, height=5, x=x, y=y)
+    for w, h in ((6, 5), (7, 4), (8, 5)):
+        ends(f"a picture of 7 × 5 in a frame of {w} × {h}", Frame(0, 4, w, h, f.inside, f.px).chunk(), "badSegment", chunk="ANMF",
+             offset=offset(third))
+    ends("a frame's chunk of 12 bytes", chunk(b"ANMF", good[8:20]), "badLength", chunk="ANMF", offset=offset(third), length=12)
+    wrong = bytearray(good)
+    wrong[28:32] = struct.pack("<I", len(good))
+    ends("a picture past its frame's end", bytes(wrong), "badLength", chunk="VP8L", offset=offset(third + 24), length=len(good))
+    ends("a picture without its mark", good[:32] + b"\x2E" + good[33:], "badSegment", chunk="VP8L", offset=offset(third + 24))
+    out += [
+        error("an animation of nothing", riff(vp8x(8, 9, 18), ANIM), "noData"),
+        error("an animation of nothing, nothing to keep", riff(vp8x(8, 9, 18), ANIM), "noData", keep),
+        error("frames without the flag", a.webp(flags=16), "noData"),
+        error("a first frame without a picture", riff(vp8x(8, 9, 18), ANIM, Frame(0, 0, 8, 9, [], f.px).chunk()), "noFrameData", keep,
+              frame=1),
+    ]
+    return out
+
+
 # ---- random cases ----------------------------------------------------------------------------------
+
+def random_animation(rng, large, hows=HOWS, hint=None):
+    w, h = (rng.randint(1, large if rng.random() < 0.2 else 40) for _ in range(2))
+    frames = []
+    for _ in range(rng.choice((1, 2, 3, rng.randint(1, 12), rng.randint(1, 40)))):
+        whole = rng.random() < 0.25
+        x, y = (0, 0) if whole else (rng.randrange(0, n, 2) for n in (w, h))
+        fw, fh = (w, h) if whole else (rng.randint(1, w - x), rng.randint(1, h - y))
+        frames.append(framed(rng, x, y, fw, fh, rng.choice(hows), rng.choice(KINDS), ms=rng.choice((0, 40, rng.randrange(2 ** 24))),
+                             blend=rng.random() < 0.6, clear=rng.random() < 0.4, hint=hint))
+    return Animation(w, h, frames)
+
+
+def random_animations(count, seed, large):
+    rng, cases = random.Random(f"animations {seed}"), []
+    while len(cases) < count:
+        name = f"animation {len(cases)}"
+        if rng.random() < 0.7:
+            a = random_animation(rng, large)
+            blob = a.webp()
+            if len(a.frames) == 1 and (a.frames[0].w, a.frames[0].h) == (a.w, a.h):
+                cases.append(case(name, blob, ("RGBA", a.w, a.h, a.frames[0].px)))
+                continue
+            for n in sorted({1, len(a.frames), rng.randint(1, len(a.frames))}):
+                cases.append(a.case(name, n, blob=blob, facts={}))
+                cases.append(a.case(name, n, "stored", blob=blob, facts={}))
+            continue
+        while True:
+            a = random_animation(rng, 40, ("plain",))
+            if len(a.frames) > 1:
+                break
+        for i in range(3):
+            # In a cut file the frame that it's cut in is followed by none, and one alone is a still picture
+            first = 12 + 18 + len(ANIM) + len(a.frames[0].chunk())
+            at = rng.randrange(first, len(a.webp()) - 8)
+            cases += cut_animation(f"{name}, {i}: cut at {at}", a, at, rng.choice((0, 0, rng.randrange(len(a.webp()) - 8 - at + 1))))
+    return cases
+
 
 def random_file(rng, large, lossy=None):
     """(name, file, what it was made from) by Pillow's writer"""
@@ -489,6 +842,35 @@ def random_cases(count, seed, large, folder):
             zeros = rng.choice((0, 0, rng.randrange(DATA + len(data) - at)))  # still shorter than it says
             cases += cut_case(f"{name}, {i}: cut at {at}, {zeros} zeros", w, h, px, data, ends, at, zeros)
     return cases
+
+
+# ---- Pillow's own animations -----------------------------------------------------------------------
+
+def check_pillow(count, seed):
+    """Its frames as drawn by libwebp's compositor, against the standard's formula above. The compositor counts
+    in 24 bits and rounds down, so that a pixel over one that shows through can be a little darker"""
+    from PIL import Image
+    rng = random.Random(seed)
+    made = [random_animation(rng, 60, hint=1) for _ in range(count)]
+    frames = pixels = through = apart = 0
+    most = [0] * 4
+    for a in made:
+        with Image.open(io.BytesIO(a.webp())) as im:
+            assert getattr(im, "n_frames", 1) == len(a.frames) and im.size == (a.w, a.h)
+            for n in range(1, len(a.frames) + 1):
+                im.seek(n - 1)
+                want, got = a.drawn(n), im.convert("RGBA").tobytes()
+                frames += 1
+                for i in range(0, len(want), 4):
+                    pixels += 1
+                    if not want[i + 3] and not got[i + 3]:
+                        continue
+                    through += want[i + 3] < 255
+                    if want[i:i + 4] != got[i:i + 4]:
+                        apart += 1
+                        most = [max(m, abs(p - q)) for m, p, q in zip(most, want[i:i + 4], got[i:i + 4])]
+    print(f"{len(made)} animations, {frames} frames, {pixels} pixels, {through} that show through: {apart} differ, "
+          f"by {most} at the most (red, green, blue, alpha)")
 
 
 # ---- another decoder -------------------------------------------------------------------------------
@@ -566,7 +948,8 @@ def doc(cases, made="--write"):
 
 
 def files():
-    return {FOLDER + "webp.json": doc(sound_cases() + facts_cases()), FOLDER + "webp-damaged.json": doc(damaged_cases())}
+    return {FOLDER + "webp.json": doc(sound_cases() + facts_cases()), FOLDER + "webp-damaged.json": doc(damaged_cases()),
+            FOLDER + "webp-animation.json": doc(animation_cases() + damaged_animations())}
 
 
 def bench_files(folder):
@@ -595,12 +978,16 @@ def main():
     parser.add_argument("--ffmpeg")
     parser.add_argument("--bench")
     parser.add_argument("--files")
+    parser.add_argument("--animations", action="store_true")
+    parser.add_argument("--pillow", action="store_true")
     parser.add_argument("--count", type=int)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--large", type=int, default=160)
     args = parser.parse_args()
-    if not (args.check or args.write or args.random or args.ffmpeg or args.bench):
-        parser.error("one of --check, --write, --random, --ffmpeg and --bench")
+    if not (args.check or args.write or args.random or args.ffmpeg or args.bench or args.pillow):
+        parser.error("one of --check, --write, --random, --pillow, --ffmpeg and --bench")
+    if args.pillow:
+        check_pillow(args.count or 300, args.seed)
     if args.bench:
         bench_files(Path(args.bench))
     if args.ffmpeg:
@@ -609,8 +996,11 @@ def main():
         folder = Path(args.random) / "image" / "decode" / "vectors"
         folder.mkdir(parents=True, exist_ok=True)
         count = args.count or 2000
-        cases = random_cases(count, args.seed, args.large, args.files)
-        made = f"--random <dir> --count {count} --seed {args.seed} --large {args.large}"
+        if args.animations:
+            cases = random_animations(count, args.seed, args.large)
+        else:
+            cases = random_cases(count, args.seed, args.large, args.files)
+        made = f"--random <dir>{' --animations' * args.animations} --count {count} --seed {args.seed} --large {args.large}"
         (folder / f"random-webp-{args.seed}.json").write_text(json.dumps(doc(cases, made)), encoding="utf-8")
         print(f"{len(cases)} cases")
     if args.check or args.write:

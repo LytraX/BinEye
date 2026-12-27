@@ -2775,11 +2775,11 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
   header says, a JPEG when it ends before its EOI marker. The frames before a damaged one are kept;
   where a GIF goes on after its damage, those whose data ends right after their last pixel, with its end
   code. The header, the palette and `tRNS` have to be right all the same.
-- **An animation (GIF, APNG).** *Frame* counts from 1; 0 is the file's own picture when no frame is it.
+- **An animation (GIF, APNG, WebP).** *Frame* counts from 1; 0 is the file's own picture when no frame is it.
   Any other number is refused with the ones there are (`noFrame`, `oneFrame`), so its spec has no range of
   its own. *As drawn* is the canvas at that frame by each frame's disposal and blending, RGBA 8 or 16; *As
   stored* is the frame's own rectangle in the file's format. A file with one picture gives its own format,
-  whatever *Take* says, but for a GIF whose one frame isn't all of its canvas. An APNG's sequence numbers
+  whatever *Take* says, but for a GIF or a WebP whose one frame isn't all of its canvas. An APNG's sequence numbers
   out of order, a wrong count of frames and a frame outside the picture are refused.
 - **A GIF** starts from a transparent canvas, and "back to the background" makes a frame's rectangle
   transparent, as browsers draw it: the background colour the file names isn't used. A frame outside the
@@ -2830,7 +2830,15 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
     gives every sample, and leaves open how the colours, kept at half the size, grow; libwebp weighs the
     four nearest ones 9, 3, 3 and 1. The colour under an alpha of 0 stays. The hint in a lossless file
     that it has no alpha is no part of its pixels.
-  - *An animated one* is refused by name (`animated`), also when only its flag says so.
+  - *An animated one* is what its header's flag says. Its frames are ours to find and to draw: libwebp's
+    demuxer isn't used. As in browsers, the canvas starts transparent, and the background colour in the file
+    isn't used. A pixel over another is worked out by the standard's formula and rounded to the nearest. The
+    standard also asks for a linear colour space there, which no reader known does, and neither do we. In a step
+    libwebp's own compositor is up to 1 lower where the result is opaque, and a few where it hardly shows, as
+    it counts in 24 bits and rounds down. A frame whose picture has another size, or none, and one outside the
+    canvas are refused.
+  - *A file that was cut between two frames* has only its length to say so: it's refused when over 8 bytes
+    are missing, which are more than writers miscount.
   - *Keep damaged* gives the rows that are final where the file ends. A lossy picture's rows of blocks
     come out when the filter over their edges is done, which needs the row below: up to 9 rows above the
     row of blocks where it ends aren't given either. When its data lies in several parts, a file cut
@@ -2866,7 +2874,8 @@ with an LZW writer and reader of their own; `--files` writes their files for a b
 their pixels are those that Pillow reads, whose reader is libjpeg-turbo. `webp-oracle.py` writes plain
 lossless WebPs of its own, where each pixel's place in the file is known, and others by Pillow's
 libwebp; a lossless one's pixels are those it was made from, a lossy one's what Pillow reads, and
-`--ffmpeg` compares these with FFmpeg's decoder. `--random <dir>` makes thousands for
+`--ffmpeg` compares these with FFmpeg's decoder. Animations are put together from such frames, and drawn
+by a model of its own; `--pillow` says how far libwebp's compositor is from it. `--random <dir>` makes thousands for
 `bm-engine-tests --vectors`. In `src-shared/ops/graphs/`, `image-frames.json` and `image-frames-gif.json` step through
 the frames of animations, forward, back and by a wire. `tests/image_tests.cpp` compares any order of
 frames, *Take* and *Keep damaged* on one node with runs that find nothing kept, counts the bytes a step

@@ -1182,6 +1182,14 @@ async function fuzzOne(id, seconds) {
       for (const flags of [0, 1, 32])
         for (const how of [0, 1, 4, 9])
           for (const first of [30, 200]) decode(67, [kind, flags, 33, 21, how, first, 9], body);
+    for (const kind of [16, 26, 48, 58])
+      for (const flags of [0, 32])
+        for (const frames of [0, 1, 4])
+          for (const own of [
+            [3, 0, 2, 0, 3, 0],
+            [0x41, 9, 0x84, 14, 0xc1, 5],
+          ])
+            decode(67, [kind, flags, 33, 21, 0, 30, 9, frames, ...own], body);
     // Read QR's vectors that are small enough, as pixels: the value without its 64 bytes at the end
     const qr = path.join(REPO, 'src-shared', 'ops', 'image', 'qr-read', 'vectors');
     for (const name of fs.readdirSync(qr).filter(f => f.endsWith('.json'))) {

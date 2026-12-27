@@ -11,8 +11,9 @@ namespace bineye::image::state {
 
 // What can end a walk that keeps what came before it
 inline constexpr const char* kFaults[] = {
-    "fileEnds",   "notChunk",     "checksum",   "badLength",    "misplaced", "noFrameData",
-    "frameCount", "unknownChunk", "frameOrder", "frameOutside", "frameRules"};
+    "fileEnds",    "notChunk",   "checksum",     "badLength",  "misplaced",
+    "noFrameData", "frameCount", "unknownChunk", "frameOrder", "frameOutside",
+    "frameRules",  "badSegment", "badSize"};
 
 inline size_t faultId(const Fault& f) {
     size_t id = 0;
