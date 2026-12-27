@@ -23,7 +23,8 @@ set(BINEYE_SHARED_SOURCES
   format/description.cpp format/interp.cpp
   image/bmp_reader.cpp image/gif_reader.cpp image/jpeg_entropy.cpp image/jpeg_pixels.cpp
   image/jpeg_reader.cpp image/picture.cpp image/pixels.cpp image/png.cpp
-  image/png_reader.cpp image/png_writer.cpp image/webp_reader.cpp
+  image/png_reader.cpp image/png_writer.cpp image/svg.cpp image/svg_canvas.cpp
+  image/svg_outline.cpp image/svg_style.cpp image/webp_reader.cpp
   media/aiff.cpp media/asf.cpp media/avi.cpp media/blocks.cpp media/bmp.cpp media/flac.cpp
   media/flv.cpp media/gif.cpp media/heif.cpp media/id3.cpp media/isobmff.cpp media/jpeg.cpp
   media/media.cpp media/mkv.cpp media/mp3.cpp media/mp4.cpp media/ogg.cpp media/png.cpp
@@ -94,9 +95,17 @@ if(EMSCRIPTEN)
   # A WebP's chunks, for the same reason; its picture is the library's work
   set_source_files_properties(image/webp_reader.cpp
     TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
+  # An SVG's elements and their styles, for the same reason; its rows are the canvas's work
+  set_source_files_properties(image/svg.cpp image/svg_style.cpp
+    TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
   # Parse P-list's reader, for the same reason: a property list is a few megabytes at most
   set_source_files_properties(record/plist.cpp
     TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
+endif()
+# A drawing's numbers are the same everywhere only while no compiler joins a product and a sum
+if(NOT MSVC)
+  set_property(SOURCE image/svg.cpp image/svg_canvas.cpp image/svg_outline.cpp image/svg_style.cpp
+    TARGET_DIRECTORY bineye_shared APPEND PROPERTY COMPILE_OPTIONS "-ffp-contract=off")
 endif()
 bineye_cpp_settings(bineye_shared)
 # Only this folder: the boundary
