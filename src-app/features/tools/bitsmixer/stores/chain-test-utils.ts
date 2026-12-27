@@ -62,14 +62,18 @@ export function recipes(graph: BmGraph) {
     const { node: id, port } = split(end);
     const node = scope.nodes[id] as Record<string, unknown> | undefined;
     if (!node) return `none`;
-    if (node.type === 'input') return `in(${valueHex(node.value as BmInputValue)})`;
+    const given = (value: unknown) => {
+      const hex = valueHex(value as BmInputValue);
+      return `in(${hex})`;
+    };
+    if (node.type === 'input') return given(node.value);
     if (node.type === 'chainInput') {
       const parent = scope.parent;
       const w =
         parent && into(parent.scope, parent.instance).find(x => x.port === (node.port as string));
       if (w && parent) return recipe(parent.scope, w.from);
       if (node.defaultFrom) return recipe(scope, node.defaultFrom as string);
-      if (node.default) return `in(${valueHex(node.default as BmInputValue)})`;
+      if (node.default) return given(node.default);
       return 'none';
     }
     if (node.type === 'chain') {

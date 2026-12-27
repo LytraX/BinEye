@@ -201,7 +201,8 @@ class Reader {
     try {
       data = spec.resolve(props, this.source);
     } catch (error) {
-      this.fail(node, `<${name}>: ${(error as Error).message}`);
+      const { message } = error as Error;
+      this.fail(node, `<${name}>: ${message}`);
     }
     return {
       kind: 'component',
