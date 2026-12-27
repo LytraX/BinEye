@@ -1,4 +1,3 @@
-import { bytesToHex } from '@shared/utils/hex';
 import { nameHistoryEdit } from './history-hint';
 /**
  * The page's chain actions that aren't a sheet's own edit (bitsmixer-chains.md 1.2, 1.5, 1.6):
@@ -20,7 +19,6 @@ import {
   nextParamId,
   type ChainRef,
 } from '@shared/tools/bitsmixer/chain-edit';
-import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isEffectOp, specOf } from '@shared/tools/bitsmixer/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
@@ -44,6 +42,7 @@ import {
   type HeldSource,
 } from '@shared/tools/bitsmixer/edit/collapse-env';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
+import { inlineRuntime } from './inline-source';
 import { useChainsStore, versionOf } from './chains';
 import { definitionSheet } from '@shared/tools/bitsmixer/edit/chain-sheet';
 import { useDocStore } from './doc-store';
@@ -394,13 +393,7 @@ function putSourceRef(ref: Omit<InlineDataDoc, 'id'>): string {
   const store = useSourceStore.getState();
   const id = store.newId();
   const own = { ...ref, id } as InlineDataDoc;
-  const hex = own.form === 'hex' ? own.value : bytesToHex(inlineBytes(own) ?? new Uint8Array(0));
-  store.put(id, {
-    ref: own as SourceDoc,
-    state: 'ready',
-    value: { hex },
-    size: hex.length / 2,
-  });
+  store.put(id, inlineRuntime(own));
   return id;
 }
 

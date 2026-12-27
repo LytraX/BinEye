@@ -31,6 +31,9 @@ export function sourceName(ref: SourceDoc): string {
   return typeof name === 'string' ? name : ref.id;
 }
 
+/** As the encoding picker calls it; one that this build doesn't have, as the document does */
+export const encodingName = (id: string): string => encodingOf(id)?.name ?? id;
+
 export function unreadSourceLine({ ref, state, why, path }: UnreadSource): SourceLine {
   const name = sourceName(ref);
   const { path: at, encoding } = ref as Named;
@@ -47,7 +50,7 @@ export function unreadSourceLine({ ref, state, why, path }: UnreadSource): Sourc
         values: {
           name,
           path: path ?? at?.absolute ?? at?.relative ?? name,
-          encoding: typeof encoding === 'string' ? encoding : '',
+          encoding: typeof encoding === 'string' ? encodingName(encoding) : '',
         },
       };
     case 'blocked': {
@@ -60,11 +63,16 @@ export function unreadSourceLine({ ref, state, why, path }: UnreadSource): Sourc
 }
 
 /**
- * What this build lacks for typed bytes it can't read: the text's encoding, which a newer document
- * can name, or their form
+ * Why typed bytes can't be read: this build doesn't have the text's encoding, which a newer document
+ * can name, or can't use it, or it doesn't know their form
  */
-export function unreadDataReason(ref: SourceDoc): 'encoding' | 'newer' {
+export function unreadDataReason(ref: SourceDoc): 'encoding' | 'text' | 'newer' {
   const { encoding } = ref as Named;
   const text = (ref as { form?: unknown }).form === 'text';
-  return text && typeof encoding === 'string' && !encodingOf(encoding) ? 'encoding' : 'newer';
+  return text && typeof encoding === 'string' ? unreadTextReason(encoding) : 'newer';
+}
+
+/** Which sentence says that a text in `encoding` can't be read: this build may not have it at all */
+export function unreadTextReason(encoding: string): 'encoding' | 'text' {
+  return encodingOf(encoding) ? 'text' : 'encoding';
 }

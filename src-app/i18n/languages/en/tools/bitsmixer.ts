@@ -1989,6 +1989,7 @@ export default {
       newer: 'This needs a newer BinEye',
       encoding:
         'This text is in {{encoding}}, an encoding this BinEye doesn’t have: a newer BinEye reads it',
+      text: 'This text can’t be read as {{encoding}}',
       device: 'A device path is never read: {{path}}',
       globalroot: 'A device path is never read: {{path}}',
       stream: 'A file’s alternate stream is never read: {{path}}',

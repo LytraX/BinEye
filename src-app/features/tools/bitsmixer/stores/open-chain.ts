@@ -23,14 +23,12 @@
  * A tab switch, or another document, leaves every level.
  */
 import { create } from 'zustand';
-import { bytesToHex } from '@shared/utils/hex';
 import { nameHistoryEdit } from './history-hint';
 import i18n from 'i18next';
 import type {
   ChainDoc,
   ChainInputNodeDoc,
   ChainOutputNodeDoc,
-  SourceDoc,
 } from '@shared/format/bitsmixer/schema';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { hashChain } from '@shared/format/bitsmixer/chains';
@@ -55,7 +53,6 @@ import {
   type EdgeEnds,
 } from '@shared/tools/bitsmixer/chain-edit';
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { isEffectOp } from '@shared/tools/bitsmixer/ops';
 import { NEW_INPUT_NAME, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import {
@@ -89,10 +86,18 @@ import { nameTaken, numberedName } from '@shared/utils/names';
 import { emptyInstancePorts } from './ports';
 import { EMPTY_DRAFTS } from './param-drafts';
 import { moveVersionViews, versionViewKey } from './pin-drafts';
-import { catalogueOf, dropChain, heldChainIds, useChainsStore, versionOf } from './chains';
+import {
+  catalogueOf,
+  dropChain,
+  heldChainIds,
+  onTextsHere,
+  useChainsStore,
+  versionOf,
+} from './chains';
 import { definitionBody, definitionSheet } from '@shared/tools/bitsmixer/edit/chain-sheet';
 import { useDocStore } from './doc-store';
 import { newChainCopy } from './chain-copy';
+import { inlineRuntime } from './inline-source';
 import { chainTitle, chainUses } from '@shared/tools/bitsmixer/chain-texts';
 import { builtInVersions } from './builtin-versions';
 import { useSelected } from '@utils/store/shown-value';
@@ -266,14 +271,7 @@ function putSources(definition: ChainDoc): Map<string, string> {
   const ids = new Map<string, string>();
   for (const source of definition.sources) {
     const id = store.newId(true);
-    const hex =
-      source.form === 'hex' ? source.value : bytesToHex(inlineBytes(source) ?? new Uint8Array(0));
-    store.put(id, {
-      ref: { ...source, id } as SourceDoc,
-      state: 'ready',
-      value: { hex },
-      size: hex.length / 2,
-    });
+    store.put(id, inlineRuntime({ ...source, id }));
     ids.set(source.id, id);
   }
   return ids;
@@ -530,6 +528,7 @@ export function bringVersions(version: ChainDoc, uses: readonly ChainDoc[]): boo
 }
 
 setChainBringer(bringVersions);
+onTextsHere(spreadCatalogue);
 setInDefinition(isOpen);
 
 /**

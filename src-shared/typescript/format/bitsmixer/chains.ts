@@ -588,6 +588,13 @@ export function resolveManifestChains(
   manifest: ManifestDoc,
   options: ChainReadOptions = {}
 ): ManifestDoc {
+/** The definitions a document holds that this build can read */
+export const definitionsOf = ({ chains }: Pick<ManifestDoc, 'chains'>): ChainDoc[] =>
+  definitionsIn(chainsOf(chains));
+
+export const definitionsIn = ({ entries }: ChainRead): ChainDoc[] =>
+  entries.flatMap(entry => ('definition' in entry ? [entry.definition] : []));
+
   if (!manifest.chains) return manifest;
   const cached = chainReads.get(manifest.chains);
   const read = cached ?? readChains(manifest.chains, options);

@@ -4,8 +4,11 @@
  * routes either kind: open-request.ts).
  */
 import i18n from 'i18next';
+import { parseManifest } from '@shared/format/bitsmixer';
+import { definitionsOf } from '@shared/format/bitsmixer/chains';
 import { BITSMIXER_EXTENSION, BITSMIXER_MIMETYPE } from '@shared/format/bitsmixer/schema';
 import type { DesktopBindings } from '@shared/host/bindings';
+import { loadChainTexts } from '@shared/tools/bitsmixer/projection/inline-data';
 import { ask } from '@shared/ui/dialog-system/ask';
 import { showSnack } from '@shared/ui/snack';
 import { baseName } from '@shared/utils/path';
@@ -101,6 +104,12 @@ const live: LiveDocument<HistorySnapshot> = {
     // The host notice's words (host-notice.tsx)
     const which = hostMatch === 'older' ? 'older' : 'newer';
     return `${i18n.t(`tools.bitsmixer.document.host.${which}`)} ${i18n.t('tools.bitsmixer.document.host.off')}`;
+  },
+  loads(content) {
+    // Most documents have no chain: they aren't read twice
+    if (!content.includes('"chains"')) return null;
+    const parsed = parseManifest(content);
+    return parsed.success ? loadChainTexts(definitionsOf(parsed.manifest)) : null;
   },
   apply: (content, agent) =>
     putAgentContent(content, agent, {

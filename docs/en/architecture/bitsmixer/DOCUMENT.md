@@ -601,6 +601,10 @@ the app rounds and clamps. An op's `params` are the op's (below).
     BinEye reads it". An embedded value in such an encoding still reads (its bytes are the entry);
     its editor's chip shows the id as itself. An op's `encoding` parameter with such an id is
     refused by the engine (`engine.errors.paramValue`).
+  - A text in an encoding whose tables come later (the Chinese, Japanese and Korean ones) has no
+    bytes until they're here. Who reads a document loads them first for its chains' texts too
+    (`loadChainTexts`). A text of a chain that still can't be read is in the engine's graph as an op
+    that no engine has, so what reads it fails and says why: never an empty value.
   - **An op's `encoding` parameter** holds a table id or one of its spec's own `values`:
     Decode text's `"detect"` (the encoding from the bytes; an older document's ids mean what they
     meant), Fix mojibake's `"auto"` (its *Wrong

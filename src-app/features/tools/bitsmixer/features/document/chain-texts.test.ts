@@ -1,0 +1,225 @@
+/** Chains with a text whose encoding's tables aren't here, by every way they come into the page */
+import '@i18n';
+import '@utils/blob-test-utils';
+import { createManifest, serializeManifest } from '@shared/format/bitsmixer';
+import { definitionsOf } from '@shared/format/bitsmixer/chains';
+import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
+import type * as DesktopClient from '@shared/tools/bitsmixer/client/desktop';
+import type { BmGraph } from '@shared/tools/bitsmixer/client/types';
+import type * as Encodings from '@shared/tools/bitsmixer/encodings/encodings';
+import { errorText } from '@shared/tools/bitsmixer/ops';
+import {
+  manifestWithTexts,
+  textChain,
+  TEXT_BYTES,
+} from '@shared/tools/bitsmixer/projection/chain-texts-test-utils';
+import { hostStorage } from '@utils/store/host-storage';
+import { projectGraph } from '@/bitsmixer/engine/graph-glue';
+import { runChecks } from '@/bitsmixer/features/library/chain-checks';
+import type { Library, LibraryEntry } from '@/bitsmixer/features/library/library';
+import { copiedClipboard } from '@/bitsmixer/features/sheets/bitsmixer-sheet/copied-clipboard-test-utils';
+import { pasteContent } from '@/bitsmixer/features/sheets/bitsmixer-sheet/paste-content';
+import { expand } from '@/bitsmixer/stores/chain-actions';
+import { catalogueOf, useChainsStore } from '@/bitsmixer/stores/chains';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { flushHistory } from '@/bitsmixer/stores/history';
+import { readLibrary, useLibraryStore } from '@/bitsmixer/stores/library-store';
+import { bringVersions, goTo, openAlone, openInstance } from '@/bitsmixer/stores/open-chain';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import type * as DesktopHost from './desktop-host-test-utils';
+import { approve, contentWith, disk, resetDesktopHost } from './desktop-host-test-utils';
+import { documents } from './document';
+import { BM_SESSION_KEY } from './session-record';
+
+const mockTables = { here: true, broken: false, asked: 0 };
+jest.mock('@shared/tools/bitsmixer/encodings/encodings', () => {
+  const actual = jest.requireActual<typeof Encodings>(
+    '@shared/tools/bitsmixer/encodings/encodings'
+  );
+  const encodingOf = (id: string | null | undefined) => {
+    const encoding = actual.encodingOf(id);
+    if (!encoding || !actual.isCjkKind(encoding.kind)) return encoding;
+    return Object.create(encoding, { ready: { get: () => mockTables.here } }) as typeof encoding;
+  };
+  return {
+    ...actual,
+    encodingOf,
+    loadEncoding: async (id: string) => {
+      await actual.loadEncoding(id);
+      if (encodingOf(id)?.ready) return encodingOf(id);
+      mockTables.asked++;
+      await new Promise(done => setTimeout(done, 5));
+      if (mockTables.broken) throw new Error('offline');
+      mockTables.here = true;
+      return encodingOf(id);
+    },
+  };
+});
+jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
+  ...jest.requireActual<typeof DesktopClient>('@shared/tools/bitsmixer/client/desktop'),
+  hasDesktopHost: () => true,
+  hostMatch: () => Promise.resolve('same'),
+}));
+const mockProbe = jest.fn<undefined, [string, BmGraph | null]>();
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  runtime: {
+    ...jest.requireActual<typeof DesktopHost>('./desktop-host-test-utils').runtime,
+    setProbe: (name: string, graph: BmGraph | null) => mockProbe(name, graph),
+    whenSent: () => Promise.reject(new Error('no engine here')),
+  },
+}));
+
+const FILE = 'C:\\Cases\\A.bitsmixer.bineye';
+const sheet = useSheetStore.getState;
+const [GBK, SHIFT_JIS] = TEXT_BYTES;
+
+type Nodes = Record<string, { type: string; value?: unknown; op?: string }>;
+const inputsIn = (nodes: Nodes) =>
+  Object.values(nodes).flatMap(node =>
+    node.type === 'input' || node.op?.startsWith('unread') ? (node.value ?? node) : []
+  );
+/** The values of the document's chains' Inputs, as the sheet shown gives them to the engine */
+const values = () =>
+  Object.values(sheet().chains?.graph ?? {}).flatMap(({ nodes }) => inputsIn(nodes as Nodes));
+const hexOf = (...bytes: string[]) => bytes.map(hex => ({ hex }));
+
+/** Every graph the engine would get from here on */
+function watched(): () => unknown[] {
+  const seen: unknown[] = [];
+  const stop = useSheetStore.subscribe(() => seen.push(...values()));
+  return () => {
+    stop();
+    return seen;
+  };
+}
+
+const pause = () => new Promise(done => setTimeout(done, 30));
+
+async function open(manifest: ManifestDoc): Promise<void> {
+  jest.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
+  resetDesktopHost();
+  hostStorage.removeItem(BM_SESSION_KEY);
+  disk.files.set(FILE, contentWith(serializeManifest(manifest), new Map()));
+  approve(FILE);
+  await documents.openPath(FILE);
+}
+beforeAll(async () => {
+  documents.start();
+  await documents.flush();
+});
+beforeEach(() => {
+  Object.assign(mockTables, { here: false, broken: false, asked: 0 });
+  mockProbe.mockClear();
+});
+afterEach(() => goTo(0));
+
+it('has their values at once in a document that is opened, on every sheet', async () => {
+  const seen = watched();
+  await open(manifestWithTexts());
+  expect(values()).toEqual(hexOf(...TEXT_BYTES));
+  for (const { id } of useSheetsStore.getState().tabs) {
+    useSheetsStore.getState().select(id);
+    expect(values()).toEqual(hexOf(...TEXT_BYTES));
+  }
+  const allSeen = seen();
+  expect(allSeen.length).toBeGreaterThan(0);
+  expect(allSeen.filter(value => !(value as { hex?: string }).hex)).toEqual([]);
+});
+
+it('has them inside a chain that is opened, and in the nodes of one that is expanded', async () => {
+  await open(manifestWithTexts());
+  const [first, second] = useChainsStore.getState().versions;
+  const shown = () => inputsIn(projectGraph(sheet()).nodes as Nodes);
+  openInstance('n0');
+  expect(shown()).toEqual(hexOf(GBK));
+  goTo(0);
+  openAlone(second);
+  expect(shown()).toEqual(hexOf(SHIFT_JIS));
+  goTo(0);
+  expect(useChainsStore.getState().versions).toContain(first);
+  expect(expand('n0')).toBe(true);
+  expect(shown()).toEqual(hexOf(GBK));
+});
+
+it('has them in a chain that is pasted', async () => {
+  await open(createManifest());
+  const { sheets, chains, ...rest } = manifestWithTexts();
+  const copied = { ...rest, sheets: sheets.slice(0, 1), chains: chains?.slice(0, 2) };
+  const seen = watched();
+  await pasteContent(copiedClipboard(copied), {
+    point: { x: 0, y: 0 },
+    isMiddle: false,
+  });
+  await pause();
+  expect(values()).toEqual(hexOf(GBK, SHIFT_JIS));
+  expect(seen().filter(value => !(value as { hex?: string }).hex)).toEqual([]);
+});
+
+it('has them in a chain of the library, and in its checks', async () => {
+  await open(createManifest());
+  const [chain, , , outer] = definitionsOf(manifestWithTexts());
+  const entry: LibraryEntry = {
+    id: outer.id,
+    ok: true,
+    revision: '1',
+    chain: outer,
+    uses: [chain],
+  };
+  await readLibrary({ list: () => Promise.resolve([entry]) } as unknown as Library);
+  expect(useLibraryStore.getState().entries).toEqual([entry]);
+  bringVersions(outer, [chain]);
+  expect(values()).toEqual(hexOf(GBK));
+
+  mockTables.here = false;
+  const check = {
+    ...{ id: 'k', type: 'monitor', x: 0, y: 0, monitorType: 'check', width: 400, height: 200 },
+    ...{ kindVersion: 1, checkVersion: 1, inputs: ['A'] },
+    rows: [
+      {
+        id: 'r1',
+        what: { input: 'A', prop: 'size' },
+        test: 'eq',
+        against: { kind: 'typed', text: '4' },
+      },
+    ],
+  };
+  const checked = textChain('e', 'gbk', '中文');
+  checked.sheet.nodes.push(check as never);
+  await runChecks(checked, []).catch(() => undefined);
+  const probes = mockProbe.mock.calls.flatMap(([, graph]) => graph ?? []);
+  expect(probes).not.toEqual([]);
+  expect(inputsIn(probes[0].nodes as Nodes)).toEqual(hexOf(GBK));
+});
+
+it('says that a text can’t be read when the tables don’t load, and has it once they do', async () => {
+  mockTables.broken = true;
+  await open(manifestWithTexts());
+  await pause();
+  const unread = values() as { op: string }[];
+  expect(unread).toHaveLength(3);
+  const error = { key: 'engine.errors.opUnknown', values: { op: unread[0].op, version: '1' } };
+  expect(errorText(error)).toBe('This text can’t be read as Chinese simplified (GBK)');
+  openInstance('n0');
+  await pause();
+  const own = () => useSourceStore.getState().sources[String(sheet().nodes[0]['source' as never])];
+  expect(own()).toMatchObject({ state: 'unsupported-here', detail: 'text', value: null });
+  goTo(0);
+
+  Object.assign(mockTables, { broken: false });
+  const { versions } = useChainsStore.getState();
+  catalogueOf([...versions]);
+  await pause();
+  expect(values()).toEqual(hexOf(...TEXT_BYTES));
+});
+
+it('asks for no tables in a document that has no such text', async () => {
+  const manifest = manifestWithTexts();
+  const plain = textChain('f', 'utf-8', 'é');
+  await open({ ...manifest, sheets: createManifest().sheets, chains: [plain] });
+  await pause();
+  expect(mockTables.asked).toBe(0);
+  flushHistory();
+  expect(useDocStore.getState().dirty).toBe(false);
+});

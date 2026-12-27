@@ -54,7 +54,7 @@ import {
   type ManifestDoc,
   type SourceDoc,
 } from '@shared/format/bitsmixer';
-import { encodingOf, loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
+import { definitionsOf } from '@shared/format/bitsmixer/chains';
 import type { BmAsk, BmInit } from '@shared/tools/bitsmixer/vscode/protocol';
 import { registerBeforeClose } from '@utils/before-close';
 import { flushHostStorage, hostStorage } from '@utils/store/host-storage';
@@ -90,9 +90,9 @@ import {
   REPORT_IMAGE_MAX,
   sourceReferences,
 } from '@shared/tools/bitsmixer/projection/node-sources';
-import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { inlineBytes, loadChainTexts } from '@shared/tools/bitsmixer/projection/inline-data';
+import { inlineRuntime } from '@/bitsmixer/stores/inline-source';
 import { embeddedValue } from '@shared/tools/bitsmixer/projection/embedded-data';
-import { unreadDataReason } from '@shared/tools/bitsmixer/links/unread-source';
 import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import { lookFields, patchOfRef, refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import {
@@ -864,31 +864,7 @@ export class Documents {
       return { ref, state: 'unsupported-here', value: null, size: null, detail: 'newer' };
     }
     if (ref.kind === 'data' && ref.mode === 'inline') {
-      // A text in a CJK encoding: its codec's chunk first, then this again
-      const enc = ref.form === 'text' ? encodingOf((ref as { encoding?: string }).encoding) : null;
-      if (enc && !enc.ready) {
-        void loadEncoding(enc.id).then(() => {
-          const store = useSourceStore.getState();
-          const cur = store.sources[ref.id];
-          if (cur && cur.ref === ref && cur.state === 'resolving')
-            store.put(ref.id, this.runtimeOf(ref));
-        });
-        return { ref, state: 'resolving', value: null, size: null };
-      }
-      // Typed bytes go to the engine as hex, whatever the text's encoding
-      const bytes = inlineBytes(ref);
-      if (!bytes) {
-        // A text in an encoding this build doesn't have (a newer document's): said in words, with
-        // the encoding's id; never read as another encoding
-        return {
-          ref,
-          state: 'unsupported-here',
-          value: null,
-          size: null,
-          detail: unreadDataReason(ref),
-        };
-      }
-      return { ref, state: 'ready', value: { hex: bytesToHex(bytes) }, size: bytes.length };
+      return inlineRuntime(ref);
     }
     if (ref.mode === 'embedded') {
       const value = this.embeddedValue(ref);
@@ -902,6 +878,7 @@ export class Documents {
   }
 
   private async showOpened(manifest: ManifestDoc, viewFile?: SessionViewFile) {
+    await loadChainTexts(definitionsOf(manifest));
     await this.pruneSaveDestinations(manifest);
     // A Report can be moved into a chain as soon as the document opens. Its embedded entry
     // has to be available as a portable chain source even if the Report view was never shown.
@@ -1254,18 +1231,21 @@ export class Documents {
           });
       }
       // Typed bytes past 4 KiB go into an entry (bitsmixer-nodes.md 2.3)
-      if (
+      const typed =
         isKnownSourceDoc(ref) &&
         ref.kind === 'data' &&
         ref.mode === 'inline' &&
         (s.size ?? 0) > INLINE_MAX_BYTES
-      ) {
+          ? { ref, bytes: inlineBytes(ref) }
+          : null;
+      // One that can't be read now stays the text it is
+      if (typed?.bytes) {
         const entry = this.nextEntry(id);
         const seed = this.maskEmbedded() ? randomSeed() : null;
-        const look = lookOf(ref);
+        const look = lookOf(typed.ref);
         this.pending.set(id, {
           entry,
-          from: { hex: bytesToHex(inlineBytes(ref) ?? new Uint8Array(0)) },
+          from: { hex: bytesToHex(typed.bytes) },
           mask: seed,
           before: s.ref,
         });
@@ -2056,6 +2036,8 @@ export class Documents {
     example: string | null = null,
     discard = false
   ): Promise<void> {
+    const loading = loadChainTexts(definitionsOf(m));
+    if (loading) await loading;
     const left = await this.inPlace(() => {
       this.fileHandle = null;
       this.webSourceStamp = undefined;
@@ -3320,6 +3302,7 @@ export class Documents {
     });
     // The file's own content, when it is known, so that undoing the restore leaves it
     await this.pruneSaveDestinations(manifest);
+    await loadChainTexts([manifest, fileManifest ?? {}].flatMap(definitionsOf));
     let fileContent: HistorySnapshot | undefined;
     if (!refused) {
       this.show(fileManifest ?? createManifest(), false);

@@ -10,6 +10,8 @@ import {
   type ManifestDoc,
   type SourceDoc,
 } from '@shared/format/bitsmixer';
+import { definitionsOf } from '@shared/format/bitsmixer/chains';
+import { loadChainTexts } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { LinkPath } from '@shared/format/bitsmixer/schema';
 import { FRAME_MIN_WIDTH } from '@shared/format/common/frames';
 import { readCopiedNodes, type CopiedNodes } from '@shared/format/bitsmixer/copied-nodes';
@@ -129,6 +131,7 @@ export async function addCopies(
     return void showSnack(i18n.t('tools.bitsmixer.sheet.portsInChains'), { variant: 'warning' });
 
   const { loads } = useSheetStore.getState();
+  await loadChainTexts(definitionsOf(from.document));
   const made = new Map<string, MadeSource>();
   try {
     for (const ref of from.document.sources) {
