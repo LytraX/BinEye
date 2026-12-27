@@ -74,10 +74,12 @@ public:
     //   { op: "workMeta", doc, meta }   the host's note beside a working copy
     //   { op: "workRemove", doc }       a working copy and its note, gone
     //   { op: "close", file }           the host's handle and the engine's, closed
-    //   { op: "head", path }            the first bytes of a file the user picked (Open's type)
+    //   { op: "head", path }            the first bytes of a file the user picked (Open's type);
+    //                                   `whole`: all of them, as base64
     //   { op: "base", doc }             the user's file a working copy's note names
     //   { op: "resolve", doc, docPath, ref }  a link, by the rules of Links.h: its state, and the
-    //                                   file opened for the engine when it's ready
+    //                                   file opened for the engine when it's ready;
+    //                                   `read`: its bytes for the page instead, as base64
     //   { op: "allow" | "linkCreated", doc, path, relative?, real? }  an approval
     //   { op: "stat", doc, path }       an approved link's size and time (a focus check)
     //   { op: "library", action, ... }  the chain library (Library.h): { ok: true, reply }, on a

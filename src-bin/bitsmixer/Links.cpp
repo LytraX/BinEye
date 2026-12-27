@@ -17,6 +17,9 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <winnetwk.h>
+
+#pragma comment(lib, "mpr.lib")
 #else
 #include <climits>
 #include <cstdlib>
@@ -160,6 +163,23 @@ Classified classify(const std::string& input) {
     // Network mounts (NFS, SMB) aren't told apart here: they look like local folders (HOST.md)
     return c;
 #endif
+}
+
+std::string mappedShare([[maybe_unused]] char letter) {
+#ifdef _WIN32
+    const wchar_t drive[] = {static_cast<wchar_t>(letter), L':', L'\0'};
+    wchar_t name[32768];
+    DWORD size = 32768;
+    return WNetGetConnectionW(drive, name, &size) == NO_ERROR ? narrow(name) : "";
+#else
+    return {};
+#endif
+}
+
+std::string onShare(const std::string& p, const std::function<std::string(char)>& shareOf) {
+    if (p.size() < 3 || p[1] != ':') return {};
+    const auto share = shareOf(p[0]);
+    return share.empty() ? "" : share + p.substr(2);
 }
 
 std::string normcase(const std::string& p) {
@@ -337,6 +357,7 @@ bool Approvals::save() {
 
 bool Approvals::has(const std::string& doc, const std::string& key) {
     std::lock_guard<std::mutex> l(mu_);
+    if (classify(key).kind == PathKind::Network) return network_.count(key) > 0;
     load();
     auto it = byDoc_.find(doc);
     return it != byDoc_.end() && it->second.count(key) > 0;
@@ -345,8 +366,13 @@ bool Approvals::has(const std::string& doc, const std::string& key) {
 void Approvals::add(const std::string& doc, const std::vector<std::string>& keys) {
     std::lock_guard<std::mutex> l(mu_);
     load();
-    for (auto& k : keys) byDoc_[doc].insert(k);
-    if (!file_.empty()) save();
+    bool kept = false;
+    for (auto& k : keys) {
+        const bool network = classify(k).kind == PathKind::Network;
+        (network ? network_ : byDoc_[doc]).insert(k);
+        kept = kept || !network;
+    }
+    if (kept && !file_.empty()) save();
 }
 
 void Approvals::copy(const std::string& fromOwner, const std::string& toOwner) {

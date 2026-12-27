@@ -90,6 +90,26 @@ it('pans to show an element, only as far as it takes', () => {
   expect(at(900, 700)).toEqual([-216, -144]);
 });
 
+it('shows a place whole where it fits, only as far as it takes, else its start', () => {
+  const engine = canvas({});
+  const rect = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
+  const start = rect(5000, 5000, 100, 100);
+  const after = (whole: Parameters<typeof engine.revealPlace>[0], zoom = 1, first = start) => {
+    engine.setViewport({ x: 0, y: 0, zoom });
+    engine.revealPlace(whole, first);
+    const { x, y } = engine.getViewport();
+    return [x, y];
+  };
+  expect(after(rect(100, 100, 700, 500))).toEqual([0, 0]);
+  expect(after(rect(790, 100, 700, 300))).toEqual([800 - 16 - 1490, 0]);
+  expect(after(rect(-200, 590, 700, 300))).toEqual([216, 600 - 16 - 890]);
+  // At half the size there is room for twice as much
+  expect(after(rect(800, 0, 1536, 300), 0.5)).toEqual([800 - 16 - 1168, 0]);
+  expect(after(rect(800, 0, 1537, 300), 0.5)).toEqual([800 - 16 - 2550, 600 - 16 - 2550]);
+  expect(after(rect(790, 100, 769, 300), 1, rect(790, 100, 300, 150))).toEqual([-306, 0]);
+  expect(after(rect(790, 100, 700, 569), 1, rect(790, 100, 300, 150))).toEqual([-306, 0]);
+});
+
 it('has the frames in the whole of the content, and none among some nodes', () => {
   const engine = canvas({ a: [0, 0] });
   const root = document.createElement('div');

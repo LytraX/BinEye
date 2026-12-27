@@ -309,14 +309,35 @@ export class NodeCanvasEngine {
     const rect = this.getContainerRect();
     if (!rect) return;
     const at = element.getBoundingClientRect();
+    const { width, height } = at;
+    this.panTo({ x: at.left - rect.left, y: at.top - rect.top, width, height }, rect);
+  }
+
+  /** The same for a place on the sheet: all of it where the view has the room, else its `start` */
+  revealPlace(whole: Rect, start: Rect): void {
+    const view = this.getContainerRect();
+    if (!view) return;
+    const { x, y, zoom } = this.viewport;
+    const room = 2 * HEADER_MARGIN;
+    const fits =
+      whole.width * zoom + room <= view.width && whole.height * zoom + room <= view.height;
+    const at = fits ? whole : start;
+    this.panTo(
+      { x: at.x * zoom + x, y: at.y * zoom + y, width: at.width * zoom, height: at.height * zoom },
+      view
+    );
+  }
+
+  /** `at`: in the view's own pixels */
+  private panTo(at: Rect, view: DOMRect): void {
     /** How far one side must move, `from` and `to` in the sheet's `size` */
     const by = (from: number, to: number, size: number): number => {
       if (from >= 0 && to <= size) return 0;
       const least = HEADER_MARGIN - from;
       return from < 0 ? least : Math.max(least, size - HEADER_MARGIN - to);
     };
-    const x = by(at.left - rect.left, at.right - rect.left, rect.width);
-    const y = by(at.top - rect.top, at.bottom - rect.top, rect.height);
+    const x = by(at.x, at.x + at.width, view.width);
+    const y = by(at.y, at.y + at.height, view.height);
     if (x === 0 && y === 0) return;
     const now = this.viewport;
     this.setViewport({ x: now.x + x, y: now.y + y, zoom: now.zoom });

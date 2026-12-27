@@ -3,7 +3,12 @@
  * entries after it. What an entry is copied from has to be there, as in the engine.
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import type { BmDocCompactWatch } from '@shared/tools/bitsmixer/client/types';
+import type {
+  BmDocAdd,
+  BmDocCompactWatch,
+  BmInputValue,
+  BmPatchPiece,
+} from '@shared/tools/bitsmixer/client/types';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { bytesToHex, hexToBytes } from '@shared/utils/hex';
 
@@ -40,7 +45,7 @@ export const compaction: { during: ((watch?: BmDocCompactWatch) => unknown) | nu
 
 interface SaveSpec {
   manifest: string;
-  add?: { name: string; from: Record<string, string> }[];
+  add?: BmDocAdd[];
   drop?: string[];
 }
 
@@ -62,16 +67,36 @@ export function documentsOver(files: {
     return text;
   }
 
+  /** What a value's file or entry gives with the edits over it */
+  function patched(text: string, patch: readonly BmPatchPiece[] = []): string {
+    let bytes = Buffer.from(text);
+    for (const { at, delete: gone, hex } of [...patch].reverse())
+      bytes = Buffer.concat([bytes.subarray(0, at), hexToBytes(hex), bytes.subarray(at + gone)]);
+    return bytes.toString();
+  }
+  function read(value: BmInputValue | null | undefined): string | null {
+    if (!value) return null;
+    if ('hex' in value) return textOfHex(value.hex);
+    if ('file' in value) return patched(files.read(value.file), value.patch);
+    if ('entry' in value) return patched(entryOf(value.entry.doc, value.entry.name), value.patch);
+    throw new Error('a value this engine does not know');
+  }
+
   function saved(kept: Map<string, string>, { manifest, add = [], drop = [] }: SaveSpec) {
+    const twice = add.find(({ name }, i) => add.findIndex(one => one.name === name) < i);
+    if (twice) throw new BmError('document', twice.name, { reason: 'duplicateName' });
     const entries = new Map(kept);
     const added = new Map(
       add.map(({ name, from }) => [
         name,
-        from.hex !== undefined
+        'hex' in from
           ? textOfHex(from.hex)
-          : from.file
-            ? files.read(from.file)
-            : entryOf(from.doc, from.entry),
+          : 'text' in from
+            ? from.text
+            : patched(
+                'file' in from ? files.read(from.file) : entryOf(from.doc, from.entry),
+                'patch' in from ? from.patch : []
+              ),
       ])
     );
     for (const [name, text] of added) entries.set(name, text);
@@ -82,15 +107,12 @@ export function documentsOver(files: {
   return {
     containers,
     /** The text a source's value gives, read as the engine reads it: an error for one it can't */
-    readValue: (id: string): string | null => {
-      const value = useSourceStore.getState().sources[id]?.value;
-      if (!value) return null;
-      if ('hex' in value) return textOfHex(value.hex);
-      if ('file' in value) return files.read(value.file);
-      if ('entry' in value) return entryOf(value.entry.doc, value.entry.name);
-      throw new Error('a value this engine does not know');
-    },
+    readValue: (id: string): string | null => read(useSourceStore.getState().sources[id]?.value),
     client: {
+      readInputBytes: (value: BmInputValue, at: number, length: number) =>
+        Promise.resolve().then(() =>
+          Uint8Array.from(Buffer.from(read(value) ?? '').subarray(at, at + length))
+        ),
       docOpen: (doc: string, file: string) => {
         const { manifest, entries } = containerOf(files.read(file));
         if (!manifest)

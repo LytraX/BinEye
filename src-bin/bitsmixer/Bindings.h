@@ -55,7 +55,9 @@ constexpr const char* kScheme = "bineye-bm";
 // - 8: `docCompact` takes a `step`, and `docCompactMore` goes on.
 // - 9: __bmDocFile's `take`: the bytes of a dropped or a pasted file, which has no path for the
 //   page; and __bmGivenFiles.
-constexpr int kBindingsVersion = 9;
+// - 10: __bmDocFile's `resolve` with `read`, and `head` with `whole`: the bytes of a linked or a
+//   picked file, for the page.
+constexpr int kBindingsVersion = 10;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a

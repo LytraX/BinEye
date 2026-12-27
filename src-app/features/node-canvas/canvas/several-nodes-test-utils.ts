@@ -110,7 +110,7 @@ export function expectBlockOnEvery(
     const alone = menuItems();
     expect({ kind, both: alone.filter(item => block.includes(item)) }).toEqual({
       kind,
-      both: block.filter(item => /^(Select connected|Frame$)/.test(item)),
+      both: block.filter(item => /^(Select connected|(Frame|Copy|Cut|Duplicate)$)/.test(item)),
     });
     fireEvent.keyDown(document.body, { key: 'Escape' });
   }

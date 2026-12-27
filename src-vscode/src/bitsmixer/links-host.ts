@@ -15,13 +15,16 @@ import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
+  allow,
   Approvals,
   classify,
+  isAllowed,
   normcase,
   ownerKey,
   resolveLink,
   type LinkPlatform,
   type LinkRefInput,
+  type ResolveContext,
 } from '@shared/tools/bitsmixer/links/rules';
 import { BmHostError } from './channel';
 import { openFailure, OpenFiles, writeAtomically } from './files';
@@ -118,6 +121,32 @@ export class LinksHost {
     this.picked.add(normcase(p, platform));
   }
 
+  /** What a document may read: its approvals, and the network paths of this session */
+  private async allowed(owner: string): Promise<Omit<ResolveContext, 'trusted'>> {
+    const letters = await networkDrives();
+    return {
+      platform,
+      owner,
+      approvals: await this.load(),
+      networkAllowed: this.networkAllowed,
+      remoteDrive: letter => letters.has(letter),
+    };
+  }
+
+  private async approve(owner: string, paths: string[]): Promise<void> {
+    const allowed = await this.allowed(owner);
+    if (allow(paths, allowed)) await this.save(allowed.approvals);
+  }
+
+  /** The path normalised; a refused one throws */
+  private async readable(p: string): Promise<string> {
+    const letters = await networkDrives();
+    const c = classify(p, platform, l => letters.has(l));
+    if (c.kind === 'refused')
+      throw new BmHostError('refused', `this path is never read: ${c.reason}`);
+    return c.path;
+  }
+
   async resolve(
     owner: string,
     docPath: string,
@@ -125,20 +154,12 @@ export class LinksHost {
     trusted: boolean,
     files: OpenFiles
   ): Promise<Record<string, unknown>> {
-    const letters = await networkDrives();
     let r;
     try {
       r = await resolveLink(
         ref,
         docPath,
-        {
-          platform,
-          owner,
-          approvals: await this.load(),
-          networkAllowed: this.networkAllowed,
-          trusted,
-          remoteDrive: l => letters.has(l),
-        },
+        { ...(await this.allowed(owner)), trusted },
         {
           realPath,
           open: async real => {
@@ -173,17 +194,7 @@ export class LinksHost {
   /** Allow: a link may be read, for this document (a network path: this session only) */
   async allow(owner: string, p: string, real: string | undefined, trusted: boolean): Promise<void> {
     if (!trusted) throw new BmHostError('restricted', 'Restricted Mode reads no link');
-    const letters = await networkDrives();
-    const c = classify(p, platform, l => letters.has(l));
-    if (c.kind === 'refused')
-      throw new BmHostError('refused', `this path is never read: ${c.reason}`);
-    if (c.kind === 'network') {
-      this.networkAllowed.add(normcase(c.path, platform));
-      return;
-    }
-    const a = await this.load();
-    a.add(owner, [normcase(c.path, platform), ...(real ? [normcase(real, platform)] : [])]);
-    await this.save(a);
+    await this.approve(owner, [await this.readable(p), ...(real ? [real] : [])]);
   }
 
   /** A link the user just made from the open dialog: approved as made, its real path too */
@@ -191,18 +202,10 @@ export class LinksHost {
     if (!this.picked.has(normcase(p, platform))) {
       throw new BmHostError('not-approved', 'a link is made from a file the user chose');
     }
-    const letters = await networkDrives();
-    const c = classify(p, platform, l => letters.has(l));
-    if (c.kind === 'refused')
-      throw new BmHostError('refused', `this path is never read: ${c.reason}`);
-    if (c.kind === 'network') {
-      this.networkAllowed.add(normcase(c.path, platform));
-      return;
-    }
-    const real = await realPath(c.path);
-    const a = await this.load();
-    a.add(owner, [normcase(c.path, platform), ...(real ? [normcase(real, platform)] : [])]);
-    await this.save(a);
+    const at = await this.readable(p);
+    // Where VS Code refuses the share's name, its resolve says so
+    const real = await realPath(at).catch(() => null);
+    await this.approve(owner, [at, ...(real ? [real] : [])]);
   }
 
   /** A focus check (3.1 (b)): an approved link's size and time, never a path not approved */
@@ -210,12 +213,8 @@ export class LinksHost {
     if (!trusted) throw new BmHostError('restricted', 'Restricted Mode reads no link');
     const letters = await networkDrives();
     const c = classify(p, platform, l => letters.has(l));
-    const key = normcase(c.path, platform);
-    const allowed =
-      c.kind === 'network'
-        ? this.networkAllowed.has(key)
-        : c.kind === 'local' && (await this.load()).has(owner, key);
-    if (!allowed) throw new BmHostError('not-approved', 'not an approved link');
+    if (c.kind === 'refused' || !isAllowed(c.path, await this.allowed(owner)))
+      throw new BmHostError('not-approved', 'not an approved link');
     try {
       const st = await fs.promises.stat(c.path);
       return {
@@ -239,8 +238,7 @@ export class LinksHost {
     if (c.kind === 'refused') return false;
     const key = normcase(c.path, platform);
     if (this.picked.has(normcase(p, platform)) || this.picked.has(key)) return true;
-    if (c.kind === 'network') return this.networkAllowed.has(key);
-    return (await this.load()).has(owner, key);
+    return isAllowed(c.path, await this.allowed(owner));
   }
 
   /** The user's own Save As: the document's approvals follow it to the new file */

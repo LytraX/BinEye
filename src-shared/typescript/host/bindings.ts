@@ -120,9 +120,17 @@ export type PlatformArchitecture =
 
 /**
  * What the system's clipboard has, by its formats alone (HOST.md, "Paste"). `both`: a text and a
- * picture; `none`: nothing of these; `unknown`: the host can't tell
+ * picture; `nodes`: a sheet's, copied in BinEye; `none`: nothing of these; `unknown`: the host can't tell
  */
-export const CLIPBOARD_KINDS = ['unknown', 'none', 'files', 'picture', 'text', 'both'] as const;
+export const CLIPBOARD_KINDS = [
+  'unknown',
+  'none',
+  'files',
+  'picture',
+  'text',
+  'both',
+  'nodes',
+] as const;
 export type ClipboardKind = (typeof CLIPBOARD_KINDS)[number];
 
 /** The storage file's content: string values by key (what the browser keeps in localStorage) */

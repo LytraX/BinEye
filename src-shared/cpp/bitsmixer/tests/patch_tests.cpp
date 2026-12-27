@@ -184,6 +184,9 @@ void runPatchTests(Tally& t, const std::string& spillRoot, const std::string& op
             auto v = valueOf(s, "in", rid++);
             t.check(v && toHex(*v) == want,
                     name + " over " + form + ": " + (v ? toHex(*v) : std::string("no value")));
+            const json read = s.command(
+                {{"cmd", "readInputBytes"}, {"value", value}, {"at", 0}, {"length", 4096}});
+            t.check(read["hex"] == want, name + " over " + form + ", read as an input's bytes");
         }
         // The document's write from both patched forms, the new entry under a mask of its own
         std::string e1 = "sources/p/" + std::to_string(n) + "a.bin";

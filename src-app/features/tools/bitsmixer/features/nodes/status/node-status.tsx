@@ -36,7 +36,7 @@ import { repeating } from '@shared/tools/bitsmixer/edit/repeat';
 import { isBypassed } from '@shared/tools/bitsmixer/edit/bypass';
 import { nothingRuns } from '@/bitsmixer/stores/ports';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
-import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { allowedActions } from '@/bitsmixer/features/library/library-actions';
 import { EachBadge } from './each-badge';
 import { ProgressRing, StatusGlyph } from './status-glyphs';
@@ -83,7 +83,7 @@ interface NodeStatusProps {
 }
 
 function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
-  const readOnly = useOpenChain(shownReadOnly);
+  const readOnly = useShownReadOnly();
   const { t } = useTranslation();
   const tt = t as unknown as (key: TranslationKey, v?: Record<string, unknown>) => string;
   const spec = opId ? specOf(opId) : undefined;

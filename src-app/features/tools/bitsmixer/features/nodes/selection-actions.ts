@@ -3,6 +3,7 @@ import i18n from 'i18next';
 import { LuComponent, LuLibrary, LuPower, LuRedoDot } from 'react-icons/lu';
 import {
   connectAction,
+  copyActions,
   deleteAction,
   nodeSelectionItems,
   type SelectionAction,
@@ -10,6 +11,7 @@ import {
 import { frameAction } from '@features/node-canvas/frames/canvas-frames';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { bypassToggle } from '@shared/tools/bitsmixer/edit/bypass';
+import { sheetCopies } from '@/bitsmixer/features/sheets/bitsmixer-sheet/copied-nodes';
 import { sheetFrames } from '@/bitsmixer/features/sheets/bitsmixer-sheet/shown-sheet';
 import { saveSelectionChain } from '@/bitsmixer/features/surface/save-sheet-chain';
 import { collapse, collapseRefused } from '@/bitsmixer/stores/chain-actions';
@@ -23,10 +25,18 @@ const connect = (ids: readonly string[]) =>
     selectionSettled();
   });
 
-export function selectionActions(ids: readonly string[]): SelectionAction[] {
-  const readOnly = shownReadOnly()
-    ? { detail: i18n.t('tools.bitsmixer.promote.readOnly') }
-    : undefined;
+const readOnlyNow = () =>
+  shownReadOnly() ? { detail: i18n.t('tools.bitsmixer.promote.readOnly') } : undefined;
+
+const copies = (ids: readonly string[], copied: () => void) =>
+  copyActions(ids, sheetCopies, copied, readOnlyNow());
+
+/** `copied`: *Copy* put them on the clipboard */
+export function selectionActions(
+  ids: readonly string[],
+  copied: () => void = () => undefined
+): SelectionAction[] {
+  const readOnly = readOnlyNow();
   const refused = collapseRefused(ids);
   const cant = (hint: string | null) =>
     hint === null ? undefined : { detail: i18n.t('tools.bitsmixer.collapse.cant'), hint };
@@ -87,6 +97,7 @@ export function selectionActions(ids: readonly string[]): SelectionAction[] {
     },
     connect(ids),
     frameAction(ids, sheetFrames),
+    ...copies(ids, copied),
     deleteAction(ids, gone => store.removeNodes(gone), readOnly),
   ];
 }
@@ -94,5 +105,5 @@ export function selectionActions(ids: readonly string[]): SelectionAction[] {
 export const selectionItems = nodeSelectionItems({
   selected: () => useSheetStore.getState().selected,
   actions: selectionActions,
-  alone: ids => [connect(ids), frameAction(ids, sheetFrames)],
+  alone: (ids, copied) => [connect(ids), frameAction(ids, sheetFrames), ...copies(ids, copied)],
 });

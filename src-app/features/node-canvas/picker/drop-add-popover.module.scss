@@ -67,6 +67,40 @@
   color: var(--menu-text-secondary);
 }
 
+.group {
+  display: flex;
+  gap: 4px;
+  padding: 8px 8px 2px;
+  color: var(--menu-text-secondary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.name,
+.digits,
+.groupIn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// The text that tells headings and rows apart keeps its width, and the one beside it gives its own.
+// A shrink factor for both would cut a pixel's part of it, which is already an ellipsis
+.group .name {
+  flex: none;
+  max-width: calc(100% - 40px);
+}
+
+.title.whole {
+  flex: none;
+  max-width: calc(100% - 96px);
+}
+
+.detail.long {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .row {
   // Opaque: a mark's middle is painted with it over the mark's outline
   --row-ground: var(--menu-bg-primary);
@@ -102,10 +136,12 @@
 
 // The landing port label sits next to the title.
 .detail {
+  display: flex;
   flex: none;
   color: var(--menu-text-secondary);
   font-size: 12px;
-  white-space: nowrap;
+  // The space between the digits and the rest is the text's own
+  white-space: pre;
 }
 
 // A command of the sheet, a line under it: what follows are the nodes to add

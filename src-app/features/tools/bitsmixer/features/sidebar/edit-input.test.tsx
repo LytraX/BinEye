@@ -69,6 +69,7 @@ jest.mock('@/bitsmixer/engine/files', () => ({
 jest.mock('@/bitsmixer/stores/open-chain', () => ({
   ...jest.requireActual<object>('@/bitsmixer/stores/open-chain'),
   shownReadOnly: jest.fn(() => false),
+  useShownReadOnly: () => jest.mocked(shownReadOnly)(),
 }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (

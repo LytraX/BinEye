@@ -37,6 +37,15 @@ struct Classified {
 // the local mount table)
 Classified classify(const std::string& utf8Path);
 
+// The share a mapped drive's letter stands for (\\server\share), by the same table; "" for any
+// other
+std::string mappedShare(char letter);
+
+// A mapped drive's path by its share's name, which is the real path of what is there; "" for any
+// other path
+std::string onShare(const std::string& utf8Path,
+                    const std::function<std::string(char)>& shareOf = mappedShare);
+
 // The same file's name compared: lower case and backslashes on Windows, as it is elsewhere
 std::string normcase(const std::string& utf8Path);
 
@@ -70,7 +79,8 @@ std::string ownerKey(const std::string& docId, const std::string& docFile);
 // the id alone: they have no file and are ignored)
 bool isOwnerKey(const std::string& key);
 
-// The approvals, kept in a JSON file: { "<owner>": ["<normcase path>", ...] }
+// The approvals, kept in a JSON file: { "<owner>": ["<normcase path>", ...] }. A network path is
+// never in it: it's allowed until BinEye ends, whichever document it was asked for
 class Approvals {
 public:
     void setFile(const std::string& utf8File);
@@ -86,6 +96,7 @@ private:
     std::string file_;
     bool loaded_ = false;
     std::map<std::string, std::set<std::string>> byDoc_;
+    std::set<std::string> network_;
 };
 
 class SaveDestinationsReadError : public std::runtime_error {

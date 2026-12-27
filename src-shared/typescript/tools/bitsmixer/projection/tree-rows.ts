@@ -30,6 +30,20 @@ export interface TreeRow {
   perItem?: boolean;
 }
 
+/** The rows with a cell that takes a wire; null where the outline has no such cell */
+export function wiredTreeCell(
+  rows: readonly TreeRow[],
+  id: string,
+  role: 'name' | 'value'
+): TreeRow[] | null {
+  const row = rows.find(r => r.id === id);
+  const parent = row?.parent && rows.find(r => r.id === row.parent);
+  if (!row || !parent || (role === 'name' && parent.kind !== 'object')) return null;
+  if (role === 'value' && rows.some(r => r.parent === id)) return null;
+  const wired = { ...row, [role === 'name' ? 'wiredName' : 'wiredValue']: true };
+  return rows.map(r => (r === row ? wired : r));
+}
+
 export function unwireTreeCell(row: TreeRow, role: 'name' | 'value'): TreeRow {
   return {
     ...row,

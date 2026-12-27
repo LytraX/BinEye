@@ -11,6 +11,7 @@
 import { create } from 'zustand';
 import i18n from 'i18next';
 import { focusedWindow } from '@ui/owner-window';
+import { sameItems } from '@shared/utils/same-items';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
@@ -95,9 +96,6 @@ function shownView(): unknown[] {
     useOpenChain.getState().levels,
   ];
 }
-
-const sameItems = (a: readonly unknown[], b: readonly unknown[]) =>
-  a.length === b.length && a.every((x, k) => x === b[k]);
 
 /**
  * Keeps an offer while what it was made for is still shown: the same document, tab and

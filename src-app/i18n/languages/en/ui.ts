@@ -88,10 +88,20 @@ export default {
     redoStep: 'Redo {{step}}',
     hint: '{{label}} ({{keys}})',
   },
+  // Copy, Cut and Duplicate for a sheet's nodes
+  copyNodes: {
+    copy: 'Copy',
+    cut: 'Cut',
+    duplicate: 'Duplicate',
+    byKeys: 'Press {{keys}} to copy',
+    byKeysCut: 'Press {{keys}} to cut',
+  },
   // The Paste command of a node sheet: its words say what is on the clipboard, when that's known
   // (features/node-canvas/canvas/paste-command.ts)
   paste: {
     any: 'Paste',
+    nodes: 'Paste nodes',
+    node: 'Paste node',
     files: 'Paste files',
     picture: 'Paste picture',
     text: 'Paste text',

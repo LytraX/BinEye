@@ -3,6 +3,7 @@ import {
   ChainNodeSchema,
   ChainOutputNodeSchema,
   TreeNodeSchema,
+  WordsLinkSchema,
   isKnownNodeDoc,
   type EdgeDoc,
   type NodeDoc,
@@ -12,6 +13,7 @@ import type { ChainRead } from '../../../format/bitsmixer/chains';
 import { readFrames } from '../../../format/common/frames';
 import { readJunctionDirections } from '../../../format/common/junction';
 import { converterRules } from './converters';
+import { isHeldInteger } from './number-input';
 import { readRepeat } from './repeat-form';
 import { ALL_CHANNELS, isChannelSet } from '../../../domain/channels';
 import { extraOf } from '../../../format/common/extra-fields';
@@ -156,9 +158,12 @@ function opaqueOutputTypes(raw: unknown): Record<string, string> | undefined {
   );
 }
 
-/** A manifest node as the sheet's, whatever its kind its name among its own fields */
-export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
-  const node = fieldsFromDoc(n, chains);
+/**
+ * A manifest node as the sheet's, whatever its kind its name among its own fields. In a chain's
+ * `definition` a Number is an ordinary one: a chain reads no document
+ */
+export function nodeFromDoc(n: NodeDoc, chains?: ChainRead, definition = false): BmUiNode {
+  const node = fieldsFromDoc(n, chains, definition);
   if (!('extra' in node) || typeof node.extra?.name !== 'string') return node;
   // A `name` that isn't a text stays with the unknown fields, as it was
   const { name, ...rest } = node.extra;
@@ -171,7 +176,7 @@ export function nodeFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
   } as BmUiNode;
 }
 
-function fieldsFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
+function fieldsFromDoc(n: NodeDoc, chains?: ChainRead, definition = false): BmUiNode {
   const raw = n as Record<string, unknown>;
   if (n.type === 'tree' && isKnownNodeDoc(n)) {
     const tree = TreeNodeSchema.parse(n);
@@ -270,7 +275,9 @@ function fieldsFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
       };
     }
     case 'numberInput': {
-      const extra = extraOf(raw, KNOWN.numberInput);
+      const link = definition ? undefined : WordsLinkSchema.safeParse(n.link).data;
+      const known = KNOWN.numberInput;
+      const extra = extraOf(raw, link ? [...known, 'link'] : known);
       return {
         id: n.id,
         x: n.x,
@@ -280,6 +287,9 @@ function fieldsFromDoc(n: NodeDoc, chains?: ChainRead): BmUiNode {
         bits: n.bits,
         signed: n.signed,
         ...(n.widthChosen && { widthChosen: true }),
+        // Another number was typed where links aren't known, or it's none that Words gives: it
+        // stands, and the link is over
+        ...(link && link.value === n.text && isHeldInteger(n) ? { link } : {}),
         ...(extra ? { extra } : {}),
       };
     }
@@ -517,7 +527,7 @@ export function documentSheetReader(specOf: OpLookup) {
     const read = doc.nodes.map(n => {
       if (definition && (n.type === 'chainInput' || n.type === 'chainOutput'))
         return { id: n.id, x: n.x, y: n.y, kind: n.type, raw: n } as BmUiNode;
-      return nodeFromDoc(n, chains);
+      return nodeFromDoc(n, chains, definition);
     });
     const nodes = withExactHeights(read, doc.exactHeights);
     const plain = doc.edges.map(e => wireFromDoc(e, ['from', 'to']));

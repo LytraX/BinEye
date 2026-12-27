@@ -68,7 +68,7 @@ export function isShown(canvas: HTMLElement): boolean {
   );
 }
 
-const KEYS_TAKEN = 'node-canvas-keys-taken';
+export const KEYS_TAKEN = 'node-canvas-keys-taken';
 
 /** What the user just did was on the sheet, wherever the focus is: the next key is the canvas's */
 export const takeKeys = (canvas: HTMLElement): boolean =>
@@ -165,8 +165,10 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
       last.onCanvas = true;
     };
     const takeAll = () => {
+      // Ctrl+C would copy a text selected before
+      document.getSelection()?.removeAllRanges();
       selectAll();
-      onKeysTaken();
+      if (canvas.current) takeKeys(canvas.current);
       last.allSelected = true;
     };
 

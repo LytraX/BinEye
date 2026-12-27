@@ -72,6 +72,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: *Edit in sidebar* and *Edit in window*, in the menu of an Input and of a List, open it in a tab of
   the monitor sidebar or of its window, with room for a long text. The node shows what you type there.
   BinEye in VS Code has *Edit in sidebar*.
+- BitsMixer: a Number can show a value of a Words document: *Link to Words…* in its menu lists the values of the
+  document open in Words, or of a file. The Number follows what you change in Words, before you save it too, and
+  keeps the last value when the document isn't there. *Open in Words* goes to where the value is changed,
+  and *Break link* makes it an ordinary Number again. In BinEye for Windows,
+  macOS and Linux; elsewhere, and in BinEye 4.3, such a Number shows the last value.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 - Ctrl and the wheel zoom the sheet over every node: Hex, Text, Tree, Diff, a large Image and an Input's bytes
@@ -122,6 +127,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   what you copied: a picture from a browser or a screenshot becomes a File, a text an Input, and copied files
   a File each. Text that can only be hex, such as `89 50 4E 47`, comes as those bytes. In an open chain a text
   goes into the chain.
+- BitsMixer: nodes can be copied, cut and pasted, in the same sheet, another sheet or document, and another
+  window, with the wires between them, their frames, the chains they use and the data they hold. Ctrl+C,
+  Ctrl+X and Ctrl+V, the toolbar and the menus of nodes and frames do it, and Ctrl+D (Cmd on a Mac) makes a
+  copy of the nodes, a little to the right and down, and of a frame beside it. Pasted in the same sheet, a
+  node gets its value from the same node as before, and after a cut the wires out of it come back too.
 - BitsMixer: files can be dropped on the sheet and on an Input in the desktop app too, and in VS Code while
   you hold Shift. In VS Code up to the size that a document keeps.
 
@@ -181,6 +191,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: in the desktop app, *Save* writes the document again when its file was deleted or moved, and
   asks first when another program has put its own file there. Such a save went into the old file, where
   nobody would find it.
+- BitsMixer: a picture added to a Report while *Save* writes the file stays in the Report, in the desktop app
+  and in VS Code. It was lost when the save was done.
 - BitsMixer: closing the window during a long *Save As* waits until the file is written, and what you typed
   meanwhile is there at the next start. The save was lost, and so was the text.
 - BitsMixer: on macOS and Linux, a *Save As* over an existing file and a view's data saved over one keep the
@@ -419,6 +431,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: in the web app and in VS Code, a node that needs much memory no longer says that there isn't
   enough while most of it is free.
 - BitsMixer: scrypt says with units how much memory it needs and how much it may use, such as *1 GiB*.
+- BitsMixer: in BinEye for Windows, a linked file on a mapped network drive is read after *Allow*. It asked for
+  it again each time.
+- Words: a sheet that an agent renamed while you were in BitsMixer has its new name in its tab when you go back. It kept
+  the old one until the next change.
 
 ## 4.3.0 – 2026-12-22
 

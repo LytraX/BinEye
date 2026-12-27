@@ -92,7 +92,10 @@ const shortcuts: ShortcutsTexts = {
     'drag.cancel': 'Cancel moving a row',
 
     'node.bypass': 'Bypass the selected nodes, or turn them on again',
-    'sheet.paste': 'Add what is on the clipboard: a picture, files or text',
+    'selection.copy': 'Copy the selected nodes, with the wires between them',
+    'selection.cut': 'Cut the selected nodes',
+    'sheet.paste': 'Paste nodes, a picture, files or text from the clipboard',
+    'selection.duplicate': 'Duplicate the selected nodes',
     'chain.collapse': 'Collapse the selection into a chain',
     'chain.open': 'Open the selected chain',
     'chain.leave': 'Leave the open chain, with nothing selected',

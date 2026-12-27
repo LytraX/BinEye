@@ -14,6 +14,7 @@ reads the legacy session once, without ever writing it (R2b).
 | [Document v1](DOCUMENT_V1.md) | `*.words.bineye` files: 1.5.4, the VS Code extension's template, and the unreleased calculator variant (read and upgraded by 2.0) |
 | [Session v2](SESSION_V2.md) | `bineye.session` as 2.0 writes it; how the legacy session is migrated; unreadable values |
 | [VS Code view state](VSCODE_VIEW.md) | `bineye.vscode.view`: what a BinEye editor in VS Code keeps in its webview state (view state only; the legacy view part read once) |
+| [Copied nodes](CLIPBOARD.md) | What BitsMixer puts on the clipboard for copied nodes, and how it's read |
 | [Session v1 (legacy)](SESSION_V1.md) | `bits-sheets-storage`: localStorage and the VS Code webview state (read once by 2.0, never written) |
 | [Other persisted data](OTHER_PERSISTED_DATA.md) | The extension's untitled backups, `tool-words-settings` (and its unreadable handling), the theme keys |
 
@@ -24,6 +25,7 @@ reads the legacy session once, without ever writing it (R2b).
 | Document | A file (browser File System Access, desktop `readFile`/`writeFile`, VS Code text document) | `*.words.bineye` (Open also accepts `*.bineye`) | JSON, 2-space indent; 2.0 writes v2, reads v1 and v2 | all |
 | Session | `localStorage` | `bineye.session` | session v2: plain JSON wrapping document v2 | browser, PWA |
 | Session | the desktop's storage file (`%APPDATA%\BinEye\storage.json`), one JSON object of strings ([Hosts](../HOST.md#the-storage-file)) | key `bineye.session` | same string | desktop |
+| Copied nodes | the clipboard: `text/html` | attribute `data-bineye-nodes` | JSON with a version, a BitsMixer manifest and its entries ([Copied nodes](CLIPBOARD.md)) | all |
 | VS Code view state | `vscodeApi.getState()` object (per editor) | property `bineye.vscode.view` (unreadable: `bineye.vscode.view.unreadable.<ISO timestamp>`) | plain JSON, view state only ([VS Code view state](VSCODE_VIEW.md)); no session in VS Code | VS Code |
 | Legacy session (read once, never written) | `localStorage` / `getState()` object | `bits-sheets-storage` | superjson in superjson | the same hosts |
 | Unreadable session | same storage as the session | `bineye.session.unreadable.<ISO timestamp>` | the raw value that couldn't be read | all |

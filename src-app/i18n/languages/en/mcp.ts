@@ -331,6 +331,8 @@ export default {
       newerInput: 'The Input’s value is of a newer BinEye’s kind: this one can’t set it.',
       notInput:
         'The node isn’t an Input: set_value sets an Input’s value, as text or hex, a List’s items, as text, or a Number input’s number.',
+      linkedNumber:
+        'This Number shows “{{value}}” of {{file}}: it’s changed in Words, or once its link is broken in BinEye.',
       valueTooLong:
         'A value set here is at most {{most}} bytes: give a longer one to run_document as an input.',
       treeCells: 'A Tree record’s cells are wired in BinEye, not here.',

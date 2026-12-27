@@ -8,11 +8,8 @@ import {
 } from '../../format/words';
 import type { CalculatorNode } from '../../tools/words/domain/nodes';
 import { givenName } from '../../tools/words/domain/node-names';
-import {
-  computeNodeValues,
-  getNodeValue,
-  type ComputedValue,
-} from '@shared/tools/words/node-values';
+import { computeNodeValues, type ComputedValue } from '@shared/tools/words/node-values';
+import { shownValue } from '@shared/tools/words/document-values';
 import { isKind, kindName, modelOf } from '@shared/tools/words/node-types/models';
 import { nodeSettings, settingValues } from '@shared/tools/words/edit/node-settings';
 import { wordsDrawing } from '@shared/tools/words/edit/node-drawing';
@@ -265,11 +262,8 @@ class WordsDocument implements OpenDocument {
       const notRun = output.notRun();
       if (notRun) return [{ ...at, ...notRun }];
       const ports = portsOf(sheet).get(id);
-      const value = port === undefined ? getNodeValue(node, ports) : (ports?.get(port) ?? null);
-      // A Number monitor shows the bits by its own sign, whatever the wire's is
-      const signed = isKind(node, 'monitor.number') ? (node.signed ?? true) : undefined;
-      if (value)
-        return [{ ...at, ...valueFields(signed === undefined ? value : { ...value, signed }) }];
+      const value = port === undefined ? shownValue(node, ports) : (ports?.get(port) ?? null);
+      if (value) return [{ ...at, ...valueFields(value) }];
       const error = { key: NO_INPUT, text: say(NO_INPUT), node: id, nodeTitle: output.title };
       return [{ ...at, error }];
     };

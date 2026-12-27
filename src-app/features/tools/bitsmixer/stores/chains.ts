@@ -12,7 +12,7 @@
  */
 import { create } from 'zustand';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import type { ChainRead } from '@shared/format/bitsmixer/chains';
+import { entryKey, type ChainRead } from '@shared/format/bitsmixer/chains';
 import type { BmChain } from '@shared/tools/bitsmixer/client/types';
 import type { SheetChains } from '@shared/tools/bitsmixer/projection/sheet';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
@@ -61,6 +61,8 @@ export interface ChainsState extends ChainVersions {
    * remembered *Keep it here* entries and what its versions superseded all go
    */
   forgetChain(id: string): void;
+  /** Entries of copied nodes' chains that this build can't read, unless the document has them */
+  addUnreadable(entries: readonly unknown[]): void;
   reset(): void;
 }
 
@@ -145,6 +147,14 @@ export const useChainsStore = create<ChainsState>()((set, get) => ({
     const superseded = new Map([...get().superseded].filter(([k]) => !ofId(k)));
     const unreadable = get().unreadable.filter(raw => (raw as { id?: unknown } | null)?.id !== id);
     set({ remembered, superseded, unreadable, edited: true, revision: get().revision + 1 });
+  },
+
+  addUnreadable(entries) {
+    const have = new Set(get().unreadable.map(entryKey));
+    const missing = entries.filter(raw => !have.has(entryKey(raw)));
+    if (!missing.length) return;
+    const unreadable = [...get().unreadable, ...missing];
+    set({ unreadable, edited: true, revision: get().revision + 1 });
   },
 
   reset() {

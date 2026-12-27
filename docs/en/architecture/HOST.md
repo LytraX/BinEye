@@ -296,7 +296,8 @@ it: `save-file-open`.
 BitsMixer's *Paste* (the toolbar, the quick add) says what would come, and is off when nothing would
 ([Files dropped and pasted](bitsmixer/UI.md#files-dropped-and-pasted)). A page can't see that without asking
 the user for the clipboard's content, so the host tells it the **kind**: `files`, `picture`, `text`,
-`both` (a picture and text), `none` (nothing a sheet takes), or `unknown`, which counts as on. The content
+`both` (a picture and text), `nodes` (BinEye's own, [Copied nodes](formats/CLIPBOARD.md): HTML and a web
+page's own format, with none of the others), `none` (nothing a sheet takes), or `unknown`, which counts as on. The content
 is never read for it. A program can leave an empty text there (`Set-Clipboard -Value $null` of PowerShell 7), which
 counts as `text` until a paste brings nothing: the page then has *Paste* off until the host tells it of the next
 copy, so it's told of each, of the same kind too.
@@ -314,7 +315,8 @@ comes late is about a clipboard that has changed since.
 With `pasteClipboard` a script of the page can read the clipboard without a press of the user. Only BinEye's
 own code runs in the page, and that has to stay so.
 
-In a browser the page listens to `clipboardchange` (Chrome and Edge), which names text, HTML and PNG only.
+In a browser the page listens to `clipboardchange` (Chrome and Edge), which names text, HTML and PNG only: HTML
+alone counts as nodes.
 The press reads the clipboard with `navigator.clipboard.read()`, for which the browser asks the user once, and
 which never gives files. VS Code's webview has the same event, and its *Paste* is `execCommand('paste')`, which
 works there. On Linux nobody listens in VS Code, so *Paste* is always on: with a listener, a clipboard that

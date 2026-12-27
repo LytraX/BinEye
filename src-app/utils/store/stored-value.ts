@@ -3,7 +3,7 @@
  * reads there too (src-shared/cpp/running/settings.cpp). On the desktop another window may change
  * it: what its storage takes in shows here
  */
-import { useSyncExternalStore } from 'react';
+import { useSnapshot } from './shown-value';
 import { desktop, settingsStorage } from './host-storage';
 
 export interface StoredValue<T> {
@@ -37,7 +37,7 @@ export function storedValue<T>(
       listeners.forEach(fn => fn());
     },
     use: () =>
-      useSyncExternalStore(fn => {
+      useSnapshot(fn => {
         listeners.add(fn);
         const unhear = desktop?.onTakenIn(keys => keys.includes(key) && fn());
         return () => {

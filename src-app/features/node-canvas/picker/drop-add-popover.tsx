@@ -6,7 +6,7 @@
  * take what the wire carries, each with its glyph and the port the wire would land in. The tool
  * decides its own ordering (the pinned ones first); the search finds by title or alias.
  */
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import cc from 'classcat';
 import { useTranslation } from '@i18n';
@@ -25,6 +25,12 @@ export interface DropEntry extends PickerEntry {
   icon?: React.ReactNode;
   /** A quiet word after the title: the port the wire lands in, or why it can't be chosen */
   detail?: string;
+  /** Long text at the detail's start, as a number's digits: cut before the title is */
+  digits?: string;
+  /** The heading it's listed under, over the first of those that follow each other */
+  group?: string;
+  /** What the group is in (its file): before it in the heading, and cut before it is */
+  groupIn?: string;
   /** Offered above the rest (the junction), whatever the search says */
   pinned?: boolean;
   /**
@@ -53,6 +59,9 @@ export interface DropAddPopoverProps<E extends DropEntry> {
 /** How far below the drop point the popover's top sits, and its margins from the window */
 const OFFSET = 6;
 const EDGE = 8;
+
+const isSameGroup = (a: DropEntry, b?: DropEntry) =>
+  a.group === b?.group && a.groupIn === b?.groupIn;
 
 export function DropAddPopover<E extends DropEntry>({
   carrying,
@@ -99,10 +108,11 @@ export function DropAddPopover<E extends DropEntry>({
   }, []);
 
   const nothing = searching && !best;
-  // A chosen row scrolls into view when the arrows walk the list
+  // A chosen row scrolls into view when the arrows walk the list, the first one with its heading
   useEffect(() => {
-    const row = listRef.current?.children[active] as HTMLElement | undefined;
-    row?.scrollIntoView({ block: 'nearest' });
+    const list = listRef.current;
+    const row = list?.querySelectorAll('[data-drop-add-row]')[active];
+    (active === 0 ? list?.firstElementChild : row)?.scrollIntoView({ block: 'nearest' });
   }, [active]);
 
   // Keep it inside the window at the drop point: near an edge it flips to the other side
@@ -183,27 +193,46 @@ export function DropAddPopover<E extends DropEntry>({
       <div className={styles.listWrap}>
         <div className={styles.list} ref={listRef}>
           {shown.map((entry, i) => (
-            <div
-              key={entry.key}
-              data-drop-add-row={entry.key}
-              className={cc([
-                styles.row,
-                i === active && styles.active,
-                entry.disabled && styles.disabled,
-                entry.command && !searching && styles.command,
-              ])}
-              onMouseEnter={() => highlight(entry)}
-              onClick={() => pick(entry)}
-            >
-              <span className={styles.title}>{entry.title}</span>
-              {entry.detail !== undefined && <span className={styles.detail}>{entry.detail}</span>}
-              {/* The entry's mark at the row's right edge, in a column of its own:
-                the glyphs line up down the list, Reroute's mark with them */}
-              {entry.icon !== undefined && <span className={styles.glyphs}>{entry.icon}</span>}
-              {entry.command && (
-                <span className={styles.keys}>{formatShortcut(entry.command)}</span>
+            <Fragment key={entry.key}>
+              {entry.group && !isSameGroup(entry, shown[i - 1]) && (
+                <div className={styles.group}>
+                  {entry.groupIn !== undefined && (
+                    <>
+                      <span className={styles.groupIn}>{entry.groupIn}</span>
+                      <span>·</span>
+                    </>
+                  )}
+                  <span className={styles.name}>{entry.group}</span>
+                </div>
               )}
-            </div>
+              <div
+                data-drop-add-row={entry.key}
+                className={cc([
+                  styles.row,
+                  i === active && styles.active,
+                  entry.disabled && styles.disabled,
+                  entry.command && !searching && styles.command,
+                ])}
+                onMouseEnter={() => highlight(entry)}
+                onClick={() => pick(entry)}
+              >
+                <span className={cc([styles.title, entry.digits && styles.whole])}>
+                  {entry.title}
+                </span>
+                {entry.detail !== undefined && (
+                  <span className={cc([styles.detail, entry.digits && styles.long])}>
+                    {entry.digits && <span className={styles.digits}>{entry.digits}</span>}
+                    <span>{entry.detail}</span>
+                  </span>
+                )}
+                {/* The entry's mark at the row's right edge, in a column of its own:
+                the glyphs line up down the list, Reroute's mark with them */}
+                {entry.icon !== undefined && <span className={styles.glyphs}>{entry.icon}</span>}
+                {entry.command && (
+                  <span className={styles.keys}>{formatShortcut(entry.command)}</span>
+                )}
+              </div>
+            </Fragment>
           ))}
           {(nothing || shown.length === 0) && (
             <div className={styles.none}>

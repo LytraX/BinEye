@@ -24,6 +24,8 @@ const char* nameOf(Kind kind) {
         return "text";
     case Kind::both:
         return "both";
+    case Kind::nodes:
+        return "nodes";
     case Kind::unknown:
         break;
     }

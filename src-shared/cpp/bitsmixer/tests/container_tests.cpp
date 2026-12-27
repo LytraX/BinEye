@@ -450,6 +450,42 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
         report("append", "two-saves", fileResult(appended));
     }
 
+    // ---- an entry given twice: refused with nothing written, by a save and by a compaction
+    {
+        std::string twice = keep(tmpPath("twice.bitsmixer.bineye"));
+        std::filesystem::copy_file(basic, twice);
+        std::string into = keep(tmpPath("twice-into.bitsmixer.bineye"));
+        const auto before = readAll(twice);
+        const auto refused = [&](std::vector<NewEntry> add, const std::string& what) {
+            SaveSpec s;
+            s.manifest = "{}";
+            s.dosStamp = kStamp;
+            s.add = std::move(add);
+            auto o = openAt(twice, true);
+            std::string save = codeOf([&] { o.c->save(s); });
+            t.check(save == "duplicateName", "twice: a save refuses " + what + " (" + save + ")");
+            t.check(readAll(twice) == before, "twice: a refused save wrote nothing, " + what);
+            auto dst = FileSource::adopt(plat::openFile(into, plat::OpenMode::Create));
+            std::string compact = codeOf([&] { compacted(o.c, dst, s); });
+            t.check(compact == "duplicateName",
+                    "twice: a compaction refuses " + what + " (" + compact + ")");
+            t.check(readAll(into).empty(), "twice: a refused compaction wrote nothing, " + what);
+        };
+        auto entry = [](const std::string& name) {
+            return bytesEntry(name, pattern(5000, 2), kKeyB);
+        };
+        refused({entry("sources/src-b/1.bin"), entry("sources/src-b/1.bin")}, "two new entries");
+        refused({entry(kManifestEntry)}, "a second manifest");
+        // One that is there already is replaced, as before
+        SaveSpec s;
+        s.manifest = "{}";
+        s.dosStamp = kStamp;
+        s.add.push_back(entry("sources/src-a/1.bin"));
+        openAt(twice, true).c->save(s);
+        t.check(openAt(twice, false).c->find("sources/src-a/1.bin").has_value(),
+                "twice: an entry given again replaces its old one");
+    }
+
     // ---- a torn save, at several points: the last committed state comes back
     {
         std::string full = keep(tmpPath("torn-full.bitsmixer.bineye"));

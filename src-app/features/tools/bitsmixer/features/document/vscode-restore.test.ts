@@ -17,6 +17,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({ runtime: { ensureClient: jest.f
 jest.mock('./links', () => ({
   focusCheck: jest.fn(),
   installFocusChecks: jest.fn(),
+  parentDir: jest.fn(() => '/sheets'),
   resolveAll: jest.fn(),
   setTrusted: jest.fn(),
 }));

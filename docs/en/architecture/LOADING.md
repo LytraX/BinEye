@@ -330,6 +330,12 @@ without its fade-in.
   made while hidden, and a waiting open request is handled. The route's fade
   (`AnimationLayout`'s CSS animation) plays again: an element that goes from `display: none` to
   shown starts its CSS animations again.
+- **What changed while hidden is seen only by a new reader.** On show React subscribes to the stores
+  again, but it looks for a changed value only where the component's last render gave the store a new
+  function to read with. With one that is the same at each render, such as `useSheetList`'s, a sheet
+  that an agent renamed kept its old name in the tabs. So a store is read with an inline
+  `state => …`, or through `useSelected` and `useSnapshot` (`utils/store/shown-value.ts`), which give a
+  new one each time. ESLint refuses the rest (`shown-value/new-reader`, `scripts/eslint/shown-value.mjs`).
 - **Only what's visited:** a tool never visited isn't mounted, so a session that only uses Words
   never loads BitsMixer's chunk.
 - **VS Code:** its editors show one tool each. The same layout keeps that tool mounted while

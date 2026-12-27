@@ -621,12 +621,22 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
     it's that place's key, or no one's.
 - **Ctrl+V** makes a node of what is on the clipboard ([Files dropped and
   pasted](#files-dropped-and-pasted)). It's the sheet's unless the user is where a paste, or a key, is
-  something else's (`sheet-paste.ts`): in a field or an editor, in a view or a tree (also one that
-  takes no paste), with anything open over the sheet, or with a mouse button held. A press on the sheet
+  something else's (`sheet-clipboard.ts`): in a field or an editor, with anything open over the sheet, or
+  with a mouse button held; and in a view or a tree (also one that takes no paste) while no node is selected. A press on the sheet
   gives it back, also one that leaves the caret in the operations' search (on a port, on a node), until
   something is typed there. A button, a tab, a checkbox and an entry of the operations hold nothing to
   paste into, so there it's the sheet's too; _Hex_ and _Text_ in an Input's bar give the caret to its
   editor.
+- **In VS Code** Ctrl+C, X, V, A, Z and Y are its own commands, and it gives the focus back to the field that had it
+  last before it runs one. `ui/forget-left-focus.ts` makes it forget a field that was left, so they are the sheet's
+  there too, in both tools. The page's own focus isn't touched: nothing has it, and Tab goes on from the press.
+- **Ctrl+C, Ctrl+X and Ctrl+D** copy, cut and duplicate the selected nodes ([Copied nodes](#copied-nodes)) where
+  Ctrl+V is the sheet's. The nodes aren't copied or cut while a text is selected on the page, or a part of the
+  value in the view the user is in (`data-part-selected` on the view: bytes, a text, a tree's row). What is still selected in a field
+  that was left doesn't count. A Text
+  view's Ctrl+C always copies its text. With nodes selected and no field in use, a browser never gets Ctrl+D.
+- **A selected frame** stands for all the nodes in it, for these three, the toolbar and a paste after them. One
+  with no nodes in it is copied by none.
 - **Escape:** an open popover or menu takes it first. Otherwise it clears a selection first, then
   goes up one level, a button focused or not. Only a field keeps it (one typed into, or one left
   by Escape: it keeps the focus, and Escape there is the field's), and the controls with keys of
@@ -3688,6 +3698,41 @@ says what each does. Their hovers say a character is a code point and that no lo
   The document keeps the
   number's text, width, reading and whether the width was chosen. The strip shows the resulting
   number from `projection/number-input.ts`.
+- **A Number linked to Words** (DOCUMENT.md, `link`): _Link to Words…_ in its menu, on the desktop and outside a
+  chain, opens the list of values (`words-value-picker.tsx`): the sheets of the document open in Words first,
+  then of the Words documents this one is linked to, each value with its number and width, then _Another
+  file…_. With no such document the file dialog opens at once. One that was never saved can't be linked to:
+  its row says to save it first. A value that isn't a whole number of 8 to 1024 bits is listed disabled, with the reason. The
+  search goes by the names first, then by the sheet, the file and the number. In a narrow list the file's name
+    gives way before the sheet's, and the digits before the value's name.
+  - The node keeps its size and its ports. Its first row says _From Words_ and the value's name, and the
+    number under it is read-only, with the width and the reading it has in Words.
+  - **What a link gives now is one module's to say**, `stores/linked-values.ts` (`linkAnswer`): the node, the
+    engine's graph and a save all ask it. The number the node stores isn't touched by one that arrives, so
+    there is no undo step and no unsaved mark; the change offers Save, as looking around does.
+    `features/document/words-links.ts` reads the documents: at the open, when the window gets the focus, and
+    once for all the Numbers of one document.
+  - **While Words has the document open in the same window, its values there count**, saved or not, and the
+    file's again once it's closed. Words gives them through one small interface, `features/tools/open-words.ts`
+    (`words/open-values.ts` fills it), and it's the same document when its file is: the host says where both
+    paths lead. A link that isn't allowed yet takes nothing from there either. Words' document changes at every
+    step of a drag, so BitsMixer follows 100 ms after the last change, and at least twice a second meanwhile.
+  - _Open in Words_, in the popover and the node's menu, shows the value's sheet and node. It opens the document
+    first when Words has another one, whose unsaved changes are asked about.
+  - **Its mark** in the header, and the popover it opens, are a linked file's (`status/link-model.ts`):
+
+    | The link's document | The Number | Mark and actions |
+    | --- | --- | --- |
+    | is read, or open in Words | the value of now | none; from its name: _Open in Words_, _Link to another value…_, _Break link_ |
+    | gives no whole number there (a division by zero, a float, one bit) | _No value_, and what it feeds waits | a dot; _Open in Words_, _Link to another value…_, _Break link_ |
+    | no longer has that sheet or node | the last value | a broken link; _Open in Words_ where the sheet is still there, _Link to another value…_, _Break link_ |
+    | isn't where it was | the last value | a broken link; _Locate…_, _Break link_ |
+    | isn't allowed for this document yet | the last value, and nothing is read | a shield; _Allow_, _Don't read_ |
+    | can't be read, or isn't a Words document | the last value | a warning; _Retry_, _Break link_, _Locate…_ where it helps |
+
+  - _Locate…_ leads every Number linked to that document to the chosen one, in one undo step. _Break link_
+    leaves an ordinary Number with the last value.
+  - A linked Number in a selection that becomes a chain stays outside, as a File does, and feeds the chain.
 - **The List input** (`features/nodes/list-input-node.tsx`, kind `input.list`): _Items_ (a select:
   Text, Numbers, Bools, Bytes (hex)); for numbers the reader's _Decimal mark_, _Group separator_ and
   _As_; then a field of lines, one item a line. The lines are a `data` source's text, written as an
@@ -5709,6 +5754,7 @@ for no permission. WebKitGTK's says nothing of a picture and hides files: there 
 
 | On the clipboard | Becomes |
 | --- | --- |
+| Nodes, copied in BinEye | The nodes ([Copied nodes](#copied-nodes)) |
 | Files, copied in a file manager | A File node each, as a drop makes them. A folder is left out. The names or paths that some systems put beside them as text are passed over |
 | Text, also with a picture of it or HTML beside it, as spreadsheets and word processors give | An Input with the text, its line ends LF. When the text can only be hex, in **Hex** with its bytes |
 | A picture and no text, or only blanks (_Copy image_, a screenshot) | A File node with the picture in the document, *Pasted picture.png*. It's of no file, so it has no origin and is never linked: one too large is refused, with the size. A picture's own address beside it isn't text |
@@ -5733,8 +5779,8 @@ for no permission. WebKitGTK's says nothing of a picture and hides files: there 
 (`pasteOnSheet`, `node-canvas/canvas/paste-command.ts`): from the button in the middle of what is shown, from
 Quick add where that was opened.
 
-- **Its words say what comes** (`useClipboardKind`, `ui/clipboard-kind.ts`): _Paste picture_, _Paste files_,
-  _Paste text_, and _Paste_ when that isn't known, or when there's a picture with a text. The host or the
+- **Its words say what comes** (`useClipboardKind`, `ui/clipboard-kind.ts`): _Paste nodes_, _Paste
+  picture_, _Paste files_, _Paste text_, and _Paste_ when that isn't known, or when there's a picture with a text. The host or the
   browser tells the kind ([Paste](../HOST.md#paste)).
 - **Off** when the clipboard has nothing a sheet takes, and inside a built-in chain: grey in the toolbar, no row
   in Quick add. Not known is on. In the desktop app a press that found nothing (an empty text) turns it off until
@@ -5749,6 +5795,62 @@ Quick add where that was opened.
   `paste` event. A sheet that isn't shown any more by then gets nothing, and nothing is said.
 - **A press that gives nothing says so** in the snackbar. In a browser it can't read copied files, and the user can
   refuse the clipboard: the sentence then says to press Ctrl+V, which needs no permission.
+
+### Copied nodes
+
+**Copy** and **Cut** (Ctrl+C, Ctrl+X, the toolbar, the menus of nodes and frames) put the selected nodes on the
+clipboard, a paste adds them, and **Duplicate** (Ctrl+D, the menus) adds them over the selection, 24 px to the
+right and down, or with a frame beside it, without the clipboard. The keys are the page's `copy` and `cut` events, which ask for no
+permission; a button's copy is `execCommand('copy')`. What is on the clipboard:
+[Copied nodes](../formats/CLIPBOARD.md).
+
+`copy-nodes.ts` (shared, `edit/`) makes a document of the nodes and nodes of the document, without the stores.
+`copied-nodes.ts` takes them from the sheet, `paste-nodes.ts` adds them.
+
+**What comes along:**
+
+- All of a node: its settings, name, size, folded parts, bypass and the order of its rows. Ids are new.
+- A frame, when it is selected, copied from its own menu, or all nodes in it are among several selected, with its
+  title and colour. One node alone never brings the frame it is in. A cut takes away a frame that comes along.
+- The chains that the nodes use, as a document brings them: a version that is there is taken once, another version
+  of the same chain comes beside it. Never more than the nodes need.
+- The values kept in the document. In the document they were copied in the copy's source names the same entry, so
+  nothing is written twice, and a save keeps that entry for as long as it's the last copy. Where the document
+  has lost it all the same, the clipboard's bytes are taken, or the paste is refused. Elsewhere the bytes come from the clipboard, up to _Embed added files up to_ for all
+  together. Nodes with more are refused there in one sentence.
+- A link stays a link. The document it comes into looks for the file and has its own approvals: the clipboard
+  approves nothing. Its path from the other document's folder is left out, as it could be another file here. In a
+  browser the file's handle comes along in the same window; elsewhere the node says what is missing.
+- A Number linked to Words stays linked, and has the number that it shows as its last one. Its link goes by the same
+  rules as a linked file's. Pasted in a chain it's an ordinary Number, without the link.
+
+**Wires:**
+
+| Pasted | The wires |
+| --- | --- |
+| Anywhere | Those between the copied nodes, with their conversions |
+| In the sheet they were copied in | Also those into them from nodes that weren't copied, while the node and its output are still there, whatever value the node has since |
+| After a cut, in the sheet they were cut in | Also those from them into nodes left behind, where that input is still empty, and never one that closes a circle. The wire that went straight past a cut Reroute goes through it again |
+
+`wiresOutside` keeps them with the copy and `copiesInPlace` makes them, both in `copy-nodes.ts`. The same sheet
+is the same sheet of the document as it's open now. In another one these inputs are empty.
+
+A node takes such a wire as it had it: a Tree's cell with its text and _bytes_, a Check's input with its letter and
+its place, as both forget a wire that is taken away. Where that place isn't free any more, the wire isn't made.
+
+- **A value that can't be read** keeps the nodes to their own document, where they are pasted with the source as it
+  is. The copy says so, and so does a paste elsewhere.
+- **All or nothing:** a source, a chain or a place that refuses leaves the sheet as it was, and says why. One step of
+  the undo.
+- **In an open chain** the rules are those of adding a node; what can't go in refuses the paste as a whole. A chain's
+  inputs and outputs can only be pasted in a chain. In a built-in chain nodes can be copied, not cut or pasted.
+- **Where:** as any paste, the arrangement held together. Pasted again in the same place, it goes 24 px on.
+- **With a frame among them** a duplicate goes where no node or frame is: right of what was copied, else below
+  (`placeBeside`). A frame moves what lies in it, so nodes in two frames would go with both. A paste in the
+  middle takes the free place nearest to it, and one at the pointer stays there. A free place out of view, or
+  only partly in it, is brought into it by the shortest way (`revealPlace`): all that was added where it fits at
+  this zoom, else a frame's title and the node nearest to it.
+- **The menu's or the toolbar's copy shows a check** where it was pressed. A browser that refuses it is named the key.
 
 ### Pins
 

@@ -29,6 +29,8 @@ export interface CompactNumberViewProps {
   signed?: boolean;
   showBase?: boolean;
   showBits?: boolean;
+  /** The dots of the bits, under the chips. Shown with them unless this says no */
+  showBitDots?: boolean;
   showSign?: boolean;
   showBitHover?: boolean;
   showAnalysis?: boolean;
@@ -69,6 +71,7 @@ function CompactNumberViewComponent({
   signed: propSigned,
   showBase = false,
   showBits = true,
+  showBitDots = true,
   showSign = true,
   showBitHover = true,
   showAnalysis = true,
@@ -229,7 +232,7 @@ function CompactNumberViewComponent({
               </>
             )}
           </EdgePill>
-          {showBits && type === 'integer' && (
+          {showBits && showBitDots && type === 'integer' && (
             <CompactBits
               bits={bits}
               intValue={maskedIntValue}

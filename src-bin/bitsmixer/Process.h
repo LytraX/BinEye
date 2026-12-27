@@ -104,5 +104,7 @@ bool fileIdOfHandle(intptr_t handle, FileId& id);
 bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,
                       std::string& error);
 void closeOpened(OpenedFile& f);
+// The whole of an open file's bytes, for the page; false when they can't be read
+bool readOpened(const OpenedFile& f, std::string& out, std::string& error);
 
 } // namespace bineye::bitsmixer::host

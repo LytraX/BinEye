@@ -24,6 +24,7 @@ import {
   type SettingsDefinition,
   type SettingsHost,
 } from '@utils/store/settings';
+import { useSelected } from '@utils/store/shown-value';
 
 export const SETTINGS_KEY = 'tool-words-settings';
 
@@ -125,7 +126,7 @@ export function exportPngScale(settings: WordsSettings): number {
 }
 
 export function useExportPngScale(): number {
-  return useWordsSettingsStore(exportPngScale);
+  return useSelected(useWordsSettingsStore, exportPngScale);
 }
 
 export function toggleCalculatorDragLock() {

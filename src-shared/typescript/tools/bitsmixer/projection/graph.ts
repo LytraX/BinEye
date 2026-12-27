@@ -13,6 +13,7 @@ import {
   type BmSheet,
   type CheckMonitorNode,
   type DiffMonitorNode,
+  type NumberInputNode,
   type TreeMonitorNode,
 } from './sheet';
 import {
@@ -116,6 +117,8 @@ interface ProjectionOptions {
   /** The Diff monitors whose view copies or saves its patch, and the names it has there */
   patches?: Record<string, PatchNames>;
   outputs?: BmChain['outputs'];
+  /** What a Number is now, a linked one with its link's; null while that has no number */
+  numberOf?: (node: NumberInputNode) => NumberInputNode | null;
 }
 
 function usedDefinitions(
@@ -189,6 +192,7 @@ export function graphProjection(specOf: OpLookup) {
       detected = {},
       patches = {},
       outputs,
+      numberOf = node => node,
     }: ProjectionOptions
   ): { graph: BmGraph; stopped: ReadonlySet<BmEdge> } {
     if (outputs) outputs.length = 0;
@@ -224,7 +228,12 @@ export function graphProjection(specOf: OpLookup) {
         if (value) nodes[n.id] = { type: 'input', value };
       } else if (n.kind === 'input.number') {
         // The Number input: its number value, typed
-        nodes[n.id] = { type: 'input', value: { hex: numberInputHex(n), valueType: 'number' } };
+        const number = numberOf(n);
+        if (number)
+          nodes[n.id] = {
+            type: 'input',
+            value: { hex: numberInputHex(number), valueType: 'number' },
+          };
       } else if (n.kind === 'monitor.report') {
         nodes[n.id] = { type: 'input', value: { pending: 'report', valueType: 'text' } };
       } else if (n.kind === 'tree') {
@@ -384,6 +393,7 @@ export function graphProjection(specOf: OpLookup) {
     // that only once it has this graph, and a pin's error goes down the wires to what reads it
     const facts = {
       source: (id: string | null) => valueOf(id) !== null,
+      number: (node: NumberInputNode) => numberOf(node) !== null,
       pin: (tree: string, pin: string) => pinNodeId(tree, pin) in nodes,
     };
     // The Check monitors: each checkable row a chain of hidden ops, and the summary

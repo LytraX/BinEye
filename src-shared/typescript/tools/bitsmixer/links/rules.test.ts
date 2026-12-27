@@ -4,6 +4,7 @@
  * rules of Links.cpp's classify and EngineHost.cpp's resolve.
  */
 import {
+  allow,
   Approvals,
   candidates,
   classify,
@@ -269,6 +270,38 @@ describe('resolveLink (EngineHost.cpp resolve)', () => {
       state: 'ready',
       network: true,
     });
+  });
+
+  it('a mapped drive’s file, really on its share, is read once both are allowed, and no other', async () => {
+    const mapped = { name: 'a.bin', path: { absolute: 'Z:\\x\\a.bin' } };
+    const share = '\\\\host\\share\\x\\a.bin';
+    const { io: x, calls } = io({ [share]: 'f8' }, { links: { 'z:\\x\\a.bin': share } });
+    const over = { approvals: new Approvals(), networkAllowed: new Set<string>() };
+    const at = ctx({ ...over, remoteDrive: letter => letter === 'Z' });
+    const waits = { state: 'awaiting-approval', path: 'Z:\\x\\a.bin', network: true };
+    expect(await resolveLink(mapped, doc, at, x)).toEqual(waits);
+    expect(calls).toEqual([]);
+    expect(allow(['Z:\\x\\a.bin'], at)).toBe(false);
+    expect(await resolveLink(mapped, doc, at, x)).toEqual({ ...waits, real: share });
+    allow(['Z:\\x\\a.bin', share], at);
+    expect(await resolveLink(mapped, doc, at, x)).toMatchObject({
+      ...{ state: 'ready', file: 'f8', network: true },
+    });
+    expect(over.approvals.toJSON()).toEqual({});
+    const other = { name: 'b.bin', path: { absolute: '\\\\host\\share\\x\\b.bin' } };
+    expect(await resolveLink(other, doc, at, x)).toMatchObject({ state: 'awaiting-approval' });
+  });
+
+  it('a local path that leads to a share is asked about as a network one, for the session', async () => {
+    const share = '\\\\host\\share\\a.bin';
+    const local = { name: 'a.bin', path: { absolute: 'C:\\link\\a.bin' } };
+    const { io: x } = io({ [share]: 'f9' }, { links: { 'c:\\link\\a.bin': share } });
+    const at = ctx();
+    allow(['C:\\link\\a.bin'], at);
+    expect(await resolveLink(local, doc, at, x)).toMatchObject({ real: share, network: true });
+    expect(allow(['C:\\link\\a.bin', share], at)).toBe(true);
+    expect(await resolveLink(local, doc, at, x)).toMatchObject({ state: 'ready' });
+    expect(at.approvals.toJSON()).toEqual({ [owner]: ['c:\\link\\a.bin'] });
   });
 
   it('refused paths: unsupported-here, never offered through the same name', async () => {
