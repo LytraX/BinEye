@@ -153,7 +153,8 @@ bool isSvg(const Rope& file) {
         return std::string_view(s).substr(from, 4).find('\0') != s.npos;
     };
     const bool little = s.starts_with("\xFF\xFE");
-    if (const bool marked = little || s.starts_with("\xFE\xFF"); marked && !zeroIn(0)) {
+    if (const bool marked = little || s.starts_with("\xFE\xFF");
+        marked && s.compare(2, 2, "\0\0", 2)) {
         // UTF-16: what's looked for has no other character than ASCII's
         size_t n = 0;
         for (size_t i = 2; i + 1 < s.size(); i += 2)

@@ -163,6 +163,38 @@
       }
     },
     {
+      "name": "an SVG in UTF-16 after a comment that isn't ASCII",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "fffe3c0021002d002d002d2d3e042d002d003e003c00730076006700200078006d006c006e0073003d00220068007400740070003a002f002f007700770077002e00770033002e006f00720067002f0032003000300030002f0073007600670022002000760069006500770042006f0078003d002200300020003000200031003000300030002000310022003e003c007000610074006800200064003d0022004d003100320035002000300048003500300030005600310048003100320035007a0022002000660069006c006c003d00220072006500640022002f003e003c002f007300760067003e00"
+        }
+      },
+      "out": {
+        "image": {
+          "sha256": "e655fab2dfa275bc14bf9b87976bae2f54581523dd8bb250124cf92dbfa44d87"
+        },
+        "frames": {
+          "hex": "0000080001"
+        },
+        "palette": {
+          "error": {
+            "key": "image.file.decode.errors.noPalette",
+            "values": {}
+          }
+        },
+        "delay": {
+          "error": {
+            "key": "image.file.decode.errors.noDelay",
+            "values": {}
+          }
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"svg\":{\"width\":1000,\"height\":1}}"
+        }
+      }
+    },
+    {
       "name": "an SVG that isn't all drawn",
       "params": {},
       "in": {

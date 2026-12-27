@@ -592,6 +592,8 @@ def decode_cases():
     through("an SVG after its declaration and a comment, with a byte order mark",
             b"\xef\xbb\xbf<?xml version='1.0'?>\n<!-- a drawing -->\n" + bar.encode(), items)
     through("an SVG in UTF-16", b"\xff\xfe" + bar.encode("utf-16-le"), items)
+    # Bytes 2D 2D 3E: a comment's end, if they were read one by one
+    through("an SVG in UTF-16 after a comment that isn't ASCII", b"\xff\xfe" + ("<!--\u2d2d\u043e-->" + bar).encode("utf-16-le"), items)
     through("an SVG that isn't all drawn", bar.replace("<path", "<text>a</text><text>b</text><mask/><path"), items, missing={"text": 2})
     through("an SVG in white", bar.replace("red", "#fff"), [], blank=True)
     not_read("an SVG has one picture", bar, "onePicture", {"frame": 2})
