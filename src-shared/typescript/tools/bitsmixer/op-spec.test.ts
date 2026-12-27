@@ -358,7 +358,7 @@ describe('BitsMixer ops', () => {
       'image.raw.make': 'bytes in, image out',
       'image.file.decode': 'several ports, no passThrough',
       'image.qr.read': 'several ports, no passThrough',
-      'image.svg.draw': 'bytes in, image out',
+      'image.svg.draw': 'several ports, no passThrough',
       'image.raw.to-bytes': 'image in, bytes out',
       'image.file.encode': 'image in, bytes out',
       'image.view.tiles': 'image in, bytes out',

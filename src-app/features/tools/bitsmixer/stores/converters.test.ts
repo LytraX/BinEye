@@ -330,7 +330,7 @@ describe('the converter on a wire', () => {
     expect(chipOf(to.node)).toBeNull();
   });
 
-  it('Turn into Draw SVG on a Decode image node: its place, its name and its picture’s wires', () => {
+  it('Turn into Draw SVG on a Decode image node: its place and its picture’s wires', () => {
     const i = input();
     const decode = useSheetStore
       .getState()
@@ -339,7 +339,6 @@ describe('the converter on a wire', () => {
     const encode = add({ kind: 'op', op: 'image.file.encode' });
     const hex = add({ kind: 'monitor.hex' });
     const sheet = useSheetStore.getState();
-    sheet.setNodeName(decode, 'Logo');
     sheet.connect({ node: i, port: 'out' }, { node: decode, port: 'in' });
     sheet.connect({ node: decode, port: 'image' }, { node: read, port: 'in' });
     sheet.connect({ node: decode, port: 'image' }, { node: encode, port: 'in' });
@@ -350,7 +349,6 @@ describe('the converter on a wire', () => {
     expect(s.nodes.find(n => n.id === decode)).toBeUndefined();
     expect(s.nodes.find(n => n.id === id)).toMatchObject({
       op: DRAW_SVG,
-      name: 'Logo',
       x: 300,
       y: 40,
     });

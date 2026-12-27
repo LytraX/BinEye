@@ -1,6 +1,6 @@
 {
   "title": "Draw SVG",
-  "description": "Draw an SVG as a picture of pixels. It draws shapes, paths, groups, symbols and what use repeats, with their transforms, fills, strokes, gradients, clip paths and style sheets. Texts, pictures, masks, filters, patterns, markers and animations aren't drawn: the node says how many there are, and the rest is drawn as if they weren't there. Nothing outside the file is read, and no script runs. The same file gives the same pixels everywhere.",
+  "description": "Draw an SVG as a picture of pixels. It draws shapes, paths, groups and symbols, with their transforms, fills, strokes, gradients, clip paths and style sheets. Texts, pictures, masks, filters, patterns, markers and animations aren't drawn: the node says how many there are, and the rest is drawn as if they weren't there. Nothing outside the file is read, and no script runs. The same file gives the same pixels everywhere.",
   "ports": {
     "in": {
       "label": "SVG",

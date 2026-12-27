@@ -348,8 +348,8 @@ export function turnIntoNode(engine: Canvas, edge: BmEdge, drawSvg = false): str
 }
 
 /**
- * *Turn into Draw SVG* on a Decode image that drew an SVG: a Draw SVG in its place, with its name
- * and its picture's wires. Its other outputs have no value for an SVG, so their wires go with it.
+ * *Turn into Draw SVG* on a Decode image that drew an SVG: a Draw SVG in its place, with its
+ * picture's wires. Its other outputs have no value for an SVG, so their wires go with it.
  * The Draw SVG's id, or null
  */
 export function turnIntoDrawSvg(nodeId: string): string | null {
@@ -365,7 +365,6 @@ export function turnIntoDrawSvg(nodeId: string): string | null {
   for (const wire of before.edges.filter(e => e.from.node === nodeId && e.from.port === PIXELS))
     s.connect({ node: id, port: PIXELS }, wire.to, socketsOf(wire));
   s.removeNode(nodeId);
-  if (node.name !== undefined) s.setNodeName(id, node.name);
   return id;
 }
 
