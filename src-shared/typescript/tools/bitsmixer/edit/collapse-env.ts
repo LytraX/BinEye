@@ -87,7 +87,8 @@ const SHORT_BYTES = 256;
  */
 export function measuredSources() {
   const sizes = new Map<string, number>();
-  const mark = crypto.randomUUID().replace(/-/g, '');
+  // `randomUUID` isn't in the command-line program (headless/globals.ts)
+  const mark = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
   /** Digits that no value has, which are both a text and hex */
   const standIn = (bytes: number): string => {
     const value = `${mark}${sizes.size.toString(16).padStart(8, '0')}`;

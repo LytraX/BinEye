@@ -4,12 +4,12 @@
  * read by the format's own reader
  */
 import { fileKey } from '../../headless/commands/run-writes';
-import { CopyOutdated } from '../../headless/bitsmixer/embedded';
+import { CopyEmbedded, CopyOutdated } from '../../headless/bitsmixer/embedded';
 import { openCopy, type OpenDocument } from '../../headless/document';
 import type { WindowAnswer } from '../../headless/host';
 import { say } from '../../headless/texts';
 import { parseManifest, serializeManifest } from '../../format/bitsmixer';
-import type { ManifestDoc } from '../../format/bitsmixer/schema';
+import type { EmbeddedSourceDoc, ManifestDoc } from '../../format/bitsmixer/schema';
 import { parseDocument, serializeDocument, type DocumentV2 } from '../../format/words';
 import { noteChanged, noteWritten } from '../../headless/written';
 import type { CalledDocument, Content, Edited } from '../called';
@@ -56,13 +56,41 @@ export interface Copy extends DocumentCopy {
   sizes: NonNullable<DocumentCopy['sizes']>;
 }
 
+let reading = 0;
+
+/** The long values of a copy, its files open from the first one asked for until `close` */
+class CopyValues {
+  private embedded: CopyEmbedded | undefined;
+
+  constructor(
+    private readonly copy: Copy,
+    /** What the app has written since isn't waited for any more */
+    private readonly isLast: boolean
+  ) {}
+
+  readonly bytesOf = (ref: EmbeddedSourceDoc): Promise<Uint8Array | null> => {
+    const { entries, path } = this.copy;
+    this.embedded ??= new CopyEmbedded(entries, path ?? '', `values-${++reading}`, this.isLast);
+    return this.embedded.bytes(ref);
+  };
+
+  close(): void {
+    this.embedded?.close();
+  }
+}
+
 /** The document in a copy's text, for an edit */
-function contentIn(tool: Copy['tool'], text: string, drawn?: Copy['sizes']): Content {
+function contentIn(
+  tool: Copy['tool'],
+  text: string,
+  { bytesOf }: CopyValues,
+  drawn?: Copy['sizes']
+): Content {
   const read = tool === 'words' ? parseDocument(text) : parseManifest(text);
   if (!read.success) throw unreadable(read.error);
   const sizes = drawn ? { drawn } : {};
   return 'manifest' in read
-    ? { kind: 'bitsmixer', manifest: read.manifest, ...sizes }
+    ? { kind: 'bitsmixer', manifest: read.manifest, bytesOf, ...sizes }
     : { kind: 'words', document: read.document, ...sizes };
 }
 
@@ -290,7 +318,18 @@ export class LiveDocuments {
     const read = this.contentOf(given);
     if (read === undefined || !given.startsWith(`${id}-`)) throw refusal('revisionUnknown');
     for (let tries = 1; ; tries++) {
-      const { next, value } = await this.over(copy, copy.revision === given ? null : read, edit);
+      const values = new CopyValues(copy, tries === TRIES);
+      let made;
+      try {
+        made = await this.over(copy, copy.revision === given ? null : read, edit, values);
+      } catch (error) {
+        if (!(error instanceof CopyOutdated) || tries === TRIES) throw error;
+        copy = this.copy(id);
+        continue;
+      } finally {
+        values.close();
+      }
+      const { next, value } = made;
       if (next === null) return { revision: copy.revision, value };
       const answer = this.apply(id, {
         type: 'apply',
@@ -315,11 +354,12 @@ export class LiveDocuments {
   private async over<T>(
     copy: Copy,
     read: string | null,
-    edit: (content: Content) => Edited<T> | Promise<Edited<T>>
+    edit: (content: Content) => Edited<T> | Promise<Edited<T>>,
+    values: CopyValues
   ): Promise<{ next: string | null; value: T }> {
     const { tool, sizes } = copy;
     const make = async (text: string, drawn?: Copy['sizes']) => {
-      const { next, value } = await edit(contentIn(tool, text, drawn));
+      const { next, value } = await edit(contentIn(tool, text, values, drawn));
       return { next: next && written(tool, next), value };
     };
     if (read === null) return make(copy.content, sizes);

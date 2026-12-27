@@ -15,7 +15,7 @@ import { create } from 'zustand';
 import { chainSource, type HeldSource } from '@shared/tools/bitsmixer/edit/collapse-env';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import { hexToBytes } from '@shared/utils/hex';
+import { readWhole } from '@shared/tools/bitsmixer/client/read-whole';
 import { isEmbedded, type InlineDataDoc, type SourceDoc } from '@shared/format/bitsmixer/schema';
 
 /** A source's state (bitsmixer-sources.md 1.3) */
@@ -82,22 +82,7 @@ export async function readSource(
 ): Promise<Uint8Array | null> {
   const cached = captured.get(source.ref);
   if (cached?.length === size) return cached;
-  const { value } = source;
-  if (!value) return null;
-  if ('hex' in value) {
-    const bytes = hexToBytes(value.hex);
-    return bytes.length === size ? bytes : null;
-  }
-  if (!('file' in value || 'entry' in value)) return null;
-  const bytes = new Uint8Array(size);
-  for (let at = 0; at < size; ) {
-    signal?.throwIfAborted();
-    const part = await client.readInputBytes(value, at, Math.min(64 * 1024, size - at));
-    if (!part.length || part.length > size - at) return null;
-    bytes.set(part, at);
-    at += part.length;
-  }
-  return bytes;
+  return source.value && readWhole(client, source.value, size, signal);
 }
 
 /** A captured image already in memory can travel as a chain's own inline source. */

@@ -558,7 +558,7 @@ export default {
     save_chain: {
       title: 'Save nodes as a chain',
       description:
-        'Moves nodes of a BitsMixer sheet into a new chain of the document, as BinEye’s Collapse does: the chain’s instance takes their place, and the wires that came in and went out go to its ports; a frame goes too when all of its nodes do. Gives the chain’s ports with their types. One typed as a list takes only lists; any other takes a single value, or a list that the chain then runs on item by item. Nodes on a list give the second kind when each of them takes the list an item at a time, and the first when one takes it whole (Sort, Join, Reduce, a view). The chain is the document’s; the user’s chain library is not changed.',
+        'Moves nodes of a BitsMixer sheet into a new chain of the document, as BinEye’s Collapse does: the chain’s instance takes their place, and the wires that came in and went out go to its ports; a frame goes too when all of its nodes do. An Input goes in with its value, text as text in its encoding: at most 64 KiB each, and 1 MiB together. Gives the chain’s ports with their types. One typed as a list takes only lists; any other takes a single value, or a list that the chain then runs on item by item. Nodes on a list give the second kind when each of them takes the list an item at a time, and the first when one takes it whole (Sort, Join, Reduce, a view). The chain is the document’s; the user’s chain library is not changed.',
       sheet: 'The sheet, by name or id; without it, the nodes’, or the only one.',
       nodes: 'The nodes to move, of one sheet, by name, id or SHEET/NODE.',
       name: 'The chain’s name.',

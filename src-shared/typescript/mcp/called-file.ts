@@ -4,9 +4,10 @@
  */
 import { detectFileKind, DETECT_BYTES } from '../format/common/detect';
 import { parseManifest, serializeManifest, unreferencedEntries } from '../format/bitsmixer';
-import type { ManifestDoc } from '../format/bitsmixer/schema';
+import type { EmbeddedSourceDoc, ManifestDoc } from '../format/bitsmixer/schema';
 import { parseDocument, serializeDocument } from '../format/words';
 import type { DocumentV2 } from '../format/words';
+import { entryBytes, type StoredEntry } from '../headless/bitsmixer/embedded';
 import { openedFile } from '../headless/commands/run-inputs';
 import { engineCommand, EngineRefusal } from '../headless/host';
 import { say } from '../headless/texts';
@@ -34,6 +35,7 @@ type Read =
       /** The document open in the engine, whose entries a write copies */
       doc: string;
       entries: string[];
+      bytesOf: (ref: EmbeddedSourceDoc) => Promise<Uint8Array | null>;
       file: string;
       open: boolean;
     }
@@ -79,7 +81,7 @@ function readForEdit(path: string, revision: string): Read {
         engineCommand({ cmd: 'docClose', doc });
         throw unreadable(path);
       }
-      const entries = ((reply.entries ?? []) as { name: string }[]).map(e => e.name);
+      const stored = (reply.entries ?? []) as StoredEntry[];
       const raw = JSON.parse(String(reply.manifest)) as { sheets: { id: string }[] };
       kept = true;
       return {
@@ -88,7 +90,13 @@ function readForEdit(path: string, revision: string): Read {
         manifest: read.manifest,
         sheetsRead: new Map(raw.sheets.map(sheet => [sheet.id, sheet])),
         doc,
-        entries,
+        entries: stored.map(({ name }) => name),
+        bytesOf: ref =>
+          entryBytes(
+            ref,
+            doc,
+            stored.find(({ name }) => name === ref.entry)
+          ),
         file,
         open: true,
       };
