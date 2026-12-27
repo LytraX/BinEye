@@ -253,8 +253,7 @@
         "key": "image.file.decode.errors.badXml",
         "values": {
           "line": "1",
-          "column": "101",
-          "offset": "100"
+          "column": "101"
         }
       }
     },

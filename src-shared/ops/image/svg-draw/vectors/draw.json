@@ -3550,8 +3550,7 @@
         "key": "image.svg.draw.errors.badXml",
         "values": {
           "line": "2",
-          "column": "11",
-          "offset": "51"
+          "column": "11"
         }
       }
     },
@@ -3568,8 +3567,7 @@
         "values": {
           "name": "a",
           "line": "2",
-          "column": "53",
-          "offset": "87"
+          "column": "53"
         }
       }
     },

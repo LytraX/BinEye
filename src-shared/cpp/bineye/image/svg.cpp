@@ -233,7 +233,7 @@ struct Drawing::State final : PieceTaker {
         if (e.name == "limitItems") throw Fault{"tooMuch", {}};
         Fault f{e.name == "entityNotExpanded" ? "entity" : "badXml", {}};
         for (const auto& [name, value] : e.values)
-            if (name == "line" || name == "column" || name == "offset" ||
+            if (name == "line" || name == "column" ||
                 (name == "name" && e.name == "entityNotExpanded"))
                 f.values.emplace_back(name, value);
         throw f;
