@@ -146,6 +146,14 @@ bool isSvg(const Rope& file) {
     std::string s(static_cast<size_t>(std::min(file.size(), kHead)), '\0');
     file.read(0, s.size(), reinterpret_cast<uint8_t*>(s.data()));
     size_t at = s.starts_with("\xEF\xBB\xBF") ? 3 : 0;
+    const bool little = s.starts_with("\xFF\xFE");
+    if (little || s.starts_with("\xFE\xFF")) {
+        // UTF-16: what's looked for has no other character than ASCII's
+        size_t n = 0;
+        for (size_t i = 2; i + 1 < s.size(); i += 2)
+            s[n++] = s[little ? i + 1 : i] ? '?' : s[little ? i : i + 1];
+        s.resize(n);
+    }
     const auto past = [&](const char* what, size_t from) {
         const size_t e = s.find(what, from);
         at = e == s.npos ? e : e + std::strlen(what);

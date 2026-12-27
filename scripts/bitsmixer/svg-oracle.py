@@ -445,6 +445,7 @@ def file_cases():
     items = [Paint([rect(0, 0, 4, 4)], RED)]
     head = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<!-- a <svg> --><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n'
     for name, data in (("its declaration, a comment and a DOCTYPE", head.encode() + plain.encode()), ("a byte order mark", b"\xef\xbb\xbf" + plain.encode()),
+                       ("UTF-16, the high byte first", b"\xfe\xff" + plain.encode("utf-16-be")),
                        ("no namespace", plain.replace(" " + NS, "").encode()), ("a prefix", plain.replace("<rect", "<s:rect").replace("<svg xmlns", "<s:svg xmlns:s").replace("</svg", "</s:svg").encode())):
         case(f"file: {name}", {"hex": data.hex()}, 8, 8, items)
     refused("no SVG: a text", "a rectangle", "notSvg")
@@ -484,7 +485,9 @@ def decode_cases():
     through("an SVG that isn't all drawn", bar.replace("<path", "<text>a</text><text>b</text><mask/><path"), items, missing={"text": 2})
     through("an SVG in white", bar.replace("red", "#fff"), [], blank=True)
     not_read("an SVG has one picture", bar, "onePicture", {"frame": 2})
-    not_read("a damaged SVG", bar.replace("/>", ">"), "badXml", line=1, column=bar.index("</svg>") + 2, offset=bar.index("</svg>") + 1)
+    open_path = bar.replace("/>", ">")
+    end = open_path.index("</svg>")
+    not_read("a damaged SVG", open_path, "badXml", line=1, column=end + 1, offset=end)
     not_read("an SVG without a size", svg("", 0, 10), "noSize")
     not_read("a page with an SVG in it", f"<html><body>{bar}</body></html>", "notPicture")
 

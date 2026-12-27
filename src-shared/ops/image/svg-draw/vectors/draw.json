@@ -3430,6 +3430,25 @@
       }
     },
     {
+      "name": "file: UTF-16, the high byte first",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "hex": "feff003c00730076006700200078006d006c006e0073003d00220068007400740070003a002f002f007700770077002e00770033002e006f00720067002f0032003000300030002f0073007600670022002000770069006400740068003d0022003800220020006800650069006700680074003d002200380022003e003c0072006500630074002000770069006400740068003d0022003400220020006800650069006700680074003d002200340022002000660069006c006c003d00220072006500640022002f003e003c002f007300760067003e"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
       "name": "file: no namespace",
       "params": {
         "size": 8

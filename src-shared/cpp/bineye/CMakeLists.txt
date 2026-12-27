@@ -95,8 +95,8 @@ if(EMSCRIPTEN)
   # A WebP's chunks, for the same reason; its picture is the library's work
   set_source_files_properties(image/webp_reader.cpp
     TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
-  # An SVG's elements and their styles, for the same reason; its rows are the canvas's work
-  set_source_files_properties(image/svg.cpp image/svg_style.cpp
+  # An SVG's elements, styles and outlines, for the same reason; its rows are the canvas's work
+  set_source_files_properties(image/svg.cpp image/svg_outline.cpp image/svg_style.cpp
     TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
   # Parse P-list's reader, for the same reason: a property list is a few megabytes at most
   set_source_files_properties(record/plist.cpp
