@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 import { version } from '../../../package.json';
+import { bytesToBase64 } from '../utils/base64';
 import type { NotRun } from './output';
 import {
   bitsMixerDocument,
@@ -95,6 +96,38 @@ describe('a Report', () => {
       report: { markdown: `Said: hello.\n${SIGNATURE}` },
     });
     expect(result.notRun).toEqual([]);
+  });
+
+  it('has a picture that is longer than what the engine gives of an entry at once', async () => {
+    const png = new Uint8Array(150_000);
+    png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+    png.set([0, 0, 0, 1, 0, 0, 0, 1, 8, 2], 16);
+    const entry = 'sources/pic/1.bin';
+    const manifest = bitsMixerDocument(
+      [
+        bitsMixerSheet(
+          's',
+          'Sheet',
+          [
+            {
+              ...viewNode('r', 'report', 'Summary'),
+              ...{ text: '![pic](a.png)', slots: [] },
+              images: [{ url: 'a.png', source: 'pic', size: png.length }],
+            },
+          ],
+          []
+        ),
+      ],
+      [
+        {
+          ...{ id: 'pic', kind: 'data', kindVersion: 1, mode: 'embedded', form: 'hex' },
+          ...{ size: png.length, entry, masking: null },
+        },
+      ]
+    );
+    const { result } = await runDocument({ manifest, entryBytes: { [entry]: png } });
+    const { markdown = '' } = result.outputs[0].report ?? {};
+    expect(markdown).toContain(bytesToBase64(png.subarray(0, 99)));
   });
 
   it('is HTML in a file named .html or .htm, Markdown in any other', async () => {

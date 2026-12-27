@@ -431,6 +431,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   the list or with *Quick add*, is added to the document that opens.
 - BitsMixer: in the web app and in VS Code, a node that needs much memory no longer says that there isn't
   enough while most of it is free.
+- BitsMixer: a Report with an embedded picture of more than 64 KiB is given on the command line and to agents.
+  The run ended with an error.
 - BitsMixer: scrypt says with units how much memory it needs and how much it may use, such as *1 GiB*.
 - BitsMixer: in BinEye for Windows, a linked file on a mapped network drive is read after *Allow*. It asked for
   it again each time.
