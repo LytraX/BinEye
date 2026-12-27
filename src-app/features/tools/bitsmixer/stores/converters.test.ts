@@ -359,6 +359,18 @@ describe('the converter on a wire', () => {
     ]);
     expect(turnIntoDrawSvg(read)).toBeNull();
   });
+
+  it('Turn into Draw SVG keeps what is selected: the new node for the old one, or neither', () => {
+    const decode = add({ kind: 'op', op: DECODE_IMAGE });
+    const other = add({ kind: 'monitor.hex' });
+    useSheetStore.getState().setSelected([decode, other]);
+    const id = turnIntoDrawSvg(decode);
+    expect(useSheetStore.getState().selected).toEqual([id, other]);
+    const second = add({ kind: 'op', op: DECODE_IMAGE });
+    useSheetStore.getState().setSelected([other]);
+    turnIntoDrawSvg(second);
+    expect(useSheetStore.getState().selected).toEqual([other]);
+  });
 });
 
 describe('the converter in the document', () => {
