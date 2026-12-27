@@ -686,7 +686,7 @@ struct Evaluation::State {
     std::shared_ptr<const SelectorList> sel;
     const record::Reader& r;
     EvalLimits lim;
-    bool quirks = false;
+    bool quirks = false, markup = false; // HTML's rules, not XML's
     std::vector<El> els;
     std::vector<uint32_t> items, matches;
     std::vector<uint8_t> seen;
@@ -704,7 +704,8 @@ struct Evaluation::State {
 
     State(std::shared_ptr<const SelectorList> s, const record::Reader& rd, const EvalLimits& l)
         : sel(std::move(s)), r(rd), lim(l) {
-        quirks = (r.trailer().flags & record::kTrailerQuirks) != 0;
+        markup = r.trailer().format == record::kFormatHtml;
+        quirks = markup && (r.trailer().flags & record::kTrailerQuirks) != 0;
         seen.assign(r.itemCount(), 0);
         uint32_t root = static_cast<uint32_t>(r.trailer().root);
         stack.push_back({root, kNo, 0});
@@ -728,6 +729,7 @@ struct Evaluation::State {
         e.parent = parent;
         e.ns = record::style::htmlNs(it.style);
         e.name = r.key(it);
+        if (!markup) e.name.erase(0, e.name.find(':') + 1);
         auto idx = static_cast<uint32_t>(els.size());
         if (parent != kNo) {
             El& p = els[parent];
@@ -793,7 +795,7 @@ struct Evaluation::State {
     }
 
     // ---- matching ---------------------------------------------------------------------------
-    bool html(uint32_t e) const { return els[e].ns == html::kNsHtml; }
+    bool html(uint32_t e) const { return markup && els[e].ns == html::kNsHtml; }
 
     // The attribute `name` in no namespace (an HTML element's matched ignoring case)
     bool attr(uint32_t e, const std::string& name, std::string& value) const {
@@ -1086,6 +1088,65 @@ const std::vector<uint32_t>& Evaluation::matches() const {
 }
 const std::vector<uint32_t>& Evaluation::elements() const {
     return s_->items;
+}
+
+namespace {
+uint32_t specificity(const std::vector<Simple>& parts);
+uint32_t specificity(const Complex& c) {
+    uint32_t sum = 0;
+    for (const Compound& cp : c.compounds) sum += specificity(cp.parts);
+    return sum;
+}
+uint32_t specificity(const std::vector<Simple>& parts) {
+    constexpr uint32_t kType = 1, kClass = 1 << 10, kId = 1 << 20;
+    uint32_t sum = 0;
+    for (const Simple& s : parts) {
+        if (s.kind == Simple::K::Type) sum += kType;
+        if (s.kind == Simple::K::Class || s.kind == Simple::K::Attr) sum += kClass;
+        if (s.kind == Simple::K::Id) sum += kId;
+        if (s.kind != Simple::K::Pseudo || s.pseudo == Pseudo::Where) continue;
+        uint32_t most = 0;
+        for (const Complex& c : s.list) most = std::max(most, specificity(c));
+        const bool own =
+            s.pseudo != Pseudo::Not && s.pseudo != Pseudo::Is && s.pseudo != Pseudo::Has;
+        sum += most + (own ? kClass : 0);
+    }
+    return sum;
+}
+} // namespace
+
+std::vector<Weight> weigh(const SelectorList& s) {
+    std::vector<Weight> out;
+    for (const Complex& c : s.list) {
+        Weight w;
+        w.specificity = specificity(c);
+        w.compounds = c.compounds.size();
+        for (const Simple& p : c.compounds.back().parts) {
+            const char kind = p.kind == Simple::K::Id      ? '#'
+                              : p.kind == Simple::K::Class ? '.'
+                              : p.kind == Simple::K::Type  ? 'e'
+                                                           : '\0';
+            // The rarest: '#' < '.' < 'e'
+            if (!kind || (w.kind && w.kind <= kind)) continue;
+            w.kind = kind;
+            w.name = p.name;
+        }
+        out.push_back(std::move(w));
+    }
+    return out;
+}
+
+Matcher::Matcher(const record::Reader& r, const EvalLimits& limits)
+    : s_(std::make_unique<Evaluation::State>(nullptr, r, limits)) {}
+Matcher::~Matcher() = default;
+
+bool Matcher::step(uint64_t steps) {
+    return s_->built || s_->build(steps);
+}
+
+bool Matcher::matches(const SelectorList& s, size_t which, uint32_t element) {
+    const Complex& c = s.list[which];
+    return s_->matchComplex(c, static_cast<int>(c.compounds.size()) - 1, element, kNo);
 }
 
 std::unique_ptr<Evaluation> evaluate(std::shared_ptr<const SelectorList> s, const record::Reader& r,
