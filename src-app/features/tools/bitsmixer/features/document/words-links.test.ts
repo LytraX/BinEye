@@ -122,6 +122,7 @@ async function wordsNow(text: string | null, path = WORDS): Promise<void> {
 }
 
 beforeEach(async () => {
+  jest.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
   resetDesktopHost();
   hostStorage.keys().forEach(k => hostStorage.removeItem(k));
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
