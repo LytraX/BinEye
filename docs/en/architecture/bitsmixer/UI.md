@@ -171,8 +171,8 @@ the document opens. BitsMixer's toolbar is in BitsMixer's chunk, so it can't com
 loaded: its WebAssembly file didn't arrive" (the web's `.wasm`), "BitsMixer needs to be opened once
 while online before it works offline" (the web, offline with no `.wasm` kept yet, a first visit's
 background download not finished: HOST.md, "Web and PWA"), or "The engine didn't start". It
-comes from the runtime's `unavailable` (the engine's start failed) or its `failing` (two restarts
-in a row) before the engine has ever answered; after that the sheet's own notice says it
+comes from the runtime's `unavailable` (the engine's start failed) or its `failing` (two engines
+stopped at the same work) before the engine has ever answered; after that the sheet's own notice says it
 (`engine-notice.tsx`). A `.wasm` that isn't WebAssembly (a server's page for a missing file) is
 refused at once, and the worker's start has its own deadline (30 s), so it never waits forever.
 
@@ -264,9 +264,14 @@ engine: the runtime's first sync, or a file the user picks.
 **A restart is invisible.** When the engine goes (a crash, a kill, a trap), every pending request
 ends with `engine-gone`; the client replays the graph and its edits at the next call (HOST.md, "A
 restart"), and the runtime and the monitors ask again what they were waiting for, 100 ms later.
-Two `engine-gone` events in a row with no result between them show the sheet's one notice ("The
-engine stopped twice in a row…", with _Try again_); a result clears it. So does a build without
-an engine (`unavailable`), once.
+Once two engines in a row stopped at the same work, the client starts no other for the sheet
+(HOST.md, "A restart") and the sheet's one notice says so ("The engine stopped twice in a row…",
+with _Try again_), as does the strip of each node without a result (`strip-working.tsx`). The work is
+known by the node, the window and the value's key, so another node's answer in between takes nothing
+back. It's tried again after an edit, another sheet, a Cancel, a Run or _Try again_, and the notice goes
+once what stopped the engines has its answer or nobody asks for it. What the user asks for by hand
+meanwhile, as a copy, a save or an input's field (`ensureClient({ now: true })`), doesn't wait. Words
+has no engine. A build without an engine (`unavailable`) shows the notice too, once.
 
 ## The sheet and its stores
 
@@ -4850,7 +4855,7 @@ The Save actions show why they are unavailable when the input has no value, fail
   hundreds of MiB is never held whole. A stretch is 1 MiB at first, twice the last one while they
   take less than 0.1 s, to 16 MiB, and half of it once one takes more than 0.4 s, so the progress
   moves on a slow value too. One asked when the engine restarted (`engine-gone`) is asked again at
-  its place, as the monitors' reads. A text the page makes (a Diff's patch, a Report) goes to
+  its place, as the monitors' reads, unless this is what the engine stops at: the save ends then. A text the page makes (a Diff's patch, a Report) goes to
   `fileWrite` 1 MiB at a time.
 - **One value** (`steady-reads.ts`): the file holds the value as it was at its first window: the
   save keeps the value's key (`value-keys.ts`) from that read. An edit that changes it while the save runs (a

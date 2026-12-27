@@ -612,7 +612,7 @@ await client.edit({ setParam: { node: 'aes', param: 'iv', value: { hex: '...' } 
 const r = client.request('aes', undefined, 0, 65536, { priority: 10, pin: true });
 const w = await r.result;  // { bytes, offset, size (null while a prefix), state, cut? }
 r.cancel();                // or { signal } in the options
-client.on(e => { /* status, engine-started, engine-gone, restart */ });
+client.on(e => { /* status, engine-started, engine-gone, restart, failing */ });
 await client.status(['aes']);
 ```
 
@@ -626,7 +626,17 @@ await client.status(['aes']);
   first sends the new engine the last loaded graph and every edit command since, in order, then
   emits `restart`. A `started` event from an engine the client hasn't seen (another pid) does the same,
   unless a replay is under way: the worker's transport starts its engine as the replay's first
-  command comes, and a second replay would follow.
+  command comes, and a second replay would follow. A document's command needs only the documents opened
+  again, not the graph.
+- **An engine that stops at each start** (`waitsAfterStops`, the app's client; `repeated-stops.ts`).
+  Views ask again by themselves, so a sheet that ends the engine would start one after another without
+  an end. The client counts, for each call, the engines in a row that ended without an answer to it; one
+  that the page replaced itself (`killed`) isn't counted. At two it emits `failing`, and what is asked
+  waits, until a load or an edit is taken or `resume()` is called; a graph that ends two engines as it's
+  sent isn't sent again until it's another one (`graphHeld`). `failing` is over once none of what waits
+  is such a call. A request with `now` isn't kept waiting, but one of those calls ends at once with
+  `engine-gone`. A client without the option, as the command line's, waits for nothing: each call ends
+  with its error.
 - **Files.** `openFile` takes a path on the desktop (one the user picked in the open dialog), and a
   `File` or an OPFS file handle on the web (WEB.md); each transport refuses the other kind.
 

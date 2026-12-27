@@ -436,6 +436,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   it again each time.
 - Words: a sheet that an agent renamed while you were in BitsMixer has its new name in its tab when you go back. It kept
   the old one until the next change.
+- BitsMixer: a sheet that stops the engine each time no longer keeps the computer busy with starting it
+  again. After the second stop in a row BinEye says so and waits for a change, *Run* or *Try again*; the
+  other results then come back by themselves, and the document can be saved meanwhile.
+- BitsMixer: in the web app and in VS Code, a node no longer stays at *working…* for good after the browser
+  ended the engine.
 
 ## 4.3.0 – 2026-12-22
 
