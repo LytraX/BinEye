@@ -29,9 +29,7 @@ export function SvgNotes({ facts, on }: SvgNotesProps) {
       )}
       {facts.blank && (
         <div className={cc([styles.line, styles.kept])} data-bm-svg-blank>
-          {ground
-            ? t(`${K}.blank.${ground}`)
-            : t(`${K}.blank.decoded`, { op: opTitle(DRAW_SVG) })}
+          {ground ? t(`${K}.blank.${ground}`) : t(`${K}.blank.decoded`, { op: opTitle(DRAW_SVG) })}
         </div>
       )}
       {missing.length > 0 && (

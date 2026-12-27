@@ -36,7 +36,12 @@ import { turnIntoDrawSvg } from '@/bitsmixer/features/sheets/bitsmixer-sheet/ins
 import { ChannelsNote } from '@/bitsmixer/features/image/channels-note';
 import { QrEncodingNote } from '@/bitsmixer/features/image/qr-note';
 import { useQrFacts } from '@/bitsmixer/features/image/qr-facts';
-import { CHANNELS_OP, DECODE_IMAGE, DRAW_SVG, READ_QR } from '@shared/tools/bitsmixer/projection/converters';
+import {
+  CHANNELS_OP,
+  DECODE_IMAGE,
+  DRAW_SVG,
+  READ_QR,
+} from '@shared/tools/bitsmixer/projection/converters';
 import { TemplateField } from '../template-editor';
 import {
   nodeSpec,

@@ -16,10 +16,15 @@ import {
   converterOpFor,
   DECODE_TEXT,
   ENCODE_TEXT,
+  DECODE_IMAGE,
+  DRAW_SVG,
   FORMAT_JSON,
 } from '@shared/tools/bitsmixer/projection/converters';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
-import { turnIntoNode } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
+import {
+  turnIntoDrawSvg,
+  turnIntoNode,
+} from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { fromManifest, toManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 
@@ -299,6 +304,62 @@ describe('the converter on a wire', () => {
       { from: { node: i, port: 'out' }, to: { node: id, port: 'in' } },
       { from: { node: id, port: 'image' }, to },
     ]);
+  });
+
+  it('Turn into Draw SVG: a Draw SVG with its own settings, not Decode image’s', () => {
+    const i = input();
+    const to = { node: add({ kind: 'op', op: 'image.qr.read' }), port: 'in' };
+    useSheetStore.getState().connect({ node: i, port: 'out' }, to);
+    useSheetStore.getState().setConverterParam(to, 'keepRows', true);
+    const engine = {
+      getNodeRect: () => null,
+      getContainerRect: () => null,
+      getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
+    };
+    const edge = edgeInto(to.node);
+    const id = edge ? turnIntoNode(engine, edge, true) : null;
+    const s = useSheetStore.getState();
+    expect(s.nodes.find(n => n.id === id)).toMatchObject({
+      op: DRAW_SVG,
+      params: { size: 1000, on: 'white' },
+    });
+    expect(s.edges).toEqual([
+      { from: { node: i, port: 'out' }, to: { node: id, port: 'in' } },
+      { from: { node: id, port: 'image' }, to },
+    ]);
+    expect(chipOf(to.node)).toBeNull();
+  });
+
+  it('Turn into Draw SVG on a Decode image node: its place, its name and its picture’s wires', () => {
+    const i = input();
+    const decode = useSheetStore
+      .getState()
+      .addNode({ kind: 'op', op: DECODE_IMAGE }, { x: 300, y: 40 });
+    const read = add({ kind: 'op', op: 'image.qr.read' });
+    const encode = add({ kind: 'op', op: 'image.file.encode' });
+    const hex = add({ kind: 'monitor.hex' });
+    const sheet = useSheetStore.getState();
+    sheet.setNodeName(decode, 'Logo');
+    sheet.connect({ node: i, port: 'out' }, { node: decode, port: 'in' });
+    sheet.connect({ node: decode, port: 'image' }, { node: read, port: 'in' });
+    sheet.connect({ node: decode, port: 'image' }, { node: encode, port: 'in' });
+    sheet.connect({ node: decode, port: 'palette' }, { node: hex, port: 'in' });
+    expect(useSheetStore.getState().edges).toHaveLength(4);
+    const id = turnIntoDrawSvg(decode);
+    const s = useSheetStore.getState();
+    expect(s.nodes.find(n => n.id === decode)).toBeUndefined();
+    expect(s.nodes.find(n => n.id === id)).toMatchObject({
+      op: DRAW_SVG,
+      name: 'Logo',
+      x: 300,
+      y: 40,
+    });
+    expect(s.edges).toEqual([
+      { from: { node: i, port: 'out' }, to: { node: id, port: 'in' } },
+      { from: { node: id, port: 'image' }, to: { node: read, port: 'in' } },
+      { from: { node: id, port: 'image' }, to: { node: encode, port: 'in' } },
+    ]);
+    expect(turnIntoDrawSvg(read)).toBeNull();
   });
 });
 
