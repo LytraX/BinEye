@@ -394,6 +394,20 @@ describe('BmClient', () => {
     expect(t.commands.map(x => x.cmd)).toEqual(['load', 'status']);
   });
 
+  it('opens the documents again for a write, without the graph', async () => {
+    const t = new FakeTransport();
+    const c = new BmClient(t);
+    await c.load(GRAPH);
+    await c.docCreate('d', 'f1');
+    t.emit({ event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: 1 });
+    t.commands = [];
+    await c.docSave('d', { manifest: '{}' });
+    expect(t.commands.map(x => x.cmd)).toEqual(['docOpen', 'docSave']);
+    t.commands = [];
+    await c.status();
+    expect(t.commands.map(x => x.cmd)).toEqual(['load', 'status']);
+  });
+
   it('forwards status events', () => {
     const t = new FakeTransport();
     const c = new BmClient(t);
@@ -407,6 +421,109 @@ describe('BmClient', () => {
     expect(events).toEqual([
       { type: 'status', generation: 3, nodes: { b64: { state: 'running', done: 5, total: 10 } } },
     ]);
+  });
+});
+
+describe('BmClient: engines that end at the same work', () => {
+  const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
+  /** `in` has its value each time; `b64` ends the engine */
+  async function deadly(waitsAfterStops = true) {
+    const t = new FakeTransport();
+    t.values.in = bytesOf('in');
+    t.values.b64 = bytesOf('b64');
+    t.hold = ({ node }) => (node === 'b64' ? new Promise(() => undefined) : Promise.resolve(null));
+    const c = new BmClient(t, { waitsAfterStops });
+    const said: boolean[] = [];
+    c.on(e => e.type === 'failing' && said.push(e.failing));
+    await c.load(GRAPH);
+    const ask = (node: string, o = {}) => {
+      const r = c.request(node, undefined, 0, 4, o);
+      const got = { says: '' };
+      r.result.then(
+        w => (got.says = new TextDecoder().decode(w.bytes)),
+        (e: BmError) => (got.says = e.code)
+      );
+      return { got, cancel: () => r.cancel() };
+    };
+    const stop = async (reason: 'crash' | 'killed' = 'crash') => {
+      const lost = ask('b64');
+      await tick();
+      t.emit({ event: 'engine', state: 'gone', reason, exitCode: 1, pid: 1 });
+      await tick();
+      expect(lost.got.says).toBe('engine-gone');
+    };
+    return { t, c, said, ask, stop };
+  }
+
+  it('asks no third one, though another request is answered in between, until the graph changes', async () => {
+    const { t, c, said, ask, stop } = await deadly();
+    await stop();
+    const other = ask('in');
+    await tick();
+    expect([other.got.says, c.failing]).toEqual(['in', false]);
+    await stop();
+    expect([c.failing, said]).toEqual([true, [true]]);
+    t.commands = [];
+    const waiting = [ask('b64'), ask('in')];
+    await tick();
+    expect([t.commands, waiting.map(w => w.got.says)]).toEqual([[], ['', '']]);
+    t.hold = null;
+    await c.edit({ setBypass: { node: 'b64', bypass: true } });
+    // What ended the engines comes last
+    await tick();
+    expect(waiting.map(w => w.got.says)).toEqual(['', 'in']);
+    await tick(100);
+    expect(waiting.map(w => w.got.says)).toEqual(['b64', 'in']);
+    expect([c.failing, said]).toEqual([false, [true, false]]);
+  });
+
+  it('goes on when the user asks for it, and a request that waits can be cancelled', async () => {
+    const { t, c, ask, stop } = await deadly();
+    await stop();
+    await stop();
+    const [left, waiting] = [ask('in'), ask('b64')];
+    left.cancel();
+    await tick();
+    expect([left.got.says, waiting.got.says]).toEqual(['cancelled', '']);
+    t.hold = null;
+    c.resume();
+    await tick(100);
+    expect([waiting.got.says, c.failing]).toEqual(['b64', false]);
+  });
+
+  it('reads what the user asks for meanwhile, but not what ended the engines', async () => {
+    const { t, c, ask, stop } = await deadly();
+    await stop();
+    await stop();
+    const pieces = t.pieces.length;
+    const [other, same] = [ask('in', { now: true }), ask('b64', { now: true })];
+    await tick();
+    expect([other.got.says, same.got.says]).toEqual(['in', 'engine-gone']);
+    expect(t.pieces.length - pieces).toBe(1);
+    expect(c.failing).toBe(true);
+  });
+
+  it('counts no engine that a Cancel ended, and another value of the node is another work', async () => {
+    const { c, ask, stop, t } = await deadly();
+    await stop('killed');
+    await stop('killed');
+    await stop();
+    expect(c.failing).toBe(false);
+    ask('b64', { value: 'another' });
+    await tick();
+    t.emit({ event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: 1 });
+    expect(c.failing).toBe(false);
+  });
+
+  it('waits for nothing in a client that wasn’t made to', async () => {
+    const { t, c, said, ask, stop } = await deadly(false);
+    await stop();
+    await stop();
+    await stop();
+    t.hold = null;
+    const next = ask('b64');
+    await tick();
+    expect([next.got.says, c.failing, said]).toEqual(['b64', false, []]);
   });
 });
 

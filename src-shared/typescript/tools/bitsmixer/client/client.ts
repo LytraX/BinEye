@@ -9,13 +9,17 @@
  * - When the engine stops (a crash, a kill, a limit), every pending request ends with a BmError
  *   of code "engine-gone", and the page stays usable. The next call starts a new engine: the
  *   client sends it the graph and the edits again first, and says so with a "restart" event.
+ * - With `waitsAfterStops`, for a page whose views ask again by themselves: once two engines in a
+ *   row ended at the same work, what is asked waits, and no engine is started for it, until the
+ *   graph is another one or `resume` is called; a "failing" event says so.
  * - Documents (DOCUMENT.md): docOpen, docCreate, docSave, docCompact over files the
  *   transport opened writable. The documents open are opened again in a new engine before the
  *   graph (whose embedded sources read from them), a created one as opened: its first save made
  *   it a container.
  */
-import { BmError, errorOfReply } from './errors';
+import { BmError, errorOfReply, type BmErrorCode } from './errors';
 import { splitWindow } from './framing';
+import { RepeatedStops, type OpenCall } from './repeated-stops';
 import { sha256 } from '../../../format/bitsmixer/sha256';
 import { bytesToHex, hexToBytes } from '../../../utils/hex';
 import type {
@@ -41,6 +45,9 @@ import type {
   BmWindow,
   BmWritten,
 } from './types';
+
+/** The calls that give the engine a graph, as repeated-stops.ts counts them */
+const GRAPH_CALLS: readonly string[] = ['load', 'edit', 'replay'];
 
 interface Pending {
   node: string;
@@ -74,6 +81,30 @@ function concat(parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
+/** The errors that an engine gave after it did what it was asked */
+const ANSWERS: ReadonlySet<BmErrorCode> = new Set([
+  'op-error',
+  'refused',
+  'bad-command',
+  'document',
+]);
+
+/** What ended two engines is asked again only after this, as what is asked with it comes within it */
+const SUSPECT_MS = 50;
+
+const heldError = () =>
+  new BmError('engine-gone', 'it ended each engine that was asked it', { reason: 'crash' });
+const cancelledError = () => new BmError('cancelled', 'the request was cancelled');
+
+/** The same for each time that the same is asked */
+const askKey = (
+  what: string,
+  node: string,
+  port: string | undefined,
+  offset: number,
+  { item, pass, value }: BmRequestOptions
+) => JSON.stringify([what, node, port, offset, item, pass, value]);
+
 export class BmClient {
   private readonly transport: BmTransport;
   private readonly listeners = new Set<(e: BmClientEvent) => void>();
@@ -84,8 +115,20 @@ export class BmClient {
   /** The edit commands since `graph`, each sent again as it was */
   private edits: ({ edit: BmEdit } | { edits: BmEdit[] })[] = [];
   private gen = 0;
-  private needsReplay = false;
-  private replaying: Promise<void> | null = null;
+  /** The engine has neither the documents nor the graph: another one than the one that had them */
+  private needsDocs = false;
+  private needsGraph = false;
+  private docsAgain: Promise<void> | null = null;
+  private graphAgain: Promise<void> | null = null;
+  /** How often either was begun: a call from before it says nothing of the engine it's for */
+  private begun = 0;
+  private readonly stops = new RepeatedStops();
+  private readonly waitsAfterStops: boolean;
+  /** What is asked waits here (`waitsAfterStops`) */
+  private held: { ended: Promise<void>; end: () => void } | null = null;
+  /** The graph itself ended two engines: it isn't sent again */
+  private graphIsHeld = false;
+  private isFailing = false;
   private enginePid = 0;
   private restartCount = 0;
   private disposed = false;
@@ -93,8 +136,9 @@ export class BmClient {
   private readonly docs = new Map<string, { file: string; writable: boolean }>();
   private readonly content = new Map<string, StagedInput>();
 
-  constructor(transport: BmTransport) {
+  constructor(transport: BmTransport, options: { waitsAfterStops?: boolean } = {}) {
     this.transport = transport;
+    this.waitsAfterStops = options.waitsAfterStops === true;
     this.unsubscribe = transport.onEvent(e => this.onEngineEvent(e));
   }
 
@@ -112,6 +156,28 @@ export class BmClient {
     return this.restartCount;
   }
 
+  /** Two engines in a row ended at the same work, and it has no answer yet (`waitsAfterStops`) */
+  get failing(): boolean {
+    return this.isFailing;
+  }
+
+  /** The graph itself ended two engines in a row: only another one is worth sending */
+  get graphHeld(): boolean {
+    return this.graphIsHeld;
+  }
+
+  /** The user wants it tried again: what waits is asked, of a new engine */
+  resume(): void {
+    this.graphIsHeld = false;
+    this.fails(false);
+    this.letGo();
+  }
+
+  /** Another graph than the one that ended the engines is to be sent */
+  resumeGraph(): void {
+    this.graphIsHeld = false;
+  }
+
   /** The number of requests not finished yet */
   get pendingCount(): number {
     return this.pending.size;
@@ -124,11 +190,17 @@ export class BmClient {
 
   /** Sends a new graph; its generation */
   async load(graph: BmGraph): Promise<number> {
+    if (this.needsGraph && this.stops.isRepeated('replay')) {
+      // The one before ends each engine: it goes without being sent once more
+      this.graph = null;
+      this.edits = [];
+    }
     await this.ready();
     const r = await this.command({ cmd: 'load', graph });
     this.graph = JSON.parse(JSON.stringify(graph)) as BmGraph;
     this.edits = [];
     this.gen = Number(r.generation);
+    this.letGo();
     return this.gen;
   }
 
@@ -151,6 +223,7 @@ export class BmClient {
     const r = await this.command({ cmd: 'edit', ...sent });
     this.edits.push(JSON.parse(JSON.stringify(sent)) as typeof sent);
     this.gen = Number(r.generation);
+    this.letGo();
     return this.gen;
   }
 
@@ -175,6 +248,8 @@ export class BmClient {
 
   /** Cancel requests under an instance or an inner path. */
   async cancelNode(node: string): Promise<void> {
+    // An engine that ended left nothing to cancel
+    if (this.needsGraph) return;
     await this.ready();
     await this.command({ cmd: 'cancelNode', node });
   }
@@ -224,18 +299,13 @@ export class BmClient {
     }
   }
 
-  private async uploadContent(reference: ContentRef, bytes: Uint8Array) {
+  private async uploadContent(reference: ContentRef, bytes: Uint8Array, counted = true) {
     let at = 0;
     do {
       const end = Math.min(bytes.length, at + CONTENT_PIECE);
       const hex = bytesToHex(bytes.subarray(at, end));
-      await this.command({
-        cmd: 'stageInput',
-        ...reference.content,
-        at,
-        hex,
-        last: end === bytes.length,
-      });
+      const last = end === bytes.length;
+      await this.command({ cmd: 'stageInput', ...reference.content, at, hex, last }, counted);
       at = end;
     } while (at < bytes.length);
   }
@@ -276,7 +346,7 @@ export class BmClient {
     at: number,
     length: number
   ): Promise<Uint8Array> {
-    await this.ready();
+    await this.docsReady();
     const result = await this.command({ cmd: 'readInputBytes', value, at, length });
     if (typeof result.hex !== 'string') throw new BmError('bad-command', 'No input bytes');
     return hexToBytes(result.hex);
@@ -301,7 +371,7 @@ export class BmClient {
 
   /** Opens the container in a file the transport opened: its manifest's text and its entries */
   async docOpen(doc: string, file: string, writable: boolean): Promise<BmDocOpened> {
-    await this.ready();
+    await this.docsReady();
     const r = await this.command({ cmd: 'docOpen', doc, file, writable });
     this.docs.set(doc, { file, writable });
     return r as unknown as BmDocOpened;
@@ -309,14 +379,14 @@ export class BmClient {
 
   /** A new, empty container in a writable file; nothing is in it until its first save */
   async docCreate(doc: string, file: string): Promise<void> {
-    await this.ready();
+    await this.docsReady();
     await this.command({ cmd: 'docCreate', doc, file });
     this.docs.set(doc, { file, writable: true });
   }
 
   /** Appends a save to a document and commits it */
   async docSave(doc: string, spec: BmDocSaveSpec): Promise<BmDocSaved> {
-    await this.ready();
+    await this.docsReady();
     return (await this.command({ cmd: 'docSave', doc, ...spec })) as unknown as BmDocSaved;
   }
 
@@ -331,14 +401,14 @@ export class BmClient {
     spec: BmDocSaveSpec,
     watch?: BmDocCompactWatch
   ): Promise<BmDocSaved> {
-    await this.ready();
+    await this.docsReady();
     const step = watch && { step: COMPACT_STEP };
     let r = await this.command({ cmd: 'docCompact', doc, into, file, ...spec, ...step });
     try {
       while (r.more === true) {
         watch?.progress?.(Number(r.done), Number(r.total));
         watch?.signal?.throwIfAborted();
-        await this.ready();
+        await this.docsReady();
         r = await this.command({ cmd: 'docCompactMore', into, ...step });
       }
     } catch (error) {
@@ -351,7 +421,7 @@ export class BmClient {
 
   /** An entry's bytes, unmasked, into a writable file (Save the data as a file) */
   async docExport(doc: string, entry: string, mask: string | null, file: string): Promise<number> {
-    await this.ready();
+    await this.docsReady();
     const r = await this.command({ cmd: 'docExport', doc, entry, mask, file });
     return Number(r.written);
   }
@@ -361,14 +431,14 @@ export class BmClient {
    * the file is emptied first; `last` flushes it
    */
   async fileWrite(file: string, at: number, bytes: Uint8Array, last: boolean): Promise<number> {
-    await this.ready();
+    await this.docsReady();
     const hex = bytesToHex(bytes);
     const r = await this.command({ cmd: 'fileWrite', file, at, hex, last });
     return Number(r.written);
   }
 
   async docInfo(doc: string): Promise<BmDocInfo> {
-    await this.ready();
+    await this.docsReady();
     return (await this.command({ cmd: 'docInfo', doc })) as unknown as BmDocInfo;
   }
 
@@ -378,21 +448,21 @@ export class BmClient {
    */
   async docClose(doc: string, letGo = false): Promise<void> {
     this.docs.delete(doc);
-    await this.ready();
+    await this.docsReady();
     if (letGo) await this.command({ cmd: 'docClose', doc, keep: true });
     await this.command({ cmd: 'docClose', doc });
   }
 
   /** A file's quick fingerprint (bitsmixer-sources.md 2.2): "blake3:<hex>" and its size */
   async fileQuick(file: string): Promise<{ size: number; quick: string }> {
-    await this.ready();
+    await this.docsReady();
     const r = await this.command({ cmd: 'fileQuick', file });
     return { size: Number(r.size), quick: String(r.quick) };
   }
 
   /** The linked snapshot's cache identity, without reading any file bytes. */
   async fileStamp(file: string): Promise<string> {
-    await this.ready();
+    await this.docsReady();
     const r = await this.command({ cmd: 'fileStamp', file });
     return String(r.stamp);
   }
@@ -409,7 +479,19 @@ export class BmClient {
     options: BmRequestOptions = {}
   ): BmRequest {
     const pieces = splitWindow(offset, length, this.transport.maxPiece);
-    return this.track(node, options.signal, async nextRid => {
+    const key = askKey('request', node, port, offset, options);
+    return this.track(node, key, options.signal, async (nextRid, call) => {
+      if (options.now && this.held && this.stops.isRepeated(key)) throw heldError();
+      // Tried again, it goes last: the others have their answers before it ends this engine too
+      const isSuspect = () => this.waitsAfterStops && this.stops.isRepeated(key);
+      const giveWay = async () => {
+        if (isSuspect()) await new Promise(resolve => setTimeout(resolve, SUSPECT_MS));
+      };
+      await giveWay();
+      while (this.held && !options.now) {
+        await this.held.ended;
+        await giveWay();
+      }
       await this.ready();
       const parts: Uint8Array[] = [];
       let size: number | null = null;
@@ -418,24 +500,25 @@ export class BmClient {
       let repeat: BmWindow['repeat'];
       let lift: BmWindow['lift'];
       let formats: BmWindow['formats'];
+      const priority = isSuspect() ? 0 : options.priority;
       for (const p of pieces) {
+        const rid = nextRid();
+        call.sent = true;
         const { reply, bytes } = await this.transport.piece({
-          rid: nextRid(),
+          rid,
           node,
           port,
           offset: p.offset,
           length: p.length,
-          priority: options.priority,
+          priority,
           pin: options.pin,
           ...(options.format ? { format: true } : {}),
           ...(options.item ? { item: options.item } : {}),
           ...(options.pass ? { pass: options.pass } : {}),
         });
         const err = errorOfReply(reply);
-        if (err) {
-          if (err.code === 'engine-gone') this.markGone();
-          throw err;
-        }
+        if (err) throw err;
+        call.sent = false;
         parts.push(bytes);
         size = typeof reply.size === 'number' && reply.size >= 0 ? reply.size : null;
         state = reply.state ?? 'done';
@@ -473,9 +556,11 @@ export class BmClient {
     options: Pick<BmRequestOptions, 'priority' | 'signal' | 'item' | 'pass'> = {}
   ): Promise<BmWritten> {
     const { priority, signal, item, pass } = options;
-    return this.track(node, signal, async nextRid => {
+    const key = askKey('write', node, port, offset, options);
+    return this.track(node, key, signal, async (nextRid, call) => {
       await this.ready();
       const rid = nextRid();
+      call.sent = true;
       const reply = await this.transport.write({
         rid,
         node,
@@ -488,10 +573,7 @@ export class BmClient {
         ...(pass === undefined ? {} : { pass }),
       });
       const err = errorOfReply(reply);
-      if (err) {
-        if (err.code === 'engine-gone') this.markGone();
-        throw err;
-      }
+      if (err) throw err;
       const size = typeof reply.size === 'number' && reply.size >= 0 ? reply.size : null;
       return { written: Number(reply.written), size };
     }).result;
@@ -509,15 +591,18 @@ export class BmClient {
 
   /**
    * A request under way: its cancel, and its end when the engine stops. `work` takes the id of each
-   * call it makes from `nextRid`, which throws once the request is cancelled
+   * call it makes from `nextRid`, which throws once the request is over
    */
   private track<T>(
     node: string,
+    key: string,
     signal: AbortSignal | undefined,
-    work: (nextRid: () => number) => Promise<T>
+    work: (nextRid: () => number, call: OpenCall) => Promise<T>
   ): { id: number; result: Promise<T>; cancel: () => void } {
     const id = this.nextId++;
+    const call = this.stops.begin(key, false);
     let cancelled = false;
+    let over = false;
     let currentRid = 0;
     let rejectGone: (e: BmError) => void = () => undefined;
     const gone = new Promise<never>((_, reject) => {
@@ -529,16 +614,30 @@ export class BmClient {
       if (cancelled) return;
       cancelled = true;
       if (currentRid) this.transport.cancel(currentRid);
+      // No engine has it yet, and none is waited for
+      else rejectGone(cancelledError());
     };
     this.pending.set(id, { node, cancel, reject: e => rejectGone(e) });
+    let { begun } = this;
     const nextRid = () => {
-      if (cancelled) throw new BmError('cancelled', 'the request was cancelled');
+      if (cancelled || over) throw cancelledError();
+      begun = this.begun;
       return (currentRid = this.nextId++);
     };
-    const result = Promise.race([work(nextRid), gone]).finally(() => {
-      this.pending.delete(id);
-      signal?.removeEventListener('abort', cancel);
-    });
+    const result = Promise.race([work(nextRid, call), gone])
+      .catch((error: unknown) => {
+        this.callFailed(call, error, begun);
+        throw error;
+      })
+      .then(got => {
+        this.callEnded(call, true);
+        return got;
+      })
+      .finally(() => {
+        over = true;
+        this.pending.delete(id);
+        signal?.removeEventListener('abort', cancel);
+      });
     if (signal?.aborted) cancel();
     else signal?.addEventListener('abort', cancel);
     return { id, result, cancel };
@@ -555,18 +654,72 @@ export class BmClient {
     }
   }
 
-  private async command(cmd: Record<string, unknown>): Promise<Record<string, unknown>> {
-    const r = await this.transport.command(cmd);
-    const err = errorOfReply(r);
-    if (err) {
-      if (err.code === 'engine-gone') this.markGone();
-      throw err;
+  /** `counted`: as a call of its own, not a part of one that is counted (repeated-stops.ts) */
+  private async command(
+    cmd: Record<string, unknown>,
+    counted = true
+  ): Promise<Record<string, unknown>> {
+    const call = counted ? this.stops.begin(String(cmd.cmd)) : null;
+    const { begun } = this;
+    try {
+      const r = await this.transport.command(cmd);
+      const err = errorOfReply(r);
+      if (err) throw err;
+      if (call) this.callEnded(call, true);
+      return r;
+    } catch (error) {
+      this.callFailed(call, error, begun);
+      throw error;
     }
-    return r;
+  }
+
+  /** A call that ended without what it asked for: by the engine's own word, or with the engine */
+  private callFailed(call: OpenCall | null, error: unknown, begun: number): void {
+    const code = error instanceof BmError ? error.code : null;
+    if (code === 'engine-gone') {
+      if (begun === this.begun) this.markGone();
+      // An engine that never started is told by no event
+      if (call?.sent) this.engineStopped((error as BmError).reason ?? 'crash');
+    }
+    if (call) this.callEnded(call, code !== null && ANSWERS.has(code));
+  }
+
+  private callEnded(call: OpenCall, answered: boolean): void {
+    this.stops.end(call, answered);
+    if (!this.held && !this.stops.isRepeatedNow) this.fails(false);
+  }
+
+  private engineStopped(reason: string): void {
+    // One that the page replaced itself isn't counted
+    const keys = this.stops.stopped(reason !== 'killed');
+    if (!this.waitsAfterStops || this.disposed || !keys.some(key => this.stops.isRepeated(key)))
+      return;
+    // Nothing else was asked of this engine: it's the graph that ends them
+    if (this.held && keys.some(key => GRAPH_CALLS.includes(key))) this.graphIsHeld = true;
+    if (!this.held) {
+      let end: () => void = () => undefined;
+      const ended = new Promise<void>(resolve => (end = resolve));
+      this.held = { ended, end };
+    }
+    this.fails(true, reason);
+  }
+
+  private letGo(): void {
+    const { held } = this;
+    this.held = null;
+    held?.end();
+    if (!this.stops.isRepeatedNow) this.fails(false);
+  }
+
+  private fails(failing: boolean, reason?: string): void {
+    if (failing === this.isFailing) return;
+    this.isFailing = failing;
+    this.emit({ type: 'failing', failing, ...(reason && { reason }) });
   }
 
   private markGone(): void {
-    this.needsReplay = true;
+    this.needsDocs = true;
+    this.needsGraph = true;
   }
 
   private failPending(reason: BmGoneReason): void {
@@ -583,16 +736,19 @@ export class BmClient {
       return;
     }
     if (e.state === 'gone') {
+      this.enginePid = 0;
       this.markGone();
+      this.engineStopped(e.reason);
       this.failPending(e.reason);
       this.emit({ type: 'engine-gone', reason: e.reason, exitCode: e.exitCode, detail: { ...e } });
       return;
     }
     if (e.state === 'started') {
-      // Another engine than the one that has our graph: it needs the graph again. Unless a
-      // replay is under way: it's the replay's own commands that started this engine (a
-      // transport that starts its engine as the first command comes, as the worker's does)
-      if (this.enginePid && e.pid !== this.enginePid && !this.replaying) this.needsReplay = true;
+      // Another engine than the one that has our graph, whose end nobody told: it needs the graph
+      // again. Unless a replay is under way: it's the replay's own commands that started this
+      // engine (a transport that starts its engine as the first command comes, as the worker's does)
+      const replays = this.docsAgain !== null || this.graphAgain !== null;
+      if (this.enginePid && e.pid !== this.enginePid && !replays) this.markGone();
       this.enginePid = e.pid;
       this.emit({ type: 'engine-started', pid: e.pid, startMs: e.startMs, starts: e.starts });
     }
@@ -615,43 +771,73 @@ export class BmClient {
     });
   }
 
-  /** Sends the graph and its edits again to a new engine, once, before anything else */
-  private ready(): Promise<void> {
-    if (!this.needsReplay) return this.replaying ?? Promise.resolve();
-    if (!this.replaying) {
-      this.needsReplay = false;
-      this.replaying = this.replay().finally(() => {
-        this.replaying = null;
-      });
+  /** Opens the documents again in a new engine, once, before anything else */
+  private docsReady(): Promise<void> {
+    if (this.needsDocs && !this.docsAgain) {
+      this.needsDocs = false;
+      this.begun++;
+      this.docsAgain = this.openDocs()
+        .catch((error: unknown) => {
+          this.needsDocs = true;
+          throw error;
+        })
+        .finally(() => (this.docsAgain = null));
     }
-    return this.replaying;
+    return this.docsAgain ?? Promise.resolve();
+  }
+
+  private async openDocs(): Promise<void> {
+    for (const [doc, d] of this.docs)
+      await this.command({ cmd: 'docOpen', doc, file: d.file, writable: d.writable });
+  }
+
+  /** The documents, then the graph and its edits, sent again to a new engine, once */
+  private ready(): Promise<void> {
+    if (this.needsGraph && !this.graphAgain) {
+      if (this.graphIsHeld) {
+        return Promise.reject(heldError());
+      }
+      this.needsGraph = false;
+      this.begun++;
+      this.graphAgain = this.replay()
+        .catch((error: unknown) => {
+          this.needsGraph = true;
+          throw error;
+        })
+        .finally(() => (this.graphAgain = null));
+    }
+    return this.graphAgain ?? this.docsReady();
   }
 
   private async replay(): Promise<void> {
-    if (!this.graph && !this.docs.size) return;
+    // The documents first: the graph's embedded sources read from them
+    await this.docsReady();
+    if (!this.graph && !this.content.size) return;
+    const call = this.stops.begin('replay');
+    const { begun } = this;
     try {
-      // The documents first: the graph's embedded sources read from them
-      for (const [doc, d] of this.docs) {
-        await this.command({ cmd: 'docOpen', doc, file: d.file, writable: d.writable });
-      }
       for (const { reference, bytes } of this.content.values())
-        await this.uploadContent(reference, bytes);
-      if (!this.graph) return;
-      let r = await this.command({ cmd: 'load', graph: this.graph });
-      for (const sent of this.edits) r = await this.command({ cmd: 'edit', ...sent });
-      const before = this.gen;
-      this.gen = Number(r.generation);
-      this.restartCount++;
-      this.emit({
-        type: 'restart',
-        restarts: this.restartCount,
-        replayed: 1 + this.edits.length,
-        before,
-        generation: this.gen,
-      });
+        await this.uploadContent(reference, bytes, false);
+      if (this.graph) await this.replayGraph(this.graph);
+      this.callEnded(call, true);
     } catch (error) {
-      this.needsReplay = true;
+      this.callFailed(call, error, begun);
       throw error;
     }
+  }
+
+  private async replayGraph(graph: BmGraph): Promise<void> {
+    let r = await this.command({ cmd: 'load', graph }, false);
+    for (const sent of this.edits) r = await this.command({ cmd: 'edit', ...sent }, false);
+    const before = this.gen;
+    this.gen = Number(r.generation);
+    this.restartCount++;
+    this.emit({
+      type: 'restart',
+      restarts: this.restartCount,
+      replayed: 1 + this.edits.length,
+      before,
+      generation: this.gen,
+    });
   }
 }

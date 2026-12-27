@@ -223,6 +223,10 @@ export interface BmRequestOptions {
    */
   item?: number;
   pass?: number;
+  /** The key of the value asked for, when its asker knows it: work that ended an engine is known by it */
+  value?: string;
+  /** The user asked for this one: it isn't kept waiting with what the views ask (`waitsAfterStops`) */
+  now?: boolean;
 }
 
 /** A window of a node's output */
@@ -283,6 +287,11 @@ export type BmClientEvent =
   | { type: 'status'; generation: number; nodes: Record<string, BmNodeStatus> }
   | { type: 'engine-started'; pid: number; startMs: number; starts: number }
   | { type: 'engine-gone'; reason: BmGoneReason; exitCode: number; detail: Record<string, unknown> }
+  /**
+   * Two engines in a row ended at the same work, and no other is started for it (`waitsAfterStops`);
+   * then, that all of it has its answer or nobody asks for it any more
+   */
+  | { type: 'failing'; failing: boolean; reason?: string }
   /**
    * The engine was started again, and the graph sent to it again. A new engine counts its
    * generations anew: `generation` is the graph's now, `before` what it was in the engine that went

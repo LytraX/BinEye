@@ -159,6 +159,11 @@ export class GraphSync {
     this.update(graph, loadGraph);
   }
 
+  /** Tries again what waits since the graph ended two engines (`BmClient.graphHeld`) */
+  retry(): void {
+    void this.pump();
+  }
+
   /** The graph the engine has (null before the first load) */
   get engineGraph(): BmGraph | null {
     return this.sent;
@@ -271,11 +276,15 @@ export class GraphSync {
   private async pump(): Promise<void> {
     if (this.running || this.disposed) return;
     this.running = true;
+    let asked: BmClient | null = null;
+    let target = this.wanted;
     try {
       for (;;) {
         const client = await this.client();
+        asked = client;
         if (this.disposed) return;
-        const target = this.wanted;
+        target = this.wanted;
+        if (client.graphHeld) client.resumeGraph();
         if (!this.sent || this.reloadWanted) {
           // Probes arrive as edits so a refused probe cannot refuse the sheet's load.
           const load = this.loadGraph;
@@ -372,6 +381,12 @@ export class GraphSync {
       // engine-gone in the middle of a batch: the client replays the graph it has and the edits
       // it sent at the next call, so the next pump continues from `sent`
       console.warn('BitsMixer: syncing the graph failed; trying again', error);
+      if (asked?.graphHeld) {
+        // Whole, as edits would need the graph that ends the engine first. The same one again only
+        // when the user asks
+        this.reloadWanted = true;
+        if (this.wanted === target) return;
+      }
       const wait = this.retryMs;
       this.retryMs = Math.min(this.retryMs * 2, 2000);
       setTimeout(() => void this.pump(), wait);

@@ -354,6 +354,84 @@ describe('WorkerTransport', () => {
     expect((await t.command({ cmd: 'stats' })).ok).toBe(true);
   });
 
+  describe('with the locks of the origin', () => {
+    const asked = new Map<string, () => unknown>();
+    const locks = {
+      request: (name: string, grant: () => unknown) => {
+        asked.set(name, grant);
+        return Promise.resolve();
+      },
+    };
+    const named = () => {
+      const w = new FakeWorker();
+      w.helloReply = { ...w.helloReply, folder: `folder-${FakeWorker.all.length}` };
+      return w as unknown as Worker;
+    };
+    beforeEach(() => {
+      asked.clear();
+      Object.defineProperty(navigator, 'locks', { configurable: true, value: locks });
+    });
+    afterEach(() => Reflect.deleteProperty(navigator, 'locks'));
+
+    it('knows by the freed lock that the browser ended the worker', async () => {
+      const t = makeTransport({ createWorker: named });
+      await t.command({ cmd: 'stats' });
+      const events: BmEngineEvent[] = [];
+      t.onEvent(e => events.push(e));
+      FakeWorker.all[0].holdRequests = true;
+      const lost = t.piece({ rid: 1, node: 'rev', offset: 0, length: 3 });
+      await flush();
+      asked.get('folder-1')?.();
+      expect((await lost).reply.error).toMatchObject({ code: 'engine-gone', reason: 'crash' });
+      expect(events).toEqual([expect.objectContaining({ state: 'gone', reason: 'crash' })]);
+      expect((await t.command({ cmd: 'stats' })).ok).toBe(true);
+      expect(FakeWorker.all).toHaveLength(2);
+    });
+
+    it('hears nothing new in the lock of a worker that it ended itself', async () => {
+      const t = makeTransport({ createWorker: named });
+      await t.command({ cmd: 'stats' });
+      t.kill();
+      await t.command({ cmd: 'stats' });
+      const events: BmEngineEvent[] = [];
+      t.onEvent(e => events.push(e));
+      asked.get('folder-1')?.();
+      expect(events).toEqual([]);
+      expect((await t.command({ cmd: 'stats' })).ok).toBe(true);
+      expect(FakeWorker.all).toHaveLength(2);
+    });
+  });
+
+  it("a worker that can't start is no engine at all only if none ever ran", async () => {
+    const refusal = { ok: false, error: { code: 'failed', message: 'no memory' } };
+    let refuses = true;
+    const t = makeTransport({
+      createWorker: () => {
+        const w = new FakeWorker();
+        if (refuses) w.helloReply = refusal;
+        return w as unknown as Worker;
+      },
+    });
+    const start = () => t.command({ cmd: 'stats' }).catch((e: unknown) => e);
+    expect(await start()).toMatchObject({ code: 'unavailable' });
+    refuses = false;
+    expect(await start()).toMatchObject({ ok: true });
+    t.kill();
+    refuses = true;
+    expect(await start()).toMatchObject({ code: 'engine-gone', reason: 'start' });
+    refuses = false;
+    expect(await start()).toMatchObject({ ok: true });
+  });
+
+  it('a worker that ends as it starts is an engine that stopped', async () => {
+    const t = makeTransport();
+    const start = t.command({ cmd: 'stats' }).catch((e: unknown) => e);
+    FakeWorker.all[0].onerror?.({ message: 'x', preventDefault: () => undefined } as ErrorEvent);
+    expect(await start).toMatchObject({ code: 'engine-gone' });
+    expect(FakeWorker.all[0].terminated).toBe(true);
+    expect((await t.command({ cmd: 'stats' })).ok).toBe(true);
+  });
+
   it("answers a hostile message's reply, or nothing when it has no id (raw, the self-test's)", async () => {
     const t = makeTransport();
     await t.command({ cmd: 'stats' });
