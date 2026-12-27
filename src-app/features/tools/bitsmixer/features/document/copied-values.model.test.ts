@@ -79,6 +79,7 @@ const settle = async () => {
 
 async function begin(allowed = true): Promise<void> {
   isAllowed = allowed;
+  jest.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
   resetDesktopHost();
   hostStorage.removeItem(BM_SESSION_KEY);
   const chosen: DialogResult = { success: true, path: OTHER };

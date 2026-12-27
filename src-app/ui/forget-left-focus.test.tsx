@@ -32,7 +32,7 @@ function vscode() {
 function listen() {
   const heard: string[] = [];
   const note = ({ type, target }: Event) => {
-    if (target !== window) heard.push(`${type} ${(target as Element).id}`);
+    if (target instanceof Element) heard.push(`${type} ${target.id}`);
   };
   for (const type of ['focusin', 'focusout', 'focus', 'blur']) {
     window.addEventListener(type, note, true);
