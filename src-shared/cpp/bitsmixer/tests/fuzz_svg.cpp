@@ -1,9 +1,10 @@
 // Draw SVG: a libFuzzer target. The first bytes choose the size, the ground, how the file is cut
 // and how long a step is. The rest is an SVG as it is, or picks the pieces one is made of: elements
 // and their ends, attributes, numbers from nothing to infinity, style sheets, references to what's
-// there, to what isn't and to themselves. The rules: no crash, no leak, no hang; a drawing or an
-// error, the same in steps and pieces; the drawing has the size it was asked for; Decode image
-// draws the same file the same way; a stopped run holds no memory.
+// there, to what isn't and to themselves. Some have small whole numbers only and dashes in each
+// shape, so that dashes begin and end where the line turns. The rules: no crash, no leak, no hang;
+// a drawing or an error, the same in steps and pieces; the drawing has the size it was asked for;
+// Decode image draws the same file the same way; a stopped run holds no memory.
 #include "core/errors.h"
 #include "core/store.h"
 #include "engine/op_spec.h"
@@ -175,7 +176,13 @@ const char* const kWords[] = {"fill='red'",
                               "class='b'",
                               "color='blue'",
                               "style='fill:lime!important;stroke:red'",
-                              "style='opacity:.5;clip-path:url(#d)'"};
+                              "style='opacity:.5;clip-path:url(#d)'",
+                              "style='transform:rotate(.2turn) translate(1em,2px)'",
+                              "style='FILL:Unset;background:lime'",
+                              "fill='&e;'",
+                              "stroke='&f;'",
+                              "fill='&h;'",
+                              "color-interpolation='linearRGB'"};
 const char* const kSheets[] = {"a{fill:red}",
                                ".a{stroke:blue}",
                                "#b>*{opacity:.5}",
@@ -193,15 +200,22 @@ const char* const kSheets[] = {"a{fill:red}",
                                "'",
                                "{",
                                ";",
-                               "<!--"};
+                               "<!--",
+                               "svg{background:red;transform:scale(.5)}",
+                               ".b,.b:hover,a::before{fill:blue}",
+                               "g:has(> path) *{fill:lime}",
+                               "@media not print{"};
 
 class Maker {
 public:
     Maker(const uint8_t* from, size_t n) : at_(from), end_(from + n) {}
 
     std::string svg() {
-        std::string s = "<svg xmlns='http://www.w3.org/2000/svg'";
         const uint8_t how = next();
+        small_ = how & 16;
+        std::string s;
+        if (how & 8) s = "<!DOCTYPE svg [<!ENTITY e 'red'><!ENTITY f '&e;'><!ENTITY g \"'>'\">]>";
+        s += "<svg xmlns='http://www.w3.org/2000/svg'";
         if (how & 1) s += " viewBox='0 0 40 30'";
         if (how & 2) s += " width='" + number() + "' height='" + number() + "'";
         if (how & 4) s += " viewBox='" + numbers(4) + "'";
@@ -219,6 +233,14 @@ public:
             if (name == "path") s += " d='" + path() + "'";
             if (name == "polygon" || name == "polyline")
                 s += " points='" + numbers(next() % 12) + "'";
+            if (small_ && name != "g" && name != "style") {
+                static const char* const kEnds[] = {"butt", "round", "square"};
+                static const char* const kJoins[] = {"miter", "round", "bevel"};
+                const uint8_t how2 = next();
+                s += std::string(" fill='none' stroke='red' stroke-linecap='") + kEnds[how2 % 3] +
+                     "' stroke-linejoin='" + kJoins[how2 / 3 % 3] + "' stroke-dasharray='" +
+                     numbers(1 + how2 / 9 % 3) + "'";
+            }
             for (int i = next() % 6; i > 0; --i) attribute(s);
             if (name == "style") {
                 s += "><![CDATA[";
@@ -227,6 +249,7 @@ public:
                 continue;
             }
             s += ">";
+            if (how & 8 && next() < 20) s += "&g;";
             open.push_back(name);
         }
         for (; !open.empty(); open.pop_back()) s += "</" + open.back() + ">";
@@ -237,6 +260,7 @@ private:
     uint8_t next() { return at_ < end_ ? *at_++ : 0; }
     std::string number() {
         const uint8_t n = next();
+        if (small_) return std::to_string(n % 13);
         return n < 128 ? kNumbers[n % std::size(kNumbers)] : std::to_string(n - 160);
     }
     std::string numbers(int n) {
@@ -286,6 +310,7 @@ private:
 
     const uint8_t* at_;
     const uint8_t* end_;
+    bool small_ = false;
 };
 
 } // namespace
