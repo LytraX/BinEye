@@ -79,7 +79,7 @@ export interface TabStripItem {
  */
 type RenameProps =
   | { onRename: (id: string, title: string) => string | null; emptyTitleError: string }
-  | { onRename?: undefined; emptyTitleError?: undefined };
+  | { onRename?: undefined; emptyTitleError?: string };
 
 export type TabStripProps = RenameProps & {
   tabs: readonly TabStripItem[];

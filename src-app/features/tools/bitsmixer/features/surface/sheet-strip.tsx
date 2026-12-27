@@ -105,7 +105,8 @@ export function SheetStrip() {
         closable={tabs.length > 1}
         onClose={id => useSheetsStore.getState().close(id)}
         confirmClose={confirmClose}
-        {...(isPlaced ? { onRename: rename, emptyTitleError: t('ui.sheetTabs.emptyTitle') } : {})}
+        onRename={isPlaced ? rename : undefined}
+        emptyTitleError={t('ui.sheetTabs.emptyTitle')}
         onMenu={(id, at) => setMenu({ id, at })}
         add={{
           onClick: () => void toDocument(() => void useSheetsStore.getState().add()),
