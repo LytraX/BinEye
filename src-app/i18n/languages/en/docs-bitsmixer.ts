@@ -269,7 +269,7 @@ const texts: BitsmixerDocsTexts = {
     },
     'monitor.image': {
       about: [
-        'The kind of picture is read from the bytes, not from a file’s name. Of an animated GIF it shows the first frame. The bar over it has its type, its size in pixels and the size of its bytes.',
+        'The kind of picture is read from the bytes, not from a file’s name. Of an animated picture it shows the first frame. The bar over it has its type, its size in pixels and the size of its bytes.',
       ],
       inputs: [{ id: 'in', name: 'Bytes', text: 'A picture’s bytes.' }],
       outputs: [],
@@ -277,7 +277,7 @@ const texts: BitsmixerDocsTexts = {
         channels:
           'Which of an image’s channels it draws: red, green, blue and alpha. A click switches one, a double-click leaves only that one, as grey, and again brings all back. The value stays as it is, and so do Copy and Save. An amber outline says that one is off.',
         showPixels:
-          'For a JPEG, a PNG, a GIF, a BMP or a still WebP: puts Decode image before the view, or uses the one there is, so it shows the file’s own pixels and their channels.',
+          'For a JPEG, a PNG, a GIF, a BMP or a WebP: puts Decode image before the view, or uses the one there is, so it shows the file’s own pixels and their channels.',
         fit: 'Fits the whole picture in the view.',
         zoomOut:
           'One step back; from 1:1, one screen pixel for each of the picture’s, it goes to Fit.',

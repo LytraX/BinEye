@@ -725,7 +725,7 @@ export default {
     image: {
       title: 'Image view',
       description:
-        'Shows the bytes wired into it as a picture: PNG, JPEG, GIF (its first frame), WebP, BMP, ICO or SVG. It shows an image, such as Make image gives, too',
+        'Shows the bytes wired into it as a picture: PNG, JPEG, GIF, WebP, BMP, ICO or SVG, and the first frame of an animated one. It shows an image, such as Make image gives, too',
       input: 'The image, or an image file’s bytes',
       viewOnly:
         'A view of the value wired into it: it shows the picture, it doesn’t change the bytes',

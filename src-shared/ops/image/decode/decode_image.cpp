@@ -206,9 +206,12 @@ private:
                   (!drawn_ || (first_ == last_ && !base_ && covers(target) &&
                                target.width == width_ && target.height == height_));
         for (size_t j = first_; j <= last_; ++j)
-            if (reads(j)) work_ += picture(j).to - picture(j).from;
+            if (reads(j)) {
+                const Picture& f = picture(j);
+                work_ += f.to - f.from;
+                needed_ = std::max(needed_, file_->rowMemory(f) + uint64_t{f.width} * pixel_);
+            }
         next_ = first_;
-        needed_ = file_->rowMemory(target) + uint64_t{target.width} * pixel_;
         if (!direct_) {
             const uint64_t size = uint64_t{height_} * width_ * pixel_;
             needed_ += size;

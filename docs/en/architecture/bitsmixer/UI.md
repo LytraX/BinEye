@@ -4665,7 +4665,7 @@ hover and popover do (`searchLine` in `status/state-line.ts`): "Searching: 42%",
 picker's _Monitors_, `LuImage`) on an image file's bytes, or on an `image` (ENGINE.md, "Images"): the
 value wired into it as a picture.
 
-- **The formats:** PNG, JPEG, GIF (its first frame), WebP, BMP, ICO and SVG, told by their
+- **The formats:** PNG, JPEG, GIF, WebP, BMP, ICO and SVG, and the first frame of an animated one, told by their
   signatures (`detectImageType`), never by a name or a type: an SVG is text whose first markup is
   `<svg`, after an XML declaration, processing instructions (`<?xml-stylesheet …?>`), white space,
   a byte-order mark, comments or a DOCTYPE (with an internal subset, as Illustrator writes) when
@@ -4729,8 +4729,7 @@ value wired into it as a picture.
   another kind: "Index 8, through its palette: RGBA 8", "Grey 8, with a colour off: RGBA 8" (`channels-note.tsx`).
 - **_Show pixels_** in the bar of a JPEG, a PNG, a GIF, a BMP or a WebP file (`showPixels` in `insert-parse.ts`)
   puts Decode image between the file and the view, to the view's left, in one step of undo. A Decode image that
-  has the same file is used instead, the one with the fewest settings of its own first. An animated WebP has no
-  such button, as Decode image doesn't read one.
+  has the same file is used instead, the one with the fewest settings of its own first.
 - **Make image's _Fixed_** (_Height_, _Bytes a row_) takes over the number that _Auto_ or _Fours_ worked out, in one
   step of undo, so the picture stays (`useWorkedOut`, `op-choice.ts`). Another choice puts that number back to
   its default in the same step, so a document never holds a hidden number that nobody typed. A typed one is kept.
@@ -5950,7 +5949,9 @@ the unsaved mark. The working copy follows every undo and redo.
 Moving or resizing a node commits on release. Typing in a field of the document is a step from its first change,
 grouped until a pause of half a second, or until the field commits on blur or Enter; a pointer
 press elsewhere or a command shortcut ends it first, so the action that follows is a step of its
-own. Typing that changes nothing in the document (a search box) opens no step, so it never clears
+own. An arrow held in a stepper is one step, until the key is let go; the working copy's delayed write
+waits for that too, as it ends the step under way.
+Typing that changes nothing in the document (a search box) opens no step, so it never clears
 the redo list. A step keeps the name it opened with. Typing that ends where it began leaves no
 step. Operations that change several parts of
 the document, such as Collapse, Expand and closing a sheet, are single steps. A step remembers the

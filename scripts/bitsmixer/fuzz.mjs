@@ -94,7 +94,7 @@ import {
   isCommit,
 } from './lib/changes.mjs';
 import { AROUND_SECONDS, LEAST_SECONDS, leastMinutes, roundsOf, shareOf } from './lib/fuzz-time.ts';
-import { generateSeedFiles } from './lib/seeds.mjs';
+import { generateSeedFiles, inputBytes } from './lib/seeds.mjs';
 import { cppName, loadOps, REPO } from './lib/ops.mjs';
 import { availableMemory, buildEnv, isWindows, log, parseArgs } from './lib/toolchain.mjs';
 
@@ -1149,9 +1149,8 @@ async function fuzzOne(id, seconds) {
     for (const name of fs.readdirSync(vectors).filter(f => f.endsWith('.json'))) {
       const { cases } = JSON.parse(fs.readFileSync(path.join(vectors, name), 'utf8'));
       for (const c of cases) {
-        const { hex, base64 } = c.in.in;
-        const file = hex ? Buffer.from(hex, 'hex') : Buffer.from(base64 ?? '', 'base64');
-        if (file.length && file.length + 24 <= maxLen) decode(1, [], file);
+        const file = inputBytes(c.in.in, vectors);
+        if (file?.length && file.length + 24 <= maxLen) decode(1, [], file);
       }
     }
     for (let kind = 0; kind < 16; kind++)
@@ -1182,6 +1181,14 @@ async function fuzzOne(id, seconds) {
       for (const flags of [0, 1, 32])
         for (const how of [0, 1, 4, 9])
           for (const first of [30, 200]) decode(67, [kind, flags, 33, 21, how, first, 9], body);
+    for (const kind of [16, 26, 48, 58])
+      for (const flags of [0, 32])
+        for (const frames of [0, 1, 4])
+          for (const own of [
+            [3, 0, 2, 0, 3, 0],
+            [0x41, 9, 0x84, 14, 0xc1, 5],
+          ])
+            decode(67, [kind, flags, 33, 21, 0, 30, 9, frames, ...own], body);
     // Read QR's vectors that are small enough, as pixels: the value without its 64 bytes at the end
     const qr = path.join(REPO, 'src-shared', 'ops', 'image', 'qr-read', 'vectors');
     for (const name of fs.readdirSync(qr).filter(f => f.endsWith('.json'))) {

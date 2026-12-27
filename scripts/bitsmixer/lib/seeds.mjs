@@ -6,9 +6,11 @@ import path from 'node:path';
 import { casesOf } from './generate.mjs';
 import { literalBytes } from './ops.mjs';
 
-function inputBytes(v) {
+/** A vector input's bytes, `dir` being its JSON's folder, or null: generated ones are too large for seeds */
+export function inputBytes(v, dir) {
   if ('text' in v || 'hex' in v || 'base64' in v) return literalBytes(v);
-  return null; // generated and file inputs are too large for seeds
+  if ('file' in v && !v.uudecode) return fs.readFileSync(path.join(dir, v.file));
+  return null;
 }
 
 export function generateSeedFiles(op, dir, maxLen) {
@@ -20,7 +22,7 @@ export function generateSeedFiles(op, dir, maxLen) {
     const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
     for (const c of casesOf(doc)) {
       const main = c.in?.[op.spec.inputs[0]?.id];
-      const bytes = main && inputBytes(main);
+      const bytes = main && inputBytes(main, path.dirname(file));
       if (!bytes) continue;
       const seed = Buffer.concat([header, bytes]);
       if (seed.length > maxLen || seen.has(seed.toString('hex'))) continue;

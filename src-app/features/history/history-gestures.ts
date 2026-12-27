@@ -1,8 +1,10 @@
 /**
  * One gesture, one step: what a press does until it's let go (a drag, a slider, a held button), a
  * held key, or a run of wheel ticks is kept in one step, whatever changes the document meanwhile and
- * however long it rests. For a tool whose controls write as they move; it needs no word from them.
+ * however long it rests. For a tool whose controls write as they move; it needs no word from them. A tool
+ * whose store hears of a press as it ends names the held keys that are a gesture (`heldKeys`).
  */
+import { takeHeldSteps } from '@ui/controls/amount-stepper/use-held-steps';
 import { holdsUncommitted } from '@ui/controls/uncommitted';
 
 export interface GestureHistory {
@@ -11,6 +13,8 @@ export interface GestureHistory {
   typingTarget: () => EventTarget | undefined;
   /** Grows with every change of the document */
   changes: () => number;
+  /** Which held keys are a gesture; with it, a press and the wheel are none */
+  heldKeys?: (event: KeyboardEvent) => boolean;
 }
 
 /** A pause in the wheel this long ends its run */
@@ -36,6 +40,8 @@ export function followGestures(
 
   const end = (ended = gesture) => {
     if (!gesture || gesture !== ended) return;
+    // The repeats that a control still has to write are the held key's
+    if (gesture.kind === 'key') takeHeldSteps();
     const { release } = gesture;
     gesture = undefined;
     clearTimeout(rest);
@@ -43,8 +49,9 @@ export function followGestures(
   };
   const begin = (kind: Kind) => {
     end();
-    // What came before is a step of its own; a field's typing ends by the typing's own rules
-    if (!history.typingTarget()) history.flush();
+    // What came before is a step of its own; a field's typing ends by the typing's own rules, but for
+    // an arrow held in it: the typing's pause would end the step under the key
+    if (history.heldKeys || !history.typingTarget()) history.flush();
     gesture = { kind, release: history.hold() };
   };
 
@@ -108,6 +115,10 @@ export function followGestures(
       return;
     }
     if (gesture?.kind === 'key' && event.repeat && event.code === heldKey) return;
+    if (history.heldKeys?.(event) === false) {
+      end();
+      return;
+    }
     heldKey = event.code;
     begin('key');
   };
@@ -130,6 +141,23 @@ export function followGestures(
 
   const capture = { capture: true, passive: true };
   const win = doc.defaultView;
+  if (history.heldKeys) {
+    const press = () => end();
+    doc.addEventListener('pointerdown', press, capture);
+    doc.addEventListener('keydown', keyDown, capture);
+    doc.addEventListener('keyup', keyUp, capture);
+    win?.addEventListener('blur', leave);
+    return {
+      pressing: () => false,
+      stop: () => {
+        end();
+        doc.removeEventListener('pointerdown', press, capture);
+        doc.removeEventListener('keydown', keyDown, capture);
+        doc.removeEventListener('keyup', keyUp, capture);
+        win?.removeEventListener('blur', leave);
+      },
+    };
+  }
   doc.addEventListener('pointerdown', down, capture);
   doc.addEventListener('pointerup', lift, capture);
   doc.addEventListener('pointercancel', lift, capture);

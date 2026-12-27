@@ -37,7 +37,6 @@ import {
   detectImageType,
   drawnSize,
   headerDimensions,
-  isAnimatedWebp,
   IMAGE_CHUNK,
   IMAGE_MIME,
   MAX_IMAGE_BYTES,
@@ -62,8 +61,8 @@ export type ImageData =
   | { state: 'reading'; read: number }
   | { state: 'notImage'; head: Uint8Array; size: number | null }
   | { state: 'empty' }
-  | { state: 'over'; limit: ImageLimit; type: ImageType | null; animatedWebp?: boolean }
-  | { state: 'decodeFailed'; type: ImageType; message: string | null; animatedWebp?: boolean }
+  | { state: 'over'; limit: ImageLimit; type: ImageType | null }
+  | { state: 'decodeFailed'; type: ImageType; message: string | null }
   | { state: 'error'; error: BmErrorInfo }
   /** A failure the engine gave no words for: its message, or null */
   | { state: 'failed'; message: string | null }
@@ -74,7 +73,6 @@ export type ImageData =
 export interface FilePicture {
   state: 'ready';
   type: ImageType;
-  animatedWebp?: boolean;
   size: number;
   /** The size it's drawn at */
   dims: Dimensions;
@@ -216,7 +214,6 @@ function readImage(
     let size: number | null = null;
     let type: ImageType | null = null;
     let header: Dimensions | null = null;
-    let animatedWebp = false;
     if (range?.length === 0) {
       set({ state: 'empty' });
       return;
@@ -241,17 +238,16 @@ function readImage(
             return;
           }
           header = headerDimensions(type, w.bytes);
-          animatedWebp = isAnimatedWebp(type, w.bytes);
           const limit = overLimit(size, header);
           if (limit) {
-            set({ state: 'over', limit, type, animatedWebp });
+            set({ state: 'over', limit, type });
             return;
           }
         }
         parts.push(w.bytes);
         read += w.bytes.byteLength;
         if (read > MAX_IMAGE_BYTES) {
-          set({ state: 'over', limit: { kind: 'bytes', size: size ?? read }, type, animatedWebp });
+          set({ state: 'over', limit: { kind: 'bytes', size: size ?? read }, type });
           return;
         }
         if (w.bytes.byteLength < asked || (size !== null && read >= size)) break;
@@ -277,7 +273,7 @@ function readImage(
     try {
       decoded = await decode(type, blob, type === 'svg' ? header : null);
     } catch (e) {
-      if (alive) set({ state: 'decodeFailed', type, animatedWebp, message: decodeMessage(e) });
+      if (alive) set({ state: 'decodeFailed', type, message: decodeMessage(e) });
       return;
     }
     if (!alive) {
@@ -289,14 +285,13 @@ function readImage(
     if (limit) {
       decoded.release();
       decoded = null;
-      set({ state: 'over', limit, type, animatedWebp });
+      set({ state: 'over', limit, type });
       return;
     }
     const drawn = drawnSize(decoded.dims);
     set({
       state: 'ready',
       type,
-      animatedWebp,
       size: read,
       dims: drawn,
       ...(drawn !== decoded.dims ? { own: decoded.dims } : {}),

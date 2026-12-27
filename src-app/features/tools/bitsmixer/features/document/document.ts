@@ -108,6 +108,7 @@ import {
   historyEntries,
   historyStanding,
   historySnapshot,
+  isHistoryHeld,
   isHistoryStepOpen,
   markHistorySaved,
   onHistoryChange,
@@ -664,15 +665,26 @@ export class Documents {
     if (this.loading || this.reopenSession || this.hostOff) return;
     const doc = useDocStore.getState();
     if (doc.dirty !== dirty) doc.set({ dirty, viewChanged: doc.viewChanged });
+    this.writeSoon();
+  }
+
+  /**
+   * The delayed write. It closes the step under way, so while a key is held it waits as long again:
+   * `timer` stays set meanwhile, for what writes at once
+   */
+  private writeSoon(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
+      if (isHistoryHeld()) return this.writeSoon();
       this.timer = null;
-      this.writeChange();
+      this.writeAgain(() => this.persistRested());
     }, PERSIST_DELAY_MS);
   }
 
-  private writeChange(): void {
-    this.writeAgain(() => this.persist());
+  /** A delayed write whose turn came: a key can be held by now */
+  private async persistRested(): Promise<void> {
+    if (!isHistoryHeld()) return this.persist();
+    if (!this.timer) this.writeSoon();
   }
 
   /**
@@ -691,7 +703,7 @@ export class Documents {
           error instanceof BmError && error.code === 'engine-gone' && error.reason === 'killed';
         if (!killed) throw error;
         return this.run(async () => {
-          if (this.docId === doc && !this.retired) await this.persist();
+          if (this.docId === doc && !this.retired) await this.persistRested();
         });
       })
       .catch(error => this.fail(error));
@@ -702,11 +714,16 @@ export class Documents {
     if (this.retired) return;
     if (this.loading || this.reopenSession || this.hostOff || this.host === 'vscode') return;
     useDocStore.getState().set({ viewChanged: true });
-    if (!this.work && !this.base) return;
+    if (this.work || this.base) this.writeViewSoon();
+  }
+
+  private writeViewSoon(): void {
     this.cancelViewWrite();
     const timer = setTimeout(() => {
       this.writeAgain(async () => {
-        if (this.viewTimer === timer) await this.persistView();
+        if (this.viewTimer !== timer) return;
+        if (isHistoryHeld()) this.writeViewSoon();
+        else await this.persistView();
       });
     }, VIEW_PERSIST_DELAY_MS);
     this.viewTimer = timer;

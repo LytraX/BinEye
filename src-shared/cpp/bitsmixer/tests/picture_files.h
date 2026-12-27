@@ -196,22 +196,18 @@ struct WebpHead {
     std::vector<uint8_t> alpha = {}; // a lossy one's, the data of its chunk
 };
 
-// Nearly any bits after a lossy one's header are some picture
-inline std::vector<uint8_t> webpOf(const WebpHead& h, const std::vector<uint8_t>& data) {
-    std::vector<uint8_t> out{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P'}, picture;
-    const auto chunk = [&](const char* name, const std::vector<uint8_t>& body) {
-        out.insert(out.end(), name, name + 4);
-        putLe(out, body.size(), 4);
-        out.insert(out.end(), body.begin(), body.end());
-        if (body.size() % 2) out.push_back(0);
-    };
-    if (!h.alpha.empty() && !h.lossless) {
-        std::vector<uint8_t> canvas{0x10, 0, 0, 0};
-        putLe(canvas, h.width - 1, 3);
-        putLe(canvas, h.height - 1, 3);
-        chunk("VP8X", canvas);
-        chunk("ALPH", h.alpha);
-    }
+inline void webpChunk(std::vector<uint8_t>& out, const char* name,
+                      const std::vector<uint8_t>& body) {
+    out.insert(out.end(), name, name + 4);
+    putLe(out, body.size(), 4);
+    out.insert(out.end(), body.begin(), body.end());
+    if (body.size() % 2) out.push_back(0);
+}
+
+// The chunks of one picture. Nearly any bits after a lossy one's header are some picture
+inline std::vector<uint8_t> webpPicture(const WebpHead& h, const std::vector<uint8_t>& data) {
+    std::vector<uint8_t> out, picture;
+    if (!h.alpha.empty() && !h.lossless) webpChunk(out, "ALPH", h.alpha);
     if (h.lossless) {
         putLe(picture, 0x2F, 1);
         putLe(picture, (h.width - 1) | (h.height - 1) << 14, 4);
@@ -222,9 +218,51 @@ inline std::vector<uint8_t> webpOf(const WebpHead& h, const std::vector<uint8_t>
         putLe(picture, h.height, 2);
     }
     picture.insert(picture.end(), data.begin(), data.end());
-    chunk(h.lossless ? "VP8L" : "VP8 ", picture);
+    webpChunk(out, h.lossless ? "VP8L" : "VP8 ", picture);
+    return out;
+}
+
+// `flags`: 0x10 for an alpha, 2 for an animation; 0 leaves out the chunk that has them
+inline std::vector<uint8_t> webpFile(uint32_t width, uint32_t height, uint8_t flags,
+                                     const std::vector<uint8_t>& chunks) {
+    std::vector<uint8_t> out{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P'};
+    if (flags) {
+        std::vector<uint8_t> canvas{flags, 0, 0, 0};
+        putLe(canvas, width - 1, 3);
+        putLe(canvas, height - 1, 3);
+        webpChunk(out, "VP8X", canvas);
+    }
+    out.insert(out.end(), chunks.begin(), chunks.end());
     for (size_t k = 0; k < 4; ++k) out[4 + k] = static_cast<uint8_t>((out.size() - 8) >> (8 * k));
     return out;
+}
+
+inline std::vector<uint8_t> webpOf(const WebpHead& h, const std::vector<uint8_t>& data) {
+    return webpFile(h.width, h.height, h.alpha.empty() || h.lossless ? 0 : 0x10,
+                    webpPicture(h, data));
+}
+
+struct WebpFrame {
+    uint32_t x = 0, y = 0; // even
+    WebpHead head = {};
+    std::vector<uint8_t> data = {};
+    uint8_t flags = 0; // 1: its rectangle is cleared after it; 2: it isn't blended
+};
+
+inline std::vector<uint8_t> webpAnimation(uint32_t width, uint32_t height,
+                                          const std::vector<WebpFrame>& frames) {
+    std::vector<uint8_t> chunks;
+    webpChunk(chunks, "ANIM", std::vector<uint8_t>(6));
+    for (const WebpFrame& f : frames) {
+        std::vector<uint8_t> body;
+        for (uint32_t v : {f.x / 2, f.y / 2, f.head.width - 1, f.head.height - 1, 40u})
+            putLe(body, v, 3);
+        body.push_back(f.flags);
+        const std::vector<uint8_t> picture = webpPicture(f.head, f.data);
+        body.insert(body.end(), picture.begin(), picture.end());
+        webpChunk(chunks, "ANMF", body);
+    }
+    return webpFile(width, height, 0x12, chunks);
 }
 
 } // namespace bineye::bitsmixer::test

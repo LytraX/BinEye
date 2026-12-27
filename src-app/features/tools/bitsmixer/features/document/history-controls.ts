@@ -1,11 +1,14 @@
+import { isHTMLElement } from '@ui/owner-window';
 import { isVSCode } from '@utils/system';
 import { createHistoryControls } from '@features/history/history-controls';
 import {
   applyHistory,
   finishHistoryTyping,
   flushHistory,
+  historyChanges,
   historyTyping,
   historyTypingTarget,
+  holdHistory,
   useHistoryStore,
   type HistoryDirection,
 } from '@/bitsmixer/stores/history';
@@ -31,6 +34,15 @@ const controls = createHistoryControls({
   // history steps, so its undo keys are the sheet's
   documentKeys: 'data-bm-input-keys',
   continuesTyping: actionReplacesField,
+  // A stepper writes at each repeat of a held arrow. The store hears of a press when it ends
+  gestures: {
+    hold: holdHistory,
+    changes: historyChanges,
+    heldKeys: ({ key, target }) =>
+      (key === 'ArrowUp' || key === 'ArrowDown') &&
+      isHTMLElement(target) &&
+      target.hasAttribute('data-amount-field'),
+  },
 });
 
 /** The guards in every window drawn into */

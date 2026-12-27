@@ -294,14 +294,8 @@ function ImageMonitorViewImpl({
     return true;
   };
   const fileType = 'type' in data ? data.type : null;
-  const animatedWebp = 'animatedWebp' in data && data.animatedWebp;
   const decodable =
-    !settings &&
-    !readOnly &&
-    !isListValue &&
-    !animatedWebp &&
-    fileType !== null &&
-    DECODED_TYPES.has(fileType);
+    !settings && !readOnly && !isListValue && fileType !== null && DECODED_TYPES.has(fileType);
   // An image's channels and a file's Show pixels stay in the bar, so Fit and 1:1 may fold away too
   const stages = pixels || decodable ? 2 : 1;
   const folded = Math.min(useBarFold(barRef, FOLD_WIDTH, stages), stages);

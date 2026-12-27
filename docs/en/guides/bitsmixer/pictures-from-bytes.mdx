@@ -2,7 +2,7 @@
 title: Pictures from raw bytes
 description: See a frame buffer or a bitmap from memory as a picture, and save it as a PNG.
 order: 14
-words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, APNG, animated GIF, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
+words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, APNG, animated GIF, animated WebP, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
 ---
 
 A picture in memory is only numbers: there's no name, no size and no format in it. When you know those, or can guess
@@ -62,8 +62,9 @@ still there.
 You can also wire such a file straight into a port that takes an image. The wire gets a label, **Image**, and decodes it.
 A wire into an Image view gets none: the view shows the file itself.
 
-- **An animated GIF or PNG** gets **Frame**, with the picture of that frame, how long it's shown and where it lies. *As drawn*
-  is the whole picture at that moment, *As stored* only the part the file has for it. An animated WebP isn't read.
+- **An animated GIF, PNG or WebP** gets **Frame**, with the picture of that frame, how long it's shown and where it lies.
+  *As drawn* is the whole picture at that moment, *As stored* only the part the file has for it. *As drawn* can lose
+  the colour of a transparent pixel.
 - **A damaged file** is refused, with the place. **Keep damaged** gives the whole rows that are sure to be right: those
   before a PNG's damage, unless a checksum is wrong, and those of a JPEG, a GIF, a BMP or a WebP that ends too early. In
   most BMPs they are the lower ones. A progressive JPEG has all its rows from the start, first coarse and then

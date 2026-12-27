@@ -140,8 +140,13 @@ export const historyTyping = core.startTyping;
 export const historyStepIds = core.stepIds;
 /** Whether a field's typing still fills in this step */
 export const isHistoryStepOpen = core.isOpen;
-/** A field is typed in: the step under way is the user's */
+/** A field is typed in or an arrow is held in one: the step under way is the user's */
 export const historyBusy = core.busy;
+/** Keeps the step open until the function it gives is called */
+export const holdHistory = core.hold;
+export const isHistoryHeld = core.held;
+/** Grows with every change of the document */
+export const historyChanges = core.changes;
 /** The field whose typing is open */
 export const historyTypingTarget = core.typingTarget;
 /** Drop the draft's scheduled write while keeping the edit open for its replacement. */

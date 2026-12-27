@@ -407,7 +407,32 @@ Bytes madeWebp(const uint8_t* c, const Bytes& body) {
         if (c[8] & 8) head.alpha.resize(1 + n);
     }
     head.firstPart = static_cast<uint32_t>(data.size() * c[13] / 255);
-    Bytes out = test::webpOf(head, data);
+    Bytes out;
+    if (c[8] & 16) {
+        std::vector<test::WebpFrame> frames(1 + c[15] % 5);
+        const size_t share = data.size() / frames.size();
+        for (size_t i = 0; i < frames.size(); ++i) {
+            const uint8_t* own = c + 16 + i % 5;
+            test::WebpFrame& f = frames[i];
+            f.head = head;
+            f.head.lossless = own[0] & 1;
+            if (!(own[0] & 2)) {
+                f.head.width = 1 + own[1] % head.width;
+                f.head.height = 1 + own[1] % head.height;
+                f.x = 2 * (own[0] % 7u);
+                f.y = 2 * (own[0] % 5u);
+            }
+            f.head.firstPart = static_cast<uint32_t>(share * c[13] / 255);
+            f.flags = own[0] >> 6;
+            const auto from = data.begin() + static_cast<std::ptrdiff_t>(i * share);
+            f.data = Bytes(from, from + static_cast<std::ptrdiff_t>(share));
+        }
+        // Now and then a frame outside it
+        const uint32_t room = c[8] & 32 ? 0 : 16;
+        out = test::webpAnimation(head.width + room, head.height + room, frames);
+    } else {
+        out = test::webpOf(head, data);
+    }
     if (c[9] & 32) out.resize(out.size() - std::min<size_t>(out.size(), c[14]));
     if ((c[9] & 64) && !out.empty()) out[c[18] % out.size()] ^= c[19];
     return out;

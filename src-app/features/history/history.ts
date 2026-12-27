@@ -216,6 +216,8 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     };
   }
 
+  const held = (): boolean => holds.size > 0;
+
   /** The name an action gives the step it makes; the first one stays unless `replaces` says so */
   function hint(name: Name, replaces?: (named: Name) => boolean): void {
     if (applying) return;
@@ -513,6 +515,8 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     seen,
     watch,
     hold,
+    /** Whether anything keeps the step open */
+    held,
     hint,
     flush,
     reset,

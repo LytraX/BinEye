@@ -107,14 +107,13 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   to switch it off, double-click it to see it alone. Alpha off shows what a transparent area still has
   in it. The new operation **Channels** does the same to the picture itself, and *Show pixels* in the
   view of a JPEG, a PNG, a GIF, a BMP or a WebP file puts Decode image before it.
-- BitsMixer: Decode image picks any frame of an animated PNG or GIF, as it's drawn or as it's stored, and
+- BitsMixer: Decode image picks any frame of an animated PNG, GIF or WebP, as it's drawn or as it's stored, and
   gives how many there are, how long each is shown and the palette.
 - BitsMixer: Decode image reads JPEGs, progressive ones too. It names a colour profile and a rotation, and
   counts the other pictures in the file.
 - BitsMixer: Decode image reads BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded ones and
   ones with OS/2's headers.
-- BitsMixer: Decode image reads WebPs, lossy and lossless, with the colours under transparent pixels. An
-  animated one is refused.
+- BitsMixer: Decode image reads WebPs, lossy and lossless, with the colours under transparent pixels.
 - BitsMixer: Decode image says where a damaged file is damaged, and can keep the whole rows that are sure
   to be right. It also says how many bytes come after the picture.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a
@@ -426,6 +425,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - On a Mac with Safari older than 17.5, as macOS before 14.5 can have, the sheets' tabs and *Welcome* show their
   accent colours, and the preview of a Report the colours of its code. They were missing there.
 - BitsMixer: a node with several outputs no longer shows an old error beside its new result.
+- BitsMixer: an arrow key held down in a node's number, such as *Shift* of *Caesar*, is one step for
+  *Undo*. It was one step for each number it passed.
 - BitsMixer: a file dropped on the sheet in the first moment after BinEye starts, and a node added from
   the list or with *Quick add*, is added to the document that opens.
 - BitsMixer: in the web app and in VS Code, a node that needs much memory no longer says that there isn't

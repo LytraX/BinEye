@@ -179,7 +179,8 @@ so the patch stays out of the decoding itself.
 ### On the web
 
 Built with `-Os`, as the engine's download counts. The SIMD code of the decoder needs `-msse2`, which
-`-msimd128` alone doesn't turn on, so the web has the plain C functions; their results are the same.
+`-msimd128` alone doesn't turn on, so the web has the plain C functions; their results are the same
+for sound files.
 
 ### When the library moves
 
