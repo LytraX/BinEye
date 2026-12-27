@@ -22,6 +22,8 @@ const FIRST = Number(process.env.STOPS_MODEL_FIRST ?? 1);
 /** A value that ends the engine that works on it, always; one that ends it as the graph comes */
 const DEADLY = 'deadly';
 const DEADLY_GRAPH = 'deadly graph';
+/** What a file holds when an engine ended within its first save: no document yet */
+const PART = 'a part';
 
 /** `fatal`: the worker's own word; `silent`: the browser ended it and tells the page nothing */
 const WAYS = ['fatal', 'error', 'unreadable', 'silent'] as const;
@@ -51,6 +53,8 @@ class ModelLocks {
 class World {
   readonly locks = new ModelLocks();
   readonly disk = new Map<string, string>();
+  /** The page has heard that its document is saved */
+  saved = false;
   readonly engines: ModelWorker[] = [];
   /** The request ids any engine was sent */
   readonly asked = new Set<number>();
@@ -181,14 +185,28 @@ class ModelWorker {
       case 'docOpen':
         if (!this.files.has(file)) this.world.wrong.push(`${file} isn't the engine's`);
         if (this.docs.has(doc)) this.world.wrong.push(`${doc} is opened twice`);
+        if (cmd.cmd === 'docCreate') {
+          if (this.world.saved) this.world.wrong.push('a saved document is emptied');
+          this.world.disk.set(file, '');
+        } else if (['', PART].includes(this.world.disk.get(file) ?? '')) {
+          const error = { code: 'document', reason: 'notZip', message: 'too short' };
+          this.reply(m, { ok: false, error });
+          return;
+        }
         this.docs.set(doc, file);
         break;
-      case 'docSave':
+      case 'docSave': {
+        const into = String(this.docs.get(doc));
         if (!this.docs.has(doc)) this.world.wrong.push('a save into a document that is not open');
-        this.world.disk.set(String(this.docs.get(doc)), String(cmd.manifest));
+        if (this.unlucky()) {
+          this.world.disk.set(into, this.world.disk.get(into) || PART);
+          return this.end();
+        }
+        this.world.disk.set(into, String(cmd.manifest));
         // Saved, and gone before it could say so
         if (this.unlucky()) return this.end();
         break;
+      }
       case 'load':
       case 'edit': {
         const edits = (cmd.edits ?? [cmd.edit]) as Parameters<typeof applyEdits>[1];
@@ -255,7 +273,10 @@ class Page {
   private readonly cancelled = new Set<string>();
   settledTwice = 0;
 
-  constructor(world: World, values: Record<string, string>) {
+  constructor(
+    private readonly world: World,
+    values: Record<string, string>
+  ) {
     this.values = values;
     this.transport = new WorkerTransport({
       createWorker: () => new ModelWorker(world) as unknown as Worker,
@@ -323,6 +344,7 @@ class Page {
     for (let n = 0; ; n++) {
       try {
         await this.client.docSave(doc, { manifest: text });
+        this.world.saved = true;
         return;
       } catch (error) {
         if (n === 2 || !(error instanceof BmError) || error.code !== 'engine-gone') throw error;
@@ -366,7 +388,7 @@ async function sequence(seed: number): Promise<string[]> {
   world.odds = rng.pick([0.02, 0.1, 0.4]);
   world.work = rng.pick([0, 3, 40]);
   const page = new Page(world, { a: '1', b: '2', c: '3' });
-  // An engine that ends as it starts refuses the file: it's opened again, as a user would
+  // An engine that ends as it opens the file: it's opened again, as a user would
   let file = '';
   for (let n = 0; n < 50 && !file; n++) {
     let tried = false;
@@ -374,7 +396,9 @@ async function sequence(seed: number): Promise<string[]> {
       .openFile(new Blob(['work']))
       .then(
         f => (file = f.file),
-        () => ''
+        (error: BmError) => {
+          if (error.code === 'refused') world.wrong.push('a file refused by an engine that ended');
+        }
       )
       .finally(() => (tried = true));
     await wait(200_000, () => tried);
