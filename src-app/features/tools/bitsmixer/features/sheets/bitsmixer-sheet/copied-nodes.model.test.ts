@@ -247,10 +247,12 @@ describe.each(cases)('%s, sheet %i', (_name, tab, document) => {
       };
       const copies = framesOfNodes(were, rectsOf(all), new Set(ids)).length;
       expect(copies).toBeGreaterThan(0);
+      sheet().selectFrame(frame.id);
       sheetCopies.duplicate(ids);
       await settle();
       areApart();
       const { x, y } = some();
+      sheet().selectFrame(frame.id);
       await paste(sheetCopies.copy(ids), { x: x - rng.int(400), y: y - rng.int(400) });
       areApart();
     }

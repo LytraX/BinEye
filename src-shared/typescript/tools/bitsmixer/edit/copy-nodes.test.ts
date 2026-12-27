@@ -33,6 +33,7 @@ function copyOf(document: ManifestDoc, ids: readonly string[], sheetAt = 0): Man
   const chains = chainsOf(document.chains);
   const sheet = sheetFromDoc(document.sheets[sheetAt], chains, false);
   return copiedDocument(ids, {
+    isFrameChosen: false,
     sheet,
     rects: rectsOf(sheet),
     sourceOf: id => document.sources.find(s => s.id === id),
@@ -187,6 +188,7 @@ describe('in the sheet they are of', () => {
   /** The wires with the copies, named b' and so on, of `ids` taken from `was`, in the sheet `now` */
   function wires(ids: string[], now: LoadedSheet, isMoved: boolean, was = sheetOf(NODES, EDGES)) {
     const document = copiedDocument(ids, {
+      isFrameChosen: false,
       sheet: was,
       rects: rectsOf(was),
       sourceOf: () => undefined,
@@ -365,6 +367,7 @@ it('puts a chain’s ports in a definition alone, named and numbered as new ones
   );
   const copy = carried(
     copiedDocument(['n1'], {
+      isFrameChosen: false,
       sheet: inside,
       rects: rectsOf(inside),
       sourceOf: () => undefined,

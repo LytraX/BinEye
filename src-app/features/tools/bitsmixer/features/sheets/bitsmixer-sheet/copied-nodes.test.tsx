@@ -764,6 +764,31 @@ it('a frame comes with its nodes when all of them do, with its title', async () 
   expect(sheet().frames.map(f => f.title)).toEqual(['Both', 'Both']);
 });
 
+it('a frame left with one node comes only when it is selected itself', async () => {
+  const node = add(REVERSE);
+  act(() => void sheet().addFrame({ x: -40, y: -60, width: 1200, height: 500 }));
+  act(() => flushHistory());
+  const count = () => [sheet().nodes.length, sheet().frames.length];
+  select(node);
+  await press('copy');
+  await press('paste');
+  expect(count()).toEqual([2, 1]);
+  act(() => void applyHistory('undo'));
+  select(node);
+  pressKey('d', { ctrlKey: true });
+  await settle();
+  expect(count()).toEqual([2, 1]);
+  act(() => void applyHistory('undo'));
+  select(node);
+  await press('cut');
+  expect(count()).toEqual([0, 1]);
+  act(() => void applyHistory('undo'));
+  act(() => sheet().selectFrame(sheet().frames[0].id));
+  await press('copy');
+  await press('paste');
+  expect(count()).toEqual([2, 2]);
+});
+
 describe('a selected frame', () => {
   const titleOf = (id: string) =>
     document.querySelector(

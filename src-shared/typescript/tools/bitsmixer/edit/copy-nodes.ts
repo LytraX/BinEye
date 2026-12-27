@@ -40,6 +40,8 @@ export interface CopyFrom {
   sheet: LoadedSheet;
   /** The nodes' places as they're drawn: what tells which frames go with them */
   rects: NodeRects;
+  /** A frame was chosen, and the nodes only as what is in it */
+  isFrameChosen: boolean;
   sourceOf: (id: string) => SourceDoc | undefined;
   versions: readonly ChainDoc[];
   /** Entries of the document's chains that this build can't read */
@@ -61,7 +63,9 @@ export function copiedDocument(ids: readonly string[], from: CopyFrom): Manifest
     from.sheet,
     bends.map(n => n.id)
   );
-  const frames = framesOfNodes(from.sheet.frames, from.rects, chosen);
+  // One node can be all that is in a frame, and choosing it says nothing about the frame
+  const isNodeAlone = chosen.size === 1 && !from.isFrameChosen;
+  const frames = isNodeAlone ? [] : framesOfNodes(from.sheet.frames, from.rects, chosen);
   // From the whole sheet: with fewer wires, a wire's type can be another, and its conversion gone
   const doc = sheetToDoc(
     { ...from.sheet, ...whole, frames, id: 'sheet-1', displayName: '' },

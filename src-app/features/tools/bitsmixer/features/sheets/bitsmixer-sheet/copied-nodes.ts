@@ -63,6 +63,7 @@ function taken(ids: readonly string[]): TakenNodes {
     {
       sheet,
       rects: drawnRects(sheet.nodes),
+      isFrameChosen: sheet.selectedFrame !== null,
       sourceOf(id) {
         const source = sources[id];
         return source && (isOpen() ? sourceForChain(source) : linkAsFound(source));

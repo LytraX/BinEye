@@ -5797,8 +5797,8 @@ permission; a button's copy is `execCommand('copy')`. What is on the clipboard:
 **What comes along:**
 
 - All of a node: its settings, name, size, folded parts, bypass and the order of its rows. Ids are new.
-- A frame, when it is selected, copied from its own menu, or all nodes in it are selected, with its title and
-  colour. A cut takes such a frame away.
+- A frame, when it is selected, copied from its own menu, or all nodes in it are among several selected, with its
+  title and colour. One node alone never brings the frame it is in. A cut takes away a frame that comes along.
 - The chains that the nodes use, as a document brings them: a version that is there is taken once, another version
   of the same chain comes beside it. Never more than the nodes need.
 - The values kept in the document. In the document they were copied in the copy's source names the same entry, so
