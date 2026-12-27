@@ -1253,11 +1253,11 @@ class Runtime {
           this.pinAnswered(id);
         });
       },
-      (error: unknown) => this.inTurn(id, r, () => this.onStripError(id, error))
+      (error: unknown) => this.inTurn(id, r, () => this.onStripError(id, key, error))
     );
   }
 
-  private onStripError(id: string, error: unknown): void {
+  private onStripError(id: string, key: string | undefined, error: unknown): void {
     const store = useEngineStore.getState();
     if (!(error instanceof BmError)) {
       console.error('BitsMixer: a result failed', error);
@@ -1313,6 +1313,7 @@ class Runtime {
             values: error.values ?? {},
             node: shownErrorNode(this.scope.prefix, error.node),
           },
+          ...(key !== undefined ? { key } : {}),
         });
         this.pinAnswered(id);
         return;

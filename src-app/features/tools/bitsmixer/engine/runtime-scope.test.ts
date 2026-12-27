@@ -1062,6 +1062,9 @@ describe('a refusal ends the node’s run', () => {
     await ticks();
     const after = useEngineStore.getState();
     expect(after.results.r1?.error).toMatchObject({ key: 'pq.key.read.errors.ekSize', node: 'r1' });
+    // Of which value it is: an old one's error goes while the next is made
+    expect(after.results.r1?.key).toBe(after.keys.r1);
+    expect(after.keys.r1).toBeDefined();
     expect(inRun(after, 'r1', performance.now())).toBe(false);
     expect(after.runningSince.r1).toBeUndefined();
     expect(after.status.r1).toBeUndefined();

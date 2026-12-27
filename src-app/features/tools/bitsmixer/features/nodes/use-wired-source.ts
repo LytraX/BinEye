@@ -119,6 +119,17 @@ export function usePortHeadResult(
   return read?.result.error && late ? null : (read?.result ?? null);
 }
 
+/**
+ * What the node's first output gave, for a strip or a view: an error of the value before goes as
+ * another output's does, at the same moment
+ */
+export function useFirstResult(node: string | null): StripResult | undefined {
+  const result = useEngineStore(s => (node ? s.results[node] : undefined));
+  const valueKey = useValueKey(node);
+  const late = useIsLate(valueKey, result?.key === undefined || result.key === valueKey);
+  return result?.error && late ? undefined : result;
+}
+
 export function usePortHead(
   node: string | null,
   port: string | null,
@@ -164,7 +175,7 @@ export interface OutputState {
 
 /** What one output of a node gave (`port` undefined: its first); null while it isn't known */
 export function useOutputState(node: string | null, port: string | undefined): OutputState | null {
-  const result = useEngineStore(s => (node ? s.results[node] : undefined));
+  const result = useFirstResult(node);
   const read = useOutputRead(node, port);
   const own = usePortHeadResult(
     read === 'own' ? node : null,

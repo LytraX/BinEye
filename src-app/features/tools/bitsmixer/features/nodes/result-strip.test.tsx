@@ -141,6 +141,26 @@ describe('the strip of one output of several', () => {
     expect(mockRequest).not.toHaveBeenCalled();
   });
 
+  it('drops an old error with the other’s, when both failed and the next value takes long', async () => {
+    const key = 'token.jwt.decode.errors.payloadNotJson';
+    const s = strips(JWT, failed(key), { payload: own(key) });
+    await waitFor(() => expect(mockRequest).toHaveBeenCalled());
+    mockRequest.mockReturnValue({ result: new Promise(() => undefined), cancel: jest.fn() });
+    const both = () => ['header', 'payload'].map(port => /working/.test(s.text(port) ?? ''));
+    expect(both()).toEqual([false, false]);
+    act(() => useEngineStore.getState().setKeys({ [s.id]: 'k2' }));
+    expect(both()).toEqual([false, false]);
+    const seen = new Set<string>();
+    await waitFor(() => {
+      seen.add(String(both()));
+      expect(both()).toEqual([true, true]);
+    });
+    expect([...seen]).toEqual(['false,false', 'true,true']);
+    // One that comes again is said again
+    act(() => useEngineStore.getState().setResult(s.id, { ...failed(key), key: 'k2' }));
+    expect(both()[0]).toBe(false);
+  });
+
   it('works while its value is on its way', async () => {
     const s = strips(LEB, value(new Uint8Array([0, 0, 8, 0, 5])), {});
     await act(async () => {
