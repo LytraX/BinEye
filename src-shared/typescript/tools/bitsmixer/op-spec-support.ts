@@ -58,7 +58,8 @@ export function readOpExamples(dir: string): OpExamples | undefined {
   try {
     raw = readJson(file);
   } catch (e) {
-    throw new Error(`${where}: ${(e as Error).message}`);
+    const { message } = e as Error;
+    throw new Error(`${where}: ${message}`);
   }
   const parsed = opExamplesSchema.safeParse(raw);
   if (!parsed.success) {

@@ -337,12 +337,9 @@ describe('read_value on an input', () => {
       sheetOf([['In', 'Out', bytes]])
     );
     expect(JSON.stringify(structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET);
-    expect(structuredContent.hex).toBe(
-      Buffer.from(bytes.subarray(100, 100 + (structuredContent.length as number))).toString('hex')
-    );
-    expect(structuredContent.more).toContain(
-      `offset ${100 + (structuredContent.length as number)}`
-    );
+    const end = 100 + Number(structuredContent.length);
+    expect(structuredContent.hex).toBe(Buffer.from(bytes.subarray(100, end)).toString('hex'));
+    expect(structuredContent.more).toContain(`offset ${end}`);
   });
 });
 
