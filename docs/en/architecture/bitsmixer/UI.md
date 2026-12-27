@@ -4761,7 +4761,8 @@ value wired into it as a picture.
   at their height from the start (the keys come from the graph on its way to the engine, `runtime.keysToCome`).
 - **An SVG** (`svg-notes.tsx`): Decode image, on its node and in its chip's popover, says "An SVG, drawn 1,000 × 1,000 on
   white". It and Draw SVG say in amber what isn't drawn and how often, "Not drawn: text (3), masks (1)", and that
-  the picture is all white, all black or empty when nothing shows on its ground. _Turn into Draw SVG_, in the menu of such a node, puts a
+  the picture is all white, all black or empty when nothing shows on its ground, with the ground to choose. When something
+  isn't drawn only that is said, as another ground may show no more. _Turn into Draw SVG_, in the menu of such a node, puts a
   Draw SVG in its place, with the wires of its picture (`turnIntoDrawSvg`), selected if the old node was. An Image view
   of an SVG's bytes shows it as the browser draws it, with its texts, and has no _Show pixels_.
 - **An image's size and format** on a strip, an input's row and a Hex view (`use-image-facts.ts`) stay up to 300 ms

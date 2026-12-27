@@ -33,9 +33,9 @@
   "errors": {
     "notSvg": "This isn't an SVG",
     "badXml": "The SVG is damaged at line {{line}}, column {{column}}",
-    "entity": "This SVG uses entities, which aren't read (line {{line}})",
-    "encoding": "This SVG is in {{encoding}}. Put Decode text before Draw SVG",
-    "notUtf8": "This SVG isn't in UTF-8. Put Decode text before Draw SVG",
+    "entity": "An entity isn't read (line {{line}}). Save without it",
+    "encoding": "Put Decode text before Draw SVG: the SVG is in {{encoding}}",
+    "notUtf8": "Put Decode text before Draw SVG: the SVG isn't in UTF-8",
     "noSize": "The SVG has no size to draw: its width or its height is 0",
     "tooLarge": "{{width}} × {{height}} is over {{max}} megapixels",
     "tooDeep": "The SVG has elements more than {{limit}} deep in one another",

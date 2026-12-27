@@ -27,7 +27,8 @@ export function SvgNotes({ facts, on }: SvgNotesProps) {
           {t(`${K}.drawn`, { width: number(facts.width), height: number(facts.height) })}
         </div>
       )}
-      {facts.blank && (
+      {/* What isn't drawn may be why nothing shows, and then no ground helps */}
+      {facts.blank && !missing.length && (
         <div className={cc([styles.line, styles.kept])} data-bm-svg-blank>
           {ground ? t(`${K}.blank.${ground}`) : t(`${K}.blank.decoded`, { op: opTitle(DRAW_SVG) })}
         </div>

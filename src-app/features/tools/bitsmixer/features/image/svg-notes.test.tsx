@@ -54,6 +54,16 @@ describe('an SVG that was drawn', () => {
     expect(lines({ ...PLAIN, blank: true }, on)).toEqual([said]);
   });
 
+  it.each(['white', 'black', 'nothing', undefined])(
+    'gives no advice about the ground when all it has isn’t drawn (%s)',
+    on => {
+      const said = lines({ ...PLAIN, blank: true, missing: { text: 1 } }, on);
+      expect(said.at(-1)).toBe('Not drawn: text (1)');
+      expect(said).toHaveLength(on ? 1 : 2);
+      expect(said.join()).not.toContain('all white');
+    }
+  );
+
   it('names Draw SVG where Decode image drew white on white', () => {
     expect(lines({ ...PLAIN, blank: true })[1]).toBe(
       'The picture is all white. Draw SVG can draw it on black'

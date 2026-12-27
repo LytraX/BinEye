@@ -39,7 +39,7 @@
   },
   "errors": {
     "none": "No QR code found ({{width}} × {{height}})",
-    "allWhite": "All white. Choose Black in Draw SVG",
+    "allWhite": "The picture is all white",
     "oneCode": "The picture has only one QR code",
     "noCode": "Codes go from 1 to {{count}}",
     "unknownEncoding": "Encoding {{number}} isn't known",
