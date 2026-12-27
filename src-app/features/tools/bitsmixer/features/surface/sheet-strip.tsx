@@ -10,7 +10,6 @@
  */
 import { useState } from 'react';
 import { ContextMenu } from '@ui/menu';
-import { collapseAll } from '@/bitsmixer/stores/chain-actions';
 import { useTranslation } from 'react-i18next';
 import { themeCssColor } from '@shared/theme/theme';
 import { TabStrip, type TabMenuAnchor, useSheetClosePrompt } from '@ui/tab-strip';
@@ -23,6 +22,7 @@ import {
   toDocument,
   useDocumentPlaced,
 } from '@/bitsmixer/features/sheets/bitsmixer-sheet/to-document';
+import { collapseSheet } from './make-chain';
 import { saveSheetChain } from './save-sheet-chain';
 import { placeInOrder } from './drawn-order';
 import { BreadcrumbBar, BreadcrumbParts } from './breadcrumb';
@@ -132,7 +132,7 @@ export function SheetStrip() {
               setMenu(null);
               if (id !== useSheetsStore.getState().activeId || open)
                 useSheetsStore.getState().select(id);
-              collapseAll();
+              collapseSheet();
             }}
           />
           <ContextMenu.Item

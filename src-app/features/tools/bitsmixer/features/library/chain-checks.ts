@@ -14,10 +14,15 @@
 import i18n from 'i18next';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
-import type { BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import type { BmGraph } from '@shared/tools/bitsmixer/client/types';
+import type { ValueOf } from '@shared/tools/bitsmixer/projection/graph';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { bytesToHex } from '@shared/utils/hex';
-import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import {
+  inlineBytes,
+  loadChainTexts,
+  unreadText,
+} from '@shared/tools/bitsmixer/projection/inline-data';
 import { probePrefix } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { checkGraphsOf, projectAlone } from '@/bitsmixer/engine/graph-glue';
 import { prefixProbe, type ReportProbe } from '@/bitsmixer/engine/probes';
@@ -73,11 +78,13 @@ export function checksProbe(
   const loaded = definitionSheet(version, chainReadOf(all));
   const sheet = { nodes: loaded.nodes, edges: loaded.edges, chains: catalogueOf(all) };
   // The definition's own constants, as the engine takes them
-  const inline = new Map(version.sources.map(s => [s.id, inlineBytes(s)]));
-  const valueOf = (id: string | null): BmInputValue | null => {
-    const bytes = id ? inline.get(id) : null;
-    return bytes ? { hex: bytesToHex(bytes) } : null;
-  };
+  const inline = new Map<string | null, ReturnType<ValueOf>>(
+    version.sources.map(s => {
+      const bytes = inlineBytes(s);
+      return [s.id, bytes ? { hex: bytesToHex(bytes) } : unreadText(s)];
+    })
+  );
+  const valueOf: ValueOf = id => inline.get(id) ?? null;
   const graph = projectAlone(sheet, valueOf);
   const checks = checkGraphsOf(sheet, valueOf);
   const rows: ProbeRow[] = [];
@@ -125,6 +132,7 @@ export async function runChecks(
   signal?: AbortSignal
 ): Promise<ChecksResult> {
   signal?.throwIfAborted();
+  await loadChainTexts([version, ...versions]);
   const name = `checks-${++probes}`;
   const probe = checksProbe(version, versions, probePrefix(name));
   if (!probe.rows.length) return { total: 0, passed: 0, failing: [] };

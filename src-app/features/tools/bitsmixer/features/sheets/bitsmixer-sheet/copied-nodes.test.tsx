@@ -371,7 +371,7 @@ describe('with values', () => {
     expect(said()).toEqual([]);
   });
 
-  it('is no part of what Collapse can take, copied or not', async () => {
+  it('changes nothing of what Collapse says beforehand, copied or not', async () => {
     const id = add({ kind: 'input' });
     const reverse = add(REVERSE, 400);
     connect(id, reverse);
@@ -391,7 +391,6 @@ describe('with values', () => {
     await press('paste');
     expect(sheet().nodes).toHaveLength(4);
     expect(collapseRefused([id, reverse])).toEqual(before);
-    expect(before.collapse).toMatch(/^A loaded file can’t go in a chain/);
   });
 
   it('too much for the clipboard is pasted in its own document, and refused in another', async () => {

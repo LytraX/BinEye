@@ -1,5 +1,5 @@
 /** A manifest as its sheets, each with the chains it uses projected, for any host that has the ops */
-import { chainsOf, type ChainRead } from '../../../format/bitsmixer/chains';
+import { chainsOf, definitionsIn, type ChainRead } from '../../../format/bitsmixer/chains';
 import type { ManifestDoc, SourceDoc } from '../../../format/bitsmixer/schema';
 import { NO_FRAMES, type SheetFrame } from '../../../format/common/frames';
 import type { BmChain } from '../client/types';
@@ -29,20 +29,20 @@ export interface ReadDocument {
 export function manifestReader(specOf: OpLookup) {
   const sheetFromDoc = documentSheetReader(specOf);
 
+  /** The graph of every chain, by its hash */
+  const chainGraphs = (chains: ChainRead): Record<string, BmChain> =>
+    Object.fromEntries(
+      definitionsIn(chains).map(d => [d.hash, projectDefinition(d, chains, specOf)])
+    );
+
   /** Every sheet, the one to show, and every source */
   function fromManifest(m: ManifestDoc): ReadDocument {
     const chains = chainsOf(m.chains);
     const sheets: ReadSheet[] = m.sheets.map(sheet => sheetFromDoc(sheet, chains));
-    const graph: Record<string, BmChain> = {};
-    const names: Record<string, string> = {};
-    for (const entry of chains.entries) {
-      if (!('definition' in entry)) continue;
-      const d = entry.definition;
-      graph[d.hash] = projectDefinition(d, chains, specOf);
-      names[d.hash] = d.card.name;
-    }
-    if (Object.keys(graph).length) {
-      const context = { graph, names };
+    const definitions = definitionsIn(chains);
+    if (definitions.length) {
+      const names = Object.fromEntries(definitions.map(d => [d.hash, d.card.name]));
+      const context = { graph: chainGraphs(chains), names };
       for (const sheet of sheets) sheet.chains = context;
     }
     if (sheets.length === 0) {
@@ -61,5 +61,5 @@ export function manifestReader(specOf: OpLookup) {
     return { sheets, activeSheet, sources: m.sources, chains };
   }
 
-  return { sheetFromDoc, fromManifest };
+  return { sheetFromDoc, fromManifest, chainGraphs };
 }
