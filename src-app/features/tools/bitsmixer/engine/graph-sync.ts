@@ -142,6 +142,8 @@ export class GraphSync {
       else this.probeChains.add(hash);
     }
     for (const hash of Object.keys(loadGraph.chains ?? {})) this.probeChains.delete(hash);
+    // Another graph than the one that failed, perhaps in answer to it: the next try is soon
+    this.retryMs = 50;
     this.wake?.();
     void this.pump();
   }

@@ -116,13 +116,17 @@ export class StopSuspects {
         call.go = null;
         resolve(isGiven);
       };
-      if (!call.isSettled)
-        setTimeout(() => {
-          call.isSettled = true;
-          this.next();
-        }, TOGETHER_MS);
+      if (!call.isSettled) this.settle([call]);
       this.next();
     });
+  }
+
+  private settle(calls: readonly OpenCall[]): void {
+    for (const call of calls) call.isSettled = false;
+    setTimeout(() => {
+      for (const call of calls) call.isSettled = true;
+      this.next();
+    }, TOGETHER_MS);
   }
 
   isTried(call: OpenCall): boolean {
@@ -169,6 +173,8 @@ export class StopSuspects {
     this.graphNamed.clear();
     this.graphFirst = false;
     if (key === 'load') this.needsLoad = false;
+    // What the change brings is asked for next, and goes before what may work for long
+    this.settle([...this.open].filter(call => call.go));
     this.release();
   }
 

@@ -527,6 +527,18 @@ describe('BmClient: what ends each engine', () => {
     expect([said, c.failing, c.pendingCount]).toEqual([['b64', 'over'], false, 1]);
   });
 
+  it('asks for what an edit brings before what may work for long', async () => {
+    const { t, c, ask } = await deadly();
+    ask('b64');
+    await tick(500);
+    t.pieces = [];
+    await c.edit({ setBypass: { node: 'in', bypass: true } });
+    await tick(10);
+    ask('other', { value: 'a new one' });
+    await tick(500);
+    expect(t.pieces.filter(p => !p.offset).map(p => p.node)).toEqual(['other', 'b64']);
+  });
+
   it('refuses it by hand while a view waits for it, and gives any other', async () => {
     const { t, c, ask, engine } = await deadly();
     ask('b64');
