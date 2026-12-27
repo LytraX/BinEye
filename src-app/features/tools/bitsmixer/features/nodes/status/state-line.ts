@@ -166,6 +166,12 @@ export function stateLine(
         });
       }
       return state.error ? errorText({ ...state.error, node: nodeId }, opId) : '';
+    case 'damagedValue':
+      return t(
+        state.damaged === 'picture'
+          ? 'tools.bitsmixer.status.damagedPicture'
+          : 'tools.bitsmixer.status.damagedValue'
+      );
     case 'cut':
       return cutLine(t, state.cut);
     case 'truncated':

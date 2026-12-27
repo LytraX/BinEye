@@ -26,6 +26,7 @@ import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { readValue } from '@/bitsmixer/features/document/read-value';
 import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { isDamaged } from '@/bitsmixer/stores/damaged-values';
 import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
 import { commitPendingTyping, isOpen, refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -97,6 +98,7 @@ function bytesAtHand(source: SourceRuntime | undefined): Uint8Array | undefined 
  */
 function copy(ids: readonly string[]): string {
   const nodes = taken(ids);
+  void sayDamaged(nodes);
   const id = crypto.randomUUID();
   const { document, sources } = nodes;
   // The copies of one value share its entry
@@ -141,6 +143,13 @@ function copy(ids: readonly string[]): string {
     else if (!isThere) showSnack(i18n.t('tools.bitsmixer.sheet.copiedHere'));
   });
   return written('without');
+}
+
+/** A value goes out as it is: pasted elsewhere, nothing there tells that it's damaged */
+async function sayDamaged({ sources }: TakenNodes): Promise<void> {
+  await documents.checks.known([...sources.values()].map(({ ref }) => ref));
+  if ([...sources.values()].some(one => isDamaged(one)))
+    showSnack(i18n.t('tools.bitsmixer.sheet.copiedDamaged'), { variant: 'warning' });
 }
 
 function remove(ids: readonly string[]): void {

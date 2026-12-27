@@ -77,6 +77,7 @@ import {
   type CollapseSheet,
 } from '@shared/tools/bitsmixer/edit/collapse';
 import { newChainCopy } from './chain-copy';
+import { isDamaged, useDamagedValues } from './damaged-values';
 import { expandEnvOf } from './expand-env';
 
 let said: DocState['message'] = null;
@@ -205,7 +206,7 @@ function tryCollapse(
   if ('refusal' in result) return { refused: wordsOf(result.refusal) };
   const { sources } = useSourceStore.getState();
   for (const node of sheet.nodes)
-    if (result.moved.includes(node.id) && nodeSources(node).some(id => isGone(sources[id])))
+    if (result.moved.includes(node.id) && nodeSources(node).some(id => !isReadable(sources[id])))
       return { refused: unreadableWords(node) };
   const own = chainRefusal(result.definition, useChainsStore.getState().versions, {
     isEffectOp,
@@ -219,9 +220,9 @@ function tryCollapse(
   return { ...result, nextId: nextId + 1 };
 }
 
-/** A value of the document that isn't in it any more */
-const isGone = (source: SourceRuntime | undefined) =>
-  !!source && isEmbedded(source.ref) && !source.value;
+/** Not a value of the document that isn't in it any more, or that is damaged there */
+const isReadable = (source: SourceRuntime | undefined) =>
+  !source || !isEmbedded(source.ref) || (!!source.value && !isDamaged(source));
 
 export const unreadableWords = (node: BmUiNode): string =>
   i18n.t('tools.bitsmixer.collapse.refused.unreadable', { node: nodeTitle(node) });
@@ -263,7 +264,8 @@ export function collapseRefused(ids: readonly string[]): {
   const { levels } = useOpenChain.getState();
   const of = [
     ...[sheet.nodes, sheet.edges, sheet.frames, levels, i18n.language],
-    ...[useSourceStore.getState().sources, useChainsStore.getState().versions, ...ids],
+    ...[useSourceStore.getState().sources, useChainsStore.getState().versions],
+    ...[useDamagedValues.getState(), ...ids],
   ];
   if (lastRefused?.of.length === of.length && of.every((one, k) => one === lastRefused?.of[k]))
     return lastRefused.is;

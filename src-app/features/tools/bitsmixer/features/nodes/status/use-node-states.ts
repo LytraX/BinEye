@@ -14,6 +14,7 @@ import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { waitedInput } from '@/bitsmixer/stores/ports';
 import { useCheckResults } from '@/bitsmixer/stores/check-results';
+import { useHasDamagedValue } from '@/bitsmixer/stores/damaged-values';
 import { passingPair } from '@shared/tools/bitsmixer/edit/bypass';
 import { repeating } from '@shared/tools/bitsmixer/edit/repeat';
 import { useLineage } from '@/bitsmixer/stores/library-store';
@@ -128,6 +129,9 @@ export function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   // A Check monitor's checks that didn't pass
   const isCheck = useSheetStore(s => s.nodes.find(n => n.id === nodeId)?.kind === 'monitor.check');
   const failingChecks = useCheckResults(s => (isCheck ? s.failing[nodeId] : undefined));
+  const keeper = useSheetStore(s => s.nodes.find(n => n.id === nodeId));
+  const isDamaged = useHasDamagedValue(keeper);
+  const damaged = isDamaged ? (keeper?.kind === 'monitor.report' ? 'picture' : 'value') : null;
   // An op that stopped at its own most (Strings)
   const truncated = useTruncated(nodeId, spec, result);
   // A DES key that's weak
@@ -161,6 +165,7 @@ export function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
         bypassed,
         repeats,
         failingChecks,
+        damaged,
         truncated,
         weakKey,
       }),
@@ -178,6 +183,7 @@ export function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
       bypassed,
       repeats,
       failingChecks,
+      damaged,
       truncated,
       weakKey,
     ]

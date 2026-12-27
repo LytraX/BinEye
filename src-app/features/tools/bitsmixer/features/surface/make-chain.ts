@@ -9,6 +9,7 @@ import { collapseAllIds } from '@shared/tools/bitsmixer/edit/collapse';
 import { sourceInChain, type ChainValues } from '@shared/tools/bitsmixer/edit/chain-values';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { showSnack } from '@shared/ui/snack';
+import { documents } from '@/bitsmixer/features/document/document';
 import { flushInputs } from '@/bitsmixer/features/document/input-flush';
 import { readValue } from '@/bitsmixer/features/document/read-value';
 import { placeNow } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-nodes';
@@ -22,6 +23,7 @@ import {
   unreadableWords,
   type ChainPlan,
 } from '@/bitsmixer/stores/chain-actions';
+import { isDamaged } from '@/bitsmixer/stores/damaged-values';
 import {
   flushHistory,
   isHistoryHeld,
@@ -70,6 +72,8 @@ const isSameValue = (before: SourceRuntime, now: SourceRuntime | undefined): boo
 /** The value as the chain keeps it, or null */
 async function inChain(source: SourceRuntime): Promise<SourceDoc | null> {
   const { ref } = source;
+  await documents.checks.known([ref]);
+  if (isDamaged(source)) return null;
   if (!isUnread(source) || !isEmbedded(ref)) {
     const kept = sourceForChain(source);
     return isEmbedded(kept) ? null : kept;
@@ -99,7 +103,9 @@ export function withValues(planNow: PlanNow, make: (values?: ChainValues) => voi
   const before = planned(planNow);
   if (!before) return;
   const { plan, place, sources } = before;
-  if (![...sources.values()].some(isUnread)) return make();
+  const isKnown = (source: SourceRuntime) =>
+    !isUnread(source) && !documents.checks.isWaiting(source.ref);
+  if ([...sources.values()].every(isKnown)) return make();
   const refused = chainRefused(plan);
   if (refused !== null) return sayRefused(refused);
 

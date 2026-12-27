@@ -1067,6 +1067,31 @@ An embedded source keeps its file as `origin`, so the popover offers it back
 edits: "The patch"). Only typed bytes come from the page (they were typed there). Until its entry
 is written, a new embedded source reads from the picked file.
 
+### A value damaged in the file
+
+A read of an embedded entry doesn't compare it with its CRC: a value is read in parts, from anywhere in
+it. The bytes of an entry that something changed in the file are therefore shown and computed with
+as they are, and nothing is refused or repaired. That they are damaged is found by a check of its own.
+
+- **When.** The page checks each embedded entry of a document once, after it opened (`entry-checks.ts`,
+  the engine's `docCheck`): in steps of 1 MiB, one at a time, and none while the engine has something
+  else to do, but for one every 250 ms. A save, a Save As or another tab doesn't begin it again; the
+  file read again does, such as in VS Code after *Revert*. An entry that the session wrote itself isn't
+  checked, nor one that says already that it can't be read. A linked file has no CRC here.
+- **What is said.** The node that holds the value has the warning *This value is damaged in the file*
+  in its status, and a Report *A picture here is damaged in the file*. What reads the value says
+  nothing. A value edited or loaded again isn't the file's any more, so its warning goes, and comes back
+  with an undo.
+- **What is refused.** *Collapse* and an agent's `save_chain`: a chain's hash and a chain exported
+  would make the bytes look sound. A value that is still being checked is checked first.
+- **What works.** Nodes copied or duplicated keep the bytes, and the message of the copy says that a
+  value in it is damaged. A *Save*, a *Save As*, a compaction and a copy into another document that
+  names the entry (`docSave`'s `from` an entry) keep the CRC of the first write with the bytes, so
+  the damage is found again wherever the document goes.
+- **The command line and agents** check what they use before they answer (`headless/bitsmixer/embedded.ts`)
+  and say it in `warnings`: `describe` of every value, `run` and `read_value` of those that a result
+  comes from. The exit code doesn't change.
+
 ### The linked reference (2.2)
 
 `name`, `path` (`relative` to the sheet's folder with `/`, `absolute`, `platform`), and the

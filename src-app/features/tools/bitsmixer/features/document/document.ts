@@ -178,6 +178,7 @@ import {
   SWEEP_DELAY_MS,
   VIEW_PERSIST_DELAY_MS,
 } from './document-limits';
+import { EntryChecks } from './entry-checks';
 import { foldDue } from './patch-fold';
 import { newDocumentWaits, PlaceTaken } from '@features/tools/bitsmixer/open-request';
 import { copiedEntries } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-nodes';
@@ -233,6 +234,7 @@ interface HeldDocument {
     unread: boolean;
   };
   homes: [entry: string, doc: string][];
+  checks: ReturnType<EntryChecks['held']>;
   shown: Partial<DocState>;
 }
 
@@ -326,6 +328,10 @@ export class Documents {
   private homes = new Map<string, string>();
   /** By container, the size and CRC of its entries: its file's name may lead to another one now */
   private readonly marks = new Map<string, Map<string, string>>();
+  readonly checks = new EntryChecks({
+    client: () => this.client(),
+    homeOf: entry => this.homes.get(entry),
+  });
   /** The example it came from: the session names it until something is written for the document */
   private example: string | null = null;
   /** The manifest read or last written: what the app doesn't show is kept from it */
@@ -640,6 +646,7 @@ export class Documents {
   /** Never writes again: another document started in this page */
   retire(): void {
     this.retired = true;
+    this.checks.stop();
     void this.releaseHistoryArchive().catch(() => undefined);
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
@@ -950,6 +957,8 @@ export class Documents {
           isEmbedded(ref) && sources[ref.id].detail === 'entryMissing' ? ref.entry : []
         )
       );
+      const values = read.sources.flatMap(ref => (isEmbedded(ref) ? ref.entry : []));
+      this.checks.begin(new Set(values), this.keepHistory);
       useSourceStore.getState().replaceAll(sources);
       useChainsStore.getState().loadRead(read.chains);
       useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
@@ -1132,6 +1141,7 @@ export class Documents {
         ...{ absentAtOpen, absentEntries },
       },
       homes: [...this.homes],
+      checks: this.checks.held(),
       shown,
     };
   }
@@ -1152,6 +1162,7 @@ export class Documents {
       Object.assign(this, before.fields);
       this.homes.clear();
       for (const [entry, doc] of before.homes) this.homes.set(entry, doc);
+      this.checks.restore(before.checks);
       useDocStore.getState().set(before.shown);
       // What waited to be written waits again
       if (before.shown.dirty) this.changed();
@@ -3536,8 +3547,10 @@ export class Documents {
     } finally {
       this.keepHistory = false;
     }
-    if (archive)
+    if (archive) {
       for (const name of archived) if (!this.homes.has(name)) this.homes.set(name, archive);
+      this.checks.add(archived);
+    }
   }
 
   // ---- for the links (links.ts) and the task's checks ---------------------------------------------

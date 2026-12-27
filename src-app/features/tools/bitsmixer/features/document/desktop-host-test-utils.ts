@@ -10,7 +10,14 @@
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { calls, documentsOver, failing, heldOf, mayFail } from './container-test-utils';
 
-export { calls, containerOf, contentWith, hexOfText, mayFail } from './container-test-utils';
+export {
+  calls,
+  checking,
+  containerOf,
+  contentWith,
+  hexOfText,
+  mayFail,
+} from './container-test-utils';
 
 interface Note {
   doc?: string;

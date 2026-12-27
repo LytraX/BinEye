@@ -49,6 +49,7 @@ import {
   offersTurnOn,
   SPEED_NOTES,
   type StatusState,
+  type StatusKind,
 } from './status-model';
 import styles from './status.module.scss';
 import { useNodeStates } from './use-node-states';
@@ -59,6 +60,13 @@ const COLORS = {
   error: themeCssColor('app.status.error'),
   warning: themeCssColor('app.status.warning'),
 };
+
+const ALERTS: ReadonlySet<StatusKind> = new Set([
+  'inputError',
+  'limitError',
+  'checksFailed',
+  'damagedValue',
+]);
 
 /** An instance's error inside it: the path to open and the node to select there */
 function errorTarget(nodeId: string, state: StatusState) {
@@ -201,10 +209,7 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
     );
   }
 
-  const tone =
-    icon?.kind === 'inputError' || icon?.kind === 'limitError' || icon?.kind === 'checksFailed'
-      ? styles.alert
-      : styles.quiet;
+  const tone = icon && ALERTS.has(icon.kind) ? styles.alert : styles.quiet;
   const shownStates = states.filter(s => s.kind !== 'repeat' || s.repeat);
   const actionsOf = new Map(
     shownStates.map(s => [s, allowedActions(chainActions(tt, s, nodeId), readOnly)])
