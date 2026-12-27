@@ -4665,7 +4665,7 @@ hover and popover do (`searchLine` in `status/state-line.ts`): "Searching: 42%",
 picker's _Monitors_, `LuImage`) on an image file's bytes, or on an `image` (ENGINE.md, "Images"): the
 value wired into it as a picture.
 
-- **The formats:** PNG, JPEG, GIF (its first frame), WebP, BMP, ICO and SVG, told by their
+- **The formats:** PNG, JPEG, GIF, WebP, BMP, ICO and SVG, and the first frame of an animated one, told by their
   signatures (`detectImageType`), never by a name or a type: an SVG is text whose first markup is
   `<svg`, after an XML declaration, processing instructions (`<?xml-stylesheet …?>`), white space,
   a byte-order mark, comments or a DOCTYPE (with an internal subset, as Illustrator writes) when

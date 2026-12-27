@@ -269,7 +269,7 @@ const texts: BitsmixerDocsTexts = {
     },
     'monitor.image': {
       about: [
-        'The kind of picture is read from the bytes, not from a file’s name. Of an animated GIF it shows the first frame. The bar over it has its type, its size in pixels and the size of its bytes.',
+        'The kind of picture is read from the bytes, not from a file’s name. Of an animated picture it shows the first frame. The bar over it has its type, its size in pixels and the size of its bytes.',
       ],
       inputs: [{ id: 'in', name: 'Bytes', text: 'A picture’s bytes.' }],
       outputs: [],
