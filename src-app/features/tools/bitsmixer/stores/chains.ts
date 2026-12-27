@@ -207,9 +207,9 @@ export function catalogueOf(versions: readonly ChainDoc[]): SheetChains | undefi
   if (lastCatalogue?.versions === versions) return lastCatalogue.catalogue;
   const catalogue = buildCatalogue(versions);
   void loadChainTexts(versions)?.then(() => {
-    if (Object.values(catalogue?.graph ?? {}).some(awaitsText)) return;
+    // Even when they didn't load: the next one who asks tries again
     if (lastCatalogue?.catalogue === catalogue) lastCatalogue = null;
-    textsHere();
+    if (!Object.values(catalogue?.graph ?? {}).some(awaitsText)) textsHere();
   });
   lastCatalogue = { versions, catalogue };
   return catalogue;

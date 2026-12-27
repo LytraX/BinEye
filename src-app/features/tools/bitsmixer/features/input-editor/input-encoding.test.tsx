@@ -19,7 +19,11 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   },
 }));
 
-const mockTables = { here: false, come: (): unknown => undefined };
+const mockTables = {
+  here: false,
+  come: (): unknown => undefined,
+  fail: (_: Error): unknown => undefined,
+};
 jest.mock('@shared/tools/bitsmixer/encodings/encodings', () => {
   const actual = jest.requireActual<typeof Encodings>(
     '@shared/tools/bitsmixer/encodings/encodings'
@@ -35,7 +39,7 @@ jest.mock('@shared/tools/bitsmixer/encodings/encodings', () => {
     encodingOrDefault: (id: string) => later(actual.encodingOrDefault(id).id),
     loadEncoding: async (id: string) => {
       await actual.loadEncoding(id);
-      await new Promise<void>(come => (mockTables.come = come));
+      await new Promise<void>((come, fail) => Object.assign(mockTables, { come, fail }));
       mockTables.here = true;
       return later(id);
     },
@@ -52,7 +56,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-it.each(['hex', 'text'] as const)('is read once they are, and shown (%s)', async form => {
+function savedText(form: 'hex' | 'text') {
   mockTables.here = false;
   useSourceStore.getState().put('src-1', {
     ref: {
@@ -70,7 +74,11 @@ it.each(['hex', 'text'] as const)('is read once they are, and shown (%s)', async
     value: { hex: 'd2bbb6fe' },
     size: 4,
   });
-  const id = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+  return useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+}
+
+it.each(['hex', 'text'] as const)('is read once they are, and shown (%s)', async form => {
+  const id = savedText(form);
   expect(encodingOf('gbk')?.ready).toBe(false);
   const { container, unmount } = render(
     <InputField nodeId={id} sourceId="src-1" width={300} maxHeight={200} />
@@ -89,5 +97,21 @@ it.each(['hex', 'text'] as const)('is read once they are, and shown (%s)', async
   });
   expect(encodingOf('gbk')?.ready).toBe(true);
   if (form === 'text') expect(field.value).toBe('一二');
+  unmount();
+});
+
+it('is shown in Hex when they can’t be loaded, and Text says why it’s off', async () => {
+  jest.spyOn(console, 'warn').mockImplementation(nothing);
+  const id = savedText('text');
+  const { container, unmount } = render(
+    <InputField nodeId={id} sourceId="src-1" width={300} maxHeight={200} />
+  );
+  await waitFor(() => expect(container.textContent).toContain('Reading…'));
+  await act(() => new Promise(done => setTimeout(done, 20)));
+  mockTables.fail(new Error('offline'));
+  await waitFor(() => expect(container.textContent).not.toContain('Reading…'));
+  expect(container.querySelector('textarea')).not.toBeNull();
+  const text = container.querySelector('[role="radio"][aria-disabled="true"], button[disabled]');
+  expect(text?.textContent).toBe('Text');
   unmount();
 });

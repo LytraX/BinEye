@@ -2,17 +2,22 @@
 import '@i18n';
 import '@utils/blob-test-utils';
 import { createManifest, serializeManifest } from '@shared/format/bitsmixer';
-import { definitionsOf } from '@shared/format/bitsmixer/chains';
+import { chainsOf, definitionsOf } from '@shared/format/bitsmixer/chains';
+import type { ApplyAnswer } from '@shared/mcp/app/messages';
 import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
 import type * as DesktopClient from '@shared/tools/bitsmixer/client/desktop';
 import type { BmChain, BmGraph } from '@shared/tools/bitsmixer/client/types';
 import type * as Encodings from '@shared/tools/bitsmixer/encodings/encodings';
-import { errorText } from '@shared/tools/bitsmixer/ops';
+import { errorText, specOf } from '@shared/tools/bitsmixer/ops';
+import { definitionOfProjection, projectDefinition } from '@shared/tools/bitsmixer/projection';
 import {
   manifestWithTexts,
   textChain,
   TEXT_BYTES,
 } from '@shared/tools/bitsmixer/projection/chain-texts-test-utils';
+import { applyEdit } from '@features/agents/open-edits';
+import { revisionOf } from '@features/agents/document-copy';
+import { documentCalled, openDocuments } from '@features/agents/open-documents';
 import { hostStorage } from '@utils/store/host-storage';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { runChecks } from '@/bitsmixer/features/library/chain-checks';
@@ -22,7 +27,7 @@ import { pasteContent } from '@/bitsmixer/features/sheets/bitsmixer-sheet/paste-
 import { expand } from '@/bitsmixer/stores/chain-actions';
 import { catalogueOf, useChainsStore } from '@/bitsmixer/stores/chains';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import { flushHistory } from '@/bitsmixer/stores/history';
+import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
 import { readLibrary, useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { bringVersions, goTo, openAlone, openInstance } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -31,6 +36,7 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import type * as DesktopHost from './desktop-host-test-utils';
 import { approve, contentWith, disk, resetDesktopHost } from './desktop-host-test-utils';
 import { documents } from './document';
+import './open';
 import { BM_SESSION_KEY } from './session-record';
 
 const mockTables = { here: true, broken: false, asked: 0 };
@@ -226,6 +232,56 @@ it('says that a text can’t be read when the tables don’t load, and has it on
   catalogueOf([...versions]);
   await pause();
   expect(values()).toEqual(hexOf(...TEXT_BYTES));
+});
+
+it('has it on the sheet too when the tables come while its chain is open', async () => {
+  mockTables.broken = true;
+  await open(manifestWithTexts());
+  await pause();
+  mockTables.broken = false;
+  openInstance('n0');
+  await pause();
+  expect(inputsIn(projectGraph(sheet()))).toEqual(hexOf(GBK));
+  goTo(0);
+  await pause();
+  expect(values()).toEqual(hexOf(...TEXT_BYTES));
+});
+
+it('has them in chains an agent puts in, and after an undo and a redo', async () => {
+  const empty = createManifest();
+  await open(empty);
+  const { sheets, chains } = manifestWithTexts();
+  const [{ id }] = openDocuments();
+  const live = documentCalled(id)?.source.live;
+  if (!live) throw new Error('no document is open');
+  const edit = {
+    ...{ id, revision: revisionOf(id, live), wait: 3000 },
+    content: serializeManifest({ ...empty, sheets, chains }),
+  };
+  const seen = watched();
+  const answer = await new Promise<ApplyAnswer>(done =>
+    applyEdit({ session: 's', name: 'Agent' } as Parameters<typeof applyEdit>[0], edit, done)
+  );
+  expect(answer).toEqual({ revision: expect.any(String) as string });
+  expect(values()).toEqual(hexOf(...TEXT_BYTES));
+  expect(seen().filter(({ hex }) => !hex)).toEqual([]);
+  flushHistory();
+  applyHistory('undo');
+  applyHistory('redo');
+  expect(values()).toEqual(hexOf(...TEXT_BYTES));
+});
+
+it('has the one of a chain inside another when the same document is read again', () => {
+  const manifest = manifestWithTexts();
+  const read = chainsOf(manifest.chains);
+  const outer = definitionsOf(manifest)[3];
+  const inside = () => {
+    const made = definitionOfProjection(projectDefinition(outer, read, specOf));
+    return Object.values(made?.sheet.chains?.graph ?? {}).flatMap(inputsIn);
+  };
+  expect(inside()).toEqual([{ op: 'unread-text:gbk' }]);
+  mockTables.here = true;
+  expect(inside()).toEqual(hexOf(GBK));
 });
 
 it('asks for no tables in a document that has no such text', async () => {
