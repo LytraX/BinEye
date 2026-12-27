@@ -35,7 +35,6 @@ import {
   type ReportPictures,
 } from '../../tools/bitsmixer/report/view-export';
 import { exportSignature } from '../../utils/export-signature';
-import { hexToBytes } from '../../utils/hex';
 import { engineCommand } from '../host';
 import { say } from '../texts';
 import { NEVER_ABORTED } from '../url';

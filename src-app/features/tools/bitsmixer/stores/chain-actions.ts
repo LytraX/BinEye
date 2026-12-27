@@ -8,7 +8,7 @@ import { nameHistoryEdit } from './history-hint';
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
-import type { ChainDoc, InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
+import type { ChainDoc, InlineDataDoc } from '@shared/format/bitsmixer/schema';
 import { CHAIN_NAME_MAX, isBuiltInChainId, isEmbedded } from '@shared/format/bitsmixer/schema';
 import {
   chainReadOf,

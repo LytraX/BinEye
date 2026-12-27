@@ -302,8 +302,8 @@ function bitsMixerSheet(args: Record<string, unknown>, content: Content, name: s
       text: say('mcp.edits.notBitsMixer', { path: name }),
     });
   const doc = edits.editDocument(content.manifest, true, content.drawn);
-  const { bytesOf } = content;
-  return { doc, bytesOf, ...nodesOfSheet(doc, (args.nodes ?? []) as string[], args.sheet) };
+  const named = nodesOfSheet(doc, (args.nodes ?? []) as string[], args.sheet);
+  return { doc, bytesOf: content.bytesOf, ...named };
 }
 
 /** A Words document with a calculator sheet arranged; `next` is null where nothing moved */

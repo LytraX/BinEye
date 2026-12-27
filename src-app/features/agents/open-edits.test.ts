@@ -663,7 +663,7 @@ describe('save_chain of a long value', () => {
 
   it('reads it where a save has put it meanwhile', async () => {
     const { save } = await saves();
-    const { openShared } = globalThis.bineyeHost;
+    const openShared = globalThis.bineyeHost.openShared.bind(globalThis.bineyeHost);
     const opens = jest
       .spyOn(globalThis.bineyeHost, 'openShared')
       .mockImplementationOnce(() => ({ error: 'missing' }))

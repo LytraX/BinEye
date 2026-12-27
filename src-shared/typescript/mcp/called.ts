@@ -12,7 +12,7 @@ export type Content =
       /** The sizes of the nodes a window has drawn */
       drawn?: DrawnSizes;
       /** A value the document embeds, whole; null when it can't be read */
-      bytesOf(ref: EmbeddedSourceDoc): Promise<Uint8Array | null>;
+      bytesOf: (ref: EmbeddedSourceDoc) => Promise<Uint8Array | null>;
     }
   | { kind: 'words'; document: DocumentV2; drawn?: DrawnSizes };
 

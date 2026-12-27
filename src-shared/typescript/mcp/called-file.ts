@@ -35,7 +35,7 @@ type Read =
       /** The document open in the engine, whose entries a write copies */
       doc: string;
       entries: string[];
-      bytesOf(ref: EmbeddedSourceDoc): Promise<Uint8Array | null>;
+      bytesOf: (ref: EmbeddedSourceDoc) => Promise<Uint8Array | null>;
       file: string;
       open: boolean;
     }
