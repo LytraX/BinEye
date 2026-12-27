@@ -1,7 +1,8 @@
-/** What a drop, a paste, the list of operations or *Quick add* adds goes to the user's document */
+/** What is added, by a drop, a paste, the list or the tabs' `+`, goes to the user's document */
 import i18n from 'i18next';
 import type { Point } from '@shared/domain/geometry';
 import { showSnack } from '@shared/ui/snack';
+import { useStartStore } from '@ui/start-loader/start-status';
 import { documents } from '@/bitsmixer/features/document/document';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { flushShownSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -31,9 +32,21 @@ export function toDocument(
   });
 }
 
+/** Whether the sheets that show are the user's document's, not the empty one that goes away */
+export function useDocumentPlaced(): boolean {
+  const isRestored = useStartStore(s => s.marks.has('doc-restored'));
+  // With a host of another version no document is restored: the empty sheet stays
+  const isOff = useDocStore(s => s.hostMatch !== 'same');
+  const isReopening = useDocStore(s => s.reopen !== null);
+  return (isRestored || isOff) && !isReopening;
+}
+
 /** Whether no document waits for the user's answer to why it didn't reopen: else it's said */
 function isAnswered(): boolean {
   if (!useDocStore.getState().reopen) return true;
-  showSnack(i18n.t('tools.bitsmixer.sheet.notReopened'), { variant: 'warning' });
+  showSnack(i18n.t('tools.bitsmixer.sheet.notReopened'), {
+    variant: 'warning',
+    preventDuplicate: true,
+  });
   return false;
 }
