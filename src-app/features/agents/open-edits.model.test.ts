@@ -438,10 +438,10 @@ class Run {
         case 'addSheet': {
           const type = side.tool === 'words' ? { type: 'calculator' } : {};
           list.push({ do: 'add_sheet', name, as: name, ...type });
-          makes.push(
-            (on, { sheets }) =>
-              void on.set(`sheet ${(sheets as Record<string, string>)[name]}`, name)
-          );
+          makes.push((on, made) => {
+            const sheets = made.sheets as Record<string, string>;
+            on.set(`sheet ${sheets[name]}`, name);
+          });
           break;
         }
         case 'renameSheet':
@@ -693,8 +693,9 @@ describe.each([bitsMixerSide, wordsSide])('two agents in the user’s $tool docu
         }
         run.end();
       } catch (error) {
-        (error as Error).message = `seed ${seed}, event ${event}: ${(error as Error).message}`;
-        throw error;
+        const failure = error as Error;
+        failure.message = `seed ${seed}, event ${event}: ${failure.message}`;
+        throw failure;
       }
       for (const key of Object.keys(total) as (keyof typeof total)[]) total[key] += run.seen[key];
     }
