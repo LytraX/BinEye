@@ -484,6 +484,16 @@ void stepReads(Tally& t, Store& store, uint64_t chunk, const Bytes& file, uint32
     t.check(n <= most, "a frame as it's stored reads its own bytes: " + std::to_string(n));
 }
 
+// A lossless WebP's data: a table of so many colours, then pixels that are all its first
+Bytes fewColours(uint32_t colours) {
+    // Five codes of one symbol each
+    constexpr uint64_t kCodes = 0x11111;
+    Bytes out;
+    putLe(out, uint64_t{7} | uint64_t{colours - 1} << 3 | kCodes << 12, 4); // the table, no cache
+    putLe(out, kCodes << 3, 3); // no more transforms, no cache, one set of codes
+    return out;
+}
+
 // A picture that has to be whole in memory, where there isn't the room: refused in words
 void noRoom(Tally& t, Store& store) {
     Bytes file(media::kPngSignature, media::kPngSignature + 8), head;
@@ -494,12 +504,12 @@ void noRoom(Tally& t, Store& store) {
     putChunk(file, "IDAT", {0});
     putChunk(file, "IEND", {});
     std::string said;
+    const auto ropeOf = [&](const Bytes& b) { return ropeFromBytes(store, b.data(), b.size()); };
     const auto refusal = [&](const Bytes& picture) -> std::string {
         RunOptions o;
         o.memoryLimit = 48u << 20;
         try {
-            const Rope in = ropeFromBytes(store, picture.data(), picture.size());
-            runOp(store, decode(), {}, {{"in", in}}, o);
+            runOp(store, decode(), {}, {{"in", ropeOf(picture)}}, o);
         } catch (const OpError& e) {
             return e.id().name;
         }
@@ -556,13 +566,50 @@ void noRoom(Tally& t, Store& store) {
             "a lossless WebP's block and its data's, " + std::to_string(watched->held.back()) +
                 " bytes as its end is read: " + said);
 
+    // The library uses that block, and takes none beside it: there's no room for two. With 16
+    // colours or fewer it needs one of a half to an eighth
+    const auto within = [&](const Bytes& picture, uint64_t most) {
+        const Rope in = ropeOf(picture);
+        setOpMemoryCeiling(store.used() + most);
+        const std::string got = result(store, in, asked(1, false, false), nullptr, 0);
+        setOpMemoryCeiling(0);
+        return got;
+    };
+    const uint64_t block = uint64_t{4} * 1600 * (1200 + 17);
+    said = within(webpOf({1600, 1200, true}, codes), block + block / 2);
+    t.check(said.rfind("image ", 0) == 0,
+            "a lossless WebP in one and a half times its pixels: " + said);
+    said = within(webpOf({1600, 1200, true}, codes), block / 2);
+    t.check(said.rfind("memory", 0) == 0, "a lossless WebP in half of its pixels: " + said);
+    for (const auto& [colours, held] : {std::pair{16, 2}, {5, 2}, {4, 4}, {3, 4}, {2, 8}, {1, 8}}) {
+        said = within(webpOf({1601, 1200, true}, fewColours(colours)), block / held * 3 / 2);
+        t.check(said.rfind("image ", 0) == 0, "a lossless WebP of " + std::to_string(colours) +
+                                                  " colours in 3/2 of 1/" + std::to_string(held) +
+                                                  " of its pixels: " + said);
+    }
+
+    // Nothing of it stays when it isn't used: damage before its first row, or no block for its data
+    const uint64_t held = store.opUsed();
+    said = result(store, ropeOf(webpOf({1600, 1200, true}, Bytes(40, 0xFF))),
+                  asked(1, false, false), nullptr, 0);
+    t.check(
+        said.rfind("badSegment", 0) == 0 && store.opUsed() == held,
+        "a damaged lossless WebP leaves " + std::to_string(store.opUsed() - held) + ": " + said);
+    setOpMemoryCeiling(0, 1u << 20);
+    said =
+        result(store, ropeOf(webpOf({400, 300, true}, long_)), asked(1, false, false), nullptr, 0);
+    setOpMemoryCeiling(0);
+    t.check(said.rfind("memory", 0) == 0 && store.opUsed() == held,
+            "a lossless WebP without room for its data leaves " +
+                std::to_string(store.opUsed() - held) + ": " + said);
+
     // Whichever of its library's allocations fails, and there's enough at last
     Bytes alpha(1 + 200 * 180, 7);
     alpha[0] = 0;
     for (const bool withAlpha : {false, true}) {
         const Bytes lossy =
             webpOf({200, 180, false, 2000, withAlpha ? alpha : Bytes{}}, Bytes(6000));
-        const Rope in = ropeFromBytes(store, lossy.data(), lossy.size());
+        const Rope in = ropeOf(lossy);
         const std::string want = result(store, in, asked(1, false, false), nullptr, 0);
         int refused = 0, read = 0;
         for (uint64_t room = 1024; room < 1u << 20; room += room < 1u << 16 ? 1024 : 8192) {

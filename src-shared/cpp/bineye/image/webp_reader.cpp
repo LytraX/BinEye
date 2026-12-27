@@ -25,7 +25,7 @@ constexpr uint64_t kMostSaid = 4 << 20;
 // tells them apart
 thread_local bool refused = false;
 
-// The library's block for a lossless picture's pixels, 4 bytes each, taken before the file is read.
+// The library's block for a lossless picture's pixels, taken before the file is read.
 // What the reader takes on the way would lie in the only piece of memory that is large enough
 struct PixelBlock {
     void* block = nullptr;
@@ -52,6 +52,8 @@ struct FreeRows {
 struct Layout {
     uint32_t width = 0, height = 0;
     bool lossless = false;
+    // Of a lossless one's: with 16 colours or fewer, one holds the colours of 2, 4 or 8
+    uint32_t storedWidth = 0;
     uint64_t at = 0; // the picture's chunk, and its data
     Range data;
     Range alpha;      // its alpha's data, when that's a chunk of its own
@@ -59,6 +61,11 @@ struct Layout {
     bool hasAlpha() const { return alpha.second != 0; }
     const char* name() const { return lossless ? "VP8L" : "VP8"; }
 };
+
+// AllocateInternalBuffers32b()'s: the stored pixels, and 16 rows and 1 of the picture's
+uint64_t pixelBlock(const Layout& l, uint32_t storedWidth) {
+    return uint64_t{4} * (uint64_t{storedWidth} * l.height + uint64_t{17} * l.width);
+}
 
 uint64_t sizeOf(const Range& r) {
     return r.second - r.first;
@@ -69,8 +76,7 @@ public:
     WebpRows(const Rope& file, const Layout& l)
         : l_(l), in_(file), size_(static_cast<size_t>(sizeOf(l.alpha) + sizeOf(l.data))) {
         if (l.lossless) {
-            // AllocateInternalBuffers32b()'s: the pixels, and 16 rows and 1
-            pixels_.size = size_t{4} * l.width * (size_t{l.height} + 17);
+            pixels_.size = static_cast<size_t>(pixelBlock(l, l.storedWidth));
             pixels_.block = opAlloc(pixels_.size);
         }
         // One block, as the library reads its data from
@@ -231,7 +237,11 @@ public:
         source.height = static_cast<int>(l_.height);
         source.alpha = l_.hasAlpha() ? &alphaHead_ : nullptr;
         source.alpha_size = 1;
-        return sizeof(WebpRows) + sizeOf(l_.alpha) + sizeOf(l_.data) + WebPRowsMemory(&source);
+        // The library's answer is for a stored pixel of each
+        const uint64_t less =
+            l_.lossless ? pixelBlock(l_, l_.width) - pixelBlock(l_, l_.storedWidth) : 0;
+        return sizeof(WebpRows) + sizeOf(l_.alpha) + sizeOf(l_.data) + WebPRowsMemory(&source) -
+               less;
     }
     std::unique_ptr<PictureRows> rows(const Picture&, bool) const override {
         return std::make_unique<WebpRows>(in_.rope(), l_);
@@ -306,6 +316,21 @@ private:
         canvas_ = {media::le24(b + 4) + 1, media::le24(b + 7) + 1};
     }
 
+    // RFC 9649, 4.4: a picture of few colours begins with the transform that says how many. Only
+    // one that has another transform before it, which no encoder known writes, is taken for a full
+    // one
+    uint32_t storedWidth(const Range& data) {
+        constexpr uint32_t kColours = 1 | 3 << 1; // there's a transform, and it's this
+        constexpr size_t kHead = media::WebpFrame::kLossless;
+        uint8_t b[2];
+        if (sizeOf(data) < kHead + sizeof b) return l_.width;
+        in_.read(data.first + kHead, sizeof b, b);
+        const uint32_t bits = media::le16(b), colours = (bits >> 3 & 0xFF) + 1;
+        if ((bits & 7) != kColours || colours > 16) return l_.width;
+        const uint32_t held = colours > 4 ? 2 : colours > 2 ? 4 : 8;
+        return (l_.width + held - 1) / held;
+    }
+
     void picture(const media::riff::Chunk& c, const Range& data) {
         using Frame = media::WebpFrame;
         l_.lossless = c.is("VP8L");
@@ -326,7 +351,10 @@ private:
         l_.width = f.width;
         l_.height = f.height;
         l_.cut = c.cut;
-        if (l_.lossless) l_.alpha = {};
+        if (l_.lossless) {
+            l_.alpha = {};
+            l_.storedWidth = storedWidth(data);
+        }
         still_.emplace();
         still_->width = f.width;
         still_->height = f.height;
