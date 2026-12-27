@@ -115,6 +115,7 @@ function HintedIcon({ label, hint, icon, onClick, disabled, data }: FileToolbarI
     <Tooltip title={hint} variant="plain">
       <span className={styles.tip}>
         <FlatButton
+          className={styles.hinted}
           aria-label={label}
           disabled={disabled}
           onClick={e => onClick(e.currentTarget)}
