@@ -5714,6 +5714,17 @@ was moved or deleted since is such a file: Chrome gives it with 0 bytes, so one 
 taken (`checkReadable`, `files.ts`), after the desktop's host was asked whether an empty one is a link to a
 file (`behindEmpty`, `given-files.ts`). When another sheet was shown meanwhile, nothing is added, and it
 says so.
+
+**Before the first document is in place** the sheet shows already, empty, and that document takes its place.
+What is dropped, pasted (copied nodes too), or added from the list, with *Quick add* or by the tabs' **+** then waits for it
+(`toDocument`, `to-document.ts`; `Documents.untilPlaced`), and for one opened in that moment, and is added in
+the order it came. It goes to the same place in the window, whatever the document's own view is. The empty
+sheet's tab can't be renamed (`useDocumentPlaced`).
+
+**When that document doesn't open,** none of it is added, and nothing is as long as its notice stands ("A
+document that didn't reopen"): the sheet behind goes away at *Retry* and *Locate…*. The snackbar says so, and
+what to choose first. A file can be dropped on the notice too, to be told the same.
+
 **A dropped folder is left out**, on the sheet and on an Input alike
 (`droppedFiles`, `file-drop.ts`): the browser gives it as a File too (empty on Windows,
 unreadable elsewhere), which would load as a value "from ‹folder›". Its item says it's a directory

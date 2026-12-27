@@ -23,6 +23,7 @@
 #ifdef __EMSCRIPTEN__
 
 #include "platform.h"
+#include "small_blocks_web.h"
 
 #include <emscripten/emscripten.h>
 #include <emscripten/heap.h>
@@ -425,11 +426,11 @@ uint64_t webPoolBytes() {
 
 // What malloc can still give: the heap's maximum less what's allocated. The chunk pool's buffers
 // are allocated (malloc counts them as used), but an op's allocation that fails gets them back
-// (chunkTrim), so they count as free
+// (chunkTrim), so they count as free. So does what the small blocks' regions have left
 uint64_t memoryForOps() {
     struct mallinfo mi = mallinfo();
     const uint64_t max = emscripten_get_heap_max();
-    const uint64_t used = static_cast<uint64_t>(mi.uordblks) - webPoolBytes();
+    const uint64_t used = static_cast<uint64_t>(mi.uordblks) - webPoolBytes() - webSmallFree();
     return max > used ? max - used : 0;
 }
 

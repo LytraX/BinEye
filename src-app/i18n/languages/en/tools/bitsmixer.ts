@@ -2393,6 +2393,8 @@ export default {
     // The sheet shown changed before a large file was read
     notAdded_one: 'The file wasn’t added: another sheet was opened first',
     notAdded_other: 'The files weren’t added: another sheet was opened first',
+    // The sheet is covered by document.reopen
+    notReopened: 'Nothing was added. Choose Retry or New sheet first',
     // Copied nodes
     nodesNewer:
       'These nodes were copied in a newer version of BinEye (format {{version}}): update BinEye to paste them',

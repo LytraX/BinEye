@@ -23,6 +23,7 @@ src-shared/cpp/
                                   worker
   bineye/core/platform_web.cpp    the platform seam in WebAssembly (BinEye's shared code): the
                                   worker's files, OPFS spill, the chunk pool
+  bineye/core/small_blocks_web.cpp   malloc's small blocks, in regions of their own ("Memory")
 src-shared/typescript/tools/bitsmixer/
   web/protocol.ts         the messages between the page and the worker, their version and checks
   web/engine-worker.ts    the worker: the engine, OPFS, the work loop
@@ -232,6 +233,15 @@ today, without the browser's reason.
   and before malloc gives a short one, one pooled buffer goes back to it. Without that, pooled
   buffers and short chunks together passed the budget and the memory sat at its maximum (113 MB
   pooled beside 401 MB of chunks).
+- **Small blocks have regions of their own** (`small_blocks_web.cpp`): the program's malloc takes up
+  to 128 KiB from a region of 8 MiB at the memory's start, and from more of 4 MiB, which go back
+  when they are empty. Emscripten's malloc cuts a small block from the piece it split last, so the
+  states, keys and names that the engine keeps of its nodes lay between the chunks and the pictures.
+  38 of them, 12 to 2,052 bytes each, left no piece of 170 MB in a memory with 390 MB free, and a
+  picture that was decoded once was refused from then on. Chunk buffers and aligned blocks are
+  Emscripten's.
+- **An op that needs one very large block takes it first,** before what it reads. Its own buffers
+  would lie in the only piece that is large enough (a lossless WebP, `image/webp_reader.cpp`).
 - **Kept results make room for an op's own memory** (ENGINE.md, "The core"): it counts in the
   store's budget, so idle chunks are evicted, and the pooled buffers given back, before it's
   allocated. One the 512 MiB can't hold with every idle chunk gone is refused first, and the
@@ -362,6 +372,7 @@ The web's own steps:
 | trap, abort | `unreachable` and `abort()` in the engine: the worker goes (`crash`), the next request works |
 | memory.grow fails | a worker of its own fills its memory to the maximum: a window that needs new chunks is the node's `outOfMemory`, and after the memory is given back the same worker answers |
 | an op's own memory | a worker of its own, its store full of finished values: XZ at its default preset and a scrypt of 128 MiB give their results, XZ's preset 9 is refused with the kept results still in memory, and a kept value is right |
+| a large picture again | a worker of its own: a lossless WebP of 50 megapixels (191 MiB in one block) and ten small results, all new five times: decoded each time, by the same worker |
 | hostile messages | 29 malformed messages: each refused, or dropped when it has no id; the same worker answers after |
 | protocol | a worker refuses a `hello` of another version, and ends |
 | disk cap | a worker with a 32 MiB budget and a 256 MiB cap: the full run is the node's `limitSpill`, the spill stays under the cap, the worker answers after |

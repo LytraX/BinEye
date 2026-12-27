@@ -108,7 +108,7 @@ import { sheetNodeSize } from '@/bitsmixer/stores/node-size';
 import { KeptChip, WireChip } from './wire-chip';
 import { EngineNotice } from './engine-notice';
 import { SourceNotice } from './source-notice';
-import { ReopenNotice } from './reopen-notice';
+import { overReopenNotice, ReopenNotice } from './reopen-notice';
 import { HostNotice } from './host-notice';
 import { BypassNotice } from './bypass-notice';
 import { SaveNotice } from './save-notice';
@@ -124,6 +124,7 @@ import { sheetCopies } from './copied-nodes';
 import { draggedCount, dropFiles, draggingFiles } from './drop-files';
 import { pasteContent } from './paste-content';
 import { pastedKind } from './pasted';
+import { toDocument } from './to-document';
 import { PickerToggles, SidebarControls } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -145,8 +146,11 @@ function handleHoveredPortChange(key: string | null, twin?: boolean) {
   useSheetStore.getState().setHoveredPortKey(key, twin);
 }
 
-/** Another number once another sheet, or a chain, is shown */
-const sheetLoads = () => useSheetStore.getState().loads;
+/**
+ * Another number once another sheet, or a chain, is shown. The first one loaded takes the place of
+ * the empty one before it, and what is pasted there waits for it
+ */
+const sheetLoads = () => Math.max(useSheetStore.getState().loads, 1);
 
 function handleNodesToFront(ids: readonly string[]) {
   useSheetStore.getState().bringAllToFront(ids);
@@ -535,10 +539,11 @@ export function BitsMixerSheet() {
       if (!cand) return;
       // Where the right-click was, as a picker entry dropped there is placed
       const size = estimatedSize(cand.node);
-      useSheetStore.getState().addNode(cand.node, {
+      const at = {
         x: Math.round(quickAdd.world.x - Math.min(40, size.width / 2)),
         y: Math.round(quickAdd.world.y - 12),
-      });
+      };
+      void toDocument(placed => void useSheetStore.getState().addNode(cand.node, placed(at)));
     },
     [quickAdd, quickChoices]
   );
@@ -648,11 +653,15 @@ export function BitsMixerSheet() {
     const n = useSheetStore.getState().nodes.find(x => x.id === id);
     return n?.kind === 'input' ? { id, el } : null;
   };
-  // Not what lies over the canvas: the view bar, the minimap, a notice, an open menu
+  // Not what lies over the canvas: the view bar, the minimap, a notice, an open menu. The notice of
+  // a document that didn't reopen lies over all of it: a drop there says why nothing is added
+  const takesDrop = (e: React.DragEvent) =>
+    draggingFiles(e) && (overCanvas(e.target) || overReopenNotice(e.target));
   const onDragOver = (e: React.DragEvent) => {
-    if (!draggingFiles(e) || !overCanvas(e.target)) return;
+    if (!takesDrop(e)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
+    if (!overCanvas(e.target)) return;
     if (!dropping) setDropping(true);
     const under = inputUnder(e);
     if (!under) {
@@ -685,7 +694,7 @@ export function BitsMixerSheet() {
   // node (file-drop.ts)
   const onDrop = (e: React.DragEvent) => {
     endDrag();
-    if (!draggingFiles(e) || !overCanvas(e.target)) return;
+    if (!takesDrop(e)) return;
     e.preventDefault();
     const under = inputUnder(e);
     dropFiles(

@@ -1,5 +1,6 @@
 /** When closing a sheet asks, and a sheet moved in the order */
 import '@i18n';
+import { SnackbarProvider } from 'notistack';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
@@ -8,6 +9,12 @@ import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { EditPopper } from '@ui/edit-popper';
+import { useEditPopperStore } from '@ui/edit-popper/edit-popper-store';
+import { documents } from '@/bitsmixer/features/document/document';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { markLoad, resetLoadMarks } from '@utils/load-marks';
+import { useStartStore } from '@ui/start-loader/start-status';
 import { SheetStrip } from './sheet-strip';
 
 beforeAll(() => {
@@ -57,6 +64,77 @@ it.each([
   fireEvent.click(document.querySelector('[data-sheet-tab-close="One"]') as HTMLElement);
   if (words) expect(screen.getByRole('dialog')).toHaveTextContent(`Close One? ${words}`);
   else expect(screen.queryByText('One')).toBeNull();
+});
+
+describe('until the document is there', () => {
+  const names = () => useSheetsStore.getState().tabs.map(tab => tab.displayName);
+  const add = () => fireEvent.click(document.querySelector('[data-sheet-tab-add]') as HTMLElement);
+  const nameEditor = () => {
+    fireEvent.doubleClick(document.querySelector('[data-sheet-tab="Mine"]') as HTMLElement);
+    return screen.queryByRole('textbox');
+  };
+  const reopen = {
+    name: 'A',
+    path: 'C:\\A',
+    hasWork: false,
+    reason: 'missing',
+    detail: '',
+  } as const;
+
+  beforeEach(() => {
+    act(() => useSheetsStore.getState().loadAll([sheet('Mine')], 'Mine'));
+    render(
+      <>
+        <SheetStrip />
+        <EditPopper />
+        <SnackbarProvider />
+      </>
+    );
+  });
+  afterEach(() =>
+    act(() => {
+      useDocStore.getState().set({ reopen: null });
+      useEditPopperStore.setState({ open: false });
+      resetLoadMarks();
+      useStartStore.setState({ marks: new Set() });
+    })
+  );
+
+  it('a new sheet waits for it, and the empty one takes no name', async () => {
+    let place: () => void = () => undefined;
+    const waits = jest
+      .spyOn(documents, 'untilPlaced')
+      .mockReturnValue(new Promise<void>(resolve => (place = resolve)));
+    add();
+    waits.mockRestore();
+    expect(names()).toEqual(['Mine']);
+    expect(nameEditor()).toBeNull();
+    act(() => useSheetsStore.getState().loadAll([sheet('Mine'), sheet('Other')], 'Mine'));
+    await act(async () => {
+      markLoad('doc-restored');
+      place();
+      await Promise.resolve();
+    });
+    expect(names()).toEqual(['Mine', 'Other', expect.any(String)]);
+    expect(nameEditor()).not.toBeNull();
+  });
+
+  it('there is neither behind the notice that it didn’t reopen', () => {
+    act(() => {
+      markLoad('doc-restored');
+      useDocStore.getState().set({ reopen });
+    });
+    for (let k = 0; k < 3; k++) add();
+    expect(names()).toEqual(['Mine']);
+    expect(screen.getAllByText('Nothing was added. Choose Retry or New sheet first')).toHaveLength(
+      1
+    );
+    expect(nameEditor()).toBeNull();
+    act(() => useDocStore.getState().set({ reopen: null }));
+    add();
+    expect(names()).toHaveLength(2);
+    expect(nameEditor()).not.toBeNull();
+  });
 });
 
 describe('a sheet moved by its keys', () => {

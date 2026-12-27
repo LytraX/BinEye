@@ -425,6 +425,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   half of it.
 - On a Mac with Safari older than 17.5, as macOS before 14.5 can have, the sheets' tabs and *Welcome* show their
   accent colours, and the preview of a Report the colours of its code. They were missing there.
+- BitsMixer: a node with several outputs no longer shows an old error beside its new result.
+- BitsMixer: a file dropped on the sheet in the first moment after BinEye starts, and a node added from
+  the list or with *Quick add*, is added to the document that opens.
+- BitsMixer: in the web app and in VS Code, a node that needs much memory no longer says that there isn't
+  enough while most of it is free.
+- BitsMixer: scrypt says with units how much memory it needs and how much it may use, such as *1 GiB*.
 - BitsMixer: in BinEye for Windows, a linked file on a mapped network drive is read after *Allow*. It asked for
   it again each time.
 - Words: a sheet that an agent renamed while you were in BitsMixer has its new name in its tab when you go back. It kept

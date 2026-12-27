@@ -911,11 +911,11 @@ describe('a selected frame', () => {
   });
 });
 
-it('five hundred nodes are pasted at once, each with its wire', async () => {
+it('a hundred nodes are pasted in one change, each with its wire', async () => {
   const input = add({ kind: 'input' });
   act(() => {
     let from = input;
-    for (let i = 0; i < 499; i++) {
+    for (let i = 0; i < 99; i++) {
       const id = sheet().addNode(REVERSE, { x: (i % 25) * 300, y: Math.floor(i / 25) * 200 });
       sheet().connect({ node: from, port: 'out' }, { node: id, port: 'in' });
       from = id;
@@ -924,11 +924,13 @@ it('five hundred nodes are pasted at once, each with its wire', async () => {
   });
   await press('copy');
   openAnother();
-  const started = performance.now();
+  const lengths: number[] = [];
+  const stop = useSheetStore.subscribe(({ nodes }) => void lengths.push(nodes.length));
   await press('paste');
-  expect(performance.now() - started).toBeLessThan(10_000);
-  expect([sheet().nodes.length, sheet().edges.length]).toEqual([500, 499]);
-  expect(sheet().selected).toHaveLength(500);
+  stop();
+  expect([...new Set(lengths)]).toEqual([100]);
+  expect(sheet().edges).toHaveLength(99);
+  expect(sheet().selected).toHaveLength(100);
 });
 
 it('typed bytes come whole', async () => {

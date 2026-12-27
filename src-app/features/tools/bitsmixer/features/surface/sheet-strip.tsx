@@ -5,7 +5,8 @@
  * always keeps one sheet: the last has no `×`. While a chain's definition is open, the breadcrumb
  * takes the active sheet's place. A right-click on a tab opens its menu: *Collapse
  * all into a chain* (every node of the sheet but its File nodes into one chain, bitsmixer-chains.md
- * 1.6), on the sheet it shows first.
+ * 1.6), on the sheet it shows first. Until the document is there, the empty sheet's tab has no new
+ * name, and the `+` waits (to-document.ts).
  */
 import { useState } from 'react';
 import { ContextMenu } from '@ui/menu';
@@ -18,6 +19,10 @@ import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { nameTaken } from '@shared/utils/names';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
+import {
+  toDocument,
+  useDocumentPlaced,
+} from '@/bitsmixer/features/sheets/bitsmixer-sheet/to-document';
 import { saveSheetChain } from './save-sheet-chain';
 import { placeInOrder } from './drawn-order';
 import { BreadcrumbBar, BreadcrumbParts } from './breadcrumb';
@@ -41,6 +46,7 @@ export function SheetStrip() {
   const documentLoad = useSheetsStore(s => s.documentLoad);
   const [menu, setMenu] = useState<{ id: string; at: TabMenuAnchor } | null>(null);
   const open = useOpenChain(s => s.levels.length > 0);
+  const isPlaced = useDocumentPlaced();
   // A chain's definition open: the breadcrumb leads the row, the other sheets stay its tabs, none
   // of them active
   const shown = open ? tabs.filter(tab => tab.id !== activeId) : tabs;
@@ -53,6 +59,19 @@ export function SheetStrip() {
     else if (frames.length)
       promptClose(t('tools.bitsmixer.sheets.closeFrames', { name, count: frames.length }), proceed);
     else proceed();
+  };
+
+  const rename = (id: string, name: string) => {
+    const others = useSheetsStore.getState().tabs.filter(tab => tab.id !== id);
+    if (
+      nameTaken(
+        name,
+        others.map(tab => tab.displayName)
+      )
+    )
+      return t('ui.names.sheetTaken', { name });
+    useSheetsStore.getState().rename(id, name);
+    return null;
   };
 
   const at = menu?.at;
@@ -86,22 +105,11 @@ export function SheetStrip() {
         closable={tabs.length > 1}
         onClose={id => useSheetsStore.getState().close(id)}
         confirmClose={confirmClose}
-        onRename={(id, name) => {
-          const others = useSheetsStore.getState().tabs.filter(tab => tab.id !== id);
-          if (
-            nameTaken(
-              name,
-              others.map(tab => tab.displayName)
-            )
-          )
-            return t('ui.names.sheetTaken', { name });
-          useSheetsStore.getState().rename(id, name);
-          return null;
-        }}
+        onRename={isPlaced ? rename : undefined}
         emptyTitleError={t('ui.sheetTabs.emptyTitle')}
         onMenu={(id, at) => setMenu({ id, at })}
         add={{
-          onClick: () => useSheetsStore.getState().add(),
+          onClick: () => void toDocument(() => void useSheetsStore.getState().add()),
           label: t('ui.sheetTabs.add'),
           data: { 'data-sheet-tab-add': '' },
         }}

@@ -13,6 +13,7 @@ import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-co
 import type { ClipboardKind } from '@shared/host/bindings';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { wiredDocument } from '@shared/tools/bitsmixer/edit/copied-documents-test-utils';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -25,6 +26,10 @@ import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import '@utils/blob-test-utils';
 import { BitsMixerSheet } from './bitsmixer-sheet';
+import { copiedClipboard } from './copied-clipboard-test-utils';
+import { Picker } from '@/bitsmixer/features/picker/picker';
+import { documents } from '@/bitsmixer/features/document/document';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
 
 jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
 jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
@@ -105,7 +110,7 @@ const settle = async () => {
   for (let i = 0; i < 20; i++) await act(() => Promise.resolve());
   act(() => flushHistory());
 };
-async function paste(clipboardData: ReturnType<typeof clipboard>) {
+async function paste(clipboardData: DataTransfer | ReturnType<typeof clipboard>) {
   fireEvent.paste(document.body, { clipboardData });
   await settle();
 }
@@ -316,6 +321,99 @@ it('a drop is one step of the undo', async () => {
   expect(steps().undo).not.toBe(before);
   act(() => void applyHistory('undo'));
   expect(sheet().nodes).toEqual([]);
+});
+
+it('the first sheet of the start takes what a command pasted before it, a later one doesn’t', async () => {
+  let come: () => void = () => undefined;
+  window.pasteClipboard = () => {
+    come = () => fireEvent.paste(document.body, { clipboardData: clipboard([], 'typed') });
+    return Promise.resolve({ success: true });
+  };
+  const pasteWhile = async (loads: number) => {
+    act(() => useSheetStore.setState({ loads }));
+    const pasted = pasteOnSheet(null);
+    act(() => useSheetsStore.getState().select(loads ? 'a' : 'b'));
+    come();
+    await act(() => pasted);
+    await settle();
+    return sheet().nodes.length;
+  };
+  expect(await pasteWhile(0)).toBe(1);
+  expect(await pasteWhile(1)).toBe(0);
+  delete window.pasteClipboard;
+});
+
+describe('what is added from outside the sheet', () => {
+  beforeEach(() => {
+    // jsdom has none
+    Element.prototype.scrollIntoView = () => undefined;
+    render(
+      <NodeCanvasEngineProvider>
+        <Picker />
+      </NodeCanvasEngineProvider>
+    );
+  });
+  afterEach(() => act(() => useDocStore.getState().set({ reopen: null })));
+  const pickFromList = async () => {
+    const row = document.querySelector('[data-picker-entry="input"]') as Element;
+    fireEvent.mouseDown(row, { button: 0, clientX: 5, clientY: 5 });
+    fireEvent.mouseUp(window, { button: 0, clientX: 5, clientY: 5 });
+    await settle();
+  };
+  const quickAdd = async () => {
+    fireEvent.contextMenu(canvas(), { clientX: 420, clientY: 150 });
+    const row = document.querySelector('[data-drop-add-row="input.number"]') as Element;
+    fireEvent.click(row);
+    await settle();
+  };
+  const added = () =>
+    sheet()
+      .nodes.map(n => n.kind)
+      .sort();
+
+  it('waits for the start’s document, and comes on it in its order', async () => {
+    let place: () => void = () => undefined;
+    const placed = new Promise<void>(resolve => (place = resolve));
+    const waits = jest.spyOn(documents, 'untilPlaced').mockReturnValue(placed);
+    await pickFromList();
+    await quickAdd();
+    await paste(clipboard([], 'typed'));
+    waits.mockRestore();
+    expect(added()).toEqual([]);
+    act(() => useSheetsStore.getState().select('b'));
+    place();
+    await settle();
+    expect(sheet().nodes.map(n => n.kind)).toEqual(['input', 'input.number', 'input']);
+  });
+
+  it('isn’t added behind a document that didn’t reopen, and that is said', async () => {
+    act(() =>
+      useDocStore.getState().set({
+        reopen: { name: 'A', path: 'C:\\A', hasWork: false, reason: 'missing', detail: '' },
+      })
+    );
+    const notice = document.querySelector('[data-bm-reopen]') as Element;
+    const dataTransfer = clipboard([file('a.bin')]);
+    expect(fireEvent.dragOver(notice, { dataTransfer })).toBe(false);
+    expect(canvas().textContent).not.toContain('Drop to add the file');
+    let copied: Parameters<typeof paste>[0] = clipboard([]);
+    act(() => void (copied = copiedClipboard(wiredDocument())));
+    const ways = [
+      () => pickFromList(),
+      () => drop([file('a.bin')], notice),
+      () => paste(clipboard([file('a.bin')])),
+      () => paste(clipboard([], 'typed')),
+      () => paste(copied),
+    ];
+    for (const way of ways) await way();
+    expect(added()).toEqual([]);
+    expect(mockSnack.mock.calls).toEqual(
+      ways.map(() => ['Nothing was added. Choose Retry or New sheet first'])
+    );
+    act(() => useDocStore.getState().set({ reopen: null }));
+    await pickFromList();
+    expect(added()).toEqual(['input']);
+  });
 });
 
 it('another sheet shown before the file is read gets nothing', async () => {

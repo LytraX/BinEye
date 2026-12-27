@@ -8,11 +8,9 @@ import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import { readImageInfo } from '@shared/tools/bitsmixer/image-read';
 import type { ImageInfo } from '@shared/tools/bitsmixer/image-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { useIsLate } from '@/bitsmixer/features/nodes/use-is-late';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-
-/** How long the last value's facts stay while the next is made, in ms */
-const HOLD = 300;
 
 /**
  * The facts of the image a node's port gives (its first output when absent), while `active`.
@@ -28,8 +26,6 @@ export function useImageFacts(
   const key = useValueKey(node, port);
   const place = JSON.stringify([loads, node, port]);
   const [read, setRead] = useState<{ key: string; place: string; info: ImageInfo | null }>();
-  /** The value whose facts have been waited for long enough */
-  const [late, setLate] = useState<string>();
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!node || !active || key === undefined) return;
@@ -54,11 +50,7 @@ export function useImageFacts(
     };
   }, [node, port, active, key, place, retry]);
   const current = read?.key === key;
-  useEffect(() => {
-    if (current || key === undefined) return;
-    const timer = setTimeout(() => setLate(key), HOLD);
-    return () => clearTimeout(timer);
-  }, [current, key]);
+  const late = useIsLate(key, current);
   if (!active || read?.place !== place) return null;
-  return current || (!exact && key !== late) ? read.info : null;
+  return current || (!exact && key !== undefined && !late) ? read.info : null;
 }

@@ -32,7 +32,7 @@ import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { nodeTitle } from './node-look';
 import { waitedPortName } from './port-hover';
 import { ScalarSummary } from './scalar-value';
-import { ownOutputsAsked, usePortHeadResult } from './use-wired-source';
+import { ownOutputsAsked, useFirstResult, usePortHeadResult } from './use-wired-source';
 import { useErrorNodeTitle } from './error-node-title';
 import { searchLine } from './status/state-line';
 import { RUNNING_DELAY_MS, useRunClock } from './status/use-run-clock';
@@ -155,7 +155,7 @@ export const ResultStrip = memo(function ResultStrip({
   const { t } = useTranslation();
   // The row's name shows from its own area only: a part with its own hint or title says its own
   const [overOwnHint, setOverOwnHint] = useState(false);
-  const result = useEngineStore(s => s.results[nodeId]);
+  const result = useFirstResult(nodeId);
   // A list: its count and first item, from its trailer. The output's type is the
   // sheet's (a list where the node runs per item)
   const firstPort = firstPortId ?? (opId ? specOf(opId)?.outputs[0]?.id : undefined);
@@ -218,13 +218,11 @@ export const ResultStrip = memo(function ResultStrip({
   });
   const independent = otherPort && chainOutput === 'wired';
   const unwired = chainOutput === 'unwired';
+  const ownAsked = useEngineStore(s => ownOutputsAsked(nodeId, s.results[nodeId]));
   const synced = useEngineStore(s => s.keys[nodeId] !== undefined);
   const firstReady = !!result && !result.error && result.state !== 'error';
   const portResult = usePortHeadResult(
-    otherPort &&
-      !listOut &&
-      !cancelled &&
-      (independent ? synced && !noInput : !unwired && ownOutputsAsked(nodeId, result))
+    otherPort && !listOut && !cancelled && (independent ? synced && !noInput : !unwired && ownAsked)
       ? nodeId
       : null,
     otherPort && !listOut ? (port ?? null) : null,

@@ -17,6 +17,7 @@ import { inputFileLimit, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { editShownWith, isOpen, refuseFile } from '@/bitsmixer/stores/open-chain';
 import { selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { toDocument } from './to-document';
 
 /**
  * Whether a `File` can be linked. The desktop's webview and VS Code's give a page the bytes and
@@ -165,7 +166,11 @@ async function take(arriving: ArrivingFile): Promise<TakenFile> {
  * Files as File nodes, once all are read. What can't be added is said: one too large to keep that
  * can't be linked, one that can't be read
  */
-export async function addFiles(files: readonly ArrivingFile[]): Promise<void> {
+export async function addFiles(arriving: readonly ArrivingFile[]): Promise<void> {
+  await toDocument(placed => addRead(arriving.map(file => ({ ...file, at: placed(file.at) }))));
+}
+
+async function addRead(files: readonly ArrivingFile[]): Promise<void> {
   if (refuseFile('file')) return;
   const { loads } = useSheetStore.getState();
   const known = await Promise.all(files.map(withPath));

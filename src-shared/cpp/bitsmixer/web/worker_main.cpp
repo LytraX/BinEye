@@ -19,6 +19,7 @@
 #include "core/op_memory.h"
 #include "core/platform.h"
 #include "core/rope.h"
+#include "core/small_blocks_web.h"
 #include "session/replies.h"
 #include "session/session.h"
 
@@ -468,9 +469,10 @@ EMSCRIPTEN_KEEPALIVE int bm_busy() {
 // rule, WEB.md: the store's budget is the memory's 512 MB less 64 MB)
 EMSCRIPTEN_KEEPALIVE const char* bm_heap() {
     struct mallinfo mi = mallinfo();
+    const uint64_t smallFree = bineye::plat::webSmallFree();
     json r{{"arena", static_cast<uint64_t>(mi.arena)},
-           {"inUse", static_cast<uint64_t>(mi.uordblks)},
-           {"free", static_cast<uint64_t>(mi.fordblks)},
+           {"inUse", static_cast<uint64_t>(mi.uordblks) - smallFree},
+           {"free", static_cast<uint64_t>(mi.fordblks) + smallFree},
            {"chunkBuffers", bineye::plat::webChunkBytes()},
            {"pool", bineye::plat::webPoolBytes()}};
     if (g_session) {

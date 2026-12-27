@@ -18,6 +18,7 @@ import { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsis, LuPlus } from 'react-icons/lu';
+import type { Point } from '@shared/domain/geometry';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { OpsSidebar } from '@features/node-canvas/picker/ops-sidebar';
@@ -39,6 +40,7 @@ import { openLibraryPlace } from '@/bitsmixer/features/library/library-place';
 import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
 import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { freeSpot } from '@/bitsmixer/features/sheets/bitsmixer-sheet/placement';
+import { toDocument } from '@/bitsmixer/features/sheets/bitsmixer-sheet/to-document';
 import { useChainEntries } from './chain-entries';
 import { ChainEntryHint } from './chain-entry-hint';
 import { ChainEntryMenu } from './chain-entry-menu';
@@ -88,11 +90,12 @@ const PickerPanel = memo(function PickerPanel({
     if (menu && !menuChain) setMenu(null);
   }, [menu, menuChain]);
 
-  const add = (entry: Entry, at?: { x: number; y: number }) => {
-    const store = useSheetStore.getState();
-    const position = at ?? freeSpot(engine, store.nodes, entry.node);
-    store.addNode(entry.node, position);
-  };
+  const add = (entry: Entry, at?: Point) =>
+    void toDocument(placed => {
+      const store = useSheetStore.getState();
+      const position = at ? placed(at) : freeSpot(engine, store.nodes, entry.node);
+      store.addNode(entry.node, position);
+    });
 
   const slots: SidebarSlots<Entry> = {
     // A monitor shows its own icon in place of the colour bar
@@ -165,7 +168,7 @@ const PickerPanel = memo(function PickerPanel({
             label={t('tools.bitsmixer.chainEdit.newChain')}
             hint={t('tools.bitsmixer.chainEdit.newChainHint')}
             data-bm-new-chain
-            onClick={() => newChain()}
+            onClick={() => void toDocument(newChain)}
           >
             <LuPlus aria-hidden />
           </GroupTool>

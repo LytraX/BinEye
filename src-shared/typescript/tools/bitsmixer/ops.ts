@@ -5,6 +5,7 @@
  */
 import i18n from 'i18next';
 import { bitsmixerTexts, opFolders, opSpecs } from 'virtual:bitsmixer-ops';
+import { formatSize } from '../../utils/format-size';
 import { sizeHint } from '../../utils/size-units';
 import { bypassPair, isBypassPair, repeatPair, type OpSpec } from './op-spec';
 import type { BmErrorInfo } from './client/types';
@@ -155,9 +156,12 @@ export function setWireEndOfDiagnostic(resolve: typeof wireEndOfDiagnostic): voi
   wireEndOfDiagnostic = resolve;
 }
 
-/** The engine's limits whose values count bytes */
+/** The limits whose values count bytes, the engine's and an op's own */
 const BYTE_LIMITS =
-  /^engine\.errors\.(limitMemory|limitSpill|limitSpillOff|limitOutput|limitInput|outOfMemory)$/;
+  /^(engine\.errors\.(limitMemory|limitSpill|limitSpillOff|limitOutput|limitInput|outOfMemory)|kdf\.scrypt\.derive\.errors\.memory|text\.template\.fill\.errors\.templateSize|record\.tree\.build\.errors\.treeTemplateSize)$/;
+
+/** What a picture needs at once: an estimate, so rounded */
+const MEMORY_NEEDS = /^image\..*\.errors\.memory$/;
 
 /** An image's sizes run to nine digits: they read with their thousands, as its views say them */
 const IMAGE_ERRORS = /^(?:image\.|engine\.errors\.image)/;
@@ -223,7 +227,7 @@ export function errorText(
     }
   }
   if (BYTE_LIMITS.test(error.key)) {
-    for (const k of ['needed', 'budget', 'spillLimit', 'size', 'max']) {
+    for (const k of ['needed', 'budget', 'spillLimit', 'size', 'max', 'limit']) {
       // Exact, never rounded: an input one byte over its limit doesn't read as the limit
       if (/^\d+$/.test(values[k] ?? '')) {
         const bytes = BigInt(values[k]);
@@ -231,6 +235,8 @@ export function errorText(
       }
     }
   }
+  if (MEMORY_NEEDS.test(error.key) && values.needed)
+    values.needed = formatSize(Number(values.needed));
   if (IMAGE_ERRORS.test(error.key)) {
     for (const [k, v] of Object.entries(values))
       if (/^-?\d+$/.test(v)) values[k] = BigInt(v).toLocaleString('en-US');

@@ -1,5 +1,6 @@
 #include "op_memory.h"
 
+#include "small_blocks_web.h"
 #include "store.h"
 
 #include <algorithm>
@@ -90,6 +91,8 @@ size_t blockSize(void* p) {
     return _msize(p);
 #elif defined(__APPLE__)
     return malloc_size(p);
+#elif defined(__EMSCRIPTEN__)
+    return plat::webBlockSize(p);
 #else
     return malloc_usable_size(p);
 #endif
