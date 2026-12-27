@@ -5949,7 +5949,8 @@ the unsaved mark. The working copy follows every undo and redo.
 Moving or resizing a node commits on release. Typing in a field of the document is a step from its first change,
 grouped until a pause of half a second, or until the field commits on blur or Enter; a pointer
 press elsewhere or a command shortcut ends it first, so the action that follows is a step of its
-own. Typing that changes nothing in the document (a search box) opens no step, so it never clears
+own. An arrow held in a stepper is one step, until the key is let go.
+Typing that changes nothing in the document (a search box) opens no step, so it never clears
 the redo list. A step keeps the name it opened with. Typing that ends where it began leaves no
 step. Operations that change several parts of
 the document, such as Collapse, Expand and closing a sheet, are single steps. A step remembers the

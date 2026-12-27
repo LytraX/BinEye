@@ -1,5 +1,6 @@
 import '@i18n';
-import { render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { AmountStepper } from '@ui/controls/amount-stepper/amount-stepper';
 import { addOwnerWindow, type OwnerWindow } from '@ui/owner-window';
 import { shortcutManager } from '@services/shortcut-manager';
 import {
@@ -73,6 +74,86 @@ it('runs the sheet’s undo and redo from the Input’s hex editor, whose own un
   press(hex, { key: 'y', ctrlKey: true });
   expect(node()).toMatchObject({ x: 10, y: 10 });
   expect(useHistoryStore.getState().redo).toBeUndefined();
+});
+
+describe('an arrow held in a stepper', () => {
+  const amount = (id: string) => {
+    const node = useSheetStore.getState().nodes.find(n => n.id === id);
+    return node?.kind === 'op' ? node.params.frame : undefined;
+  };
+  const Stepper = ({ id }: { id: string }) => {
+    useHistoryControls();
+    const shown = useSheetStore(() => Number(amount(id) ?? 1));
+    return (
+      <AmountStepper
+        control={{ max: 48, disabled: false, shown, clampedFrom: null }}
+        min={1}
+        typeable
+        onAmount={n => useSheetStore.getState().setParam(id, 'frame', n)}
+      />
+    );
+  };
+  const pass = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+  const start = () => {
+    resetHistory();
+    const id = useSheetStore
+      .getState()
+      .addNode({ kind: 'op', op: 'image.file.decode' }, { x: 0, y: 0 });
+    flushHistory();
+    render(<Stepper id={id} />);
+    const field = screen.getByRole('textbox');
+    act(() => field.focus());
+    const arrow = (type: 'keyDown' | 'keyUp', repeat = false, key = 'ArrowUp') =>
+      fireEvent[type](field, { key, code: key, repeat });
+    const undone = () => {
+      fireEvent.keyDown(field, { key: 'z', code: 'KeyZ', ctrlKey: true });
+      fireEvent.keyUp(field, { key: 'z', code: 'KeyZ', ctrlKey: true });
+      return amount(id) ?? 1;
+    };
+    return { id, field, arrow, undone };
+  };
+
+  beforeEach(() => void jest.useFakeTimers());
+  afterEach(() => void jest.useRealTimers());
+
+  it('is one step, with the repeats that wait as the key is let go', async () => {
+    const { id, arrow, undone } = start();
+    arrow('keyDown');
+    await pass(400);
+    for (let i = 0; i < 20; i++) {
+      arrow('keyDown', true);
+      await pass(35);
+    }
+    arrow('keyDown', true);
+    arrow('keyUp');
+    await pass(100);
+    expect(amount(id)).toBe(23);
+    arrow('keyDown', false, 'ArrowDown');
+    arrow('keyUp', false, 'ArrowDown');
+    await pass(100);
+    expect([amount(id), undone(), undone()]).toEqual([22, 23, 1]);
+    expect(useHistoryStore.getState().undo).toMatchObject({ name: { action: 'addNode' } });
+  });
+
+  it('ends at a press elsewhere, at another key and at undo’s', async () => {
+    const { id, field, arrow, undone } = start();
+    for (const end of [
+      () => fireEvent.pointerDown(document.body),
+      () =>
+        fireEvent.keyDown(field, { key: 'Shift', code: 'ShiftLeft' }) &&
+        fireEvent.keyDown(field, { key: 'Home', code: 'Home' }),
+    ]) {
+      arrow('keyDown');
+      await pass(40);
+      arrow('keyDown', true);
+      await pass(40);
+      end();
+    }
+    expect([amount(id), undone(), undone()]).toEqual([5, 3, 1]);
+    arrow('keyDown');
+    await pass(40);
+    expect([amount(id), undone()]).toEqual([2, 1]);
+  });
 });
 
 it('leaves undo to a text field’s own history', () => {

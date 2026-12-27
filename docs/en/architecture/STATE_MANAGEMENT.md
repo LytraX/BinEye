@@ -274,7 +274,8 @@ one step. Over a gesture the step is held open (`hold`):
 - a node added where a wire was let go, until it's measured and has its exact place. One measured
   later amends its step (`finishHistoryPlacement`).
 
-A command (Ctrl, Cmd or Alt with a key) and another sheet chosen end what is open.
+A command (Ctrl, Cmd or Alt with a key) and another sheet chosen end what is open. BitsMixer's store hears
+of a press as it ends, so there only an arrow held in a stepper is a gesture (`heldKeys`).
 
 **Undoing** (`restore`) puts the document back and shows the sheet that was shown when the step was
 made. It leaves the rest as it is:

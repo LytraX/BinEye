@@ -67,9 +67,9 @@ export interface HistoryControlsOptions {
   /**
    * The history's `hold` and `changes`, for a tool whose controls write as they move: every press,
    * held key and run of wheel ticks in the tool's windows is then one step, and nothing is undone
-   * under a press
+   * under a press. With `heldKeys`, only those keys
    */
-  gestures?: Pick<GestureHistory, 'hold' | 'changes'>;
+  gestures?: Pick<GestureHistory, 'hold' | 'changes' | 'heldKeys'>;
 }
 
 export function createHistoryControls({
