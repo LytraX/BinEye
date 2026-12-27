@@ -9,6 +9,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 /** A step drawn within this isn't slow, in ms: two of the screen's frames */
 const FAST = 34;
 
+/** What every stepper has waiting */
+const waiting = new Set<() => void>();
+
+/** The steps that wait are taken now: what comes next isn't part of the held key */
+export function takeHeldSteps(): void {
+  for (const take of [...waiting]) take();
+}
+
 export function useHeldSteps(step: (steps: number) => void) {
   const latest = useRef(step);
   useLayoutEffect(() => {
@@ -20,9 +28,10 @@ export function useHeldSteps(step: (steps: number) => void) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     /** Takes the steps that wait now: before another key, or as the key is let go */
     const take = () => {
-      const waiting = steps;
+      waiting.delete(take);
+      const count = steps;
       steps = 0;
-      if (waiting) latest.current(waiting);
+      if (count) latest.current(count);
     };
     const turn = () => {
       busy = steps !== 0;
@@ -39,12 +48,14 @@ export function useHeldSteps(step: (steps: number) => void) {
     };
     const stop = () => {
       clearTimeout(timer);
+      waiting.delete(take);
       busy = false;
       steps = 0;
     };
     return {
       add(delta: 1 | -1) {
         steps += delta;
+        waiting.add(take);
         if (busy) return;
         busy = true;
         timer = setTimeout(turn, 0);

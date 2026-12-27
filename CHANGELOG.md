@@ -425,8 +425,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - On a Mac with Safari older than 17.5, as macOS before 14.5 can have, the sheets' tabs and *Welcome* show their
   accent colours, and the preview of a Report the colours of its code. They were missing there.
 - BitsMixer: a node with several outputs no longer shows an old error beside its new result.
-- BitsMixer: an arrow key held down in a node's number, such as *Frame*, is one step for *Undo*. It was one step for
-  each number it passed.
+- BitsMixer: an arrow key held down in a node's number, such as *Shift* of *Caesar*, is one step for
+  *Undo*. It was one step for each number it passed.
 - BitsMixer: a file dropped on the sheet in the first moment after BinEye starts, and a node added from
   the list or with *Quick add*, is added to the document that opens.
 - BitsMixer: in the web app and in VS Code, a node that needs much memory no longer says that there isn't

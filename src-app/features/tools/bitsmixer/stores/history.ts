@@ -144,6 +144,7 @@ export const isHistoryStepOpen = core.isOpen;
 export const historyBusy = core.busy;
 /** Keeps the step open until the function it gives is called */
 export const holdHistory = core.hold;
+export const isHistoryHeld = core.held;
 /** Grows with every change of the document */
 export const historyChanges = core.changes;
 /** The field whose typing is open */

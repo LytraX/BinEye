@@ -4,6 +4,7 @@
  * however long it rests. For a tool whose controls write as they move; it needs no word from them. A tool
  * whose store hears of a press as it ends names the held keys that are a gesture (`heldKeys`).
  */
+import { takeHeldSteps } from '@ui/controls/amount-stepper/use-held-steps';
 import { holdsUncommitted } from '@ui/controls/uncommitted';
 
 export interface GestureHistory {
@@ -39,6 +40,8 @@ export function followGestures(
 
   const end = (ended = gesture) => {
     if (!gesture || gesture !== ended) return;
+    // The repeats that a control still has to write are the held key's
+    if (gesture.kind === 'key') takeHeldSteps();
     const { release } = gesture;
     gesture = undefined;
     clearTimeout(rest);
@@ -46,8 +49,9 @@ export function followGestures(
   };
   const begin = (kind: Kind) => {
     end();
-    // What came before is a step of its own; a field's typing ends by the typing's own rules
-    if (!history.typingTarget()) history.flush();
+    // What came before is a step of its own; a field's typing ends by the typing's own rules, but for
+    // an arrow held in it: the typing's pause would end the step under the key
+    if (history.heldKeys || !history.typingTarget()) history.flush();
     gesture = { kind, release: history.hold() };
   };
 
@@ -118,11 +122,8 @@ export function followGestures(
     heldKey = event.code;
     begin('key');
   };
-  /** What the control still writes as the key is let go belongs to it */
   const keyUp = (event: KeyboardEvent) => {
-    if (gesture?.kind !== 'key' || event.code !== heldKey) return;
-    const ended = gesture;
-    setTimeout(() => end(ended), 0);
+    if (gesture?.kind === 'key' && event.code === heldKey) end();
   };
   const wheel = () => {
     if (pressed !== undefined) return;
