@@ -75,19 +75,25 @@ const FILE = 'C:\\Cases\\A.bitsmixer.bineye';
 const sheet = useSheetStore.getState;
 const [GBK, SHIFT_JIS] = TEXT_BYTES;
 
-type Nodes = Record<string, { type: string; value?: unknown; op?: string }>;
-const inputsIn = (nodes: Nodes) =>
-  Object.values(nodes).flatMap(node =>
-    node.type === 'input' || node.op?.startsWith('unread') ? (node.value ?? node) : []
-  );
+/** An Input's value, or the op that stands for one that can't be read */
+interface Given {
+  hex?: string;
+  op?: string;
+}
+function inputsIn({ nodes }: BmGraph): Given[] {
+  return Object.values(nodes).flatMap((node): Given[] => {
+    if (node.type === 'op') return node.op.startsWith('unread') ? [{ op: node.op }] : [];
+    if (node.type !== 'input') return [];
+    return [{ hex: 'hex' in node.value ? node.value.hex : undefined }];
+  });
+}
 /** The values of the document's chains' Inputs, as the sheet shown gives them to the engine */
-const values = () =>
-  Object.values(sheet().chains?.graph ?? {}).flatMap(({ nodes }) => inputsIn(nodes as Nodes));
+const values = () => Object.values(sheet().chains?.graph ?? {}).flatMap(inputsIn);
 const hexOf = (...bytes: string[]) => bytes.map(hex => ({ hex }));
 
 /** Every graph the engine would get from here on */
-function watched(): () => unknown[] {
-  const seen: unknown[] = [];
+function watched(): () => Given[] {
+  const seen: Given[] = [];
   const stop = useSheetStore.subscribe(() => seen.push(...values()));
   return () => {
     stop();
@@ -125,13 +131,13 @@ it('has their values at once in a document that is opened, on every sheet', asyn
   }
   const allSeen = seen();
   expect(allSeen.length).toBeGreaterThan(0);
-  expect(allSeen.filter(value => !(value as { hex?: string }).hex)).toEqual([]);
+  expect(allSeen.filter(({ hex }) => !hex)).toEqual([]);
 });
 
 it('has them inside a chain that is opened, and in the nodes of one that is expanded', async () => {
   await open(manifestWithTexts());
   const [first, second] = useChainsStore.getState().versions;
-  const shown = () => inputsIn(projectGraph(sheet()).nodes as Nodes);
+  const shown = () => inputsIn(projectGraph(sheet()));
   openInstance('n0');
   expect(shown()).toEqual(hexOf(GBK));
   goTo(0);
@@ -154,7 +160,7 @@ it('has them in a chain that is pasted', async () => {
   });
   await pause();
   expect(values()).toEqual(hexOf(GBK, SHIFT_JIS));
-  expect(seen().filter(value => !(value as { hex?: string }).hex)).toEqual([]);
+  expect(seen().filter(({ hex }) => !hex)).toEqual([]);
 });
 
 it('has them in a chain of the library, and in its checks', async () => {
@@ -190,21 +196,29 @@ it('has them in a chain of the library, and in its checks', async () => {
   await runChecks(checked, []).catch(() => undefined);
   const probes = mockProbe.mock.calls.flatMap(([, graph]) => graph ?? []);
   expect(probes).not.toEqual([]);
-  expect(inputsIn(probes[0].nodes as Nodes)).toEqual(hexOf(GBK));
+  expect(inputsIn(probes[0])).toEqual(hexOf(GBK));
 });
 
 it('says that a text can’t be read when the tables don’t load, and has it once they do', async () => {
   mockTables.broken = true;
   await open(manifestWithTexts());
   await pause();
-  const unread = values() as { op: string }[];
+  const unread = values();
   expect(unread).toHaveLength(3);
-  const error = { key: 'engine.errors.opUnknown', values: { op: unread[0].op, version: '1' } };
+  const error = {
+    key: 'engine.errors.opUnknown',
+    values: { op: unread[0].op ?? '', version: '1' },
+  };
   expect(errorText(error)).toBe('This text can’t be read as Chinese simplified (GBK)');
   openInstance('n0');
   await pause();
-  const own = () => useSourceStore.getState().sources[String(sheet().nodes[0]['source' as never])];
-  expect(own()).toMatchObject({ state: 'unsupported-here', detail: 'text', value: null });
+  const [node] = sheet().nodes;
+  const own = node.kind === 'input' ? node.source : '';
+  expect(useSourceStore.getState().sources[own]).toMatchObject({
+    state: 'unsupported-here',
+    detail: 'text',
+    value: null,
+  });
   goTo(0);
 
   Object.assign(mockTables, { broken: false });
