@@ -21,7 +21,11 @@ export class ValueNeeds {
   private readonly made = new Map<string, ReadonlySet<string>>();
   private readonly wiresInto = new Map<Level, Map<string, BmWire[]>>();
 
-  constructor(private readonly graph: BmGraph) {}
+  private readonly graph: BmGraph;
+
+  constructor(graph: BmGraph) {
+    this.graph = graph;
+  }
 
   /** Whether `what` is worked out from `other` */
   has(what: ValueEnd, other: ValueEnd): boolean {

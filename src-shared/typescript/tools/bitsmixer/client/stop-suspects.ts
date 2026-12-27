@@ -89,12 +89,14 @@ export class StopSuspects {
   private graphFirst = false;
   /** The graph calls that the user is told of */
   private readonly graphNamed = new Set<string>();
+  private readonly values: () => ValueNeeds;
+  private readonly changed: () => void;
 
   /** `values`: the engine's graph; `changed`: the user is told of other culprits, or may be */
-  constructor(
-    private readonly values: () => ValueNeeds,
-    private readonly changed: () => void
-  ) {}
+  constructor(values: () => ValueNeeds, changed: () => void) {
+    this.values = values;
+    this.changed = changed;
+  }
 
   begin(key: string, asked: Asked | null = null, byHand = false): OpenCall {
     const call: OpenCall = { key, asked, byHand, sent: !asked, go: null, isSettled: false };
