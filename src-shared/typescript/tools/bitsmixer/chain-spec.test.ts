@@ -74,6 +74,7 @@ const ops = opCatalog(
 // outputs from a Tree pin and a Check)
 const allFixtures = chainFolders(FIXTURES);
 const fixture = allFixtures.filter(f => f.rel === INNER || f.rel === OUTER);
+const { hash: innerHash } = fixture[0].chain as Json;
 
 /** A deep copy of the fixture with one folder changed */
 function broken(rel: string, change: (f: ChainFolder) => void): ChainFolder[] {
@@ -312,7 +313,7 @@ describe('built-in chains', () => {
       const user = 'ch-' + '0'.repeat(32);
       const q = problems(broken(OUTER, f => (node(f, 'n3').chain = user)));
       expect(q).toContain(
-        `${OUTER}: uses the chain ${user} at ${(fixture[0].chain as Json).hash}, which isn't a built-in chain in this tree`
+        `${OUTER}: uses the chain ${user} at ${innerHash}, which isn't a built-in chain in this tree`
       );
     });
 
@@ -322,14 +323,14 @@ describe('built-in chains', () => {
         entries(broken(INNER, f => (node(f, 'hx').params.letterCase = 'lower')))[0] as ChainDoc
       );
       expect(p).toContain(
-        `${INNER}: chain.json's hash ${(fixture[0].chain as Json).hash} isn't the definition's, ${now}`
+        `${INNER}: chain.json's hash ${innerHash} isn't the definition's, ${now}`
       );
       // The chain that holds it names the old hash: that's no chain of this tree any more once the
       // inner chain's hash is recorded
       const q = broken(INNER, f => (node(f, 'hx').params.letterCase = 'lower'));
       rehash(q, INNER);
       expect(problems(q)).toEqual([
-        `${OUTER}: uses the chain Reverse to hex at ${(fixture[0].chain as Json).hash}, which isn't a built-in chain in this tree`,
+        `${OUTER}: uses the chain Reverse to hex at ${innerHash}, which isn't a built-in chain in this tree`,
       ]);
     });
 

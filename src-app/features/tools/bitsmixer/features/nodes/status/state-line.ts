@@ -126,7 +126,7 @@ export function stateLine(
       if (!(total > 0)) return t('tools.bitsmixer.status.runningUnknown', { node: title });
       // Run per item: "3,412 of 10,000 items"
       if (state.items) {
-        return `${title}: ${t('tools.bitsmixer.list.progress' as TranslationKey, {
+        return `${title}: ${t('tools.bitsmixer.list.progress', {
           done: done.toLocaleString('en-US'),
           items: total.toLocaleString('en-US'),
         })}`;
