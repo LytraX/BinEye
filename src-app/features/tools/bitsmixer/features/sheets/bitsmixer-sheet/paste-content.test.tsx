@@ -13,6 +13,7 @@ import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-co
 import type { ClipboardKind } from '@shared/host/bindings';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { wiredDocument } from '@shared/tools/bitsmixer/edit/copied-documents-test-utils';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -25,6 +26,7 @@ import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import '@utils/blob-test-utils';
 import { BitsMixerSheet } from './bitsmixer-sheet';
+import { copiedClipboard } from './copied-clipboard-test-utils';
 import { Picker } from '@/bitsmixer/features/picker/picker';
 import { documents } from '@/bitsmixer/features/document/document';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
@@ -108,7 +110,7 @@ const settle = async () => {
   for (let i = 0; i < 20; i++) await act(() => Promise.resolve());
   act(() => flushHistory());
 };
-async function paste(clipboardData: ReturnType<typeof clipboard>) {
+async function paste(clipboardData: DataTransfer | ReturnType<typeof clipboard>) {
   fireEvent.paste(document.body, { clipboardData });
   await settle();
 }
@@ -394,11 +396,14 @@ describe('what is added from outside the sheet', () => {
     const dataTransfer = clipboard([file('a.bin')]);
     expect(fireEvent.dragOver(notice, { dataTransfer })).toBe(false);
     expect(canvas().textContent).not.toContain('Drop to add the file');
+    let copied: Parameters<typeof paste>[0] = clipboard([]);
+    act(() => void (copied = copiedClipboard(wiredDocument())));
     const ways = [
       () => pickFromList(),
       () => drop([file('a.bin')], notice),
       () => paste(clipboard([file('a.bin')])),
       () => paste(clipboard([], 'typed')),
+      () => paste(copied),
     ];
     for (const way of ways) await way();
     expect(added()).toEqual([]);

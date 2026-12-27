@@ -5716,7 +5716,7 @@ file (`behindEmpty`, `given-files.ts`). When another sheet was shown meanwhile, 
 says so.
 
 **Before the first document is in place** the sheet shows already, empty, and that document takes its place.
-What is dropped, pasted, or added from the list, with *Quick add* or by the tabs' **+** then waits for it
+What is dropped, pasted (copied nodes too), or added from the list, with *Quick add* or by the tabs' **+** then waits for it
 (`toDocument`, `to-document.ts`; `Documents.untilPlaced`), and for one opened in that moment, and is added in
 the order it came. It goes to the same place in the window, whatever the document's own view is. The empty
 sheet's tab can't be renamed (`useDocumentPlaced`).
