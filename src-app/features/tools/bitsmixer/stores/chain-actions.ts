@@ -8,8 +8,10 @@ import { nameHistoryEdit } from './history-hint';
  */
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
+import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
-import { CHAIN_NAME_MAX, isBuiltInChainId } from '@shared/format/bitsmixer/schema';
+import { CHAIN_NAME_MAX, isBuiltInChainId, isEmbedded } from '@shared/format/bitsmixer/schema';
+import { REPORT_IMAGE_MAX, sourceReferences } from '@shared/format/bitsmixer/source-references';
 import {
   chainReadOf,
   chainRefusal,
@@ -28,10 +30,18 @@ import { typeWords } from '@shared/tools/bitsmixer/type-words';
 import { asTr } from '@shared/tools/bitsmixer/tr';
 import { useSheetStore } from './sheet-store';
 import { useSheetsStore } from './sheets-store';
-import { heldSource, sourceForChain, useSourceStore, type SourceRuntime } from './source-store';
+import {
+  heldSource,
+  isUnread,
+  sourceForChain,
+  useSourceStore,
+  type SourceRuntime,
+} from './source-store';
 import {
   collapseEnv,
   newDefinition as sharedDefinition,
+  unreadSource,
+  type HeldSource,
 } from '@shared/tools/bitsmixer/edit/collapse-env';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { useChainsStore, versionOf } from './chains';
@@ -126,13 +136,48 @@ interface CollapseOptions {
   wholeSheet?: boolean;
 }
 
+/** Nodes to become a chain, or to be copied into one */
+export interface ChainPlan {
+  sheet: CollapseSheet;
+  ids: readonly string[];
+  options: CollapseOptions;
+}
+
+/** The sources as the chain keeps them, by the sheet's ids: those that had to be read for it */
+export type ChainValues = ReadonlyMap<string, SourceDoc>;
+
+/** `ahead`: a value that isn't read yet counts as one that is */
+type Values = ChainValues | 'ahead';
+
+/** How the plan's nodes see the document's sources */
+function sourcesFor({ sheet, ids }: ChainPlan, values: Values) {
+  const { sources } = useSourceStore.getState();
+  const named = sheet.nodes.filter(n => ids.includes(n.id)).flatMap(sourceReferences);
+  const isImage = (id: string) =>
+    named.every(({ kind, source }) => source !== id || kind === 'monitor.report');
+  return (id: string): HeldSource | undefined => {
+    const source = sources[id];
+    if (!source) return undefined;
+    const { ref } = source;
+    if (values !== 'ahead') {
+      const read = values.get(id);
+      return read ? { ref: read } : heldSource(source);
+    }
+    const unread =
+      isUnread(source) &&
+      isEmbedded(ref) &&
+      unreadSource(ref, isImage(id) ? REPORT_IMAGE_MAX : undefined);
+    return unread ? { ref: unread } : heldSource(source);
+  };
+}
+
 /** The nodes as a new chain, or why they can't be one, in words */
 function tryCollapse(
-  sheet: CollapseSheet,
-  ids: readonly string[],
-  { inDefinition, copy = false, name, useMeasuredBounds = false, wholeSheet }: CollapseOptions
+  plan: ChainPlan,
+  values: Values = new Map()
 ): { refused: string } | (Collapsed & { nextId: number }) {
-  const sources = useSourceStore.getState().sources;
+  const { sheet, ids, options } = plan;
+  const { inDefinition, copy = false, name, useMeasuredBounds = false, wholeSheet } = options;
   const localIds = inDefinition ? shownLocalIds() : new Map<string, string>();
   const taken = new Set(sheet.nodes.map(n => n.id));
   let nextId = useSheetStore.getState().nextId;
@@ -143,10 +188,7 @@ function tryCollapse(
     collapseEnv({
       instanceId: `n${nextId}`,
       name,
-      sourceOf: id => {
-        const source = sources[id];
-        return source && heldSource(source);
-      },
+      sourceOf: sourcesFor(plan, values),
       localIds,
       promoted: inDefinition && !copy ? promotedTargets() : undefined,
       typeWords: type => typeWords(asTr(i18n.t.bind(i18n)), type),
@@ -164,9 +206,39 @@ function tryCollapse(
     })
   );
   if ('refusal' in result) return { refused: wordsOf(result.refusal) };
+  const { sources } = useSourceStore.getState();
+  for (const node of sheet.nodes)
+    if (result.moved.includes(node.id) && nodeSources(node).some(id => isGone(sources[id])))
+      return { refused: unreadableWords(node) };
   const own = chainRefusal(result.definition, useChainsStore.getState().versions, { isEffectOp });
   if (own) return { refused: wordsOf(own) };
   return { ...result, nextId: nextId + 1 };
+}
+
+/** A value of the document that isn't in it any more */
+const isGone = (source: SourceRuntime | undefined) =>
+  !!source && isEmbedded(source.ref) && !source.value;
+
+export const unreadableWords = (node: BmUiNode): string =>
+  i18n.t('tools.bitsmixer.collapse.refused.unreadable', { node: nodeTitle(node) });
+
+/** Why no chain can be made of them, but for a value that can't be read; null: one can */
+export function chainRefused(plan: ChainPlan): string | null {
+  const result = tryCollapse(plan, 'ahead');
+  return 'refused' in result ? result.refused : null;
+}
+
+/** What tells whether two chains made of a sheet's nodes compute the same with the same wires */
+export function chainAnswer(plan: ChainPlan, values: ChainValues): unknown {
+  const result = tryCollapse(plan, values);
+  if ('refused' in result) return result;
+  const { definition, instance, moved, outer } = result;
+  const wires = outer.edges.flatMap(({ from, to }) =>
+    from.node === instance.id || to.node === instance.id
+      ? canonicalJson([from, to].map(end => (end.node === instance.id ? end.port : end)))
+      : []
+  );
+  return { hash: definition.hash, moved, wires: wires.sort() };
 }
 
 /** `tryCollapse`, its refusal said */
@@ -184,27 +256,31 @@ export function collapseRefused(ids: readonly string[]): {
 } {
   const sheet = useSheetStore.getState();
   const inDefinition = isOpen();
-  const refused = (copy: boolean) => {
-    const result = tryCollapse(sheet, ids, { inDefinition, copy, name: newChainName() });
-    return 'refused' in result ? result.refused : null;
-  };
+  const refused = (copy: boolean) =>
+    chainRefused({ sheet, ids, options: { inDefinition, copy, name: newChainName() } });
   const copy = refused(true);
   return { copy, collapse: inDefinition ? refused(false) : copy };
 }
 
+/** These nodes of the shown sheet, to go into a chain */
+export const collapsePlan = (ids: readonly string[]): ChainPlan => ({
+  sheet: useSheetStore.getState(),
+  ids,
+  options: { inDefinition: isOpen(), name: newChainName(), useMeasuredBounds: true },
+});
+
 /** Move the selection into a new definition and open its instance for editing. */
-export function collapse(ids: readonly string[] = useSheetStore.getState().selected): boolean {
+export function collapse(
+  ids: readonly string[] = useSheetStore.getState().selected,
+  values?: ChainValues
+): boolean {
   if (shownReadOnly()) {
     refuse();
     return false;
   }
   commitPendingTyping();
   const store = useSheetStore.getState();
-  const result = prepareCollapse(store, ids, {
-    inDefinition: isOpen(),
-    name: newChainName(),
-    useMeasuredBounds: true,
-  });
+  const result = prepareCollapse(collapsePlan(ids), values);
   if (!result) return false;
   nameHistoryEdit('collapse');
   const chains = useChainsStore.getState();
@@ -242,9 +318,9 @@ export function collapse(ids: readonly string[] = useSheetStore.getState().selec
 }
 
 /** *Collapse all into a chain* (a tab's menu): every node of the sheet but its File nodes */
-export function collapseAll(): boolean {
+export function collapseAll(values?: ChainValues): boolean {
   const store = useSheetStore.getState();
-  return collapse(collapseAllIds(store));
+  return collapse(collapseAllIds(store), values);
 }
 
 function omittedOutputText(ports: readonly string[]): string | undefined {
@@ -254,39 +330,35 @@ function omittedOutputText(ports: readonly string[]): string | undefined {
 }
 
 /** A sheet's copy uses the same boundary inference and leaves the document graph alone. */
-export function chainFromSheet(tabId: string, onOmitted?: (text: string) => void): ChainDoc | null {
+export function sheetPlan(tabId: string): ChainPlan | null {
   const tab = documentTabs().find(s => s.id === tabId);
   if (!tab) return null;
   const sheet = { nodes: [...tab.nodes], edges: [...tab.edges], frames: tab.frames };
   const name = [...tab.place].slice(0, CHAIN_NAME_MAX).join('').trim() || newChainName();
-  return copied(sheet, collapseAllIds(sheet), onOmitted, {
+  const options: CollapseOptions = {
     inDefinition: false,
+    copy: true,
     name,
     wholeSheet: true,
     useMeasuredBounds: !isOpen() && useSheetsStore.getState().activeId === tabId,
-  });
+  };
+  return { sheet, ids: collapseAllIds(sheet), options };
 }
 
-/** These nodes of the shown sheet, or of the definition shown, copied into a chain */
-export function chainFromSelection(
-  ids: readonly string[],
-  onOmitted?: (text: string) => void
-): ChainDoc | null {
+/** These nodes of the shown sheet, or of the definition shown, to be copied into a chain */
+export function selectionPlan(ids: readonly string[]): ChainPlan {
   commitPendingTyping();
-  return copied(useSheetStore.getState(), ids, onOmitted, {
-    inDefinition: isOpen(),
-    name: newChainName(),
-    useMeasuredBounds: true,
-  });
+  const plan = collapsePlan(ids);
+  return { ...plan, options: { ...plan.options, copy: true } };
 }
 
-function copied(
-  sheet: CollapseSheet,
-  ids: readonly string[],
-  onOmitted: ((text: string) => void) | undefined,
-  options: CollapseOptions
+/** The plan's nodes copied into a chain; null without one, or for a refusal, which is said */
+export function copiedChain(
+  plan: ChainPlan | null,
+  onOmitted?: (text: string) => void,
+  values?: ChainValues
 ): ChainDoc | null {
-  const result = prepareCollapse(sheet, ids, { ...options, copy: true });
+  const result = plan && prepareCollapse(plan, values);
   if (!result) return null;
   const note = omittedOutputText(result.omitted);
   if (note) onOmitted?.(note);

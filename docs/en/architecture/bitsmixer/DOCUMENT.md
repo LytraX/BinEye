@@ -763,7 +763,8 @@ Wires use stable port ids such as `i1` and `o1` on the instance.
   it, as the engine does. A parameter taken off the chain takes
   the instances' values for it with it (and the wires on its port). An instance can also carry
   `bypass`, `repeat` and `limits`.
-- Each definition has its own inline `data` sources. A sheet or another definition can use the
+- Each definition has its own inline `data` sources: an Input's value that the document has in an entry goes in
+  as inline data of the same `form` and `encoding`. A sheet or another definition can use the
   same source id independently. On write, the format keeps what the sheets reference through
   nested instances, what unreadable entries reference, and **each chain's latest versions even
   when nothing uses them** (a *New chain* is saved): among one id's readable versions, a version
@@ -875,7 +876,9 @@ Messages below use “Example” as the definition name.
 | Repeated chain id on a path | “Example contains itself or a nested chain contains itself (through Inner).” |
 | A path deeper than 16 definitions | “Example is nested deeper than 16.” |
 
-The constant limits count decoded hex bytes and the UTF-8 bytes of stored text.
+The constant limits count decoded hex bytes and the UTF-8 bytes of stored text. A text that is past 64 KiB
+only in UTF-8, as one in Windows-1253 can be, is stored as hex with `view: "text"`. An `embedded` constant
+past 64 KiB is refused for its size.
 
 The manifest stays at version 1. An older reader keeps `chains` as an unknown field, preserves
 the instances as opaque nodes and writes their wires back. Jest archives the codec at

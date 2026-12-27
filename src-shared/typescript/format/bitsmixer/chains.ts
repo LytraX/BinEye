@@ -216,7 +216,8 @@ export function chainName(raw: unknown): string {
   return typeof obj?.id === 'string' ? obj.id : 'Chain';
 }
 
-function bytesInText(value: string): number {
+/** A text's bytes in UTF-8, as a chain's constants are counted */
+export function bytesInText(value: string): number {
   return new TextEncoder().encode(value).length;
 }
 
@@ -358,8 +359,13 @@ function localChain(
   const images = new Set(named.filter(ref => ref.kind === 'monitor.report').map(ref => ref.source));
   for (const ref of named) if (ref.kind !== 'monitor.report') images.delete(ref.source);
   for (const source of chain.sources) {
-    if (source.kind !== 'data' || source.mode !== 'inline')
-      return notice('inline', name, { source: String(source.id) });
+    if (source.kind !== 'data' || source.mode !== 'inline') {
+      const { kind, id, size } = source;
+      const isLarge = typeof size === 'number' && size > CHAIN_CONSTANT_MAX_BYTES;
+      return kind === 'data' && isLarge && !images.has(String(id))
+        ? notice('constant', name, { label: String(id), bytes: size })
+        : notice('inline', name, { source: String(id) });
+    }
     const result = InlineDataSchema.safeParse(source);
     if (!result.success)
       return invalid(`source ${String(source.id)}, ${issueText(result.error.issues)}`);

@@ -13,7 +13,6 @@ import {
 import type { LinkPath } from '@shared/format/bitsmixer/schema';
 import { FRAME_MIN_WIDTH } from '@shared/format/common/frames';
 import { readCopiedNodes, type CopiedNodes } from '@shared/format/bitsmixer/copied-nodes';
-import { chainSource } from '@shared/tools/bitsmixer/edit/collapse-env';
 import { copiedSheet, placedCopies, copiesInPlace } from '@shared/tools/bitsmixer/edit/copy-nodes';
 import { isLinkedNumber } from '@shared/tools/bitsmixer/links/words-link';
 import type { LoadedSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
@@ -24,7 +23,6 @@ import { wiredInto } from '@shared/tools/bitsmixer/param-rows';
 import { showSnack } from '@shared/ui/snack';
 import { formatSize } from '@shared/utils/format-size';
 import { dropTaken, takeFile, type TakenFile } from '@/bitsmixer/engine/files';
-import { runtime } from '@/bitsmixer/engine/runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import {
   isLinked,
@@ -33,6 +31,7 @@ import {
   relativePath,
   resolveAll,
 } from '@/bitsmixer/features/document/links';
+import { readValue, sourceInChain } from '@/bitsmixer/features/document/read-value';
 import { getLinkHandle, putLinkHandle } from '@/bitsmixer/features/document/web-storage';
 import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
@@ -48,7 +47,6 @@ import {
 import { newBoundary, selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   emptyInlineSource,
-  readSource,
   useSourceStore,
   type SourceRuntime,
 } from '@/bitsmixer/stores/source-store';
@@ -303,10 +301,8 @@ async function inChain(
 ): Promise<MadeSource> {
   const id = useSourceStore.getState().newId();
   if (!isEmbedded(ref)) return inDocument({ ...ref, id });
-  const client = await runtime.ensureClient();
-  const now = from.isHere && known && (await readSource(client, known, ref.size).catch(() => null));
-  const captured = now || bytesThatCame(ref, from);
-  return inDocument({ ...chainSource({ ref, captured }), id });
+  const now = from.isHere && known && (await readValue(known, ref.size));
+  return inDocument({ ...(await sourceInChain(ref, now || bytesThatCame(ref, from))), id });
 }
 
 async function embeddedCopy(ref: EmbeddedSourceDoc, bytes: Uint8Array): Promise<MadeSource> {
