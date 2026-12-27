@@ -1,6 +1,7 @@
 /** A saved text in an encoding whose tables aren't loaded yet, as it is after a start */
 import '@i18n';
 import { render, waitFor } from '@testing-library/react';
+import type * as Encodings from '@shared/tools/bitsmixer/encodings/encodings';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -18,14 +19,47 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   },
 }));
 
-it('is read once they are, and shown', async () => {
+const mockTables = { here: false };
+jest.mock('@shared/tools/bitsmixer/encodings/encodings', () => {
+  const actual = jest.requireActual<typeof Encodings>(
+    '@shared/tools/bitsmixer/encodings/encodings'
+  );
+  const later = (id: string | null | undefined) => {
+    const encoding = actual.encodingOf(id);
+    if (!encoding || !actual.isCjkKind(encoding.kind)) return encoding;
+    return Object.create(encoding, { ready: { get: () => mockTables.here } }) as typeof encoding;
+  };
+  return {
+    ...actual,
+    encodingOf: later,
+    encodingOrDefault: (id: string) => later(actual.encodingOrDefault(id).id),
+    loadEncoding: async (id: string) => {
+      await actual.loadEncoding(id);
+      mockTables.here = true;
+      return later(id);
+    },
+  };
+});
+
+const nothing = () => undefined;
+beforeEach(() => {
+  window.matchMedia = (() => ({
+    addEventListener: nothing,
+    removeEventListener: nothing,
+  })) as never;
+  jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+});
+afterEach(() => jest.restoreAllMocks());
+
+it.each(['hex', 'text'] as const)('is read once they are, and shown (%s)', async form => {
+  mockTables.here = false;
   useSourceStore.getState().put('src-1', {
     ref: {
       id: 'src-1',
       kind: 'data',
       kindVersion: 2,
       mode: 'embedded',
-      form: 'text',
+      form,
       encoding: 'gbk',
       size: 4,
       entry: 'sources/src-1/1.bin',
@@ -37,9 +71,16 @@ it('is read once they are, and shown', async () => {
   });
   const id = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
   expect(encodingOf('gbk')?.ready).toBe(false);
-  const { container } = render(
+  const { container, unmount } = render(
     <InputField nodeId={id} sourceId="src-1" width={300} maxHeight={200} />
   );
   expect(container.textContent).toContain('Reading…');
-  await waitFor(() => expect(container.querySelector('textarea')?.value).toBe('一二'));
+  const field = await waitFor(() => {
+    const found = container.querySelector('textarea');
+    if (!found) throw new Error('still reading');
+    return found;
+  });
+  expect(encodingOf('gbk')?.ready).toBe(true);
+  if (form === 'text') expect(field.value).toBe('一二');
+  unmount();
 });

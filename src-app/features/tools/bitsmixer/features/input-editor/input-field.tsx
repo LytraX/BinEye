@@ -26,7 +26,7 @@ import { ownerWindowOf } from '@ui/owner-window';
 import { ContextMenu } from '@ui/menu';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { useEncodingReady } from '@/bitsmixer/features/encoding-picker/use-encoding-ready';
+import { useEncodingState } from '@/bitsmixer/features/encoding-picker/use-encoding-ready';
 import { SourceStatus } from '@/bitsmixer/features/nodes/status/source-status';
 import { useSourceReason } from '@/bitsmixer/features/nodes/status/use-source-reason';
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
@@ -126,7 +126,7 @@ function InputFieldComponent({
 
   const length = value.bytes?.length ?? 0;
   const encoding = encodingOrDefault(look.encoding);
-  const isEncodingReady = useEncodingReady(encoding);
+  const encodingState = useEncodingState(encoding);
   // Text needs the bytes in memory: a value read in windows is edited in Hex
   const textOff = value.windowed;
   const mode: InputMode = textOff ? 'hex' : look.mode;
@@ -197,7 +197,10 @@ function InputFieldComponent({
   }, [readOnly, flush]);
   const reading =
     value.state === 'loading' ||
-    (value.state === 'ready' && (!value.bytes || (mode === 'text' && !isEncodingReady)));
+    (value.state === 'ready' &&
+      (!value.bytes ||
+        encodingState === 'loading' ||
+        (mode === 'text' && encodingState === 'failed')));
   useEditorFocus(
     nodeId,
     place,
