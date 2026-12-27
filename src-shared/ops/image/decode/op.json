@@ -11,6 +11,7 @@
     "bmp",
     "jpeg",
     "jpg",
+    "webp",
     "photo",
     "bitmap",
     "dib",
@@ -27,6 +28,7 @@
     "read gif",
     "read bmp",
     "read jpeg",
+    "read webp",
     "open image",
     "load image",
     "palette",
@@ -69,9 +71,16 @@
   "failsOnInput": true,
   "purity": "pure",
   "notes": [],
-  "library": {
-    "vcpkg": "zlib-ng",
-    "version": "2.3.3",
-    "license": "Zlib"
-  }
+  "library": [
+    {
+      "vcpkg": "libwebp-decoder",
+      "version": "1.6.0",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "vcpkg": "zlib-ng",
+      "version": "2.3.3",
+      "license": "Zlib"
+    }
+  ]
 }

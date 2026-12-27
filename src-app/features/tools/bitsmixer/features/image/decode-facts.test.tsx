@@ -300,6 +300,15 @@ it('says what a JPEG has besides its pixels', () => {
   expect(screen.getByText('3 more pictures in the file aren’t read')).toBeInTheDocument();
 });
 
+it('says that the end of a file is empty', () => {
+  const facts: DecodeFacts = { frames: 1, first: 1 };
+  const text = 'The file’s end is empty. The last rows may be missing';
+  const { rerender } = render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
+  expect(screen.queryByText(text)).toBeNull();
+  rerender(<DecodeNotes opId={DECODE} facts={{ ...facts, emptyEnd: true }} file={facts} />);
+  expect(screen.getByText(text)).toBeInTheDocument();
+});
+
 it('writes the thousands of a size, also of one below zero', () => {
   const values = { width: '-70000', height: '5000' };
   expect(errorText({ key: `${DECODE}.errors.badSize`, values }, DECODE)).toBe(

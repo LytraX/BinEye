@@ -73,6 +73,8 @@ export interface DecodeFacts {
   coarse?: boolean;
   /** Every row came, and not the mark that ends the file */
   noEnd?: boolean;
+  /** The data ends in zeros, which were read as pixels and may be none */
+  emptyEnd?: boolean;
   /** The rows kept, and the picture's */
   rows?: number;
   of?: number;

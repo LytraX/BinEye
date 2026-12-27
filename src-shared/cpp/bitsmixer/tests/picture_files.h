@@ -1,6 +1,6 @@
 #pragma once
-// GIFs, BMPs and JPEGs for the tests that need large ones, or many: what the vectors check, these
-// only use
+// GIFs, BMPs, JPEGs and WebPs for the tests that need large ones, or many: what the vectors check,
+// these only use
 #include <algorithm>
 #include <cstdint>
 #include <unordered_map>
@@ -187,6 +187,44 @@ inline void jpegScan(std::vector<uint8_t>& out, const JpegScan& s, const std::ve
         out.push_back(v);
         if (stuffed && v == 0xFF) out.push_back(0);
     }
+}
+
+struct WebpHead {
+    uint32_t width = 0, height = 0;
+    bool lossless = false;
+    uint32_t firstPart = 0;          // a lossy one's: how much of the data is before its samples
+    std::vector<uint8_t> alpha = {}; // a lossy one's, the data of its chunk
+};
+
+// Nearly any bits after a lossy one's header are some picture
+inline std::vector<uint8_t> webpOf(const WebpHead& h, const std::vector<uint8_t>& data) {
+    std::vector<uint8_t> out{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P'}, picture;
+    const auto chunk = [&](const char* name, const std::vector<uint8_t>& body) {
+        out.insert(out.end(), name, name + 4);
+        putLe(out, body.size(), 4);
+        out.insert(out.end(), body.begin(), body.end());
+        if (body.size() % 2) out.push_back(0);
+    };
+    if (!h.alpha.empty() && !h.lossless) {
+        std::vector<uint8_t> canvas{0x10, 0, 0, 0};
+        putLe(canvas, h.width - 1, 3);
+        putLe(canvas, h.height - 1, 3);
+        chunk("VP8X", canvas);
+        chunk("ALPH", h.alpha);
+    }
+    if (h.lossless) {
+        putLe(picture, 0x2F, 1);
+        putLe(picture, (h.width - 1) | (h.height - 1) << 14, 4);
+    } else {
+        putLe(picture, 0x10 | h.firstPart << 5, 3); // a key frame that's shown
+        putLe(picture, 0x2A019D, 3);
+        putLe(picture, h.width, 2);
+        putLe(picture, h.height, 2);
+    }
+    picture.insert(picture.end(), data.begin(), data.end());
+    chunk(h.lossless ? "VP8L" : "VP8 ", picture);
+    for (size_t k = 0; k < 4; ++k) out[4 + k] = static_cast<uint8_t>((out.size() - 8) >> (8 * k));
+    return out;
 }
 
 } // namespace bineye::bitsmixer::test

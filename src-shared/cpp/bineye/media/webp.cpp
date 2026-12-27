@@ -3,6 +3,7 @@
 // frame's first 10 bytes and a VP8L's first 5 are all that's read of them.
 #include "media/internal.h"
 #include "media/riff.h"
+#include "media/webp_frame.h"
 
 namespace bineye::media {
 
@@ -26,30 +27,6 @@ void parseWebp(Ctx& c) {
     bool vp8x = false, anim = false;
     uint64_t frames = 0;
     std::unique_ptr<record::TreeBuilder> framesB;
-    // A VP8 or VP8L frame's size, from its first bytes; false when they aren't one
-    auto bitstream = [&](const std::string& type, uint64_t data, uint64_t len, uint64_t& w,
-                         uint64_t& hgt, bool& alpha) {
-        alpha = false;
-        if (type == "VP8 ") {
-            uint8_t f[10];
-            if (len < 10 || !in.read(data, 10, f)) return false;
-            // A key frame (bit 0 clear), its start code 9D 01 2A, then 14-bit sizes
-            if ((f[0] & 1) || f[3] != 0x9D || f[4] != 0x01 || f[5] != 0x2A) return false;
-            w = le16(f + 6) & 0x3FFF;
-            hgt = le16(f + 8) & 0x3FFF;
-            return true;
-        }
-        if (type == "VP8L") {
-            uint8_t f[5];
-            if (len < 5 || !in.read(data, 5, f) || f[0] != 0x2F) return false;
-            uint32_t bits = le32(f + 1);
-            w = (bits & 0x3FFF) + 1;
-            hgt = ((bits >> 14) & 0x3FFF) + 1;
-            alpha = (bits >> 28) & 1;
-            return true;
-        }
-        return false;
-    };
     while (at + 8 <= end) {
         // RIFF's chunks, on riff.h's reader
         riff::Chunk chunk;
@@ -85,17 +62,16 @@ void parseWebp(Ctx& c) {
             }
         } else if (type == "VP8 " || type == "VP8L") {
             c.node(type, at, len + 8);
-            uint64_t w = 0, hh = 0;
-            bool alpha = false;
-            if (!bitstream(type, data, len, w, hh, alpha)) {
+            WebpFrame frame;
+            if (!webpFrame(in, type == "VP8L", data, len, frame)) {
                 c.say("bitstream", at, "The {} chunk at {} doesn't start as its format does",
                       {type, at});
             } else if (!vp8x) {
                 d.string("kind", type == "VP8 " ? "lossy (VP8)" : "lossless (VP8L)");
                 c.image.hasWidth = c.image.hasHeight = true;
-                c.image.width = w;
-                c.image.height = hh;
-                if (type == "VP8L") d.boolean("alpha", alpha);
+                c.image.width = frame.width;
+                c.image.height = frame.height;
+                if (type == "VP8L") d.boolean("alpha", frame.alpha);
             }
         } else if (type == "ANIM") {
             c.node(type, at, len + 8);
@@ -155,13 +131,13 @@ void parseWebp(Ctx& c) {
             uint64_t o = data, n = len;
             // RFC 9649 has the TIFF header first; some writers put JPEG's "Exif\0\0" before it
             std::string head = in.str(data, static_cast<size_t>(std::min<uint64_t>(len, 6)));
-            if (head == std::string("Exif\0\0", 6)) {
+            if (webpExifPrefix(head)) {
                 c.say("exifPrefix", data, "The EXIF chunk at {}{}",
                       {at,
                        " starts with JPEG's \"Exif\\0\\0\", which RFC 9649 doesn't have: read "
                        "after it"});
-                o += 6;
-                n -= 6;
+                o += kWebpExifPrefix;
+                n -= kWebpExifPrefix;
             }
             parseExif(c, o, n);
             c.closeNode();

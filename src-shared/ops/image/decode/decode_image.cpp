@@ -26,7 +26,9 @@ using image::Picture;
     std::vector<ErrorValue> values;
     for (const auto& [name, value] : f.values) values.push_back({name, value});
     const ErrorId id{f.id, false};
-    if (!std::strcmp(f.id, spec::errors::tooLarge.name)) throw LimitError(id, std::move(values));
+    if (!std::strcmp(f.id, spec::errors::tooLarge.name) ||
+        !std::strcmp(f.id, spec::errors::memoryAtAll.name))
+        throw LimitError(id, std::move(values));
     throw InputError(id, std::move(values));
 }
 
@@ -539,6 +541,7 @@ private:
         if (said.pictures) put("pictures", said.pictures);
         if (said.coarse) flag("coarse");
         if (said.noEnd) flag("noEnd");
+        if (said.emptyEnd) flag("emptyEnd");
         const auto& damage = damage_ ? damage_ : file_->damage();
         if (damage) {
             put("rows", whole_);

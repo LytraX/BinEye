@@ -3,9 +3,9 @@
 # (core/), the text codecs, Detect encoding, Fix mojibake, Unicode and regex (text/), the record's
 # parsers, writers and queries (record/), the digests (hash/) and the ciphers' context (cipher/),
 # both header-only on OpenSSL, which their users link, the compression formats (compress/:
-# zlib-ng, bzip2, liblzma, zstd; and the archives, ZIP and tar), and the image value and
-# the PNG writers (image/, on zlib-ng), and PEM, OIDs and DER read and written (pki/, no OpenSSL). Everything is
-# in namespace bineye.
+# zlib-ng, bzip2, liblzma, zstd; and the archives, ZIP and tar), and the image value and the
+# picture files' readers and writers (image/, on zlib-ng and libwebp's decoder), and PEM, OIDs and
+# DER read and written (pki/, no OpenSSL). Everything is in namespace bineye.
 #
 # The boundary: nothing here includes BitsMixer's engine. Its include folder is this one only, so
 # an #include of a bitsmixer/ header fails to compile.
@@ -23,7 +23,7 @@ set(BINEYE_SHARED_SOURCES
   format/description.cpp format/interp.cpp
   image/bmp_reader.cpp image/gif_reader.cpp image/jpeg_entropy.cpp image/jpeg_pixels.cpp
   image/jpeg_reader.cpp image/picture.cpp image/pixels.cpp image/png.cpp
-  image/png_reader.cpp image/png_writer.cpp
+  image/png_reader.cpp image/png_writer.cpp image/webp_reader.cpp
   media/aiff.cpp media/asf.cpp media/avi.cpp media/blocks.cpp media/bmp.cpp media/flac.cpp
   media/flv.cpp media/gif.cpp media/heif.cpp media/id3.cpp media/isobmff.cpp media/jpeg.cpp
   media/media.cpp media/mkv.cpp media/mp3.cpp media/mp4.cpp media/ogg.cpp media/png.cpp
@@ -91,6 +91,9 @@ if(EMSCRIPTEN)
     media/xmp.cpp
     record/tree_record.cpp
     TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
+  # A WebP's chunks, for the same reason; its picture is the library's work
+  set_source_files_properties(image/webp_reader.cpp
+    TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
   # Parse P-list's reader, for the same reason: a property list is a few megabytes at most
   set_source_files_properties(record/plist.cpp
     TARGET_DIRECTORY bineye_shared PROPERTIES COMPILE_OPTIONS "-Oz")
@@ -105,6 +108,8 @@ target_link_libraries(bineye_shared PUBLIC re2::re2)
 # The compression formats (compress/)
 target_link_libraries(bineye_shared PRIVATE zlib-ng::zlib BZip2::BZip2 liblzma::liblzma
   $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>)
+# A WebP's picture (image/webp_reader.cpp)
+target_link_libraries(bineye_shared PRIVATE webp-decoder::webp-decoder)
 # 7z's and RAR's data through libarchive's readers
 target_link_libraries(bineye_shared PRIVATE bm_libarchive)
 if(Threads_FOUND)

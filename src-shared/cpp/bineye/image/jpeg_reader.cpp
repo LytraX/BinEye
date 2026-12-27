@@ -109,10 +109,6 @@ struct Source {
 // ---- the rows
 // -----------------------------------------------------------------------------------
 
-struct FreeRoom {
-    void operator()(int16_t* p) const { opFree(p); }
-};
-
 class JpegRows final : public PictureRows {
 public:
     JpegRows(const Source& source, const Frame& f)
@@ -632,7 +628,7 @@ private:
     media::Bytes in_;
     jpeg::Bits bits_;
     std::array<Part, kMostParts> parts_;
-    std::vector<std::unique_ptr<int16_t, FreeRoom>> kept_; // the coefficients, in pieces
+    std::vector<std::unique_ptr<int16_t, OpFree>> kept_; // the coefficients, in pieces
     std::array<Steps, kTables> steps_;
     jpeg::Huffman codes_[2][kTables]; // DC's and AC's
     bool codesSent_ = false;
@@ -867,10 +863,7 @@ private:
             all += part;
             part = {};
         }
-        if (all.empty()) return;
-        constexpr size_t kMostName = 79; // as long as a PNG's
-        said_.profile = media::cutUtf8(media::iccDescription(all).text.value_or(""), kMostName);
-        if (said_.profile.empty()) said_.profile = "ICC";
+        said_.profile = profileName(all);
     }
 
     static constexpr size_t kWindow = 16 * 1024;

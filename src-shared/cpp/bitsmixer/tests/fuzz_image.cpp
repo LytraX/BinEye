@@ -13,7 +13,7 @@
 // - Decode image gives an image, or an error, the same in steps and pieces, and what it keeps of a
 //   sound file is all of it, and what a run keeps for the next changes no result. Its files are the
 //   fuzzer's own, a PNG with the right CRCs, or made of the choices: the headers of a PNG, a JPEG,
-//   a GIF or a BMP, a palette, frames, scans, and the body as their data;
+//   a GIF, a BMP or a WebP, a palette, frames, scans, and the body as their data;
 // - Read QR gives the same in steps and pieces and for a code asked for before another, stops at
 // any
 //   step with no memory held, and its progress never goes back.
@@ -393,6 +393,26 @@ Bytes madeJpeg(const uint8_t* c, const Bytes& body) {
     return out;
 }
 
+Bytes madeWebp(const uint8_t* c, const Bytes& body) {
+    test::WebpHead head;
+    head.lossless = c[8] & 1;
+    head.width = c[9] & 1 ? 1u << (c[10] % 14) : 1 + c[10] % 60;
+    head.height = c[9] & 2 ? 1u << (c[11] % 14) : 1 + c[11] % 60;
+    Bytes data = body;
+    if (c[8] & 2) { // how the alpha is kept, then its data
+        const size_t n = c[8] & 4 ? size_t{head.width} * head.height : body.size() / 4;
+        head.alpha = {c[12]};
+        head.alpha.insert(head.alpha.end(), body.begin(),
+                          body.begin() + static_cast<std::ptrdiff_t>(std::min(n, body.size())));
+        if (c[8] & 8) head.alpha.resize(1 + n);
+    }
+    head.firstPart = static_cast<uint32_t>(data.size() * c[13] / 255);
+    Bytes out = test::webpOf(head, data);
+    if (c[9] & 32) out.resize(out.size() - std::min<size_t>(out.size(), c[14]));
+    if ((c[9] & 64) && !out.empty()) out[c[18] % out.size()] ^= c[19];
+    return out;
+}
+
 void checkDecode(const uint8_t* c, const Bytes& file, size_t cut) {
     const auto params = [&](bool keep) {
         return RawParams{{"frame", RawParam::ofInt(c[0] % 6)},
@@ -514,6 +534,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     if (c[22] & 1) {
         const int kind = c[22] >> 3 & 3;
         Bytes file = !(c[22] & 2) ? body
+                     : c[22] & 64 ? madeWebp(c, body)
                      : kind == 1  ? madeJpeg(c, body)
                      : kind == 2  ? madeGif(c, body)
                      : kind == 3  ? madeBmp(c, body)

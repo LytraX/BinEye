@@ -1260,21 +1260,6 @@
       }
     },
     {
-      "name": "a WebP",
-      "params": {},
-      "in": {
-        "in": {
-          "hex": "524946461a000000574542505650384c000000000000000000000000000000000000"
-        }
-      },
-      "error": {
-        "key": "image.file.decode.errors.otherKind",
-        "values": {
-          "kind": "WebP"
-        }
-      }
-    },
-    {
       "name": "a TIFF",
       "params": {},
       "in": {

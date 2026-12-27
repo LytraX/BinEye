@@ -76,6 +76,8 @@ find_package(zstd CONFIG REQUIRED)
 find_package(unofficial-nayuki-qr-code-generator CONFIG REQUIRED)
 # Read QR's reader: ZXing-C++ (Apache-2.0), vcpkg-ports/zxing-cpp
 find_package(ZXing CONFIG REQUIRED)
+# Decode image's WebP: libwebp's decoder (BSD-3-Clause), vcpkg-ports/libwebp-decoder
+find_package(webp-decoder CONFIG REQUIRED)
 find_package(Threads)
 
 # ---- compile settings, for both libraries and everything built on them --------------------------

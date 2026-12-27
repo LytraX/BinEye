@@ -1,0 +1,621 @@
+#!/usr/bin/env python3
+"""Decode image's oracle for WebPs: a writer of its own for simple lossless ones after RFC 9649, so that
+where each pixel lies is known, and Pillow, which has a libwebp of its own, for all others.
+
+  python -B scripts/bitsmixer/webp-oracle.py --check     the vectors as written, compared
+  python -B scripts/bitsmixer/webp-oracle.py --write     writes them
+  python -B scripts/bitsmixer/webp-oracle.py --random <dir> [--count 2000] [--seed 1] [--large 160]
+      [--files <folder>]
+      writes random cases into <dir>/image/decode/vectors: files by this writer and by Pillow's, and those of
+      <folder>. <dir> is a copy of src-shared/ops without its vectors, in a copy of src-shared, for
+      bm-engine-tests --ops <dir> --op image.file.decode --vectors
+  python -B scripts/bitsmixer/webp-oracle.py --ffmpeg <program> [--count 300] [--seed 1] [--files <folder>]
+      has FFmpeg's own decoder read random lossy files, and compares its planes, put together by the
+      formulas below, with Pillow's pixels
+  python -B scripts/bitsmixer/webp-oracle.py --bench <dir>
+      writes pictures of 12 and 50 megapixels by Pillow's writer, for the runner's --bench-pictures
+
+Nothing is taken from the engine. The image value is image-oracle.py's, from ENGINE.md's table. A lossless
+file's pixels are those it was made from. A lossy one's are what Pillow reads: the standard gives the samples
+(RFC 6386), and leaves open how the halved colours grow; Pillow has libwebp's way, as browsers do.
+"""
+
+import argparse
+import base64
+import importlib.util
+import io
+import json
+from pathlib import Path
+import random
+import struct
+import subprocess
+
+HERE = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location("jpeg_oracle", HERE / "jpeg-oracle.py")
+jpeg = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(jpeg)
+base, values = jpeg.base, jpeg.values
+
+SOURCE = "scripts/bitsmixer/webp-oracle.py"
+FOLDER = base.FOLDER
+file_in, error, offset, facts_out = base.file_in, base.error, base.offset, jpeg.facts_out
+
+
+# ---- the file --------------------------------------------------------------------------------------
+
+def chunk(name, data):
+    return name + struct.pack("<I", len(data)) + data + b"\0" * (len(data) % 2)
+
+
+def riff(*chunks, more=0):
+    body = b"WEBP" + b"".join(chunks)
+    return b"RIFF" + struct.pack("<I", len(body) + more) + body
+
+
+def chunks_of(blob):
+    """[name, data] of each chunk"""
+    at, out = 12, []
+    while at + 8 <= len(blob):
+        n = struct.unpack("<I", blob[at + 4:at + 8])[0]
+        out.append((blob[at:at + 4], blob[at + 8:at + 8 + n]))
+        at += 8 + n + n % 2
+    return out
+
+
+def vp8x(w, h, flags=0):
+    return chunk(b"VP8X", bytes((flags, 0, 0, 0)) + (w - 1).to_bytes(3, "little") + (h - 1).to_bytes(3, "little"))
+
+
+# ---- a lossless picture, section 3 of RFC 9649 ------------------------------------------------------
+
+class Bits:
+    """The least significant bit first"""
+
+    def __init__(self):
+        self.value = self.count = 0
+
+    def put(self, v, n):
+        self.value |= v << self.count
+        self.count += n
+
+    def code(self, v, n):
+        """A prefix code: its first bit first"""
+        for i in range(n - 1, -1, -1):
+            self.put(v >> i & 1, 1)
+
+    def bytes(self):
+        return self.value.to_bytes((self.count + 7) // 8, "little")
+
+
+# A prefix code's lengths are coded with lengths themselves, which come in this order
+LENGTHS_IN = [17, 18, 0, 1, 2, 3, 4, 5, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+
+
+def put_lengths(b, lengths):
+    """A code by its symbols' lengths, of which there are 0, 8 and 9"""
+    b.put(0, 1)
+    of = {0: 1, 8: 2, 9: 2}
+    b.put(13 - 4, 4)  # thirteen of LENGTHS_IN: up to 9
+    for n in LENGTHS_IN[:13]:
+        b.put(of.get(n, 0), 3)
+    b.put(0, 1)
+    codes = {0: (0, 1), 8: (2, 2), 9: (3, 2)}
+    for n in lengths:
+        b.code(*codes[n])
+
+
+def canonical(lengths):
+    out, code = {}, 0
+    for n in (8, 9):
+        code <<= 1 if n == 9 else 0
+        for s, of in enumerate(lengths):
+            if of == n:
+                out[s] = code, n
+                code += 1
+    return out
+
+
+# Greens of 0 to 253 take 8 bits, 254 and 255 and the two shortest copies 9; every other colour 8
+GREEN = [8] * 254 + [9] * 4 + [0] * 22
+PLAIN = [8] * 256
+
+
+def lossless(w, h, pixels, copy_at=None, minus_green=False, hint=1):
+    """A VP8L chunk's data without any trick: 32 bits a pixel, or 33 with a green of 254 or 255. Returns it
+    and the bit where each pixel ends. At `copy_at` it has a copy of a pixel that is before the first"""
+    b = Bits()
+    b.put(0x2F, 8)
+    b.put(w - 1, 14)
+    b.put(h - 1, 14)
+    b.put(hint, 1)
+    b.put(0, 3)
+    if minus_green:
+        b.put(1, 1)
+        b.put(2, 2)
+    b.put(0, 1)  # no more transforms
+    b.put(0, 1)  # no colour cache
+    b.put(0, 1)  # one group of codes
+    for lengths in (GREEN, PLAIN, PLAIN, PLAIN):
+        put_lengths(b, lengths)
+    for v, n in ((1, 1), (0, 1), (1, 1), (39, 8)):  # the distances' code: one symbol, of no bits
+        b.put(v, n)
+    green, plain = canonical(GREEN), canonical(PLAIN)
+    head, ends = b.count, []
+    parts = Bits()
+    for i in range(w * h):
+        r, g, bl, a = pixels[4 * i:4 * i + 4]
+        if i == copy_at:
+            parts.code(*green[256])
+            parts.put(0, 18)  # what the distance 39 has more: 786,433 less the 120 near ones
+        if minus_green:
+            r, bl = (r - g) & 255, (bl - g) & 255
+        parts.code(*green[g])
+        for v in (r, bl, a):
+            parts.code(*plain[v])
+        ends.append(head + parts.count)
+    b.put(parts.value, parts.count)
+    return b.bytes(), ends
+
+
+# ---- what a file's pixels are ----------------------------------------------------------------------
+
+def pillow(blob):
+    from PIL import Image
+    with Image.open(io.BytesIO(blob)) as im:
+        im.load()
+        return im.mode, im.width, im.height, im.tobytes()
+
+
+def write(mode, w, h, data, **how):
+    """By Pillow's libwebp; `exact` keeps the colours under an alpha of 0"""
+    from PIL import Image
+    file = io.BytesIO()
+    Image.frombytes(mode, (w, h), data).save(file, "WEBP", exact=True, **how)
+    return file.getvalue()
+
+
+def rgba(read, rows=None, left=0):
+    mode, w, h, data = read
+    h = h if rows is None else rows
+    if mode == "RGBA":
+        px = data[:w * h * 4]
+    else:
+        assert mode == "RGB", mode
+        px = bytearray(b"\xFF" * (w * h * 4))
+        for c in range(3):
+            px[c::4] = data[c:w * h * 3:3]
+    return values.Image(values.RGBA8, w, h, bytes(px), left_out=left)
+
+
+def case(name, blob, read=None, facts=None, left=0, rows=None, **params):
+    out = jpeg.outputs(rgba(read or pillow(blob), rows, left))
+    if facts is not None:
+        out["facts"] = facts_out(**facts)
+    return {"name": name, "params": params, **file_in(blob), "out": out}
+
+
+# ---- the pictures ----------------------------------------------------------------------------------
+
+def picture(rng, w, h, mode, kind):
+    """Noise, slopes, slopes with noise, or a few colours"""
+    n = len(mode)
+    if kind == "noise":
+        return rng.randbytes(w * h * n)
+    if kind == "colours":
+        some = [rng.randbytes(n) for _ in range(rng.choice((1, 2, 3, 4, 5, 16, 17, 200)))]
+        return b"".join(rng.choice(some) for _ in range(w * h))
+    a, b, c = (rng.uniform(-8, 8) for _ in range(3))
+    most = 30 if kind == "slopes and noise" else 0
+    return bytes(int(a * x + b * y + c * z * 9 + rng.random() * most) & 255
+                 for y in range(h) for x in range(w) for z in range(n))
+
+
+KINDS = ("noise", "slopes", "slopes and noise", "colours")
+
+
+def small_picture():
+    """The example's: a leaf's outline on nothing, its edge half there"""
+    w, h, out = 16, 12, bytearray()
+    for y in range(h):
+        for x in range(w):
+            d = ((x - 7.5) / 7) ** 2 + ((y - 5.5) / 5) ** 2 + 0.03 * (x - 7.5) * (y - 5.5) / 2
+            a = 255 if d < 0.75 else 128 if d < 1.05 else 0
+            vein = abs((x - 7.5) + 1.4 * (y - 5.5)) < 0.8
+            out += bytes((200, 220, 120, a) if vein and a else (40 + 6 * x, 140 - 5 * y, 60, a) if a else bytes(4))
+    return w, h, bytes(out)
+
+
+# Four parts of the picture's data, which Pillow's writer has no way to ask for: libwebp 1.6.0's own writer
+# made it, of 40 × 70 pixels
+PARTS = """UklGRkABAABXRUJQVlA4IDQBAAAwCgCdASooAEYAPrVIn0suJKMvMRIMkeAWiWgAnTKEfYyBLY1pQ7Vvfz0en/6f/SJt+G/JAD4MTGiIP4fQnG
+JKdW8PF/9IeuqNkoBTeopbKEDyKUCPuQZWaMAA/tc1xkYwrsyl9m3kj96mKRV/nHTiQrfa4hPAtJ+ZCWlVuBHVQFsadTNLKbaZSn9REYG3IW6k
+JrkaP+jrvXuquzH4yMcnnYblE+ikvnzWXHud4s4eqV3lf4mv2fVc8KMexNorfq8E4ejJS5fpqU+06/dbHXaRl/cfYMtqlhI8dXp5ABOFom0XHu
+Jg82UWyd/r+bolAGOxH94dGVwCzFJcZeswWv0NmTIW/TLvi49JbWkFUoP6mz+u6B3dIcYwHKr6Si549midXRWE+JZZLwO1vnFC+YcsIAAAAA=="""
+
+
+def sound_cases():
+    rng, out = random.Random(328), []
+    w, h, px = small_picture()
+    out.append(case("lossless with alpha", write("RGBA", w, h, px, lossless=True), ("RGBA", w, h, px)))
+    for size in ((1, 1), (2, 1), (1, 3), (5, 4), (16, 16), (17, 33)):
+        for mode in ("RGB", "RGBA"):
+            data = picture(rng, *size, mode, "slopes and noise")
+            name = f"{mode}, {size[0]} × {size[1]}"
+            out.append(case(f"lossless {name}", write(mode, *size, data, lossless=True), (mode, *size, data)))
+            out.append(case(f"lossy {name}", write(mode, *size, data, quality=75)))
+    for colours in (1, 2, 4, 16, 200):
+        some = [rng.randbytes(4) for _ in range(colours)]
+        data = b"".join(rng.choice(some) for _ in range(19 * 10))
+        out.append(case(f"lossless of {colours} colours", write("RGBA", 19, 10, data, lossless=True, method=6),
+                        ("RGBA", 19, 10, data)))
+    for method in (0, 3, 6):
+        data = picture(rng, 40, 21, "RGBA", "slopes")
+        out.append(case(f"lossless, effort {method}", write("RGBA", 40, 21, data, lossless=True, method=method, quality=100),
+                        ("RGBA", 40, 21, data)))
+    for quality in (0, 30, 100):
+        data = picture(rng, 35, 50, "RGB", "slopes and noise")
+        out.append(case(f"lossy, quality {quality}", write("RGB", 35, 50, data, quality=quality)))
+    for quality in (0, 60, 100):
+        data = picture(rng, 21, 40, "RGBA", "slopes")
+        out.append(case(f"lossy, alpha's quality {quality}", write("RGBA", 21, 40, data, quality=60, alpha_quality=quality)))
+    hidden = b"".join(bytes((200, 30 + 3 * x, 9 * y, 0 if (x + y) % 3 else 255)) for y in range(20) for x in range(20))
+    out.append(case("lossy, colours under an alpha of 0", write("RGBA", 20, 20, hidden, quality=90)))
+    # The alpha as it is, its filters in turn: a chunk of its own before a picture without one
+    flat = write("RGB", 6, 5, bytes((90, 120, 40)) * 30, quality=80)
+    data = dict(chunks_of(flat))[b"VP8 "]
+    alphas = rng.randbytes(30)
+    _, _, _, colours = pillow(flat)
+    for kind in range(4):
+        made = with_alpha(6, 5, data, kind, alphas)
+        px = b"".join(colours[3 * i:3 * i + 3] + alphas[i:i + 1] for i in range(30))
+        out.append(case(f"lossy, its alpha not compressed, filter {kind}", made, ("RGBA", 6, 5, px)))
+    if PARTS:
+        out.append(case("lossy, its data in four parts", base64.b64decode(PARTS)))
+    # This writer's
+    for name, how in (("plain", {}), ("green taken off", {"minus_green": True}), ("said to have no alpha", {"hint": 0})):
+        px = picture(rng, 7, 5, "RGBA", "noise")
+        out.append(case(f"lossless, {name}", riff(chunk(b"VP8L", lossless(7, 5, px, **how)[0])), ("RGBA", 7, 5, px)))
+    # The chunks around it
+    px = picture(rng, 3, 2, "RGBA", "noise")
+    one, read = chunk(b"VP8L", lossless(3, 2, px)[0]), ("RGBA", 3, 2, px)
+    out += [
+        case("bytes after the file", riff(one) + b"more", read, {}, 4),
+        case("chunks nobody knows", riff(vp8x(3, 2), chunk(b"abcd", b"xyz"), one, chunk(b"efgh", b"1")), read, {}),
+        case("a second picture", riff(vp8x(3, 2), one, chunk(b"VP8L", lossless(3, 2, bytes(24))[0])), read, {}),
+        case("4 bytes said that aren't there", riff(one, more=4), read, {}),
+        case("alpha beside a lossless picture", riff(vp8x(3, 2, 16), chunk(b"ALPH", b"\0" + bytes(6)), one), read, {}),
+    ]
+    extra = lossless(3, 2, px)[0]
+    out.append(case("bytes in the picture's chunk after its last row", riff(chunk(b"VP8L", extra + bytes(range(1, 21)))), read, {},
+                    20))
+    out.append(case("lossy, an alpha after the picture", riff(vp8x(6, 5, 16), chunk(b"VP8 ", data), chunk(b"ALPH", b"\0" + alphas)),
+                    ("RGB", 6, 5, colours), {}))
+    return out
+
+
+def with_alpha(w, h, data, kind, alphas):
+    """An ALPH chunk, section 2.7.1.2: not compressed, filtered by the one to the left, above or both"""
+    def at(x, y):
+        return alphas[y * w + x]
+
+    def guess(x, y):
+        if not kind or x == y == 0:
+            return 0
+        if y == 0 or (kind == 1 and x):
+            return at(x - 1, y)
+        if x == 0 or kind == 2:
+            return at(x, y - 1)
+        return min(255, max(0, at(x - 1, y) + at(x, y - 1) - at(x - 1, y - 1)))
+    kept = bytes((at(x, y) - guess(x, y)) & 255 for y in range(h) for x in range(w))
+    return riff(vp8x(w, h, 16), chunk(b"ALPH", bytes((kind << 2,)) + kept), chunk(b"VP8 ", data))
+
+
+def facts_cases():
+    out = []
+    px = bytes(range(24))
+    one, read = chunk(b"VP8L", lossless(3, 2, px)[0]), ("RGBA", 3, 2, px)
+    icc = chunk(b"ICCP", jpeg.profile("Display P3"))
+    turned = jpeg.tiff([(0x112, 3, 6)])
+    for name, blob, facts in (
+            ("nothing", riff(one), {}),
+            ("a profile's name", riff(vp8x(3, 2, 32), icc, one), {"profile": "Display P3"}),
+            ("a profile without a name", riff(vp8x(3, 2, 32), chunk(b"ICCP", b"something"), one), {"profile": "ICC"}),
+            ("turned", riff(vp8x(3, 2, 8), one, chunk(b"EXIF", turned)), {"orientation": 6}),
+            ("turned, little end first", riff(vp8x(3, 2, 8), one, chunk(b"EXIF", jpeg.tiff([(0x112, 3, 8)], False))),
+             {"orientation": 8}),
+            ("turned, with a JPEG's name before it", riff(vp8x(3, 2, 8), one, chunk(b"EXIF", b"Exif\0\0" + turned)),
+             {"orientation": 6}),
+            ("upright", riff(vp8x(3, 2, 8), one, chunk(b"EXIF", jpeg.tiff([(0x112, 3, 1)]))), {}),
+            ("both", riff(vp8x(3, 2, 40), icc, one, chunk(b"EXIF", turned)), {"profile": "Display P3", "orientation": 6})):
+        out.append(case(f"says: {name}", blob, read, facts))
+    for name, *how in (("the end is zeros", 60, 0, False, 272, 9), ("the end is zeros, 15 of them read", 125, 40, True, 15, 40),
+                       ("the end is zeros, 16 of them read", 124, 40, False, 16, 41), ("3 zeros not read", 124, 2, False, 16, 3),
+                       ("4 zeros not read", 124, 3, False, 16, 4)):
+        out.append(emptied(f"says: {name}", *how))
+    return out
+
+
+def emptied(name, whole, after, green, read, unread):
+    """A lossless picture of 16 × 8 pixels, whose data is zeros after `whole` of them, with `after` bytes of
+    zeros more. A zero green takes 8 bits, those that were there 9: some of the zeros are no pixel's.
+    `green`: the last pixel that isn't lost has zeros too, after its green. `read` and `unread` are how many of
+    the zeros are pixels' and how many aren't"""
+    w, h, rng = 16, 8, random.Random(8)
+    px = b"".join(bytes((rng.randrange(1, 255), 255, rng.randrange(1, 255), rng.randrange(1, 255))) for _ in range(whole))
+    if green:
+        px = px[:-4] + b"\0\xFF\0\0"
+    px += bytes(4 * w * h - len(px))
+    lost = b"".join(bytes((9, 255, 9, 9)) for _ in range(w * h - whole))
+    data, ends = lossless(w, h, px[:4 * whole] + lost)
+    kept = int.from_bytes(data, "little") & (1 << ends[whole - 1]) - 1
+    data = kept.to_bytes(len(data), "little") + bytes(after)
+    end = (ends[whole - 1] + 32 * (w * h - whole) + 7) // 8
+    assert (end - len(data.rstrip(b"\0")), len(data) - end) == (read, unread), (name, end - len(data.rstrip(b"\0")), len(data) - end)
+    facts = {"emptyEnd": True} if read >= 16 and unread > 3 else {}
+    return case(name, riff(chunk(b"VP8L", data)), ("RGBA", w, h, px), facts, unread)
+
+
+# ---- what is refused, and what is kept -------------------------------------------------------------
+
+DATA = 20  # where the only chunk's data begins
+
+
+def cut_case(name, w, h, px, data, ends, at, zeros=0, after=b""):
+    """The file of one plain lossless chunk cut at `at`. The bits there say which rows have come"""
+    blob = riff(chunk(b"VP8L", data), after)
+    file = blob[:at] + bytes(zeros)
+    # Zeros at the end are none of the data
+    at = max(len(file.rstrip(b"\0")), DATA)
+    there = (at - DATA) * 8
+    whole = sum(1 for n in ends if n <= there) // w
+    if whole == h:
+        refused = error(name, file, "fileEnds", offset=offset(at))
+    else:
+        refused = error(name, file, "endsInRow", row=whole + 1, rows=h, offset=offset(at))
+    if not whole:
+        return [refused, {**refused, "name": f"{name}, no row to keep", "params": {"keepRows": True}}]
+    return [refused, {"name": f"{name}, kept", "params": {"keepRows": True}, **file_in(file),
+                      "out": jpeg.outputs(rgba(("RGBA", w, h, px), whole))}]
+
+
+def damaged_cases():
+    rng, out = random.Random(6386), []
+    w, h = 5, 40
+    px = picture(rng, w, h, "RGBA", "noise")
+    data, ends = lossless(w, h, px)
+    size = DATA + len(data)
+    first = DATA + ends[0] // 8
+    for at in (first - 3, first, DATA + ends[w - 1] // 8, DATA + ends[w - 1] // 8 + 1, *sorted(rng.sample(range(first, size), 6)),
+               size - 2, size - 1):
+        out += cut_case(f"cut at {at} of {size}", w, h, px, data, ends, at)
+    out += cut_case("cut, and zeros after it", w, h, px, data, ends, size * 2 // 3, 50)
+    out += cut_case("cut, and zeros past the picture's end", w, h, px, data, ends, size - 30, 40, chunk(b"XMP ", b"<x/>" * 9))
+    more = chunk(b"EXIF", jpeg.tiff([(0x112, 3, 6)])) + chunk(b"XMP ", b"<x/>" * 9)
+    out += cut_case("cut, and zeros as two empty chunks past the picture's end", w, h, px, data, ends, size - 30,
+                    30 + len(data) % 2 + 16, more)
+    # The whole picture is there, and the file isn't
+    text = chunk(b"XMP ", b"<x/>" * 9)
+    file = riff(vp8x(w, h, 4), chunk(b"VP8L", data), text)
+    after = len(file) - 20
+    out.append(error("cut after the picture", file[:after], "fileEnds", offset=offset(after)))
+    out.append(case("cut after the picture, kept", file[:after], ("RGBA", w, h, px), keepRows=True))
+    # Its last pixels are zeros, and they are its own
+    dark = px[:4 * w * (h - 2)] + bytes(8 * w)
+    file = riff(vp8x(w, h, 8), chunk(b"VP8L", lossless(w, h, dark)[0]), chunk(b"EXIF", jpeg.tiff([(0x112, 3, 1)])))[:-5]
+    out.append(error("cut after a picture that ends in zeros", file, "fileEnds", offset=offset(len(file))))
+    out.append(case("cut after a picture that ends in zeros, kept", file, ("RGBA", w, h, dark), keepRows=True))
+    # A lossy one, up to its first row
+    lossy = write("RGB", 30, 30, picture(rng, 30, 30, "RGB", "slopes and noise"), quality=80)
+    body = dict(chunks_of(lossy))[b"VP8 "]
+    # A coder's last byte is more than its bits need: every row is there
+    file = lossy[:DATA + len(body) - 1]
+    assert file[-1]
+    out.append(error("lossy, cut by its last byte", file, "fileEnds", offset=offset(len(file))))
+    out.append(case("lossy, cut by its last byte, kept", file, pillow(lossy), keepRows=True))
+    part = int.from_bytes(body[:3], "little") >> 5
+    begins = DATA + 10 + part
+    for name, at in (("in its first part", DATA + 10 + part // 2), ("a little after its samples begin", begins + 8)):
+        file = lossy[:at]
+        assert file[-1], name
+        out.append(error(f"lossy, cut {name}", file, "endsInRow", row=1, rows=30, offset=offset(at)))
+    # What isn't read
+    frame = [chunk(b"ANIM", bytes(6)), chunk(b"ANMF", bytes(16) + chunk(b"VP8L", data))]
+    out += [
+        error("animated", riff(vp8x(w, h, 2), *frame), "animated"),
+        error("animated, and it doesn't say so", riff(vp8x(w, h), *frame), "animated"),
+        error("animated, by its flag alone", riff(vp8x(w, h, 2), chunk(b"VP8L", data)), "animated"),
+    ]
+    big = Bits()
+    for v, n in ((0x2F, 8), (16382, 14), (16382, 14), (0, 4)):
+        big.put(v, n)
+    small = chunk(b"VP8L", lossless(1, 1, b"\1\2\3\4")[0])
+    broken = bytearray(body)
+    broken[3] ^= 1
+    out += [
+        error("the largest there can be", riff(chunk(b"VP8L", big.bytes() + bytes(40))), "tooLarge", width=16383, height=16383,
+              max=100),
+        error("only the header", riff(), "noData"),
+        error("no picture", riff(vp8x(1, 1), chunk(b"XMP ", b"<x/>")), "noData"),
+        error("cut in the header", riff(small)[:12], "fileEnds", offset="0xC"),
+        error("cut in the picture's first bytes", riff(small)[:DATA + 3], "fileEnds", offset=offset(DATA + 3)),
+        error("a lossless one without its mark", riff(chunk(b"VP8L", b"\x2E" + data[1:])), "badSegment", chunk="VP8L", offset="0xC"),
+        error("a lossless one of a later version", riff(chunk(b"VP8L", data[:4] + bytes((data[4] | 0x20,)) + data[5:])), "badSegment",
+              chunk="VP8L", offset="0xC"),
+        error("a lossy one without its mark", riff(chunk(b"VP8 ", bytes(broken))), "badSegment", chunk="VP8", offset="0xC"),
+        error("a canvas of another size", riff(vp8x(w + 1, h), chunk(b"VP8L", data)), "badSegment", chunk="VP8X", offset="0xC"),
+        error("a chunk past the file's end by its length", riff(b"VP8L" + struct.pack("<I", 9000) + data) + bytes(9000), "badLength",
+              chunk="VP8L", offset="0xC", length=9000),
+    ]
+    return out
+
+
+# ---- random cases ----------------------------------------------------------------------------------
+
+def random_file(rng, large, lossy=None):
+    """(name, file, what it was made from) by Pillow's writer"""
+    w, h = (rng.randint(1, large if rng.random() < 0.3 else 40) for _ in range(2))
+    mode, kind = rng.choice(("RGB", "RGBA")), rng.choice(KINDS)
+    data = picture(rng, w, h, mode, kind)
+    how = {"quality": rng.choice((0, 100, rng.randint(0, 100), rng.randint(0, 100))), "method": rng.randint(0, 6)}
+    if lossy is None:
+        lossy = rng.random() < 0.6
+    if lossy:
+        how["alpha_quality"] = rng.choice((0, 100, rng.randint(0, 100)))
+    else:
+        how["lossless"] = True
+    name = f"{mode} {w} × {h}, {kind}, " + ", ".join(f"{k} {v}" for k, v in how.items())
+    return name, write(mode, w, h, data, **how), (mode, w, h, data)
+
+
+def random_cases(count, seed, large, folder):
+    rng, cases = random.Random(seed), []
+    for file in sorted(Path(folder).glob("*.webp")) if folder else ():
+        cases.append(case(file.stem, file.read_bytes()))
+    while len(cases) < count:
+        n = len(cases)
+        if rng.random() < 0.7:
+            name, blob, made = random_file(rng, large)
+            cases.append(case(f"{n}: Pillow's, {name}", blob, made if "lossless" in name else None))
+            if "lossless" in name:
+                assert rgba(pillow(blob)).value == rgba(made).value, name
+            continue
+        w, h = rng.randint(1, 40), rng.randint(1, 60)
+        px = picture(rng, w, h, "RGBA", rng.choice(KINDS))
+        data, ends = lossless(w, h, px, minus_green=rng.random() < 0.5, hint=rng.randint(0, 1))
+        name = f"{n}: plain, {w} × {h}"
+        cases.append(case(name, riff(chunk(b"VP8L", data)), ("RGBA", w, h, px)))
+        for i in range(3):
+            at = rng.randrange(DATA + ends[0] // 8, DATA + len(data))
+            zeros = rng.choice((0, 0, rng.randrange(DATA + len(data) - at)))  # still shorter than it says
+            cases += cut_case(f"{name}, {i}: cut at {at}, {zeros} zeros", w, h, px, data, ends, at, zeros)
+    return cases
+
+
+# ---- another decoder -------------------------------------------------------------------------------
+
+def grown(plane, w, h):
+    """A plane of half the size at the size of the picture: 9, 3, 3 and 1 sixteenths of the four samples around
+    each pixel, as libwebp rounds them; at the edges 3 and 1 quarters"""
+    cw, ch = (w + 1) // 2, (h + 1) // 2
+    rows = [plane[y * cw:(y + 1) * cw] for y in range(ch)]
+    out = []
+    for y in range(h):
+        near = rows[y // 2]
+        far = rows[min(ch - 1, max(0, y // 2 + (1 if y % 2 else -1)))]
+        line = []
+        for x in range(w):
+            here = x // 2
+            there = here + (1 if x % 2 else -1)
+            if not 0 <= there < cw:
+                line.append((3 * near[here] + far[here] + 2) >> 2)
+                continue
+            a, b, c, d = near[here], near[there], far[here], far[there]
+            line.append((((a + b + c + d + 8 + 2 * (b + c)) >> 3) + a) >> 1)
+        out.append(line)
+    return out
+
+
+def colours_of(y, u, v):
+    """BT.601's colours from samples of 16 to 235, in 14 bits"""
+    luma = 19077 * y >> 8
+    return tuple(min(255, max(0, n >> 6)) for n in (
+        luma + (26149 * v >> 8) - 14234, luma - (6419 * u >> 8) - (13320 * v >> 8) + 8708, luma + (33050 * u >> 8) - 17685))
+
+
+def check_ffmpeg(program, count, seed, folder):
+    rng = random.Random(seed)
+    files = [(f.stem, f.read_bytes()) for f in sorted(Path(folder).glob("*.webp"))] if folder else []
+    files = [(n, b) for n, b in files if any(name == b"VP8 " for name, _ in chunks_of(b))]
+    while len(files) < count:
+        files.append(random_file(rng, 90, True)[:2])
+    pixels = apart = most = 0
+    for name, blob in files:
+        mode, w, h, data = pillow(blob)
+        has_alpha = any(n == b"ALPH" for n, _ in chunks_of(blob))
+
+        def planes(fmt):
+            return subprocess.run([program, "-v", "error", "-f", "webp_pipe", "-i", "-", "-f", "rawvideo", "-pix_fmt", fmt, "-"],
+                                  input=blob, capture_output=True, check=True).stdout
+        raw = planes("yuva420p" if has_alpha else "yuv420p")
+        half = (w + 1) // 2 * ((h + 1) // 2)
+        assert len(raw) == w * h * (2 if has_alpha else 1) + 2 * half, (name, len(raw))
+        us, vs = grown(raw[w * h:w * h + half], w, h), grown(raw[w * h + half:w * h + 2 * half], w, h)
+        alphas = raw[w * h + 2 * half:]
+        n = len(mode)
+        for y in range(h):
+            for x in range(w):
+                i = y * w + x
+                want = colours_of(raw[i], us[y][x], vs[y][x]) + ((alphas[i],) if has_alpha else (255,))
+                got = tuple(data[n * i:n * i + n]) + ((255,) if n == 3 else ())
+                pixels += 1
+                if want != got:
+                    apart += 1
+                    most = max(most, *(abs(a - b) for a, b in zip(want, got)))
+    print(f"{len(files)} lossy files, {pixels} pixels: {apart} differ, by {most} at the most")
+    assert not apart
+
+
+# ---- the files -------------------------------------------------------------------------------------
+
+def doc(cases, made="--write"):
+    names = [c["name"] for c in cases]
+    assert len(set(names)) == len(names), sorted(n for n in names if names.count(n) > 1)
+    return {"source": "WebPs made after RFC 9649, or by Pillow, whose libwebp reads the lossy ones too, by " + SOURCE +
+            "; where each is damaged is worked out from what was written",
+            "made": f"python -B {SOURCE} {made}", "cases": cases}
+
+
+def files():
+    return {FOLDER + "webp.json": doc(sound_cases() + facts_cases()), FOLDER + "webp-damaged.json": doc(damaged_cases())}
+
+
+def bench_files(folder):
+    """Slopes, edges and noise as a camera's picture has them"""
+    from PIL import Image, ImageChops
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, size in (("12 MP", (4032, 3024)), ("50 MP", (8192, 6144))):
+        small = Image.merge("RGB", [Image.effect_noise((size[0] // 64, size[1] // 64), 160 - 30 * i) for i in range(3)])
+        noise = Image.effect_noise(size, 12)
+        im = ImageChops.add(small.resize(size, Image.Resampling.BICUBIC), Image.merge("RGB", [noise] * 3), 1, -128)
+        with_alpha = im.copy()
+        with_alpha.putalpha(small.resize(size, Image.Resampling.BICUBIC).convert("L"))
+        for kind, of, how in (("lossy", im, {"quality": 85, "method": 2}), ("lossy, alpha", with_alpha, {"quality": 85, "method": 2}),
+                              ("lossless", im, {"lossless": True, "quality": 20, "method": 1})):
+            blob = io.BytesIO()
+            of.save(blob, "WEBP", **how)
+            (folder / f"{name} {kind}.webp").write_bytes(blob.getvalue())
+            print(name, kind, len(blob.getvalue()))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--random")
+    parser.add_argument("--ffmpeg")
+    parser.add_argument("--bench")
+    parser.add_argument("--files")
+    parser.add_argument("--count", type=int)
+    parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--large", type=int, default=160)
+    args = parser.parse_args()
+    if not (args.check or args.write or args.random or args.ffmpeg or args.bench):
+        parser.error("one of --check, --write, --random, --ffmpeg and --bench")
+    if args.bench:
+        bench_files(Path(args.bench))
+    if args.ffmpeg:
+        check_ffmpeg(args.ffmpeg, args.count or 300, args.seed, args.files)
+    if args.random:
+        folder = Path(args.random) / "image" / "decode" / "vectors"
+        folder.mkdir(parents=True, exist_ok=True)
+        count = args.count or 2000
+        cases = random_cases(count, args.seed, args.large, args.files)
+        made = f"--random <dir> --count {count} --seed {args.seed} --large {args.large}"
+        (folder / f"random-webp-{args.seed}.json").write_text(json.dumps(doc(cases, made)), encoding="utf-8")
+        print(f"{len(cases)} cases")
+    if args.check or args.write:
+        base.check_or_write(files(), args.write)
+
+
+if __name__ == "__main__":
+    main()

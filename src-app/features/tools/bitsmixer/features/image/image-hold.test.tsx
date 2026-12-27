@@ -424,9 +424,18 @@ const showPixelsButton = () => screen.queryByRole('button', { name: 'Show pixels
 it('offers Show pixels for a file that Decode image reads, and puts one before the view', async () => {
   wireFile();
   render(<View />);
+  file(0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0, 100, 0, 0, 0, 22, 0, 0, 0);
+  await waitFor(() => expect(header()).toContain('ICO'));
+  expect(showPixelsButton()).toBeNull();
   file(...Array.from('RIFF\x64\0\0\0WEBPVP8 ', c => c.charCodeAt(0)));
   await waitFor(() => expect(header()).toContain('WebP'));
-  expect(showPixelsButton()).toBeNull();
+  expect(showPixelsButton()).not.toBeNull();
+  const extended = Array.from('RIFF\x64\0\0\0WEBPVP8X\x0a\0\0\0', c => c.charCodeAt(0));
+  file(...extended, 0x02);
+  await waitFor(() => expect(showPixelsButton()).toBeNull());
+  expect(header()).toContain('WebP');
+  file(...extended, 0x10);
+  await waitFor(() => expect(showPixelsButton()).not.toBeNull());
   file(...Array.from('GIF89a', c => c.charCodeAt(0)));
   await waitFor(() => expect(header()).toContain('GIF'));
   expect(showPixelsButton()).not.toBeNull();

@@ -4682,9 +4682,10 @@ value wired into it as a picture.
   its sidebar tab have the same, as with the zoom. In a built-in chain they work too, and the chain
   stays as it is (`VIEW_ACTIONS` in `open-chain.ts`). The op's node says under its rows when its picture became
   another kind: "Index 8, through its palette: RGBA 8", "Grey 8, with a colour off: RGBA 8" (`channels-note.tsx`).
-- **_Show pixels_** in the bar of a JPEG, a PNG, a GIF or a BMP file (`showPixels` in `insert-parse.ts`) puts Decode image
-  between the file and the view, to the view's left, in one step of undo. A Decode image that has the same file
-  is used instead, the one with the fewest settings of its own first.
+- **_Show pixels_** in the bar of a JPEG, a PNG, a GIF, a BMP or a WebP file (`showPixels` in `insert-parse.ts`)
+  puts Decode image between the file and the view, to the view's left, in one step of undo. A Decode image that
+  has the same file is used instead, the one with the fewest settings of its own first. An animated WebP has no
+  such button, as Decode image doesn't read one.
 - **Make image's _Fixed_** (_Height_, _Bytes a row_) takes over the number that _Auto_ or _Fours_ worked out, in one
   step of undo, so the picture stays (`useWorkedOut`, `op-choice.ts`). Another choice puts that number back to
   its default in the same step, so a document never holds a hidden number that nobody typed. A typed one is kept.
@@ -4698,7 +4699,8 @@ value wired into it as a picture.
   wired; a chain's definition shows them while it has no file. Under them, quietly, "Not applied: Display P3,
   turned right by 90°" (not sRGB, whose colours are shown as they are), which byte of a BMP's pixels isn't used,
   how many pixels a run-length encoded one leaves out, that a progressive JPEG stops before its finest details,
-  that a JPEG's end mark is missing, how many more pictures a JPEG has, and in amber the rows kept of a damaged
+  that a JPEG's end mark is missing, that a WebP's end is empty, how many more pictures a JPEG has, and in amber
+  the rows kept of a damaged
   file and why, or with _Keep damaged_ on and nothing to keep, "No rows are sure to be right". An error says where the damage is, so it takes two lines in its output's row
   when it needs them; the row keeps its height. So does a chain's error, which starts with where in the chain it
   is. While the next frame is made, or when it's refused, the last picture's rows and the count stay. What a

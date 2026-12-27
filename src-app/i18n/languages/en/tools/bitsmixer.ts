@@ -822,6 +822,7 @@ export default {
       skipped_other: '{{pixels}} left-out pixels have colour 0',
       coarse: 'The file stops before its finest details',
       noEnd: 'The file’s end mark is missing',
+      emptyEnd: 'The file’s end is empty. The last rows may be missing',
       pictures_one: 'One more picture in the file isn’t read',
       pictures_other: '{{count}} more pictures in the file aren’t read',
     },
