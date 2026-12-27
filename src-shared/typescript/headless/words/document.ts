@@ -117,6 +117,10 @@ class WordsDocument implements OpenDocument {
     return null;
   }
 
+  damaged(): [] {
+    return [];
+  }
+
   graph(): DocumentGraph {
     return {
       sheets: this.sheets.map(sheet => {

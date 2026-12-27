@@ -428,6 +428,22 @@ export function installHost(given: StandIn): StandInLog {
           return JSON.stringify({ ok: false, error: { code: 'bad-command', message: 'no bytes' } });
         return JSON.stringify({ ok: true, hex: bytesToHex(bytes.subarray(at, at + length)) });
       }
+      if (command.cmd === 'docCheck') {
+        const { name, crc } = entries.find(({ name }) => name === command.entry) ?? {};
+        const bytes = entryBytes[name ?? ''];
+        if (!bytes)
+          return JSON.stringify({
+            ok: false,
+            error: { code: 'document', reason: 'entryUnreadable', message: '' },
+          });
+        // Always in two steps, however few bytes there are
+        const isDone = command.at !== undefined;
+        const at = isDone ? { at: bytes.length, crc: crc32(bytes) } : { at: 0, crc: 0 };
+        return JSON.stringify({
+          ...{ ok: true, ...at, more: !isDone },
+          ...(isDone && { damaged: crc32(bytes) !== crc }),
+        });
+      }
       if (command.cmd === 'docOpen' && log.open.has(String(command.file)))
         return JSON.stringify({
           ok: false,

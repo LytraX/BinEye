@@ -186,6 +186,8 @@ export default {
           'With --each, run prints a line for each file, then one with the counts: done, not done and left. The document is read once, and what doesn’t depend on the file is worked out once. In --out NAME=FILE, {name} and {ext} are each file’s name without its extension, and its extension. --max-time is for all the files.',
         report:
           'A Report gives its page in Markdown, as BinEye saves it; written with --out NAME=FILE into a file named .html or .htm, the page in HTML. An Entropy view in it is its numbers, and the result’s notRun says so.',
+        damaged:
+          'A result that comes from a value that is damaged in the document’s file is given all the same, with a warning that names it. In json the warnings are in warnings, only where there are any.',
       },
     },
   },

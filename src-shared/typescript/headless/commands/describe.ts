@@ -3,9 +3,10 @@ import type { DocumentInput, DocumentOutput, OpenDocument, SavedValue } from '..
 import { baseName } from '../../utils/path';
 import { formatSize } from '../../utils/format-size';
 import { nameOf, type PlaceName } from '../names';
-import { idOf, printJson, type NamedNode } from '../output';
+import { idOf, printJson, type NamedNode, type Warned } from '../output';
 import { print } from '../print';
 import { say } from '../texts';
+import { damageWarnings, tellWarnings, warned } from '../warnings';
 import type { Command, Given } from './command';
 import { DOCUMENT, FORMAT, openedOr } from './common';
 import { EXIT } from './exit-codes';
@@ -26,7 +27,7 @@ interface DescribedNotRun extends Described {
   text: string;
 }
 
-export interface Description {
+export interface Description extends Warned {
   version: 1;
   document: string;
   inputs: DescribedInput[];
@@ -190,6 +191,7 @@ export function describeDocument(
     outputs: namedFirst(runs),
     checks: namedFirst(checks),
     notRun: namedFirst(notRun),
+    ...warned(damageWarnings(opened.damaged())),
   };
 }
 
@@ -201,6 +203,7 @@ function run(given: Given): number {
   const values = given.has('values');
   const description = describeDocument(opened, baseName(path), values);
   print(json ? `${printJson(description)}\n` : describedText(description, values));
+  if (!json) tellWarnings(description);
   return EXIT.done;
 }
 
