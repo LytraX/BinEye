@@ -2902,21 +2902,36 @@ neither it's 300 × 150, as in a browser.
   pictures, HTML, masks, filters, patterns, markers, blend modes, scripts, animations, a style rule or a colour it can't
   read, a reference to another file, an element that uses itself, and a shape whose data is damaged, which is
   drawn up to there.
-- **Nothing is loaded and nothing runs.** A reference goes only to the file itself. An entity that the file
-  declares is refused (`entity`): replacing them can make a small file as large as one likes.
+- **It's a picture that nobody points at,** so a rule for `:hover` or another state never applies, and the other
+  selectors in its list do. `@media` and `media` are answered for a light screen with motion, and what asks for
+  more, such as a width, counts as a style rule not drawn. `:has()` is asked once for each element and selector (`css_select.h`, `parse`'s `still`).
+- **The root is a box.** Its `background` is painted over the ground, and its `transform` turns the drawing about
+  the middle. A `transform` in a style is CSS's, with units, and in an attribute SVG's own, without. What
+  isn't read of either (`transform-origin`, percentages, 3D) counts as a style rule not drawn.
+- **Nothing is loaded and nothing runs.** A reference goes only to the file itself.
+- **An entity of plain text is read** when the file itself declares it, as old Illustrator files do for their
+  namespaces (`XmlOptions::entityText`; Parse XML refuses all of them). Its text has no `&`, `%` or `<`, so one
+  can't grow into others, and what all of them give counts as work. Every other one is refused with its
+  line (`entity`).
+- **The file is UTF-8, or UTF-16 with its mark.** Any other encoding is refused, with Decode text
+  as the way to it (`encoding`, `notUtf8`).
+- **Progress** is the bytes of the rows that are finished. Until the first row it has no total, as nothing says how
+  long the list will take.
 - **The same pixels everywhere.** A pixel's cover is worked out in whole numbers, on places in 1/256 of a pixel.
   Before that there are only `+ - * /` and square roots, which every platform rounds alike: no sine, cosine or
   power of a library's, and the files are built without fused operations. A curve becomes lines that stay
-  within 1/50 of a pixel, and a slanted edge is cut in eighths of a row.
+  within 1/50 of a pixel, and a slanted edge is cut in eighths of a row. A dash that ends where the line turns
+  makes no second point there, and an arc is halved 12 times at most: between two directions that rounding made
+  opposite there is no middle to find.
 - **Limits.** Elements 512 deep, and 100 megapixels. A small file can ask for hours by `use` of `use`, or by large
-  shapes in thousands of layers, so work is counted as it's done, edges and pixels painted, and too much of it is refused (`tooMuch`)
-  in some seconds. It counts work and never time, so the same file is refused on every machine.
+  shapes in thousands of layers, so work is counted as it's done, selectors tried, attributes read, edges and pixels painted,
+  and too much of it is refused (`tooMuch`) in some seconds. It counts work and never time, so the same file is refused on every machine.
 
 **Proofs.** `scripts/bitsmixer/svg-oracle.py` writes the vectors of both ops: SVGs whose shapes lie on whole,
 half and quarter pixels, with the area of each pixel worked out in fractions beside them; `--files` writes the SVGs
 for a browser to draw. `tests/svg_tests.cpp` has what no hand works out: circles, arcs and curves against their
 formulas, steps of any size against one run, files cut at every byte and changed at random, little
-memory, a path of a million points, and drawings that ask for too much. The fuzz target is `svg` (`tests/fuzz_svg.cpp`).
+memory, a path of a million points, and drawings that ask for too much or have costly selectors. The fuzz target is `svg` (`tests/fuzz_svg.cpp`).
 
 ### Read QR
 
@@ -9165,7 +9180,7 @@ stamp (`bm-engine-worker.stamp.json`'s `sources`; UI.md, "The build").
 
 **Bypass** (`bitsmixer-nodes.md` 2.10): a bypassed node's output is its main input's value, with no
 copy and no run. The pair is the spec's `passThrough`, or, without one, the op's one input and one
-output when they have the same type; the node's other outputs give no value
+output when they have the same type (an `internal` output isn't counted); the node's other outputs give no value
 (`engine.errors.bypassNoValue`). Bypass on a chip is refused, on load and on every edit; so is
 `setBypass` on for an op with no pair.
 

@@ -95,6 +95,7 @@ wire and choose it there.
 - **A white logo on white can't be seen.** Set **On** to **Black**, or to **Nothing** to keep it transparent.
 - **Texts, pictures inside it, masks, filters and patterns aren't drawn.** The node says so, with how many there are:
   *Not drawn: text (3)*. An Image view on the SVG itself shows them, as a browser does.
+- **An SVG in another encoding**, such as an old one in ISO-8859-1, is refused: put <Op id="text.encoding.decode" /> before it.
 - **Nothing is loaded**: a picture or a style that the SVG takes from the web stays away.
 - **The same file gives the same pixels** on every computer, so you can compare two drawings by their hash. A browser's
   can differ a little at the edges.
