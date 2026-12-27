@@ -187,6 +187,110 @@ void tooMuch(Tally& t, Store& store) {
         const Drawn d = draw(store, box + inside + "</svg>", sized(4000));
         t.check(d.error == "tooMuch", std::string(name) + ": " + d.error + d.facts);
     }
+    // An entity's text counts wherever it's used
+    const Drawn d = draw(store,
+                         "<!DOCTYPE svg [<!ENTITY e \"" + many(" ", 60000) + "\">]>" + box +
+                             many("<g class=\"&e;\"/>", 5000) + "</svg>",
+                         sized(40));
+    t.check(d.error == "tooMuch", "an entity of 60 KB used 5,000 times: " + d.error + d.facts);
+}
+
+// Work that a selector or a long attribute makes is counted, and cut into steps
+void countedWork(Tally& t, Store& store) {
+    const std::string box = kNs + "viewBox=\"0 0 100 100\">";
+    const std::string rect = "<rect width=\"1\" height=\"1\"/>";
+    const auto nested = [&](int groups, int rects) {
+        return many("<g>", groups) + many(rect, rects) + many("</g>", groups) + "</svg>";
+    };
+    std::string rules;
+    for (int i = 0; i < 50; ++i) rules += "g:has(.z" + std::to_string(i) + ") rect{fill:red}";
+    const std::string longGradient =
+        "<linearGradient id=\"g\" gradientTransform=\"" + many("scale(1) ", 100000) +
+        "\"><stop/><stop offset=\"1\"/></linearGradient>" +
+        many("<path d=\"M0 0h1v1z\" fill=\"url(#g)\"/>", 20000) + "</svg>";
+    const std::pair<const char*, std::string> files[] = {
+        {"50 rules with :has on 400 groups",
+         box + "<style>" + rules + "</style>" + nested(400, 4000)},
+        {"a gradientTransform of 900 KB used 20,000 times", box + longGradient},
+    };
+    for (const auto& [name, svg] : files) {
+        RunOptions o;
+        o.stepBytes = 1u << 16;
+        int steps = 0;
+        o.afterStep = [&] { ++steps; };
+        const Drawn d = draw(store, svg, sized(100), o);
+        t.check(d.error == "tooMuch", std::string(name) + ": " + d.error + d.facts);
+        t.check(steps > 20, std::string(name) + " in " + std::to_string(steps) + " steps");
+    }
+    // What a :has() found is found once, so a drawing of ordinary size isn't refused for it
+    const Drawn d = draw(store, box + "<style>g:has(.zz) rect{fill:red}</style>" + nested(30, 3000),
+                         sized(100));
+    t.check(d.error.empty(), "one rule with :has on 30 groups: " + d.error);
+}
+
+// Its progress is the bytes written of all of them, and nothing before the first row
+void progress(Tally& t, Store& store) {
+    Progress said;
+    RunOptions o;
+    o.progress = &said;
+    o.stepBytes = 1000;
+    int before = 0, after = 0;
+    uint64_t last = 0;
+    constexpr uint64_t kAll = uint64_t{300} * 200 * 4;
+    o.afterStep = [&] {
+        const uint64_t done = said.done(), total = said.total();
+        if (!total) {
+            t.check(!done && !after, "no total, and " + std::to_string(done) + " done");
+            ++before;
+            return;
+        }
+        ++after;
+        t.check(total == kAll && done >= last && done <= total && done % (300 * 4) == 0,
+                "progress " + std::to_string(done) + " of " + std::to_string(total));
+        last = done;
+    };
+    const Drawn d = draw(store, everything(), sized(300), o);
+    t.check(d.error.empty() && before > 3 && after > 20,
+            "steps before the first row and after: " + std::to_string(before) + ", " +
+                std::to_string(after) + d.error);
+}
+
+// When the system refuses the store a chunk, the sentence is the op's own
+void refusedChunk(Tally& t) {
+    if constexpr (sizeof(size_t) == 8) {
+        StoreConfig c;
+        c.memoryBudget = uint64_t{1} << 62;
+        c.chunkSize = size_t{1} << 50;
+        Store huge(c);
+        const Drawn d = draw(huge, everything(), sized(1200));
+        t.check(d.error == "memory", "a chunk that no computer has: " + d.error);
+    }
+}
+
+// A pair for Bypass needs one input and one output that the node shows, of one type
+void bypassed(Tally& t) {
+    const auto port = [](ValueType type, bool internal = false) {
+        PortSpec p;
+        p.type = type;
+        p.internal = internal;
+        return p;
+    };
+    const auto pair = [](std::vector<PortSpec> in, std::vector<PortSpec> out) {
+        OpSpec s;
+        s.inputs = std::move(in);
+        s.outputs = std::move(out);
+        int from = -1, to = -1;
+        return s.bypassPair(from, to) ? from * 10 + to : -1;
+    };
+    const auto bytes = port(ValueType::Bytes), image = port(ValueType::Image),
+               hidden = port(ValueType::Bytes, true);
+    t.check(pair({bytes}, {bytes}) == 0, "bytes in, bytes out is a pair");
+    t.check(pair({bytes}, {bytes, hidden}) == 0, "an internal output isn't counted");
+    t.check(pair({bytes}, {hidden, bytes}) == 1, "nor before the one shown");
+    t.check(pair({bytes}, {bytes, bytes}) == -1, "two outputs are no pair");
+    t.check(pair({bytes}, {hidden}) == -1, "an internal output alone is none");
+    t.check(pair({bytes}, {image, hidden}) == -1, "nor two types");
+    t.check(pair({bytes, bytes}, {bytes}) == -1, "nor two inputs");
 }
 
 // Places so far away that a square of them is no number: refused or left out, never read as less
@@ -322,6 +426,10 @@ void runSvgTests(Tally& t, const std::string& opsDir) {
     c.chunkSize = 1u << 20;
     Store large(c);
     tooMuch(t, large);
+    countedWork(t, large);
+    progress(t, large);
+    refusedChunk(t);
+    bypassed(t);
     farAway(t, large);
     millionPoints(t, large);
 }
