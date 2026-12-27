@@ -220,9 +220,6 @@ The store's rules:
     `evaluator/new-fails` lets every seventh allocation of a sheet fail, alone and with the one
     after it, one a run (`BM_NEW_FAILS_EVERY=1`: each of them; `BM_NEW_FAILS_ROW=7`: seven in a row
     instead).
-  - **A struct that owns something gets a constructor** where a later member can throw. GCC 11, which
-    builds the Linux releases, leaks the members already made of a braced one (`Entry{key, value,
-    readsOf(value)}`); a chunk leaked so ends the program with its store.
   - **With nothing left to evict** the node fails with `limitNoMemory`, whatever C++ code asked
     (`std::bad_alloc`, evaluator item `evaluator/no-memory`).
 - **A small value holds only what it uses:** a chunk is made at its full size, as the output's size
@@ -10300,7 +10297,8 @@ removes what it wrote.
 
 What the builds need:
 
-- **CMake and Ninja**, and a C++20 compiler: MSVC from Visual Studio, clang or gcc.
+- **CMake and Ninja**, and a C++20 compiler: MSVC from Visual Studio, clang or gcc 12 or newer (gcc 11
+  leaks the members already made of a braced struct when a later one throws).
 - **vcpkg** at the baseline of `vcpkg-configuration.json`. The engine's packages are the `engine`
   feature: xxhash, blake3, openssl, nlohmann-json and ryml (rapidyaml 0.16.0, without its default
   callbacks; it brings c4core), among others; Generate QR's encoder is nayuki-qr-code-generator

@@ -234,12 +234,12 @@ Artifacts, kept for 7 days:
 | `BinEye-<v>-windows` | x64: `BinEye-<v>-win64-installer.exe` (NSIS), `BinEye-<v>-win64-portable.exe`, `BinEye-<v>-win64.msix` (unsigned, for the Store) |
 | `BinEye-<v>-windows-arm64` | arm64 (cross-built on the same Windows runner): `BinEye-<v>-win-arm64-installer.exe`, `BinEye-<v>-win-arm64-portable.exe`, `BinEye-<v>-win-arm64.msix` (unsigned, for the Store) |
 | `BinEye-<v>-macos` | `BinEye-<v>-macos-arm64.zip`, `BinEye-<v>-macos-x64.zip` (ad-hoc signed, not notarized) |
-| `BinEye-<v>-linux` | `BinEye-<v>-linux-x64.AppImage` (built on Ubuntu 22.04; uses the system's GTK 3 and WebKitGTK 4.1), `BinEye-<v>-appimage-runtime-sources.tar.xz` (the sources of its runtime and of libfuse, which the LGPL asks for beside it) |
+| `BinEye-<v>-linux` | `BinEye-<v>-linux-x64.AppImage` (built on Ubuntu 22.04 with GCC 12; uses the system's GTK 3 and WebKitGTK 4.1), `BinEye-<v>-appimage-runtime-sources.tar.xz` (the sources of its runtime and of libfuse, which the LGPL asks for beside it) |
 | `BinEye-<v>-snap-app` | the snap's staging dir (`usr/` and the `VERSION` file) - the input of the snap job, not for download |
 | `BinEye-<v>-snap` | `bineye_<v>_amd64.snap` (strict, core24 with the GNOME extension; packed on the runner with the pinned snapcraft, from the AppImage's binary; starts-checked on the runner) |
 | `bineye-cli-<v>-windows`, `bineye-cli-<v>-windows-arm64` | `bineye-cli-<v>-win64.zip`, `bineye-cli-<v>-win-arm64.zip`, built in the Windows jobs |
 | `bineye-cli-<v>-macos` | `bineye-cli-<v>-macos-arm64.tar.gz`, `bineye-cli-<v>-macos-x64.tar.gz` (ad-hoc signed, not notarized) |
-| `bineye-cli-<v>-linux` | `bineye-cli-<v>-linux-x64.tar.gz` (built on Ubuntu 22.04; needs glibc 2.35 or newer and nothing else) |
+| `bineye-cli-<v>-linux` | `bineye-cli-<v>-linux-x64.tar.gz` (built on Ubuntu 22.04 with GCC 12; needs glibc 2.35 or newer and nothing else) |
 
 Each platform's job builds `bineye-cli` beside the app, with the app's libraries, and checks the packed
 file unpacked into an empty folder: what is in it, the processor, and what it needs from the system.
