@@ -7,7 +7,6 @@
 import type {
   ChainDoc,
   ChainInputNodeDoc,
-  EmbeddedSourceDoc,
   InlineDataDoc,
   SourceDoc,
 } from '@shared/format/bitsmixer/schema';
@@ -78,27 +77,68 @@ function mostPerByte(encoding: string): number {
   return kind === 'gb18030' || kind === 'euc-jp' ? 2 : unit;
 }
 
+/** Shorter values are taken as they are */
+const SHORT_BYTES = 256;
+
 /**
- * What stands for a value that isn't read yet, to tell whether the chain can be made: as long as
- * it at least is there. Null when it's too long for a chain whatever it holds
+ * Sources to tell whether a chain can be made of them: long values aren't converted, nor read from
+ * the document, for a few digits stand for each. `sizeOf` tells how many bytes a chain counts for
+ * those (`ChainReadOptions`)
  */
-export function unreadSource(
-  ref: EmbeddedSourceDoc,
-  max = CHAIN_CONSTANT_MAX_BYTES
-): InlineDataDoc | null {
-  const { mode, encoding } = lookOf(ref);
-  const isText = mode === 'text';
-  const most = isText ? mostPerByte(encoding) : 1;
-  if (ref.size > max * most) return null;
-  return {
-    id: ref.id,
-    kind: 'data',
-    kindVersion: 1,
-    mode: 'inline',
-    ...(isText
-      ? { form: 'text', value: 'a'.repeat(Math.ceil(ref.size / most)), encoding }
-      : { form: 'hex', value: '00'.repeat(ref.size) }),
+export function measuredSources() {
+  const sizes = new Map<string, number>();
+  const mark = crypto.randomUUID().replace(/-/g, '');
+  /** Digits that no value has, which are both a text and hex */
+  const standIn = (bytes: number): string => {
+    const value = `${mark}${sizes.size.toString(16).padStart(8, '0')}`;
+    sizes.set(value, bytes);
+    return value;
   };
+
+  /**
+   * The source with its value's digits. One that isn't inline counts as long as its text at least
+   * is; one that is too long whatever it holds stays as it is, and so does one that is short
+   */
+  function measured(
+    source: HeldSource,
+    size: number | null,
+    max = CHAIN_CONSTANT_MAX_BYTES
+  ): HeldSource {
+    const { ref } = source;
+    if (ref.kind !== 'data' || size === null) return source;
+    const isInline = isInlineData(ref);
+    if (isInline && size <= SHORT_BYTES) return source;
+    if (!isInline && !isEmbedded(ref)) return source;
+    const { mode, encoding } = lookOf(ref);
+    const isText = isInline ? ref.form === 'text' : mode === 'text';
+    let counted = size;
+    if (isText && isInline) counted = textSize(ref);
+    else if (isText) counted = Math.ceil(size / mostPerByte(encoding));
+    // As `withinLimit` does, whichever form the chain takes
+    if (counted > max && size <= max) counted = size;
+    if (counted > max && !isInline) return source;
+    const bytes = standIn(size);
+    const { id } = ref;
+    return {
+      ref: {
+        ...{ id, kind: 'data', kindVersion: 1, mode: 'inline' },
+        ...(isText
+          ? { form: 'text', encoding, value: standIn(counted) }
+          : { form: 'hex', value: bytes }),
+      },
+      hex: bytes,
+    };
+  }
+
+  return { measured, sizeOf: (value: string) => sizes.get(value) };
+}
+
+const textSizes = new WeakMap<InlineDataDoc, number>();
+
+function textSize(ref: InlineDataDoc): number {
+  let size = textSizes.get(ref);
+  if (size === undefined) textSizes.set(ref, (size = bytesInText(ref.value)));
+  return size;
 }
 
 /**

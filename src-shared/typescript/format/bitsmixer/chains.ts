@@ -202,6 +202,8 @@ function notice(code: NoticeCode, name: string, values: ChainNotice['values'] = 
 export interface ChainReadOptions {
   /** The host's catalog can identify effects even when the saved node contains only an op id. */
   isEffectOp?: (op: string) => boolean;
+  /** The bytes of a value that a short text stands for, in a chain that is only measured */
+  sizeOf?: (value: string) => number | undefined;
 }
 
 export function issueText(issues: readonly { path: PropertyKey[]; message: string }[]): string {
@@ -258,6 +260,8 @@ function localChain(
   if (isBuiltInChainId(chain.id) && (!chain.card.category || chain.card.colour))
     return invalid('a built-in chain needs a category and uses its colour');
 
+  const bytesOf = (form: string, value: unknown): number =>
+    (typeof value === 'string' ? options.sizeOf?.(value) : undefined) ?? constantBytes(form, value);
   let total = 0;
   const count = (label: string, bytes: number) => {
     total += bytes;
@@ -298,7 +302,7 @@ function localChain(
         if (!constant) continue;
         const limit = count(
           `${port.port} ${field}`,
-          constantBytes(port.valueType === 'bytes' ? constant.form : 'text', constant.value)
+          bytesOf(port.valueType === 'bytes' ? constant.form : 'text', constant.value)
         );
         if (limit) return limit;
       }
@@ -373,7 +377,7 @@ function localChain(
     if (sourceIds.has(data.id)) return invalid(`source id ${data.id} must be unique`);
     if (data.form !== 'text' && (data.form !== 'hex' || !isPairedHex(data.value)))
       return invalid(`source ${data.id} must contain text or paired hex digits`);
-    const bytes = constantBytes(data.form, data.value);
+    const bytes = bytesOf(data.form, data.value);
     const limit = images.has(data.id)
       ? bytes > REPORT_IMAGE_MAX
         ? notice('constant', name, { label: data.id, bytes })
@@ -584,10 +588,6 @@ export function chainsOf(entries: readonly unknown[] | undefined): ChainRead {
   return (entries && chainReads.get(entries)) ?? readChains(entries ?? []);
 }
 
-export function resolveManifestChains(
-  manifest: ManifestDoc,
-  options: ChainReadOptions = {}
-): ManifestDoc {
 /** The definitions a document holds that this build can read */
 export const definitionsOf = ({ chains }: Pick<ManifestDoc, 'chains'>): ChainDoc[] =>
   definitionsIn(chainsOf(chains));
@@ -595,6 +595,10 @@ export const definitionsOf = ({ chains }: Pick<ManifestDoc, 'chains'>): ChainDoc
 export const definitionsIn = ({ entries }: ChainRead): ChainDoc[] =>
   entries.flatMap(entry => ('definition' in entry ? [entry.definition] : []));
 
+export function resolveManifestChains(
+  manifest: ManifestDoc,
+  options: ChainReadOptions = {}
+): ManifestDoc {
   if (!manifest.chains) return manifest;
   const cached = chainReads.get(manifest.chains);
   const read = cached ?? readChains(manifest.chains, options);

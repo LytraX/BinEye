@@ -757,6 +757,11 @@ export function editShownWith(
   return commitBody(level, definition, body, false, uses);
 }
 
+const shownTitle = (id: string): string | undefined => {
+  const node = useSheetStore.getState().nodes.find(n => n.id === id);
+  return node && nodeTitle(node);
+};
+
 /** A body of the shown definition through the edit step: a new version, or refused */
 function commitBody(
   level: OpenLevel,
@@ -766,7 +771,7 @@ function commitBody(
   uses: readonly ChainDoc[] = []
 ): boolean {
   const chains = withUses(uses);
-  const own = chainRefusal(body, chains.versions, { isEffectOp });
+  const own = chainRefusal(body, chains.versions, { isEffectOp, titleOf: shownTitle });
   const commit = own ? null : commitDefinition(chains, level.chain, body);
   const refusal = own ?? (commit && commitRefusal(commit, chains.unreadable, { isEffectOp }));
   if (refusal || !commit) {

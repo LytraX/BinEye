@@ -54,6 +54,7 @@ import {
 } from '@/bitsmixer/stores/open-chain';
 import { Rng } from '@/bitsmixer/stores/rng-test-utils';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { nameNode } from '@/bitsmixer/stores/node-name';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { collapseNodes, collapseSheet } from './make-chain';
@@ -388,7 +389,7 @@ describe.each(ACTIONS)('%s', action => {
     const { nodes } = sheet();
     press(action, [node.id]);
     await settle();
-    expect(said()).toEqual([expect.stringMatching(/at most 64 KiB \(src-1 would hold 65537 b/)]);
+    expect(said()).toEqual([expect.stringMatching(/at most 64 KiB \(Input would hold 65537 b/)]);
     expect(await made(action)).toBeNull();
     expect(sheet().nodes).toBe(nodes);
     expect(read).not.toHaveBeenCalled();
@@ -413,7 +414,6 @@ describe.each(ACTIONS)('%s', action => {
   });
 });
 
-it('says beforehand what can go in a chain without reading it', async () => {
 it.each(['typed', 'saved'])('names the node of a value that is too long (%s)', async how => {
   await begin();
   const bytes = new Uint8Array(LIMIT + 1).fill(7);
@@ -458,6 +458,7 @@ it.each(ACTIONS)('a refusal goes once %s has made a chain', async action => {
   expect(said()).toEqual([]);
 });
 
+it('says beforehand what can go in a chain without reading it', async () => {
   await begin();
   const node = await saved(textOf('utf-16le', 100_000), asText('utf-16le'));
   const read = jest.spyOn(client, 'readInputBytes');
@@ -576,7 +577,6 @@ async function ready(): Promise<Node> {
   return node;
 }
 
-const NAMES = Object.keys(CHANGES);
 it('is read again where a save has put it meanwhile', async () => {
   const node = await ready();
   edit(sourceIdOf(node.id));
@@ -623,6 +623,7 @@ it('what is typed elsewhere meanwhile is a step of its own', async () => {
   expect(sources()[id]?.value).toEqual({ hex: '0405' });
 });
 
+const NAMES = Object.keys(CHANGES);
 /** Two in each order, one of which wouldn't have spoiled it alone */
 const PAIRS = NAMES.flatMap(one =>
   NAMES.flatMap(two => {

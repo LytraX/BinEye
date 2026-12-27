@@ -38,7 +38,7 @@ import {
 import {
   collapseEnv,
   newDefinition as sharedDefinition,
-  unreadSource,
+  measuredSources,
   type HeldSource,
 } from '@shared/tools/bitsmixer/edit/collapse-env';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
@@ -155,28 +155,34 @@ export interface ChainPlan {
 /** The sources as the chain keeps them, by the sheet's ids: those that had to be read for it */
 export type ChainValues = ReadonlyMap<string, SourceDoc>;
 
-/** `ahead`: a value that isn't read yet counts as one that is */
-type Values = ChainValues | 'ahead';
+type Measures = ReturnType<typeof measuredSources>;
+/** The values, or only their sizes */
+type Values = ChainValues | Measures;
 
 /** How the plan's nodes see the document's sources */
 function sourcesFor({ sheet, ids }: ChainPlan, values: Values) {
   const { sources } = useSourceStore.getState();
-  const named = sheet.nodes.filter(n => ids.includes(n.id)).flatMap(sourceReferences);
-  const isImage = (id: string) =>
-    named.every(({ kind, source }) => source !== id || kind === 'monitor.report');
+  const nodes = sheet.nodes.filter(n => ids.includes(n.id));
+  const pictures = new Set<string>();
+  const others = new Set<string>();
+  // Whether a list can be an instance's own value depends on its lines
+  const lists = new Set<string>();
+  for (const node of nodes) {
+    for (const { kind, source } of sourceReferences(node))
+      (kind === 'monitor.report' ? pictures : others).add(source);
+    if (node.kind === 'input.list' && node.source !== null) lists.add(node.source);
+  }
   return (id: string): HeldSource | undefined => {
     const source = sources[id];
     if (!source) return undefined;
-    const { ref } = source;
-    if (values !== 'ahead') {
+    if (!('measured' in values)) {
       const read = values.get(id);
       return read ? { ref: read } : heldSource(source);
     }
-    const unread =
-      isUnread(source) &&
-      isEmbedded(ref) &&
-      unreadSource(ref, isImage(id) ? REPORT_IMAGE_MAX : undefined);
-    return unread ? { ref: unread } : heldSource(source);
+    const held = heldSource(source);
+    if (lists.has(id) && !isUnread(source)) return held;
+    const max = pictures.has(id) && !others.has(id) ? REPORT_IMAGE_MAX : undefined;
+    return values.measured(held, source.size, max);
   };
 }
 
@@ -219,7 +225,14 @@ function tryCollapse(
   for (const node of sheet.nodes)
     if (result.moved.includes(node.id) && nodeSources(node).some(id => isGone(sources[id])))
       return { refused: unreadableWords(node) };
-  const own = chainRefusal(result.definition, useChainsStore.getState().versions, { isEffectOp });
+  const own = chainRefusal(result.definition, useChainsStore.getState().versions, {
+    isEffectOp,
+    sizeOf: 'sizeOf' in values ? values.sizeOf : undefined,
+    titleOf: id => {
+      const node = sheet.nodes.find(n => n.id === id);
+      return node && nodeTitle(node);
+    },
+  });
   if (own) return { refused: wordsOf(own) };
   return { ...result, nextId: nextId + 1 };
 }
@@ -233,7 +246,7 @@ export const unreadableWords = (node: BmUiNode): string =>
 
 /** Why no chain can be made of them, but for a value that can't be read; null: one can */
 export function chainRefused(plan: ChainPlan): string | null {
-  const result = tryCollapse(plan, 'ahead');
+  const result = tryCollapse(plan, measuredSources());
   return 'refused' in result ? result.refused : null;
 }
 
@@ -250,9 +263,10 @@ export function chainAnswer(plan: ChainPlan, values: ChainValues): unknown {
   return { hash: definition.hash, moved, wires: wires.sort() };
 }
 
-/** `tryCollapse`, its refusal said */
-function prepareCollapse(...args: Parameters<typeof tryCollapse>) {
-  const result = tryCollapse(...args);
+/** `tryCollapse`, its refusal said; what is too large already is refused before it's converted */
+function prepareCollapse(plan: ChainPlan, values?: ChainValues) {
+  const refused = chainRefused(plan);
+  const result = refused === null ? tryCollapse(plan, values) : { refused };
   if (!('refused' in result)) return result;
   sayRefused(result.refused);
   return null;
@@ -264,12 +278,25 @@ export function collapseRefused(ids: readonly string[]): {
   copy: string | null;
 } {
   const sheet = useSheetStore.getState();
+  const { levels } = useOpenChain.getState();
+  const of = [
+    ...[sheet.nodes, sheet.edges, sheet.frames, levels, i18n.language],
+    ...[useSourceStore.getState().sources, useChainsStore.getState().versions, ...ids],
+  ];
+  if (lastRefused?.of.length === of.length && of.every((one, k) => one === lastRefused?.of[k]))
+    return lastRefused.is;
   const inDefinition = isOpen();
   const refused = (copy: boolean) =>
     chainRefused({ sheet, ids, options: { inDefinition, copy, name: newChainName() } });
   const copy = refused(true);
-  return { copy, collapse: inDefinition ? refused(false) : copy };
+  const is = { copy, collapse: inDefinition ? refused(false) : copy };
+  lastRefused = { of, is };
+  return is;
 }
+
+/** The bar and a menu ask for the same nodes, one after the other */
+let lastRefused: { of: readonly unknown[]; is: Record<'collapse' | 'copy', string | null> } | null =
+  null;
 
 /** These nodes of the shown sheet, to go into a chain */
 export const collapsePlan = (ids: readonly string[]): ChainPlan => ({
@@ -323,6 +350,7 @@ export function collapse(
     settle();
   }
   openInstance(result.instance.id, undefined, omittedOutputText(result.omitted));
+  takeBackRefusal();
   return true;
 }
 
@@ -350,7 +378,6 @@ export function sheetPlan(tabId: string): ChainPlan | null {
     name,
     wholeSheet: true,
     useMeasuredBounds: !isOpen() && useSheetsStore.getState().activeId === tabId,
-  takeBackRefusal();
   };
   return { sheet, ids: collapseAllIds(sheet), options };
 }
@@ -372,6 +399,7 @@ export function copiedChain(
   if (!result) return null;
   const note = omittedOutputText(result.omitted);
   if (note) onOmitted?.(note);
+  takeBackRefusal();
   return result.definition;
 }
 
@@ -399,7 +427,6 @@ function dropMovedSources(moved: readonly BmUiNode[]): void {
   }
 }
 
-  takeBackRefusal();
 /** A source of the document (or of the definition shown), under a new id, as `ref` holds it */
 function putSourceRef(ref: Omit<InlineDataDoc, 'id'>): string {
   const store = useSourceStore.getState();
