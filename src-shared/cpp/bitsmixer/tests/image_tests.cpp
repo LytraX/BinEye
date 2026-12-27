@@ -515,6 +515,18 @@ void noRoom(Tally& t, Store& store) {
         }
         return "";
     };
+    // The bytes that a picture's refusal names, with a MiB to run in
+    const auto needed = [&](const Bytes& picture) -> uint64_t {
+        RunOptions o;
+        o.memoryLimit = 1u << 20;
+        try {
+            runOp(store, decode(), {}, {{"in", ropeOf(picture)}}, o);
+        } catch (const OpError& e) {
+            for (const ErrorValue& v : e.values())
+                if (v.name == "needed") return std::stoull(v.value);
+        }
+        return 0;
+    };
     said = refusal(file);
     t.check(said == "memory", "3,000 x 3,000 of 8 bytes in 48 MiB: " + said);
 
@@ -575,6 +587,14 @@ void noRoom(Tally& t, Store& store) {
         setOpMemoryCeiling(0);
         return got;
     };
+    // What it says it needs: that block, and little for the rest
+    for (const auto& [colours, stored] : {std::pair{16u, 800u}, {17u, 1600u}}) {
+        const uint64_t pixels = uint64_t{4} * (uint64_t{stored} * 1200 + 17 * 1600);
+        const uint64_t n = needed(webpOf({1600, 1200, true}, fewColours(colours)));
+        t.check(n > pixels && n < pixels + pixels / 10,
+                "a lossless WebP of " + std::to_string(colours) + " colours says that it needs " +
+                    std::to_string(n) + " bytes, its pixels " + std::to_string(pixels));
+    }
     const uint64_t block = uint64_t{4} * 1600 * (1200 + 17);
     said = within(webpOf({1600, 1200, true}, codes), block + block / 2);
     t.check(said.rfind("image ", 0) == 0,
