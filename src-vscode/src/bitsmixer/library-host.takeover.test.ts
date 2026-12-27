@@ -140,9 +140,20 @@ describe('the takeover, step by step', () => {
     const tStopped = gate();
     const goOn = gate();
     const aReleasing = gate();
+    const tLooked = gate();
     let tLooks = 0;
     let aReleased = false;
-    const a = fileLock(lib(), { ...steady, fs: triesTakeover(aReleasing) })(stillHeld =>
+    const fsOfA = {
+      ...triesTakeover(aReleasing),
+      // A takes the dead lock over only once T has seen it: T would find A's own there, and wait
+      // outside the takeover file
+      async stat(file: string) {
+        const seen = await nodeLockFs.stat(file);
+        await tLooked.opened;
+        return seen;
+      },
+    };
+    const a = fileLock(lib(), { ...steady, fs: fsOfA })(stillHeld =>
       r.enter('A', stillHeld, async () => {
         aInside.open();
         await tStopped.opened;
@@ -156,7 +167,10 @@ describe('the takeover, step by step', () => {
         if (step !== 'stat' || file !== lockFile()) return;
         tLooks++;
         // T saw the dead lock; it goes on once A holds a lock of its own
-        if (tLooks === 1) await aInside.opened;
+        if (tLooks === 1) {
+          tLooked.open();
+          await aInside.opened;
+        }
         // Inside the takeover file, T has looked at A's lock, and stops there
         if (tLooks === 2) {
           tStopped.open();
