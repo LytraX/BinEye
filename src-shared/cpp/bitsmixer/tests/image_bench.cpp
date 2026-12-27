@@ -7,14 +7,17 @@
 // the animations, a PNG and a GIF, have 500 frames, each a half as wide and high as the canvas and
 // over what's there. Read QR runs in the web worker's steps too, and its longest one is kept.
 // With `--bench-pictures <dir>` it's Decode image on that folder's files instead: jpeg-oracle.py
-// --bench writes JPEGs of both sizes, as libjpeg writes them.
+// --bench writes JPEGs of both sizes, as libjpeg writes them. Of an animation that's the last frame
+// too, and steps from one to the next.
 #include "check.h"
 #include "core/crc32.h"
 #include "engine/op_spec.h"
 #include "engine/list.h"
 #include "engine/run.h"
 #include "core/store.h"
+#include "image/picture.h"
 #include "image/pixels.h"
+#include "kept_map.h"
 #include "media/png_chunks.h"
 #include "picture_files.h"
 
@@ -223,15 +226,18 @@ void runImageBench(const std::string& path, const std::string& folder) {
     const auto rope = [&](const std::vector<uint8_t>& b) {
         return ropeFromBytes(store, b.data(), b.size());
     };
-    auto time = [&](const std::string& label, const char* op, const Rope& in,
-                    const RawParams& params) {
+    auto time = [&](const std::string& label, const char* op, const Rope& in, RawParams params,
+                    KeptValues* kept = nullptr) {
         std::vector<double> ms;
         Rope out;
+        RunOptions o;
+        o.kept = kept;
         for (int i = 0; i < kRuns; ++i) {
             RunInputs ri;
             ri["in"] = in;
+            if (kept) ++params.at("frame").i;
             const auto a = Clock::now();
-            RunResult r = runOp(store, *findOp(op), params, ri);
+            RunResult r = runOp(store, *findOp(op), params, ri, o);
             ms.push_back(std::chrono::duration<double, std::milli>(Clock::now() - a).count());
             out = r.outputs.at(0);
         }
@@ -247,11 +253,12 @@ void runImageBench(const std::string& path, const std::string& folder) {
         return out;
     };
     // As the web worker runs one: the longest step is how long nothing else gets a turn
-    const auto inSteps = [&](const std::string& label, const char* op, const Rope& in) {
+    const auto inSteps = [&](const std::string& label, const char* op, const Rope& in,
+                             const RawParams& params = {}) {
         RunOptions o;
         o.stepBytes = 256u << 10;
         double longest = 0;
-        uint64_t steps = 0;
+        uint64_t steps = 0, most = 0;
         const auto start = Clock::now();
         auto last = start;
         o.afterStep = [&] {
@@ -260,14 +267,20 @@ void runImageBench(const std::string& path, const std::string& folder) {
                 std::max(longest, std::chrono::duration<double, std::milli>(now - last).count());
             last = now;
             ++steps;
+            most = std::max(most, store.opUsed());
         };
-        RunResult r = runOp(store, *findOp(op), {}, {{"in", in}}, o);
+        RunResult r = runOp(store, *findOp(op), params, {{"in", in}}, o);
         const double ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
-        std::printf("%-54s %9.1f ms, longest step %6.1f ms of %llu\n", label.c_str(), ms, longest,
-                    static_cast<unsigned long long>(steps));
+        std::printf("%-54s %9.1f ms, longest step %6.1f ms of %llu, %.1f MiB at once\n",
+                    label.c_str(), ms, longest, static_cast<unsigned long long>(steps),
+                    static_cast<double>(most) / (1 << 20));
         std::fflush(stdout);
-        results.push_back(
-            {{"case", label}, {"op", op}, {"ms", ms}, {"longest", longest}, {"steps", steps}});
+        results.push_back({{"case", label},
+                           {"op", op},
+                           {"ms", ms},
+                           {"longest", longest},
+                           {"steps", steps},
+                           {"memory", most}});
         return r;
     };
     const auto write = [&] { std::ofstream(path, std::ios::binary) << results.dump(1) << "\n"; };
@@ -279,8 +292,23 @@ void runImageBench(const std::string& path, const std::string& folder) {
             std::ifstream in(f, std::ios::binary);
             const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(in), {}};
             const std::string label = f.filename().string();
-            time(label, "image.file.decode", rope(bytes), {});
-            inSteps(label + ", in steps", "image.file.decode", rope(bytes));
+            const Rope file = rope(bytes);
+            time(label, "image.file.decode", file, {});
+            inSteps(label + ", in steps", "image.file.decode", file);
+            const auto opened = image::openPicture(file, false);
+            while (!opened->walk(1000)) {
+            }
+            const auto frames = static_cast<int64_t>(opened->frames().size());
+            if (frames < 2 * kRuns) continue;
+            const RawParams last{{"frame", RawParam::ofInt(frames)}};
+            time(label + ", last frame", "image.file.decode", file, last);
+            inSteps(label + ", last frame, in steps", "image.file.decode", file, last);
+            KeptMap kept;
+            RawParams step{{"frame", RawParam::ofInt(frames / 2 - 1)}};
+            RunOptions o;
+            o.kept = &kept;
+            runOp(store, *findOp("image.file.decode"), step, {{"in", file}}, o);
+            time(label + ", a step", "image.file.decode", file, step, &kept);
         }
         return write();
     }
