@@ -59,6 +59,7 @@ on:
       - 'vcpkg.json'
       - 'vcpkg-configuration.json'
       - '.github/actions/setup-emscripten/**'
+      - '.github/actions/setup-gcc/**'
       - '.github/actions/setup-ccache/**'
       - '.github/workflows/bitsmixer-engine.yml'
   workflow_dispatch:
@@ -251,6 +252,10 @@ jobs:
         if: matrix.os == 'linux'
         run: |
           bash scripts/ci/install-linux-packages.sh ninja-build
+
+      - name: Setup GCC
+        if: matrix.os == 'linux'
+        uses: ./.github/actions/setup-gcc
 
       - name: Setup vcpkg
         uses: ./.github/actions/setup-vcpkg

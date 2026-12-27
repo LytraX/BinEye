@@ -70,7 +70,7 @@ Four labels. A runner takes one job at a time; several runners can share a label
   namespaces open to the runner's user (`bwrap` runs `bineye-cli` in clean Linux images with them,
   without root). The runner's user needs
   passwordless `sudo`: the jobs install the rest themselves with `scripts/ci/install-linux-packages.sh`
-  (`ninja-build`, `pkg-config`, the GTK and WebKitGTK dev packages), which takes
+  (`ninja-build`, `pkg-config`, GCC 12, the GTK and WebKitGTK dev packages), which takes
   `/var/lock/bineye-apt.lock` so that runners on one machine don't run apt at the same time.
   BitsMixer's sanitizer and fuzz jobs call `clang-20` and `clang++-20` on a self-hosted runner
   (Ubuntu 22.04's clang 14 has an AddressSanitizer that can fail to start on some kernels); install

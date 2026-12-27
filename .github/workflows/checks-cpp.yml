@@ -34,8 +34,10 @@ on:
       - 'src-app/i18n/**'
       - 'scripts/cli/**'
       - 'package-lock.json'
+      - 'scripts/ci/check-linux-needs.sh'
       - 'scripts/ci/setup-ccache.sh'
       - '.github/workflows/checks-cpp.yml'
+      - '.github/actions/setup-gcc/**'
       - '.github/actions/setup-vcpkg/**'
       - '.github/actions/setup-ccache/**'
   workflow_dispatch:
@@ -67,7 +69,8 @@ env:
 jobs:
   linux-compile:
     name: linux-compile
-    # ubuntu-22.04 to match build.yml's linux job (same glibc, same apt packages, same ABI)
+    # ubuntu-22.04 to match build.yml's linux job (same glibc, same apt packages,
+    # same compiler: setup-gcc)
     runs-on: ${{ ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
     # The longer limit is GitHub's runners': fewer cores, and after a cache miss everything
     # from source
@@ -104,6 +107,9 @@ jobs:
       - name: Install packages
         run: |
           bash scripts/ci/install-linux-packages.sh ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Setup GCC
+        uses: ./.github/actions/setup-gcc
 
       - name: Setup vcpkg
         uses: ./.github/actions/setup-vcpkg
@@ -148,6 +154,7 @@ jobs:
             -DWEBVIEW_SOURCE_DIR="$GITHUB_WORKSPACE/webview" \
             -DBINEYE_HEADLESS_SCRIPT="$GITHUB_WORKSPACE/dist-script/cli.js" "${launcher[@]}"
           cmake --build build
+          bash scripts/ci/check-linux-needs.sh build/BinEye
           if [ -n "${BINEYE_CCACHE:-}" ] && [ -s "${CCACHE_STATSLOG:-}" ]; then
             "$BINEYE_CCACHE" --show-log-stats
             "$BINEYE_CCACHE" --show-stats

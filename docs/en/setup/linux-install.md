@@ -48,7 +48,7 @@ without this step.
 
 ### Requirements
 
-- **Ubuntu 22.04**, **Debian 12** or newer (anything with glibc 2.34 or newer)
+- **Ubuntu 22.04**, **Debian 12** or newer (anything with glibc 2.35 or newer)
 - The system libraries **GTK 3** and **WebKitGTK 4.1**. A stock Ubuntu desktop (22.04, 24.04) already has both; on a minimal install add them:
 
 ```bash

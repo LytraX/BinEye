@@ -9,7 +9,7 @@ still going for the older commit.
 | Workflow | When | What |
 | --- | --- | --- |
 | **Checks** (`checks.yml`) | every pull request | the checks below; 15 minutes at most |
-| **Checks (C++)** (`checks-cpp.yml`) | a change to the desktop app (`src-bin`), CMake, vcpkg, the engine and its ops, `bineye-cli` (`src-cli`, `scripts/cli`) or the TypeScript it runs (`src-shared/typescript`, the texts) | the desktop app compiled on Ubuntu 22.04; `bineye-cli` built there and its three checks run: the ops' examples, results written into files, and the agents' server |
+| **Checks (C++)** (`checks-cpp.yml`) | a change to the desktop app (`src-bin`), CMake, vcpkg, the engine and its ops, `bineye-cli` (`src-cli`, `scripts/cli`) or the TypeScript it runs (`src-shared/typescript`, the texts) | the desktop app compiled on Ubuntu 22.04 with GCC 12; `bineye-cli` built there and its three checks run: the ops' examples, results written into files, and the agents' server |
 | **BitsMixer engine** (`bitsmixer-engine.yml`) | a change to the engine, the ops, their scripts or the formats they read | the ops' schema, the code's format and the libraries' licenses; the engine and its vectors natively (Linux and Windows; only Linux on a pull request that changes nothing but TypeScript) and as WebAssembly, with the same results. Not on the pull request but every night on `master`: macOS, AddressSanitizer and ThreadSanitizer, and a short fuzz run of what changed that day. Every op is fuzzed longer once a week |
 | **Float full** (`float-full.yml`) | a change under `src-shared/typescript/utils/float` | every case of the float core's sample plan (below) |
 
@@ -17,6 +17,11 @@ The build of a release (`build.yml`), the deploy and the publishing workflows ne
 request: [Development](development.md#release). `build.yml` also builds every package from `master`
 once a week, so a change that breaks one shows within days. A change to the packaging itself is
 better checked before the merge: start `build.yml` by hand on its branch.
+
+What is built on Ubuntu 22.04 for Linux is compiled by GCC 12, not by the system's GCC 11, in the release
+and in the checks alike. `.github/actions/setup-gcc` installs it and is the one place that names the
+version. vcpkg's packages are built by the same compiler, and the caches' keys have its version: after a
+change of compiler the first run builds every package again (about 10 minutes more).
 
 The two C++ workflows also run every night but Sunday's on `master`. That run keeps the compiler cache
 (ccache, `.github/actions/setup-ccache`) that pull requests start from: a pull request compiles what

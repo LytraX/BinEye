@@ -1,0 +1,24 @@
+name: Set up GCC
+description: >
+  The compiler of everything that is built on Ubuntu 22.04 for Linux: the app, bineye-cli and the
+  engine's checks. Its version is named here only. Run it before setup-vcpkg and setup-ccache: vcpkg
+  builds the packages with the same compiler, and both caches are kept per compiler.
+
+runs:
+  using: composite
+  steps:
+    # Not Ubuntu 22.04's default, GCC 11: it doesn't destroy the members already made of a braced
+    # struct when a later one throws. 12 is the newest whose libstdc++ the same system has, so what
+    # it builds still starts there
+    - name: Install GCC 12
+      shell: bash
+      env:
+        VERSION: 12
+      run: |
+        bash scripts/ci/install-linux-packages.sh "g++-$VERSION"
+        "g++-$VERSION" --version
+        {
+          echo "CC=gcc-$VERSION"
+          echo "CXX=g++-$VERSION"
+          echo "BINEYE_COMPILER=gcc-$("g++-$VERSION" -dumpfullversion)"
+        } >> "$GITHUB_ENV"
