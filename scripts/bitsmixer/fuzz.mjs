@@ -1213,7 +1213,14 @@ async function fuzzOne(id, seconds) {
     fs.mkdirSync(fresh, { recursive: true });
     let k = 0;
     const put = (made, body) => {
-      const choices = Buffer.from([made + (k % 9 ? 2 : 0), k * 7, k, k % 40, k & 1, k % 5 ? 90 : 1]);
+      const choices = Buffer.from([
+        made + (k % 9 ? 2 : 0),
+        k * 7,
+        k,
+        k % 40,
+        k & 1,
+        k % 5 ? 90 : 1,
+      ]);
       fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([choices, body]));
     };
     const vectors = path.join(REPO, 'src-shared', 'ops', 'image', 'svg-draw', 'vectors');
