@@ -222,13 +222,10 @@ void countedWork(Tally& t, Store& store) {
         t.check(d.error == "tooMuch", std::string(name) + ": " + d.error + d.facts);
         t.check(steps > 20, std::string(name) + " in " + std::to_string(steps) + " steps");
     }
-    // However many bytes a step may take, it tries only so many selectors
-    RunOptions wide;
-    wide.stepBytes = uint64_t{1} << 40;
-    int steps = 0;
-    wide.afterStep = [&] { ++steps; };
-    draw(store, files[0].second, sized(100), wide);
-    t.check(steps > 5, "selectors in " + std::to_string(steps) + " long steps");
+    // One element's selectors aren't cut into steps, so they have a limit of their own
+    const Drawn one =
+        draw(store, box + "<style>" + rules + "</style>" + nested(1, 20000), sized(9));
+    t.check(one.error == "tooMuch", "50 rules with :has on 20,000 elements: " + one.error);
     // What a :has() found is found once, so a drawing of ordinary size isn't refused for it
     const Drawn d = draw(store, box + "<style>g:has(.zz) rect{fill:red}</style>" + nested(30, 3000),
                          sized(100));
