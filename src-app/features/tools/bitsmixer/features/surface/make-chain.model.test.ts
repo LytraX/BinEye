@@ -20,6 +20,7 @@ import { useDialogStore } from '@shared/ui/dialog-system/store';
 import { bytesToHex } from '@shared/utils/hex';
 import { hostStorage } from '@utils/store/host-storage';
 import '@utils/blob-test-utils';
+import { openFileInto } from '@/bitsmixer/engine/files';
 import type * as DesktopHost from '@/bitsmixer/features/document/desktop-host-test-utils';
 import {
   approve,
@@ -418,6 +419,33 @@ it('says beforehand what can go in a chain without reading it', async () => {
   const read = jest.spyOn(client, 'readInputBytes');
   expect(collapseRefused([node.id])).toEqual({ collapse: null, copy: null });
   expect(read).not.toHaveBeenCalled();
+});
+
+it.each(['before a save', 'after one'])('takes a loaded file, %s', async when => {
+  await begin();
+  const node = add(new Uint8Array([1]), HEX);
+  const after = sheet().addNode(REVERSE, { x: 900, y: 0 });
+  sheet().connect({ node: node.reader, port: 'out' }, { node: after, port: 'in' });
+  const path = 'C:\\Cases\\note.txt';
+  const bytes = textOf('utf-8', 9000);
+  disk.files.set(path, Buffer.from(bytes).toString('latin1'));
+  approve(path);
+  expect(await openFileInto(node.id, { source: path, name: 'note.txt' })).toBeNull();
+  flushHistory();
+  if (when === 'after one') {
+    await doc.save();
+    await doc.openPath(FILE);
+  }
+  forget();
+  expect(unread()).toBe(1);
+  expect(collapseRefused([node.id, node.reader]).collapse).toBeNull();
+  collapseNodes([node.id, node.reader]);
+  await settle();
+  expect(said()).toEqual([]);
+  const chain = await made('collapse');
+  const [own] = chain?.sources ?? [];
+  expect([own.name, lookOf(own)]).toEqual(['note.txt', asText('utf-8')]);
+  expect(own.value === new TextDecoder().decode(bytes)).toBe(true);
 });
 
 it('a Text pasted into a chain is Text there', async () => {
