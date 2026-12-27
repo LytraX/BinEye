@@ -3,6 +3,7 @@
  * the same code, as Markdown and as HTML. What the page draws on a canvas stands in as words: an
  * Entropy view's chart is its numbers, an image the page draws again as PNG keeps its own bytes
  */
+import { readWhole } from '../../tools/bitsmixer/client/read-whole';
 import type { BmInputValue } from '../../tools/bitsmixer/client/types';
 import { drawnSize, fitScale, scaleOf } from '../../tools/bitsmixer/image-model';
 import { specOf } from '../../tools/bitsmixer/ops';
@@ -125,19 +126,8 @@ function picturesOf(slot: string, notes: string[]): ReportPictures {
 async function pictureOf(value: BmInputValue | undefined, size: number): Promise<ReportValue> {
   const unavailable = reportReadError(reportError('imageMissing'));
   if (!value || size > REPORT_IMAGE_MAX) return unavailable;
-  let bytes: Uint8Array | null = null;
-  if ('hex' in value) bytes = hexToBytes(value.hex);
-  else if ('file' in value || 'entry' in value) {
-    const read = new Uint8Array(size);
-    for (let at = 0; at < size; ) {
-      const part = await headlessClient().readInputBytes(value, at, size - at);
-      if (!part.length || part.length > size - at) return unavailable;
-      read.set(part, at);
-      at += part.length;
-    }
-    bytes = read;
-  }
-  const picture = bytes && bytes.length === size ? reportImageData(bytes) : null;
+  const bytes = await readWhole(headlessClient(), value, size);
+  const picture = bytes && reportImageData(bytes);
   return picture ? { kind: 'image', data: picture.data } : unavailable;
 }
 

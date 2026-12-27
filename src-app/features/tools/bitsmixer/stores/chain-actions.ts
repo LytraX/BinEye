@@ -10,7 +10,6 @@ import type { TranslationKey } from '@i18n';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
 import { CHAIN_NAME_MAX, isBuiltInChainId, isEmbedded } from '@shared/format/bitsmixer/schema';
-import { REPORT_IMAGE_MAX, sourceReferences } from '@shared/format/bitsmixer/source-references';
 import {
   chainReadOf,
   chainRefusal,
@@ -39,8 +38,12 @@ import {
   collapseEnv,
   newDefinition as sharedDefinition,
   measuredSources,
-  type HeldSource,
 } from '@shared/tools/bitsmixer/edit/collapse-env';
+import {
+  chainSources,
+  type ChainValues,
+  type Values,
+} from '@shared/tools/bitsmixer/edit/chain-values';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { inlineRuntime } from './inline-source';
 import { useChainsStore, versionOf } from './chains';
@@ -152,38 +155,17 @@ export interface ChainPlan {
   options: CollapseOptions;
 }
 
-/** The sources as the chain keeps them, by the sheet's ids: those that had to be read for it */
-export type ChainValues = ReadonlyMap<string, SourceDoc>;
-
-type Measures = ReturnType<typeof measuredSources>;
-/** The values, or only their sizes */
-type Values = ChainValues | Measures;
-
 /** How the plan's nodes see the document's sources */
 function sourcesFor({ sheet, ids }: ChainPlan, values: Values) {
   const { sources } = useSourceStore.getState();
-  const nodes = sheet.nodes.filter(n => ids.includes(n.id));
-  const pictures = new Set<string>();
-  const others = new Set<string>();
-  // Whether a list can be an instance's own value depends on its lines
-  const lists = new Set<string>();
-  for (const node of nodes) {
-    for (const { kind, source } of sourceReferences(node))
-      (kind === 'monitor.report' ? pictures : others).add(source);
-    if (node.kind === 'input.list' && node.source !== null) lists.add(node.source);
-  }
-  return (id: string): HeldSource | undefined => {
-    const source = sources[id];
-    if (!source) return undefined;
-    if (!('measured' in values)) {
-      const read = values.get(id);
-      return read ? { ref: read } : heldSource(source);
-    }
-    const held = heldSource(source);
-    if (lists.has(id) && !isUnread(source)) return held;
-    const max = pictures.has(id) && !others.has(id) ? REPORT_IMAGE_MAX : undefined;
-    return values.measured(held, source.size, max);
-  };
+  return chainSources(
+    sheet.nodes.filter(n => ids.includes(n.id)),
+    id => {
+      const source = sources[id];
+      return source && { held: heldSource(source), size: source.size, isUnread: isUnread(source) };
+    },
+    values
+  );
 }
 
 /** The nodes as a new chain, or why they can't be one, in words */

@@ -4,7 +4,7 @@
  */
 import zlib from 'node:zlib';
 import '@utils/blob-test-utils';
-import { crc32, signPng, svgMetadata } from './metadata';
+import { signPng, svgMetadata } from './metadata';
 import { renderSvg } from './render-svg';
 import type { ExportScene } from './scene';
 
@@ -54,13 +54,6 @@ const signed = async (bytes: Buffer) =>
   Buffer.from(await (await signPng(new Blob([new Uint8Array(bytes)]), SIGNATURE)).arrayBuffer());
 
 describe('the PNG', () => {
-  it('counts the CRC-32 as zlib does', () => {
-    expect(crc32(Buffer.from('123456789'))).toBe(0xcbf43926);
-    const bytes = Uint8Array.from({ length: 1000 }, (_, i) => (i * 37) & 0xff);
-    expect(crc32(bytes)).toBe(zlib.crc32(bytes));
-    expect(crc32(new Uint8Array())).toBe(0);
-  });
-
   it('gets the generator and the address right after its header, every CRC right', async () => {
     const chunks = chunksOf(await signed(png()));
     expect(chunks.map(c => c.type)).toEqual(['IHDR', 'tEXt', 'tEXt', 'IDAT', 'IEND']);

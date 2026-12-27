@@ -4,6 +4,7 @@
  * the same sheet always gives the same file. See
  * docs/en/architecture/sheets/calculator/EXPORT.md#metadata.
  */
+import { crc32 } from '@shared/utils/crc32';
 import type { ExportSignature } from '@shared/utils/export-signature';
 import { escapeXml } from './render-svg';
 
@@ -27,20 +28,6 @@ export function svgMetadata({ generator, url }: Signature): string {
 /** The PNG signature and the IHDR chunk (its length, its type, 13 bytes, its CRC) */
 const PNG_HEAD = 8 + 4 + 4 + 13 + 4;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-
-let crcTable: Uint32Array | null = null;
-
-/** The CRC-32 a PNG's chunks carry */
-export function crc32(bytes: Uint8Array): number {
-  crcTable ??= Uint32Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-  let crc = 0xffffffff;
-  for (const byte of bytes) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
-}
 
 /** A `tEXt` chunk: a keyword and its text, both Latin-1 */
 function textChunk(keyword: string, text: string): Uint8Array {
