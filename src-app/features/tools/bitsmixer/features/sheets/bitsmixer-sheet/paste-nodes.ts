@@ -1,6 +1,6 @@
 /** Copied nodes added to the sheet, with their sources, chains and frames: all of it, or nothing */
 import i18n from 'i18next';
-import { hull, type NodeRects } from '@shared/domain/frames';
+import { FRAME_BAR_HEIGHT, hull, type NodeRects } from '@shared/domain/frames';
 import type { Point } from '@shared/domain/geometry';
 import { findFreeNear, type Rect } from '@shared/domain/placement';
 import {
@@ -11,6 +11,7 @@ import {
   type SourceDoc,
 } from '@shared/format/bitsmixer';
 import type { LinkPath } from '@shared/format/bitsmixer/schema';
+import { FRAME_MIN_WIDTH } from '@shared/format/common/frames';
 import { readCopiedNodes, type CopiedNodes } from '@shared/format/bitsmixer/copied-nodes';
 import { chainSource } from '@shared/tools/bitsmixer/edit/collapse-env';
 import { copiedSheet, placedCopies, copiesInPlace } from '@shared/tools/bitsmixer/edit/copy-nodes';
@@ -146,11 +147,27 @@ export async function addCopies(
   }
   const by = distance(copied, from, place);
   if (!put(copied, made, { by, how, from })) return dropAll(made);
-  if (place.freeOf && copied.frames.length) {
-    const ids = useSheetStore.getState().selected;
-    requestAnimationFrame(() => shownCanvas.engine?.revealNodes(ids));
+  if (place.freeOf) {
+    const frames = copied.frames.map(({ x, y, ...size }) => ({
+      x: x + by.x,
+      y: y + by.y,
+      ...size,
+    }));
+    if (frames.length) showCopies(frames);
   }
   void resolveAll();
+}
+
+/** Brings the copies selected now and their frames into view, or with less room a title and a node */
+function showCopies([frame, ...more]: readonly Rect[]): void {
+  const { nodes, selected } = useSheetStore.getState();
+  requestAnimationFrame(() => {
+    const rects = [...drawnRects(nodes.filter(n => selected.includes(n.id))).values()];
+    const far = ({ x, y }: Rect) => Math.hypot(x - frame.x, y - frame.y);
+    const nearest = [...rects].sort((a, b) => far(a) - far(b)).slice(0, 1);
+    const title = { x: frame.x, y: frame.y, width: FRAME_MIN_WIDTH, height: FRAME_BAR_HEIGHT };
+    shownCanvas.engine?.revealPlace(hull(frame, ...more, ...rects), hull(title, ...nearest));
+  });
 }
 
 const dropAll = async (made: ReadonlyMap<string, MadeSource>): Promise<void> => {

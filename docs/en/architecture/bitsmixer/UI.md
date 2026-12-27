@@ -5834,8 +5834,9 @@ its place, as both forget a wire that is taken away. Where that place isn't free
 - **Where:** as any paste, the arrangement held together. Pasted again in the same place, it goes 24 px on.
 - **With a frame among them** a duplicate goes where no node or frame is: right of what was copied, else below
   (`placeBeside`). A frame moves what lies in it, so nodes in two frames would go with both. A paste in the
-  middle takes the free place nearest to it, and one at the pointer stays there. A free place out of view is
-  brought into it (`revealNodes`).
+  middle takes the free place nearest to it, and one at the pointer stays there. A free place out of view, or
+  only partly in it, is brought into it by the shortest way (`revealPlace`): all that was added where it fits at
+  this zoom, else a frame's title and the node nearest to it.
 - **The menu's or the toolbar's copy shows a check** where it was pressed. A browser that refuses it is named the key.
 
 ### Pins

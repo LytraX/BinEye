@@ -828,7 +828,7 @@ describe('a selected frame', () => {
     frame(-40);
     const [{ id }] = sheet().frames;
     const places = () => [...sheet().nodes, ...sheet().frames].map(({ x, y }) => [x, y]);
-    const revealed = jest.spyOn(NodeCanvasEngine.prototype, 'revealNodes');
+    const revealed = jest.spyOn(NodeCanvasEngine.prototype, 'revealPlace');
     const were = places();
     act(() => flushHistory());
     rightClick(titleOf(id));
@@ -838,7 +838,15 @@ describe('a selected frame', () => {
     const right = were.map(([x, y]) => [x + 1224, y]);
     expect(places()).toEqual([...were.slice(0, 2), ...right.slice(0, 2), were[2], right[2]]);
     await act(() => new Promise(done => requestAnimationFrame(done)));
-    expect(revealed).toHaveBeenLastCalledWith(sheet().selected);
+    const copy = sheet().frames[1];
+    const whole = { x: copy.x, y: copy.y, width: copy.width, height: copy.height };
+    const [{ x }] = sheet().nodes.filter(({ id }) => sheet().selected.includes(id));
+    const start = expect.objectContaining({ x: copy.x, y: copy.y });
+    expect(revealed).toHaveBeenLastCalledWith(whole, start);
+    // Its title and the first of the two nodes, not the second
+    const { width } = revealed.mock.lastCall?.[1] ?? { width: 0 };
+    expect(copy.x + width).toBeGreaterThan(x);
+    expect(copy.x + width).toBeLessThan(x + 400);
 
     const drag = (dragged: string) => {
       pressDown(titleOf(dragged));
