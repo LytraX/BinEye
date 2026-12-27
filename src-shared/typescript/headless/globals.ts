@@ -1,4 +1,5 @@
 /** What our code takes from a browser and the program's engine lacks; imported before any of it */
+import { setHostSha256 } from '../format/bitsmixer/sha256';
 import { installIntl } from './intl';
 import { HostTextDecoder, HostTextEncoder } from './text-codec';
 import { HostURL } from './url';
@@ -6,6 +7,7 @@ import { HostURL } from './url';
 Object.assign(globalThis, { TextDecoder: HostTextDecoder, TextEncoder: HostTextEncoder });
 globalThis.URL ??= HostURL as unknown as typeof URL;
 installIntl();
+setHostSha256(bytes => bineyeHost.sha256(bytes.buffer, bytes.byteOffset, bytes.byteLength));
 
 // Only the ids of new documents, sheets and chains ask for random values: they need to differ, not
 // to be secret, so the engine's clock-seeded Math.random is enough

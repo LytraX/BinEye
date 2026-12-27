@@ -5,11 +5,24 @@
  */
 import { chainRefusal, commitDefinition, newChainId } from '../tools/bitsmixer/chain-edit';
 import { chainPortLabel } from '../tools/bitsmixer/chain-texts';
-import type { ManifestDoc } from '../format/bitsmixer/schema';
+import {
+  isEmbedded,
+  type EmbeddedDataDoc,
+  type ManifestDoc,
+  type SourceDoc,
+} from '../format/bitsmixer/schema';
 import { collapseSelection, type CollapseRefusal } from '../tools/bitsmixer/edit/collapse';
-import { collapseEnv } from '../tools/bitsmixer/edit/collapse-env';
+import {
+  chainSources,
+  sourceInChain,
+  type ChainValues,
+  type Values,
+} from '../tools/bitsmixer/edit/chain-values';
+import { collapseEnv, measuredSources } from '../tools/bitsmixer/edit/collapse-env';
 import * as edits from '../tools/bitsmixer/edit/document-edits';
+import { encodingOf } from '../tools/bitsmixer/encodings/encodings';
 import { nextNodeId } from '../tools/bitsmixer/edit/new-node';
+import { lookOf } from '../tools/bitsmixer/input-look';
 import { isEffectOp } from '../tools/bitsmixer/ops';
 import { unnamedNodeTitle } from '../tools/bitsmixer/node-titles';
 import { chainPorts } from '../tools/bitsmixer/projection/chain-interface';
@@ -43,30 +56,37 @@ const tr = say as unknown as (key: string, values?: Record<string, unknown>) => 
 const words = (refusal: CollapseRefusal | { key: string; values?: Record<string, unknown> }) =>
   tr(refusal.key, refusal.values);
 
-/**
- * The document with `ids` of `sheet` in a new chain named `name`, and the manifest it writes; or why
- * it can't be. `doc` is changed only when it can
- */
-export function saveChain(
+const nodeTitle = (node: BmUiNode) => givenName(node) ?? unnamedNodeTitle(node, undefined);
+
+const embeddedData = (ref: SourceDoc | undefined): ref is EmbeddedDataDoc =>
+  ref?.kind === 'data' && isEmbedded(ref);
+
+/** The nodes as a new chain, the document as it was; or why they can't be one */
+function collapsed(
   doc: edits.EditedDocument,
   sheet: string,
   ids: readonly string[],
-  name: string
-): SavedChain {
+  name: string,
+  values: Values
+) {
   const on = edits.sheetOf(doc, sheet);
   const sourceOf = edits.sourcesOf(doc);
   const instanceId = `n${Math.max(doc.nextIds.get(sheet) ?? 1, nextNodeId(on.nodes))}`;
-  const nodeTitle = (node: BmUiNode) => givenName(node) ?? unnamedNodeTitle(node, undefined);
   const result = collapseSelection(
     on,
     ids,
     collapseEnv({
       instanceId,
       name,
-      sourceOf: id => {
-        const ref = sourceOf(id);
-        return ref && { ref };
-      },
+      sourceOf: chainSources(
+        on.nodes.filter(n => ids.includes(n.id)),
+        id => {
+          const ref = sourceOf(id);
+          const isUnread = embeddedData(ref);
+          return ref && { held: { ref }, size: isUnread ? ref.size : null, isUnread };
+        },
+        values
+      ),
       typeWords: type => typeWords(tr, type),
       nodeTitle,
       measured: sourceOf.drawn,
@@ -75,10 +95,64 @@ export function saveChain(
   if ('refusal' in result) return { refused: words(result.refusal) };
   const versions = [...doc.pool];
   const definition = { ...result.definition, id: result.definition.id || newChainId() };
-  const own = chainRefusal(definition, versions, { isEffectOp });
+  const own = chainRefusal(definition, versions, {
+    isEffectOp,
+    sizeOf: 'sizeOf' in values ? values.sizeOf : undefined,
+    titleOf: id => {
+      const node = on.nodes.find(n => n.id === id);
+      return node && nodeTitle(node);
+    },
+  });
   if (own) return { refused: words(own) };
-  const commit = commitDefinition({ versions, bases: {} }, null, definition);
   const moved = on.nodes.filter(n => result.moved.includes(n.id));
+  return { ...result, definition, versions, instanceId, moved };
+}
+
+/**
+ * `saveChain` of nodes whose long values the document embeds, each read with `bytesOf`: none is
+ * read when something else stops the chain, as a value that is too large does
+ */
+export async function saveChainWithValues(
+  doc: edits.EditedDocument,
+  sheet: string,
+  ids: readonly string[],
+  name: string,
+  bytesOf: (ref: EmbeddedDataDoc) => Promise<Uint8Array | null>
+): Promise<SavedChain> {
+  const tried = collapsed(doc, sheet, ids, name, measuredSources());
+  if (tried.refused !== undefined) return { refused: tried.refused };
+  const sourceOf = edits.sourcesOf(doc);
+  const values = new Map<string, SourceDoc>();
+  for (const node of tried.moved)
+    for (const id of nodeSources(node)) {
+      const ref = sourceOf(id);
+      if (values.has(id) || !embeddedData(ref)) continue;
+      const { mode, encoding } = lookOf(ref);
+      const bytes = mode === 'text' && !encodingOf(encoding) ? null : await bytesOf(ref);
+      if (!bytes)
+        return {
+          refused: tr('tools.bitsmixer.collapse.refused.unreadable', { node: nodeTitle(node) }),
+        };
+      values.set(id, await sourceInChain(ref, bytes));
+    }
+  return saveChain(doc, sheet, ids, name, values);
+}
+
+/**
+ * The document with `ids` of `sheet` in a new chain named `name`, and the manifest it writes; or why
+ * it can't be. `doc` is changed only when it can
+ */
+export function saveChain(
+  doc: edits.EditedDocument,
+  sheet: string,
+  ids: readonly string[],
+  name: string,
+  values: ChainValues = new Map()
+): SavedChain {
+  const result = collapsed(doc, sheet, ids, name, values);
+  if (result.refused !== undefined) return { refused: result.refused };
+  const { definition, versions, instanceId, moved } = result;
+  const commit = commitDefinition({ versions, bases: {} }, null, definition);
   doc.sheets = doc.sheets.map(s => (s.id === sheet ? { ...s, ...result.outer } : s));
   doc.touched.add(sheet);
   doc.nextIds.set(sheet, Number(instanceId.slice(1)) + 1);

@@ -493,9 +493,14 @@ frames'. What they leave to the app:
   around a new one, or around one given `nodes`, grows where that one would cover its title or an edge
   ([Frames](node-canvas/README.md#frames)). `set_frame` with only a title or a colour leaves the place as it is.
 - A File node keeps no file: `run_document` gives it one. In BitsMixer, parameters go to an op only.
-- `save_chain` makes a chain of the document. The user's library is never written: the user adds
+- `save_chain` makes a chain of the document, the same one that *Collapse into a chain* makes of these nodes
+  in a window, and refuses in the same words. The user's library is never written: the user adds
   the chain to it in the app. Which frames go along is told by the sizes the nodes are drawn with, where the
-  document is open in a window.
+  document is open in a window. An Input's long value is read from the document (`Content.bytesOf`), from its
+  file or from where the window has it, and only once nothing else stops the chain: one that is too long is
+  refused by its size. A value that can't be read is refused with the name of its node, and nothing is
+  written. That is an entry that is missing or damaged (its CRC fails), or a text in an encoding this build
+  doesn't have.
 - `remove_chain` takes a chain, by its name or its id, and every version of it out of the document.
   One that a node or another chain uses is refused with where, by the rule of the app's _Delete
   chain_ (`chainUses` in `chain-texts.ts`), and so is one the user has open by itself. What the
