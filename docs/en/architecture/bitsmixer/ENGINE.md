@@ -2849,8 +2849,9 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
     others have bytes left over, and for 2 or 3 of 100 nothing shows it.
   - *Memory:* the file's own data in one block, and what `WebPRowsMemory` says: some rows of a lossy
     picture and its alpha, and a lossless one as a whole, 4 bytes a pixel in one block, taken before
-    the file is read. A web page has 512 MB in all (WEB.md, "Memory"). The format's
-    largest, 16,383 × 16,383, is over the limit of 100 megapixels.
+    the file is read. One of 16 colours or fewer keeps 2, 4 or 8 pixels in those 4 bytes; how many
+    colours it has is at the start of its data (`storedWidth`). A web page has 512 MB in all (WEB.md,
+    "Memory"). The format's largest, 16,383 × 16,383, is over the limit of 100 megapixels.
 - **A step to the next frame** starts from the canvas the last one left (`ctx.kept`), and a jump from
   the nearest canvas that is still kept, else from the last frame that covers what's before it, or the
   first. Where the chunks are is kept too, so a step reads its frames' own bytes and not a part of all

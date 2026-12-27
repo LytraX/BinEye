@@ -5671,8 +5671,13 @@ file (`behindEmpty`, `given-files.ts`). When another sheet was shown meanwhile, 
 says so.
 
 **Before the first document is in place** the sheet shows already, empty, and that document takes its place.
-What is dropped or pasted then waits for it (`untilPlaced`, `add-files.ts`; `Documents.untilPlaced`), and for
-one opened in that moment. It goes to the same place in the window, whatever the document's own view is.
+What is dropped, pasted, or added from the list or with *Quick add* then waits for it (`toDocument`,
+`to-document.ts`; `Documents.untilPlaced`), and for one opened in that moment, and is added in the order it
+came. It goes to the same place in the window, whatever the document's own view is.
+
+**When that document doesn't open,** none of it is added, and nothing is as long as its notice stands ("A
+document that didn't reopen"): the sheet behind goes away at *Retry* and *Locate…*. The snackbar says so, and
+what to choose first. A file can be dropped on the notice too, to be told the same.
 
 **A dropped folder is left out**, on the sheet and on an Input alike
 (`droppedFiles`, `file-drop.ts`): the browser gives it as a File too (empty on Windows,
