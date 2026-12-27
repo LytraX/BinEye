@@ -118,7 +118,8 @@ bool Canvas::endFill(size_t count) {
         std::vector<Edge> e;
         e.reserve(f.to - f.from);
         for (size_t i = f.from; i < f.to; ++i) e.push_back(edges_[i]);
-        std::sort(e.begin(), e.end(), [](const Edge& a, const Edge& b) { return a.top < b.top; });
+        std::stable_sort(e.begin(), e.end(),
+                         [](const Edge& a, const Edge& b) { return a.top < b.top; });
         for (size_t i = f.from; i < f.to; ++i) edges_[i] = e[i - f.from];
         return true;
     }
@@ -302,8 +303,9 @@ void Canvas::band(Live& live, int32_t above, int32_t below) {
             moves -= i - j;
             continue;
         }
-        std::sort(a.begin(), a.end(),
-                  [](const Active& p, const Active& q) { return p.middle < q.middle; });
+        // Two at one place keep their order: which is first must not depend on the library
+        std::stable_sort(a.begin(), a.end(),
+                         [](const Active& p, const Active& q) { return p.middle < q.middle; });
         break;
     }
     const Fill& f = fills_[commands_[live.command].fill];

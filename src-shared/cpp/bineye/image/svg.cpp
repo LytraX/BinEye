@@ -216,10 +216,10 @@ struct Drawing::State final : PieceTaker {
         xml = std::make_unique<record::XmlIndexer>(file, sink, xo);
     }
 
-    // ---- its elements
-    // ---------------------------------------------------------------------------
+    // ---- its elements -----------------------------------------------------------------------
 
-    [[noreturn]] static void refuse(const record::ParseError& e) {
+    [[noreturn]] void refuse(const record::ParseError& e) const {
+        if (!isSvg(file)) throw Fault{"notSvg", {}};
         if (e.name == "limitDepth") throw Fault{"tooDeep", {{"limit", std::to_string(kMostDepth)}}};
         if (e.name == "limitItems") throw Fault{"tooMuch", {}};
         Fault f{e.name == "entityNotExpanded" ? "entity" : "badXml", {}};
@@ -315,8 +315,7 @@ struct Drawing::State final : PieceTaker {
         return kNoNode;
     }
 
-    // ---- an element's style
-    // ---------------------------------------------------------------------
+    // ---- an element's style -----------------------------------------------------------------
 
     void compute(uint32_t node, const svg::Style& parent, svg::Style& out, Attributes& a) {
         a.clear();
@@ -406,8 +405,7 @@ struct Drawing::State final : PieceTaker {
         return s;
     }
 
-    // ---- the drawing's size
-    // ---------------------------------------------------------------------
+    // ---- the drawing's size -----------------------------------------------------------------
 
     double length(const Attributes& a, Attr which, double whole, double otherwise,
                   double font = 16) const {
@@ -459,8 +457,7 @@ struct Drawing::State final : PieceTaker {
         if (style.display) start(std::move(f), true);
     }
 
-    // ---- the walk
-    // -------------------------------------------------------------------------------
+    // ---- the walk ---------------------------------------------------------------------------
 
     static double across(const Frame& f) {
         return std::sqrt((f.width * f.width + f.height * f.height) / 2);
@@ -698,8 +695,7 @@ struct Drawing::State final : PieceTaker {
         return true;
     }
 
-    // ---- clip paths
-    // -----------------------------------------------------------------------------
+    // ---- clip paths -------------------------------------------------------------------------
 
     // The next of the element's clip paths: its own, then that one's
     void clip() {
@@ -786,8 +782,7 @@ struct Drawing::State final : PieceTaker {
         clipReady = true;
     }
 
-    // ---- paint
-    // ----------------------------------------------------------------------------------
+    // ---- paint ------------------------------------------------------------------------------
 
     struct Stops {
         size_t from = 0, count = 0;
@@ -1020,8 +1015,7 @@ struct Drawing::State final : PieceTaker {
         for (size_t i = 0; i < n; ++i) canvas->edge(p[i], p[(i + 1) % n]);
     }
 
-    // ---- the steps
-    // ------------------------------------------------------------------------------
+    // ---- the steps --------------------------------------------------------------------------
 
     void step(uint64_t bytes, ChunkSink& out) {
         // An element or a path's command takes about as long as this many bytes of a value

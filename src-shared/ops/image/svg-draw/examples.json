@@ -1,0 +1,112 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "badge",
+      "source": "scripts/bitsmixer/svg-oracle.py",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\">\n  <style>.ink { fill: #1e6fd9 }</style>\n  <path class=\"ink\" d=\"M8 0 16 8 8 16 0 8z\"/>\n  <path fill=\"#fff\" d=\"M6 5h4v2H6zm0 4h4v2H6z\"/>\n</svg>\n",
+              "valueType": "text"
+            }
+          },
+          "draw": {
+            "type": "op",
+            "op": "image.svg.draw",
+            "opVersion": 1,
+            "params": {
+              "size": 32,
+              "on": "nothing"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "draw.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The badge",
+          "request": {
+            "node": "draw",
+            "port": "image"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "sha256": "6b5f2532d4e02ac5281f7367e52e1f5006692c24c2e175a1d002db7fbe1eb52e"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "qr",
+      "source": "scripts/bitsmixer/svg-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Meet at 18:30, gate B",
+              "valueType": "text"
+            }
+          },
+          "make": {
+            "type": "op",
+            "op": "generate.qr.make",
+            "opVersion": 1,
+            "params": {
+              "format": "svg"
+            }
+          },
+          "draw": {
+            "type": "op",
+            "op": "image.svg.draw",
+            "opVersion": 1
+          },
+          "read": {
+            "type": "op",
+            "op": "image.qr.read",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "make.in"
+          },
+          {
+            "from": "make.image",
+            "to": "draw.in"
+          },
+          {
+            "from": "draw.image",
+            "to": "read.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "What Generate QR was given",
+          "request": {
+            "node": "read",
+            "port": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Meet at 18:30, gate B"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
