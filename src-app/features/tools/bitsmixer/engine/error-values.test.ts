@@ -110,6 +110,22 @@ describe("an engine limit's sizes", () => {
     expect(limit('outOfMemory', { size: '1048576' })).toContain('refused 1 MiB');
   });
 
+  it('read so in an op’s own limits, and rounded where the op says what it would need', () => {
+    const own = (key: string, values: Record<string, string>) => errorText({ key, values });
+    expect(own('image.file.decode.errors.memory', { needed: '687773855' })).toBe(
+      "There isn't enough memory for this picture: it needs 656 MiB at once"
+    );
+    expect(own('image.qr.read.errors.memory', { needed: '1000' })).toContain('needs 1000 B');
+    expect(
+      own('kdf.scrypt.derive.errors.memory', { needed: '1073741824', budget: '469762048' })
+    ).toContain("needs 1 GiB of memory (128 × N × r), more than the run's memory budget of 448 MiB");
+    for (const key of [
+      'text.template.fill.errors.templateSize',
+      'record.tree.build.errors.treeTemplateSize',
+    ])
+      expect(own(key, { limit: '1048576' })).toContain('more than 1 MiB of text');
+  });
+
   it('leaves a limit that counts items as it is', () => {
     expect(limit('limitItems', { max: '1024' })).toContain('at most 1024 items');
   });
