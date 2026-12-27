@@ -627,9 +627,13 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
   something is typed there. A button, a tab, a checkbox and an entry of the operations hold nothing to
   paste into, so there it's the sheet's too; _Hex_ and _Text_ in an Input's bar give the caret to its
   editor.
+- **In VS Code** Ctrl+C, X, V, A, Z and Y are its own commands, and it gives the focus back to the field that had it
+  last before it runs one. `ui/forget-left-focus.ts` makes it forget a field that was left, so they are the sheet's
+  there too, in both tools. The page's own focus isn't touched: nothing has it, and Tab goes on from the press.
 - **Ctrl+C, Ctrl+X and Ctrl+D** copy, cut and duplicate the selected nodes ([Copied nodes](#copied-nodes)) where
   Ctrl+V is the sheet's. The nodes aren't copied or cut while a text is selected on the page, or a part of the
-  value in the view the user is in (`data-part-selected` on the view: bytes, a text, a tree's row). A Text
+  value in the view the user is in (`data-part-selected` on the view: bytes, a text, a tree's row). What is still selected in a field
+  that was left doesn't count. A Text
   view's Ctrl+C always copies its text. With nodes selected and no field in use, a browser never gets Ctrl+D.
 - **A selected frame** stands for all the nodes in it, for these three, the toolbar and a paste after them. One
   with no nodes in it is copied by none.
