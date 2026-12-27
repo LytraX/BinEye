@@ -1328,12 +1328,11 @@ bool Drawing::step(uint64_t bytes, ChunkSink& out) {
 
 uint64_t Drawing::done() const {
     const State& s = *s_;
-    if (s.phase == State::Phase::Done) return total();
-    return s.phase == State::Phase::Rows ? uint64_t{s.canvas->row()} * s.width * 4 : 0;
+    if (s.phase < State::Phase::Rows) return 0;
+    return uint64_t{s.phase == State::Phase::Done ? s.height : s.canvas->row()} * s.width * 4;
 }
 uint64_t Drawing::total() const {
-    const State& s = *s_;
-    return s.phase >= State::Phase::Rows ? uint64_t{s.width} * s.height * 4 : 0;
+    return done() ? uint64_t{s_->width} * s_->height * 4 : 0;
 }
 uint32_t Drawing::width() const {
     return s_->width;

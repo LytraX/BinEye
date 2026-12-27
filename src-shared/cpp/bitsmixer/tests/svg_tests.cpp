@@ -222,6 +222,13 @@ void countedWork(Tally& t, Store& store) {
         t.check(d.error == "tooMuch", std::string(name) + ": " + d.error + d.facts);
         t.check(steps > 20, std::string(name) + " in " + std::to_string(steps) + " steps");
     }
+    // However many bytes a step may take, it tries only so many selectors
+    RunOptions wide;
+    wide.stepBytes = uint64_t{1} << 40;
+    int steps = 0;
+    wide.afterStep = [&] { ++steps; };
+    draw(store, files[0].second, sized(100), wide);
+    t.check(steps > 5, "selectors in " + std::to_string(steps) + " long steps");
     // What a :has() found is found once, so a drawing of ordinary size isn't refused for it
     const Drawn d = draw(store, box + "<style>g:has(.zz) rect{fill:red}</style>" + nested(30, 3000),
                          sized(100));
@@ -240,12 +247,12 @@ void progress(Tally& t, Store& store) {
     o.afterStep = [&] {
         const uint64_t done = said.done(), total = said.total();
         if (!total) {
-            t.check(!done && !after, "no total, and " + std::to_string(done) + " done");
+            t.check(!done && !after, std::to_string(done) + " done of no total");
             ++before;
             return;
         }
         ++after;
-        t.check(total == kAll && done >= last && done <= total && done % (300 * 4) == 0,
+        t.check(total == kAll && done && done >= last && done <= total && done % (300 * 4) == 0,
                 "progress " + std::to_string(done) + " of " + std::to_string(total));
         last = done;
     };
