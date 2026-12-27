@@ -279,6 +279,15 @@ def stroke_cases():
     eight("stroke: wider in one direction", '<g transform="scale(1 2)"><path d="M2 0V4" stroke="#000" stroke-width="2"/><path d="M4 3H8" stroke="red" stroke-width="1"/></g>',
           [Paint([rect(1, 0, 2, 8)]), Paint([rect(4, 5, 4, 2)], RED)])
     eight("stroke: one that isn't scaled", '<g transform="scale(2)"><path d="M0 2H4" stroke="#000" stroke-width="2" vector-effect="non-scaling-stroke"/></g>', [Paint([rect(0, 3, 8, 2)])])
+    # One that keeps its width has it in pixels of the picture, whatever size the file gives itself
+    kept = '<path d="M0 12H24" stroke="#000" stroke-width="3" vector-effect="non-scaling-stroke"{}/>'
+    for own in ("", ' width="1em" height="1em"', ' width="24" height="24"', ' width="12"'):
+        for size in (8, 24):
+            y = F(size, 2) - F(3, 2)
+            root = f'<svg {NS} viewBox="0 0 24 24"{own}>'
+            case(f"stroke: 3 pixels wide at {size},{own or ' a viewBox alone'}", root + kept.format("") + "</svg>", size, size, [Paint([rect(0, y, size, 3)])], size=size)
+            case(f"stroke: 3 pixels wide at {size}, dashes in pixels too,{own or ' a viewBox alone'}", root + kept.format(' stroke-dasharray="3 1" stroke-dashoffset="-1"') + "</svg>",
+                 size, size, [Paint([rect(x, y, min(3, size - x), 3) for x in range(1, size, 4)])], size=size)
 
 
 def transform_cases():
@@ -483,6 +492,37 @@ def size_cases():
     eight("size: an SVG in an SVG that shows what's past it", '<svg x="2" y="2" width="4" height="4" overflow="visible"><rect x="2" y="2" width="9" height="9"/></svg>', [Paint([rect(4, 4, 4, 4)])])
 
 
+def length_cases():
+    """Lengths a browser reads and this doesn't: the value before it counts, and it's said"""
+    style = {"style": 1}
+    half = [Paint([rect(0, 0, 4, 8)], RED)]
+    for name, value in (("calc()", "calc(3px + 3px)"), ("min()", "min(6px, 50%)"), ("max()", "MAX(6px,1px)"), ("clamp()", "clamp(1px, 6px, 9px)"), ("vw", "50vw"), ("vh", ".5e1VH"), ("rlh", "1rlh"),
+                        ("one nobody knows", "20foo")):
+        eight(f"a length: {name} in a style, over the attribute", f'<rect width="4" height="8" fill="red" style="width:{value}"/>', half, missing=style)
+        eight(f"a length: {name} in a style sheet, over the attribute", f'<style>rect{{width:{value}}}</style><rect width="4" height="8" fill="red"/>', half, missing=style)
+        eight(f"a length: {name} in an attribute", f'<rect width="{value}" height="8"/><rect x="0" width="4" height="8" fill="red"/>', half, missing=style)
+    eight("a length: in a style, over another in it", '<rect height="8" fill="red" style="width:4px;width:calc(1px*2)"/>', half, missing=style)
+    # What a browser can't read either is no loss
+    for name, value in (("less than nothing", "-3px"), ("auto", "auto"), ("no length", "wide"), ("a colour", "#123")):
+        eight(f"a length: {name} in a style is left out without a word", f'<rect width="4" height="8" fill="red" style="width:{value}"/>', half)
+    line = '<path d="M0 4H8" stroke="#000" {}/>'
+    for name, how, shape in (
+            ("a stroke's width", 'stroke-width="2" style="stroke-width:calc(1px*4)"', [rect(0, 3, 8, 2)]), ("a stroke's width, in an attribute", 'stroke-width="1vw"', [rect(0, F(7, 2), 8, 1)]),
+            ("dashes", 'stroke-width="2" stroke-dasharray="3 1" style="stroke-dasharray:calc(1px + 1px) 1px"', [rect(0, 3, 3, 2), rect(4, 3, 3, 2)]),
+            ("where the dashes start", 'stroke-width="2" stroke-dasharray="3 1" stroke-dashoffset="1rlh"', [rect(0, 3, 3, 2), rect(4, 3, 3, 2)])):
+        eight(f"a length: {name}", line.format(how), [Paint(shape)], missing=style)
+    eight("a length: an opacity", '<rect width="4" height="8" opacity=".4" style="opacity:calc(1/2)"/>', [Paint([rect(0, 0, 4, 8)], opacity=F(2, 5))], missing=style)
+    eight("a length: a font's size, which others are in", '<g font-size="4"><rect width="1em" height="2em" fill="red" style="font-size:calc(1px + 1px)"/></g>', half, missing=style)
+    for name, wide in (("medium", 16), ("small", 13), ("smaller", 10), ("larger", F(72, 5))):
+        eight(f"a length: a font's size of {name}", f'<g transform="scale(.25)" font-size="12"><rect width="1em" height="32" fill="red" style="font-size:{name}"/></g>', [Paint([rect(0, 0, F(wide) / 4, 8)], RED)])
+    eight("a length: a use's place and an SVG's in it", '<defs><rect id="r" width="4" height="8" fill="red"/></defs><use href="#r" x="calc(0px)"/><svg y="1rlh" width="0"/>', half, missing={"style": 2})
+    box, red = '<rect width="2" height="2" fill="red"/>', [Paint([rect(0, 0, 4, 4)], RED)]
+    for name, size, missing in (("calc()", 'width="calc(1px*8)" height="calc(1px*8)"', {"style": 2}), ("a page's own", 'width="100vw" height="100VH"', None), ("percentages", 'width="100%" height="100%"', None),
+                                ("a style's, which the viewBox comes before", 'style="width:calc(1px*8);height:1rlh"', None)):
+        case(f"a length: the drawing's size, {name}", f'<svg {NS} viewBox="0 0 4 4" {size}>{box}</svg>', 8, 8, red, missing=missing)
+    case("a length: the drawing's size, a style's when there's no other", f'<svg {NS} style="width:calc(1px*8);height:4px"><rect width="150" height="4" fill="red"/></svg>', 75, 1, [Paint([rect(0, 0, F(75, 2), 1)], RED)], size=75, missing=style)
+
+
 def root_cases():
     """What the root says of the whole drawing"""
     bar = '<rect x="1" y="1" width="2" height="2" fill="red"/>'
@@ -497,6 +537,10 @@ def root_cases():
     ground("half of one, on nothing", "background:rgba(0,0,255,.4)", (0, 0, 255, F(2, 5)), on="nothing")
     ground("of the picture, not of what's in it", "background:blue;opacity:0;transform:scale(.5)", BLUE, ())
     ground("none", "background:blue;background:none", (0, 0, 0, 0))
+    ground("a gradient, which isn't drawn", "background-image:linear-gradient(red,blue)", (0, 0, 0, 0), missing={"style": 1})
+    ground("a picture over a colour", "background-image:url(a.png);background-color:blue", BLUE, missing={"style": 1})
+    ground("no picture over a colour", "background-image:url(a.png);background-color:blue;background-image:NONE", BLUE)
+    ground("a picture, and then a colour alone", "background-image:url(a.png);background:blue", BLUE)
     eight("the root's background: alone, it's a drawing", "", [Paint(all_, BLUE)], root='style="background:blue"')
     eight("the root's transform", bar, [Paint([rect(4, 3, 2, 2)], RED)], root='transform="translate(3 2)"')
     eight("the root's transform: about its middle", bar, [Paint([rect(F(5, 2), F(5, 2), 1, 1)], RED)], root='transform="scale(.5)"')
@@ -635,7 +679,7 @@ def examples():
 
 
 def files():
-    for group in (shape_cases, path_cases, stroke_cases, transform_cases, group_cases, clip_cases, use_cases, style_cases, colour_cases, gradient_cases, size_cases, root_cases, left_out_cases, entity_cases, file_cases, decode_cases):
+    for group in (shape_cases, path_cases, stroke_cases, transform_cases, group_cases, clip_cases, use_cases, style_cases, colour_cases, gradient_cases, size_cases, length_cases, root_cases, left_out_cases, entity_cases, file_cases, decode_cases):
         group()
     for cases in (CASES, DECODED):
         names = [c["name"] for c in cases]

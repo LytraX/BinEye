@@ -53,6 +53,9 @@ struct Length {
     double in(double whole, double font) const;
 };
 bool readLength(std::string_view text, Length& out);
+// Whether what readLength() refuses can be a length for a browser: calc() and its kind, or one in
+// another unit
+bool otherLength(std::string_view text);
 // A number, or a percentage as a part of 1; held to 0 to 1
 bool readPart(std::string_view text, double& out);
 
@@ -196,6 +199,9 @@ public:
     Setter(Style& s, const Style& parent, Attributes& attributes, const Find& find, Misses& missing)
         : s_(s), parent_(parent), attributes_(attributes), find_(find), missing_(missing) {}
 
+    // The drawing's root: a size that can't be read is kept, for its reader to say
+    bool root = false;
+
     // An attribute that is a property; false when it's none
     bool attribute(std::string_view name, std::string_view value);
     void set(uint8_t property, std::string_view value) { set(property, value, false); }
@@ -204,6 +210,7 @@ private:
     // `written`: as an attribute, where a transform has no units
     void set(uint8_t property, std::string_view value, bool written);
     void ground(std::string_view value, bool only);
+    void unread(std::string_view value);
     bool ink(std::string_view value, Ink& out);
     bool dashes(std::string_view value);
     uint32_t reference(std::string_view& value);

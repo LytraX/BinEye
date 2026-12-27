@@ -2888,10 +2888,12 @@ off, and of the last two with zeros for their end, with the sound file's.
 `Drawing` makes an SVG's pixels, RGBA 8, for Draw SVG and for Decode image, with code of our own: a library
 that draws as much is about three times as large in the web engine, opens a file that the SVG names, doesn't say what it
 leaves out, and has no limit for `use` of `use`. The longer side is *Size*, the other follows the drawing's `width` and `height`, or its `viewBox`; with
-neither it's 300 × 150, as in a browser. A drawing with a `viewBox` alone is laid out at the size asked for, so what the
-`viewBox` doesn't scale (the root's `transform`, a stroke that keeps its width) is in pixels of the picture.
+neither it's 300 × 150, as in a browser. A drawing with a `viewBox` alone is laid out at the size asked for, so the
+root's `transform`, which the `viewBox` doesn't scale, is in pixels of the picture. A stroke that keeps its width
+(`vector-effect="non-scaling-stroke"`) and its dashes are in pixels of the picture always, whatever size the file gives:
+3 is 3 pixels at any *Size*.
 
-- **In steps:** the file becomes an XML record by Parse XML's reader (`record/xml.h`), its elements are indexed, the
+- **In steps:** the file becomes an XML record by Parse XML's reader (`record/xml_index.h`), its elements are indexed, the
   style sheets are matched with the engine's own selectors (`record/css_select.h`, "CSS selectors"), a walk
   through the elements makes a list of fills (`svg_canvas.h`), and the list is painted a row at a time. A row
   is finished before the next begins, so there's never a picture of the whole in memory.
@@ -2903,6 +2905,9 @@ neither it's 300 × 150, as in a browser. A drawing with a `viewBox` alone is la
   pictures, HTML, masks, filters, patterns, markers, blend modes, scripts, animations, a style rule or a colour it can't
   read, a reference to another file, an element that uses itself, and a shape whose data is damaged, which is
   drawn up to there.
+- **A length it can't read** (`calc()` and the other functions, `vw`, a unit it doesn't know) leaves the value before it
+  in place, such as the attribute a style would replace, and counts as a style rule not drawn. For the drawing's own size
+  `vw`, `vh` and percentages are the page's, so they're no size and nothing is said.
 - **It's a picture that nobody points at,** so a rule for `:hover` or another state never applies, and the other
   selectors in its list do. `@media` and `media` are answered for a light screen with motion, and what asks for
   more, such as a width, counts as a style rule not drawn. `:has()` is asked once for each element and selector (`css_select.h`, `parse`'s `still`).

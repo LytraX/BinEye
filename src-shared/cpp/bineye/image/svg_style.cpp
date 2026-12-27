@@ -280,6 +280,7 @@ enum Property : uint8_t {
     kAnimation,
     kGround,
     kGroundColour,
+    kGroundImage,
     kInterpolation,
     kOrigin,
     // The attributes of Attr that CSS sets too, from here on
@@ -295,6 +296,7 @@ constexpr PropertyName kProperties[] = {
     {"animation-name", kAnimation, false},
     {"background", kGround, false},
     {"background-color", kGroundColour, false},
+    {"background-image", kGroundImage, false},
     {"clip-path", kClipPath, true},
     {"clip-rule", kClipRule, true},
     {"color", kColour, true},
@@ -541,6 +543,15 @@ bool readLength(std::string_view text, Length& out) {
     return true;
 }
 
+bool otherLength(std::string_view text) {
+    const auto s = trimmed(text);
+    Scan in(s);
+    double v = 0;
+    if (!in.number(v)) return s.ends_with(')');
+    const auto unit = in.rest();
+    return !unit.empty() && lower(unit.substr(0, 1)) >= "a" && lower(unit.substr(0, 1)) <= "z";
+}
+
 bool readPart(std::string_view text, double& out) {
     Scan in(trimmed(text));
     double v = 0;
@@ -645,7 +656,7 @@ bool Setter::ink(std::string_view value, Ink& out) {
 // `background`, or its colour alone
 void Setter::ground(std::string_view value, bool only) {
     s_.ground = {};
-    s_.otherGround = false;
+    if (!only) s_.otherGround = false;
     while (!value.empty()) {
         const size_t e = only ? value.size() : findOutside(value, 0, " \t\r\n\f,");
         const std::string one = lower(value.substr(0, e));
@@ -661,6 +672,11 @@ void Setter::ground(std::string_view value, bool only) {
     }
 }
 
+// A value that isn't followed. What no browser reads either is no loss
+void Setter::unread(std::string_view value) {
+    if (otherLength(value)) missing_.add(Missing::Style);
+}
+
 bool Setter::dashes(std::string_view value) {
     if (value == "none") {
         s_.dashes = nullptr;
@@ -669,9 +685,13 @@ bool Setter::dashes(std::string_view value) {
     auto list = std::make_shared<std::vector<Length>>();
     double sum = 0;
     while (!value.empty()) {
-        const size_t e = std::min(value.find_first_of(" ,\t\r\n\f"), value.size());
+        const size_t e = findOutside(value, 0, " ,\t\r\n\f");
         Length l;
-        if (!readLength(value.substr(0, e), l) || l.v < 0) return false;
+        if (!readLength(value.substr(0, e), l)) {
+            unread(value.substr(0, e));
+            return false;
+        }
+        if (l.v < 0) return false;
         sum += l.v;
         list->push_back(l);
         value = trimmed(value.substr(e));
@@ -702,15 +722,17 @@ void Setter::set(uint8_t property, std::string_view value, bool written) {
         Length l;
         if (from) {
             to = same;
-        } else if (readLength(value, l) && (negative || l.v >= 0)) {
+        } else if (!readLength(value, l)) {
+            unread(value);
+        } else if (negative || l.v >= 0) {
             to = l;
         }
     };
     const auto part = [&](double& to, double same) {
         if (from) {
             to = same;
-        } else {
-            readPart(value, to);
+        } else if (!readPart(value, to)) {
+            unread(value);
         }
     };
     const auto rule = [&](bool& to, bool same) {
@@ -772,10 +794,22 @@ void Setter::set(uint8_t property, std::string_view value, bool written) {
         from ? void(s_.dashes = from->dashes) : void(dashes(value));
         break;
     case kFontSize: {
+        constexpr std::pair<std::string_view, double> kSizes[] = {
+            {"xx-small", 9}, {"x-small", 10}, {"small", 13},    {"medium", 16},
+            {"large", 18},   {"x-large", 24}, {"xx-large", 32}, {"xxx-large", 48},
+        };
         Length l;
         if (from) {
             s_.fontSize = from->fontSize;
-        } else if (readLength(value, l) && l.v >= 0) {
+        } else if (value == "larger" || value == "smaller") {
+            s_.fontSize = value == "larger" ? parent_.fontSize * 1.2 : parent_.fontSize / 1.2;
+        } else if (const auto* k = std::find_if(std::begin(kSizes), std::end(kSizes),
+                                                [&](const auto& n) { return n.first == value; });
+                   k != std::end(kSizes)) {
+            s_.fontSize = k->second;
+        } else if (!readLength(value, l)) {
+            unread(value);
+        } else if (l.v >= 0) {
             s_.fontSize = l.in(parent_.fontSize, parent_.fontSize);
         }
         break;
@@ -797,7 +831,9 @@ void Setter::set(uint8_t property, std::string_view value, bool written) {
         Scan in(value);
         if (from) {
             s_.miter = from->miter;
-        } else if (in.number(v) && in.done() && v >= 1) {
+        } else if (!in.number(v) || !in.done()) {
+            unread(value);
+        } else if (v >= 1) {
             s_.miter = v;
         }
         break;
@@ -844,6 +880,9 @@ void Setter::set(uint8_t property, std::string_view value, bool written) {
     case kGroundColour:
         from ? void(s_.ground = from->ground) : ground(value, property == kGroundColour);
         break;
+    case kGroundImage:
+        s_.otherGround = from ? from->otherGround : value != "none";
+        break;
     case kClipPath:
         if (from) {
             s_.clip = from->clip;
@@ -870,9 +909,19 @@ void Setter::set(uint8_t property, std::string_view value, bool written) {
     case kAnimation:
         named(Missing::Animation);
         break;
-    default:
-        if (!from && value != "auto")
-            attributes_.set(static_cast<Attr>(property - kGeometry), std::string(value));
+    default: {
+        if (from || value == "auto") break;
+        const auto which = static_cast<Attr>(property - kGeometry);
+        const bool place =
+            which == Attr::X || which == Attr::Y || which == Attr::Cx || which == Attr::Cy;
+        Length l;
+        const bool known = readLength(value, l);
+        if (root || (known && (place || l.v >= 0))) {
+            attributes_.set(which, std::string(value));
+        } else if (!known) {
+            unread(value);
+        }
+    }
     }
 }
 

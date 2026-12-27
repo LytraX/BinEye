@@ -391,6 +391,7 @@ struct Drawing::State final : PieceTaker {
         out = parent.inherited();
         Misses own;
         Setter to(out, parent, a, find, own);
+        to.root = !node;
         const Item it = reader->rawItem(nodes[node].item);
         parts += 1 + it.attrs;
         for (uint32_t k = 0; k < it.attrs; ++k) {
@@ -480,9 +481,11 @@ struct Drawing::State final : PieceTaker {
     // ---- the drawing's size -----------------------------------------------------------------
 
     double length(const Attributes& a, Attr which, double whole, double otherwise,
-                  double font = 16) const {
-        Length l;
-        return a.has(which) && readLength(a[which], l) ? l.in(whole, font) : otherwise;
+                  double font = 16) {
+        if (!a.has(which)) return otherwise;
+        if (Length l; readLength(a[which], l)) return l.in(whole, font);
+        if (otherLength(a[which])) missing.add(Missing::Style);
+        return otherwise;
     }
 
     void begin() {
@@ -494,6 +497,9 @@ struct Drawing::State final : PieceTaker {
         const auto side = [&](const std::string& text) {
             Length l;
             const bool own = readLength(text, l) && l.unit != Length::Unit::Percent;
+            // `vw` and its kind are the page's too
+            if (!own && otherLength(text) && text.find_first_of("%vV") == text.npos)
+                missing.add(Missing::Style);
             return own ? l.in(0, style.fontSize) : -1;
         };
         // A picture's size is its attributes', a style's only when there's nothing else
@@ -502,9 +508,8 @@ struct Drawing::State final : PieceTaker {
             w = side(attributes[Attr::Width]), h = side(attributes[Attr::Height]);
         if (boxed && box[2] > 0 && box[3] > 0) {
             if (w < 0 && h < 0) {
-                // Without a size it has the one asked for, as in a page. It matters only for what
-                // the viewBox doesn't scale: the root's own transform, and strokes that keep their
-                // width
+                // Without a size it has the one asked for, as in a page. It matters only for the
+                // root's own transform, which the viewBox doesn't scale
                 const double fit = options.size / std::max(box[2], box[3]);
                 w = box[2] * fit, h = box[3] * fit;
             } else if (w < 0) {
@@ -522,7 +527,8 @@ struct Drawing::State final : PieceTaker {
         height = static_cast<uint32_t>(std::max(1.0, std::floor(h * k + 0.5)));
         checkSize(width, height);
         canvas.emplace(width, height, options.ground);
-        pixels = scaled(width / w, height / h);
+        // From the drawing's own unit to pixels
+        const Matrix pixels = scaled(width / w, height / h);
         if (style.otherGround) missing.add(Missing::Style);
         if (style.ground.kind != Ink::Kind::None) {
             // The picture's, whatever else is said of the root
@@ -627,7 +633,8 @@ struct Drawing::State final : PieceTaker {
             const double half =
                 f.style.stroke.kind == Ink::Kind::None && f.style.stroke.server == kNoNode
                     ? 0
-                    : f.style.width.in(across(f), font) / 2 * f.at.most();
+                    : f.style.width.in(across(f), font) / 2 *
+                          (f.style.fixedStroke ? 1 : f.at.most());
             outline.begin(f.at, half);
             read(tag, attributes, f, outline);
             shape = std::move(f);
@@ -1095,12 +1102,10 @@ struct Drawing::State final : PieceTaker {
             pen.offset = s.dashOffset.in(d, s.fontSize) * k;
             if (!(sum > 0) || !(sum < 1e30) || !std::isfinite(pen.offset)) pen.dashes.clear();
         }
-        Matrix before, after = shape.at, back;
-        if (s.fixedStroke && pixels.inverse(back)) {
-            before = back * shape.at;
-            after = pixels;
-        }
-        stroker.emplace(outline, pen, before, after, *this);
+        // A pen that keeps its width draws in pixels of the picture
+        const Matrix none;
+        stroker.emplace(outline, pen, s.fixedStroke ? shape.at : none,
+                        s.fixedStroke ? none : shape.at, *this);
     }
     static double length(const std::string& text, double whole) {
         Length l;
@@ -1277,7 +1282,6 @@ struct Drawing::State final : PieceTaker {
 
     uint32_t width = 0, height = 0;
     std::optional<Canvas> canvas;
-    Matrix pixels; // from the drawing's own unit to pixels
     std::vector<Frame> frames;
     std::string useWidth, useHeight;
 
