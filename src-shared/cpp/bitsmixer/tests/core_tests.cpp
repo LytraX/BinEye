@@ -29,6 +29,10 @@
 #include <utility>
 #include <vector>
 
+#ifdef __EMSCRIPTEN__
+#include <malloc.h>
+#endif
+
 namespace bineye::bitsmixer::test {
 
 namespace {
@@ -907,8 +911,9 @@ void errorValues(Tally& t) {
 #ifdef __EMSCRIPTEN__
 // Small blocks lie together, away from the large ones (small_blocks_web.cpp)
 void smallBlocks(Tally& t) {
-    constexpr size_t kLarge = 1 << 20, kPairs = 64;
+    constexpr size_t kLarge = 1 << 20, kPairs = 32;
     std::vector<void*> large, small;
+    small.reserve(400'000); // or its own memory would count, too
     const auto freeAll = [](std::vector<void*>& all) {
         for (void* p : all) std::free(p);
         all.clear();
@@ -916,6 +921,7 @@ void smallBlocks(Tally& t) {
     for (size_t i = 0; i < kPairs; ++i) {
         large.push_back(std::malloc(kLarge));
         small.push_back(std::malloc(i % 2 ? 40 : 3000));
+        small.push_back(std::malloc(128u << 10));
         small.push_back(std::calloc(1, 65'536));
         small.push_back(new std::string(100, 'x'));
     }
@@ -924,9 +930,27 @@ void smallBlocks(Tally& t) {
         std::count_if(small.begin(), small.end(), [&](void* p) { return p > *from && p < *to; });
     t.check(between == 0, "small blocks between the large ones: " + std::to_string(between));
     freeAll(large);
-    for (size_t i = 3; i <= small.size(); i += 3)
+    for (size_t i = 4; i <= small.size(); i += 4)
         delete static_cast<std::string*>(std::exchange(small[i - 1], nullptr));
     freeAll(small);
+
+    // What's free in the regions isn't in use: a MiB taken is a MiB less of it
+    const uint64_t untaken = plat::webSmallFree();
+    for (size_t i = 0; i < 16; ++i) small.push_back(std::malloc(64u << 10));
+    const uint64_t taken = untaken - plat::webSmallFree();
+    freeAll(small);
+    t.check(taken == kLarge && plat::webSmallFree() == untaken,
+            "a MiB in small blocks takes " + std::to_string(taken) + " of what's free");
+
+    // A block given back is taken again before another page is
+    for (size_t i = 0; i < 20'000; ++i) small.push_back(std::malloc(100));
+    const uint64_t full = plat::webSmallFree();
+    for (size_t i = 0; i < small.size(); i += 2) std::free(small[i]);
+    for (size_t i = 0; i < small.size(); i += 2) small[i] = std::malloc(100);
+    const uint64_t again = plat::webSmallFree();
+    freeAll(small);
+    t.check(again == full, "half of the blocks given back and taken again took " +
+                               std::to_string(full - again) + " bytes more");
 
     // More of them than the first region holds: the others go back
     const uint64_t before = plat::webSmallFree();
@@ -947,6 +971,9 @@ void smallBlocks(Tally& t) {
         uint8_t fill;
     };
     std::vector<Block> held;
+    held.reserve(3001);
+    const auto inUse = [] { return uint64_t{mallinfo().uordblks} - plat::webSmallFree(); };
+    const uint64_t usedBefore = inUse();
     std::mt19937 random(330);
     const auto size = [&]() -> size_t {
         const size_t top[] = {40, 300, 2100, 10'000, 140'000};
@@ -987,8 +1014,22 @@ void smallBlocks(Tally& t) {
         check(b, b.size);
         std::free(b.at);
     }
-    t.check(wrong == 0 && plat::webSmallFree() + 8 * kLarge > before,
+    t.check(wrong == 0,
             "blocks taken and given back at random: " + std::to_string(wrong) + " wrong bytes");
+    // A page or two of each size can stay
+    const uint64_t stays = inUse() - std::min(inUse(), usedBefore);
+    t.check(stays < 256u << 10,
+            "in use after all of them were given back: " + std::to_string(stays) + " bytes more");
+
+    // Every free page is found again, before another region is taken
+    constexpr size_t kPage = 4096;
+    small.reserve(static_cast<size_t>(plat::webSmallFree() / kPage));
+    const auto withTheList = mallinfo().uordblks;
+    while (plat::webSmallFree() && small.size() < small.capacity())
+        small.push_back(std::malloc(kPage));
+    t.check(!plat::webSmallFree() && mallinfo().uordblks == withTheList,
+            "of the free pages, " + std::to_string(plat::webSmallFree()) + " bytes aren't taken");
+    freeAll(small);
 }
 #endif
 
