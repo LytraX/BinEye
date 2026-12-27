@@ -19,7 +19,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   },
 }));
 
-const mockTables = { here: false, come: () => undefined as void };
+const mockTables = { here: false, come: (): unknown => undefined };
 jest.mock('@shared/tools/bitsmixer/encodings/encodings', () => {
   const actual = jest.requireActual<typeof Encodings>(
     '@shared/tools/bitsmixer/encodings/encodings'

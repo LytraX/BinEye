@@ -64,12 +64,13 @@ export function unreadSourceLine({ ref, state, why, path }: UnreadSource): Sourc
 
 /**
  * Why typed bytes can't be read: this build doesn't have the text's encoding, which a newer document
- * can name, or can't use it, or it doesn't know their form
+ * can name, or couldn't load its tables, or it doesn't know their form
  */
 export function unreadDataReason(ref: SourceDoc): 'encoding' | 'text' | 'newer' {
   const { encoding } = ref as Named;
   const text = (ref as { form?: unknown }).form === 'text';
-  return text && typeof encoding === 'string' ? unreadTextReason(encoding) : 'newer';
+  if (!text || typeof encoding !== 'string' || encodingOf(encoding)?.ready) return 'newer';
+  return unreadTextReason(encoding);
 }
 
 /** Which sentence says that a text in `encoding` can't be read: this build may not have it at all */

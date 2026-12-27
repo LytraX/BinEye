@@ -5,7 +5,7 @@ import { createManifest, serializeManifest } from '@shared/format/bitsmixer';
 import { definitionsOf } from '@shared/format/bitsmixer/chains';
 import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
 import type * as DesktopClient from '@shared/tools/bitsmixer/client/desktop';
-import type { BmGraph } from '@shared/tools/bitsmixer/client/types';
+import type { BmChain, BmGraph } from '@shared/tools/bitsmixer/client/types';
 import type * as Encodings from '@shared/tools/bitsmixer/encodings/encodings';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import {
@@ -80,7 +80,7 @@ interface Given {
   hex?: string;
   op?: string;
 }
-function inputsIn({ nodes }: BmGraph): Given[] {
+function inputsIn({ nodes }: Pick<BmGraph | BmChain, 'nodes'>): Given[] {
   return Object.values(nodes).flatMap((node): Given[] => {
     if (node.type === 'op') return node.op.startsWith('unread') ? [{ op: node.op }] : [];
     if (node.type !== 'input') return [];
