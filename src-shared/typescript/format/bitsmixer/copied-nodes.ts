@@ -87,7 +87,7 @@ export function readCopiedNodes(
   if (version > COPIED_NODES_VERSION) return { error: { code: 'newerVersion', version } };
   const content = Content.safeParse(read);
   if (!content.success) return damaged;
-  const { id, size, document, unreadable: isUnreadable = false } = content.data;
+  const { id, size, document, unreadable: isUnreadable } = content.data;
   if (document === null) return { id, document, entries: new Map(), size, isUnreadable };
 
   const parsed = parseManifest(document, options);

@@ -402,6 +402,8 @@ describe('the clipboard’s text', () => {
     const line = writeCopiedNodes(copied);
     expect(line).toMatch(/^[\x20-\x7e]*$/);
     expect(readCopiedNodes(line)).toEqual(copied);
+    const unread = { ...copied, document: null, isUnreadable: true };
+    expect(readCopiedNodes(writeCopiedNodes(unread))).toEqual({ ...unread, entries: new Map() });
     const left = { ...copied, document: null, size: 99 };
     expect(readCopiedNodes(writeCopiedNodes(left))).toEqual(left);
   });
