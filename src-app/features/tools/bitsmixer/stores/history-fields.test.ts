@@ -108,6 +108,7 @@ const sheetActions = [
   'addFrame',
   'addNode',
   'addPin',
+  'addPlaced',
   'bringAllToFront',
   'bringToFront',
   'changeFrame',
@@ -119,6 +120,7 @@ const sheetActions = [
   'editTemplate',
   'editTree',
   'fillParams',
+  'linkNumber',
   'load',
   'moveCheckRow',
   'moveFrames',
@@ -162,11 +164,13 @@ const sheetActions = [
   'setTemplateSyntax',
   'setViewport',
   'splitEdge',
+  'unlinkNumber',
   'updateCheckRow',
   'updatePin',
 ];
 const sheetsActions = ['add', 'close', 'loadAll', 'move', 'rename', 'select'];
 const chainsActions = [
+  'addUnreadable',
   'forgetChain',
   'forgetKept',
   'keepOnly',

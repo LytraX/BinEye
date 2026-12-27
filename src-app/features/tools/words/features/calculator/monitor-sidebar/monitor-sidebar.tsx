@@ -169,7 +169,7 @@ export const CalculatorMonitorSidebar = memo(function CalculatorMonitorSidebar()
   const beside = useWordsSettingsStore(({ sheets: { calculator } }) =>
     calculator.picker.open ? calculator.picker.width : 0
   );
-  const focusAsk = useFocusAsks();
+  const focusAsk = useFocusAsks(ask => ask);
   const windowItem = useSidebarWindowItem(sidebarWindow);
   const parts = useParts(monitorTabs);
   useEffect(() => startMonitorTabs(), []);

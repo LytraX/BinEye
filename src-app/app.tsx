@@ -25,6 +25,7 @@ import { startAgentConnection } from '@features/agents/agent-connection';
 import { askBeforeLeaving } from '@features/agents/leave-window';
 import { updates } from '@features/updates';
 import '@features/tools/words/open-document-source';
+import '@features/tools/words/open-values';
 import { AppRoutes } from './app-routes';
 import '@i18n';
 import '@styles/snackbar.scss';

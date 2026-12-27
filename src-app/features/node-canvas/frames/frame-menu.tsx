@@ -8,17 +8,20 @@ import { themeCssColor } from '@shared/theme/theme';
 import { ColourSwatches } from '@ui/controls/colour-swatches/colour-swatches';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
+import type { CopyingSheet } from '../canvas/copy-nodes';
 import { useNodeCanvasEngine } from '../engine/engine-context';
+import { copyActions, selectionActionItem } from '../nodes/selection-actions';
 import { renameFrame, type CanvasFrames } from './canvas-frames';
 
 interface FrameMenuProps {
   frame: SheetFrame;
   frames: CanvasFrames;
+  copying?: CopyingSheet;
   at: { x: number; y: number };
   onClose: () => void;
 }
 
-export function FrameMenu({ frame, frames, at, onClose }: FrameMenuProps) {
+export function FrameMenu({ frame, frames, copying, at, onClose }: FrameMenuProps) {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
   const readOnly = frames.readOnly() ?? undefined;
@@ -26,6 +29,8 @@ export function FrameMenu({ frame, frames, at, onClose }: FrameMenuProps) {
   const nodes = nodesInFrame(frame, rects);
   const empty = nodes.length === 0 ? t('ui.frames.noNodes') : undefined;
   const cantFit = readOnly ?? empty;
+  const refused = cantFit === undefined ? undefined : { detail: cantFit };
+  const copies = copying ? copyActions(nodes, copying, () => undefined, refused) : [];
   const { changeFrame, removeFrame } = frames.actions();
   const then = (act: () => void) => () => {
     onClose();
@@ -72,6 +77,7 @@ export function FrameMenu({ frame, frames, at, onClose }: FrameMenuProps) {
         detail={empty}
         onAction={then(() => frames.selectNodes(nodes))}
       />
+      {copies.map(action => selectionActionItem(empty ? { ...action, refused } : action, onClose))}
       <ContextMenu.Divider />
       <ContextMenu.Item
         label={t('ui.frames.remove')}

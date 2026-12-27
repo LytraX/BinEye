@@ -1,18 +1,20 @@
 /**
- * Ctrl+V on a sheet, for every tool on the node canvas: when the paste is the sheet's, and where the
- * pointer is. What it makes of the clipboard is the tool's.
+ * Ctrl+C, X, V and D on a sheet, for every tool on the node canvas: when they are the sheet's, and
+ * where the pointer is. What is copied and what a paste makes of the clipboard is the tool's.
  *
- * It comes as the page's own `paste` event, which brings pictures and files too and asks for no
- * permission.
+ * All but Ctrl+D come as the page's own `copy`, `cut` and `paste` events, which have pictures and
+ * files too and ask for no permission.
  */
 import { type RefObject, useEffect, useRef } from 'react';
 import type { Point } from '@shared/domain/geometry';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { isElement } from '@ui/owner-window';
 import { isTyping } from '@utils/typing-target';
-import { CANVAS_NODE, CONTROL } from './node-surface';
+import { putCopied } from './copied-content';
+import type { CopyingSheet } from './copy-nodes';
+import { CANVAS_NODE, CONTROL, PART_SELECTED } from './node-surface';
 import { followPasteCommand, type Taken } from './paste-command';
-import { BUTTONS, isShown, sheetCovered, takeKeys } from './selection-keys';
+import { BUTTONS, isShown, KEYS_TAKEN, sheetCovered, takeKeys } from './selection-keys';
 
 /**
  * Controls that only do something when they are pressed. Any other may hold a text or a value (a
@@ -26,9 +28,13 @@ const PRESSED_ONLY = [
 
 const MODIFIERS = ['Control', 'Meta', 'Shift', 'Alt', 'AltGraph'];
 
-/** Whether a paste is the sheet's with the user at `place`, by the focus or the last press */
-function leavesPaste(place: Element | null, canvas: HTMLElement): boolean {
+/**
+ * Whether a paste is the sheet's with the user at `place`, by the focus or the last press. With
+ * nodes selected it is in a view too: a press in a node's view selects the node
+ */
+function leavesPaste(place: Element | null, canvas: HTMLElement, isSelected: boolean): boolean {
   if (isTyping(place)) return false;
+  if (isSelected) return true;
   const control = place?.closest(`${CONTROL}, ${CANVAS_NODE}`);
   return !control || control.contains(canvas) || control.matches(`${CANVAS_NODE}, ${PRESSED_ONLY}`);
 }
@@ -36,12 +42,13 @@ function leavesPaste(place: Element | null, canvas: HTMLElement): boolean {
 /**
  * `onPaste` gets what is on the clipboard and the pointer's place in the window, null when it isn't
  * over the sheet; it says whether it took it. `current` tells one sheet from another, for a paste that
- * comes after its command. Both stable functions
+ * comes after its command. All stable
  */
-export function useSheetPaste(
+export function useSheetClipboard(
   canvas: RefObject<HTMLElement | null>,
   onPaste: (data: DataTransfer, at: Point | null) => Taken,
-  current: () => unknown
+  current: () => unknown,
+  copying?: CopyingSheet
 ): void {
   const pointer = useRef<Point | null>(null);
   useEffect(() => {
@@ -77,6 +84,9 @@ export function useSheetPaste(
       pressed = false;
       away = true;
     };
+    const onKeysTaken = () => {
+      last = canvas.current;
+    };
     const onMove = ({ clientX: x, clientY: y }: PointerEvent) => {
       pointer.current = { x, y };
     };
@@ -90,12 +100,15 @@ export function useSheetPaste(
      */
     const fieldLeft = (field: Element, element: HTMLElement): boolean =>
       !element.contains(field) && !!last?.isConnected && element.contains(last);
+    const isInField = (element: HTMLElement): boolean => {
+      const focused = document.activeElement;
+      return !!focused && isTyping(focused) && !fieldLeft(focused, element);
+    };
+    const place = () => (last?.isConnected && !isTyping(last) ? last : document.activeElement);
     const isSheets = (): boolean => {
       const element = canvas.current;
       if (!element || pressed || !isShown(element) || sheetCovered()) return false;
-      const focused = document.activeElement;
-      if (focused && isTyping(focused) && !fieldLeft(focused, element)) return false;
-      return leavesPaste(last?.isConnected && !isTyping(last) ? last : focused, element);
+      return !isInField(element) && leavesPaste(place(), element, !!copying?.any());
     };
     const onKeyDown = (e: KeyboardEvent) => {
       const { target, key } = e;
@@ -103,6 +116,14 @@ export function useSheetPaste(
       if (isShortcut(e, 'sheet.paste')) {
         // The key held down would paste thirty times a second
         if (e.repeat && isSheets()) e.preventDefault();
+      } else if (isShortcut(e, 'selection.duplicate')) {
+        const element = canvas.current;
+        if (!copying?.any() || !element || !isShown(element) || isInField(element)) return;
+        // A browser's bookmark otherwise, also where nothing can be duplicated now
+        e.preventDefault();
+        if (e.repeat || !isSheets()) return;
+        const ids = copying.selected('duplicate');
+        if (ids.length) copying.duplicate(ids);
       } else if (isElement(target) && isTyping(target) && !MODIFIERS.includes(key)) last = target;
     };
     const take = (data: DataTransfer, at: Point | null): Taken => {
@@ -129,6 +150,29 @@ export function useSheetPaste(
       if (take(clipboardData, over && element.contains(over) ? at : null)) e.preventDefault();
     };
 
+    /**
+     * A text selected in a view, or anywhere on the page, is what the user copies. One in a field that
+     * was left isn't, which a press that starts a drag leaves selected: a `Range` that is collapsed
+     */
+    const isNodes = () =>
+      document.getSelection()?.isCollapsed !== false &&
+      !place()?.closest(PART_SELECTED) &&
+      isSheets();
+    const onBeforeCopy = (e: Event) => {
+      if (copying && isNodes()) e.preventDefault();
+    };
+    const onCopy = (e: ClipboardEvent) => {
+      if (!copying || e.defaultPrevented || !e.clipboardData || !isNodes()) return;
+      const how = e.type === 'cut' ? 'cut' : 'copy';
+      const ids = copying.selected(how);
+      if (!ids.length) return;
+      putCopied(e.clipboardData, copying.copy(ids), ids.length);
+      e.preventDefault();
+      if (how === 'cut') copying.remove(ids);
+    };
+
+    const surface = canvas.current;
+    surface?.addEventListener(KEYS_TAKEN, onKeysTaken);
     const root = document.documentElement;
     window.addEventListener('pointerdown', onPress, true);
     window.addEventListener('pointerup', onRelease, true);
@@ -140,8 +184,13 @@ export function useSheetPaste(
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('beforepaste', onBeforePaste);
     window.addEventListener('paste', paste);
+    window.addEventListener('beforecopy', onBeforeCopy);
+    window.addEventListener('beforecut', onBeforeCopy);
+    window.addEventListener('copy', onCopy);
+    window.addEventListener('cut', onCopy);
     return () => {
       command.stop();
+      surface?.removeEventListener(KEYS_TAKEN, onKeysTaken);
       window.removeEventListener('pointerdown', onPress, true);
       window.removeEventListener('pointerup', onRelease, true);
       window.removeEventListener('pointercancel', onRelease, true);
@@ -152,6 +201,10 @@ export function useSheetPaste(
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('beforepaste', onBeforePaste);
       window.removeEventListener('paste', paste);
+      window.removeEventListener('beforecopy', onBeforeCopy);
+      window.removeEventListener('beforecut', onBeforeCopy);
+      window.removeEventListener('copy', onCopy);
+      window.removeEventListener('cut', onCopy);
     };
-  }, [canvas, onPaste, current]);
+  }, [canvas, onPaste, current, copying]);
 }

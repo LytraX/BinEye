@@ -14,11 +14,12 @@ static void check(const char* what, bool right) {
 }
 
 int main() {
-    check("files, with their names and an icon", kindOf(true, true, true) == Kind::files);
-    check("a text with a picture of it", kindOf(false, true, true) == Kind::both);
-    check("a text", kindOf(false, true, false) == Kind::text);
-    check("a picture", kindOf(false, false, true) == Kind::picture);
-    check("nothing a sheet takes", kindOf(false, false, false) == Kind::none);
+    check("files, with their names and an icon", kindOf(true, true, true, true) == Kind::files);
+    check("a text with a picture of it", kindOf(false, true, true, false) == Kind::both);
+    check("a text", kindOf(false, true, false, true) == Kind::text);
+    check("a picture", kindOf(false, false, true, true) == Kind::picture);
+    check("nodes", kindOf(false, false, false, true) == Kind::nodes);
+    check("nothing a sheet takes", kindOf(false, false, false, false) == Kind::none);
 
     Questions questions;
     const int first = questions.ask();

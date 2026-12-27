@@ -70,6 +70,8 @@ interface BmNodeFrameProps extends Omit<BmNodeProps, 'node'> {
   opId?: string;
   /** The node's source, for its state's glyph (a file or input node) */
   sourceId?: string | null;
+  /** A mark of its own in the header (a linked Number's) */
+  mark?: ReactNode;
   /** A fixed width (the hex monitor, resizable); otherwise the content's */
   width?: number;
   /** The width it doesn't go under */
@@ -100,6 +102,7 @@ export function BmNodeFrame({
   icon,
   opId,
   sourceId,
+  mark,
   width,
   minWidth,
   zIndex,
@@ -254,6 +257,7 @@ export function BmNodeFrame({
             {named && <CutHint text={() => title} />}
           </span>
           {sourceId !== undefined && <SourceStatus sourceId={sourceId} variant="header" />}
+          {mark}
           <NodeStatus nodeId={node.id} opId={opId} title={title} rows={statusRows} />
           <ProgressBar nodeId={node.id} />
         </NodeHeader>

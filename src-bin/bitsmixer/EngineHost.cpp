@@ -254,7 +254,6 @@ struct EngineHost::Impl {
     bool workAdopted = false; // the old-named working copies moved to their files' (WorkCopies.h)
     bineye::bitsmixer::links::Approvals approvals; // links the user allowed or made (Links.h)
     bineye::bitsmixer::links::SaveDestinations destinations;
-    std::set<std::string> networkAllowed; // network links allowed this session (never kept)
     std::map<std::string, FileRec> files; // by path
     int nextFile = 1;
     uint64_t pageEpoch = 0;
@@ -907,6 +906,10 @@ bool isDocumentName(const std::string& path) {
 }
 
 const char* kOk = "{\"ok\":true}";
+
+// The most of a file the page is given whole, in a binding's reply: a Words document, thousands of
+// times smaller. More would hold up every other reply of the window
+constexpr uint64_t kMostForThePage = 64ull << 20;
 
 } // namespace
 
@@ -1606,6 +1609,25 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(hostError("not-approved", "only a file the user picked"));
             return;
         }
+        if (flag("whole")) {
+            OpenedFile opened;
+            std::string error, bytes;
+            if (!openForEngine(path, opened, error)) {
+                done(hostError("open", error));
+                return;
+            }
+            const bool fits = opened.size <= kMostForThePage;
+            const bool read = fits && readOpened(opened, bytes, error);
+            closeOpened(opened);
+            if (!read) {
+                done(hostError(fits ? "open" : "too-large", fits ? error : "a file this large"));
+                return;
+            }
+            Json r = Json::object();
+            r.setB("ok", true).set("data", Base64::encode(bytes));
+            done(r.dump());
+            return;
+        }
         std::ifstream f(u8path(path), std::ios::binary);
         char buf[512];
         f.read(buf, sizeof buf);
@@ -1793,13 +1815,13 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         auto key = [](const std::string& p) { return bineye::bitsmixer::links::normcase(p); };
         {
             std::lock_guard<std::mutex> l(d->mu);
-            if (d->approved.count(path) || d->saveApproved.count(path) ||
-                d->networkAllowed.count(key(c.path))) {
+            if (d->approved.count(path) || d->saveApproved.count(path)) {
                 done(kOk);
                 return;
             }
         }
-        if (c.kind == bineye::bitsmixer::links::PathKind::Local && isDocumentName(c.path)) {
+        const bool network = c.kind == bineye::bitsmixer::links::PathKind::Network;
+        if (network ? d->approvals.has("", key(c.path)) : isDocumentName(c.path)) {
             done(kOk);
             return;
         }
@@ -1885,20 +1907,17 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     return;
                 }
             }
-            if (c.kind == bineye::bitsmixer::links::PathKind::Network) {
-                // A network path always asks: allowed for this session only, never kept (7.2)
-                std::lock_guard<std::mutex> l(d->mu);
-                d->networkAllowed.insert(key(c.path));
-            } else {
-                std::vector<std::string> keys{key(c.path)};
-                std::string real;
-                // The user's own link: its real path too (they picked it). An allowed link's real
-                // path is checked at its resolve, and asked about when it differs.
-                if (op == "linkCreated" && bineye::bitsmixer::links::realPath(c.path, real))
-                    keys.push_back(key(real));
-                if (in.has("real")) keys.push_back(key(in.str("real")));
-                approvals.add(owner, keys);
-            }
+            std::vector<std::string> keys{key(c.path)};
+            // A file on a mapped drive has its real path on the share, and is the one allowed
+            const auto share = bineye::bitsmixer::links::onShare(c.path);
+            if (!share.empty()) keys.push_back(key(share));
+            std::string real;
+            // The user's own link: its real path too (they picked it). An allowed link's real
+            // path is checked at its resolve, and asked about when it differs.
+            if (op == "linkCreated" && bineye::bitsmixer::links::realPath(c.path, real))
+                keys.push_back(key(real));
+            if (in.has("real")) keys.push_back(key(in.str("real")));
+            approvals.add(owner, keys);
             done(kOk);
             return;
         }
@@ -1906,15 +1925,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             // A focus check (3.1 (b)): only an approved path, never a network one not allowed
             std::string path = in.str("path");
             bineye::bitsmixer::links::Classified c = bineye::bitsmixer::links::classify(path);
-            bool allowed;
-            {
-                std::lock_guard<std::mutex> l(d->mu);
-                allowed = c.kind == bineye::bitsmixer::links::PathKind::Network
-                              ? d->networkAllowed.count(key(c.path)) > 0
-                              : c.kind == bineye::bitsmixer::links::PathKind::Local;
-            }
-            if (!allowed || (c.kind == bineye::bitsmixer::links::PathKind::Local &&
-                             !approvals.has(owner, key(c.path)))) {
+            if (c.kind == bineye::bitsmixer::links::PathKind::Refused ||
+                !approvals.has(owner, key(c.path))) {
                 done(hostError("not-approved", "not an approved link"));
                 return;
             }
@@ -1933,7 +1945,9 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(r.dump());
             return;
         }
-        // resolve: { doc, docPath?, ref: { name, path?: { relative?, absolute?, platform? } } }
+        // resolve: { doc, docPath?, ref: { name, path?: { relative?, absolute?, platform? } },
+        //   read? }; with `read`, the page gets the file's bytes (a link to a value in a Words
+        //   document) and the engine nothing
         std::string docPath = in.str("docPath");
         json_object* ref = in.get("ref");
         auto refStr = [&](json_object* o, const char* k) {
@@ -1983,21 +1997,18 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 if (refusedReason.empty()) refusedReason = c.reason;
                 continue;
             }
-            bool approvedHere;
-            if (c.kind == bineye::bitsmixer::links::PathKind::Network) {
-                std::lock_guard<std::mutex> l(d->mu);
-                approvedHere = d->networkAllowed.count(key(c.path)) > 0;
-            } else {
-                approvedHere = approvals.has(owner, key(c.path));
-            }
-            if (!approvedHere) {
+            const auto isNetwork = [](const std::string& path) {
+                return bineye::bitsmixer::links::classify(path).kind ==
+                       bineye::bitsmixer::links::PathKind::Network;
+            };
+            if (!approvals.has(owner, key(c.path))) {
                 // The same-name fallback is a convenience: it's tried only when approved, and never
                 // asked about on its own
                 if (cand.tag == "name") continue;
                 // Not read, not even stat'ed (7.1): only named, for the user to allow
                 if (firstAsk.empty()) {
                     firstAsk = c.path;
-                    askNetwork = c.kind == bineye::bitsmixer::links::PathKind::Network;
+                    askNetwork = isNetwork(c.path);
                 }
                 continue;
             }
@@ -2013,6 +2024,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 if (firstAsk.empty()) {
                     firstAsk = c.path;
                     askReal = real;
+                    askNetwork = isNetwork(c.path) || isNetwork(real);
                 }
                 continue;
             }
@@ -2030,6 +2042,26 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     r.set("state", "unsupported-here").set("why", "notRegular");
                 else
                     r.set("why", "denied");
+                done(r.dump());
+                return;
+            }
+            if (flag("read")) {
+                std::string bytes;
+                const bool fits = f.size <= kMostForThePage;
+                const bool read = fits && readOpened(f, bytes, error);
+                closeOpened(f);
+                Json r = Json::object();
+                r.setB("ok", true).set("path", c.path);
+                if (isNetwork(c.path)) r.setB("network", true);
+                if (!fits) {
+                    r.set("state", "unsupported-here").set("why", "tooLarge");
+                } else if (!read) {
+                    r.set("state", "blocked").set("why", "denied").set("reason", error);
+                } else {
+                    r.set("state", "ready").setU("size", f.size).set("real", real);
+                    r.set("mtime", bineye::bitsmixer::links::stampTime(f.stamp));
+                    r.set("data", Base64::encode(bytes));
+                }
                 done(r.dump());
                 return;
             }
@@ -2062,7 +2094,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 .set("path", c.path)
                 .set("real", real);
             r.set("via", cand.tag);
-            if (c.kind == bineye::bitsmixer::links::PathKind::Network) r.setB("network", true);
+            if (isNetwork(c.path)) r.setB("network", true);
             done(r.dump());
             return;
         }

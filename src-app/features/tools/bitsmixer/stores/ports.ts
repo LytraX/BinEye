@@ -4,7 +4,7 @@
  */
 import type { PortRef } from '@shared/domain/edges';
 import type { BmPort, ValueFacts } from '@shared/tools/bitsmixer/projection/ports';
-import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmSheet, NumberInputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import {
   allWait,
@@ -17,6 +17,7 @@ import {
   type DropRefusal,
 } from '@shared/tools/bitsmixer/edit/wires';
 import { sourceValue } from './source-store';
+import { shownNumber } from './linked-values';
 import { useEngineStore } from './engine-store';
 import { useBmSettings } from './bm-settings';
 
@@ -55,8 +56,13 @@ export function setInstanceFacts(facts: InstanceFacts): void {
   instanceFacts = facts;
 }
 
+const values = {
+  source: (id: string | null) => sourceValue(id) !== null,
+  number: (node: NumberInputNode) => shownNumber(node) !== null,
+};
+
 const pageFacts = (): ValueFacts => ({
-  source: id => sourceValue(id) !== null,
+  ...values,
   pin: pinHasValue,
   ...instanceFacts,
 });
@@ -89,9 +95,7 @@ export function emptyInstancePorts(
 ): readonly string[] {
   const node = sheet.nodes.find(n => n.id === instance);
   // A pin's answer is the sheet shown's: above it, the engine's error says what a pin lacks
-  return node?.kind === 'chain'
-    ? emptyPorts(sheet, node, { source: id => sourceValue(id) !== null, ...facts })
-    : [];
+  return node?.kind === 'chain' ? emptyPorts(sheet, node, { ...values, ...facts }) : [];
 }
 
 /** Whether the wire into a port brings no value (`wireEmpty`), or there's no wire */

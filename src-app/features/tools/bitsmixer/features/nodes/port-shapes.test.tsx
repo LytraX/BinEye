@@ -7,6 +7,7 @@
  */
 import React from 'react';
 import assert from 'node:assert/strict';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { i18n } from '@i18n';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
@@ -335,6 +336,13 @@ it('shows the readable status row from its preorder reference', () => {
       values: { row: 'row 1 of the root', rowRef: '2' },
     })
   ).toEqual([{ id: 'second', path: 'row 1 of the root' }]);
+});
+
+it('draws a port without a browser, as the documentation’s static pages do', () => {
+  const markup = renderToStaticMarkup(
+    <PortShape type="receiver" glyph="square" wired radius={6} />
+  );
+  expect(markup).toContain('data-port-glyph="square"');
 });
 
 describe('every node kind’s ports', () => {

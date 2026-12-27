@@ -144,8 +144,8 @@ path only for what the user chose; the host checks every one.
 | `sameFile` | whether a `path` the user chose is the file the host has open as `file`, by the file's identity, so another spelling or a link is the same file: *Save As* onto the document's own file is a Save. `at` tells a *Save* what the path has now: `same`, `other`, `missing` (its folder is there, on the file's disk, without it) or `unknown` (a drive or a share that's gone). `stamp`: the size, time and identity of the file that is there, held by another program or not |
 | `saveCommit`, `saveAbort` | a staged save (`file`), its Save to file node's or its dialog's: put in the chosen file's place, or removed |
 | `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
-| `base`, `head`, `close`, `stat` | the session's file, from the note of that file's working copy (`docPath`); its first bytes (the app's Open); closing an engine file; a link's size and time |
-| `resolve` | a link's candidates (relative, absolute, same name), DOCUMENT.md's order and rules; answers its state, and its file id when ready. A link not approved is never touched |
+| `base`, `head`, `close`, `stat` | the session's file, from the note of that file's working copy (`docPath`); its first bytes (the app's Open), or with `whole` all of a file the user picked, up to 64 MiB in base64 (a Words document to link to); closing an engine file; a link's size and time |
+| `resolve` | a link's candidates (relative, absolute, same name), DOCUMENT.md's order and rules; answers its state, and its file id when ready. With `read` it answers the bytes instead, up to 64 MiB in base64, and opens nothing for the engine (a Number's Words document). A link not approved is never touched |
 | `allow`, `linkCreated` | an approval (a network path for the session only); a link the user just made, approved with its real path |
 | `approvalsCopy` | the user's own Save As: the document's approvals to the file they saved it to |
 | `known` | whether the host knows a path (for `__bmReveal`): a file picked, handed over or saved to this session, an allowed network link, a link this document's approvals hold, or a `.bineye` document on this computer; else `not-approved` |
@@ -281,7 +281,7 @@ rules. A pins key of either kind is never a destination: `get`, `choose`, `adopt
 offer ignore it.
 
 `Links.cpp` classifies paths (refused, network, plain), normalizes them, finds the real path and
-keeps the approvals (`approvals.json`, by document id); DOCUMENT.md, "Security".
+keeps the approvals (`approvals.json`, by document id; a network path's in memory); DOCUMENT.md, "Security".
 
 ### A page's start
 
@@ -393,6 +393,7 @@ the two always match.
   - 7: `__bmCommand` takes `valueWrite`, which `__bmCancel` cancels by its `rid`.
   - 8: `docCompact` takes a `step`, and `docCompactMore` goes on.
   - 9: `__bmDocFile`'s `take`, and `__bmGivenFiles`.
+  - 10: `__bmDocFile`'s `resolve` with `read`, and `head` with `whole`.
 
 Proven: the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the

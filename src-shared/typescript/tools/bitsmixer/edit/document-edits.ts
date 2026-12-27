@@ -415,8 +415,10 @@ export function setNumberInput(
   id: string,
   fields: Partial<Pick<NumberInputNode, 'text' | 'bits' | 'signed' | 'widthChosen'>>
 ): void {
-  if (nodeOf(doc, sheet, id).kind !== 'input.number')
-    throw new EditRefusal('notInput', { node: id });
+  const node = nodeOf(doc, sheet, id);
+  if (node.kind !== 'input.number') throw new EditRefusal('notInput', { node: id });
+  if (node.link)
+    throw new EditRefusal('linkedNumber', { value: node.link.label, file: node.link.name });
   change(doc, sheet, { nodes: inputFieldsSet(sheetOf(doc, sheet).nodes, id, fields) });
 }
 

@@ -64,7 +64,13 @@ void ask(std::function<void(Kind)> told) {
             [board availableTypeFromArray:@[
                 NSPasteboardTypePNG, NSPasteboardTypeTIFF, @"public.jpeg", @"com.compuserve.gif"
             ]] != nil;
-        told(kindOf(files, text, picture));
+        // As this web view names a page's own type, or a Chromium browser beside it
+        const bool nodes =
+            [board availableTypeFromArray:@[ NSPasteboardTypeHTML ]] != nil &&
+            [board availableTypeFromArray:@[
+                @"com.apple.WebKit.custom-pasteboard-data", @"org.chromium.web-custom-data"
+            ]] != nil;
+        told(kindOf(files, text, picture, nodes));
     }
 }
 

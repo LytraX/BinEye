@@ -32,6 +32,7 @@ import { useSelectionBox } from './use-selection-box';
 import { FrameLayer } from '../frames/frame-layer';
 import { useFrameGestures } from '../frames/use-frame-gestures';
 import type { CanvasFrames } from '../frames/canvas-frames';
+import type { CopyingSheet } from './copy-nodes';
 import { themeCssColor } from '@shared/theme/theme';
 
 /** A connection dot's radius, in CSS px */
@@ -107,6 +108,8 @@ export interface NodeCanvasProps<N extends CanvasNode> extends NodeDragProps {
   renderNode: (node: N, handlers: NodeCanvasHandlers) => React.ReactNode;
   /** The sheet's frames, drawn under the wires; absent: a tool without them */
   frames?: CanvasFrames;
+  /** What copies the nodes, for a frame's menu; absent: a tool without it. Stable */
+  copying?: CopyingSheet;
   /** A line's colour */
   edgeColor: (edge: Edge) => string;
   /**
@@ -550,6 +553,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
         {props.frames && (
           <FrameLayer
             frames={props.frames}
+            copying={props.copying}
             gestures={frameGestures}
             sheetKey={props.sheetKey}
             selectionColor={props.selection.color}

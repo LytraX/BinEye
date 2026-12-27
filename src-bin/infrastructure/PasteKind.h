@@ -6,13 +6,15 @@
 namespace PasteBindings {
 
 /// `unknown`: the system doesn't tell, or not yet
-enum class Kind { unknown, none, files, picture, text, both };
+enum class Kind { unknown, none, files, picture, text, both, nodes };
 
-/// By the forms that the clipboard's content has
-inline Kind kindOf(bool files, bool text, bool picture) {
+/// By the forms that the clipboard's content has. `nodes`: HTML with a page's own type beside it,
+/// as the app's page copies its nodes; other programs' HTML has a text or a picture too
+inline Kind kindOf(bool files, bool text, bool picture, bool nodes) {
     if (files) return Kind::files;
     if (text) return picture ? Kind::both : Kind::text;
-    return picture ? Kind::picture : Kind::none;
+    if (picture) return Kind::picture;
+    return nodes ? Kind::nodes : Kind::none;
 }
 
 /// The questions to the system, and its last answer. A program that hangs with the

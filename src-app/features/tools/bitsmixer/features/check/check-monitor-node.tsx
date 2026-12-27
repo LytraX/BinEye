@@ -23,6 +23,7 @@ import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { checkGraphsOf } from '@/bitsmixer/engine/graph-glue';
 import { sourcesWithValue, useSourceStore } from '@/bitsmixer/stores/source-store';
+import { numbersKey, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -52,6 +53,7 @@ import { OutputsSection } from './check-outputs';
 import { CheckRowView } from './check-row';
 import { ofRow, type RowInfo } from '@shared/tools/bitsmixer/check/row-result';
 import { newRow } from './operands';
+import { useSelected } from '@utils/store/shown-value';
 
 const K = 'tools.bitsmixer.nodes.check';
 const BAR_HEIGHT = 28;
@@ -99,11 +101,12 @@ export function CheckMonitorView({
   useMarksGoWith(node.id);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
-  const withValue = useSourceStore(sourcesWithValue);
+  const withValue = useSelected(useSourceStore, sourcesWithValue);
+  const numbers = useLinkedValues(state => numbersKey(nodes, state));
   const graph = useMemo(
     () => checkGraphsOf({ nodes, edges }).get(node.id),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- withValue: checkGraphsOf reads the sources itself
-    [nodes, edges, node.id, withValue]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- withValue, numbers: checkGraphsOf reads the values itself
+    [nodes, edges, node.id, withValue, numbers]
   );
   // Each letter's type, as a key: the rows get the same typing while the types don't change
   const typesKey = JSON.stringify(

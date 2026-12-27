@@ -1,5 +1,6 @@
 /** What is on the clipboard as nodes of the sheet (pasted.ts tells what it is) */
 import i18n from 'i18next';
+import { copiedText } from '@features/node-canvas/canvas/copied-content';
 import { heldCorner } from '@features/node-canvas/canvas/drop-place';
 import type { Taken } from '@features/node-canvas/canvas/paste-command';
 import type { Point } from '@shared/domain/geometry';
@@ -24,6 +25,7 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { addFiles, addSelected, askWhere, isStillShown, sayFailed } from './add-files';
 import { keepHandles } from './drop-files';
 import { DROP_STEP } from './file-drop';
+import { pasteNodes } from './paste-nodes';
 import { pastedKind } from './pasted';
 import { toDocument } from './to-document';
 
@@ -33,8 +35,12 @@ export interface PastePlace {
   isMiddle: boolean;
 }
 
-function cornerOf(node: NewNode, { point, isMiddle }: PastePlace): Point {
-  const size = estimatedSize(node);
+const cornerOf = (node: NewNode, place: PastePlace): Point => cornerFor(estimatedSize(node), place);
+
+function cornerFor(
+  size: { width: number; height: number },
+  { point, isMiddle }: PastePlace
+): Point {
   if (!isMiddle) return heldCorner(point, size);
   return {
     x: Math.round(point.x - size.width / 2),
@@ -44,6 +50,13 @@ function cornerOf(node: NewNode, { point, isMiddle }: PastePlace): Point {
 
 /** The clipboard's content, in the paste's own event; whether there was anything to take */
 export function pasteContent(data: DataTransfer, place: PastePlace): Taken {
+  const nodes = copiedText(data);
+  if (nodes !== null) {
+    void toDocument(placed =>
+      pasteNodes(nodes, size => placed(cornerFor(size, place)), place.isMiddle)
+    );
+    return true;
+  }
   const { handles, onFile } = keepHandles();
   const pasted = pastedKind(data, onFile);
   if (!pasted) return hostGivesFiles() && pasteUnsaid(data, place);

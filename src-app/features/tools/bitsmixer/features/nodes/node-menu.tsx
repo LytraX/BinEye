@@ -47,7 +47,7 @@ import { canRename } from '@shared/tools/bitsmixer/edit/node-name';
 import { useCopyIdItem } from '@features/node-canvas/nodes/copy-id-item';
 import { documentationItem } from '@features/node-canvas/nodes/documentation-item';
 import { expand } from '@/bitsmixer/stores/chain-actions';
-import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { chainActions } from '@/bitsmixer/features/library/chain-menu';
 import { asTr } from '@shared/tools/bitsmixer/tr';
@@ -146,7 +146,7 @@ export function NodeMenu({
   // Closed, it isn't drawn again by a click elsewhere
   const selected = useSheetStore(s => (at ? s.selected : NONE));
   const lineage = useLineage(node?.kind === 'chain' ? node.definition : undefined);
-  const readOnly = useOpenChain(shownReadOnly);
+  const readOnly = useShownReadOnly();
   const windowItem = useSidebarWindowItem(sidebarWindow);
   const copyId = useCopyIdItem(nodeId, () => nodeAddress(nodeId), onClose);
   if (!at || !node) return null;

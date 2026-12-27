@@ -333,6 +333,12 @@ describe('Ctrl+A', () => {
     expect(selectAll).toHaveBeenCalledTimes(5);
   });
 
+  it('drops a text selected before, which Ctrl+C would copy', () => {
+    document.getSelection()?.selectAllChildren(screen.getByText('Its text'));
+    press();
+    expect(document.getSelection()?.type).not.toBe('Range');
+  });
+
   it.each(['Text', 'Lines'])('stays with a field: %s', name => {
     click(screen.getByLabelText(name));
     expect(press()).toBe(true);

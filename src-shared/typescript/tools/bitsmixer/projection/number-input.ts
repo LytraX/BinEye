@@ -31,6 +31,12 @@ export function isFloatText(text: string): boolean {
   return integerOf(text) === null;
 }
 
+/** Whether the text is an integer that the node's width and reading hold as it is */
+export function isHeldInteger(node: IntegerReading & { text: string }): boolean {
+  const value = integerOf(node.text);
+  return value !== null && value === numberInputInteger({ ...node, widthChosen: true });
+}
+
 /** A chosen width interprets the pattern. Adapted text supplies the integer directly. */
 export function numberInputInteger(node: NumberInputReading): bigint {
   const value = integerOf(node.text) ?? 0n;

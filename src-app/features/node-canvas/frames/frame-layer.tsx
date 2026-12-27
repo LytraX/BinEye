@@ -2,17 +2,12 @@
  * A sheet's frames, under its wires and its nodes. Only a frame's title and its edges take the
  * pointer: inside it the canvas is as it is without one.
  */
-import React, {
-  memo,
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import React, { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useSnapshot } from '@utils/store/shown-value';
 import { frameColour, framesInDrawOrder, type FrameEdge } from '@shared/domain/frames';
 import type { SheetFrame } from '@shared/format/common/frames';
 import { themeCssColor } from '@shared/theme/theme';
+import type { CopyingSheet } from '../canvas/copy-nodes';
 import { useNodeCanvasEngine } from '../engine/engine-context';
 import { selectedOutline } from '../nodes/selected-outline';
 import { renameFrame, type CanvasFrames } from './canvas-frames';
@@ -101,6 +96,7 @@ const FrameView = memo(function FrameView({
 
 interface FrameLayerProps {
   frames: CanvasFrames;
+  copying?: CopyingSheet;
   gestures: FrameGestures;
   sheetKey: string | number;
   /** The outline of what is selected */
@@ -112,14 +108,15 @@ interface FrameLayerProps {
 
 export function FrameLayer({
   frames,
+  copying,
   gestures,
   sheetKey,
   selectionColor,
   spacePressed,
   onRefused,
 }: FrameLayerProps) {
-  const list = useSyncExternalStore(frames.subscribe, frames.list);
-  const selected = useSyncExternalStore(frames.subscribe, () => frames.actions().selectedFrame);
+  const list = useSnapshot(frames.subscribe, frames.list);
+  const selected = useSnapshot(frames.subscribe, () => frames.actions().selectedFrame);
   const [menu, setMenu] = useState<{ id: string; at: { x: number; y: number } } | null>(null);
   const openMenu = useCallback((id: string, at: { x: number; y: number }) => {
     setMenu({ id, at });
@@ -147,7 +144,13 @@ export function FrameLayer({
         />
       ))}
       {menu && menuFrame && (
-        <FrameMenu frame={menuFrame} frames={frames} at={menu.at} onClose={() => setMenu(null)} />
+        <FrameMenu
+          frame={menuFrame}
+          frames={frames}
+          copying={copying}
+          at={menu.at}
+          onClose={() => setMenu(null)}
+        />
       )}
     </>
   );

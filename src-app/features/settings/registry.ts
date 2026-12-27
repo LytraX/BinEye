@@ -5,7 +5,8 @@
  * icon and a loader for its page, so the screen has no list of tools. A tool in a chunk of its own
  * loads its page with its own code, when the section first shows.
  */
-import { useSyncExternalStore, type ComponentType } from 'react';
+import { type ComponentType } from 'react';
+import { useSnapshot } from '@utils/store/shown-value';
 import { useLocation, useNavigate } from 'react-router';
 
 export interface SettingsSection {
@@ -45,7 +46,7 @@ export function settingsSections(): readonly SettingsSection[] {
 }
 
 export function useSettingsSections(): readonly SettingsSection[] {
-  return useSyncExternalStore(
+  return useSnapshot(
     fn => {
       listeners.add(fn);
       return () => listeners.delete(fn);

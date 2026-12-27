@@ -95,6 +95,7 @@ import { useDocStore } from './doc-store';
 import { newChainCopy } from './chain-copy';
 import { chainTitle, chainUses } from '@shared/tools/bitsmixer/chain-texts';
 import { builtInVersions } from './builtin-versions';
+import { useSelected } from '@utils/store/shown-value';
 
 export interface OpenLevel {
   notice?: string;
@@ -191,6 +192,9 @@ export function shownReadOnly(): boolean {
   const level = shownLevel();
   return !!level && isBuiltInChainId(level.chain.id);
 }
+
+/** The same, in a component */
+export const useShownReadOnly = (): boolean => useSelected(useOpenChain, shownReadOnly);
 
 /** Set while a refused action's flash is under way: the rest of that action flashes nothing */
 let flashedNow = false;

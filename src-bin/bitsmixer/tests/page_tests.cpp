@@ -307,6 +307,50 @@ int main(int argc, char** argv) {
     check(ok(take("\"data\":\"eHh4\"}")) && left() == 1, "one is half taken");
     check(ok(docFile("{\"op\":\"page\"}")) && left() == 0, "the next page's start gives it up");
 
+    // A file's bytes for the page: a link's only once it's allowed, a picked file's at once
+    const fs::path words = dir / "keys.words.bineye";
+    {
+        std::ofstream(words, std::ios::binary) << "Words";
+    }
+    const std::string wordsPath = u8s(words);
+    const auto link = [&](const std::string& op, const std::string& rest) {
+        return docFile("{\"op\":\"" + op + "\",\"doc\":\"" + doc + "\"," + rest + "}");
+    };
+    const std::string at = "\"path\":\"" + esc(wordsPath) + "\"";
+    const std::string ref =
+        "\"read\":true,\"ref\":{\"name\":\"keys.words.bineye\",\"path\":{"
+        "\"absolute\":\"" +
+        esc(wordsPath) + "\"}}";
+    r = link("resolve", ref);
+    check(field(r, "state") == "awaiting-approval" && r.find("data") == std::string::npos,
+          "a link that isn't allowed gives no bytes: " + r);
+    check(!ok(docFile("{\"op\":\"head\",\"whole\":true," + at + "}")),
+          "nor does a file nobody picked");
+    check(!ok(link("linkCreated", at)), "which no link is made from either");
+    host.approvePath(wordsPath);
+    r = docFile("{\"op\":\"head\",\"whole\":true," + at + "}");
+    check(ok(r) && field(r, "data") == "V29yZHM=", "a picked file gives its bytes: " + r);
+    check(field(link("resolve", ref), "state") == "awaiting-approval",
+          "looking into one allows no link to it");
+    // The engine's file of the same path, a File node's, stays open beside it
+    r = host.openFile(wordsPath);
+    const std::string held = field(r, "file");
+    check(ok(link("linkCreated", at)), "a link is made from a picked file");
+    r = link("resolve", ref);
+    check(field(r, "state") == "ready" && field(r, "data") == "V29yZHM=",
+          "it gives its bytes: " + r);
+    check(field(r, "file").empty() && !held.empty() && host.pathOf(held) == wordsPath,
+          "and the engine's file of that path stays");
+    {
+        std::ofstream(words, std::ios::binary) << std::string("\0\xff", 2);
+    }
+    r = link("resolve", ref);
+    check(field(r, "data") == "AP8=", "the bytes of now, whatever they are: " + r);
+    fs::remove(words);
+    r = link("resolve", ref);
+    check(field(r, "state") == "missing" || field(r, "state") == "blocked",
+          "one that's gone gives none: " + r);
+
     host.shutdown();
     std::error_code ec;
     fs::remove_all(dir, ec);

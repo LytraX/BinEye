@@ -354,6 +354,8 @@ json Session::command(const json& cmd) {
             throw FormError("readInputBytes needs a bounded file or entry window");
         std::string identity;
         auto source = baseSource(value, identity);
+        if (value.contains("patch"))
+            source = std::make_shared<PatchedSource>(source, patchOf(value, source->size()));
         if (at > source->size()) throw FormError("input window starts beyond its source");
         std::vector<uint8_t> bytes(std::min<uint64_t>(length, source->size() - at));
         if (!bytes.empty() && !source->readAt(at, bytes.data(), bytes.size()))

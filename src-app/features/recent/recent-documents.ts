@@ -4,7 +4,7 @@
  * Settings and the agents read and change. On the web and in VS Code there is no list
  * (docs/en/architecture/START_SCREEN.md, "Recent documents").
  */
-import { useSyncExternalStore } from 'react';
+import { useSnapshot } from '@utils/store/shown-value';
 import { nanoid } from 'nanoid';
 import type { DesktopBindings } from '@shared/host/bindings';
 import type { Tool } from '@shared/domain/tools';
@@ -51,7 +51,7 @@ export function freshRecentList(): RecentList {
 }
 
 export function useRecentList(): RecentList {
-  return useSyncExternalStore(subscribe, recentList);
+  return useSnapshot(subscribe, recentList);
 }
 
 function subscribe(fn: () => void): () => void {
@@ -154,7 +154,7 @@ export const lookToOpen = ({ path }: RecentDocument): Promise<Found | null> =>
   inTime(lookFor(path), LOOK_TO_OPEN_MS);
 
 /** Draws again when something else is known of the files (`isMissing`) */
-export const useLooks = (): number => useSyncExternalStore(subscribe, () => changes);
+export const useLooks = (): number => useSnapshot(subscribe, () => changes);
 
 if (desktop)
   // The host waits 2 seconds for all of it

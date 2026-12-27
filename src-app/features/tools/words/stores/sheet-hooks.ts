@@ -7,6 +7,7 @@ import { NumberSheetV2, SheetV2 } from '@shared/format/words';
 import { SheetId, SheetType } from '@shared/tools/words/domain/sheet';
 import { DocumentData, selectSheet, useDocumentStore } from './document-store';
 import { useViewStateStore } from './view-state-store';
+import { useSelected } from '@utils/store/shown-value';
 
 export interface SheetListItem {
   id: SheetId;
@@ -53,11 +54,11 @@ export function useSheet(id: SheetId | null | undefined): SheetV2 | null {
 }
 
 export function useSheetList(): SheetListItem[] {
-  return useDocumentStore(selectSheetList);
+  return useSelected(useDocumentStore, selectSheetList);
 }
 
 export function useNumberSheetList(): Pick<SheetListItem, 'id' | 'displayName'>[] {
-  return useDocumentStore(selectNumberSheetList);
+  return useSelected(useDocumentStore, selectNumberSheetList);
 }
 
 export function useActiveSheetId(): SheetId | null {

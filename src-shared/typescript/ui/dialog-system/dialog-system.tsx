@@ -31,7 +31,7 @@ export function DialogSystem() {
     cancelWhileLoading,
     closeDialog,
     setDialogLoading,
-  } = useDialogStore();
+  } = useDialogStore(state => state);
 
   const handleClose = () => {
     if (onClose) {

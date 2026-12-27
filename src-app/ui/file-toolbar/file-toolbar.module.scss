@@ -46,6 +46,13 @@
   display: none;
 }
 
+// The icon and the check that takes its place are deeper than the button's own size reaches
+.hinted svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
 // The document: the last to give way, its name cut with "…" before the close button is reached
 .document {
   display: flex;

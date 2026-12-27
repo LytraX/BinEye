@@ -247,6 +247,7 @@ function HexViewComponent({
       className={styles.root}
       style={{ width, height, backgroundColor: COLORS.view }}
       tabIndex={0}
+      data-part-selected={highlight ? '' : undefined}
       onKeyDown={onKeyDown}
       // A press in the view is the view's: it doesn't start a pan of the canvas
       onMouseDown={e => e.stopPropagation()}

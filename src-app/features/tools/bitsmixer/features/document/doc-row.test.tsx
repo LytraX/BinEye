@@ -44,6 +44,7 @@ const mockClipboard = jest
   .create<{ kind: ClipboardKind }>()(() => ({ kind: 'unknown' }));
 jest.mock('@ui/clipboard-kind', () => ({
   useClipboardKind: () => mockClipboard(({ kind }) => kind),
+  useCopiedNodes: () => null,
 }));
 const tell = (kind: ClipboardKind) => act(() => mockClipboard.setState({ kind }));
 

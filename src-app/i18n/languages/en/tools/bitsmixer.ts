@@ -1985,7 +1985,7 @@ export default {
       'This window is in Restricted Mode: {{path}} is read once you trust this folder (Manage Workspace Trust)',
     unsupported: {
       pickAgain:
-        'This browser can’t open {{name}} again after a reload. Pick the file again, or open the sheet in the desktop app',
+        'This browser can’t open {{name}} on its own. Pick the file again, or open the sheet in the desktop app',
       newer: 'This needs a newer BinEye',
       encoding:
         'This text is in {{encoding}}, an encoding this BinEye doesn’t have: a newer BinEye reads it',
@@ -2051,6 +2051,38 @@ export default {
     restrictedLine: 'Restricted Mode: {{count}} linked files are read once you trust this folder',
     restrictedLineOne: 'Restricted Mode: a linked file is read once you trust this folder',
   },
+  // A Number linked to a value of a Words document
+  link: {
+    label: 'Link to Words',
+    menu: 'Link to Words…',
+    menuAnother: 'Link to another value…',
+    row: 'From Words',
+    noValue: 'No value',
+    // Under _No value_, in place of the width
+    caption: { none: 'IN WORDS', float: 'NOT A WHOLE NUMBER', narrow: 'ONE BIT' },
+    from: '“{{label}}” of {{name}}',
+    fromOpen: '“{{label}}” of {{name}}, open in Words',
+    unread: 'The last value of “{{label}}” of {{name}}',
+    kept: 'The Number keeps the last value',
+    gone: '{{name}} has no “{{label}}”',
+    now: {
+      none: '“{{label}}” of {{name}} has no value now',
+      float: '“{{label}}” of {{name}} isn’t a whole number now',
+      narrow: '“{{label}}” of {{name}} is a single bit now',
+    },
+    tooLarge: '{{name}} is too large for a Words document',
+    notWords: '{{name}} isn’t a Words document this BinEye can read',
+    chosenNotWords: 'This isn’t a Words document this BinEye can read',
+    anotherFile: 'Another file…',
+    width: ' · {{bits}} bits',
+    saveFirst: 'save it in Words first',
+    // Why a value can't be chosen, after its name
+    refused: { none: 'no value', float: 'not a whole number', narrow: 'one bit' },
+    actions: {
+      openInWords: 'Open in Words',
+      breakLink: 'Break link',
+    },
+  },
   // The document (DOCUMENT.md): the toolbar, Open, Save, the working copy
 
   history: {
@@ -2064,6 +2096,9 @@ export default {
       edit: 'Edit',
       addNode: 'Add',
       removeNode: 'Delete',
+      cut: 'Cut',
+      paste: 'Paste',
+      duplicate: 'Duplicate',
       moveNode: 'Move',
       addFrame: 'Add frame',
       renameFrame: 'Rename frame',
@@ -2109,6 +2144,9 @@ export default {
       setNodeName: 'Rename',
       setHideSpeedNotes: 'Toggle speed notes',
       setInputFields: 'Edit input',
+      linkNumber: 'Link to Words',
+      unlinkNumber: 'Break link',
+      relinkNumbers: 'Locate a linked document',
       convertLineEnds: 'Convert line ends',
       setMonitorEncoding: 'Change encoding',
       setNumberBase: 'Change number base',
@@ -2213,6 +2251,9 @@ export default {
       work: '{{node}} on sheet “{{sheet}}” has lost its value: changes aren’t kept until it has one, and the last file stays as it was',
       workMore:
         '{{node}} on sheet “{{sheet}}” and {{count}} more have lost their values: changes aren’t kept until they have one, and the last file stays as it was',
+      saved: '{{node}} on sheet “{{sheet}}” has lost its value: the file was saved without it',
+      savedMore:
+        '{{node}} on sheet “{{sheet}}” and {{count}} more have lost their values: the file was saved without them',
     },
     reading: 'Reading the file in: {{done}} of {{total}}',
     // VS Code (VSCODE.md): a restored backup whose file changed underneath
@@ -2354,6 +2395,20 @@ export default {
     notAdded_other: 'The files weren’t added: another sheet was opened first',
     // The sheet is covered by document.reopen
     notReopened: 'Nothing was added. Choose Retry or New sheet first',
+    // Copied nodes
+    nodesNewer:
+      'These nodes were copied in a newer version of BinEye (format {{version}}): update BinEye to paste them',
+    nodesDamaged: 'The copied nodes are damaged, so none were pasted',
+    nodesTooLarge:
+      'The copied nodes hold {{size}}. More than {{max}} can only be pasted in the document they were copied from',
+    nodesNotHere:
+      'The data of the copied nodes isn’t on the clipboard yet. Paste again, or copy them again',
+    nodesUnreadable:
+      'The data of the copied nodes can’t be read, so they can only be pasted in their own document',
+    nodesNotAdded: 'The nodes weren’t added: another sheet was opened first',
+    nodesGone: 'The data of the copied nodes isn’t there any more, so none were pasted',
+    portsInChains: 'Chain inputs and outputs can only be pasted in a chain',
+    copiedHere: 'Copied for this window only. Copy again to paste in another one',
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
     // The canvas's setting: bytes into a text port gets a Decode text chip

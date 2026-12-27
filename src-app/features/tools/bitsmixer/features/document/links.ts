@@ -115,7 +115,7 @@ export async function linkedFileValue(file: string) {
   return { file, value: { file }, fileStamp: await client.fileStamp(file) };
 }
 
-const platformName = (): 'windows' | 'posix' =>
+export const platformName = (): 'windows' | 'posix' =>
   /win/i.test(navigator.platform || navigator.userAgent) ? 'windows' : 'posix';
 
 /** A path relative to a folder, with '/' separators; null when they share no root */
@@ -246,6 +246,12 @@ export function relink(docPath: string): void {
       ref: { ...s.ref, path: { ...s.ref.path, relative, absolute: abs, platform: platformName() } },
     });
   }
+}
+
+/** A link by the place its file was found at, for a document in another folder */
+export function linkAsFound({ ref, resolvedPath }: SourceRuntime): SourceDoc {
+  if (!isLinked(ref) || !resolvedPath) return ref;
+  return { ...ref, path: { ...ref.path, absolute: resolvedPath, platform: platformName() } };
 }
 
 /**
@@ -625,13 +631,17 @@ async function checkLinks(): Promise<void> {
 }
 
 let installed = false;
-/** The focus checks, once per page */
-export function installFocusChecks(): void {
+/** The focus checks, once per page; `also`: another's, at the same times */
+export function installFocusChecks(also: () => Promise<void>): void {
   if (installed) return;
   installed = true;
-  window.addEventListener('focus', () => void focusCheck());
+  const check = () => {
+    void focusCheck();
+    void also();
+  };
+  window.addEventListener('focus', check);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void focusCheck();
+    if (document.visibilityState === 'visible') check();
   });
 }
 

@@ -12,6 +12,7 @@ import type {
   ChainInputNodeDoc,
   ChainOutputNodeDoc,
   OpaqueNodeDoc,
+  WordsLink,
 } from '../../../format/bitsmixer/schema';
 import type { BmChain } from '../client/types';
 import type { ChainNotice } from '../../../format/bitsmixer/chains';
@@ -156,6 +157,8 @@ export interface NumberInputNode extends NamedNode {
   bits: 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024;
   signed: boolean;
   widthChosen?: boolean;
+  /** The value of a Words document it shows; the fields above are then the last one read */
+  link?: WordsLink;
   extra?: Record<string, unknown>;
 }
 

@@ -2,6 +2,9 @@
 import i18n from 'i18next';
 import type { CanvasFrames } from '@features/node-canvas/frames/canvas-frames';
 import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
+import type { Rect } from '@shared/domain/placement';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
 import { versionOf } from '@/bitsmixer/stores/chains';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -23,6 +26,12 @@ function shownName(): string {
 
 /** The canvas, while the tool is drawn */
 export const shownCanvas = new ShownCanvas();
+
+/** Every node's place, as it's drawn */
+export function drawnRects(nodes: readonly BmUiNode[]): Map<string, Rect> {
+  const drawn = shownCanvas.engine?.getNodeRects();
+  return new Map(nodes.map(n => [n.id, drawn?.get(n.id) ?? sheetNodeRect(n)]));
+}
 
 export const sheetFrames: CanvasFrames = {
   list: () => useSheetStore.getState().frames,

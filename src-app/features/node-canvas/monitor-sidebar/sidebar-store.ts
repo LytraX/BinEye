@@ -133,7 +133,7 @@ export function useSidebar<Mode extends string, T>(
   tabs: SidebarTabs<Mode>,
   pick: (s: SidebarState<Mode>) => T
 ): T {
-  return useStore(tabs.store, pick);
+  return useStore(tabs.store, state => pick(state));
 }
 
 /** What the reader did on a sheet's panes while its stored pins were read */

@@ -1085,12 +1085,14 @@ never an edit). What a press and a key do to it is here, for every tool:
 | `canvas/selection.ts` | `selectOnPress(event, store)` for the sheet's `onPointerDownCapture` (a header's drag stops the mouse's event, and a control can cancel the pointer's); `takeFocus(target)`, before it; `selectionWith` and `selectionLeft`, what the store keeps after a click and after nodes went; `selectionAfterStep`, what an undo and a redo select |
 | `canvas/node-surface.ts` | `isSurface(element, canvas)`: the canvas's or a node's own, not a control |
 | `canvas/selection-keys.ts` | `useSelectionKeys({ canvas, selection, selectAll })`: Ctrl+A, Delete, Escape, F2 and Alt+R. That Ctrl+A selects no text of the page is `ui/no-text-select-all.ts`'s. `before` and `after` are for the tool's own keys, `elsewhere` for a panel beside the canvas with keys of its own, `covered` for what is open over the sheet |
-| `canvas/sheet-paste.ts` | `useSheetPaste(canvas, onPaste, current)`: when Ctrl+V is the sheet's, and where the pointer is. The tool makes the nodes. After a paste it took, the keys are the canvas's (`takeKeys`), so Delete takes away what was pasted |
-| `canvas/paste-command.ts` | `pasteOnSheet(at)`: the same paste from a button or a menu, through what `useSheetPaste` was given; `at` is a screen point, or null for the middle of what is shown. How it gets the content in each host is there |
+| `canvas/sheet-clipboard.ts` | `useSheetClipboard(canvas, onPaste, current, copying?)`: when Ctrl+V, and with `copying` Ctrl+C, X and D, are the sheet's, and where the pointer is. The tool makes the nodes. After a paste it took, the keys are the canvas's (`takeKeys`), so Delete takes away what was pasted |
+| `canvas/paste-command.ts` | `pasteOnSheet(at)`: the same paste from a button or a menu, through what `useSheetClipboard` was given; `at` is a screen point, or null for the middle of what is shown. How it gets the content in each host is there |
+| `canvas/copy-nodes.ts`, `canvas/copied-content.ts` | `CopyingSheet`, what a tool gives for Copy, Cut and Duplicate: its nodes as a text, away, and made again. `copyNodes(sheet, ids, how)` is a button's or a menu's copy; `putCopied` and `copiedText` put the tool's text on the clipboard and find it again ([Copied nodes](../formats/CLIPBOARD.md)) |
+| `ui/use-copy-commands.tsx` | `useCopyCommands({ sheet, any, fixed })`: *Cut* and *Copy* as buttons of the file row |
 | `ui/use-paste-command.tsx` | `usePasteCommand(disabled)`: *Paste* as a button of the file row and as an entry of Quick add, with its words and its state by what is on the clipboard ([Paste](../HOST.md#paste)) |
 | `nodes/selected-outline.ts` | `selectedOutline(color)`: the outline of a selected node. An outline, not a border: it changes no size |
 | `canvas/use-node-drag.ts`, `canvas/use-selection-box.ts` | The drag of the selected nodes, and the box |
-| `nodes/selection-actions.tsx` | `SelectionAction`, one thing to do with the selected nodes: its words, its keys, and why it can't. The tool makes the list (`features/nodes/selection-actions.ts` in BitsMixer, `nodes/base/selection-actions.ts` in Words); `nodeSelectionItems` makes the menus' block of it |
+| `nodes/selection-actions.tsx` | `SelectionAction`, one thing to do with the selected nodes: its words, its keys, and why it can't. The tool makes the list (`features/nodes/selection-actions.ts` in BitsMixer, `nodes/base/selection-actions.ts` in Words); `nodeSelectionItems` makes the menus' block of it, `copyActions` its *Copy*, *Cut* and *Duplicate* |
 | `ui/selection-bar.tsx` | `SelectionBar`: the same list as a bar, while two or more are selected |
 
 **What a press on a header or a Reroute's dot does:**
@@ -1177,7 +1179,8 @@ tools have them from the same code:
   frame's; where that would too, the titles lie over each other. A node that a frame around the chosen nodes
   alone touches already is left as it lies. The same goes for *Fit to its nodes*, *Arrange* and `grownFrames`.
 - **In its menu** the colours are one stop of Up and Down, and Left and Right move among them
-  ([keys](#the-monitor-sidebar)).
+  ([keys](#the-monitor-sidebar)). *Copy*, *Cut* and *Duplicate* there are of all nodes in the frame, in a tool that
+  copies nodes (`copying`).
 - **On a sheet that can't be changed** (a built-in chain's) a drag, a double click and F2 are refused as a
   node's are, and the menu's items are greyed with the reason. *Select its nodes* works.
 - **Colours** are names in the document (`c1` to `c8`), and `nodeCanvas.colours` in

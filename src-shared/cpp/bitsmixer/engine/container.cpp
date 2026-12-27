@@ -456,7 +456,15 @@ public:
             return true;
         };
         spec_.add.push_back(std::move(manifest));
-        for (const auto& ne : spec_.add) total_ += ne.size;
+        // Written twice, a name makes a container that isn't opened again: refused before a byte is
+        // written
+        std::set<std::string> names;
+        if (withMimetype) names.insert(kMimetypeEntry);
+        for (const auto& en : dir_) names.insert(en.name);
+        for (const auto& ne : spec_.add) {
+            if (!names.insert(ne.name).second) throw ContainerError("duplicateName", ne.name);
+            total_ += ne.size;
+        }
         if (withMimetype) writeMimetype();
     }
     Writer(const Writer&) = delete;

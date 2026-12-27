@@ -3,6 +3,7 @@ import '@fontsource/inter';
 import ReactDOM from 'react-dom/client';
 import { isCppBackend, isPWA, isVSCode } from '@utils/system';
 import { AppErrorBoundary } from '@ui/app-error-boundary';
+import { forgetLeftFocus } from '@ui/forget-left-focus';
 import { startEmpty } from '@features/index-controller/start-empty';
 import { startVscodeHost } from '@services/vscode/host';
 import { registerServiceWorker } from '@services/service-worker';
@@ -36,6 +37,8 @@ installDialogFolders();
 if (!isCppBackend && !isVSCode) {
   void askPersistentStorage({ installed: isPWA === true, record: localStorageStorage });
 }
+
+if (isVSCode) forgetLeftFocus(window);
 
 // In VS Code: listen for the extension's messages and say ready (after the stores have loaded)
 startVscodeHost();

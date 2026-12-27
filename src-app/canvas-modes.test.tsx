@@ -288,6 +288,11 @@ it.each(Object.entries(DRAWINGS))('%s is drawn again in the other mode', async (
   expect(drawn.filter(color => !LIGHT.has(color))).toEqual([]);
 });
 
+it.each(['the hex view', 'the text view'])('%s is marked while a part is selected', name => {
+  const { container } = render(DRAWINGS[name]());
+  expect(container.querySelector('[data-part-selected]')).not.toBeNull();
+});
+
 it('a free port’s colour is mixed again in the other mode', async () => {
   const ground = themeCssColor('tools.bitsmixer.nodes.background');
   const { container } = render(
