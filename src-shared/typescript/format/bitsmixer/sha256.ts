@@ -99,7 +99,16 @@ export class Sha256 {
   }
 }
 
+type Digest = (bytes: Uint8Array) => string;
+
+let digestOf: Digest = bytes => new Sha256().update(bytes).digest();
+
+/** A host whose script runs slowly gives its own SHA-256 for `sha256`, before anything is hashed */
+export function setHostSha256(digest: Digest): void {
+  digestOf = digest;
+}
+
 /** The lowercase digest of a byte sequence, synchronously on every host. */
 export function sha256(bytes: Uint8Array): string {
-  return new Sha256().update(bytes).digest();
+  return digestOf(bytes);
 }

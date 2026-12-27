@@ -17,6 +17,7 @@ import { FRAME_MIN_WIDTH } from '@shared/format/common/frames';
 import { readCopiedNodes, type CopiedNodes } from '@shared/format/bitsmixer/copied-nodes';
 import { copiedSheet, placedCopies, copiesInPlace } from '@shared/tools/bitsmixer/edit/copy-nodes';
 import { isLinkedNumber } from '@shared/tools/bitsmixer/links/words-link';
+import { sourceInChain } from '@shared/tools/bitsmixer/edit/chain-values';
 import type { LoadedSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
@@ -33,7 +34,7 @@ import {
   relativePath,
   resolveAll,
 } from '@/bitsmixer/features/document/links';
-import { readValue, sourceInChain } from '@/bitsmixer/features/document/read-value';
+import { readValue } from '@/bitsmixer/features/document/read-value';
 import { getLinkHandle, putLinkHandle } from '@/bitsmixer/features/document/web-storage';
 import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
 import { useChainsStore } from '@/bitsmixer/stores/chains';

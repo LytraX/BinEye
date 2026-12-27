@@ -4,11 +4,12 @@
 import { createHash } from 'node:crypto';
 import { TextDecoder, TextEncoder } from 'node:util';
 import { createManifest, parseManifest, serializeManifest } from '../format/bitsmixer';
-import type { InlineDataDoc, ManifestDoc } from '../format/bitsmixer/schema';
+import type { ChainDoc, InlineDataDoc, ManifestDoc } from '../format/bitsmixer/schema';
 import { createEmptyDocument, parseDocument, serializeDocument } from '../format/words';
 import { main } from '../headless/main';
 import { CONTAINER, installHost, type StandIn, type StandInLog } from '../headless/test-host';
 import { inputNode, opNode, viewNode, wire } from '../headless/test-documents';
+import { encodingOf, loadEncoding } from '../tools/bitsmixer/encodings/encodings';
 import { inlineBytes } from '../tools/bitsmixer/projection/inline-data';
 import { bytesToHex, hexToBytes } from '../utils/hex';
 import { REPLY_BUDGET } from './replies';
@@ -1093,6 +1094,100 @@ describe('save_chain', () => {
     expect(structuredContent).toMatchObject({
       inputs: [{ type: 'bytes' }],
       outputs: [{ type: 'bytes' }],
+    });
+  });
+
+  describe('with a long value the document embeds', () => {
+    const ENTRY = 'sources/src-1/1.bin';
+    const LIMIT = 64 * 1024;
+    const bytesIn = (encoding: string, text: string) => {
+      const made = encodingOf(encoding)?.encode(text);
+      if (!made?.ok) throw new Error(encoding);
+      return made.bytes;
+    };
+
+    /** save_chain of the Input and what reads it, the Input's value in an entry */
+    async function save(
+      value: Uint8Array,
+      look: object,
+      more: StandIn = {},
+      nodes = ['in', 'hex']
+    ) {
+      const manifest = twoSheets();
+      const source = { id: 'src-1', kind: 'data', kindVersion: 1, mode: 'embedded' };
+      manifest.sources[0] = {
+        ...{ ...source, size: value.length, entry: ENTRY, masking: null },
+        ...look,
+      } as never;
+      const bytes = container(manifest);
+      const answer = await ask(
+        'save_chain',
+        { document: DOC, revision: sha256(bytes), sheet: 'Main', nodes, name: 'Long' },
+        { files: { [DOC]: bytes }, entryBytes: { [ENTRY]: value }, ...more }
+      );
+      const written = answer.log.written[DOC];
+      return { ...answer, written: written && manifestOf(written) };
+    }
+
+    const refusedWith = ({ structuredContent, written }: Awaited<ReturnType<typeof save>>) => {
+      expect(written).toBeUndefined();
+      return structuredContent.error?.text;
+    };
+
+    beforeAll(async () => {
+      for (const id of ['windows-1253', 'gb18030']) await loadEncoding(id);
+    });
+    // Node has more of `crypto` than the program gives its script (headless/globals.ts)
+    beforeEach(() => {
+      jest.spyOn(globalThis.crypto, 'randomUUID').mockImplementation(() => {
+        throw new TypeError('not a function');
+      });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it.each([
+      ['utf-8', 'ένα\r\ntwo\r\n'.repeat(400), { enter: 'crlf' }],
+      ['windows-1253', 'Ελλάδα\n'.repeat(2000), {}],
+      ['gb18030', '汉字\n'.repeat(1700), { enter: 'cr' }],
+    ])('takes a text in %s as that text', async (encoding, text, enter) => {
+      const own = { ...(encoding === 'utf-8' ? {} : { encoding }), ...enter };
+      const value = bytesIn(encoding, text);
+      const { structuredContent, written, log } = await save(value, { form: 'text', ...own });
+      expect(structuredContent.error).toBeUndefined();
+      const [chain] = written.chains as ChainDoc[];
+      expect(chain.sources).toEqual([
+        expect.objectContaining({ form: 'text', value: text, ...own }),
+      ]);
+      expect(written.sources.map(({ id }) => id)).toEqual(['src-2']);
+      expect(log.commands.find(({ cmd }) => cmd === 'docCompact')?.drop).toEqual([ENTRY]);
+    });
+
+    it('takes 64 KiB of hex, and names the Input of one byte more without reading it', async () => {
+      const value = new Uint8Array(LIMIT).map((_, i) => i * 31);
+      const { written } = await save(value, { form: 'hex' });
+      const [chain] = written.chains as ChainDoc[];
+      expect(chain.sources[0].value === bytesToHex(value)).toBe(true);
+      const longer = await save(new Uint8Array(LIMIT + 1), { form: 'hex' });
+      expect(refusedWith(longer)).toContain('at most 64 KiB (Data would hold 65537 bytes)');
+      expect(longer.log.commands.some(({ cmd }) => cmd === 'readInputBytes')).toBe(false);
+    });
+
+    it('reads nothing that stays outside the chain', async () => {
+      const value = new Uint8Array(3 * LIMIT);
+      const { structuredContent, log } = await save(value, { form: 'hex' }, {}, ['hex']);
+      expect(structuredContent.error).toBeUndefined();
+      expect(log.commands.some(({ cmd }) => cmd === 'readInputBytes')).toBe(false);
+    });
+
+    it.each<[string, object, StandIn]>([
+      ['isn’t there', {}, { entryBytes: {} }],
+      ['is damaged', {}, { marks: { [ENTRY]: [5000, 1] } }],
+      ['is shorter than its source says', { size: 5001 }, {}],
+      ['the engine can’t read', {}, { failsCommand: ({ cmd }) => cmd === 'readInputBytes' }],
+      ['is a text in an encoding this build lacks', { form: 'text', encoding: 'x-later' }, {}],
+    ])('names the Input whose value %s, and writes nothing', async (_, look, more) => {
+      const answer = await save(new Uint8Array(5000).fill(65), { form: 'hex', ...look }, more);
+      expect(refusedWith(answer)).toBe('The data of Data can’t be read, so it can’t go in a chain');
     });
   });
 });

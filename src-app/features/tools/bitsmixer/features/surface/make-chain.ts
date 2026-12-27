@@ -6,10 +6,11 @@ import i18n from 'i18next';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { isEmbedded, type SourceDoc } from '@shared/format/bitsmixer/schema';
 import { collapseAllIds } from '@shared/tools/bitsmixer/edit/collapse';
+import { sourceInChain, type ChainValues } from '@shared/tools/bitsmixer/edit/chain-values';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { showSnack } from '@shared/ui/snack';
 import { flushInputs } from '@/bitsmixer/features/document/input-flush';
-import { readValue, sourceInChain } from '@/bitsmixer/features/document/read-value';
+import { readValue } from '@/bitsmixer/features/document/read-value';
 import { placeNow } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-nodes';
 import {
   chainAnswer,
@@ -20,7 +21,6 @@ import {
   sayRefused,
   unreadableWords,
   type ChainPlan,
-  type ChainValues,
 } from '@/bitsmixer/stores/chain-actions';
 import {
   flushHistory,

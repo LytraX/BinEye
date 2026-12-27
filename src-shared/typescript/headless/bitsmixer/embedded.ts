@@ -1,10 +1,15 @@
 /** Where the engine reads a document's embedded sources: the document's file, or the app's own */
 import type { EmbeddedSourceDoc } from '../../format/bitsmixer/schema';
+import { REPORT_IMAGE_MAX } from '../../format/bitsmixer/source-references';
 import type { DocumentCopy, EntryPlace } from '../../mcp/app/messages';
+import { BmError } from '../../tools/bitsmixer/client/errors';
+import { readWhole } from '../../tools/bitsmixer/client/read-whole';
 import type { BmInputValue } from '../../tools/bitsmixer/client/types';
 import { embeddedValue, patchOfRef } from '../../tools/bitsmixer/projection/embedded-data';
+import { crc32 } from '../../utils/crc32';
 import { EngineRefusal, engineCommand, refusedFile } from '../host';
 import { DocumentError, type RunError } from '../output';
+import { headlessClient } from './client';
 
 const TEXTS = 'tools.bitsmixer.document';
 
@@ -20,10 +25,20 @@ export interface Embedded {
   close(): void;
 }
 
+/** An entry as its container lists it */
+export interface StoredEntry {
+  name: string;
+  /** Its bytes in the container */
+  size: number;
+  /** Theirs, not the value's: an entry may be masked */
+  crc: number;
+}
+
+const markOf = ({ size, crc }: StoredEntry) => `${size}/${crc}`;
+
 interface Container {
   manifest: string;
-  /** Each entry's size and CRC, by its name */
-  entries: Map<string, string>;
+  entries: Map<string, StoredEntry>;
   /** The manifest and each entry's name, size and CRC: what the document holds */
   contents: string;
 }
@@ -31,16 +46,44 @@ interface Container {
 function openContainer(file: string, doc: string): Container {
   try {
     const reply = engineCommand({ cmd: 'docOpen', doc, file });
-    const entries = (reply.entries ?? []) as { name: string; size: number; crc: number }[];
+    const entries = (reply.entries ?? []) as StoredEntry[];
     const manifest = String(reply.manifest);
     return {
       manifest,
-      entries: new Map(entries.map(({ name, size, crc }) => [name, `${size}/${crc}`])),
+      entries: new Map(entries.map(entry => [entry.name, entry])),
       contents: JSON.stringify([manifest, entries.map(({ name, size, crc }) => [name, size, crc])]),
     };
   } catch (error) {
     if (error instanceof EngineRefusal && error.error.code === 'document')
       throw new DocumentError({ key: `${TEXTS}.container.${String(error.error.reason)}` });
+    throw error;
+  }
+}
+
+/**
+ * An embedded source's bytes, whole, from the container open under `doc`; null when they can't be
+ * read. The engine reads an entry whatever its CRC says, so that a run shows what is there: here a
+ * damaged one is told, for its bytes go where no CRC tells it any more
+ */
+export async function entryBytes(
+  ref: EmbeddedSourceDoc,
+  doc: string,
+  entry: StoredEntry | undefined
+): Promise<Uint8Array | null> {
+  if (!entry) return null;
+  const { name, size, crc } = entry;
+  if (size <= REPORT_IMAGE_MAX) {
+    const stored = await valueBytes({ entry: { doc, name, mask: null } }, size);
+    if (!stored || crc32(stored) !== crc) return null;
+  }
+  return valueBytes(embeddedValue(ref, doc), ref.size);
+}
+
+async function valueBytes(value: BmInputValue, size: number): Promise<Uint8Array | null> {
+  try {
+    return await readWhole(headlessClient(), value, size);
+  } catch (error) {
+    if (error instanceof BmError) return null;
     throw error;
   }
 }
@@ -123,14 +166,22 @@ export class CopyOutdated extends Error {
   }
 }
 
+interface OpenContainer {
+  /** As the engine calls it */
+  doc: string;
+  /** Null while it isn't open */
+  file: string | null;
+  entries: ReadonlyMap<string, StoredEntry>;
+}
+
 /**
  * The containers the app has the document's entries in, read where they are: nothing of them is
  * copied. The app may write beside: a container only grows, and one it replaces stays whole for
  * whoever has it open. All are opened at once, so what the call reads later is there
  */
 export class CopyEmbedded implements Embedded {
-  /** Each container by its shared name: as the engine calls it, and its file while it's open */
-  private readonly containers = new Map<string, { doc: string; file: string | null }>();
+  /** By its shared name */
+  private readonly containers = new Map<string, OpenContainer>();
   /** What each entry read first was: the engine keeps values by its name */
   private readonly read = new Map<string, string>();
   private readonly files = new Map<string, string>();
@@ -166,6 +217,18 @@ export class CopyEmbedded implements Embedded {
     return patch.length ? { file, patch } : { file };
   }
 
+  /** A value's bytes, whole; null when they can't be read */
+  bytes(ref: EmbeddedSourceDoc): Promise<Uint8Array | null> {
+    const value = this.value(ref);
+    if (!value || 'key' in value) return Promise.resolve(null);
+    const place = this.places.get(ref.entry);
+    const container =
+      place && 'container' in place ? this.containers.get(place.container) : undefined;
+    return container
+      ? entryBytes(ref, container.doc, container.entries.get(ref.entry))
+      : valueBytes(value, ref.size);
+  }
+
   reopen(): boolean {
     // Its files may be back where they were
     if (this.lost.size) {
@@ -185,6 +248,7 @@ export class CopyEmbedded implements Embedded {
       const known = this.containers.get(name) ?? {
         doc: `${this.doc}-${this.containers.size + 1}`,
         file: null,
+        entries: new Map(),
       };
       if (known.file !== null) continue;
       const file = this.open(name, false);
@@ -202,9 +266,11 @@ export class CopyEmbedded implements Embedded {
         throw error;
       }
       known.file = file;
+      known.entries = read.entries;
       this.containers.set(name, known);
       for (const entry of entries) {
-        const now = read.entries.get(entry);
+        const stored = read.entries.get(entry);
+        const now = stored && markOf(stored);
         const place = this.places.get(entry);
         const mark = place && 'container' in place ? place.mark : undefined;
         const was = this.read.get(entry) ?? mark ?? now;

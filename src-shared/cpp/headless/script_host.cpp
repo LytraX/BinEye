@@ -7,6 +7,7 @@
 #include "core/platform.h"
 #include "core/rope.h"
 #include "entry.h"
+#include "hash/digest.h"
 #include "session/replies.h"
 #include "settings.h"
 #include "text/codec.h"
@@ -577,6 +578,26 @@ JSValue hostDecodeText(JSContext* context, ScriptHost&, JSValueConst* a) {
     return JS_NewStringUTF16(context, sink.units.data(), sink.units.size());
 }
 
+// (buffer, offset, length): the lowercase SHA-256
+JSValue hostSha256(JSContext* context, ScriptHost&, JSValueConst* a) {
+    size_t size = 0;
+    const uint8_t* buffer = JS_GetArrayBuffer(context, &size, a[0]);
+    const uint64_t offset = offsetOf(context, a[1]);
+    const uint64_t length = offsetOf(context, a[2]);
+    // An empty buffer may have no address
+    if (offset > size || length > size - offset || (!buffer && length)) {
+        return JS_ThrowInternalError(context, "sha256: bytes inside the buffer");
+    }
+    hash::Digest digest("SHA2-256");
+    if (length) digest.update(buffer + offset, static_cast<size_t>(length));
+    std::string hex;
+    for (const uint8_t byte : digest.final()) {
+        hex += "0123456789abcdef"[byte >> 4];
+        hex += "0123456789abcdef"[byte & 15];
+    }
+    return textValue(context, hex);
+}
+
 // What stdin has now, at least a byte, or 0 at its end. Not fread, which waits for the whole block:
 // a client sends a message and waits for its answer
 size_t readSome(char* buffer, size_t size) {
@@ -678,6 +699,7 @@ ScriptHost::ScriptHost() {
     add("startApp", hostFunction<hostStartApp>, 1);
     add("encodeUtf8", hostFunction<hostEncodeUtf8>, 1);
     add("decodeText", hostFunction<hostDecodeText>, 6);
+    add("sha256", hostFunction<hostSha256>, 3);
     JS_SetPropertyStr(context_, global.get(), "bineyeHost", host);
 }
 

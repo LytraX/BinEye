@@ -29,6 +29,7 @@ import { applyHistoryStep as applyWordsHistory, openDocument } from '@/words/sto
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import '@features/tools/words/open-document-source';
+import { bytesToHex } from '@shared/utils/hex';
 import { markLoad } from '@utils/load-marks';
 import { MCP_TOOLS } from '@shared/mcp/tools';
 import { askPage, closesAfter, connectPage, TestAgent, type Reply } from './agent-test-utils';
@@ -618,6 +619,69 @@ describe('a change that was made is told, whatever the window does after it', ()
     expect(undone.error).toBeUndefined();
     expect(undone).toMatchObject({ undone: 'Claude Code: 1 node moved' });
     expect(undone.revision).toBeTruthy();
+  });
+});
+
+describe('save_chain of a long value', () => {
+  const VALUE = new Uint8Array(9000).map((_, i) => i * 7);
+  const saves = async (more: object = { entryBytes: { [ENTRY]: VALUE } }) => {
+    const { one, id, revision } = await reader(more);
+    const save = () =>
+      one.call('save_chain', {
+        ...{ document: id, revision, sheet: 'sheet-2', nodes: ['big'], name: 'Kept' },
+      });
+    return { one, save };
+  };
+  const chainOf = (reply: Reply) =>
+    useChainsStore.getState().versions.find(({ id }) => id === reply.chain);
+  /** What the chain's one input starts with, the Input alone being it */
+  const start = (reply: Reply) =>
+    chainOf(reply)?.sheet.nodes.find(n => n.type === 'chainInput')?.default;
+
+  it('takes one of the document’s container, and an undo brings it back', async () => {
+    const { one, save } = await saves();
+    const made = await save();
+    expect(made.error).toBeUndefined();
+    expect(start(made)).toEqual({ form: 'hex', value: bytesToHex(VALUE) });
+    expect(useSourceStore.getState().sources['src-3']).toBeUndefined();
+    expect([...one.log.held]).toEqual([]);
+    applyHistory('undo');
+    expect(useSourceStore.getState().sources['src-3'].value).not.toBeNull();
+    expect(chainOf(made)).toBeUndefined();
+  });
+
+  it('takes one that no file has yet', async () => {
+    const store = useSourceStore.getState();
+    const { ref, ...source } = store.sources['src-3'];
+    const entry = 'sources/src-3/2.bin';
+    const typed = { ref: { ...ref, entry } as never, value: { hex: bytesToHex(VALUE) } };
+    store.put('src-3', { ...source, ...typed });
+    const made = await (await saves({})).save();
+    expect(made.error).toBeUndefined();
+    expect(start(made)).toEqual({ form: 'hex', value: bytesToHex(VALUE) });
+  });
+
+  it('reads it where a save has put it meanwhile', async () => {
+    const { save } = await saves();
+    const openShared = globalThis.bineyeHost.openShared.bind(globalThis.bineyeHost);
+    const opens = jest
+      .spyOn(globalThis.bineyeHost, 'openShared')
+      .mockImplementationOnce(() => ({ error: 'missing' }))
+      .mockImplementation(openShared);
+    const made = await save();
+    expect(made.error).toBeUndefined();
+    expect(opens).toHaveBeenCalledTimes(2);
+    expect(start(made)).toEqual({ form: 'hex', value: bytesToHex(VALUE) });
+  });
+
+  it('changes nothing when it can’t be read, and names the Input', async () => {
+    const { one, save } = await saves({ entryBytes: { [ENTRY]: VALUE } });
+    one.log.remove('/work/a.bitsmixer.bineye');
+    const { content } = ask();
+    const { error } = await save();
+    expect(error?.text).toBe('The data of Input can’t be read, so it can’t go in a chain');
+    expect(ask().content).toBe(content);
+    expect([...one.log.held]).toEqual([]);
   });
 });
 
