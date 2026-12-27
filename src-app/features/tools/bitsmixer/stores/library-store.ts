@@ -14,6 +14,7 @@ import { create } from 'zustand';
 import i18n from 'i18next';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import { loadChainTexts } from '@shared/tools/bitsmixer/projection/inline-data';
 import {
   keptHereOf,
   lineageOf,
@@ -57,6 +58,7 @@ export function readLibrary(library: Library): Promise<void> {
   reading = reading.then(async () => {
     try {
       const entries = await library.list();
+      await loadChainTexts(entries.flatMap(e => (e.ok ? [e.chain, ...e.uses] : [])));
       useLibraryStore.setState({ entries, failed: null });
     } catch (error) {
       console.warn('BitsMixer: the chain library couldn’t be read', error);

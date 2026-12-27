@@ -8,7 +8,7 @@
  * `jest.mock('@/bitsmixer/engine/runtime', …)` gives the page `runtime` from here.
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import { calls, documentsOver, failing, mayFail } from './container-test-utils';
+import { calls, documentsOver, failing, heldOf, mayFail } from './container-test-utils';
 
 export { calls, containerOf, contentWith, hexOfText, mayFail } from './container-test-utils';
 
@@ -307,7 +307,9 @@ export const client = {
   openFile: async (chosen: string | File) => {
     // A pasted file is given by its bytes, and a dropped or linked one by its path
     const path = typeof chosen === 'string' ? chosen : `given ${nextHandle}`;
-    if (typeof chosen !== 'string') disk.files.set(path, await chosen.text());
+    if (typeof chosen !== 'string') {
+      disk.files.set(path, heldOf(new Uint8Array(await chosen.arrayBuffer())));
+    }
     const link = disk.files.get(path);
     if (link === undefined) return Promise.reject(new Error('CreateFile failed (2)'));
     return Promise.resolve({ file: handle({ path, link }), size: link.length });

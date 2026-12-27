@@ -33,4 +33,13 @@ describe('unreadSourceLine', () => {
     });
     expect(unreadDataReason(text('utf-8'))).toBe('newer');
   });
+
+  it('names the encoding whose tables aren’t here', () => {
+    const ref = text('gbk');
+    const why = unreadDataReason(ref);
+    expect(unreadSourceLine({ ref, state: 'unsupported-here', why })).toMatchObject({
+      key: 'unsupported.text',
+      values: { encoding: 'Chinese simplified (GBK)' },
+    });
+  });
 });

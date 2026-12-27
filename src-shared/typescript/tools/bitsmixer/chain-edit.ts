@@ -24,10 +24,12 @@ import {
 import {
   chainHistory,
   chainName,
+  chainSourcesNamed,
   entryKey,
   hashChain,
   instanceReader,
   keptChainEntries,
+  nestedRefs,
   readChains,
   refKey,
   type ChainEntry,
@@ -524,10 +526,19 @@ function refusalOf(notice: ChainNotice): ChainRefusal {
 export function chainRefusal(
   body: ChainDoc,
   versions: readonly ChainDoc[],
-  options: ChainReadOptions = {}
+  {
+    titleOf,
+    ...options
+  }: ChainReadOptions & {
+    /** What a node of the body is called, for a refusal that is about one */
+    titleOf?: (node: string) => string | undefined;
+  } = {}
 ): ChainRefusal | null {
   const candidate = { ...body, hash: hashChain(body) };
-  const others = versions.filter(v => versionKey(v) !== versionKey(candidate));
+  const others = versionsInside(
+    candidate,
+    versions.filter(v => versionKey(v) !== versionKey(candidate))
+  );
   // A nested instance of the chain itself, at any version, before the reader looks for that
   // version among the document's
   for (const node of candidate.sheet.nodes) {
@@ -549,8 +560,36 @@ export function chainRefusal(
         };
   const read = readChains([...others, candidate], options);
   const entry = read.entries[read.entries.length - 1];
-  if ('reason' in entry) return refusalOf(entry.reason);
-  return null;
+  if (!('reason' in entry)) return null;
+  const refusal = refusalOf(entry.reason);
+  const { label } = refusal.values;
+  const holder = typeof label === 'string' ? constantHolder(candidate, label) : undefined;
+  const title = holder === undefined ? undefined : titleOf?.(holder);
+  return title === undefined
+    ? refusal
+    : { ...refusal, values: { ...refusal.values, label: title } };
+}
+
+/** The versions of every chain that a body holds, at any depth: a check of it needs no others */
+function versionsInside(body: ChainDoc, versions: readonly ChainDoc[]): ChainDoc[] {
+  const ids = new Set<string>();
+  const left = [body];
+  for (let one = left.pop(); one; one = left.pop())
+    for (const { chain } of nestedRefs(one)) {
+      if (ids.has(chain)) continue;
+      ids.add(chain);
+      left.push(...versions.filter(({ id }) => id === chain));
+    }
+  return versions.filter(({ id }) => ids.has(id));
+}
+
+/** The node that has the constant a notice names: by a port and its field, a source, or a number */
+function constantHolder({ inputs, sheet: { nodes } }: ChainDoc, label: string) {
+  return (
+    inputs.find(({ port }) => label.startsWith(`${port} `))?.node ??
+    chainSourcesNamed(nodes).find(({ source }) => source === label)?.node ??
+    nodes.find(({ id }) => id === label)?.id
+  );
 }
 
 /**
