@@ -501,7 +501,10 @@ struct Drawing::State final : PieceTaker {
             w = side(attributes[Attr::Width]), h = side(attributes[Attr::Height]);
         if (boxed && box[2] > 0 && box[3] > 0) {
             if (w < 0 && h < 0) {
-                w = box[2], h = box[3];
+                // As a page shows one without a size. It matters only for what the viewBox doesn't
+                // scale: the root's own transform, and strokes that keep their width
+                const double fit = std::min(300 / box[2], 150 / box[3]);
+                w = box[2] * fit, h = box[3] * fit;
             } else if (w < 0) {
                 w = h * box[2] / box[3];
             } else if (h < 0) {

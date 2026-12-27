@@ -4151,6 +4151,25 @@
       }
     },
     {
+      "name": "the root's transform: a drawing without a size is 150 high",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 8 8\" transform=\"translate(75 37.5)\"><rect width=\"4\" height=\"2\" fill=\"red\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffff0000ffff0000ffff0000ffff0000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
       "name": "a root that isn't displayed is a file all the same",
       "params": {
         "size": 8
