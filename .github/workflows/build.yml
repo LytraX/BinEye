@@ -778,6 +778,9 @@ jobs:
         run: |
           bash scripts/ci/install-linux-packages.sh ninja-build pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
 
+      - name: Setup GCC
+        uses: ./.github/actions/setup-gcc
+
       - name: Setup vcpkg
         uses: ./.github/actions/setup-vcpkg
         with:
@@ -842,8 +845,7 @@ jobs:
           TMPDIR="$RUNNER_TEMP" ARCH=x86_64 "$tools/appimagetool" --appimage-extract-and-run --runtime-file "$tools/runtime" \
             AppDir "out/BinEye-$VERSION-linux-x64.AppImage"
           ls -l out
-          # The newest glibc symbol the binary needs
-          objdump -T build/BinEye | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+          bash scripts/ci/check-linux-needs.sh build/BinEye
 
       # libfuse's license asks for its source where the AppImage is: the archive is in the same
       # artifact, and deploy.yml puts it in the same folder

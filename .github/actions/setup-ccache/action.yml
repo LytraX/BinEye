@@ -48,16 +48,16 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/ccache
-        key: ccache-${{ inputs.cache-key }}-${{ hashFiles('src-shared/**', 'src-bin/**', 'src-cli/**', 'vcpkg.json', 'vcpkg-configuration.json', 'triplets/**') }}
-        restore-keys: ccache-${{ inputs.cache-key }}-
+        key: ccache-${{ inputs.cache-key }}${{ env.BINEYE_COMPILER && format('-{0}', env.BINEYE_COMPILER) }}-${{ hashFiles('src-shared/**', 'src-bin/**', 'src-cli/**', 'vcpkg.json', 'vcpkg-configuration.json', 'triplets/**') }}
+        restore-keys: ccache-${{ inputs.cache-key }}${{ env.BINEYE_COMPILER && format('-{0}', env.BINEYE_COMPILER) }}-
 
     - name: Keep the cache
       if: runner.environment == 'github-hosted' && github.event_name != 'pull_request'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/ccache
-        key: ccache-${{ inputs.cache-key }}-${{ hashFiles('src-shared/**', 'src-bin/**', 'src-cli/**', 'vcpkg.json', 'vcpkg-configuration.json', 'triplets/**') }}
-        restore-keys: ccache-${{ inputs.cache-key }}-
+        key: ccache-${{ inputs.cache-key }}${{ env.BINEYE_COMPILER && format('-{0}', env.BINEYE_COMPILER) }}-${{ hashFiles('src-shared/**', 'src-bin/**', 'src-cli/**', 'vcpkg.json', 'vcpkg-configuration.json', 'triplets/**') }}
+        restore-keys: ccache-${{ inputs.cache-key }}${{ env.BINEYE_COMPILER && format('-{0}', env.BINEYE_COMPILER) }}-
 
     - name: Use it
       shell: bash
