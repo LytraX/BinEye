@@ -11,6 +11,7 @@ constexpr double kFlat = 1.0 / 50; // how far a line may be from its curve, in p
 constexpr double kFar = 1e30;      // past it a square would leave the numbers there are
 constexpr double kHalfPi = 1.57079632679489661923;
 constexpr size_t kMostLines = 5000; // for one curve
+constexpr int kMostHalves = 12;     // of a quarter turn
 
 Point operator+(Point a, Point b) {
     return {a.x + b.x, a.y + b.y};
@@ -525,6 +526,17 @@ void Stroker::startDash() {
     held_ = closed_ && !dash_.empty();
 }
 
+// A place of a dash. One where the dash already is would be a line without a direction: a dash can
+// begin or end at a corner, but for what the last bit of a number makes of it
+void Stroker::addTo(Blocks<Vertex>& d, Vertex v) const {
+    if (!d.empty()) {
+        const Point step = v.at - d.back().at;
+        const double near = 1e-12 * (std::abs(v.at.x) + std::abs(v.at.y)) + 1e-9 * half_;
+        if (!(length(step) > near)) return;
+    }
+    d.push_back(v);
+}
+
 void Stroker::drawDash(const Blocks<Vertex>& d, Point way) {
     if (d.size() == 1) {
         // No length, but a direction: a square end stands along it
@@ -546,11 +558,11 @@ bool Stroker::dash() {
     const Point way = b.at - a.at;
     const double whole = length(way), left = whole - along_;
     const bool on = dashAt_ % 2 == 0;
-    const bool ends = closed_ && at_ + 1 == count;
+    const bool ends = at_ + 1 == count;
     if (dashLeft_ > left || (dashLeft_ == left && ends)) {
         dashLeft_ -= left;
         along_ = 0;
-        if (on) dash_.push_back(b);
+        if (on) addTo(dash_, b);
         if (++at_ < count) return false;
         if (on && held_) {
             // One dash all the way round
@@ -558,14 +570,15 @@ bool Stroker::dash() {
             return true;
         }
         // What a closed line begins with goes on from what it ends with
-        for (size_t i = on ? 1 : 0; i < first_.size(); ++i) dash_.push_back(first_[i]);
-        if (!dash_.empty()) drawDash(dash_, on ? way : firstWay_);
+        for (size_t i = 0; i < first_.size(); ++i) addTo(dash_, first_[i]);
+        // One that begins where the line ends isn't there, not even as a dot
+        if (dash_.size() > 1 || !first_.empty()) drawDash(dash_, on ? way : firstWay_);
         return true;
     }
     along_ += dashLeft_;
     const Vertex here{a.at + way * (along_ / whole), false};
     if (on) {
-        if (dashLeft_ > 0) dash_.push_back(here);
+        addTo(dash_, here);
         if (held_) {
             std::swap(first_, dash_);
             firstWay_ = way;
@@ -652,14 +665,14 @@ void Stroker::fan(Point c, Point from, Point to) {
 }
 
 // The directions from one to the other, without the last
-void Stroker::between(Point from, Point to) {
-    if (dot(from, to) >= flat_ || piece_.size() > 4096) {
+void Stroker::between(Point from, Point to, int halves) {
+    if (dot(from, to) >= flat_ || halves == kMostHalves) {
         piece_.push_back(from);
         return;
     }
     const Point middle = unit(from + to);
-    between(from, middle);
-    between(middle, to);
+    between(from, middle, halves + 1);
+    between(middle, to, halves + 1);
 }
 
 void Stroker::give() {

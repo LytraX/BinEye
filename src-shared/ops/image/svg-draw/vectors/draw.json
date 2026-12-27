@@ -1164,6 +1164,234 @@
       }
     },
     {
+      "name": "stroke: dashes, one from the corner on, one up to the line's end, butt ends",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><path d=\"M1 1H5V7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-dasharray=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"butt\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "stroke: dashes, one from the corner on, one up to the line's end, square ends",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><path d=\"M1 1H5V7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-dasharray=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"square\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000000ff000000ff000000ff000000ff000000ff000000ffffffffffffffffff000000ff000000ff000000ff000000ff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "stroke: dashes, one from the corner on, one up to the line's end, round ends",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><path d=\"M1 1H5V7\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-dasharray=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke-opacity=\".04\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f7f7f7fff5f5f5fff5f5f5fff7f7f7fff7f7f7fff7f7f7fffffffffffffffffff7f7f7fff5f5f5fff5f5f5fff7f7f7fff5f5f5fff5f5f5fffffffffffffffffffffffffffffffffffffffffffffffffff5f5f5fff5f5f5fffffffffffffffffffffffffffffffffffffffffffffffffff7f7f7fff7f7f7fffffffffffffffffffffffffffffffffffffffffffffffffff7f7f7fff7f7f7fffffffffffffffffffffffffffffffffffffffffffffffffff5f5f5fff5f5f5fffffffffffffffffffffffffffffffffffffffffffffffffff5f5f5fff5f5f5fffffffffffffffffffffffffffffffffffffffffffffffffff7f7f7fff7f7f7ffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "stroke: dashes, the next would begin at the line's end, butt ends",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><path d=\"M1 1H5V5\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-dasharray=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"butt\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "stroke: dashes, the next would begin at the line's end, square ends",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><path d=\"M1 1H5V5\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-dasharray=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"square\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000000ff000000ff000000ff000000ff000000ff000000ffffffffffffffffff000000ff000000ff000000ff000000ff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "stroke: dashes, the next would begin at the line's end, round ends",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><path d=\"M1 1H5V5\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-dasharray=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke-opacity=\".04\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f7f7f7fff5f5f5fff5f5f5fff7f7f7fff7f7f7fff7f7f7fffffffffffffffffff7f7f7fff5f5f5fff5f5f5fff7f7f7fff5f5f5fff5f5f5fffffffffffffffffffffffffffffffffffffffffffffffffff5f5f5fff5f5f5fffffffffffffffffffffffffffffffffffffffffffffffffff7f7f7fff7f7f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "stroke: dashes, each from a corner of a closed line on, butt ends",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><path d=\"M1 1H5V5H1z\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-dasharray=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"butt\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "stroke: dashes, each from a corner of a closed line on, square ends",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><path d=\"M1 1H5V5H1z\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-dasharray=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"square\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "000000ff000000ff000000ff000000ff000000ff000000ffffffffffffffffff000000ff000000ff000000ff000000ff000000ff000000ffffffffffffffffff000000ff000000ffffffffffffffffff000000ff000000ffffffffffffffffff000000ff000000ffffffffffffffffff000000ff000000ffffffffffffffffff000000ff000000ff000000ff000000ff000000ff000000ffffffffffffffffff000000ff000000ff000000ff000000ff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "stroke: dashes, each from a corner of a closed line on, round ends",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><path d=\"M1 1H5V5H1z\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-dasharray=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke-opacity=\".04\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f7f7f7fff5f5f5fff5f5f5fff7f7f7fff7f7f7fff7f7f7fffffffffffffffffff7f7f7fff5f5f5fff5f5f5fff7f7f7fff5f5f5fff5f5f5fffffffffffffffffff7f7f7fff7f7f7fffffffffffffffffff5f5f5fff5f5f5fffffffffffffffffff5f5f5fff5f5f5fffffffffffffffffff7f7f7fff7f7f7fffffffffffffffffff5f5f5fff5f5f5fff7f7f7fff5f5f5fff5f5f5fff7f7f7fffffffffffffffffff7f7f7fff7f7f7fff7f7f7fff5f5f5fff5f5f5fff7f7f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "stroke: dashes, one up to where a closed line starts, round ends",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><path d=\"M1 1H5V6H1z\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-dasharray=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke-opacity=\".04\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f7f7f7fff5f5f5fff5f5f5fff7f7f7fff7f7f7fff7f7f7fffffffffffffffffff5f5f5fff5f5f5fff5f5f5fff7f7f7fff5f5f5fff5f5f5fffffffffffffffffff5f5f5fff5f5f5fffffffffffffffffff5f5f5fff5f5f5fffffffffffffffffff7f7f7fff7f7f7fffffffffffffffffff7f7f7fff7f7f7fffffffffffffffffff7f7f7fff7f7f7fffffffffffffffffff7f7f7fff7f7f7fffffffffffffffffff5f5f5fff5f5f5fff7f7f7fff7f7f7fff5f5f5fff5f5f5fffffffffffffffffff7f7f7fff5f5f5fff7f7f7fff7f7f7fff5f5f5fff7f7f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "stroke: dashes, one over a round corner, round ends",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><path d=\"M1 1H5V6\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-dasharray=\"6 3\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke-opacity=\".04\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f7f7f7fff5f5f5fff5f5f5fff5f5f5fff5f5f5fff7f7f7fffffffffffffffffff7f7f7fff5f5f5fff5f5f5fff5f5f5fff5f5f5fff5f5f5fffffffffffffffffffffffffffffffffffffffffffffffffff5f5f5fff5f5f5fffffffffffffffffffffffffffffffffffffffffffffffffff7f7f7fff7f7f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
+      "name": "stroke: dashes, a dot where the line starts, none where it ends",
+      "params": {
+        "size": 8
+      },
+      "in": {
+        "in": {
+          "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><path d=\"M0 4H8\" stroke=\"#000\" stroke-width=\"2\" stroke-dasharray=\"0 4\" stroke-linecap=\"square\"/></svg>"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000ffffffffffffffffff000000ff000000ffffffffffffffffffffffffff000000ffffffffffffffffff000000ff000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff424d4931010004000800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "facts": {
+          "text": "{\"svg\":{\"width\":8,\"height\":8}}"
+        }
+      }
+    },
+    {
       "name": "stroke: none of width 0",
       "params": {
         "size": 8

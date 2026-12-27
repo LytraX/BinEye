@@ -17,7 +17,7 @@ import argparse
 from fractions import Fraction as F
 import importlib.util
 import json
-from math import sqrt
+from math import cos, pi, sin, sqrt
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -50,6 +50,12 @@ def rect(x, y, w, h):
 def poly(*points):
     """A convex polygon. A shape is a list of them that don't overlap"""
     return [(F(x), F(y)) for x, y in points]
+
+
+def slice_(x, y, r, start, turns):
+    """A slice of a circle: from `start` on by `turns`, in quarters, clockwise from the right"""
+    ways = (start * pi / 2 + turns * pi / 2 * i / 64 for i in range(65))
+    return poly((x, y), *((x + F(r * cos(a)), y + F(r * sin(a))) for a in ways))
 
 
 def cut(points, axis, at, below):
@@ -244,6 +250,31 @@ def stroke_cases():
     stroke("dashes with square ends", line.format('stroke-dasharray="1 3" stroke-linecap="square"'), [rect(0, 3, 2, 2), rect(3, 3, 3, 2)])
     stroke("dashes of nothing are a line", line.format('stroke-dasharray="0 0"'), [rect(0, 3, 8, 2)])
     stroke("dashes of a length that isn't its own", line.format('stroke-dasharray="25" pathLength="100"'), [rect(0, 3, 2, 2), rect(4, 3, 2, 2)])
+    # Dashes that begin where the line does something: at its corners, at its end, where a closed one starts
+    ways = {"butt": "", "round": ' stroke-opacity=".04"', "square": ""}
+    right, down, left, up = -1, 0, 1, 2
+
+    def dashed(name, d, dashes, **shapes):
+        for cap, shape in shapes.items():
+            eight(f"stroke: dashes, {name}, {cap} ends", f'<path d="{d}" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="{dashes}" '
+                  f'stroke-linejoin="round" stroke-linecap="{cap}"{ways[cap]}/>', [Paint(shape, opacity=F(1, 25) if cap == "round" else 1)])
+
+    def ends(*of):
+        return [slice_(x, y, 1, way, 2) for x, y, way in of]
+    butt = [rect(1, 0, 2, 2), rect(4, 1, 2, 2), rect(4, 5, 2, 2)]
+    dashed("one from the corner on, one up to the line's end", "M1 1H5V7", "2", butt=butt, square=[rect(0, 0, 4, 2), rect(4, 0, 2, 8)],
+           round=butt + ends((1, 1, left), (3, 1, right), (5, 1, up), (5, 3, down), (5, 5, up), (5, 7, down)))
+    dashed("the next would begin at the line's end", "M1 1H5V5", "2", butt=butt[:2], square=[rect(0, 0, 4, 2), rect(4, 0, 2, 4)],
+           round=butt[:2] + ends((1, 1, left), (3, 1, right), (5, 1, up), (5, 3, down)))
+    butt = [rect(1, 0, 2, 2), rect(4, 1, 2, 2), rect(3, 4, 2, 2), rect(0, 3, 2, 2)]
+    dashed("each from a corner of a closed line on", "M1 1H5V5H1z", "2", butt=butt, square=[rect(0, 0, 4, 2), rect(4, 0, 2, 4), rect(2, 4, 4, 2), rect(0, 2, 2, 4)],
+           round=butt + ends((1, 1, left), (3, 1, right), (5, 1, up), (5, 3, down), (5, 5, right), (3, 5, left), (1, 5, down), (1, 3, up)))
+    butt = [rect(1, 0, 2, 2), rect(0, 1, 1, 1), rect(0, 2, 2, 1), slice_(1, 1, 1, 2, 1), rect(4, 1, 2, 2),
+            rect(4, 5, 2, 1), rect(4, 6, 1, 1), slice_(5, 6, 1, 0, 1), rect(0, 5, 2, 1), rect(1, 6, 1, 1), slice_(1, 6, 1, 1, 1)]
+    dashed("one up to where a closed line starts", "M1 1H5V6H1z", "2",
+           round=butt + ends((3, 1, right), (1, 3, down), (5, 1, up), (5, 3, down), (5, 5, up), (4, 6, left), (2, 6, right), (1, 5, up)))
+    dashed("one over a round corner", "M1 1H5V6", "6 3", round=[rect(1, 0, 4, 2), rect(5, 1, 1, 1), rect(4, 2, 2, 1), slice_(5, 1, 1, 3, 1), *ends((1, 1, left), (5, 3, down))])
+    stroke("dashes, a dot where the line starts, none where it ends", line.format('stroke-dasharray="0 4" stroke-linecap="square"'), [rect(0, 3, 1, 2), rect(3, 3, 2, 2)])
     stroke("none of width 0", '<path d="M0 4H8" stroke="#000" stroke-width="0"/>', [], blank=True)
     eight("stroke: wider in one direction", '<g transform="scale(1 2)"><path d="M2 0V4" stroke="#000" stroke-width="2"/><path d="M4 3H8" stroke="red" stroke-width="1"/></g>',
           [Paint([rect(1, 0, 2, 8)]), Paint([rect(4, 5, 4, 2)], RED)])

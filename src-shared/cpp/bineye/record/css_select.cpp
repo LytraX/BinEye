@@ -40,6 +40,9 @@ enum class Pseudo : uint8_t {
     Has,
     Scope,
     Lang,
+    Link,
+    Always,
+    Never,
 };
 
 struct Complex;
@@ -155,12 +158,18 @@ const char* const kStatePseudos[] = {
 };
 // Pseudo-elements written with one colon for CSS 2's sake
 const char* const kLegacyPseudoElements[] = {"before", "after", "first-line", "first-letter"};
+// The others. One that isn't known makes its whole list invalid
+const char* const kPseudoElements[] = {
+    "backdrop",  "cue",           "file-selector-button", "grammar-error", "highlight",
+    "marker",    "part",          "placeholder",          "selection",     "slotted",
+    "cue-region", "spelling-error", "target-text",
+};
 
 // ---- the parser ---------------------------------------------------------------------------------
 
 class Parser {
 public:
-    explicit Parser(std::string_view s) : s_(s) {}
+    explicit Parser(std::string_view s, bool still) : s_(s), still_(still) {}
 
     std::vector<Complex> list(bool relative, int depth) {
         if (depth > kMaxNesting) fail("cssTooDeep", i_, {{"limit", std::to_string(kMaxNesting)}});
@@ -524,16 +533,43 @@ private:
         s.b = sign * num;
     }
 
+    // What a pseudo-class or a pseudo-element matches where nothing moves, past its arguments
+    Simple still(Pseudo p) {
+        Simple s;
+        s.kind = Simple::K::Pseudo;
+        s.pseudo = p;
+        if (i_ >= s_.size() || s_[i_] != '(') return s;
+        int open = 0;
+        do {
+            if (i_ >= s_.size()) expected("`)`");
+            if (s_[i_] == '"' || s_[i_] == '\'') {
+                string();
+                continue;
+            }
+            open += s_[i_] == '(' ? 1 : s_[i_] == ')' ? -1 : 0;
+            ++i_;
+        } while (open);
+        return s;
+    }
+
     Simple pseudo(int depth) {
         size_t at = i_;
         ++i_; // :
         if (i_ < s_.size() && s_[i_] == ':') {
             ++i_;
             std::string n = identStarts(i_) ? ident("a name") : std::string();
+            if (still_) {
+                const std::string known = lower(n);
+                const auto is = [&](const char* e) { return known == e; };
+                if (std::ranges::any_of(kLegacyPseudoElements, is) ||
+                    std::ranges::any_of(kPseudoElements, is) || known.starts_with("-webkit-"))
+                    return still(Pseudo::Never);
+            }
             fail("cssPseudoElement", at, {{"name", "::" + n}});
         }
         std::string n = lower(ident("a pseudo-class's name after `:`"));
         for (const char* e : kLegacyPseudoElements) {
+            if (n == e && still_) return still(Pseudo::Never);
             if (n == e) fail("cssPseudoElement", at, {{"name", ":" + n}});
         }
         bool fn = i_ < s_.size() && s_[i_] == '(';
@@ -613,12 +649,18 @@ private:
             }
         }
         for (const char* st : kStatePseudos) {
+            // `:dir()` depends on the text, not on a state
+            if (n == st && still_ && n != "dir")
+                return still(n == "link" || n == "any-link"          ? Pseudo::Link
+                             : n == "defined" || n == "read-only" ? Pseudo::Always
+                                                                     : Pseudo::Never);
             if (n == st) fail("cssStatePseudo", at, {{"name", ":" + n}});
         }
         fail("cssUnknownPseudo", at, {{"name", ":" + n + (fn ? "()" : "")}});
     }
 
     std::string_view s_;
+    bool still_;
     size_t i_ = 0;
 };
 
@@ -646,8 +688,8 @@ struct SelectorList {
     std::vector<Complex> list;
 };
 
-std::shared_ptr<const SelectorList> parse(std::string_view text) {
-    Parser p(text);
+std::shared_ptr<const SelectorList> parse(std::string_view text, bool still) {
+    Parser p(text, still);
     auto out = std::make_shared<SelectorList>();
     out->list = p.list(false, 0);
     p.end();
@@ -701,6 +743,10 @@ struct Evaluation::State {
     uint32_t placed = 0; // the elements whose children have their places
     uint32_t next = 0;   // the next element to test
     uint64_t steps = 0;
+    // On an XML record, what has() said of each element: 0 when it wasn't asked. The selectors
+    // are a style sheet's, and stay
+    std::unordered_map<const std::vector<Complex>*, std::vector<uint8_t>> asked;
+    size_t held = 0;
 
     State(std::shared_ptr<const SelectorList> s, const record::Reader& rd, const EvalLimits& l)
         : sel(std::move(s)), r(rd), lim(l) {
@@ -798,11 +844,12 @@ struct Evaluation::State {
     bool html(uint32_t e) const { return markup && els[e].ns == html::kNsHtml; }
 
     // The attribute `name` in no namespace (an HTML element's matched ignoring case)
-    bool attr(uint32_t e, const std::string& name, std::string& value) const {
+    bool attr(uint32_t e, const std::string& name, std::string& value) {
         Item it = r.rawItem(els[e].item);
         std::string want = html(e) ? lower(name) : name;
         for (uint32_t k = 0; k < it.attrs; ++k) {
             Item a = r.rawItem(uint64_t{it.first} + k);
+            if (!markup) tick(1 + a.length / 64);
             if (record::style::htmlNs(a.style) != html::kNsNone) continue;
             std::string n = r.key(a);
             if ((html(e) ? lower(n) : n) == want) {
@@ -813,9 +860,10 @@ struct Evaluation::State {
         return false;
     }
 
-    bool textual(uint32_t e) const {
+    bool textual(uint32_t e) {
         Item it = r.rawItem(els[e].item);
         for (uint32_t k = it.attrs; k < it.count; ++k) {
+            if (!markup) tick();
             Item c = r.rawItem(uint64_t{it.first} + k);
             if ((c.kind == Kind::Text || c.kind == Kind::CData) && c.length) return true;
             if (c.kind == Kind::Element) return true;
@@ -954,7 +1002,20 @@ struct Evaluation::State {
         case Pseudo::Where:
             return anyOf(s.list, e, scope);
         case Pseudo::Has:
-            return has(s.list, e);
+            return markup ? has(s.list, e) : hasOnce(s.list, e);
+        case Pseudo::Link: {
+            if (x.name != "a") return false;
+            const Item it = r.rawItem(x.item);
+            for (uint32_t k = 0; k < it.attrs; ++k) {
+                const std::string n = r.key(r.rawItem(uint64_t{it.first} + k));
+                if (n == "href" || n.ends_with(":href")) return true;
+            }
+            return false;
+        }
+        case Pseudo::Always:
+            return true;
+        case Pseudo::Never:
+            return false;
         case Pseudo::Lang: {
             // The element's language: its own lang (or xml:lang), else its ancestors'
             for (uint32_t a = e; a != kNo; a = els[a].parent) {
@@ -1024,6 +1085,20 @@ struct Evaluation::State {
         default:
             return false;
         }
+    }
+
+    // Asked again for each element inside e, by a selector that goes on from it
+    bool hasOnce(const std::vector<Complex>& list, uint32_t e) {
+        constexpr size_t kMostHeld = 32u << 20;
+        auto f = asked.find(&list);
+        if (f == asked.end()) {
+            if (els.size() > kMostHeld - held) return has(list, e);
+            held += els.size();
+            f = asked.emplace(&list, std::vector<uint8_t>(els.size())).first;
+        }
+        uint8_t& known = f->second[e];
+        if (!known) known = has(list, e) ? 2 : 1;
+        return known == 2;
     }
 
     // :has(): an element after e (its descendants, then its following siblings' trees) that the
@@ -1142,6 +1217,13 @@ Matcher::~Matcher() = default;
 
 bool Matcher::step(uint64_t steps) {
     return s_->built || s_->build(steps);
+}
+
+uint64_t Matcher::steps() const {
+    return s_->steps;
+}
+void Matcher::allow(uint64_t steps) {
+    s_->lim.maxSteps = s_->steps + steps;
 }
 
 bool Matcher::matches(const SelectorList& s, size_t which, uint32_t element) {

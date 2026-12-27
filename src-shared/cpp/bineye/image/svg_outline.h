@@ -204,10 +204,11 @@ private:
     void spot(Point c);
     void corner(Point c, Point from, Point to, bool smooth);
     void fan(Point c, Point from, Point to);
-    void between(Point from, Point to);
+    void between(Point from, Point to, int halves = 0);
     void give();
     bool dash();
     void startDash();
+    void addTo(Blocks<Vertex>& d, Vertex v) const;
     void drawDash(const Blocks<Vertex>& d, Point way);
 
     const Outline& outline_;

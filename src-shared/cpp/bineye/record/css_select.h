@@ -42,8 +42,10 @@ struct CssError {
 
 struct SelectorList;
 
-// Parses a selector list; throws CssError
-std::shared_ptr<const SelectorList> parse(std::string_view text);
+// Parses a selector list; throws CssError. In a `still` picture nobody points at anything and
+// nothing changes: a selector for that is no error there, it matches no element, and the others of
+// its list count
+std::shared_ptr<const SelectorList> parse(std::string_view text, bool still = false);
 
 // Query's rule on an HTML record: an expression that starts with `/`, `(` or a function
 // call (`count(`) is XPath; anything else is CSS (no CSS selector starts that way)
@@ -101,6 +103,9 @@ public:
 
     // About `steps` of making it ready; true once it is. Both throw CssError (cssTooMany)
     bool step(uint64_t steps);
+    // All it took so far, and how many more it may take from here on
+    uint64_t steps() const;
+    void allow(uint64_t steps);
     bool matches(const SelectorList& s, size_t which, uint32_t element);
 
 private:
