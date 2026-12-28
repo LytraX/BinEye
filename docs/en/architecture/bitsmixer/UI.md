@@ -3590,8 +3590,8 @@ byte (`useItemErrorHighlight`, `listSources`).
 - **Save on a list writes the item shown,** from the view's bar or its node's menu
   (`saveMonitorDataFromMenu`'s `item`; the menu reads the shown item, `sharedListItem`): the Hex,
   Entropy and Image views. Greyed with "No item" while the list has none.
-- **The Entropy view** steps through a list's items and measures the one shown (below, "The
-  Entropy view"). **Save to file** refuses a list in words, as Diff does (below, "Save to file").
+- **The Entropy view** steps through a list's items and measures the one shown, and draws a list of
+  256 numbers whole (below, "The Entropy view"). **Save to file** refuses a list in words, as Diff does (below, "Save to file").
 
 **Pins on a list's rows**: a row's pin button (on hover and on the selected row,
 after its value, as on a record row) adds a pin named "item 8" whose path is the index, `[8]`; a
@@ -4396,6 +4396,22 @@ wired into it, or of its byte frequency.
   Item at (`<id>~item`, its index the stepper's, `usePinDrafts.steps`) between the list and the
   hidden op, so the chart, the numbers, a picked block's highlight (the item's offset in the list
   added) and Copy follow the item, and a step measures again. Save writes the item's bytes.
+- **On a list of numbers** it draws a histogram's 256 counts (Byte frequency's _Counts_, Histogram's
+  channels, or any op's list) as the _Frequency_ graph, one count a value of a byte, with no op of its own
+  behind it: the port accepts `list<number>` whole (`COUNTS_TYPE`), so a wire that carries one is offered
+  the view among the first.
+  - **There is nothing to choose:** the bar has neither the mode nor _Block_. Both stay in the node as they
+    were set, saved too, and count again when bytes come.
+  - **Its title is _Histogram view_** while nobody named it (`viewTitle`), on the node and in the sidebar.
+  - **What isn't 256 counts is said in words** and nothing is drawn (`entropy/counts.ts`): a list of another
+    length, a negative number or one with a fraction (the first one, with its place), 256 zeros. A whole
+    float is a count.
+  - **Counts have any width.** They are read as BigInt, each bar's height is worked out from them against the largest,
+    and the hover writes all their digits: `0x41: 1,234 (5.2 %)`, without the character that a
+    byte has.
+  - **Save** writes a CSV, `value,count` (`use-counts-save.ts`). The command line and the agents give what they
+    give of bytes in _Frequency_, and a Report the same graph with `view=entropy`, which then has no `mode` and no
+    `block`.
 - **Read as they stream** (`use-entropy-data.ts`): _Per block_ is a list of 12-byte float numbers
   side by side (a list of one length has no index), so the view asks for windows of it in order,
   8,192 blocks (96 KiB) a request, and draws what it has; the list's trailer comes at its end, and

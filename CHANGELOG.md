@@ -122,6 +122,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   **Split channels** and **Join channels** take a picture apart into grey ones and put it together again,
   **Set palette** gives it other colours, **Crop** takes a part of it, and **Turn** turns and mirrors it, such as a
   photo that lies on its side.
+- BitsMixer: **Raster operation** puts one picture onto another as BitBlt does, with a mask or a pattern and any of
+  the 256 codes. **Compare images** says how many pixels of two pictures differ, by how much and where, and shows it as a
+  picture. **Histogram** counts how many pixels have each value.
+- BitsMixer: the Entropy view draws a histogram: wire Histogram or the Counts of Byte frequency into it.
 - BitsMixer: Decode image says where a damaged file is damaged, and can keep the whole rows that are sure
   to be right. It also says how many bytes come after the picture.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a

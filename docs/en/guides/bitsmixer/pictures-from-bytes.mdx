@@ -2,7 +2,7 @@
 title: Pictures from raw bytes
 description: See a frame buffer or a bitmap from memory as a picture, and save it as a PNG.
 order: 14
-words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, bit plane, LSB, lowest bits, split, join, crop, cut out, turn, rotate, mirror, flip, Exif, upright, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
+words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, bit plane, LSB, lowest bits, split, join, crop, cut out, turn, rotate, mirror, flip, Exif, upright, BitBlt, raster operation, ROP, SRCAND, SRCPAINT, mask, sprite, compare, difference, screenshot, histogram, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
 ---
 
 A picture in memory is only numbers: there's no name, no size and no format in it. When you know those, or can guess
@@ -161,6 +161,63 @@ there, 16 bits too.
 - <Op id="image.area.crop" /> takes a part of a picture.
 - <Op id="image.area.turn" /> turns and mirrors it. When Decode image says *Not applied: turned right by 90°*, set **90° right**
   and the photo is upright. Its page has the setting for each rotation a camera writes.
+
+## Put pictures together as BitBlt does
+
+Windows draws a picture with a transparent background in two steps. A mask cuts a black hole into what is there, and
+the picture, black all around, fills it. <Op id="image.combine.raster" /> does each step as a node, so you see what happens in between.
+
+1. Paste these three PNGs into three <Node id="bitsmixer/input" /> nodes in **Hex**: a background, a mask and a ball.
+
+```
+89504e470d0a1a0a0000000d4948445200000018000000100403000000fe0aa2
+a600000027504c54453c82dc4a8cde5896e066a0e274aae482b4e690bee89ec8
+eaacd2ecbadcee46963c3c823232702ae69554bd000000384944415418d355c7
+c10000201000c155482185145248218553482185145208aaefdefc06ac085568
+42178630851096b085233957729ea47c63be5875bc8e530e0000000049454e44
+ae426082
+```
+
+```
+89504e470d0a1a0a0000000d494844520000000a0000000a0100000000a549f2
+10000000154944415418d363787880a1c10184900144e4e101005e9d0643a7d4
+b4100000000049454e44ae426082
+```
+
+```
+89504e470d0a1a0a0000000d494844520000000a0000000a04030000007f1cd2
+8e0000000f504c5445000000ffdc96fa963cdc5a1ea03214bc58d99000000036
+4944415418d30d88410d00200cc49aa1602880c3c0922100ffaab84fdb14420b
+62eb149153c5ce5423b7e96f4ae7329cc5e8ee87f5f8a13605fb0d2e1b4a0000
+000049454e44ae426082
+```
+
+2. Wire the background to **Destination** of a <Op id="image.combine.raster" /> and the mask to **Source**. Set **Operation** to
+   **SRCAND**, **Left** to `7` and **Top** to `3`. The background has a black hole.
+3. Wire its result to **Destination** of a second one and the ball to **Source**. Set **SRCPAINT** and the same place.
+4. Wire an <Node id="bitsmixer/monitor.image" /> after it: the ball lies on the grass.
+
+<Picture src="put-together.png" caption="SRCAND with the mask, then SRCPAINT with the ball" />
+
+An operation with a pattern takes one at **Pattern**. For any of the 256 codes, choose **By number**: the tooltip of
+**Code** says how to work one out.
+
+## Compare two pictures
+
+<Op id="image.compare.images" /> says how many pixels of two pictures differ, how far apart they are and where. Wire the
+result from above to **A** and the background to **B**: *80 of 384 pixels differ*, and **Where** has the rectangle around the
+ball. **Picture** shows the difference. When it is too dark to see, set **Picture shows** to **Mask**.
+
+- **To check a drawing step by step**, compare each result with a capture of what the program drew. The first step that
+  differs is the wrong one.
+- **Two pictures that only look alike**, such as a JPEG and its PNG, differ nearly everywhere by a little. Set **Tolerance** to
+  `2` or `3`.
+
+## How often each value is there
+
+<Op id="image.analyse.histogram" /> counts the pixels for each value of a channel. Wire **Red** to an
+<Node id="bitsmixer/monitor.entropy" />, which draws the counts as a graph. A photo as the camera took it has a smooth hill.
+Teeth and gaps show that its values were changed: made brighter, saved twice, or their lowest bits written over.
 
 ## From the picture to its bytes
 
