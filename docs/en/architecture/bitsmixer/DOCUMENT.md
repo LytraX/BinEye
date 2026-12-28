@@ -474,6 +474,10 @@ the app rounds and clamps. An op's `params` are the op's (below).
   - **`blockSize`** is in bytes, 16 to 16,777,216; another value reads as 4,096. **`mode`** is
     `entropy` or `frequency`.
   - **Its numbers are never saved:** they're its hidden ops' (UI.md, "The Entropy view").
+  - **`kindVersion` 1, or 2 while a list of numbers is wired in** (a histogram's counts), through a Reroute too: a build
+    whose view takes bytes alone would run nothing on the whole sheet for such a wire. It keeps the view as an opaque
+    frame with its wire instead, and the rest of the sheet runs. The Block size and the mode stay as they are, and
+    the document reads as before once bytes are wired in.
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; a build
     that doesn't know `monitorType: "entropy"` keeps it the same way, its wires with it.
 - **The Diff monitor**, `monitor` with `monitorType: "diff"`: its size, its mode when

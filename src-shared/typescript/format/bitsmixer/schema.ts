@@ -328,13 +328,13 @@ export const TextMonitorNodeSchema = looseObject({
 
 /**
  * The Entropy view: its Block size (absent: 4,096) and mode (absent: entropy).
- * `kindVersion` 1
+ * `kindVersion` 2 when a list of counts is wired into it, else 1
  */
 export const EntropyMonitorNodeSchema = looseObject({
   id: Id,
   type: literal('monitor'),
   monitorType: literal('entropy'),
-  kindVersion: literal(1),
+  kindVersion: union([literal(1), literal(2)]),
   x: number(),
   y: number(),
   width: number(),
@@ -696,9 +696,9 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       // The Check monitor: a newer kindVersion or checkVersion is opaque, kept as it is
       if (node.monitorType === 'check')
         return node.kindVersion === 1 && node.checkVersion === 1 ? CheckMonitorNodeSchema : null;
-      // The Entropy view: a newer kindVersion is opaque, kept as it is
+      // The Entropy view, 2 when it draws a list of counts: a newer kindVersion is opaque, kept as it is
       if (node.monitorType === 'entropy')
-        return node.kindVersion === 1 ? EntropyMonitorNodeSchema : null;
+        return node.kindVersion === 1 || node.kindVersion === 2 ? EntropyMonitorNodeSchema : null;
       // The Diff monitor, 2 when a wire takes its patch: a newer kindVersion is opaque, kept as it is
       if (node.monitorType === 'diff')
         return node.kindVersion === 1 || node.kindVersion === 2 ? DiffMonitorNodeSchema : null;

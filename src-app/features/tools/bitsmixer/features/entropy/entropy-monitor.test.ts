@@ -2,8 +2,10 @@ import '@i18n';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { nodeSchemaOf } from '@shared/format/bitsmixer';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
-import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
+import { nodeToDoc, sheetFromDoc, sheetToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { projectGraph as project } from '@/bitsmixer/engine/graph-glue';
+import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
+import { FREQUENCY_OP } from '@shared/tools/bitsmixer/projection/graph';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import { viewTitle } from '@/bitsmixer/features/nodes/node-look';
 import type {
@@ -226,6 +228,31 @@ describe('the Entropy view in a document', () => {
   it('reads a Block size out of range as the default, and keeps a newer one opaque', () => {
     const doc = { ...(nodeToDoc(sheet('entropy').nodes[1]) as object), blockSize: 3 };
     expect(nodeFromDoc(doc as never)).toMatchObject({ blockSize: 4096 });
-    expect(nodeSchemaOf({ type: 'monitor', monitorType: 'entropy', kindVersion: 2 })).toBeNull();
+    expect(nodeSchemaOf({ type: 'monitor', monitorType: 'entropy', kindVersion: 3 })).toBeNull();
+  });
+
+  it('is version 2 only while a list of counts is wired in, through a Reroute too', () => {
+    const view = sheet('frequency', 65536).nodes[1];
+    const nodes: BmUiNode[] = [
+      { id: 'f', kind: 'op', x: 0, y: 0, op: FREQUENCY_OP, params: {} },
+      { id: 'r', kind: 'reroute', x: 0, y: 0, ...DEFAULT_JUNCTION_DIRECTIONS },
+      { id: 'b', kind: 'op', x: 0, y: 0, op: 'encode.base64.decode', params: {} },
+      view,
+    ];
+    const saved = (from: string, port: string) => {
+      const edges = [
+        { id: 'e1', from: { node: from, port }, to: { node: 'r', port: 'in' } },
+        { id: 'e2', from: { node: 'r', port: 'out' }, to: { node: 'v', port: 'in' } },
+      ];
+      const viewport = { x: 0, y: 0, zoom: 1 };
+      const shown = { id: 's', displayName: 'S', viewport, hideSpeedNotes: false, frames: [] };
+      return sheetToDoc({ ...shown, nodes, edges }, undefined);
+    };
+    expect(saved('b', 'out').nodes[3]).toMatchObject({ kindVersion: 1 });
+    const doc = saved('f', 'counts');
+    expect(doc.nodes[3]).toMatchObject({ kindVersion: 2, blockSize: 65536, mode: 'frequency' });
+    const read = sheetFromDoc(doc);
+    expect(read.nodes[3]).toEqual(view);
+    expect(sheetToDoc({ ...read, id: 's', displayName: 'S' }, doc)).toEqual(doc);
   });
 });
