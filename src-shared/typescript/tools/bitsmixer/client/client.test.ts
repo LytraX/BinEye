@@ -599,9 +599,9 @@ describe('BmClient: what ends each engine', () => {
 
   it('gives it up again when the cancel came before the engine had the request', async () => {
     const { t, c, said, ask } = await deadly();
-    const { cancel } = t;
+    const cancel = t.cancel.bind(t);
     // The first ones are lost
-    t.cancel = rid => (t.cancels.length < 2 ? t.cancels.push(rid) : cancel.call(t, rid));
+    t.cancel = rid => (t.cancels.length < 2 ? t.cancels.push(rid) : cancel(rid));
     ask('long');
     ask('b64');
     await tick(3000);
