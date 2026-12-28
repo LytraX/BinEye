@@ -253,9 +253,8 @@ void runImageBench(const std::string& path, const std::string& folder) {
         return out;
     };
     // As the web worker runs one: the longest step is how long nothing else gets a turn
-    const auto inSteps = [&](const std::string& label, const char* op, const Rope& in,
-                             const RawParams& params = {}, RunInputs inputs = {}) {
-        inputs["in"] = in;
+    const auto inSteps = [&](const std::string& label, const char* op, const RunInputs& inputs,
+                             const RawParams& params = {}) {
         RunOptions o;
         o.stepBytes = 256u << 10;
         double longest = 0;
@@ -295,7 +294,7 @@ void runImageBench(const std::string& path, const std::string& folder) {
             const std::string label = f.filename().string();
             const Rope file = rope(bytes);
             time(label, "image.file.decode", file, {});
-            inSteps(label + ", in steps", "image.file.decode", file);
+            inSteps(label + ", in steps", "image.file.decode", {{"in", file}});
             const auto opened = image::openPicture(file, false);
             if (!opened) continue; // an SVG: one picture
             while (!opened->walk(1000)) {
@@ -304,7 +303,7 @@ void runImageBench(const std::string& path, const std::string& folder) {
             if (frames < 2 * kRuns) continue;
             const RawParams last{{"frame", RawParam::ofInt(frames)}};
             time(label + ", last frame", "image.file.decode", file, last);
-            inSteps(label + ", last frame, in steps", "image.file.decode", file, last);
+            inSteps(label + ", last frame, in steps", "image.file.decode", {{"in", file}}, last);
             KeptMap kept;
             RawParams step{{"frame", RawParam::ofInt(frames / 2 - 1)}};
             RunOptions o;
@@ -339,11 +338,16 @@ void runImageBench(const std::string& path, const std::string& folder) {
                      {"image.area.crop", {{"left", RawParam::ofInt(1)}}},
                      {"image.area.turn", {{"turn", RawParam::ofString("half")}}},
                      {"image.area.turn", {{"turn", RawParam::ofString("right")}}}})
-                inSteps(label + ", " + op, op, made, params);
+                inSteps(label + ", " + op, op, {{"in", made}}, params);
             const RunResult grey =
-                inSteps(label + ", image.channels.split", "image.channels.split", made);
-            inSteps(label + ", image.palette.set", "image.palette.set", grey.outputs.at(0), {},
-                    {{"palette", rope(std::vector<uint8_t>(1020))}});
+                inSteps(label + ", image.channels.split", "image.channels.split", {{"in", made}});
+            inSteps(label + ", image.channels.join", "image.channels.join",
+                    {{"red", grey.outputs.at(0)},
+                     {"green", grey.outputs.at(1)},
+                     {"blue", grey.outputs.at(2)},
+                     {"alpha", grey.outputs.at(3)}});
+            inSteps(label + ", image.palette.set", "image.palette.set",
+                    {{"in", grey.outputs.at(0)}, {"palette", rope(std::vector<uint8_t>(1024))}});
             time(label, "image.view.fit", made, {});
             time(label, "image.view.tiles", made, {});
             Rope png = time(label, "image.file.encode", made, {});
@@ -412,7 +416,7 @@ void runImageBench(const std::string& path, const std::string& folder) {
         for (const auto& [what, picture] : pictures) {
             const std::string label =
                 std::to_string(uint64_t{w} * h / 1'000'000) + " MP, " + what + ", in steps";
-            const Rope all = inSteps(label, "image.qr.read", rope(picture)).outputs.at(2);
+            const Rope all = inSteps(label, "image.qr.read", {{"in", rope(picture)}}).outputs.at(2);
             std::printf("%54s %llu found\n", "",
                         static_cast<unsigned long long>(list::Reader(all).count()));
         }
