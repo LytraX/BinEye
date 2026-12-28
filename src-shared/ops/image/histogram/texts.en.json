@@ -1,0 +1,42 @@
+{
+  "title": "Histogram",
+  "description": "How many pixels of a picture have each value, for every channel: a list of 256 numbers, the count of value 0 first and of 255 last. An Entropy view draws such a list. With 16 bits a channel, the upper 8 bits are counted. Gaps and teeth in it show that the values were changed: made brighter, saved twice, or their lowest bits written over.",
+  "ports": {
+    "in": {
+      "label": "Image",
+      "tooltip": "The picture"
+    },
+    "red": {
+      "label": "Red",
+      "tooltip": "256 counts: item n is how many pixels have n as red. A picture with a palette gives its colours, a grey one its values"
+    },
+    "green": {
+      "label": "Green",
+      "tooltip": "256 counts: item n is how many pixels have n as green"
+    },
+    "blue": {
+      "label": "Blue",
+      "tooltip": "256 counts: item n is how many pixels have n as blue"
+    },
+    "alpha": {
+      "label": "Alpha",
+      "tooltip": "256 counts: item n is how many pixels have n as alpha. Only for a picture that has alpha"
+    },
+    "grey": {
+      "label": "Grey",
+      "tooltip": "256 counts: item n is how many pixels have the value n. Only for a grey picture"
+    },
+    "index": {
+      "label": "Index",
+      "tooltip": "256 counts: item n is how many pixels have the number n in the palette. Only for a picture with a palette"
+    }
+  },
+  "params": {},
+  "errors": {
+    "noChannel": "This picture has no {{channel}}"
+  },
+  "examples": {
+    "grey-values": "Of eight grey pixels, three are 128",
+    "written-over": "After the lowest bit is written over with 0, no pixel is odd"
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "grey-values",
+      "source": "scripts/bitsmixer/compare-pictures-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "80004080ff804000",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 4
+            }
+          },
+          "counts": {
+            "type": "op",
+            "op": "image.analyse.histogram",
+            "opVersion": 1
+          },
+          "item": {
+            "type": "op",
+            "op": "list.shape.item-at",
+            "opVersion": 1,
+            "params": {
+              "index": 128
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "counts.in"
+          },
+          {
+            "from": "counts.grey",
+            "to": "item.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "item",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080003"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "written-over",
+      "source": "scripts/bitsmixer/compare-pictures-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "1010121214141616",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 4
+            }
+          },
+          "counts": {
+            "type": "op",
+            "op": "image.analyse.histogram",
+            "opVersion": 1
+          },
+          "part": {
+            "type": "op",
+            "op": "list.shape.slice",
+            "opVersion": 1,
+            "params": {
+              "start": 16,
+              "toEnd": false,
+              "end": 24
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "counts.in"
+          },
+          {
+            "from": "counts.grey",
+            "to": "part.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "part",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080002"
+                },
+                {
+                  "hex": "0000080000"
+                },
+                {
+                  "hex": "0000080002"
+                },
+                {
+                  "hex": "0000080000"
+                },
+                {
+                  "hex": "0000080002"
+                },
+                {
+                  "hex": "0000080000"
+                },
+                {
+                  "hex": "0000080002"
+                },
+                {
+                  "hex": "0000080000"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

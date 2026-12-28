@@ -1,0 +1,173 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "one-pixel",
+      "source": "scripts/bitsmixer/compare-pictures-oracle.py",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "004080c0c0804000",
+              "valueType": "bytes"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "hex": "004080c0c0904000",
+              "valueType": "bytes"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 4
+            }
+          },
+          "second": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 4
+            }
+          },
+          "compare": {
+            "type": "op",
+            "op": "image.compare.images",
+            "opVersion": 1
+          },
+          "json": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "first.in"
+          },
+          {
+            "from": "b.out",
+            "to": "second.in"
+          },
+          {
+            "from": "first.image",
+            "to": "compare.a"
+          },
+          {
+            "from": "second.image",
+            "to": "compare.b"
+          },
+          {
+            "from": "compare.where",
+            "to": "json.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "json",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "{\n  \"left\": 1,\n  \"top\": 1,\n  \"width\": 1,\n  \"height\": 1\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tolerance",
+      "source": "scripts/bitsmixer/compare-pictures-oracle.py",
+      "graph": {
+        "nodes": {
+          "a": {
+            "type": "input",
+            "value": {
+              "hex": "004080c0c0804000",
+              "valueType": "bytes"
+            }
+          },
+          "b": {
+            "type": "input",
+            "value": {
+              "hex": "014182c2c1814202",
+              "valueType": "bytes"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 4
+            }
+          },
+          "second": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 4
+            }
+          },
+          "compare": {
+            "type": "op",
+            "op": "image.compare.images",
+            "opVersion": 1,
+            "params": {
+              "tolerance": 2
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "a.out",
+            "to": "first.in"
+          },
+          {
+            "from": "b.out",
+            "to": "second.in"
+          },
+          {
+            "from": "first.image",
+            "to": "compare.a"
+          },
+          {
+            "from": "second.image",
+            "to": "compare.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "compare",
+            "port": "same"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,336 @@
+{
+  "source": "made: BitBlt with a mask in two steps, compared with the picture it gives; then drawn one pixel further by a wire. The values are scripts/bitsmixer/compare-pictures-oracle.py's",
+  "graph": {
+    "nodes": {
+      "back": {
+        "type": "input",
+        "value": {
+          "hex": "cdf5e9ab029d64beb13914909876413cf9b3d5f439da9fa1532105a898f3fa1e8da7c3618604a7e3da99e876749d3380104a8612ddadcb8aff16a194884f4bd3e7fc0ce440395c2c86fe213314df60f21d07e763a9bc29ff8d32",
+          "valueType": "bytes"
+        }
+      },
+      "mask": {
+        "type": "input",
+        "value": {
+          "hex": "40a0",
+          "valueType": "bytes"
+        }
+      },
+      "ball": {
+        "type": "input",
+        "value": {
+          "hex": "ff000000000000ff000000000000ff000000",
+          "valueType": "bytes"
+        }
+      },
+      "right": {
+        "type": "input",
+        "value": {
+          "hex": "cdf5e9ffab029dff64beb1ff391490ff987641ff3cf9b3ffd5f439ffda9fa1ffff0000ffa898f3ff00ff00ffa7c361ff8604a7ffe3da99ffe87674ff0000ffff104a86ff12ddadffcb8affff16a194ff884f4bffd3e7fcff0ce440ff395c2cff86fe21ff3314dfff60f21dff07e763ffa9bc29ffff8d32ff",
+          "valueType": "bytes"
+        }
+      },
+      "left": {
+        "type": "input",
+        "value": {
+          "hex": "000040000200000000000000",
+          "valueType": "number"
+        }
+      },
+      "under": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "format": "rgb",
+          "width": 6
+        }
+      },
+      "shape": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "format": "grey1",
+          "width": 3
+        }
+      },
+      "sprite": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "format": "rgb",
+          "width": 3
+        }
+      },
+      "capture": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "format": "rgba",
+          "width": 6
+        }
+      },
+      "cut": {
+        "type": "op",
+        "op": "image.combine.raster",
+        "opVersion": 1,
+        "params": {
+          "operation": "srcand",
+          "top": 1
+        }
+      },
+      "paint": {
+        "type": "op",
+        "op": "image.combine.raster",
+        "opVersion": 1,
+        "params": {
+          "operation": "srcpaint",
+          "top": 1
+        }
+      },
+      "compare": {
+        "type": "op",
+        "op": "image.compare.images",
+        "opVersion": 1
+      },
+      "not": {
+        "type": "op",
+        "op": "math.logic.not",
+        "opVersion": 1
+      },
+      "top": {
+        "type": "op",
+        "op": "record.path.number",
+        "opVersion": 1,
+        "params": {
+          "path": "$.top"
+        }
+      },
+      "width": {
+        "type": "op",
+        "op": "record.path.number",
+        "opVersion": 1,
+        "params": {
+          "path": "$.width"
+        }
+      },
+      "height": {
+        "type": "op",
+        "op": "record.path.number",
+        "opVersion": 1,
+        "params": {
+          "path": "$.height"
+        }
+      },
+      "start": {
+        "type": "op",
+        "op": "record.path.number",
+        "opVersion": 1,
+        "params": {
+          "path": "$.left"
+        }
+      },
+      "part": {
+        "type": "op",
+        "op": "image.area.crop",
+        "opVersion": 1
+      }
+    },
+    "wires": [
+      {
+        "from": "back.out",
+        "to": "under.in"
+      },
+      {
+        "from": "mask.out",
+        "to": "shape.in"
+      },
+      {
+        "from": "ball.out",
+        "to": "sprite.in"
+      },
+      {
+        "from": "right.out",
+        "to": "capture.in"
+      },
+      {
+        "from": "under.image",
+        "to": "cut.destination"
+      },
+      {
+        "from": "shape.image",
+        "to": "cut.source"
+      },
+      {
+        "from": "left.out",
+        "to": "cut.left"
+      },
+      {
+        "from": "cut.out",
+        "to": "paint.destination"
+      },
+      {
+        "from": "sprite.image",
+        "to": "paint.source"
+      },
+      {
+        "from": "left.out",
+        "to": "paint.left"
+      },
+      {
+        "from": "paint.out",
+        "to": "compare.a"
+      },
+      {
+        "from": "capture.image",
+        "to": "compare.b"
+      },
+      {
+        "from": "compare.same",
+        "to": "not.a"
+      },
+      {
+        "from": "compare.picture",
+        "to": "part.in"
+      },
+      {
+        "from": "compare.where",
+        "to": "start.in"
+      },
+      {
+        "from": "compare.where",
+        "to": "top.in"
+      },
+      {
+        "from": "compare.where",
+        "to": "width.in"
+      },
+      {
+        "from": "compare.where",
+        "to": "height.in"
+      },
+      {
+        "from": "start.out",
+        "to": "part.left"
+      },
+      {
+        "from": "top.out",
+        "to": "part.top"
+      },
+      {
+        "from": "width.out",
+        "to": "part.width"
+      },
+      {
+        "from": "height.out",
+        "to": "part.height"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the sprite on its background",
+      "request": {
+        "node": "paint",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "cdf5e9ffab029dff64beb1ff391490ff987641ff3cf9b3ffd5f439ffda9fa1ffff0000ffa898f3ff00ff00ffa7c361ff8604a7ffe3da99ffe87674ff0000ffff104a86ff12ddadffcb8affff16a194ff884f4bffd3e7fcff0ce440ff395c2cff86fe21ff3314dfff60f21dff07e763ffa9bc29ffff8d32ff424d4931010004020600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "no pixel differs from the capture",
+      "request": {
+        "node": "compare",
+        "port": "different"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080000"
+        }
+      }
+    },
+    {
+      "name": "Same goes into Not",
+      "request": {
+        "node": "not",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "nothing differs, so nothing is cut out",
+      "request": {
+        "node": "part"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "image.compare.images.errors.nothingDiffers",
+        "errorNode": "compare"
+      }
+    },
+    {
+      "name": "one pixel further",
+      "edit": {
+        "setInput": {
+          "node": "left",
+          "value": {
+            "hex": "000040000300000000000000",
+            "valueType": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "some pixels differ",
+      "request": {
+        "node": "compare",
+        "port": "different"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080006"
+        }
+      }
+    },
+    {
+      "name": "and now it is true",
+      "request": {
+        "node": "not",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "the part around them",
+      "request": {
+        "node": "part",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "ac2105ff5798f3fffae18dffa73c61ff000000ff9d337fff104a79ff000000ff424d4931010004020400000002000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    }
+  ]
+}

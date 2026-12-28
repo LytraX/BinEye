@@ -1,0 +1,158 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.combine.raster",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "raster operation",
+    "raster op",
+    "rop",
+    "rop3",
+    "ternary raster operation",
+    "bitblt",
+    "blit",
+    "maskblt",
+    "patblt",
+    "blend",
+    "combine pictures",
+    "overlay",
+    "sprite",
+    "mask",
+    "transparent sprite",
+    "srccopy",
+    "srcpaint",
+    "srcand",
+    "srcinvert",
+    "srcerase",
+    "notsrccopy",
+    "notsrcerase",
+    "mergecopy",
+    "mergepaint",
+    "patcopy",
+    "patpaint",
+    "patinvert",
+    "dstinvert",
+    "blackness",
+    "whiteness",
+    "and",
+    "or",
+    "xor",
+    "invert",
+    "brush",
+    "pattern",
+    "gdi",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [
+    {
+      "id": "source",
+      "type": "image",
+      "optional": true
+    },
+    {
+      "id": "destination",
+      "type": "image"
+    },
+    {
+      "id": "pattern",
+      "type": "image",
+      "optional": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "image"
+    }
+  ],
+  "params": [
+    {
+      "id": "operation",
+      "type": "enum",
+      "values": [
+        "srccopy",
+        "srcpaint",
+        "srcand",
+        "srcinvert",
+        "srcerase",
+        "notsrccopy",
+        "notsrcerase",
+        "mergecopy",
+        "mergepaint",
+        "patcopy",
+        "patpaint",
+        "patinvert",
+        "dstinvert",
+        "blackness",
+        "whiteness",
+        "byNumber"
+      ],
+      "default": "srccopy",
+      "control": "choice"
+    },
+    {
+      "id": "code",
+      "type": "int",
+      "default": 204,
+      "min": 0,
+      "max": 255,
+      "control": "number",
+      "visibleWhen": {
+        "param": "operation",
+        "equals": "byNumber"
+      },
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "left",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 100000000,
+      "control": "number",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "top",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 100000000,
+      "control": "number",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "alpha",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "passThrough": {
+    "from": "destination",
+    "to": "out"
+  },
+  "purity": "pure",
+  "notes": []
+}

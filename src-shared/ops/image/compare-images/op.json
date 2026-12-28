@@ -1,0 +1,99 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.compare.images",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "compare images",
+    "compare pictures",
+    "image diff",
+    "picture diff",
+    "pixel diff",
+    "difference",
+    "different pixels",
+    "same picture",
+    "identical",
+    "screenshot test",
+    "visual regression",
+    "tolerance",
+    "changed area",
+    "bounding box",
+    "mask",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [
+    {
+      "id": "a",
+      "type": "image"
+    },
+    {
+      "id": "b",
+      "type": "image"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "same",
+      "type": "bool"
+    },
+    {
+      "id": "different",
+      "type": "number"
+    },
+    {
+      "id": "largest",
+      "type": "number"
+    },
+    {
+      "id": "picture",
+      "type": "image"
+    },
+    {
+      "id": "where",
+      "type": "record"
+    }
+  ],
+  "params": [
+    {
+      "id": "tolerance",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 65535,
+      "control": "number",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "alpha",
+      "type": "bool",
+      "default": true,
+      "control": "toggle"
+    },
+    {
+      "id": "shows",
+      "type": "enum",
+      "values": ["difference", "mask"],
+      "default": "difference",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

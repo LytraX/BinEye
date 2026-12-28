@@ -1,0 +1,60 @@
+{
+  "title": "Compare images",
+  "description": "Compare two pictures of the same size pixel by pixel: how many pixels differ, by how much, and where. The colours are compared, not how they are stored: a palette counts as its colours, grey as red, green and blue of the same value, a picture without alpha as opaque. When one has 16 bits and the other 8, the 8 bits become 16 as v × 257.",
+  "ports": {
+    "a": {
+      "label": "A",
+      "tooltip": "A picture"
+    },
+    "b": {
+      "label": "B",
+      "tooltip": "The picture to compare it with, of the same size"
+    },
+    "same": {
+      "label": "Same",
+      "tooltip": "True when no pixel differs"
+    },
+    "different": {
+      "label": "Different",
+      "tooltip": "How many pixels differ"
+    },
+    "largest": {
+      "label": "Largest",
+      "tooltip": "The largest difference in a channel of any pixel: up to 255, or up to 65,535 when one of the pictures has 16 bits. Tolerance doesn't change it"
+    },
+    "picture": {
+      "label": "Picture",
+      "tooltip": "What differs, as Picture shows says"
+    },
+    "where": {
+      "label": "Where",
+      "tooltip": "The smallest rectangle around all pixels that differ: left, top, width and height"
+    }
+  },
+  "params": {
+    "tolerance": {
+      "label": "Tolerance",
+      "tooltip": "A pixel differs when one of its channels differs by more than this. 0: by anything. When one of the pictures has 16 bits, it goes up to 65,535"
+    },
+    "alpha": {
+      "label": "Alpha counts",
+      "tooltip": "Off: two pixels that differ only in alpha are the same"
+    },
+    "shows": {
+      "label": "Picture shows",
+      "tooltip": "Difference: how far apart each channel is, black where nothing differs; a difference in alpha alone is black too. Mask: white where a pixel differs, black where it doesn't",
+      "values": {
+        "difference": "Difference",
+        "mask": "Mask"
+      }
+    }
+  },
+  "errors": {
+    "otherSize": "A is {{widthA}} × {{heightA}}, B is {{widthB}} × {{heightB}}",
+    "nothingDiffers": "Nothing differs, so there is no rectangle"
+  },
+  "examples": {
+    "one-pixel": "Two pictures with one pixel different, and where it is",
+    "tolerance": "The same picture a little brighter: with Tolerance 2 nothing differs"
+  }
+}
