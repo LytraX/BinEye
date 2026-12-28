@@ -41,7 +41,8 @@
 }
 
 // Beside the minimap there's no room for a line: above it, over the whole width
-.engineLine .notice {
+.engineLine .notice,
+[data-selection-bar] ~ .engineLine .notice {
   @container (max-width: 620px) {
     bottom: 174px;
     flex-wrap: wrap;

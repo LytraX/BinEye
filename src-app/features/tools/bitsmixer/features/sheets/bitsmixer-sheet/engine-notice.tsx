@@ -27,7 +27,7 @@ export function EngineNotice() {
   const problem = useEngineStore(s => s.problem);
   if (!problem) return null;
   return (
-    <div className={styles.engineLine}>
+    <div className={styles.engineLine} data-canvas-notice>
       <div className={styles.notice} role="status">
         <span>{engineProblemWords(t, problem)}</span>
         {problem.kind === 'failing' && (
