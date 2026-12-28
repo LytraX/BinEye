@@ -60,6 +60,7 @@ import { promotionOf } from '@/bitsmixer/stores/chain-actions';
 import styles from '../bm-node.module.scss';
 import { InputType } from './input-type';
 import { PassLine } from './pass-line';
+import { PIXELS_NOTE_OPS, PixelsNote } from './pixels-note';
 import { MatchesStrip, QueryExpression, QueryStrips } from './query-strips';
 import { TemplateSlots, TemplateWiresNotice } from './template-rows';
 
@@ -335,6 +336,9 @@ function OpBody({
           <SvgNotes facts={decoded.facts.svg} on={shownParams.on} />
         )}
         {spec.id === CHANNELS_OP && <ChannelsNote nodeId={node.id} params={shownParams} />}
+        {PIXELS_NOTE_OPS.has(spec.id) && !bypassed && (
+          <PixelsNote nodeId={node.id} op={spec.id} params={shownParams} />
+        )}
       </div>
       {isQuery ? (
         <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} bypassed={pair !== null} />
