@@ -27,7 +27,7 @@ import { sheetCopies } from '@/bitsmixer/features/sheets/bitsmixer-sheet/copied-
 import { pasteNodes } from '@/bitsmixer/features/sheets/bitsmixer-sheet/paste-nodes';
 import { lastCopy } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-nodes';
 import { collapseRefused } from '@/bitsmixer/stores/chain-actions';
-import { isDamaged } from '@/bitsmixer/stores/damaged-values';
+import { isDamaged, useDamagedValues } from '@/bitsmixer/stores/damaged-values';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
@@ -282,16 +282,26 @@ describe('Collapse', () => {
 
   it('asks again for a value whose check failed, and goes on without an answer', async () => {
     await open(A);
-    const check = jest.spyOn(engine, 'docCheck');
-    check.mockRejectedValueOnce(new Error('the disk'));
+    const fails = () => jest.spyOn(engine, 'docCheck').mockRejectedValue(new Error('the disk'));
+    let check = fails();
     await isKnown();
     expect(warningOf('key')).toBeNull();
+    check.mockRestore();
     act(() => collapseNodes(['key', 'op']));
     await waitFor(() => expect(said()).toBe(REFUSED));
     expect(warningOf('key')).toBe(VALUE);
 
+    // The picture is read by then
+    await open(C);
+    check = fails();
+    await isKnown();
+    expect(isDamaged(useSourceStore.getState().sources.c)).toBe(false);
+    check.mockRestore();
+    act(() => collapseNodes(['report', 'op']));
+    await waitFor(() => expect(said()).toMatch(/ is damaged in the file, so /));
+
     await open(A);
-    check.mockRejectedValue(new Error('the disk'));
+    check = fails();
     await isKnown();
     act(() => collapseNodes(['key', 'op']));
     await waitFor(() => expect(isOpen()).toBe(true));
@@ -341,7 +351,15 @@ it('typed back by the field’s own undo, it is the damaged value again', async 
   expect(warningOf('key')).toBeNull();
   await doc.flush();
   setTyped('a', hex, 'hex');
-  await waitFor(() => expect(isDamaged(useSourceStore.getState().sources.a)).toBe(true));
+  flushHistory();
+  const isBack = () => isDamaged(useSourceStore.getState().sources.a);
+  await settled();
+  expect(isBack()).toBe(true);
+  // The steps of the history name it too
+  await typedOver('a');
+  expect(isBack()).toBe(false);
+  act(() => void applyHistory('undo'));
+  expect(isBack()).toBe(true);
   await doc.save();
   expect([...containerOf(disk.files.get(FILE) ?? '').damaged]).toEqual([A]);
   expect(useDocStore.getState().dirty).toBe(false);
@@ -360,7 +378,9 @@ it('typed back before its check has ended, it is found', async () => {
   await doc.flush();
   expect(warningOf('key')).toBeNull();
   engineAnswers.dispatchEvent(new Event('on'));
-  await waitFor(() => expect(isDamaged(useSourceStore.getState().sources.a)).toBe(true));
+  await waitFor(() => expect(useDamagedValues.getState().entries.has(A)).toBe(true));
+  await settled();
+  expect(isDamaged(useSourceStore.getState().sources.a)).toBe(true);
 });
 
 describe('a paste into an open chain', () => {
@@ -402,6 +422,18 @@ describe('a paste into an open chain', () => {
     approve(OTHER);
     await doc.openPath(OTHER);
     const before = await inChain();
+    await act(paste);
+    isRefused(before);
+  });
+
+  it('asks again for one whose check failed', async () => {
+    await open(A);
+    const check = jest.spyOn(engine, 'docCheck').mockRejectedValue(new Error('the disk'));
+    copy(['key']);
+    await settled();
+    expect(lastCopy()?.damaged?.size).toBe(0);
+    const before = await inChain();
+    check.mockRestore();
     await act(paste);
     isRefused(before);
   });
