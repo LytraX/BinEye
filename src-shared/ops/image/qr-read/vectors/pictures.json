@@ -3021,20 +3021,14 @@
         },
         "data": {
           "error": {
-            "key": "image.qr.read.errors.none",
-            "values": {
-              "width": "200",
-              "height": "100"
-            }
+            "key": "image.qr.read.errors.allWhite",
+            "values": {}
           }
         },
         "text": {
           "error": {
-            "key": "image.qr.read.errors.none",
-            "values": {
-              "width": "200",
-              "height": "100"
-            }
+            "key": "image.qr.read.errors.allWhite",
+            "values": {}
           }
         }
       }
@@ -3067,20 +3061,14 @@
         },
         "data": {
           "error": {
-            "key": "image.qr.read.errors.none",
-            "values": {
-              "width": "200",
-              "height": "100"
-            }
+            "key": "image.qr.read.errors.allWhite",
+            "values": {}
           }
         },
         "text": {
           "error": {
-            "key": "image.qr.read.errors.none",
-            "values": {
-              "width": "200",
-              "height": "100"
-            }
+            "key": "image.qr.read.errors.allWhite",
+            "values": {}
           }
         }
       }

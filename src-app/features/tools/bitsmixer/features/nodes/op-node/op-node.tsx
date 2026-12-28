@@ -31,10 +31,17 @@ import { DetectedNote } from '../detected-note';
 import { ArchiveNote } from '../archive-note';
 import { hasFrames, useDecodeFacts } from '@/bitsmixer/features/image/decode-facts';
 import { DecodeView } from '@/bitsmixer/features/image/decode-view';
+import { SvgNotes } from '@/bitsmixer/features/image/svg-notes';
+import { turnIntoDrawSvg } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { ChannelsNote } from '@/bitsmixer/features/image/channels-note';
 import { QrEncodingNote } from '@/bitsmixer/features/image/qr-note';
 import { useQrFacts } from '@/bitsmixer/features/image/qr-facts';
-import { CHANNELS_OP, DECODE_IMAGE, READ_QR } from '@shared/tools/bitsmixer/projection/converters';
+import {
+  CHANNELS_OP,
+  DECODE_IMAGE,
+  DRAW_SVG,
+  READ_QR,
+} from '@shared/tools/bitsmixer/projection/converters';
 import { TemplateField } from '../template-editor';
 import {
   nodeSpec,
@@ -89,7 +96,8 @@ function OpBody({
   // Decode image's frames: their rows show with a file that has some, and in a definition with no
   // file yet, where they are wired and shown on the chain
   const isDecode = spec.id === DECODE_IMAGE;
-  const decoded = useDecodeFacts(isDecode ? node.id : null);
+  const isDrawing = spec.id === DRAW_SVG;
+  const decoded = useDecodeFacts(isDecode || isDrawing ? node.id : null);
   const many = isDecode && (hasFrames(decoded.pick) || (definition !== null && !decoded.facts));
   const isQr = spec.id === READ_QR;
   const qr = useQrFacts(isQr ? node.id : null);
@@ -251,6 +259,16 @@ function OpBody({
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
       bypassed={bypassed}
+      menuItems={
+        isDecode && decoded.facts?.svg
+          ? [
+              {
+                label: t('tools.bitsmixer.nodes.svg.turnInto', { op: opTitle(DRAW_SVG) }),
+                onAction: () => turnIntoDrawSvg(node.id),
+              },
+            ]
+          : undefined
+      }
       underlay={
         pair ? (
           <PassLine fromRef={anchorRefs.get(pair.from)} toRef={anchorRefs.get(pair.to)} />
@@ -313,6 +331,9 @@ function OpBody({
         )}
         {rows.options.map(row)}
         {isDecode && <DecodeView nodeId={node.id} opId={spec.id} state={decoded} />}
+        {isDrawing && decoded.facts?.svg && (
+          <SvgNotes facts={decoded.facts.svg} on={shownParams.on} />
+        )}
         {spec.id === CHANNELS_OP && <ChannelsNote nodeId={node.id} params={shownParams} />}
       </div>
       {isQuery ? (

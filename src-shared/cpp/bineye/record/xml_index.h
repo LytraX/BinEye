@@ -20,7 +20,8 @@
 //   item; its ATTLIST defaults are supplied (their bytes are in the subset) and its types say
 //   which values collapse their spaces. **No entity it declares is expanded:** a reference to one
 //   is refused with where it is (billion laughs and XXE can't happen), and no external DTD or
-//   entity is ever loaded.
+//   entity is ever loaded. A caller can ask for the text with its plain entities replaced instead
+//   (`entityText`), to be read again.
 // - **Errors** are ParseErrors with the line, the column (in characters) and the byte offset.
 #include "comments.h"
 #include "parse_error.h"
@@ -36,6 +37,9 @@ namespace bineye::record {
 struct XmlOptions {
     uint32_t maxDepth = 512;
     uint64_t maxItems = 16u << 20;
+    // The most bytes that references to entities of plain text (declared in the file, with no `&`
+    // and no `<` in them) may come to, all together. 0: a reference to one is an error, too
+    uint64_t entityText = 0;
 };
 
 class XmlIndexer {
@@ -54,6 +58,9 @@ public:
     // The comment nodes, in document order, and the trailer's UTF-16 flags: for the
     // Comments output
     const CommentList& comments() const;
+    // Once done, with `entityText`: the text with those references replaced, as UTF-8 and without
+    // its declaration. Empty when it has none; else the items aren't what the file says
+    std::string takeExpanded();
     uint32_t trailerFlags() const;
     uint64_t items() const;
 

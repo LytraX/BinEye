@@ -288,6 +288,7 @@ private:
                 rows_->rgba8(y_, 0, width_, rgba_.data());
                 greyRow(to);
             }
+            for (uint32_t x = 0; x < width_; ++x) darkest_ &= to[x];
             ++y_;
         }
         if (y_ == height_) {
@@ -413,6 +414,7 @@ private:
     void keep(OpContext& ctx) const {
         if (!ctx.kept) return;
         Packer pack;
+        pack.number(darkest_);
         pack.number(static_cast<int64_t>(codes_.size()));
         for (const Code& c : codes_) {
             pack.bytes(c.bytes);
@@ -433,6 +435,7 @@ private:
 
     void unpack(const std::vector<uint8_t>& packed) {
         Unpacker in(packed);
+        darkest_ = static_cast<uint8_t>(in.number());
         codes_.resize(static_cast<size_t>(in.number()));
         for (Code& c : codes_) {
             in.bytes(c.bytes);
@@ -488,6 +491,7 @@ private:
     }
 
     InputError missing() const {
+        if (codes_.empty() && darkest_ == 255) return InputError(spec::errors::allWhite);
         if (codes_.empty())
             return InputError(spec::errors::none, {{"width", std::to_string(width_)},
                                                    {"height", std::to_string(height_)}});
@@ -599,9 +603,10 @@ private:
     spec::Params p_{};
     std::optional<image::RowReader> rows_;
     uint32_t width_ = 0, height_ = 0, y_ = 0;
-    uint64_t needed_ = 0; // the memory that's taken at once
-    bool clear_ = false;  // a pixel isn't opaque
-    bool black_ = false;  // they lie on black now
+    uint64_t needed_ = 0;   // the memory that's taken at once
+    bool clear_ = false;    // a pixel isn't opaque
+    bool black_ = false;    // they lie on black now
+    uint8_t darkest_ = 255; // no lighter than the darkest pixel, on black too
     uint64_t searches_ = 1;
     mutable uint64_t searchTotal_ = 0;
     OpVector<uint8_t> grey_;

@@ -155,7 +155,7 @@ void noRoom(Tally& t, Store& store) {
     t.check(said.rfind("memory needed=", 0) == 0, "2,000 x 2,000 in 12 MB: " + said);
     o.memoryLimit = 12'200'000;
     said = result(store, in, asked(1), o);
-    t.check(said.rfind("data image.qr.read.errors.none width=2000 height=2000", 0) == 0,
+    t.check(said.rfind("data image.qr.read.errors.allWhite", 0) == 0,
             "2,000 x 2,000 in 12.2 MB: " + said);
 }
 

@@ -295,7 +295,7 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
 
   // A port: its id, type, optional, constraint, accepts; a list port's items; an
   // output's typeOf (an input's index) and itemParam (an enum parameter's index); an input's
-  // absentWhenFailed. A variadic input is expanded by loadOps (lib/ops.mjs)
+  // absentWhenFailed; an output's internal. A variadic input is expanded by loadOps (lib/ops.mjs)
   const types = ts => `{${(ts ?? []).map(t => `ValueType::${VALUE_TYPE[t]}`).join(', ')}}`;
   // A port's initializer; with `id` in place of its own (a run's, below)
   const port = (p, id = str(p.id)) => {
@@ -305,7 +305,7 @@ for (const [index, { rel, spec, texts }] of ops.entries()) {
       p.itemParam === undefined ? -1 : spec.params.findIndex(q => q.id === p.itemParam);
     if (p.itemParam !== undefined && itemParam < 0)
       fail(`${rel}: itemParam names an unknown parameter`);
-    return `{${id}, ValueType::${VALUE_TYPE[p.type]}, ${p.optional ? 'true' : 'false'}, ${constraint(p.constraint)}, ${types(p.accepts)}, ${types(p.items)}, ${typeOf}, ${itemParam}, ${p.absentWhenFailed ? 'true' : 'false'}}`;
+    return `{${id}, ValueType::${VALUE_TYPE[p.type]}, ${p.optional ? 'true' : 'false'}, ${constraint(p.constraint)}, ${types(p.accepts)}, ${types(p.items)}, ${typeOf}, ${itemParam}, ${p.absentWhenFailed ? 'true' : 'false'}, ${p.internal ? 'true' : 'false'}}`;
   };
   const ports = list => list.map(p => port(p)).join(', ');
   // A long run of numbered ports alike but for their ids (a variadic input expanded: the Tree

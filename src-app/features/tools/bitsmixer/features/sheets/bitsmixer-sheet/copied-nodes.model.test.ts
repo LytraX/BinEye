@@ -9,7 +9,7 @@ import { framesOfNodes, hull, nodesInFrame } from '@shared/domain/frames';
 import type { Point } from '@shared/domain/geometry';
 import { rectsOverlap } from '@shared/domain/placement';
 import { createManifest, isEmbedded, type ManifestDoc } from '@shared/format/bitsmixer';
-import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
+import { registerOpTexts, specOf } from '@shared/tools/bitsmixer/ops';
 import {
   shippedDocuments,
   wiredDocument,
@@ -17,6 +17,7 @@ import {
 import { withNodeId } from '@shared/tools/bitsmixer/edit/collapse';
 import { fromManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { mapNodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { bytesToHex } from '@shared/utils/hex';
 import '@utils/blob-test-utils';
@@ -103,10 +104,16 @@ function reads(ids: readonly string[]) {
 const kindsOf = (ids: readonly string[]) =>
   ids.map(id => sheet().nodes.find(n => n.id === id)?.kind);
 
+/** A copy is written as a save is: of an op that an older build saved, at this build's version */
+function asWritten(node: BmUiNode | undefined): BmUiNode | undefined {
+  if (node?.kind !== 'op' || node.opVersion === undefined) return node;
+  return { ...node, opVersion: Math.max(node.opVersion, specOf(node.op)?.version ?? 0) };
+}
+
 /** The nodes in themselves: without their ids, their places and their sources' ids */
 const nodesOf = (ids: readonly string[]) =>
   ids.map(id => {
-    const node = sheet().nodes.find(n => n.id === id);
+    const node = asWritten(sheet().nodes.find(n => n.id === id));
     return (
       node &&
       withNodeId(
