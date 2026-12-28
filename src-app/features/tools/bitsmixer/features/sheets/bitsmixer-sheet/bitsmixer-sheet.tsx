@@ -95,6 +95,7 @@ import { hoverType, kindSignature } from '@/bitsmixer/features/nodes/port-hover'
 import { RerouteNodeView } from '@/bitsmixer/features/nodes/reroute-node';
 import { useEntries } from '@/bitsmixer/features/picker/use-entries';
 import { Glyph } from '@/bitsmixer/features/picker/glyph';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { dropCandidates, everyCandidate, type DropCandidate, type DropDrag } from './drop-add';
 import { applyDropAdd } from './apply-drop-add';
 import { dropConnection } from './connection-drop';
@@ -436,21 +437,22 @@ export function BitsMixerSheet() {
     (drop: DropOnEmpty) => {
       const st = useSheetStore.getState();
       const sheet = { nodes: st.nodes, edges: st.edges };
+      const node = st.nodes.find(n => n.id === drop.port.node);
+      const category = node?.kind === 'op' ? specOf(node.op)?.category : undefined;
       if (drop.port.type === 'transmitter') {
         const carried = outputTypeOf(sheet, { node: drop.port.node, port: drop.port.port });
         setDropAdd({
           drop,
-          drag: { direction: 'output', carried, port: drop.port.port },
+          drag: { direction: 'output', carried, port: drop.port.port, category },
           carrying: t('ui.dropAdd.carrying', { type: hoverType(carried) }),
         });
       } else {
         // An empty input asks the picker for nodes that can supply its value.
-        const node = st.nodes.find(n => n.id === drop.port.node);
         const port = node && portOf(node, drop.port.port);
         if (!port) return;
         setDropAdd({
           drop,
-          drag: { direction: 'input', port },
+          drag: { direction: 'input', port, category },
           carrying: t('ui.dropAdd.wanted', { type: hoverType(port.type) }),
         });
       }

@@ -22,7 +22,13 @@ import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
 import { searchSidebarEntries as searchEntries } from '@shared/utils/sidebar-search';
-import { dropCandidates, everyCandidate, firstOutput, type DropCandidate } from './drop-add';
+import {
+  dropCandidates,
+  entryPorts,
+  everyCandidate,
+  firstOutput,
+  type DropCandidate,
+} from './drop-add';
 
 void i18n;
 
@@ -83,7 +89,12 @@ describe('the drop-to-add candidates', () => {
   });
 
   it('from Decode image’s Orientation: Turn first, as its input has that name', () => {
-    const drag = { direction: 'output', carried: 'number', port: 'orientation' } as const;
+    const drag = {
+      direction: 'output',
+      carried: 'number',
+      port: 'orientation',
+      category: 'image',
+    } as const;
     const c = dropCandidates(opEntries(), drag, tr);
     expect(c[0]).toMatchObject({ entry: { key: 'image.area.turn' }, landing: 'orientation' });
     const other = dropCandidates(opEntries(), { ...drag, port: 'frames' }, tr);
@@ -91,6 +102,21 @@ describe('the drop-to-add candidates', () => {
     expect(keys(c).filter(key => key !== 'image.area.turn')).toEqual(
       keys(other).filter(key => key !== 'image.area.turn')
     );
+  });
+
+  it('the same name is another thing in another category', () => {
+    const from = (port: string, category: string) =>
+      dropCandidates(opEntries(), { direction: 'output', carried: 'bytes', port, category }, tr);
+    expect(from('privateKey', 'pq')[0].entry.key).toMatch(/^pq\..*sign$/);
+    expect(from('privateKey', 'pq')[0].landing).toBe('privateKey');
+    expect(find(from('publicKey', 'pq'), 'pq.mldsa.verify')?.landing).toBe('publicKey');
+    expect(keys(from('key', 'bits'))[0]).not.toMatch(/^token/);
+  });
+
+  it('back from Turn’s Orientation: Decode image’s own, not the Frames before it', () => {
+    const port = entryPorts({ kind: 'op', op: 'image.area.turn' }, 'in')[1];
+    const c = dropCandidates(opEntries(), { direction: 'input', port, category: 'image' }, tr);
+    expect(c[0]).toMatchObject({ entry: { key: 'image.file.decode' }, landing: 'orientation' });
   });
 
   it('from a list wire: what takes it whole first, and per item after it', () => {

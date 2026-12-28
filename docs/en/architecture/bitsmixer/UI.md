@@ -1523,8 +1523,10 @@ op whose list output follows its input (a bare spec `list`) is offered to list p
 direction last, for whole lists. The **Reroute leads the list**, pinned. The search finds by title
 or alias; Enter takes the first row, or the best match once something is typed (nothing when there is none); Escape or a click outside leaves nothing.
 An entry that takes the value as it is and has what is typed as an alias comes before a title that needs a
-converter: "rotate" on a picture gives Turn, then Rotate bits. Among those that take the wire equally well, an op with
-an input of the output's own name leads, so a wire from Decode image's _Orientation_ offers Turn first.
+converter: "rotate" on a picture gives Turn, then Rotate bits. Among those that take the wire equally well, in the
+list and inside a node, a port with the dragged one's name leads, in an op of the same category: a wire from Decode
+image's _Orientation_ offers Turn first, and one pulled back from Turn's lands on _Orientation_, not on _Frames_. In
+another category the same name is another thing, such as the private key of another algorithm.
 
 **The chosen node lands on the point**: it is added near the drop and, the moment it is measured,
 moved so its chosen socket sits exactly on the drop point (`engine.placeNodeWithPortAt`). The rules
