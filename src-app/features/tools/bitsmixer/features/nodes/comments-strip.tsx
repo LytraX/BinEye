@@ -13,6 +13,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
+import { useStop } from './use-wired-source';
 import styles from './bm-node.module.scss';
 
 /** The port of every parser's comments */
@@ -86,13 +87,14 @@ export function CommentsStrip({
   const { t } = useTranslation();
   const active = useSheetStore(s => missingInput(s, nodeId) === null) && idleText === undefined;
   const count = useCommentsCount(nodeId, active);
+  const stop = useStop(nodeId, COMMENTS_PORT);
   let text: React.ReactNode = idleText ?? t('tools.bitsmixer.types.record');
   if (count.state === 'value') {
     text = t('tools.bitsmixer.nodes.comments.count', {
       count: count.count,
       n: count.count.toLocaleString('en-US'),
     });
-  } else if (count.state === 'running') {
+  } else if (count.state === 'running' && !stop) {
     text = '…';
   }
   return (

@@ -280,7 +280,8 @@ function HexMonitorViewImpl({
   };
 
   const listError = isListValue && listView.list.state === 'error' ? listView.list.error : null;
-  const inputError = useInputErrorText(windows.error ?? listError, engineSource);
+  // Its own words would be of this view
+  const inputError = useInputErrorText(stop ? null : (windows.error ?? listError), engineSource);
 
   let sizeText = '';
   if (isRecord || scalar) sizeText = '';

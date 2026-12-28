@@ -449,7 +449,8 @@ function TextMonitorViewImpl({
   }, [range]);
 
   const listError = isListValue && listFacts.state === 'error' ? listFacts.error : null;
-  const inputError = useInputErrorText(windows.error ?? listError, engineSource);
+  // Its own words would be of this view
+  const inputError = useInputErrorText(stop ? null : (windows.error ?? listError), engineSource);
 
   // The bar's size and lines
   let sizeText = '';
