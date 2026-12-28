@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <random>
 #include <string>
@@ -66,25 +67,29 @@ struct Drawing {
     }
 };
 
-// Pictures of a few colours, or of any, each made from the one before by changing a part of it
+// Pictures of a few colours, or of any, each made from the one before by changing a part of it. In
+// half of the lists all that changes is opaque, so that a frame can lie over the last one
 std::vector<Bytes> pictures(std::mt19937& random, const Format& f) {
     const auto below = [&](uint32_t n) { return static_cast<uint32_t>(random() % n); };
     Drawing d;
-    d.width = 1 + below(12);
-    d.height = 1 + below(12);
+    // A GIF's frame can't have the colours of a larger one
+    const uint32_t most = f.hidden && below(3) == 0 ? 40 : 12;
+    d.width = 1 + below(most);
+    d.height = 1 + below(most);
     const uint32_t kind = below(f.wide ? 4 : 3);
     d.format = kind == 0   ? PixelFormat::Grey8
                : kind == 3 ? PixelFormat::Rgba16
                            : PixelFormat::Rgba8;
     const size_t px = image::kindBytes(image::rowKind(d.format));
     const bool clears = below(2), any = below(3) == 0;
+    bool opaque = false;
     const auto paint = [&](uint32_t x, uint32_t y) {
         uint8_t* p = &d.pixels[(size_t{y} * d.width + x) * px];
         for (size_t i = 0; i < px; ++i)
             p[i] = static_cast<uint8_t>(any ? random() : below(3) * 100);
         if (px == 1) return;
-        const bool shows = !clears || below(3);
-        if (f.hidden && below(4) == 0) return;
+        const bool shows = opaque || !clears || below(3);
+        if (!opaque && f.hidden && below(4) == 0) return;
         std::memset(p + px / 4 * 3, shows ? 255 : 0, px / 4);
         if (!shows && !f.hidden) std::memset(p, 0, px);
     };
@@ -92,9 +97,13 @@ std::vector<Bytes> pictures(std::mt19937& random, const Format& f) {
     for (uint32_t y = 0; y < d.height; ++y)
         for (uint32_t x = 0; x < d.width; ++x) paint(x, y);
     std::vector<Bytes> out{d.value()};
+    opaque = below(2);
     for (uint32_t n = below(7); n; --n) {
-        for (uint32_t changes = below(4) ? below(8) : 0; changes; --changes)
-            paint(below(d.width), below(d.height));
+        for (uint32_t changes = below(4) ? below(8) : 0; changes; --changes) {
+            // One after the other: compilers differ in which argument they work out first
+            const uint32_t x = below(d.width), y = below(d.height);
+            paint(x, y);
+        }
         out.push_back(d.value());
     }
     return out;
@@ -109,7 +118,31 @@ Bytes pixelsOf(const Rope& value) {
     return out;
 }
 
-void thereAndBack(Tally& t, Store& store, const Format& f, uint32_t seed) {
+// How the frames of the files lie, and how many of the files have a palette
+struct Ways {
+    uint32_t replace = 0, over = 0, palette = 0, noPalette = 0;
+};
+
+void count(Ways& ways, const Bytes& file) {
+    const auto is = [&](size_t at, const char* name) {
+        return at + 4 <= file.size() && !std::memcmp(&file[at], name, 4);
+    };
+    const auto number = [&](size_t at, bool big) {
+        uint32_t v = 0;
+        for (size_t i = 0; i < 4; ++i) v |= uint32_t{file[at + (big ? 3 - i : i)]} << (8 * i);
+        return size_t{v};
+    };
+    if (is(0, "RIFF")) {
+        for (size_t at = 12; at + 8 <= file.size(); at += 8 + number(at + 4, false))
+            if (is(at, "ANMF")) ++(file[at + 23] & 2 ? ways.replace : ways.over);
+    } else if (is(1, "PNG\r")) {
+        ++(file[25] == 3 ? ways.palette : ways.noPalette);
+        for (size_t at = 8; at + 12 <= file.size(); at += 12 + number(at, true))
+            if (is(at + 4, "fcTL")) ++(file[at + 33] ? ways.over : ways.replace);
+    }
+}
+
+void thereAndBack(Tally& t, Store& store, const Format& f, uint32_t seed, Ways& ways) {
     std::mt19937 random(seed);
     const std::vector<Bytes> given = pictures(random, f);
     std::vector<Bytes> delays;
@@ -130,6 +163,9 @@ void thereAndBack(Tally& t, Store& store, const Format& f, uint32_t seed) {
                                      {{"in", listOf(store, ValueType::Image, given)},
                                       {"delay", listOf(store, ValueType::Number, delays)}},
                                      o);
+        Bytes file(static_cast<size_t>(made.outputs[0].size()));
+        made.outputs[0].read(0, file.size(), file.data());
+        count(ways, file);
         RunOptions all;
         all.part = decode().outputIndex("all");
         const auto part = static_cast<size_t>(all.part);
@@ -212,7 +248,20 @@ void runAnimationTests(Tally& t) {
     c.spillLimit = 0;
     Store store(c);
     for (const Format& f : kFormats) {
-        for (uint32_t seed = 1; seed <= 400; ++seed) thereAndBack(t, store, f, seed);
+        Ways ways;
+        for (uint32_t seed = 1; seed <= 400; ++seed) thereAndBack(t, store, f, seed, ways);
+        const std::string name = f.name;
+        if (name != "gif") {
+            std::printf("random pictures as %s: %u frames replace, %u lie over", f.name,
+                        ways.replace, ways.over);
+            t.check(ways.replace >= 200 && ways.over >= 200, name + ": too few frames of one kind");
+            if (name == "apng") {
+                std::printf("; %u files with a palette, %u without", ways.palette, ways.noPalette);
+                t.check(ways.palette >= 50 && ways.noPalette >= 50,
+                        "apng: too few files of one kind");
+            }
+            std::printf("\n");
+        }
         cancelled(t, store, f);
     }
     noRoom(t, store);

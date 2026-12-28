@@ -2966,12 +2966,25 @@ at most the rows of three pictures at hand, so a list larger than the memory can
 frames. What comes back from Decode image is what went in.
 
 - **Each frame is the smallest area that holds every change** since the one before, and one pixel when nothing
-  changed. Nothing more is tried to make a file smaller.
+  changed.
+- **A frame of an APNG or a WebP is written in two ways, and the smaller one is kept** (`Tries`): its pixels as they
+  are, in the place of what's there, or laid over that, with 0, 0, 0, 0 for each pixel that didn't change.
+  - Laid over the last frame only when every pixel that changed is opaque: a half transparent one would mix with what's
+    there, and one that stops showing would show on. Colours under an alpha of 0 stay either way.
+  - How much is unchanged doesn't say which is smaller. In a screen recording made from a GIF, 94 % of an area is, and
+    clear pixels make a WebP's frame a twelfth as large. In a film with noise in 1 % of its pixels it's 97 %, and they
+    make it larger: single pixels spread over the picture cost more than the smooth ground between them.
+  - The two are in the store, not in memory. The numbers of an APNG's chunks are given to the one that is kept.
 - **No text, date or program name** is written, and the arithmetic is in whole numbers, or only adds doubles: the
   same list gives the same bytes on every platform.
-- **An APNG** has one colour type and depth for all frames: grey, a palette when all pictures have the same one, or
-  RGB(A), with 16 bits when a picture has them. A frame takes the place of what's there. Its delay is the closest
-  fraction of a second of two 16-bit numbers. `png_writer.h` writes it, as it does Encode image's.
+- **An APNG** has one colour type and depth for all frames: grey, a palette, or RGB(A), with 16 bits when a picture has
+  them. Its delay is the closest fraction of a second of two 16-bit numbers. `png_writer.h` writes it, as it does Encode
+  image's.
+  - The palette is for pictures that have at most 256 colours together, whatever kind they are; two that differ only
+    under an alpha of 0 are two. The pictures are gone over once more to count them, up to the first colour too many.
+    With 255 or fewer, one more is the clear one.
+  - Grey and RGB pictures have no clear pixels: they would need an alpha channel in the whole file. For RGB it makes
+    each full frame 6 to 21 % larger, and gives something back only in long recordings of a screen.
 - **A GIF** is written by our own `gif_writer.h`. A pixel shows or doesn't, and one that doesn't leaves what is there.
   So a pixel that stays the same isn't drawn, and before one can stop showing, the frame before clears its area.
   - All frames share the file's palette when their colours fit into it, else each has its own. One of the 256 colours
@@ -2994,9 +3007,10 @@ frames. What comes back from Decode image is what went in.
 - **16 bits a channel** are refused for a GIF and a WebP, unless they are those of 8 (v × 257).
 
 **Proofs.** `scripts/bitsmixer/animation-oracle.py` makes the pictures and reads the files that the runner keeps, with
-readers of its own and with Pillow: each frame's pixels, its area, its delay and how often the file plays. Only then
-it writes a file's SHA-256 into its vector. The kept colours of a reduced picture are compared with Pillow's own median
-cut. `tests/animation_tests.cpp` has Decode image read back lists of random pictures in each format.
+readers of its own and with Pillow: each frame's pixels, its area, whether it may lie over the last one, its delay and
+how often the file plays. Only then it writes a file's SHA-256 into its vector. The kept colours of a reduced picture are compared with Pillow's own median
+cut. `tests/animation_tests.cpp` has Decode image read back lists of random pictures in each format, and counts that
+frames of both ways and files with and without a palette are among them.
 
 ### Drawing an SVG (`bineye/image/svg.h`)
 

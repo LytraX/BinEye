@@ -9,7 +9,8 @@
 
 namespace bineye::image {
 
-// Up to 256 colours in the order they came, each once. One is 0xBBGGRR
+// Up to 256 colours in the order they came, each once. One is any 32 bits: 0xBBGGRR for a GIF's,
+// and 0xAABBGGRR for an APNG's
 class ColourSet {
 public:
     static constexpr size_t kMost = 256;
@@ -18,14 +19,15 @@ public:
     void add(const ColourSet& other);
     bool over() const { return over_; }
     const std::vector<uint32_t>& colours() const { return colours_; }
+    bool has(uint32_t colour) const { return places_[slot(colour)]; }
     // Of a colour it has
-    uint8_t index(uint32_t colour) const { return places_[slot(colour)]; }
+    uint8_t index(uint32_t colour) const { return static_cast<uint8_t>(places_[slot(colour)] - 1); }
 
 private:
     static constexpr size_t kSlots = 1024;
     size_t slot(uint32_t colour) const;
-    std::array<uint32_t, kSlots> slots_{}; // the colour and 1 << 24
-    std::array<uint8_t, kSlots> places_{};
+    std::array<uint32_t, kSlots> slots_{};
+    std::array<uint16_t, kSlots> places_{}; // from 1; 0 for a slot that's free
     std::vector<uint32_t> colours_;
     bool over_ = false;
 };

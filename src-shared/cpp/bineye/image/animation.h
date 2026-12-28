@@ -2,6 +2,11 @@
 // Pictures written as one animation: an APNG, a GIF or a WebP. Each picture after the first is
 // stored as the smallest area in which it differs from the one before. Its rows are read from the
 // store as they're needed, so that a list larger than the memory can be written.
+//
+// An APNG's or a WebP's frame takes the place of what's in its area, alpha and the colours under it
+// too, or is laid over it, with clear pixels where nothing changed. Which file is smaller can't be
+// told from how much changed: single pixels spread over a picture cost more than what lies between
+// them. So both are written, and the smaller one is kept.
 #include "core/chunk_sink.h"
 #include "core/op_memory.h"
 #include "core/rope.h"
@@ -25,9 +30,42 @@ struct Area {
     void add(const Area& other);
 };
 
-// The pixels in which two rows differ, from the first to the last of them, into the area
-void addChange(Area& area, uint32_t y, const uint8_t* a, const uint8_t* b, uint32_t width,
-               size_t pixel);
+// In what a picture differs from the one before
+struct Change {
+    Area area;
+    uint64_t pixels = 0;
+    bool opaque = true; // every pixel that changed is
+    // Row y of both, RGBA when a pixel has 4 or 8 bytes
+    void add(uint32_t y, const uint8_t* before, const uint8_t* now, uint32_t width, size_t pixel);
+    // Whether the frame can be laid over the last one, and has a pixel that's then clear. One that
+    // changed and isn't opaque would mix with what's there
+    bool canLieOver() const { return opaque && pixels < uint64_t{area.width} * area.height; }
+};
+
+// Of a row's pixels, 0 for each that is the same as before, and the others as they are now
+void clearUnchanged(const uint8_t* before, const uint8_t* now, uint8_t* to, uint32_t width,
+                    size_t pixel);
+
+// A frame's data, written both ways into the store
+class Tries {
+public:
+    struct Kept {
+        Rope data;
+        bool over = false;
+    };
+    explicit Tries(Store& store) : store_(store) {}
+    void begin();
+    ChunkSink& sink(bool over) { return *sinks_[over]; }
+    // The smaller one, and of two as large the one that replaces. `both`: there are two
+    Kept keep(bool both);
+
+private:
+    Store& store_;
+    std::optional<ChunkSink> sinks_[2];
+};
+
+// Every byte, in the pieces it lies in
+void eachPiece(const Rope& data, const std::function<void(const uint8_t*, size_t)>& take);
 
 // What all the pictures have in common. add() throws Fault for one of another size
 class Survey {
@@ -35,18 +73,16 @@ public:
     void add(uint64_t index, const RowReader& picture);
     uint32_t width() const { return width_; }
     uint32_t height() const { return height_; }
-    // The kind that holds every picture's pixels: grey, indexed when all have one palette, or RGBA;
-    // 16 bits when one of them has them
+    // The kind that holds every picture's pixels: grey or RGBA, with 16 bits when one of them has
+    // them
     RowKind kind() const;
     bool oneBit() const { return oneBit_; }
     // Some pixel may be other than opaque
     bool alpha() const { return alpha_; }
-    const std::vector<uint8_t>& palette() const { return palette_; }
 
 private:
     uint32_t width_ = 0, height_ = 0;
-    bool grey_ = true, oneBit_ = true, indexed_ = true, wide_ = false, alpha_ = false;
-    std::vector<uint8_t> palette_;
+    bool grey_ = true, oneBit_ = true, wide_ = false, alpha_ = false;
 };
 
 // A picture's rows as another kind that holds them (Survey::kind())
@@ -123,7 +159,7 @@ double mostDelay(AnimationKind kind);
 uint32_t mostSide(AnimationKind kind);
 
 std::unique_ptr<AnimationWriter> writeApng(const AnimationSource& source, const Survey& survey,
-                                           ChunkSink& out);
+                                           Store& store, ChunkSink& out);
 // `reduce`: a picture with more colours than a frame holds gets the nearest of a few, and a pixel
 // shows or not by its alpha; else both are a Fault
 std::unique_ptr<AnimationWriter> writeGif(const AnimationSource& source, const Survey& survey,

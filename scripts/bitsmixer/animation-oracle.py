@@ -7,7 +7,8 @@ src-shared/ops/image/encode-animation/vectors/ and its examples.
   python -B scripts/bitsmixer/animation-oracle.py --outputs <dir>
       reads the animations the runner kept (BM_COMPRESS_OUT=<dir>): every frame's pixels, how long each
       is shown and how often the animation plays, as Pillow reads them, and as this file's own readers
-      do where Pillow gives fewer bits or colours. Each frame's area has to be the smallest there is
+      do where Pillow gives fewer bits or colours. Each frame's area has to be the smallest there is.
+      For an APNG and a WebP it says of each frame whether it replaces what's there (r) or lies over it (o)
   python -B scripts/bitsmixer/animation-oracle.py --outputs <dir> --write
       then writes each file's SHA-256 into its vector. A new one has only zeros there until then, and fails
 
@@ -49,9 +50,11 @@ FOLDER = "image/encode-animation/vectors"
 
 
 class Case:
-    def __init__(self, name, pictures, delay=100, plays=0, wide=False, **more):
+    def __init__(self, name, pictures, delay=100, plays=0, wide=False, ways=None, **more):
         self.name, self.pictures, self.delay, self.plays = name, pictures, delay, plays
         self.wide = wide  # a channel has 16 bits
+        self.ways = ways  # how each frame has to lie, when the case is about that
+        self.found = ""  # and how it does
         self.more = more
 
     def delays(self):
@@ -157,12 +160,80 @@ def hidden():
     yield Case("a palette with alpha", noise(values.INDEX8, 3, palette=values.COLOURS))
 
 
+RED, HALF, NONE = (200, 20, 20, 255), (200, 20, 20, 128), (0, 0, 0, 0)
+
+
+def rough(width=40, height=30, clear=0.0):
+    """Pixels of any colour, which cost more than clear ones; `clear` of them don't show, and have colours"""
+    rng = random.Random(9)
+    return rgba(width, height, [(*rng.randbytes(3), 0 if rng.random() < clear else 255)
+                                for _ in range(width * height)])
+
+
+def film(seed):
+    """Smooth ground, and a tenth of its pixels off by a little: these cost more alone than all of them do"""
+    rng = random.Random(seed)
+    return rgba(60, 40, [(*(v + rng.randrange(4) * off for v in (x * 4, y * 6, x + y)), 255)
+                         for y in range(40) for x in range(60) for off in [rng.random() < .1]])
+
+
+def both_ways():
+    corners = {(3, 5): RED, (32, 21): RED}
+    ground, veiled = rough(), with_pixels(rough(clear=.3), dict.fromkeys(corners, (7, 200, 9, 255)))
+    yield Case("two pixels far apart on rough ground", [ground, with_pixels(ground, corners), ground], ways="roo")
+    yield Case("single pixels spread over even ground", [film(k) for k in range(3)], ways="rrr")
+    yield Case("one way and the other", [ground, with_pixels(ground, corners), rgba(40, 30, [RED] * 1200),
+                                         with_pixels(rgba(40, 30, [RED] * 1200), {(0, 0): HALF, (39, 29): RED})],
+               ways="rorr")
+    yield Case("a changed pixel that half shows", [ground, with_pixels(ground, {**corners, (9, 9): HALF})], ways="rr")
+    yield Case("a changed pixel that stops showing", [ground, with_pixels(ground, {**corners, (9, 9): NONE})],
+               ways="rr")
+    yield Case("pixels that start to show", [with_pixels(ground, dict.fromkeys(corners, NONE)), ground], ways="ro")
+    yield Case("hidden colours under a frame that lies over them", [veiled, with_pixels(veiled, corners), veiled],
+               ways="roo")
+    yield Case("half shown pixels under a frame that lies over them",
+               [with_pixels(ground, {(9, 9): HALF, (10, 9): (1, 2, 3, 1)}),
+                with_pixels(ground, {(9, 9): HALF, (10, 9): (1, 2, 3, 1), **corners})], ways="ro")
+    yield Case("a hidden colour changes", [veiled, with_pixels(veiled, {**corners, (9, 9): (5, 6, 7, 0)})], ways="rr")
+
+
+def around_256():
+    """Colours that fit into one palette, or just don't; 0, 0, 0, 0 is one of them, or not"""
+    for count in (255, 256, 257):
+        for clear in (0, 4):
+            one = coloured(30, 20, count - bool(clear), clear=clear)
+            two = with_pixels(one, {(1, 1): tuple(one.rgba8()[9][9]), (28, 17): tuple(one.rgba8()[3][5])})
+            # 256 without a clear one leave no place for it
+            yield Case(f"{count} colours, one of them clear" if clear else f"{count} colours in all", [one, two],
+                       ways="rr" if (count, clear) == (256, 0) else "ro")
+    one = coloured(30, 20, 255)
+    yield Case("two clear colours that differ, past 256", [one, with_pixels(one, {(4, 4): (1, 0, 0, 0), (5, 5): NONE})])
+
+
+def deep_ways():
+    ground = Image(values.RGBA16, 30, 20, b"".join(random.Random(4).randbytes(6) + b"\xff\xff" for _ in range(600)))
+
+    def changed(alpha):
+        px = bytearray(ground.pixels)
+        for at in (31, 560):
+            px[at * 8:at * 8 + 8] = b"\1\2\3\4\5\6" + alpha
+        return Image(values.RGBA16, 30, 20, bytes(px))
+    yield Case("16 bits, two pixels far apart", [ground, changed(b"\xff\xff")], wide=True, ways="ro")
+    yield Case("16 bits, all but opaque", [ground, changed(b"\xfe\xff")], wide=True, ways="rr")
+    plain = Image(values.RGB8, 40, 30, random.Random(5).randbytes(3600))
+    yield Case("no alpha, two pixels far apart",
+               [plain, Image(values.RGB8, 40, 30, b"\1\2\3" + plain.pixels[3:-3] + b"\4\5\6")], ways="rr")
+
+
 def apng_cases():
     yield Case(LAMP, lamp(), 500)
     yield from common()
     yield from grey_and_palettes()
     yield from hidden()
     yield from deep_and_hidden()
+    yield from both_ways()
+    yield from around_256()
+    yield from deep_ways()
     yield Case("delays that are no whole number", moving(6), [16.67, 33.333, 1000 / 30, 1000 / 60, 0.5, 1e-9])
     yield Case("the longest delay", moving(2), [65535000, 65534999.9])
 
@@ -251,6 +322,7 @@ def webp_cases():
     yield from grey_and_palettes()
     yield from hidden()
     yield shallow()
+    yield from both_ways()
     still = coloured(9, 7, 20)
     for x, y in ((3, 4), (4, 3), (8, 6), (0, 1)):
         yield Case(f"one pixel changes, at {x}, {y}", [still, with_pixels(still, {(x, y): (1, 2, 3, 255)})])
@@ -292,13 +364,36 @@ def nearest_fraction(ms):
     return Fraction(*best)
 
 
+def all_colours(case):
+    return {px for p in case.pictures for px in all_pixels(p)}
+
+
+def check_palette(case, palette):
+    """Each colour once, and a clear one where a frame can use it"""
+    want = all_colours(case)
+    if len(case.pictures) > 1 and len(want) < 256:
+        want |= {NONE}
+    if len(palette) != len(want) or {tuple(c) for c in palette} != want:
+        fail(case.name, f"a palette of {len(palette)} colours, not {len(want)}")
+
+
+def lies(case, k, over, changed, area):
+    """Whether a frame may lie over the last one: what changed is opaque, and something in its area didn't change"""
+    if over and (not k or any(px[3] != (65535 if case.wide else 255) for px in changed)
+                 or len(changed) == area[2] * area[3]):
+        fail(case.name, f"frame {k + 1} lies over the last one")
+    case.found += "o" if over else "r"
+    if k + 1 == len(case.pictures) and case.ways not in (None, case.found):
+        fail(case.name, f"its frames lie as {case.found}, not {case.ways}")
+
+
 def png_kind(case):
     formats = {p.fmt for p in case.pictures}
     if formats == {values.GREY1}:
         return 1, 0
     if formats <= {values.GREY1, values.GREY8, values.GREY16, values.GREY16BE}:
         return 16 if case.wide else 8, 0
-    if formats == {values.INDEX8} and len({tuple(p.palette) for p in case.pictures}) == 1:
+    if not case.wide and len(all_colours(case)) <= 256:
         return 8, 3
     alpha = any(p.fmt in (values.RGBA8, values.RGBA16, values.BGRA8) and not p.flags & values.OPAQUE
                 or any(c[3] != 255 for c in p.palette) for p in case.pictures)
@@ -352,20 +447,24 @@ def read_apng(case, blob):
     wants, canvas = canvases(case), None
     for k, ((w, h, x, y, above, below, dispose, blend), data) in enumerate(frames):
         area = (0, 0, *struct.unpack(">II", head[:8])) if canvas is None else smallest(canvas, wants[k])
-        if (x, y, w, h) != area or dispose or blend:
+        if (x, y, w, h) != area or dispose or blend > 1:
             fail(case.name, f"frame {k + 1} at {(x, y, w, h)}, not {area}")
+        lies(case, k, blend, [q for a, b in zip(canvas or [], wants[k]) for p, q in zip(a, b) if p != q], area)
         if Fraction(above, below) != nearest_fraction(case.delays()[k]):
             fail(case.name, f"frame {k + 1} is shown for {above} / {below}")
         *_, depth, colour, rows, palette = values.read_png(
             blob[:8] + chunk(b"IHDR", struct.pack(">II", w, h) + head[8:]) + before + chunk(b"IDAT", data)
             + chunk(b"IEND", b""))
+        if colour == 3 and not k:
+            check_palette(case, palette)
         full, most = 2 ** depth - 1, 65535 if case.wide else 255
         canvas = [list(row) for row in canvas or [[None] * w] * h]
         for j, row in enumerate(rows):
             for i, px in enumerate(row):
                 px = palette[px[0]] if colour == 3 else (px * 3 if len(px) == 1 else px[:3]) + (
                     (px[3],) if len(px) == 4 else (full,))
-                canvas[y + j][x + i] = tuple(v if colour == 3 else v * most // full for v in px)
+                if not blend or any(px):
+                    canvas[y + j][x + i] = tuple(v if colour == 3 else v * most // full for v in px)
         if canvas != wants[k]:
             fail(case.name, f"frame {k + 1}'s pixels")
 
@@ -499,8 +598,6 @@ def check_webp(case, blob):
     if [n for n, _ in chunks] != [b"VP8X", b"ANIM"] + [b"ANMF"] * len(wants) or blob != webps.riff(
             *(webps.chunk(n, d) for n, d in chunks)):
         fail(case.name, f"the chunks: {[n for n, _ in chunks]}")
-    if chunks[0][1] != webps.vp8x(first.width, first.height, 2 | 16 * clear)[8:]:
-        fail(case.name, "the flags or the size")
     if chunks[1][1] != struct.pack("<IH", 0, case.plays):
         fail(case.name, "how often it plays")
     width, canvas = first.width, None
@@ -508,8 +605,11 @@ def check_webp(case, blob):
         x, y, w, h = 2 * le24(data, 0), 2 * le24(data, 3), le24(data, 6) + 1, le24(data, 9) + 1
         rows = [[want[i:i + width] for i in range(0, len(want), width)] for want in (canvas or wants[k], wants[k])]
         area = smallest(*rows, even=True) if canvas else (0, 0, width, first.height)
-        if (x, y, w, h) != area or data[15] != 2:
+        over = data[15] == 0
+        clear |= over
+        if (x, y, w, h) != area or data[15] not in (0, 2):
             fail(case.name, f"frame {k + 1} at {(x, y, w, h)}, flags {data[15]}, not {area}")
+        lies(case, k, over, [q for p, q in zip(canvas or [], wants[k]) if p != q], area)
         if le24(data, 12) != delays[k]:
             fail(case.name, f"frame {k + 1} is shown for {le24(data, 12)}, not {delays[k]} ms")
         if [n for n, _ in webps.chunks_of(bytes(12) + data[16:])] != [b"VP8L"]:
@@ -517,9 +617,13 @@ def check_webp(case, blob):
         got = list(Pillow.open(io.BytesIO(webps.riff(data[16:]))).convert("RGBA").getdata())
         canvas = list(canvas or wants[k])
         for j in range(h):
-            canvas[(y + j) * width + x:(y + j) * width + x + w] = got[j * w:j * w + w]
+            for i in range(w):
+                if not over or got[j * w + i] != NONE:
+                    canvas[(y + j) * width + x + i] = got[j * w + i]
         if len(got) != w * h or canvas != wants[k]:
             fail(case.name, f"frame {k + 1}'s pixels")
+    if chunks[0][1] != webps.vp8x(first.width, first.height, 2 | 16 * clear)[8:]:
+        fail(case.name, "the flags or the size")
     read_pillow(case, blob, "WEBP", case.plays, delays, lambda p: [
         shown_only(px) for px in wants[case.pictures.index(p)]])
 
@@ -676,6 +780,8 @@ def check_outputs(outdir, kind, files):
             sys.exit(f"MISSING {kind}, {case.name}")
         blob = path.read_bytes()
         check(case, blob)
+        if case.found:
+            print(f"  {kind}, {case.name}: {case.found}")
         found[case.name] = hashlib.sha256(blob).hexdigest()
         if case.name in files:
             files[case.name] = blob.hex()
