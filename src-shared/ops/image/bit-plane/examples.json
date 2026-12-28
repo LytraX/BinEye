@@ -1,0 +1,121 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "code-in-blue",
+      "source": "scripts/bitsmixer/picture-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "89504e470d0a1a0a0000000d494844520000003a0000003a08020000006ed9dd7f0000011c4944415478daed93310ec2300c457b120ec64dd8e8061b6c652b1b1db9215217ac5adff921116a1c4b6fb012c77e519ce1703c35c410baa11bbaa1eb4077049c6964be8e4b6a6ef1a63b9a6845bb716ecd3e749901b04f95d40c5de6a3f4a87b055c56642cd1393ab356cd2f3e754b726ad6f4a6cb801e9a1900bba65fdd5cd2cdca694ff70eb8adc818adc8757dd65eb7bb6cf1a35bde98c9e43b7ad4b59fded64267ed11ea49d7fe64fce33243e551f70198047a1de530315a49e34737971239fbac47dd89c61e9edcb1a930bbcde8fe3600ccf5986bb4affb04cc2b3296e81c744aefa21cbdbba55f5dab0ddee52b846ebe4a7a00fcebf239338097abf0d576a4bb005e344c3ed36549e247778f846ee886eebf74df0dd198ee07ba72a628f6e3c7540000000049454e44ae426082",
+              "valueType": "bytes"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "image.file.decode",
+            "opVersion": 1
+          },
+          "plane": {
+            "type": "op",
+            "op": "image.bits.plane",
+            "opVersion": 1,
+            "params": {
+              "channel": "blue"
+            }
+          },
+          "read": {
+            "type": "op",
+            "op": "image.qr.read",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "decode.in"
+          },
+          {
+            "from": "decode.image",
+            "to": "plane.in"
+          },
+          {
+            "from": "plane.out",
+            "to": "read.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "read",
+            "port": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "BinEye"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "palette-index",
+      "source": "scripts/bitsmixer/picture-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "89504e470d0a1a0a0000000d494844520000000400000002080300000048768d510000000c504c544514143c3c1414f0f0fafaf0f0505dda00000000124944415478da6360606462666066626400000046000da400597b0000000049454e44ae426082",
+              "valueType": "bytes"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "image.file.decode",
+            "opVersion": 1
+          },
+          "plane": {
+            "type": "op",
+            "op": "image.bits.plane",
+            "opVersion": 1,
+            "params": {
+              "channel": "index",
+              "bit": 1
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "decode.in"
+          },
+          {
+            "from": "decode.image",
+            "to": "plane.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "plane",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000ffffffff0000424d4931010001000400000002000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

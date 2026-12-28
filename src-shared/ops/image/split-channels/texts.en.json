@@ -1,0 +1,31 @@
+{
+  "title": "Split channels",
+  "description": "A picture's red, green, blue and alpha, each as a grey picture. 16 bits stay 16. A picture with a palette gives its colours' channels. In a grey picture, red, green and blue are all the picture itself. Without alpha in the picture, Alpha is white. Join channels puts them together again.",
+  "ports": {
+    "in": {
+      "label": "Image",
+      "tooltip": "The picture"
+    },
+    "red": {
+      "label": "Red",
+      "tooltip": "The red of every pixel, as grey"
+    },
+    "green": {
+      "label": "Green",
+      "tooltip": "The green of every pixel, as grey"
+    },
+    "blue": {
+      "label": "Blue",
+      "tooltip": "The blue of every pixel, as grey"
+    },
+    "alpha": {
+      "label": "Alpha",
+      "tooltip": "The alpha of every pixel, as grey"
+    }
+  },
+  "params": {},
+  "errors": {},
+  "examples": {
+    "four-pixels": "The green of red, green, blue and white"
+  }
+}

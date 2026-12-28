@@ -1,0 +1,83 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "two-pictures",
+      "source": "scripts/bitsmixer/picture-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "left": {
+            "type": "input",
+            "value": {
+              "hex": "ff8000",
+              "valueType": "bytes"
+            }
+          },
+          "right": {
+            "type": "input",
+            "value": {
+              "hex": "0080ff",
+              "valueType": "bytes"
+            }
+          },
+          "red": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 3
+            }
+          },
+          "blue": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 3
+            }
+          },
+          "join": {
+            "type": "op",
+            "op": "image.channels.join",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "left.out",
+            "to": "red.in"
+          },
+          {
+            "from": "right.out",
+            "to": "blue.in"
+          },
+          {
+            "from": "red.image",
+            "to": "join.red"
+          },
+          {
+            "from": "blue.image",
+            "to": "join.blue"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "join",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ff0000ff800080ff0000ffff424d49310100040203000000010000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

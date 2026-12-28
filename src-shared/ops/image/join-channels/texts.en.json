@@ -1,0 +1,36 @@
+{
+  "title": "Join channels",
+  "description": "Make one picture out of up to four grey ones: they become its red, green, blue and alpha. They have the same size and the same bits. A colour that isn't wired is 0, and without Alpha every pixel is opaque. The result is RGBA 8, or RGBA 16 from pictures of 16 bits.",
+  "ports": {
+    "red": {
+      "label": "Red",
+      "tooltip": "A grey picture: the red of every pixel"
+    },
+    "green": {
+      "label": "Green",
+      "tooltip": "A grey picture: the green of every pixel"
+    },
+    "blue": {
+      "label": "Blue",
+      "tooltip": "A grey picture: the blue of every pixel"
+    },
+    "alpha": {
+      "label": "Alpha",
+      "tooltip": "A grey picture: the alpha of every pixel"
+    },
+    "out": {
+      "label": "Image",
+      "tooltip": "The picture with these channels"
+    }
+  },
+  "params": {},
+  "errors": {
+    "noPicture": "Wire a grey picture to at least one of them",
+    "notGrey": "{{channel}} is {{format}}, not a grey picture",
+    "otherSize": "{{first}} is {{firstSize}}, {{second}} is {{secondSize}}",
+    "otherDepth": "{{first}} has {{firstBits}} bits, {{second}} has {{secondBits}}"
+  },
+  "examples": {
+    "two-pictures": "One grey picture as red and another as blue"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.channels.join",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "merge channels",
+    "combine channels",
+    "compose",
+    "red",
+    "green",
+    "blue",
+    "alpha",
+    "rgb",
+    "rgba",
+    "planar",
+    "planes",
+    "alpha mask",
+    "add alpha",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [
+    {
+      "id": "red",
+      "type": "image",
+      "optional": true
+    },
+    {
+      "id": "green",
+      "type": "image",
+      "optional": true
+    },
+    {
+      "id": "blue",
+      "type": "image",
+      "optional": true
+    },
+    {
+      "id": "alpha",
+      "type": "image",
+      "optional": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "image"
+    }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

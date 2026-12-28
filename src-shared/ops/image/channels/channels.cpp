@@ -5,6 +5,8 @@
 #include "engine/op.h"
 #include "image/pixels.h"
 
+#include "../switches.h"
+
 #include <cstring>
 #include <optional>
 
@@ -12,47 +14,7 @@ namespace bineye::bitsmixer {
 namespace {
 namespace spec = ops::image_channels_select;
 using image::RowKind;
-using spec::Channels;
-
-enum : uint32_t { kR = 1, kG = 2, kB = 4, kA = 8, kColours = kR | kG | kB, kAll = 15 };
-
-uint32_t bitsOf(Channels c) {
-    switch (c) {
-    case Channels::rgba:
-        return kAll;
-    case Channels::rgb:
-        return kColours;
-    case Channels::rga:
-        return kR | kG | kA;
-    case Channels::rba:
-        return kR | kB | kA;
-    case Channels::gba:
-        return kG | kB | kA;
-    case Channels::rg:
-        return kR | kG;
-    case Channels::rb:
-        return kR | kB;
-    case Channels::ra:
-        return kR | kA;
-    case Channels::gb:
-        return kG | kB;
-    case Channels::ga:
-        return kG | kA;
-    case Channels::ba:
-        return kB | kA;
-    case Channels::r:
-        return kR;
-    case Channels::g:
-        return kG;
-    case Channels::b:
-        return kB;
-    case Channels::a:
-        return kA;
-    case Channels::none:
-        break;
-    }
-    return 0;
-}
+using picture::kA, picture::kAll, picture::kColours;
 
 class ChannelsOp : public WholeOp {
 public:
@@ -86,7 +48,7 @@ private:
         reader_.emplace(in);
         const image::Info& info = reader_->info();
         const auto p = spec::readParams(ctx.params);
-        const uint32_t on = bitsOf(p.channels);
+        const uint32_t on = picture::switchesOf(p.channels);
         const bool one = on && !(on & (on - 1));
         const bool grey = reader_->kind() == RowKind::Grey8 || reader_->kind() == RowKind::Grey16;
         const bool canHide = image::hasAlpha(info) || reader_->kind() == RowKind::Index8;

@@ -1,0 +1,58 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "four-pixels",
+      "source": "scripts/bitsmixer/picture-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "0000ffff00ff00ffff0000ffffffffff",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "width": 2
+            }
+          },
+          "split": {
+            "type": "op",
+            "op": "image.channels.split",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "split.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "split",
+            "port": "green"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00ff00ff424d4931010001000200000002000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

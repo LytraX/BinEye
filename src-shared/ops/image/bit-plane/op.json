@@ -1,0 +1,73 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.bits.plane",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "bitplane",
+    "bit planes",
+    "lsb",
+    "least significant bit",
+    "msb",
+    "view bit plane",
+    "steganography",
+    "stego",
+    "single bit",
+    "one bit",
+    "channel",
+    "red",
+    "green",
+    "blue",
+    "alpha",
+    "grey",
+    "gray",
+    "index",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "image"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "image"
+    }
+  ],
+  "params": [
+    {
+      "id": "channel",
+      "type": "enum",
+      "values": ["red", "green", "blue", "alpha", "grey", "index"],
+      "default": "red",
+      "control": "choice"
+    },
+    {
+      "id": "bit",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 15,
+      "control": "stepper"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

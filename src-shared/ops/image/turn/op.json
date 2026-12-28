@@ -1,0 +1,65 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.area.turn",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "rotate",
+    "rotate image",
+    "flip",
+    "mirror",
+    "exif orientation",
+    "orientation",
+    "quarter turn",
+    "90 degrees",
+    "180 degrees",
+    "270 degrees",
+    "upside down",
+    "transpose",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "image"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "image"
+    }
+  ],
+  "params": [
+    {
+      "id": "turn",
+      "type": "enum",
+      "values": ["none", "right", "half", "left"],
+      "default": "right",
+      "control": "choice"
+    },
+    {
+      "id": "mirror",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

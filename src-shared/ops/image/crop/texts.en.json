@@ -1,0 +1,39 @@
+{
+  "title": "Crop",
+  "description": "Take a part of a picture. The pixels stay as they are, with their palette if there is one. The part must lie inside the picture.",
+  "ports": {
+    "in": {
+      "label": "Image",
+      "tooltip": "The picture"
+    },
+    "out": {
+      "label": "Image",
+      "tooltip": "The part"
+    }
+  },
+  "params": {
+    "left": {
+      "label": "Left",
+      "tooltip": "The pixels to the left of the part"
+    },
+    "top": {
+      "label": "Top",
+      "tooltip": "The rows above the part"
+    },
+    "width": {
+      "label": "Width",
+      "tooltip": "The part's width in pixels. 0: up to the right edge"
+    },
+    "height": {
+      "label": "Height",
+      "tooltip": "The part's height in pixels. 0: down to the bottom edge"
+    }
+  },
+  "errors": {
+    "startsOutside": "{{left}}, {{top}} is outside the picture, which is {{size}}",
+    "outside": "{{part}} at {{left}}, {{top}} goes past the picture, which is {{size}}"
+  },
+  "examples": {
+    "middle": "The dot inside a frame of 8 × 8 pixels"
+  }
+}

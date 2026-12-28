@@ -1,0 +1,40 @@
+{
+  "title": "Bit plane",
+  "description": "One bit of one channel of every pixel, as a black and white picture: 1 is white and 0 is black. Bit 0 is the lowest. A colour has bits 0 to 7, and 0 to 15 in a picture of 16 bits. A picture with a palette gives the bits of its colours, or those of the numbers its pixels have, with Index. The result is Grey 8 with 0 and 255, so Read QR and an Image view take it as it is.",
+  "ports": {
+    "in": {
+      "label": "Image",
+      "tooltip": "The picture"
+    },
+    "out": {
+      "label": "Image",
+      "tooltip": "The bit of every pixel: 1 white, 0 black"
+    }
+  },
+  "params": {
+    "channel": {
+      "label": "Channel",
+      "tooltip": "Which value of a pixel. Grey is for a grey picture, Index for the numbers of one with a palette",
+      "values": {
+        "red": "Red",
+        "green": "Green",
+        "blue": "Blue",
+        "alpha": "Alpha",
+        "grey": "Grey",
+        "index": "Index"
+      }
+    },
+    "bit": {
+      "label": "Bit",
+      "tooltip": "0 is the lowest bit, 7 the highest of 8 bits and 15 of 16"
+    }
+  },
+  "errors": {
+    "noChannel": "This picture has no {{channel}}, only {{has}}",
+    "noBit": "In this picture, Bit goes from 0 to {{last}}"
+  },
+  "examples": {
+    "code-in-blue": "The lowest bits of a blue picture's blue are a small QR code",
+    "palette-index": "The lowest bit of the numbers in a picture with a palette"
+  }
+}

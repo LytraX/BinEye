@@ -1,0 +1,113 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "photo-upright",
+      "source": "scripts/bitsmixer/picture-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "ffd8ffe100224578696600004d4d002a00000008000101120003000000010006000000000000ffdb0043000608080a0a0a0e0c0c0e110f0f0f111613121213161b18161516181b211d1a19191a1d21231f1d1d1d1f2325222121222528262626282c2b2b2c31303136363cffdb0043010810101616161e1e1e1e24242424242c2c2c2c2c2c323232323232323a3a3a3a3a3a3a3a404040404040404848484848484e4e4e4e4e565656565c5c5c64646affc00011080018001003012200021101031101ffc4006500010101000000000000000000000000000706081000020103030305010100000000000000010211000304061231212251143441616273b201010100000000000000000000000000000503110002030101000000000000000000000000010204112122ffda000c03010002110311003f0042c4c2b99058240dbc927cf143babf28367fa552ac31a55994c82ed0584fe60022010c0834d1839c718b76ee0d1f31c5664cbb77ed655d4c825ae873bd8c92c499dd27a9ddcc9e66686adadf462db7a3fab51beaec301ed652ac6eec73d391d57ec92244f800522ad496aef636ff00ba7f96a72304b4bdc5e4ffd9",
+              "valueType": "bytes"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "image.file.decode",
+            "opVersion": 1
+          },
+          "turn": {
+            "type": "op",
+            "op": "image.area.turn",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "decode.in"
+          },
+          {
+            "from": "decode.image",
+            "to": "turn.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "turn",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "eb71a0ffec739effec7699ffed7893ffec7b8fffed7d8bffed7f88ffee817cfff48567fff7885afffa8f59fffb9354fff48f49fff19043fff49543fff29341fff69546fffd994efffa9351fffc8e59ffff8f66fffd8465fff97d65ffff836fffec73a0ffeb749cffec7698ffeb7992ffec7b8dffec7e89ffed8086ffee817afff38866fff48a5afff68e57fff69254fff4934cfff4974afff89d4cfff89d4afffa9d4dfffb9b51fff18e4dffee854efff6875cfff68160fff37b62fffa816cffec759bffec7699ffed7895ffec7b8fffed7d8bffed8086ffee8184ffec8477fff58e6bfff1905dffec8d55ffe98d4effe89049ffea9346ffea9544ffeb9645ffe48d3effeb9047ffe88a4affed8a53fffb9265fffb8f6bfff48267fff5816affeb7899ffeb7897ffeb7b93ffec7d8effeb8088ffec8286ffec8483ffeb8778fff1936fffee9462ffe48e55ffe28e50ffeb9b56ffefa156ffeea352fff2a756ffea9d4ffff0a057ffea9755ffeb925afff8996bfffb9773fff28a6dffef856bffe97a9affe97b96ffe97e92ffea808effea8289ffeb8485ffec8682ffe98979ffe5906bffe49665ffdd925bffe49d5fffffbb78ffffca83ffffcd81ffffd688ffffd388ffffcd87fff9af70ffe2935bffe38f61ffe8906affe78d6bffeb8d71ffe67d9bffe67e99ffe68095ffe78290ffe6858cffe78788ffe88985ffe48d7cffdc926dffdf9d6dffd69762ffe1a46bffffcc8cffffde98ffffdc92ffffe59bffffe49cffffe39effffc487ffe3a069ffde9666ffe0956dffe29470ffe59574ffe180a1ffe1819dffe18499ffe28695ffe28892ffe38a90ffe48b8dffdf8f84ffd89978ffd9a576ffce9a6affd9a772fffed196ffffdf9ffffed691ffffde99ffffd893ffffe2a3ffffcf94ffe3ae78ffdba173ffdc9e75ffdb9976ffdd9b79ffda83a6ffd984a5ffda86a0ffda899cffdb8b98ffdc8c95ffdd8e93ffd8948bffcd9a7bffd1a77dffc6a073ffd3af7ffffedda8ffffeab1fffde0a4ffffe8a9ffffe2a6ffffecb3fffad5a0ffd6ac7affc69a6dffc9986fffce9a75ffd59f7bffd287aeffd78db2ffcf86a4ffc9839dffdd98abffdf9dabffcd8b95ffd19796ffc39a84ffc5a783ffb99d76ff50370eff473004ff493503ff443300fffeedb9fffff1beffebd5a3fffff2c2ffbfa276ffd0af86ffc6a07bffcba380ffcfa484ffd194bdffc98db3ffc087a8ffcd95b0ffd19bb2ffc08b9dffc18d9affcea1a4ffc3a694ff534022ff473716ff3d2e0dff2d2000ff4c431cff483f16ff3a3108ff322900fffff6ccfff6e7c0ffb29e79ffc7af8bffbba180ffc3a485ffbf9e7fffc093bcffb98cb3ffbe95b7ffc59db8ffb08aa1ffcaa5b7ffc7a5b3ff4e3135ff423024ff40341eff3d321cff423a23ff3e381eff353116ff3e3a1dff444023ff3d3a1bff3a3517ff403718ffaba082ffc0b194ffcbb79cffb59d83ffbca48affb398bbffbca1c2ffa58ca9ffbda5bdffa18c9fff4a3544ff392832ff403134ff332a23ff3c362aff312d21ff3a382bff3e3f2fff373a29ff3d402fff323522ff41442fff2d2f1aff3c3a25ff46402aff443923ffbaae98ffb9a992ffc2b29bffa89dbbffa197b2ff423a51ff2c2535ff45424dff3a3740ff3b393eff343233ff403f3bff353430ff403f3bff3c3d38ff282a25ff30352fff394039ff2a312aff3a3f38ff45483dff37372bff3c3a2dff3f392bff433c2cff3e3222ff3b2e1dff383a4fff353a4dff2d3341ff374049ff2e373cff313b3cff444e4dff202928ff383c3dff333438ff36373bff2c2f34ff3b4044ff474f52ff343e40ff3a4445ff343d3cff313735ff333832ff41423cff444138ff282419ff554d42ff564e41ff22303bff38464fff34434aff27393bff243735ff1b3029ff20352cff2f403aff323a3dff292c35ff3c4049ff3b424cff28313aff2c363fff313b44ff2f3942ff354046ff394144ff3b4141ff272928ff484743ff48453eff3a362dff3c352bff31444bff203339ff283d40ff2f4543ff2a433dff2d473cff2b4538ff2e433cff3b4449ff373b46ff313743ff3b434eff3c4652ff36404cff36424eff334049ff343e47ff363f46ff3b4346ff3c4041ff3d3d3bff403f3aff423f38ff433f36ff424d4931010004001800000010000000600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "mirrored",
+      "source": "scripts/bitsmixer/picture-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "ffffff000000ff0000000000",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 4
+            }
+          },
+          "turn": {
+            "type": "op",
+            "op": "image.area.turn",
+            "opVersion": 1,
+            "params": {
+              "turn": "left",
+              "mirror": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "turn.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "turn",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ff0000ff0000ffff00000000424d4931010001000300000004000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
