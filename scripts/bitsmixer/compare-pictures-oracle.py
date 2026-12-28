@@ -417,8 +417,7 @@ def raster_cases(op):
                 third = formats[(i + 2 * k) % len(formats)]
                 params = {"operation": "byNumber", "code": (37 * i + 91 * k + 6) % 256, "left": i % 3, "top": k % 2,
                           "alpha": (i + k) % 3 == 0}
-                out.append(one(f"{p.NAMES[first]}{' big' * (first == GREY16BE)} under {p.NAMES[second]}"
-                               f"{' big' * (second == GREY16BE)} with {p.NAMES[third]}: 0x{params['code']:02X}",
+                out.append(one(f"{p.NAMES[first]} under {p.NAMES[second]} with {p.NAMES[third]}: 0x{params['code']:02X}",
                                destination, from_, one_of(third, 4, 3, 300 + i + k), **params))
     for i, (name, image) in enumerate(v.pictures()):
         half = one_of(RGBA16 if deep(image) else GREY8 if i % 2 else BGR8, max(1, image.width // 2),
@@ -499,9 +498,8 @@ def compare_cases(op):
     for i, first in enumerate(every):
         for k, second in enumerate(every):
             params = {"alpha": (i + k) % 2 == 0, "shows": ("difference", "mask")[k % 2], "tolerance": i * k * 3}
-            out.append(one(f"noise: {p.NAMES[first]}{' big' * (first == GREY16BE)} beside {p.NAMES[second]}"
-                           f"{' big' * (second == GREY16BE)}", one_of(first, 5, 3, 20 + i), one_of(second, 5, 3, 40 + k),
-                           **params))
+            out.append(one(f"noise: {p.NAMES[first]} beside {p.NAMES[second]}", one_of(first, 5, 3, 20 + i),
+                           one_of(second, 5, 3, 40 + k), **params))
     # Every value of 8 bits is its double byte in 16
     ramp = hand(GREY8, 256, 1, bytes(range(256)).hex())
     out.append(one("v × 257", ramp, hand(GREY16BE, 256, 1, bytes(b for n in range(256) for b in (n, n)).hex())))

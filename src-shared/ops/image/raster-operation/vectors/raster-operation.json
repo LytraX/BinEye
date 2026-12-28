@@ -11077,7 +11077,7 @@
       }
     },
     {
-      "name": "Grey 16 under Grey 16 big with RGBA 16: 0x61",
+      "name": "Grey 16 under Grey 16 BE with RGBA 16: 0x61",
       "params": {
         "operation": "byNumber",
         "code": 97,
@@ -11108,7 +11108,7 @@
       }
     },
     {
-      "name": "Grey 16 under RGBA 16 with Grey 16: 0xBC",
+      "name": "Grey 16 under RGBA 16 with Grey 16 BE: 0xBC",
       "params": {
         "operation": "byNumber",
         "code": 188,
@@ -11139,7 +11139,7 @@
       }
     },
     {
-      "name": "Grey 16 big under Grey 16 with Grey 16: 0x2B",
+      "name": "Grey 16 BE under Grey 16 with Grey 16 BE: 0x2B",
       "params": {
         "operation": "byNumber",
         "code": 43,
@@ -11170,7 +11170,7 @@
       }
     },
     {
-      "name": "Grey 16 big under Grey 16 big with Grey 16: 0x86",
+      "name": "Grey 16 BE under Grey 16 BE with Grey 16: 0x86",
       "params": {
         "operation": "byNumber",
         "code": 134,
@@ -11201,7 +11201,7 @@
       }
     },
     {
-      "name": "Grey 16 big under RGBA 16 with RGBA 16: 0xE1",
+      "name": "Grey 16 BE under RGBA 16 with RGBA 16: 0xE1",
       "params": {
         "operation": "byNumber",
         "code": 225,
@@ -11263,7 +11263,7 @@
       }
     },
     {
-      "name": "RGBA 16 under Grey 16 big with Grey 16: 0xAB",
+      "name": "RGBA 16 under Grey 16 BE with Grey 16 BE: 0xAB",
       "params": {
         "operation": "byNumber",
         "code": 171,

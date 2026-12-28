@@ -13030,7 +13030,7 @@
       }
     },
     {
-      "name": "noise: Grey 8 beside Grey 16 big",
+      "name": "noise: Grey 8 beside Grey 16 BE",
       "params": {
         "alpha": true,
         "shows": "difference",
@@ -13534,7 +13534,7 @@
       }
     },
     {
-      "name": "noise: 1 bit beside Grey 16 big",
+      "name": "noise: 1 bit beside Grey 16 BE",
       "params": {
         "alpha": false,
         "shows": "difference",
@@ -14038,7 +14038,7 @@
       }
     },
     {
-      "name": "noise: RGBA 8 beside Grey 16 big",
+      "name": "noise: RGBA 8 beside Grey 16 BE",
       "params": {
         "alpha": true,
         "shows": "difference",
@@ -14542,7 +14542,7 @@
       }
     },
     {
-      "name": "noise: BGRA 8 beside Grey 16 big",
+      "name": "noise: BGRA 8 beside Grey 16 BE",
       "params": {
         "alpha": false,
         "shows": "difference",
@@ -15046,7 +15046,7 @@
       }
     },
     {
-      "name": "noise: RGB 8 beside Grey 16 big",
+      "name": "noise: RGB 8 beside Grey 16 BE",
       "params": {
         "alpha": true,
         "shows": "difference",
@@ -15550,7 +15550,7 @@
       }
     },
     {
-      "name": "noise: BGR 8 beside Grey 16 big",
+      "name": "noise: BGR 8 beside Grey 16 BE",
       "params": {
         "alpha": false,
         "shows": "difference",
@@ -16054,7 +16054,7 @@
       }
     },
     {
-      "name": "noise: RGB565 beside Grey 16 big",
+      "name": "noise: RGB565 beside Grey 16 BE",
       "params": {
         "alpha": true,
         "shows": "difference",
@@ -16558,7 +16558,7 @@
       }
     },
     {
-      "name": "noise: RGB555 beside Grey 16 big",
+      "name": "noise: RGB555 beside Grey 16 BE",
       "params": {
         "alpha": false,
         "shows": "difference",
@@ -17062,7 +17062,7 @@
       }
     },
     {
-      "name": "noise: Index 8 beside Grey 16 big",
+      "name": "noise: Index 8 beside Grey 16 BE",
       "params": {
         "alpha": true,
         "shows": "difference",
@@ -17566,7 +17566,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 beside Grey 16 big",
+      "name": "noise: Grey 16 beside Grey 16 BE",
       "params": {
         "alpha": false,
         "shows": "difference",
@@ -17650,7 +17650,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 big beside Grey 8",
+      "name": "noise: Grey 16 BE beside Grey 8",
       "params": {
         "alpha": true,
         "shows": "difference",
@@ -17692,7 +17692,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 big beside 1 bit",
+      "name": "noise: Grey 16 BE beside 1 bit",
       "params": {
         "alpha": false,
         "shows": "mask",
@@ -17734,7 +17734,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 big beside RGBA 8",
+      "name": "noise: Grey 16 BE beside RGBA 8",
       "params": {
         "alpha": true,
         "shows": "difference",
@@ -17776,7 +17776,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 big beside BGRA 8",
+      "name": "noise: Grey 16 BE beside BGRA 8",
       "params": {
         "alpha": false,
         "shows": "mask",
@@ -17818,7 +17818,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 big beside RGB 8",
+      "name": "noise: Grey 16 BE beside RGB 8",
       "params": {
         "alpha": true,
         "shows": "difference",
@@ -17860,7 +17860,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 big beside BGR 8",
+      "name": "noise: Grey 16 BE beside BGR 8",
       "params": {
         "alpha": false,
         "shows": "mask",
@@ -17902,7 +17902,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 big beside RGB565",
+      "name": "noise: Grey 16 BE beside RGB565",
       "params": {
         "alpha": true,
         "shows": "difference",
@@ -17944,7 +17944,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 big beside RGB555",
+      "name": "noise: Grey 16 BE beside RGB555",
       "params": {
         "alpha": false,
         "shows": "mask",
@@ -17986,7 +17986,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 big beside Index 8",
+      "name": "noise: Grey 16 BE beside Index 8",
       "params": {
         "alpha": true,
         "shows": "difference",
@@ -18028,7 +18028,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 big beside Grey 16",
+      "name": "noise: Grey 16 BE beside Grey 16",
       "params": {
         "alpha": false,
         "shows": "mask",
@@ -18070,7 +18070,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 big beside Grey 16 big",
+      "name": "noise: Grey 16 BE beside Grey 16 BE",
       "params": {
         "alpha": true,
         "shows": "difference",
@@ -18112,7 +18112,7 @@
       }
     },
     {
-      "name": "noise: Grey 16 big beside RGBA 16",
+      "name": "noise: Grey 16 BE beside RGBA 16",
       "params": {
         "alpha": false,
         "shows": "mask",
@@ -18574,7 +18574,7 @@
       }
     },
     {
-      "name": "noise: RGBA 16 beside Grey 16 big",
+      "name": "noise: RGBA 16 beside Grey 16 BE",
       "params": {
         "alpha": false,
         "shows": "difference",
