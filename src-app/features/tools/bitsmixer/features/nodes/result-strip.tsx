@@ -340,7 +340,12 @@ export const ResultStrip = memo(function ResultStrip({
     // A converter's on a wire into this node: its error is this node's to show
     const text = errorText(error, converterOpAt(useSheetStore.getState(), error.node) ?? opId);
     content = (
-      <span className={styles.stripError} title={text} data-bm-strip-converter-error>
+      <span
+        className={styles.stripError}
+        data-bm-two-lines
+        title={text}
+        data-bm-strip-converter-error
+      >
         {text}
       </span>
     );

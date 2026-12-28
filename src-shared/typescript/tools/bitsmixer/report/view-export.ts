@@ -36,6 +36,7 @@ import {
 } from '@shared/tools/bitsmixer/entropy/entropy-model';
 import {
   detectImageType,
+  fileZoom,
   headerDimensions,
   IMAGE_CHUNK,
   overLimit,
@@ -342,7 +343,10 @@ export async function readReportViewExport(
   if (settings.view === 'entropy' && source.type === COUNTS_TYPE)
     return countsPicture(client, source, settings, pictures, signal);
   if (settings.view === 'entropy') return entropyPicture(read, id, settings, pictures);
-  if (settings.view === 'image') return imagePicture(read, settings, pictures);
+  if (settings.view === 'image') {
+    const zoom = slot.type === 'image' ? settings.zoom : fileZoom(settings.zoom);
+    return imagePicture(read, { ...settings, zoom }, pictures);
+  }
   let type = item ?? source.type;
   let bytes: Uint8Array;
   let size: number | null;

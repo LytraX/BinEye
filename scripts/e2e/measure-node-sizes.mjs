@@ -7,7 +7,7 @@
  *   BINEYE_DEV_PORT=5610 node scripts/e2e/measure-node-sizes.mjs [--port N] [--headless]
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import {
   DEFAULT_URL,
   ROOT,
@@ -23,7 +23,7 @@ const OPS = join(ROOT, 'src-shared/ops');
 
 /** Every op's spec, but those no node shows (they run for a view or a node of its own) */
 const specs = readdirSync(OPS, { recursive: true })
-  .filter(file => basename(file) === 'op.json')
+  .filter(file => /[\\/]op\.json$/.test(file))
   .map(file => JSON.parse(readFileSync(join(OPS, file), 'utf8')))
   .filter(spec => !spec.internal)
   .sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -309,8 +309,11 @@ async function measureIn(cases) {
     for (let i = 0, same = 0; i < 300 && same < 15; i++) {
       await frame();
       el = document.querySelector(`[data-node-canvas-node="${id}"]`);
-      // Its value is there once its items are counted
-      if (wired && !el?.querySelector('[data-bm-tree-count]')) continue;
+      // Its value is there once its items are counted, and the line about pins (or the pins) is
+      // under it only with the items shown: a busy computer draws the count some frames before
+      const shown = part => el?.querySelector(part);
+      if (wired && !(shown('[data-bm-tree-count]') && shown('[data-bm-pins-hint], [data-bm-pins]')))
+        continue;
       const now = el ? `${el.offsetWidth} ${el.offsetHeight}` : '';
       same = now && now === last ? same + 1 : 0;
       last = now;

@@ -32,6 +32,7 @@ export const DECODE_TEXT = 'text.encoding.decode';
 export const ENCODE_TEXT = 'text.encoding.encode';
 export const FORMAT_JSON = 'format.json.format';
 export const PIXELS_TO_BYTES = 'image.raw.to-bytes';
+export const MAKE_IMAGE = 'image.raw.make';
 export const DECODE_IMAGE = 'image.file.decode';
 /** The op that draws an SVG at any size, on any ground: Decode image's drawing turns into it */
 export const DRAW_SVG = 'image.svg.draw';

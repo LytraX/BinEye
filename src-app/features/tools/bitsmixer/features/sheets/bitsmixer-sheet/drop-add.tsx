@@ -16,6 +16,7 @@ import React from 'react';
 import type { DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { howTaken, takesListWhole } from '@shared/tools/bitsmixer/list-types';
 import { opText } from '@shared/tools/bitsmixer/ops';
+import { converterOpFor } from '@shared/tools/bitsmixer/projection/converters';
 import { Glyph } from '@/bitsmixer/features/picker/glyph';
 import { pickerOrder, type Entry } from '@/bitsmixer/features/picker/entry';
 import { inputAcceptsWire } from '@/bitsmixer/stores/ports';
@@ -79,6 +80,11 @@ export function takeTier(port: BmPort, carried: string): 0 | 1 | 2 | null {
   // Bytes into a text port: the Decode text chip the canvas puts on the wire
   // inputTakes also says yes where the port's own rule is looser than howTaken (a Tree view's)
   return inputAcceptsWire(port, carried) ? 2 : null;
+}
+
+/** Whether the canvas puts a converter on a wire of `carried` into `port` */
+function needsConverter(port: BmPort, carried: string): boolean {
+  return converterOpFor(carried, port.type, port.accepts) !== null;
 }
 
 /**
@@ -152,6 +158,7 @@ export function dropCandidates(
           key: entry.key,
           title: entry.title,
           aliases: [...entry.aliases],
+          converted: best.tier === 2 && needsConverter(best.port, drag.carried),
           icon: signature(entry),
           detail: t('ui.dropAdd.into', {
             port: portLabel(entry.node, best.port),
@@ -180,6 +187,7 @@ export function dropCandidates(
           key: entry.key,
           title: entry.title,
           aliases: [...entry.aliases],
+          converted: best.tier === 2 && needsConverter(drag.port, best.port.type),
           icon: signature(entry),
           detail: t('ui.dropAdd.from', {
             port: portLabel(entry.node, best.port),

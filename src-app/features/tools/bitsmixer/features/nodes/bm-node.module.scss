@@ -825,6 +825,42 @@
   position: relative;
 }
 
+.imageCanvas {
+  display: block;
+  outline: none;
+
+  // Keyboard focus (the arrows move the selected pixel): a quiet frame
+  &:focus-visible {
+    box-shadow: inset 0 0 0 1px var(--joy-colour-app-field-quietFocus);
+  }
+}
+
+// The Image view's words of one pixel, over its bar (pixel-line.tsx). Each glyph is as wide as the next
+%pixel-words {
+  position: absolute;
+  font-family: monospace;
+  font-size: 0.7rem;
+}
+
+.pixelLine {
+  @extend %pixel-words;
+
+  top: 0;
+  height: monitor-bar.$height - 1px;
+  overflow: hidden;
+  background-color: var(--node-background-color);
+  color: var(--joy-palette-text-secondary);
+  line-height: monitor-bar.$height - 1px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pixelGauge {
+  @extend %pixel-words;
+
+  visibility: hidden;
+}
+
 .imageNote {
   position: absolute;
   inset: 0;

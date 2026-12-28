@@ -231,6 +231,7 @@ const page: DocsPageTexts = {
       widthA: 'width of A',
       widthB: 'width of B',
     },
+    'image.palette.set': { bytes: '3 or 4', size: 'its size' },
     'math.arithmetic.two': { name: 'input' },
     'math.bits.bitwise': { name: 'input' },
     'math.bits.one': { name: 'input' },

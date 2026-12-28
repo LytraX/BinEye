@@ -13,6 +13,7 @@
     "rgba",
     "separate channels",
     "extract channel",
+    "swap channels",
     "alpha mask",
     "planes",
     "planar",

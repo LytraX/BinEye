@@ -39,7 +39,7 @@ v.SOURCE = SOURCE
 GREY8, GREY16, GREY16BE, RGBA8, RGBA16, INDEX8 = v.GREY8, v.GREY16, v.GREY16BE, v.RGBA8, v.RGBA16, v.INDEX8
 BGRA8, RGB8, BGR8, RGB565, RGB555, GREY1 = v.BGRA8, v.RGB8, v.BGR8, v.RGB565, v.RGB555, v.GREY1
 BOTTOM_UP, OPAQUE = v.BOTTOM_UP, v.OPAQUE
-NAMES = {GREY8: "Grey 8", GREY16: "Grey 16", GREY16BE: "Grey 16", RGBA8: "RGBA 8", RGBA16: "RGBA 16",
+NAMES = {GREY8: "Grey 8", GREY16: "Grey 16", GREY16BE: "Grey 16 BE", RGBA8: "RGBA 8", RGBA16: "RGBA 16",
          INDEX8: "Index 8", BGRA8: "BGRA 8", RGB8: "RGB 8", BGR8: "BGR 8", RGB565: "RGB565", RGB555: "RGB555",
          GREY1: "1 bit"}
 GREYS = (GREY1, GREY8, GREY16, GREY16BE)
@@ -89,14 +89,14 @@ def made_like(image, rows):
 def bit_plane(image, channel="red", bit=0):
     grey, index = image.fmt in GREYS, image.fmt == INDEX8
     has = ["grey"] if grey else ["red", "green", "blue"] + ["alpha"] * alpha_there(image) + ["index"] * index
-    if channel not in has:
+    if channel not in has and not (grey and channel in ("red", "green", "blue")):
         raise Refused("noChannel", channel=channel.capitalize(), has=", ".join(c.capitalize() for c in has))
     rows, most = image.rows()
     if most >> bit == 0:
         raise Refused("noBit", last=most.bit_length() - 1)
     if channel == "index":
         rows = [[(x,) for x in row] for row in indexes(image)]
-    at = {"green": 1, "blue": 2, "alpha": 3}.get(channel, 0)
+    at = 0 if grey else {"green": 1, "blue": 2, "alpha": 3}.get(channel, 0)
     return v.Image(GREY8, image.width, image.height,
                    bytes(255 if px[at] // 2 ** bit % 2 else 0 for row in rows for px in row))
 
@@ -146,7 +146,9 @@ def split_channels(image):
     out = {}
     for i, name in enumerate(CHANNELS):
         if image.fmt in GREYS and i < 3:
-            out[name] = image
+            # Its own bytes, whichever way they lie, without a word on what was left over when it was made
+            out[name] = v.Image(image.fmt, image.width, image.height, image.pixels, image.row_bytes, image.flags,
+                                before=image.before)
             continue
         flat = [px[i] for row in rows for px in row]
         out[name] = v.Image(GREY8 if most == 255 else GREY16, image.width, image.height,
@@ -220,8 +222,14 @@ BY_HAND = {
          hand(GREY8, 1, 2, "FF 00")),
         ("bit 8 of 16 is the high byte's lowest", hand(GREY16, 2, 1, "FF00 0001"), {"channel": "grey", "bit": 8},
          hand(GREY8, 2, 1, "00 FF")),
+        ("a grey picture's blue is its grey", hand(GREY8, 3, 1, "04 FB 0C"), {"channel": "blue", "bit": 2},
+         hand(GREY8, 3, 1, "FF 00 FF")),
+        ("16 bits of grey as red", hand(GREY16BE, 2, 1, "0100 00FF"), {"bit": 8}, hand(GREY8, 2, 1, "FF 00")),
         ("bit 15 of blue", hand(RGBA16, 1, 1, "0000 0000 0080 0000"), {"channel": "blue", "bit": 15},
          hand(GREY8, 1, 1, "FF")),
+        # Red 1 and red 4 of 31: 00001 is 00001 000 in 8 bits, and 00100 is 00100 001
+        ("the lowest bit of RGB565's red", hand(RGB565, 2, 1, "0008 0020"), {"bit": 3}, hand(GREY8, 2, 1, "FF 00")),
+        ("below the lowest bit of RGB565's red", hand(RGB565, 2, 1, "0008 0020"), {}, hand(GREY8, 2, 1, "00 FF")),
         ("a colour of a palette", hand(INDEX8, 2, 1, "01 00", palette=TWO), {"channel": "blue", "bit": 2},
          hand(GREY8, 2, 1, "00 FF")),
         ("a palette's numbers", hand(INDEX8, 2, 1, "01 00", palette=TWO), {"channel": "index"},
@@ -246,6 +254,9 @@ BY_HAND = {
         ("the lowest of 16 bits", hand(GREY16, 1, 1, "3412"), {"bits": 8}, bytes.fromhex("34")),
         ("five bits of three values: 15 bits are one byte", hand(RGB8, 1, 1, "1F 00 FF"), {"bits": 5},
          bytes.fromhex("F8")),
+        # Red 1 of 31 is 00001 000 in 8 bits: its own bit is the first of the four taken
+        ("RGB565's red, four bits", hand(RGB565, 2, 1, "0008 0008"), {"channels": "r", "bits": 4},
+         bytes.fromhex("88")),
         ("too few bits for a byte", hand(RGB8, 2, 1, "010101 010101"), {}, b""),
     ],
     "set-palette": [
@@ -296,10 +307,10 @@ def check_others(pictures):
     for name, image in pictures:
         px, most = array_of(image)
         for i, c in enumerate(CHANNELS):
-            if image.fmt in GREYS or c == "alpha" and not alpha_there(image):
+            if c == "alpha" and not alpha_there(image):
                 continue
             for bit in range(most.bit_length()):
-                want = numpy.where(px[:, :, i] & (1 << bit), 255, 0).astype("u1").tobytes()
+                want = numpy.where(px[:, :, 0 if image.fmt in GREYS else i] & (1 << bit), 255, 0).astype("u1").tobytes()
                 assert bit_plane(image, c, bit).pixels == want, (name, c, bit)
                 n += 1
         for bits in range(1, 9):
@@ -480,6 +491,13 @@ def split_cases(op):
     assert all(split_channels(two)[c].value == hand(GREY8, 2, 1, h).value for c, h in want.items())
     out.insert(0, {"name": "by hand: two pixels", "params": {}, **v.image_in(two),
                    "out": {c: v.out_of(hand(GREY8, 2, 1, h).value) for c, h in want.items()}})
+    # A grey picture that says that four bytes were left over: its red, green and blue don't
+    left = v.Image(GREY8, 3, 2, bytes.fromhex("010203040506"), left_out=4)
+    own_value = hand(GREY8, 3, 2, "01 02 03 04 05 06").value
+    assert left.value != own_value
+    out.append({"name": "by hand: grey, with bytes left over when it was made", "params": {}, **v.image_in(left),
+                "out": {**{c: v.out_of(own_value) for c in CHANNELS[:3]},
+                        "alpha": v.out_of(hand(GREY8, 3, 2, "FF FF FF FF FF FF").value)}})
     return out + [{**v.index_error(), "params": {}}] + lying(op)
 
 
@@ -696,7 +714,7 @@ def examples():
                [("file.out", "decode.in"), ("decode.image", "turn.in")], "turn", "out",
                v.Image(RGBA8, stored.height, stored.width, up).value),
             ex("mirrored", {"data": node(swapped.hex()), "image": op(make, format="grey8", width=4),
-                            "turn": op("image.area.turn", turn="left", mirror=True)},
+                            "turn": op("image.area.turn", mirror=True, turn="left")},
                [("data.out", "image.in"), ("image.image", "turn.in")], "turn", "out",
                v.Image(GREY8, 3, 4, upright).value),
         ],

@@ -115,6 +115,15 @@ let cleared: readonly string[] = [];
 
 export const clearedByPress = (): readonly string[] => cleared;
 
+/** The node the last press selected, which it wasn't in the selection before */
+let brought: string | null = null;
+
+/**
+ * Whether the last press selected this node: a view with parts of its own to select leaves them until
+ * the next one
+ */
+export const selectedByPress = (nodeId: string): boolean => brought === nodeId;
+
 export const pressWaits = (): boolean => waiting !== null;
 
 /** The press was a click: it does now what it left to its release */
@@ -147,6 +156,7 @@ export function pressesSeveral(
 export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: SelectionStore): void {
   const target = e.target;
   waiting = null;
+  brought = null;
   // From a portal (a node's menu or popover), or off the canvas (the view bar): not a click here
   if (!(target instanceof Element) || !e.currentTarget.contains(target)) return;
   if (!target.closest(CANVAS) || target.closest(SELECTION_BAR)) return;
@@ -173,6 +183,7 @@ export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: Selecti
     if ((isField(target) || onKnob) && store.selected.includes(nodeId)) return;
     const add = !onKnob && isShortcut(e, 'selection.add');
     const { selected } = store;
+    if (!selected.includes(nodeId)) brought = nodeId;
     if (selected.includes(nodeId) && (add || selected.length > 1) && onGrip(target))
       waiting = () => store.select(nodeId, add);
     else store.select(nodeId, add);

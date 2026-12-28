@@ -11,15 +11,15 @@
 
 namespace bineye::bitsmixer::picture {
 
-// "3 × 2", for a message
 // A pixel format's name, as the app says it
 inline const char* nameOf(image::PixelFormat f) {
     switch (f) {
     case image::PixelFormat::Grey8:
         return "Grey 8";
     case image::PixelFormat::Grey16:
-    case image::PixelFormat::Grey16Be:
         return "Grey 16";
+    case image::PixelFormat::Grey16Be:
+        return "Grey 16 BE";
     case image::PixelFormat::Rgba8:
         return "RGBA 8";
     case image::PixelFormat::Rgba16:
@@ -85,6 +85,17 @@ inline void finish(ChunkSink& out, image::Info info, const std::vector<uint8_t>&
         info.colours = static_cast<uint32_t>(palette.size() / 4);
         out.write(palette.data(), palette.size());
     }
+    uint8_t trailer[image::kTrailer];
+    image::writeTrailer(trailer, info);
+    out.write(trailer, sizeof trailer);
+}
+
+// The picture as a value of its own: its bytes shared, without what was left over of the input it
+// was made from
+inline void appendOwn(ChunkSink& out, const Rope& in, image::Info info) {
+    if (!info.leftOut) return out.appendShared(in);
+    info.leftOut = 0;
+    out.appendShared(in.slice(0, in.size() - image::kTrailer));
     uint8_t trailer[image::kTrailer];
     image::writeTrailer(trailer, info);
     out.write(trailer, sizeof trailer);

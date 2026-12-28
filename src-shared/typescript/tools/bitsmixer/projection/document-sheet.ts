@@ -22,7 +22,7 @@ import {
   ENTROPY_BLOCK_DEFAULT,
   ENTROPY_BLOCK_MIN,
   ENTROPY_BLOCK_MAX,
-  IMAGE_ZOOM_MAX,
+  PIXEL_ZOOM_MAX,
   type BmUiNode,
   type BmEdge,
   type ParamForm,
@@ -416,7 +416,7 @@ function fieldsFromDoc(n: NodeDoc, chains?: ChainRead, definition = false): BmUi
           kind: 'monitor.image',
           width: m.width,
           height: m.height,
-          zoom: Number.isInteger(zoom) && zoom >= 1 && zoom <= IMAGE_ZOOM_MAX ? zoom : 'fit',
+          zoom: Number.isInteger(zoom) && zoom >= 1 && zoom <= PIXEL_ZOOM_MAX ? zoom : 'fit',
           ...(isChannelSet(m.channels) && m.channels !== ALL_CHANNELS
             ? { channels: m.channels }
             : {}),
