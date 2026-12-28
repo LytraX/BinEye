@@ -35,11 +35,13 @@ import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { INLINE_MAX_BYTES, isEmbedded, type SourceDoc } from '@shared/format/bitsmixer/schema';
 import { documents } from '@/bitsmixer/features/document/document';
 import { onInputFlush } from '@/bitsmixer/features/document/input-flush';
+import { engineProblemWords } from '@/bitsmixer/features/sheets/bitsmixer-sheet/engine-notice';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { ROW_BYTES, WINDOW_BYTES } from '@/bitsmixer/features/hex/hex-windows';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   emptyInlineSource,
@@ -219,12 +221,14 @@ function refusedWords(why: { key: string; values: Record<string, string> }): str
 
 /** A read's failure, in words: the engine's when it said why */
 export function readWords(error: unknown): string {
-  const message =
-    error instanceof BmError && error.key
-      ? errorText({ key: error.key, values: error.values ?? {} })
-      : error instanceof Error
-        ? error.message
-        : String(error);
+  const { problem } = useEngineStore.getState();
+  let message = error instanceof Error ? error.message : String(error);
+  if (error instanceof BmError && error.key)
+    message = errorText({ key: error.key, values: error.values ?? {} });
+  else if (error instanceof BmError && error.code === 'engine-gone')
+    message = problem
+      ? engineProblemWords(i18n.t.bind(i18n), problem)
+      : i18n.t('tools.bitsmixer.engineState.failing');
   return i18n.t('tools.bitsmixer.nodes.input.readFailed', { message });
 }
 

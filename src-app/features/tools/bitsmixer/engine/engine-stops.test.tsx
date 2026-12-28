@@ -34,7 +34,7 @@ jest.mock('@/bitsmixer/features/document/document', () => ({
   documents: { host: 'web', docId: 'test-doc' },
 }));
 
-const SAYS = 'The engine stopped twice in a row. Results come back once it runs again';
+const SAYS = 'The engine stopped twice at the same node. Change it or try again';
 
 const STOPS = 'The engine stops at this node';
 const ROWS = Array.from({ length: 9 }, (_, k) => `r${k}`);

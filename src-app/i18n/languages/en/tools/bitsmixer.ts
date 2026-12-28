@@ -1960,6 +1960,7 @@ export default {
     unavailable: 'BitsMixer’s engine isn’t in this build of the app, so nothing runs',
     offline: 'BitsMixer needs to be opened once while online before it works offline',
     failing: 'The engine stopped twice in a row. Results come back once it runs again',
+    failingAtNode: 'The engine stopped twice at the same node. Change it or try again',
     retry: 'Try again',
   },
   // A source's states (bitsmixer-sources.md 3.2): the popover's line and its actions
