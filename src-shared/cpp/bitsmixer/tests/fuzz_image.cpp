@@ -230,8 +230,9 @@ void checkInside(const Bytes& value, size_t cut, const uint8_t* c) {
             fail("an op made something else than an image");
     }
     if (!isImage) return;
+    // A picture that isn't turned passes unread, with an index its palette doesn't have
+    if (!run("image.channels.split", {}, whole, 0).error.empty()) return;
     const Out turned = run("image.area.turn", turn, whole, 0);
-    if (!turned.error.empty()) return;
     const Bytes was = pixelsOf(whole);
     // The other way round and then mirrored: that is turned the same way after a mirror
     const int back = c[19] & 4 ? c[19] & 3 : (4 - (c[19] & 3)) & 3;
