@@ -12,6 +12,8 @@
     "animated",
     "animated gif",
     "animated png",
+    "webp",
+    "animated webp",
     "animation",
     "make animation",
     "frames to animation",
@@ -28,7 +30,7 @@
     {
       "id": "format",
       "type": "enum",
-      "values": ["apng", "gif"],
+      "values": ["apng", "gif", "webp"],
       "default": "apng",
       "control": "segmented"
     },
@@ -66,9 +68,16 @@
   "failsOnInput": true,
   "purity": "pure",
   "notes": [],
-  "library": {
-    "vcpkg": "zlib-ng",
-    "version": "2.3.3",
-    "license": "Zlib"
-  }
+  "library": [
+    {
+      "vcpkg": "zlib-ng",
+      "version": "2.3.3",
+      "license": "Zlib"
+    },
+    {
+      "vcpkg": "libwebp-trimmed",
+      "version": "1.6.0",
+      "license": "BSD-3-Clause"
+    }
+  ]
 }

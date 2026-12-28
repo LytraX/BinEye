@@ -1,7 +1,7 @@
 {
-  "name": "libwebp-decoder",
+  "name": "libwebp-trimmed",
   "version": "1.6.0",
-  "description": "libwebp's decoder of still pictures, giving some rows at a time",
+  "description": "libwebp's decoder of still pictures, giving some rows at a time, and its lossless encoder",
   "homepage": "https://github.com/webmproject/libwebp",
   "license": "BSD-3-Clause",
   "dependencies": [

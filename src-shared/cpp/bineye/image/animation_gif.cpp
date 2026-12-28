@@ -89,7 +89,7 @@ private:
 
     // `strict`: a pixel that a GIF can't hold as it is is refused
     void load(RowReader& from, uint32_t y, OpVector<uint32_t>& to, bool strict) {
-        if (strict && from.wide()) refuseDeep(from, y);
+        if (strict) needEightBits(from, y, index_, "GIF");
         bytes_.resize(size_t{width_} * 4);
         from.rgba8(y, 0, width_, bytes_.data());
         const uint8_t* p = bytes_.data();
@@ -98,15 +98,6 @@ private:
                 throw Fault{"halfClear", {{"picture", numberText(index_ + 1)}}};
             to[x] = p[3] < 128 ? 0 : kShows | p[0] | uint32_t{p[1]} << 8 | uint32_t{p[2]} << 16;
         }
-    }
-
-    // 16 bits are kept when they're the 8 of the same value
-    void refuseDeep(RowReader& from, uint32_t y) {
-        bytes_.resize(size_t{width_} * 8);
-        from.rgba(y, 0, width_, bytes_.data());
-        for (size_t i = 0; i < bytes_.size(); i += 2)
-            if (bytes_[i] != bytes_[i + 1])
-                throw Fault{"deep", {{"picture", numberText(index_ + 1)}, {"format", "GIF"}}};
     }
 
     // Row y of the picture, and of what lies under it when it's drawn

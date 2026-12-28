@@ -79,6 +79,16 @@ void RowsAs::read(RowReader& from, uint32_t y, uint32_t x, uint32_t n, uint8_t* 
     for (const uint8_t v : narrow_) *dst++ = v, *dst++ = v;
 }
 
+void needEightBits(RowReader& picture, uint32_t y, uint64_t index, const char* format) {
+    if (!picture.wide()) return;
+    const uint32_t width = picture.info().width;
+    OpVector<uint8_t> row(size_t{width} * 8);
+    picture.rgba(y, 0, width, row.data());
+    for (size_t i = 0; i < row.size(); i += 2)
+        if (row[i] != row[i + 1])
+            throw Fault{"deep", {{"picture", numberText(index + 1)}, {"format", format}}};
+}
+
 uint32_t Ticks::next(double delay) {
     sum_ += delay;
     const auto until = static_cast<uint64_t>(std::llround(sum_ / ms_));

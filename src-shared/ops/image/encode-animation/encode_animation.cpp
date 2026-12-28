@@ -67,7 +67,7 @@ private:
     void end(OpContext& ctx) override {
         double ms = 0;
         for (uint64_t i = 0; i < source_.count; ++i) ms += source_.delay(i);
-        // What the node says of the file (features/image/animation-facts.ts reads it)
+        // What the node says of the file (features/image/animation-note.tsx reads it)
         std::string s = "{\"frames\":" + std::to_string(source_.count) +
                         ",\"width\":" + std::to_string(survey_.width()) +
                         ",\"height\":" + std::to_string(survey_.height()) +
@@ -89,7 +89,10 @@ private:
         case AnimationKind::Gif:
             writer_ = image::writeGif(source_, survey_, out, reduce_);
             break;
-        default:
+        case AnimationKind::Webp:
+            writer_ = image::writeWebp(source_, survey_, ctx.store(), out);
+            break;
+        case AnimationKind::Apng:
             writer_ = image::writeApng(source_, survey_, out);
         }
     }
@@ -98,6 +101,8 @@ private:
         switch (f) {
         case spec::Format::gif:
             return AnimationKind::Gif;
+        case spec::Format::webp:
+            return AnimationKind::Webp;
         case spec::Format::apng:
             break;
         }

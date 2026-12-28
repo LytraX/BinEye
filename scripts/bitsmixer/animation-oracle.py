@@ -39,7 +39,7 @@ def oracle(name):
     return module
 
 
-base, gifs = oracle("png-oracle"), oracle("gif-oracle")
+base, gifs, webps = oracle("png-oracle"), oracle("gif-oracle"), oracle("webp-oracle")
 values = base.values
 Image = values.Image
 
@@ -199,6 +199,12 @@ def smooth(width, height, step):
                                 for y in range(height) for x in range(width)])
 
 
+def shallow():
+    return Case("16 bits that say no more than 8",
+                [Image(values.GREY16, 4, 2, bytes(b for v in p for b in (v, v)))
+                 for p in (range(0, 240, 30), range(5, 245, 30))])
+
+
 TURNED = "a traffic light on its side"
 
 
@@ -207,9 +213,7 @@ def gif_cases():
     yield from common()
     yield from grey_and_palettes()
     yield Case("colours under pixels that don't show", moving(4, seed=3, clear=.4), 60)
-    yield Case("16 bits that say no more than 8",
-               [Image(values.GREY16, 4, 2, bytes(b for v in p for b in (v, v)))
-                for p in (range(0, 240, 30), range(5, 245, 30))])
+    yield shallow()
     dot = {(3, 2): (1, 1, 1, 255)}
     for count, clear in ((255, 0), (255, 5), (256, 0)):
         said = f"{count} colours" + (" and pixels that don't show" if clear else "")
@@ -231,6 +235,33 @@ def gif_cases():
     yield Case("too many colours", [smooth(40, 30, k) for k in range(3)], colours="reduce")
     yield Case("no more colours than there may be, and Reduce", moving(3), colours="reduce")
     yield Case("16 bits, and Reduce", noise(values.RGBA16, 2), colours="reduce")
+
+
+def hills(width, height):
+    """Smooth ground with some noise, 5, 6 and 5 bits of a colour"""
+    rng = random.Random(7)
+    return Image(values.RGB565, width, height, b"".join(struct.pack(
+        "<H", (x * 31 // width) << 11 | (y * 63 // height) << 5 | (x + y + rng.randrange(6)) // 5 % 32)
+        for y in range(height) for x in range(width)))
+
+
+def webp_cases():
+    yield Case("the traffic light", lamp(), 500)
+    yield from common()
+    yield from grey_and_palettes()
+    yield from hidden()
+    yield shallow()
+    still = coloured(9, 7, 20)
+    for x, y in ((3, 4), (4, 3), (8, 6), (0, 1)):
+        yield Case(f"one pixel changes, at {x}, {y}", [still, with_pixels(still, {(x, y): (1, 2, 3, 255)})])
+    yield Case("noise", noise(values.RGBA8, 3, 40, 30))
+    yield Case("a pixel more than 65,536 of them", [hills(263, 250)])  # where the encoder's logarithm is another
+    for width, height in ((16384, 1), (1, 16384)):
+        yield Case(f"{width} × {height}", [values.picture(values.GREY1, width, height, seed=5)] * 2)
+    yield Case("delays between two steps", moving(6), 16.67)
+    yield Case("a third", moving(6), 33.333)
+    yield Case("delays shorter than a step", moving(6), [0.1, 0.1, 0.1, 0.4, 0.1, 0.5])
+    yield Case("the longest delay", moving(2), [16777215, 16777214.9])
 
 
 # ---- the files, read ------------------------------------------------------------------------------
@@ -355,7 +386,7 @@ def read_pillow(case, blob, kind, plays, delays, pixels, leave=()):
         if case.wide or k in leave:
             continue  # Pillow reads 16 bits as 8, by its own rule
         got = list(image.convert("RGBA").getdata())
-        if kind == "GIF":
+        if kind != "PNG":
             got = [shown_only(px) for px in got]
         if got != pixels(picture):
             fail(case.name, f"Pillow's pixels of frame {k + 1}")
@@ -454,6 +485,45 @@ def check_gif(case, blob):
     read_pillow(case, blob, "GIF", said, delays, lambda p: now[case.pictures.index(p)], leave)
 
 
+def le24(data, at):
+    return int.from_bytes(data[at:at + 3], "little")
+
+
+def check_webp(case, blob):
+    """By RFC 9649: each frame's picture as a file of its own, which Pillow reads, put in its place"""
+    delays, first = steps(case.delays(), 1), case.pictures[0]
+    chunks = webps.chunks_of(blob)
+    wants = [[tuple(px) for row in (p.rows()[0] if p.rows()[1] == 255 else [
+        [tuple(c // 257 for c in px) for px in row] for row in p.rows()[0]]) for px in row] for p in case.pictures]
+    clear = any(px[3] != 255 for want in wants for px in want)
+    if [n for n, _ in chunks] != [b"VP8X", b"ANIM"] + [b"ANMF"] * len(wants) or blob != webps.riff(
+            *(webps.chunk(n, d) for n, d in chunks)):
+        fail(case.name, f"the chunks: {[n for n, _ in chunks]}")
+    if chunks[0][1] != webps.vp8x(first.width, first.height, 2 | 16 * clear)[8:]:
+        fail(case.name, "the flags or the size")
+    if chunks[1][1] != struct.pack("<IH", 0, case.plays):
+        fail(case.name, "how often it plays")
+    width, canvas = first.width, None
+    for k, (_, data) in enumerate(chunks[2:]):
+        x, y, w, h = 2 * le24(data, 0), 2 * le24(data, 3), le24(data, 6) + 1, le24(data, 9) + 1
+        rows = [[want[i:i + width] for i in range(0, len(want), width)] for want in (canvas or wants[k], wants[k])]
+        area = smallest(*rows, even=True) if canvas else (0, 0, width, first.height)
+        if (x, y, w, h) != area or data[15] != 2:
+            fail(case.name, f"frame {k + 1} at {(x, y, w, h)}, flags {data[15]}, not {area}")
+        if le24(data, 12) != delays[k]:
+            fail(case.name, f"frame {k + 1} is shown for {le24(data, 12)}, not {delays[k]} ms")
+        if [n for n, _ in webps.chunks_of(bytes(12) + data[16:])] != [b"VP8L"]:
+            fail(case.name, f"frame {k + 1} isn't one lossless picture")
+        got = list(Pillow.open(io.BytesIO(webps.riff(data[16:]))).convert("RGBA").getdata())
+        canvas = list(canvas or wants[k])
+        for j in range(h):
+            canvas[(y + j) * width + x:(y + j) * width + x + w] = got[j * w:j * w + w]
+        if len(got) != w * h or canvas != wants[k]:
+            fail(case.name, f"frame {k + 1}'s pixels")
+    read_pillow(case, blob, "WEBP", case.plays, delays, lambda p: [
+        shown_only(px) for px in wants[case.pictures.index(p)]])
+
+
 # ---- the vectors ----------------------------------------------------------------------------------
 
 def inputs(case):
@@ -531,8 +601,15 @@ def refusals():
                   "manyAndClear", gif, picture=1, colours=256)
     yield refused("a half transparent pixel in a GIF", [rgba(2, 1, [red, red]), rgba(2, 1, [red, half])],
                   "halfClear", gif, picture=2)
-    yield refused("16 bits in a GIF", [Image(values.GREY16, 2, 1, b"\1\1\1\2")], "deep", gif, picture=1,
-                  format="GIF")
+    webp = {"format": "webp"}
+    for named, params, picture in (("GIF", gif, 1), ("WebP", webp, 2)):
+        deep = [Image(values.GREY16, 2, 1, b"\1\1\2\2")] * (picture - 1)
+        yield refused(f"16 bits in a {named}", [*deep, Image(values.GREY16, 2, 1, b"\1\1\1\2")], "deep", params,
+                      picture=picture, format=named)
+    yield refused("a delay too long for a WebP", two, "delayLong", webp, "16777216", value="16777216",
+                  format="WebP", max=16777215)
+    yield refused("too wide for a WebP", [Image(values.GREY1, 16385, 1, bytes(2049))], "side", webp,
+                  width=16385, height=1, format="WebP", max=16384)
 
 
 def example(name, nodes, wires, blob):
@@ -572,7 +649,8 @@ def lamp_gif():
 EXAMPLES = "image/encode-animation/examples.json"
 # The case that each example is
 CASES = {"files": LAMP, "turned": TURNED}
-KINDS = {"apng": (apng_cases, check_apng), "gif": (gif_cases, check_gif)}
+KINDS = {"apng": (apng_cases, check_apng), "gif": (gif_cases, check_gif),
+         "webp": (webp_cases, check_webp)}
 
 
 def written(kind):

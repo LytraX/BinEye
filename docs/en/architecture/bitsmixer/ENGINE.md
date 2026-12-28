@@ -2730,6 +2730,8 @@ and a record are, so any part of it is read through an ordinary window:
   values (a palette and 1 bit: none); zlib-ng's level is 4, which is about 3 % larger than level 6 at less
   than half its time. The same image gives the same bytes on every platform. It goes a few rows at a time, with
   progress.
+- **Encode animation** (`image.animation.encode`) writes a list of images as an APNG, a GIF or a WebP (["Writing
+  an animation"](#writing-an-animation-bineyeimageanimationh)).
 - **Decode image** (`image.file.decode`) reads a JPEG, a PNG, a GIF, a BMP or a WebP ("Reading a picture
   file", below), and draws an SVG as Draw SVG does by its defaults.
 - **Draw SVG** (`image.svg.draw`) draws an SVG at a size and on a ground of your choice (["Drawing an SVG"](#drawing-an-svg-bineyeimagesvgh)).
@@ -2895,7 +2897,7 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
   - Other pictures in the file, as a phone puts there (`MPF`), are counted in the facts and not read. Where
     its index says they lie, their bytes aren't left over. An Exif thumbnail isn't mentioned.
 - **A WebP** is read by libwebp 1.6.0's decoder, behind a patch of ours that gives its rows in steps
-  (`src-shared/cpp/vcpkg-ports/README.md`, "libwebp-decoder"); the file's chunks are ours to read (RFC
+  (`src-shared/cpp/vcpkg-ports/README.md`, "libwebp-trimmed"); the file's chunks are ours to read (RFC
   9649).
   - *Its pixels are libwebp's*, which browsers use. A lossless one is exact. For a lossy one RFC 6386
     gives every sample, and leaves open how the colours, kept at half the size, grow; libwebp weighs the
@@ -2955,6 +2957,46 @@ _All frames_ and _Delays_ and `image-all-frames.json`, from the models of the th
 frames, *Take* and *Keep damaged* on one node with runs that find nothing kept, counts the bytes a step
 reads, and compares the rows kept of GIFs, BMPs, JPEGs and WebPs with a bit changed or their end cut
 off, and of the last two with zeros for their end, with the sound file's.
+
+### Writing an animation (`bineye/image/animation.h`)
+
+Encode animation looks at every picture's trailer first: they must have one size. `Survey` also finds the
+smallest kind of row that holds them all. Then an `AnimationWriter` goes over the pixels about a row a piece, with
+at most the rows of three pictures at hand, so a list larger than the memory can be written. The progress counts
+frames. What comes back from Decode image is what went in.
+
+- **Each frame is the smallest area that holds every change** since the one before, and one pixel when nothing
+  changed. Nothing more is tried to make a file smaller.
+- **No text, date or program name** is written, and the arithmetic is in whole numbers, or only adds doubles: the
+  same list gives the same bytes on every platform.
+- **An APNG** has one colour type and depth for all frames: grey, a palette when all pictures have the same one, or
+  RGB(A), with 16 bits when a picture has them. A frame takes the place of what's there. Its delay is the closest
+  fraction of a second of two 16-bit numbers. `png_writer.h` writes it, as it does Encode image's.
+- **A GIF** is written by our own `gif_writer.h`. A pixel shows or doesn't, and one that doesn't leaves what is there.
+  So a pixel that stays the same isn't drawn, and before one can stop showing, the frame before clears its area.
+  - All frames share the file's palette when their colours fit into it, else each has its own. One of the 256 colours
+    is for pixels that aren't drawn. A frame that has 256 without it draws all of its area.
+  - _Too many colours_ counts what a frame has to draw, so a picture with more is no error when few of them are new.
+    The message has the picture's own number.
+  - _Reduce_ is a median cut (`colour_table.h`) of the pixels that a frame draws, without dithering: a picture that
+    hardly moves would flicker with it. An alpha of 128 or more shows.
+- **A WebP** has lossless frames alone, by libwebp's encoder for them (`src-shared/cpp/vcpkg-ports/README.md`,
+  "libwebp-trimmed"); the chunks around them are ours. An area begins at an even place, as the file has half of it.
+  - The colour under an alpha of 0 is kept.
+  - A frame's data is made in one call. It asks for a cancel now and then, and takes about 24 bytes a pixel, which
+    must be there before it starts.
+  - It's the library's method 1. On frames of 480 × 270 in WebAssembly it takes 6 to 60 ms. Method 0 takes 4 to 12, but
+    makes no use of a palette: a GIF's frame gets five times as large. From method 3 on, the memory grows to 50 to 280
+    bytes a pixel for files that are about as large.
+  - The header says how long the file is, so the frames are kept in the store until the last one is done.
+- **Delays in steps**, 10 ms in a GIF and 1 ms in a WebP, are rounded so that each frame starts at the step nearest to
+  its time (`Ticks`): what one loses the next one gets. The node says so.
+- **16 bits a channel** are refused for a GIF and a WebP, unless they are those of 8 (v × 257).
+
+**Proofs.** `scripts/bitsmixer/animation-oracle.py` makes the pictures and reads the files that the runner keeps, with
+readers of its own and with Pillow: each frame's pixels, its area, its delay and how often the file plays. Only then
+it writes a file's SHA-256 into its vector. The kept colours of a reduced picture are compared with Pillow's own median
+cut. `tests/animation_tests.cpp` has Decode image read back lists of random pictures in each format.
 
 ### Drawing an SVG (`bineye/image/svg.h`)
 

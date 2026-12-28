@@ -1,0 +1,241 @@
+diff --git a/src/dsp/lossless_enc.c b/src/dsp/lossless_enc.c
+index 13a98a7..3975e1a 100644
+--- a/src/dsp/lossless_enc.c
++++ b/src/dsp/lossless_enc.c
+@@ -7,6 +7,8 @@
+ // be found in the AUTHORS file in the root of the source tree.
+ // -----------------------------------------------------------------------------
+ //
++// Changed by BinEye, where it says so.
++//
+ // Image transform methods for lossless encoder.
+ //
+ // Authors: Vikas Arora (vikaas.arora@gmail.com)
+@@ -249,6 +251,23 @@ const uint8_t kPrefixEncodeExtraBitsValue[PREFIX_LOOKUP_IDX_MAX] = {
+   112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126
+ };
+ 
++// BinEye: log2(v) in units of 2^-26, in whole numbers. The library takes log()
++// here, whose last bit isn't the same everywhere, and so neither was the file.
++#define EXACT_LOG_BITS (LOG_2_PRECISION_BITS + 3)
++static uint64_t ExactLog2(uint32_t v) {
++  const int whole = BitsLog2Floor(v);
++  uint64_t rest = (uint64_t)v << (31 - whole);  // 1 to 2, in units of 2^-31
++  uint64_t log_2 = whole;
++  int i;
++  for (i = 0; i < EXACT_LOG_BITS; ++i) {
++    const uint64_t square = (rest * rest) >> 31;
++    const int bit = (int)(square >> 32);
++    rest = square >> bit;
++    log_2 = log_2 << 1 | bit;
++  }
++  return log_2;
++}
++
+ static uint64_t FastSLog2Slow_C(uint32_t v) {
+   assert(v >= LOG_LOOKUP_IDX_MAX);
+   if (v < APPROX_LOG_WITH_CORRECTION_MAX) {
+@@ -277,7 +296,7 @@ static uint64_t FastSLog2Slow_C(uint32_t v) {
+     return orig_v * (kLog2Table[v] + (log_cnt << LOG_2_PRECISION_BITS)) +
+            correction;
+   } else {
+-    return (uint64_t)(LOG_2_RECIPROCAL_FIXED_DOUBLE * v * log((double)v) + .5);
++    return (v * ExactLog2(v) + 4) >> 3;
+   }
+ }
+ 
+@@ -309,7 +328,7 @@ static uint32_t FastLog2Slow_C(uint32_t v) {
+     }
+     return log_2;
+   } else {
+-    return (uint32_t)(LOG_2_RECIPROCAL_FIXED_DOUBLE * log((double)v) + .5);
++    return (uint32_t)((ExactLog2(v) + 4) >> 3);
+   }
+ }
+ 
+diff --git a/src/enc/pixels_enc.c b/src/enc/pixels_enc.c
+new file mode 100644
+index 0000000..94e6038
+--- /dev/null
++++ b/src/enc/pixels_enc.c
+@@ -0,0 +1,97 @@
++// Added by BinEye. Under the same license as the library: see COPYING.
++//
++// WebPEncodePixels() (webp/pixels.h), and what VP8LEncodeImage() needs of the
++// files that hold the lossy encoder too, which aren't built.
++
++#include "src/webp/pixels.h"
++
++#include <stddef.h>
++#include <string.h>
++
++#include "src/dsp/dsp.h"
++#include "src/enc/vp8i_enc.h"
++#include "src/enc/vp8li_enc.h"
++#include "src/webp/encode.h"
++#include "src/webp/types.h"
++
++int WebPEncodingSetError(const WebPPicture* const pic, WebPEncodingError error) {
++  // The first one stays
++  if (pic->error_code == VP8_ENC_OK) ((WebPPicture*)pic)->error_code = error;
++  return 0;
++}
++
++int WebPReportProgress(const WebPPicture* const pic, int percent,
++                       int* const percent_store) {
++  if (percent_store != NULL) *percent_store = percent;
++  if (pic->progress_hook == NULL || pic->progress_hook(percent, pic)) return 1;
++  return WebPEncodingSetError(pic, VP8_ENC_ERROR_USER_ABORT);
++}
++
++int WebPPictureInitInternal(WebPPicture* picture, int version) {
++  (void)version;
++  memset(picture, 0, sizeof(*picture));
++  return 1;
++}
++
++// For a second thread, which is never asked for
++int WebPPictureView(const WebPPicture* src, int left, int top, int width,
++                    int height, WebPPicture* dst) {
++  (void)src, (void)left, (void)top, (void)width, (void)height, (void)dst;
++  return 0;
++}
++
++int WebPPictureHasTransparency(const WebPPicture* picture) {
++  const size_t count = (size_t)picture->width * picture->height;
++  size_t i;
++  for (i = 0; i < count; ++i) {
++    if (picture->argb[i] >> 24 != 0xff) return 1;
++  }
++  return 0;
++}
++
++static int Write(const uint8_t* data, size_t size, const WebPPicture* picture) {
++  const WebPPixels* const pixels = (const WebPPixels*)picture->custom_ptr;
++  if (size > 0) pixels->write(pixels->opaque, data, size);
++  return 1;
++}
++
++static int GoOn(int percent, const WebPPicture* picture) {
++  const WebPPixels* const pixels = (const WebPPixels*)picture->user_data;
++  (void)percent;
++  return pixels->go_on(pixels->opaque);
++}
++
++WebPPixelsStatus WebPEncodePixels(const WebPPixels* pixels) {
++  WebPConfig config;
++  WebPPicture picture;
++  if (pixels->width < 1 || pixels->width > WEBP_PIXELS_MAX_SIDE ||
++      pixels->height < 1 || pixels->height > WEBP_PIXELS_MAX_SIDE) {
++    return WEBP_PIXELS_FAILED;
++  }
++  memset(&config, 0, sizeof(config));
++  config.lossless = 1;
++  config.exact = 1;
++  config.near_lossless = 100;
++  config.method = pixels->method;
++  config.quality = (float)pixels->quality;
++  WebPPictureInit(&picture);
++  picture.use_argb = 1;
++  picture.width = pixels->width;
++  picture.height = pixels->height;
++  picture.argb = pixels->argb;
++  picture.argb_stride = pixels->width;
++  picture.writer = Write;
++  picture.custom_ptr = (void*)pixels;
++  picture.progress_hook = GoOn;
++  picture.user_data = (void*)pixels;
++  if (VP8LEncodeImage(&config, &picture)) return WEBP_PIXELS_OK;
++  switch (picture.error_code) {
++    case VP8_ENC_ERROR_OUT_OF_MEMORY:
++    case VP8_ENC_ERROR_BITSTREAM_OUT_OF_MEMORY:
++      return WEBP_PIXELS_MEMORY;
++    case VP8_ENC_ERROR_USER_ABORT:
++      return WEBP_PIXELS_STOPPED;
++    default:
++      return WEBP_PIXELS_FAILED;
++  }
++}
+diff --git a/src/enc/vp8l_enc.c b/src/enc/vp8l_enc.c
+index 57651b8..ee91f99 100644
+--- a/src/enc/vp8l_enc.c
++++ b/src/enc/vp8l_enc.c
+@@ -7,6 +7,8 @@
+ // be found in the AUTHORS file in the root of the source tree.
+ // -----------------------------------------------------------------------------
+ //
++// Changed by BinEye, where it says so.
++//
+ // main entry for the lossless encoder.
+ //
+ // Author: Vikas Arora (vikaas.arora@gmail.com)
+@@ -28,6 +30,7 @@
+ #include "src/utils/thread_utils.h"
+ #include "src/utils/utils.h"
+ #include "src/webp/encode.h"
++#include "src/webp/pixels.h"
+ #include "src/webp/format_constants.h"
+ #include "src/webp/types.h"
+ 
+@@ -1169,7 +1172,8 @@ static int WriteImageSize(const WebPPicture* const pic,
+                           VP8LBitWriter* const bw) {
+   const int width = pic->width - 1;
+   const int height = pic->height - 1;
+-  assert(width < WEBP_MAX_DIMENSION && height < WEBP_MAX_DIMENSION);
++  // BinEye: WEBP_MAX_DIMENSION is the lossy format's, one less than this one's
++  assert(width < WEBP_PIXELS_MAX_SIDE && height < WEBP_PIXELS_MAX_SIDE);
+ 
+   VP8LPutBits(bw, width, VP8L_IMAGE_SIZE_BITS);
+   VP8LPutBits(bw, height, VP8L_IMAGE_SIZE_BITS);
+diff --git a/src/webp/pixels.h b/src/webp/pixels.h
+new file mode 100644
+index 0000000..d0f1104
+--- /dev/null
++++ b/src/webp/pixels.h
+@@ -0,0 +1,46 @@
++// Added by BinEye. Under the same license as the library: see COPYING.
++//
++// A picture's pixels as a lossless file, by VP8LEncodeImage() alone.
++
++#ifndef WEBP_WEBP_PIXELS_H_
++#define WEBP_WEBP_PIXELS_H_
++
++#include <stddef.h>
++#include <stdint.h>
++
++#include "./types.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++#define WEBP_PIXELS_MAX_SIDE 16384  // 14 bits hold it less one
++
++typedef enum WebPPixelsStatus {
++  WEBP_PIXELS_OK = 0,
++  WEBP_PIXELS_MEMORY,    // an allocation failed
++  WEBP_PIXELS_STOPPED,   // go_on() gave 0
++  WEBP_PIXELS_FAILED     // anything else: a size out of bounds, or 4 GB of data
++} WebPPixelsStatus;
++
++typedef struct WebPPixels {
++  // Rows without a gap, each pixel 0xAARRGGBB. Not changed
++  uint32_t* argb;
++  int width, height;     // 1 to WEBP_PIXELS_MAX_SIDE
++  int method;            // 0 (fast) to 6
++  int quality;           // 0 to 100: how much is tried
++  // The file's bytes in order, "RIFF" first
++  void (*write)(void* opaque, const uint8_t* data, size_t size);
++  // Called now and then: 0 ends the work
++  int (*go_on)(void* opaque);
++  void* opaque;
++} WebPPixels;
++
++// Every pixel is kept, and the color under one that is transparent.
++WEBP_EXTERN WebPPixelsStatus WebPEncodePixels(const WebPPixels* pixels);
++
++#ifdef __cplusplus
++}  // extern "C"
++#endif
++
++#endif  // WEBP_WEBP_PIXELS_H_

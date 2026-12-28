@@ -34,7 +34,8 @@ struct Format {
     bool wide;     // holds 16 bits a channel
     bool hidden;   // and a colour under a pixel that doesn't show
 };
-constexpr Format kFormats[] = {{"apng", 1, true, true}, {"gif", 10, false, false}};
+constexpr Format kFormats[] = {
+    {"apng", 1, true, true}, {"gif", 10, false, false}, {"webp", 1, false, true}};
 
 Rope listOf(Store& store, ValueType type, const std::vector<Bytes>& items) {
     ChunkSink out(store);
@@ -150,6 +151,58 @@ void thereAndBack(Tally& t, Store& store, const Format& f, uint32_t seed) {
     }
 }
 
+Drawing flat(uint32_t side) {
+    return {side, side, PixelFormat::Grey8, Bytes(size_t{side} * side, 7)};
+}
+
+// A WebP's frame is packed as a whole: without the room for it, it's refused before it begins
+void noRoom(Tally& t, Store& store) {
+    const Rope one = listOf(store, ValueType::Image, {flat(512).value()});
+    const auto refusal = [&](const char* format) -> std::string {
+        RunOptions o;
+        o.memoryLimit = 4u << 20;
+        o.inputTypes = {{"in", VType::listOf(ValueType::Image)}};
+        try {
+            runOp(store, encode(), {{"format", RawParam::ofString(format)}}, {{"in", one}}, o);
+        } catch (const OpError& e) {
+            return e.id().name;
+        }
+        return "";
+    };
+    t.check(refusal("webp") == "memory", "512 x 512 as a WebP in 4 MiB: " + refusal("webp"));
+    t.check(refusal("apng").empty(), "512 x 512 as an APNG in 4 MiB: " + refusal("apng"));
+    t.check(refusal("gif").empty(), "512 x 512 as a GIF in 4 MiB: " + refusal("gif"));
+}
+
+// A cancel between any two steps ends the run
+void cancelled(Tally& t, Store& store, const Format& f) {
+    const Bytes picture = flat(24).value();
+    const Rope list = listOf(store, ValueType::Image, {picture, picture, picture});
+    int steps = 0;
+    const auto ends = [&](int after) {
+        CancelToken token;
+        RunOptions o;
+        o.cancel = &token;
+        o.stepBytes = 1;
+        o.inputTypes = {{"in", VType::listOf(ValueType::Image)}};
+        steps = 0;
+        o.afterStep = [&] {
+            if (++steps == after) token.cancel();
+        };
+        try {
+            runOp(store, encode(), {{"format", RawParam::ofString(f.name)}}, {{"in", list}}, o);
+        } catch (const Cancelled&) {
+            return true;
+        }
+        return false;
+    };
+    t.check(!ends(0) && steps > 24, std::string(f.name) + ": a run without a cancel");
+    const int all = steps;
+    bool each = true;
+    for (int after = 1; after < all; ++after) each &= ends(after) && steps == after;
+    t.check(each, std::string(f.name) + ": a cancel ends the run at once");
+}
+
 } // namespace
 
 void runAnimationTests(Tally& t) {
@@ -158,8 +211,11 @@ void runAnimationTests(Tally& t) {
     c.chunkSize = 4096;
     c.spillLimit = 0;
     Store store(c);
-    for (const Format& f : kFormats)
+    for (const Format& f : kFormats) {
         for (uint32_t seed = 1; seed <= 400; ++seed) thereAndBack(t, store, f, seed);
+        cancelled(t, store, f);
+    }
+    noRoom(t, store);
 }
 
 } // namespace bineye::bitsmixer::test

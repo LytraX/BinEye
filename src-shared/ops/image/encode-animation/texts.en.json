@@ -1,6 +1,6 @@
 {
   "title": "Encode animation",
-  "description": "Make one moving picture of a list of pictures: an animated PNG or a GIF. An APNG takes every picture and loses nothing: All frames of Decode image gives the same pictures back. A GIF has at most 256 colours in a frame, and a pixel shows or doesn't. Its delays go in steps of 10 ms, and most viewers show 0 and 10 ms as 100 ms.",
+  "description": "Make one moving picture of a list of pictures: an animated PNG, a GIF or a WebP. An APNG takes every picture and loses nothing: All frames of Decode image gives the same pictures back. A WebP keeps everything too, with 8 bits a channel, and is often the smallest. A GIF has at most 256 colours in a frame. A pixel of it shows or doesn't, and the colour of one that doesn't is lost. Its delays go in steps of 10 ms, and most viewers show 0 and 10 ms as 100 ms.",
   "ports": {
     "in": {
       "label": "Images",
@@ -18,10 +18,11 @@
   "params": {
     "format": {
       "label": "Format",
-      "tooltip": "APNG: an animated PNG, for any picture. GIF: every viewer shows it, with at most 256 colours in a frame",
+      "tooltip": "APNG: an animated PNG, for any picture. GIF: every viewer shows it, with at most 256 colours in a frame. WebP: 8 bits a channel, nothing lost, often the smallest",
       "values": {
         "apng": "APNG",
-        "gif": "GIF"
+        "gif": "GIF",
+        "webp": "WebP"
       }
     },
     "delay": {
@@ -56,6 +57,8 @@
     "manyAndClear": "Picture {{picture}} has {{colours}} colours and pixels that don't show, and a GIF's frame at most 255 beside those. Set Too many colours to Reduce, or take another format",
     "halfClear": "Picture {{picture}} has half transparent pixels, which a GIF can't have. Set Too many colours to Reduce, or take another format",
     "deep": "Picture {{picture}} has 16 bits a channel, and a {{format}} has 8. APNG keeps them",
+    "fileSize": "The file would be larger than 4 GB, the most a {{format}} holds",
+    "unpacked": "Picture {{picture}} can't be written as a WebP",
     "memory": "There isn't enough memory for these pictures"
   },
   "examples": {

@@ -61,6 +61,9 @@ private:
     std::vector<uint8_t> narrow_;
 };
 
+// Throws Fault when the row has 16 bits a channel and they aren't those of an 8-bit value
+void needEightBits(RowReader& picture, uint32_t y, uint64_t index, const char* format);
+
 // Delays as whole ticks of `ms` milliseconds. What rounding takes from one it gives to the next,
 // so that the animation lasts as long as it should
 class Ticks {
@@ -125,5 +128,8 @@ std::unique_ptr<AnimationWriter> writeApng(const AnimationSource& source, const 
 // shows or not by its alpha; else both are a Fault
 std::unique_ptr<AnimationWriter> writeGif(const AnimationSource& source, const Survey& survey,
                                           ChunkSink& out, bool reduce);
+
+std::unique_ptr<AnimationWriter> writeWebp(const AnimationSource& source, const Survey& survey,
+                                           Store& store, ChunkSink& out);
 
 } // namespace bineye::image
