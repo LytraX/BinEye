@@ -189,10 +189,11 @@ it.each([
   const item = viewItemId(view);
   expect(nodes[item]).toMatchObject({ op: 'list.shape.item-at', params: { index: 2 } });
   expect(wires).toContainEqual({ from: `${make}.image`, to: `${item}.in` });
-  for (const id of Object.keys(IMAGE_OPS))
+  const kinds = Object.keys(IMAGE_OPS) as ImageOp[];
+  for (const id of kinds)
     expect(wires).toContainEqual({
       from: `${item}.out`,
-      to: `${imageOpId(id as ImageOp, item, 'out')}.in`,
+      to: `${imageOpId(id, item, 'out')}.in`,
     });
   if (kind === 'monitor.entropy')
     expect(wires).toContainEqual({

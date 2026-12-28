@@ -17,7 +17,6 @@ import {
   isList,
   itemOf,
   type NoListOf,
-  type Typing,
 } from '@shared/tools/bitsmixer/list-types';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
