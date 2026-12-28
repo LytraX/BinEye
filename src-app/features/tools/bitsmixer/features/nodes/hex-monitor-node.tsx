@@ -250,13 +250,16 @@ function HexMonitorViewImpl({
     format: hexPairs,
   });
   useEffect(() => {
-    if (!range) return;
+    if (!treeHighlight) return;
     setPicked(null);
-    const row = Math.floor(range.offset / rowBytes);
-    if (row < shownFirst || row >= shownFirst + rows) jump(range.offset);
-    // Only a new range moves the view
+    const { start } = treeHighlight;
+    // In another item of the list
+    if (listView.slice && (start < 0 || start >= listView.slice.length)) return;
+    const row = Math.floor(start / rowBytes);
+    if (row < shownFirst || row >= shownFirst + rows) jump(start);
+    // Only a new range, or the step to its item, moves the view
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range]);
+  }, [treeHighlight]);
   const onPick = useCallback(
     (offset: number) => {
       if (!input && engineSource) useHighlight.getState().pickByte(engineSource, offset, endPort);

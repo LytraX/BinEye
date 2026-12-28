@@ -12,6 +12,7 @@ import { viewItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
+import { outputValue, useHighlight } from '@/bitsmixer/stores/highlight';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
 import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
@@ -234,6 +235,33 @@ describe('the Entropy view on a list', () => {
     fireEvent.click(save);
     expect(saveMonitorDataFromMenu).toHaveBeenCalledWith(id, undefined, ITEMS[1]);
   });
+});
+
+it('scrolls a Hex view to a mark in the item shown, by its place in the item', async () => {
+  const id = monitor('monitor.hex');
+  const items = [0, 4096].map(offset => ({ offset, length: 4096 }));
+  serve(listOver(new Uint8Array(8192), items));
+  const [node] = nodeAndTab(id, HexMonitorNode as ComponentType<never>);
+  await waitFor(() => expect(stepper(node)).toContain('1 / 2'));
+  // The thumb's place, from 0 at the first row to the track's end at the last one
+  const place = () => {
+    const track = node.querySelector('[data-bm-hex-canvas]')?.nextElementSibling;
+    return parseFloat(track?.querySelector<HTMLElement>('div')?.style.top ?? 'NaN');
+  };
+  const mark = (offset: number) =>
+    act(() =>
+      useHighlight
+        .getState()
+        .setRange({ values: [outputValue(parse, 'pictures')], offset, length: 4, tree: 'view' })
+    );
+  mark(4096 + 1024);
+  expect(place()).toBe(0);
+  fireEvent.click(within(node).getByRole('button', { name: 'The next item' }));
+  await waitFor(() => expect(place()).toBeGreaterThan(0));
+  const marked = place();
+  fireEvent.click(within(node).getByRole('button', { name: 'End' }));
+  await waitFor(() => expect(place()).toBeGreaterThan(marked * 2));
+  act(() => useHighlight.getState().setRange(null));
 });
 
 it('reads a list of images at its own output, not at the first of its node', async () => {
