@@ -445,8 +445,10 @@ function readPixels(
  *
  * The views of one value (a node and its sidebar tab) share its read and its decoded picture:
  * the first starts them, the last to go stops them and lets the picture go.
+ *
+ * `isKept`: the picture is the last value's, and the one of today isn't ready
  */
-export function useImageData(
+export function useKeptImageData(
   node: string | null,
   port: string | undefined,
   valueKey: string | undefined,
@@ -454,8 +456,8 @@ export function useImageData(
   range: ImageRange | null = null,
   pixels: string | null = null,
   place: string | null = null
-): ImageData {
-  const [shown, setShown] = useState<{ place: string | null; data: ImageData }>({
+): { data: ImageData; isKept: boolean } {
+  const [shown, setShown] = useState<{ place: string | null; of?: string; data: ImageData }>({
     place,
     data: IDLE,
   });
@@ -470,7 +472,7 @@ export function useImageData(
     const show = (data: ImageData) => {
       if (last.current?.place === place && (data.state === 'idle' || data.state === 'reading'))
         return;
-      setShown({ place, data });
+      setShown({ place, of: node ? valueKey : undefined, data });
       last.current?.letGo();
       last.current = null;
     };
@@ -535,5 +537,10 @@ export function useImageData(
     []
   );
 
-  return shown.place === place ? shown.data : IDLE;
+  const data = shown.place === place ? shown.data : IDLE;
+  return { data, isKept: data.state === 'ready' && (!node || shown.of !== valueKey) };
 }
+
+/** What `useKeptImageData` shows, whichever value's it is */
+export const useImageData = (...of: Parameters<typeof useKeptImageData>): ImageData =>
+  useKeptImageData(...of).data;

@@ -24,6 +24,7 @@
  * read as the value. The node and its sidebar tab show the same item; Copy and Save act on it.
  */
 import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
+import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { LuChevronDown, LuCopy, LuGrid3X3, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
@@ -41,6 +42,7 @@ import {
   DECODED_TYPES,
   showPixels,
 } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
+import { useIsOld } from '@/bitsmixer/features/nodes/use-is-late';
 import { useOutputState, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
@@ -86,7 +88,7 @@ import {
   zoomIn,
   zoomOut,
 } from '@shared/tools/bitsmixer/image-model';
-import { useImageData, type ImageData } from './use-image-data';
+import { useKeptImageData, type ImageData } from './use-image-data';
 import { hasPixel } from '@shared/tools/bitsmixer/image-pixel';
 import { MAKE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
 import { imageText } from '@shared/tools/bitsmixer/image-text';
@@ -160,7 +162,7 @@ function ImageMonitorViewImpl({
     wiredType,
     isListValue ? itemShown.current : null,
   ]);
-  const data = useImageData(
+  const { data, isKept } = useKeptImageData(
     active && (!isListValue || item) ? engineSource : null,
     item?.port ?? sourcePort,
     valueKey,
@@ -169,6 +171,7 @@ function ImageMonitorViewImpl({
     pixels ? (endPort ?? null) : null,
     active && !noItems ? place : null
   );
+  const isOld = useIsOld(!isKept);
   const clipboardRefused = useClipboardRefusal(s => s.image);
   const textRefused = useClipboardRefusal(s => s.text);
   const feedback = useCopyFeedback();
@@ -365,9 +368,10 @@ function ImageMonitorViewImpl({
 
   return (
     <div
-      className={styles.monitorBody}
+      className={cc([styles.monitorBody, isOld && styles.oldView])}
       style={{ height: corner.height }}
       data-bm-image-view={node.id}
+      data-bm-old={isOld || undefined}
     >
       <div
         ref={barRef}

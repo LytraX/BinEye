@@ -146,6 +146,29 @@ const drawn = () => {
   return mockDrawn;
 };
 
+it('shows the last picture as old when the next one takes long, and that one as any other', async () => {
+  const old = () => document.querySelector('[data-bm-old]') !== null;
+  give(make, 640, 480);
+  render(<View />);
+  await waitFor(() => expect(header()).toBe('640 × 480 · BGRA 8'));
+  expect(old()).toBe(false);
+
+  held = [];
+  give(make, 641, 480);
+  await act(() => Promise.resolve());
+  expect(old()).toBe(false);
+  await waitFor(() => expect(old()).toBe(true));
+  expect(header()).toBe('640 × 480 · BGRA 8');
+  // Back to the value it shows: nothing is old
+  give(make, 640, 480);
+  await waitFor(() => expect(old()).toBe(false));
+  give(make, 641, 480);
+  await waitFor(() => expect(old()).toBe(true));
+  await open();
+  await waitFor(() => expect(header()).toBe('641 × 480 · BGRA 8'));
+  expect(old()).toBe(false);
+});
+
 it('keeps the picture and its facts until the next one is there, and the place in it', async () => {
   give(make, 640, 480);
   render(<View />);
