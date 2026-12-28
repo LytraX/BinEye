@@ -3,7 +3,11 @@ import { act, render, renderHook, waitFor } from '@testing-library/react';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { nodeSchemaOf } from '@shared/format/bitsmixer';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
-import type { BmSheet, ImageMonitorNode } from '@shared/tools/bitsmixer/projection/sheet';
+import {
+  PIXEL_ZOOMS,
+  type BmSheet,
+  type ImageMonitorNode,
+} from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { projectGraph as project } from '@/bitsmixer/engine/graph-glue';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
@@ -24,7 +28,6 @@ import {
   zoomIn,
   zoomOut,
   panShowing,
-  PIXEL_ZOOMS,
 } from '@shared/tools/bitsmixer/image-model';
 import { IMAGE_CHUNK, useImageData, type Decoded, type FilePicture } from './use-image-data';
 

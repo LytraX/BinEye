@@ -360,6 +360,19 @@ export type ImageZoom = 'fit' | number;
 export const FILE_ZOOM_MAX = 16;
 /** An `image` value's, whose pixels are looked at one by one */
 export const PIXEL_ZOOM_MAX = 64;
+/** The scales that Zoom in and Zoom out go through: by one, then by about a fifth */
+export const FILE_ZOOMS: readonly number[] = Array.from({ length: FILE_ZOOM_MAX }, (_, i) => i + 1);
+export const PIXEL_ZOOMS: readonly number[] = [
+  ...FILE_ZOOMS,
+  20,
+  24,
+  28,
+  32,
+  40,
+  48,
+  56,
+  PIXEL_ZOOM_MAX,
+];
 
 export type ReportMode = 'edit' | 'split' | 'preview';
 export interface ReportImage {

@@ -7,7 +7,7 @@
 import type { Point } from '@shared/domain/geometry';
 import {
   FILE_ZOOM_MAX,
-  PIXEL_ZOOM_MAX,
+  FILE_ZOOMS,
   type ImageZoom,
 } from '@shared/tools/bitsmixer/projection/sheet';
 
@@ -374,19 +374,10 @@ export function scaleOf(zoom: ImageZoom, fit: number): number {
   return zoom === 'fit' ? fit : zoom;
 }
 
-/** The scales that Zoom in and Zoom out go through: by one, then by about a fifth */
-export const FILE_ZOOMS: readonly number[] = Array.from({ length: FILE_ZOOM_MAX }, (_, i) => i + 1);
-export const PIXEL_ZOOMS: readonly number[] = [
-  ...FILE_ZOOMS,
-  20,
-  24,
-  28,
-  32,
-  40,
-  48,
-  56,
-  PIXEL_ZOOM_MAX,
-];
+/** The zoom a file's picture is drawn at: one set on an image's pixels stays saved */
+export function fileZoom(zoom: ImageZoom): ImageZoom {
+  return zoom === 'fit' ? zoom : Math.min(zoom, FILE_ZOOM_MAX);
+}
 
 /** One step closer: from Fit, the next one above Fit's scale */
 export function zoomIn(zoom: ImageZoom, fit: number, steps = FILE_ZOOMS): ImageZoom {

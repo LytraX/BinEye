@@ -51,6 +51,8 @@ import { IMAGE_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes'
 import {
   MONITOR_IN,
   type ImageMonitorNode as ImageMonitorModel,
+  FILE_ZOOMS,
+  PIXEL_ZOOMS,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize } from '@shared/utils/format-size';
 import { hexPairs } from '@shared/utils/hex';
@@ -73,14 +75,13 @@ import { canWriteImage, imageCopyBlock, svgText, writeImage } from './image-copy
 import { canWriteClipboard, clipboardStatus, useClipboardRefusal } from '@ui/clipboard';
 import { CopyIndicator, useCopyFeedback, useCopyText } from '@ui/copy-feedback';
 import {
-  FILE_ZOOMS,
+  fileZoom,
   fitScale,
   IMAGE_LABEL,
   imageHeader,
   MAX_IMAGE_BYTES,
   MAX_IMAGE_PIXELS,
   panShowing,
-  PIXEL_ZOOMS,
   scaleOf,
   zoomIn,
   zoomOut,
@@ -180,8 +181,7 @@ function ImageMonitorViewImpl({
   const steps = pixels ? PIXEL_ZOOMS : FILE_ZOOMS;
   const closest = steps[steps.length - 1];
   const saved = settings?.value.zoom ?? node.zoom;
-  // A zoom set on an image's pixels stays saved while a file is shown
-  const zoom = saved === 'fit' ? saved : Math.min(saved, closest);
+  const zoom = pixels ? saved : fileZoom(saved);
   const scale = scaleOf(zoom, fit);
   // Where the view is stays when the picture changes, also through a value that failed, and is
   // kept as it was asked for: the canvas moves it inside a smaller picture's edges

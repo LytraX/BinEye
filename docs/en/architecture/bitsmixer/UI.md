@@ -4597,7 +4597,7 @@ in a `width` or `height` assignment ends with `%` before a comma or the closing 
 **View** offers the monitors that accept the wired value. Choose Hex, Text, Tree, Entropy or
 Image to use the monitor's bar and body in the slot. The default height is 240 px, and **Height**
 accepts 80 to 1200 px. The Text view takes `encoding`, Entropy takes `block` and `mode`, and Image
-takes `zoom`. Bar changes write options into that occurrence with one undo step. Choose **none**
+takes `zoom`, up to 64, and draws a file's picture at 16 at most. Bar changes write options into that occurrence with one undo step. Choose **none**
 to clear the view and its options. While a view is set, the slot ignores `as`. A slot's scroll,
 stepper, folds and selection are local to its view. Tree slots have no pins. Live monitor reads
 run while the slot is visible. A Text view scrolled out keeps what it detected and counted, and

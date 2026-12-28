@@ -8,13 +8,13 @@ import {
   ENTROPY_BLOCK_MAX,
   ENTROPY_BLOCK_MIN,
   PIXEL_ZOOM_MAX,
+  PIXEL_ZOOMS,
   MONITOR_IN,
   TEXT_AUTO,
   type EntropyMode,
   type ImageZoom,
   type ReportNode,
 } from './sheet';
-import { PIXEL_ZOOMS } from '../image-model';
 
 /** The options a slot takes, as typed in the Markdown; the page names each in words */
 export type ReportOptionKey =
