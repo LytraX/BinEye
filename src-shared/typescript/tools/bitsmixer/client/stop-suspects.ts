@@ -322,17 +322,18 @@ export class StopSuspects {
 
   /**
    * Something changed, or the user asked (`isUrgent`): the culprits are tried once more, each in its turn. After
-   * a change elsewhere they don't take it from what works for long, which each letter typed would begin anew
+   * a change elsewhere they don't take it from what works for long, which each letter typed would begin anew.
+   * For the user the turns are short ones again, so that each is tried soon
    */
   release(isUrgent: boolean): void {
     this.left.clear();
     this.graphHeld = false;
     this.replayHeld = false;
     for (const suspect of this.suspects.values()) {
+      if (isUrgent || suspect.doubt !== 'suspect') suspect.turns = 0;
       if (suspect.doubt === 'suspect') continue;
       suspect.doubt = 'again';
       suspect.isUrgent ||= isUrgent;
-      suspect.turns = 0;
     }
     this.update();
   }

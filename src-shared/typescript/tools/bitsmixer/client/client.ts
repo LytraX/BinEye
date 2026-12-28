@@ -534,8 +534,7 @@ export class BmClient {
             port,
             offset: p.offset,
             length: p.length,
-            // What is asked meanwhile goes before one that may end the engine
-            priority: this.stops.isTried(call) ? 0 : options.priority,
+            priority: options.priority,
             pin: options.pin,
             ...(options.format ? { format: true } : {}),
             ...(options.item ? { item: options.item } : {}),

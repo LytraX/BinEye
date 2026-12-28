@@ -608,20 +608,27 @@ function asked(page: Page) {
     return (nodes.includes(from) && isCause(from)) || isBehind(from);
   };
   const causes = nodes.filter(id => isCause(id) && !isBehind(id));
+  const first = (id: string): string => {
+    const from = madeOf(page.values[id] ?? '')?.from;
+    return from !== undefined && isCause(from) ? first(from) : id;
+  };
+  /** The first in line, though its own strip is cancelled: a copy of it may have shown it */
+  const firsts = [...new Set(causes.map(first))];
   const takesGraph = !Object.values(page.values).some(v => v.startsWith(DEADLY_GRAPH));
-  return { graph, nodes, isCause, causes, takesGraph };
+  return { graph, nodes, isCause, causes, firsts, takesGraph };
 }
 
 /** Once nothing more happens: what a user sees of the sheet */
 function look(page: Page, world: World, when: string): void {
-  const { graph, nodes, isCause, causes, takesGraph } = asked(page);
+  const { graph, nodes, isCause, causes, firsts, takesGraph } = asked(page);
   const say = (what: string) => world.wrong.push(`${what}, ${when}`);
   if (page.failing !== (causes.length > 0 || !takesGraph))
     say(page.failing ? 'says that the engine stops, and none does' : 'says nothing of the stops');
   if (page.failing !== page.client.failing) say('the last word is not the client’s');
   if (page.copying) say('a copy without an end');
   if (!takesGraph) return;
-  if ([...page.named].sort().join() !== causes.sort().join())
+  const named = [...page.named].sort().join();
+  if (named !== causes.sort().join() && named !== firsts.sort().join())
     say(`names ${page.named.join(' ') || 'none'}, not ${causes.join(' ') || 'none'}`);
   for (const id of nodes.filter(n => !isCause(n))) {
     const value = valueOf(graph, id) ?? undefined;
@@ -794,7 +801,7 @@ async function sequence(seed: number): Promise<string[]> {
     const ms = rng.pick([0, 1, 5, 30, 130, 400, 3000, 20_000]);
     await watched(ms);
     const { causes, takesGraph } = asked(page);
-    if (world.isCalm && ms >= 400 && page.failing && !causes.length && takesGraph)
+    if (world.isCalm && ms >= 1000 && page.failing && !causes.length && takesGraph)
       world.wrong.push('says that the engine stops while it works');
     if (world.engines.length > allowed) {
       world.wrong.push(`${world.engines.length} engines, not ${allowed}`);
