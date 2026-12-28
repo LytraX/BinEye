@@ -7,8 +7,8 @@ writes their vectors and examples.
   python -B scripts/bitsmixer/picture-ops-oracle.py --write     writes them
 
 Nothing is taken from the engine. Each op's model gives first what was worked out by hand
-(BY_HAND), then what numpy and Pillow give for noise in every pixel format. Turn's settings for an
-Exif orientation are compared with Pillow's exif_transpose. The code in the first example is drawn
+(BY_HAND), then what numpy and Pillow give for noise in every pixel format. What Turn does for an
+Exif orientation is what Pillow's exif_transpose does with a file that states it. The code in the first example is drawn
 by qr-read-oracle.py; the photo is written by jpeg-oracle.py and read by Pillow (libjpeg-turbo).
 """
 
@@ -333,15 +333,12 @@ def check_others(pictures):
                 assert (numpy.array(own(turn(image, way, mirror))) == want).all(), (name, way, mirror)
                 n += 1
     # The orientations of Exif by a program that sets photos upright
-    upright = {2: ("none", True), 3: ("half", False), 4: ("half", True), 5: ("left", True), 6: ("right", False),
-               7: ("right", True), 8: ("left", False)}
     image = v.picture(RGB8, 5, 3, seed=8)
-    for orientation, (way, mirror) in upright.items():
+    for orientation, (way, mirror) in UPRIGHT.items():
         photo = Pillow.frombytes("RGB", (5, 3), image.pixels)
         photo.getexif()[0x112] = orientation
         want = ImageOps.exif_transpose(photo).convert("RGBA")
-        got = turn(image, way, mirror)
-        assert (got.width, got.height, got.pixels) == (*want.size, want.tobytes()), orientation
+        assert numpy.array_equal(own(turn(image, way, mirror)), numpy.array(want)), orientation
         n += 1
     grey = [v.picture(GREY8, 4, 3, seed=i) for i in range(4)]
     bands = [Pillow.frombytes("L", (4, 3), g.pixels) for g in grey]
@@ -562,6 +559,39 @@ def crop_cases(op):
     return out + lying(op)
 
 
+# The settings that set a photo of an Exif orientation upright
+UPRIGHT = {1: ("none", False), 2: ("none", True), 3: ("half", False), 4: ("half", True), 5: ("left", True),
+           6: ("right", False), 7: ("right", True), 8: ("left", False)}
+
+
+def orientation_cases(op):
+    """A number on Orientation: it wins over the settings, or is refused"""
+    out, settings = [], {"turn": "half", "mirror": True}
+    pictures = [v.picture(RGB8, 5, 3, seed=21), v.picture(GREY8, 4, 6, seed=22), v.picture(RGBA16, 3, 2, seed=23),
+                v.Image(INDEX8, 3, 2, bytes([2, 0, 1, 1, 0, 2]), palette=v.COLOURS[:3])]
+
+    def with_number(name, image, value, work):
+        out.append(said(name, image, settings, work, op, "out", {"orientation": {"hex": value}}, {"orientation": "number"}))
+
+    def refused(name, value, text):
+        def work():
+            raise Refused("notOrientation", value=text)
+        with_number(f"refused: the orientation {name}", pictures[0], value, work)
+    for n, (way, mirror) in UPRIGHT.items():
+        for image in pictures:
+            with_number(f"orientation {n}, {NAMES[image.fmt]}", image, struct.pack("<BBHB", 0, 0, 8, n).hex(),
+                        lambda: turn(image, way, mirror))
+    with_number("orientation 6 in 64 bits", pictures[0], v.number(6), lambda: turn(pictures[0], "right"))
+    with_number("orientation 6 as a float", pictures[0], struct.pack("<BBHd", 1, 1, 64, 6).hex(),
+                lambda: turn(pictures[0], "right"))
+    refused("0", struct.pack("<BBHB", 0, 0, 8, 0).hex(), "0")
+    refused("9", struct.pack("<BBHB", 0, 0, 8, 9).hex(), "9")
+    refused("-1", struct.pack("<BBHb", 0, 1, 8, -1).hex(), "-1")
+    refused("2^64 - 1", v.number(2 ** 64 - 1), str(2 ** 64 - 1))
+    refused("6.5", struct.pack("<BBHd", 1, 1, 64, 6.5).hex(), "6.5")
+    return out
+
+
 def turn_cases(op):
     ways = [(way, mirror) for way in ("none", "right", "half", "left") for mirror in (False, True)]
     out = by_hand("turn", op)
@@ -580,7 +610,7 @@ def turn_cases(op):
         image = large(RGBA8, 2300, 2100)
         out.append(said(f"columns that don't fit into the memory at once: {way}", image, {"turn": way},
                         lambda: turned_large(image, way), op))
-    return out + [{**v.index_error(), "params": {}}] + lying(op)
+    return out + orientation_cases(op) + [{**v.index_error(), "params": {}}] + lying(op)
 
 
 # ---- the examples ----------------------------------------------------------------------------------
@@ -593,25 +623,37 @@ def png(width, height, depth, colour, rows, palette=b""):
             + chunk(b"IDAT", zlib.compress(b"".join(b"\0" + r for r in rows), 9)) + chunk(b"IEND", b""))
 
 
-def side_photo():
-    """The example photo of Decode image as a phone held upright saves it: on its side, Exif orientation 6.
-    The file, and its pixels by libjpeg-turbo"""
+# How a camera stores an upright view for each orientation: what sets it upright, the other way round
+STORED = {2: Pillow.Transpose.FLIP_LEFT_RIGHT, 3: Pillow.Transpose.ROTATE_180, 4: Pillow.Transpose.FLIP_TOP_BOTTOM,
+          5: Pillow.Transpose.TRANSPOSE, 6: Pillow.Transpose.ROTATE_90, 7: Pillow.Transpose.TRANSVERSE,
+          8: Pillow.Transpose.ROTATE_270}
+
+
+def held_photo(orientation):
+    """The example photo of Decode image as a camera held another way saves it (6: a phone held upright).
+    The file, its pixels by libjpeg-turbo, and those set upright"""
     jpeg = load("jpeg-oracle")
     with Pillow.open(io.BytesIO(jpeg.small_photo())) as photo:
-        lying = photo.transpose(Pillow.Transpose.ROTATE_90).convert("YCbCr")
+        lying = (photo.transpose(STORED[orientation]) if orientation in STORED else photo).convert("YCbCr")
     w, h = lying.size
     flat = lying.tobytes()
     planes = [[list(flat[c + y * w * 3:c + (y + 1) * w * 3:3]) for y in range(h)] for c in range(3)]
     quants = {0: jpeg.quant_table(75), 1: jpeg.quant_table(75, True)}
     frame = jpeg.frame_of(w, h, [(2, 2), (1, 1), (1, 1)], quants=quants, planes=planes)
-    blob = jpeg.jpeg(frame, before=jpeg.segment(0xE1, b"Exif\0\0" + jpeg.tiff([(0x112, 3, 6)])))
+    blob = jpeg.jpeg(frame, before=jpeg.segment(0xE1, b"Exif\0\0" + jpeg.tiff([(0x112, 3, orientation)])))
     with Pillow.open(io.BytesIO(blob)) as im:
-        assert im.getexif()[0x112] == 6
-        im.load()
-        raw = im.convert("RGBA").tobytes()
-        up = ImageOps.exif_transpose(im).convert("RGBA").tobytes()
-    stored = v.Image(RGBA8, w, h, raw)
+        assert im.getexif()[0x112] == orientation
+    stored, up = transposed(blob)
+    assert (up.width, up.height) == (24, 16)
     return blob, stored, up
+
+
+def transposed(blob):
+    """A file's pixels as they're stored, and set upright by Pillow"""
+    with Pillow.open(io.BytesIO(blob)) as im:
+        im.load()
+        pictures = [im.convert("RGBA"), ImageOps.exif_transpose(im).convert("RGBA")]
+    return [v.Image(RGBA8, *p.size, p.tobytes()) for p in pictures]
 
 
 def examples():
@@ -659,7 +701,7 @@ def examples():
     icon = v.Image(GREY1, 8, 8, bytes.fromhex(v.ICON))
     four = hand(BGRA8, 2, 2, "0000FFFF 00FF00FF FF0000FF FFFFFFFF")
     assert split_channels(four)["green"].pixels.hex() == "00ff00ff"
-    photo, stored, up = side_photo()
+    photo, _, up = held_photo(6)
     # Its red corner is at the top left when it's upright: L, then its column as a row
     letter = [[1, 0, 0], [1, 0, 0], [1, 1, 0], [0, 0, 0]]
     swapped = bytes(255 * c for column in zip(*letter) for c in column)
@@ -711,8 +753,8 @@ def examples():
         ],
         "turn": [
             ex("photo-upright", {"file": node(photo.hex()), "decode": op(decode), "turn": op("image.area.turn")},
-               [("file.out", "decode.in"), ("decode.image", "turn.in")], "turn", "out",
-               v.Image(RGBA8, stored.height, stored.width, up).value),
+               [("file.out", "decode.in"), ("decode.image", "turn.in"), ("decode.orientation", "turn.orientation")],
+               "turn", "out", up.value),
             ex("mirrored", {"data": node(swapped.hex()), "image": op(make, format="grey8", width=4),
                             "turn": op("image.area.turn", mirror=True, turn="left")},
                [("data.out", "image.in"), ("image.image", "turn.in")], "turn", "out",
@@ -771,6 +813,53 @@ def scenario():
     }
 
 
+def orientations():
+    """Files that state how their picture is turned, set upright by the wire; the wire taken away"""
+    jpeg, webp = load("jpeg-oracle"), load("webp-oracle")
+    exif = {n: jpeg.tiff([(0x112, 3, n)]) for n in UPRIGHT}
+    px = v.picture(RGBA8, 5, 3, seed=41).pixels
+    still = png(5, 3, 8, 6, [px[y * 20:][:20] for y in range(3)])
+    said = struct.pack(">I", len(exif[5])) + b"eXIf" + exif[5] + struct.pack(">I", zlib.crc32(b"eXIf" + exif[5]))
+    files = [(f"a JPEG of the orientation {n}", n, held_photo(n)[0]) for n in UPRIGHT]
+    files += [("a PNG of the orientation 5", 5, still[:33] + said + still[33:]),
+              ("a WebP of the orientation 7", 7, webp.riff(webp.vp8x(5, 3, 8), webp.chunk(
+                  b"VP8L", webp.lossless(5, 3, px)[0]), webp.chunk(b"EXIF", exif[7]))),
+              ("a PNG that states none", 1, still)]
+    op, node = v.op_node, v.input_node
+
+    def number(n):
+        return {"hex": struct.pack("<BBHB", 0, 0, 8, n).hex(), "valueType": "number"}
+
+    def value(name, want, at="turn", port="out", edit=None):
+        return {"name": name, **({"edit": edit} if edit else {}), "request": {"node": at, "port": port},
+                "expect": {"outcome": "value", "out": want if isinstance(want, dict) else {"hex": want.value.hex()}}}
+    steps = []
+    for name, n, blob in files:
+        stored, up = transposed(blob)
+        steps += [value(name, up, edit={"setInput": {"node": "file", "value": node(blob.hex())["value"]}} if steps else None),
+                  value(f"{name}: its number", {"hex": number(n)["hex"]}, "decode", "orientation")]
+    return {
+        "source": "made: one photo saved by a camera held in each of the eight ways, a PNG and a WebP that state an "
+                  "orientation, and a PNG that states none; set upright by Pillow's exif_transpose, in " + SOURCE,
+        "graph": {"nodes": {
+            "file": node(files[0][2].hex()), "decode": op("image.file.decode"), "nine": {"type": "input", "value": number(9)},
+            "turn": op("image.area.turn", turn="half", mirror=True),
+        }, "wires": [{"from": a, "to": b} for a, b in (("file.out", "decode.in"), ("decode.image", "turn.in"),
+                                                       ("decode.orientation", "turn.orientation"))]},
+        "steps": [
+            *steps,
+            {"name": "another number's wire", "edits": [{"disconnect": {"to": "turn.orientation"}},
+                                                         {"connect": {"from": "nine.out", "to": "turn.orientation"}}]},
+            {"name": "9 is refused", "request": {"node": "turn"}, "expect": {
+                "outcome": "error", "error": "image.area.turn.errors.notOrientation", "errorNode": "turn"}},
+            value("bypassed, the picture goes through", stored, edit={"setBypass": {"node": "turn", "bypass": True}}),
+            {"name": "not bypassed", "edit": {"setBypass": {"node": "turn", "bypass": False}}},
+            value("without a wire, the node's own settings", turn(stored, "half", True),
+                  edit={"disconnect": {"to": "turn.orientation"}}),
+        ],
+    }
+
+
 OPS = {"bit-plane": ("image.bits.plane", bit_plane_cases), "lowest-bits": ("image.bits.lowest", lowest_cases),
        "set-palette": ("image.palette.set", palette_cases), "split-channels": ("image.channels.split", split_cases),
        "join-channels": ("image.channels.join", join_cases), "crop": ("image.area.crop", crop_cases),
@@ -787,6 +876,7 @@ def files():
     for folder, items in examples().items():
         out[f"image/{folder}/examples.json"] = {"$schema": "../../examples.schema.json", "examples": items}
     out["graphs/picture-ops.json"] = scenario()
+    out["graphs/orientation.json"] = orientations()
     return out
 
 

@@ -1,5 +1,7 @@
-// Turn: a picture mirrored and turned by quarters, its pixels moved and never changed.
+// Turn: a picture mirrored and turned by quarters, its pixels moved and never changed. An Exif
+// orientation on the wire takes the place of both settings.
 #include "bm_ops_gen.h"
+#include "core/number.h"
 #include "engine/op.h"
 #include "image/pixels.h"
 
@@ -7,17 +9,38 @@
 #include "../rows.h"
 
 #include <optional>
+#include <string>
+#include <vector>
 
 namespace bineye::bitsmixer {
 namespace {
 namespace spec = ops::image_area_turn;
+
+// Exif's orientation says where the picture's first row and column are: what sets it upright
+void setUpright(const Value& in, spec::Params& p) {
+    std::vector<uint8_t> bytes(static_cast<size_t>(in.size()));
+    if (!bytes.empty()) in.read(0, bytes.size(), bytes.data());
+    const number::ReadResult r = number::read(bytes);
+    if (r.why == "numberKind")
+        throw InputError(engine_errors::numberKind, {{"kind", std::to_string(r.kind)}});
+    if (!r.why.empty()) throw InputError(engine_errors::numberInvalid, {});
+    const std::string n = number::text(bytes);
+    if (n.size() != 1 || n[0] < '1' || n[0] > '8')
+        throw InputError(spec::errors::notOrientation, {{"value", n}});
+    using enum spec::Turn;
+    constexpr spec::Turn kTurns[8] = {none, none, half, half, left, right, right, left};
+    p.turn = kTurns[n[0] - '1'];
+    p.mirror = n[0] == '2' || n[0] == '4' || n[0] == '5' || n[0] == '7';
+}
 
 class TurnPicture : public picture::PiecesOp {
     bool begin(OpContext& ctx) override {
         const Rope& in = ctx.input().rope();
         reader_.emplace(in);
         const image::Info& info = reader_->info();
-        const auto p = spec::readParams(ctx.params);
+        auto p = spec::readParams(ctx.params);
+        const Value& orientation = ctx.input(spec::inputs::orientation);
+        if (orientation.present()) setUpright(orientation, p);
         const bool quarter = p.turn == spec::Turn::right || p.turn == spec::Turn::left;
         if (p.turn == spec::Turn::none && !p.mirror) {
             ctx.out(spec::outputs::out).appendShared(in);

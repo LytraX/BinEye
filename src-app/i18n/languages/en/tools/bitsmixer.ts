@@ -333,6 +333,7 @@ export default {
     moreOptions: 'More options',
     // A setting that would hide a wired parameter's row
     hidesWired: '{{params}} is wired; remove the wire first',
+    setByWired: '{{input}} sets it; remove the wire first',
     fewerOptions: 'Fewer options',
     header: { more: 'More', close: 'Close' },
     // A node's menu: its More button and a right-click on its header

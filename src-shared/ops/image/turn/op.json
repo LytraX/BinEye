@@ -24,6 +24,11 @@
     {
       "id": "in",
       "type": "image"
+    },
+    {
+      "id": "orientation",
+      "type": "number",
+      "optional": true
     }
   ],
   "outputs": [
@@ -47,6 +52,7 @@
       "control": "choice"
     }
   ],
+  "passThrough": { "from": "in", "to": "out" },
   "shape": "whole",
   "seekable": false,
   "outputSize": {
@@ -59,7 +65,7 @@
     "native": true,
     "wasm": true
   },
-  "failsOnInput": false,
+  "failsOnInput": true,
   "purity": "pure",
   "notes": []
 }

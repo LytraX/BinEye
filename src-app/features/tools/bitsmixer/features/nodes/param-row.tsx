@@ -57,6 +57,14 @@ import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { sizeHint } from '@shared/utils/size-units';
 import styles from './bm-node.module.scss';
 
+/** A setting that the wire on one of the node's inputs decides (Turn's, by its Orientation) */
+export interface Given {
+  /** Null when what came gives none, undefined while it isn't known */
+  value: BmParam | null | undefined;
+  /** The input's label */
+  by: string;
+}
+
 interface ParamRowProps {
   ref?: React.Ref<HTMLSpanElement>;
   nodeId: string;
@@ -90,6 +98,8 @@ interface ParamRowProps {
    * read-only here; `wired`, the instance's port is wired and its wire gives the value
    */
   onChain?: 'value' | 'wired';
+  /** Shown in the place of `value`, which can't be changed here then */
+  given?: Given;
   /**
    * A stepper that picks one of what the value has (Decode image's Frame), drawn "‹ 7 / 48 ›"; its
    * `last` is null while it isn't known, and below `first` when the value has none
@@ -267,7 +277,7 @@ export const ParamRow = memo(function ParamRow({
   param,
   paramId = param.id,
   label: labelOverride,
-  value,
+  value: ownValue,
   form: storedForm,
   wiredFrom,
   lockedBy = null,
@@ -275,9 +285,11 @@ export const ParamRow = memo(function ParamRow({
   promotable,
   promotedAs,
   onChain,
+  given,
   pick: picked,
   ref,
 }: ParamRowProps) {
+  const value = given?.value ?? ownValue;
   const [promoteAt, setPromoteAt] = useState<{ x: number; y: number } | null>(null);
   const label = labelOverride ?? opText(opId, `params.${param.id}.label`);
   const setParam = useCallback(
@@ -307,7 +319,7 @@ export const ParamRow = memo(function ParamRow({
       wireIsEmpty(s, { node: nodeId, port: paramId })
   );
   // A setting that would hide a wired parameter's row can't be chosen
-  const off = wired || lockedBy !== null || onChain !== undefined;
+  const off = wired || lockedBy !== null || onChain !== undefined || given !== undefined;
   const action = (bytes?: { stored: string; typed: string | null }) => (
     <ParamAction
       param={param}
@@ -617,7 +629,7 @@ export const ParamRow = memo(function ParamRow({
     <div
       data-bm-param={paramId}
       data-node-canvas-port-row={param.port ? '' : undefined}
-      data-bm-locked={lockedBy !== null || undefined}
+      data-bm-locked={lockedBy !== null || given !== undefined || undefined}
       className={
         param.control === 'bytes' ||
         param.control === 'number' ||
@@ -657,7 +669,12 @@ export const ParamRow = memo(function ParamRow({
           onClose={() => setPromoteAt(null)}
         />
       )}
-      {onChain === 'wired' ? (
+      {given ? (
+        <span className={cc([styles.control, styles.controlLocked])}>
+          {given.value === null ? <NoValue /> : given.value === undefined ? null : control}
+          <HoverHint hint={() => t('tools.bitsmixer.nodes.setByWired', { input: given.by })} />
+        </span>
+      ) : onChain === 'wired' ? (
         <span className={styles.control}>
           <span className={styles.wiredState} data-bm-on-chain="wired">
             {t('tools.bitsmixer.promote.wiredOnChain')}
