@@ -24,7 +24,7 @@
     },
     "orientation": {
       "label": "Orientation",
-      "tooltip": "How the photo was held: the file's Exif orientation, from 1 to 8. 1, as it's stored, when the file says none or another number"
+      "tooltip": "How the photo was held: the file's Exif orientation, from 1 to 8. It's 1 when the file has none"
     },
     "facts": {
       "label": "Facts",

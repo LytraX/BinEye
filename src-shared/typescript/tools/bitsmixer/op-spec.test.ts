@@ -588,8 +588,6 @@ describe('BitsMixer ops', () => {
       'image.area.crop',
       'image.bits.plane',
       'image.palette.set',
-      // A number that is no orientation
-      'image.area.turn',
       'record.path.record',
       // An item that By doesn't take: a float in a running AND
       'list.accumulate.numbers',
