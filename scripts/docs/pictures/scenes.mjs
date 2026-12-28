@@ -69,6 +69,21 @@ export const SCENES = {
       return { x: x - 8, y: y - 3, width: SIDEBAR.width - x + 8, height: 490 };
     },
   },
+  'bitsmixer/one-pixel': {
+    margin: 20,
+    without: ['Input', 'Make image'],
+    // The heart's pixel 3, 4, eight in the picture's width: the first press selects the node
+    steps: async app => {
+      const view = await app.box('[data-bm-image-canvas]');
+      const side = Math.min(view.width, view.height) / 8;
+      const at = { x: view.x + view.width / 2 - side / 2, y: view.y + view.height / 2 + side / 2 };
+      for (let click = 0; click < 2; click++) {
+        await app.mouse('mousePressed', at, { button: 'left', buttons: 1, clickCount: 1 });
+        await app.mouse('mouseReleased', at, { button: 'left', clickCount: 1 });
+      }
+      await app.mouse('mouseMoved', { x: view.x, y: view.y - 200 });
+    },
+  },
   'bitsmixer/pictures-from-bytes': { margin: 20 },
   'bitsmixer/read-qr-codes': { margin: 20 },
   'bitsmixer/settings-from-wires': {},
