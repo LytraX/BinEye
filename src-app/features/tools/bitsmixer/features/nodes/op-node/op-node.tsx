@@ -30,7 +30,7 @@ import { COMMENTS_PORT, CommentsStrip } from '../comments-strip';
 import { DetectedNote } from '../detected-note';
 import { ArchiveNote } from '../archive-note';
 import { hasFrames, useDecodeFacts } from '@/bitsmixer/features/image/decode-facts';
-import { DecodeView } from '@/bitsmixer/features/image/decode-view';
+import { DecodeView, OrientationNote } from '@/bitsmixer/features/image/decode-view';
 import { TURN_OP, useTurnedBy } from '@/bitsmixer/features/image/turn-orientation';
 import { SvgNotes } from '@/bitsmixer/features/image/svg-notes';
 import { turnIntoDrawSvg } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
@@ -407,6 +407,9 @@ function OpBody({
               // Decode text on Detect: the encoding it picked
               {...(spec.id === 'text.encoding.decode' && node.params.encoding === 'detect'
                 ? { note: <DetectedNote nodeId={node.id} /> }
+                : {})}
+              {...(isDecode && p.id === 'orientation' && decoded.file
+                ? { note: <OrientationNote file={decoded.file} /> }
                 : {})}
               {...(isQr && p.id === 'text' ? { note: <QrEncodingNote facts={qr} /> } : {})}
               // List archive and Extract file on Detect: the format found

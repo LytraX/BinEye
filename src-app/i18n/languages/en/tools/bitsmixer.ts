@@ -826,6 +826,17 @@ export default {
         7: 'mirrored and turned right by 90°',
         8: 'turned left by 90°',
       },
+      // Beside the number 1 to 8: what sets the picture upright, in the order Turn does it
+      setUpright: {
+        1: 'upright',
+        2: 'mirror',
+        3: 'turn by 180°',
+        4: 'flip top to bottom',
+        5: 'mirror, then turn left by 90°',
+        6: 'turn right by 90°',
+        7: 'mirror, then turn right by 90°',
+        8: 'turn left by 90°',
+      },
       unused: '{{chunk}} isn’t used',
       spare: {
         1: 'The first byte of each pixel isn’t used',

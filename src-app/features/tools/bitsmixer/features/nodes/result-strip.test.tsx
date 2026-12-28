@@ -257,3 +257,19 @@ describe('the strip of one output of several', () => {
     expect(strips(LEB, null, {}).text('rest')).toBe('no input');
   });
 });
+
+it('draws its note after a number too, and none in an error’s place', () => {
+  const id = useSheetStore.getState().addNode({ kind: 'op', op: LEB }, { x: 0, y: 0 });
+  useEngineStore.getState().setKeys({ [id]: 'k1' });
+  useEngineStore.getState().setResult(id, { ...value(new Uint8Array([0, 0, 8, 0, 6])), key: 'k1' });
+  const { container } = render(
+    <ResultStrip nodeId={id} opId={LEB} type="number" note={<i>turn right by 90°</i>} />
+  );
+  expect(container.textContent).toMatch(/6.*turn right by 90°$/);
+  act(() =>
+    useEngineStore
+      .getState()
+      .setResult(id, { ...failed('bridge.leb128.decode.errors.noNumbers'), key: 'k1' })
+  );
+  expect(container.textContent).not.toContain('turn right');
+});

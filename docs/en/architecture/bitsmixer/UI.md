@@ -4762,7 +4762,7 @@ value wired into it as a picture.
   then the frame's size and place. They stay, empty, for a frame that's refused. Its outputs _Frames_ and
   _Delay_ show too. A file with one picture has none of these rows (`param-rows.ts`), unless one is set or
   wired; a chain's definition shows them while it has no file. _Orientation_ is there with a file that states one, 1
-  included, by the same rule. Under them, quietly, "Not applied: Display P3,
+  included, by the same rule; beside its number it says what sets the picture upright, "6 turn right by 90°". Under them, quietly, "Not applied: Display P3,
   turned right by 90°" (not sRGB, whose colours are shown as they are), which byte of a BMP's pixels isn't used,
   how many pixels a run-length encoded one leaves out, that a progressive JPEG stops before its finest details,
   that a JPEG's end mark is missing, that a WebP's end is empty, how many more pictures a JPEG has, and in amber

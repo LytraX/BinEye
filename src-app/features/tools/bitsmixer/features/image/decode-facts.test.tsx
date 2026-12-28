@@ -13,7 +13,7 @@ import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { hasFrames, useDecodeFacts, type DecodeFacts } from './decode-facts';
-import { DecodeNotes, DecodeView } from './decode-view';
+import { DecodeNotes, DecodeView, OrientationNote } from './decode-view';
 
 const mockRequest = jest.fn();
 const mockToCome = jest.fn(() => ({}));
@@ -266,6 +266,27 @@ it('says each way a picture is stored turned', () => {
     'Not applied: mirrored and turned right by 90°',
     'Not applied: turned left by 90°',
   ]);
+});
+
+it('says beside the orientation’s number what sets the picture upright', () => {
+  const said = (orientation?: DecodeFacts['orientation']) => {
+    const file: DecodeFacts = { frames: 1, first: 1, ...(orientation && { orientation }) };
+    const { container, unmount } = render(<OrientationNote file={file} />);
+    const text = container.textContent;
+    unmount();
+    return text;
+  };
+  expect(([1, 2, 3, 4, 5, 6, 7, 8] as const).map(said)).toEqual([
+    'upright',
+    'mirror',
+    'turn by 180°',
+    'flip top to bottom',
+    'mirror, then turn left by 90°',
+    'turn right by 90°',
+    'mirror, then turn right by 90°',
+    'turn left by 90°',
+  ]);
+  expect(said()).toBe('upright');
 });
 
 it('leaves out an sRGB profile, whose colours are shown as they are', () => {

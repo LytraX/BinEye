@@ -75,7 +75,7 @@ interface ResultStripProps {
   type?: string;
   /**
    * A note after the size, or a record's count (Decode text's detected encoding; List archive's
-   * and Extract file's format found on Detect)
+   * and Extract file's format found on Detect), or after a number (Decode image's Orientation)
    */
   note?: React.ReactNode;
   valueSource?: string;
@@ -421,6 +421,7 @@ export const ResultStrip = memo(function ResultStrip({
     content = (
       <>
         <ScalarSummary type={outType} bytes={shown.head} className={styles.stripText} />
+        {note}
         <PassNoteText facts={shown.repeat} />
       </>
     );

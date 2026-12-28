@@ -30,6 +30,15 @@
   color: var(--joy-palette-text-tertiary);
 }
 
+.orientation {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--joy-palette-text-tertiary);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .kept {
   color: var(--joy-palette-warning-plainColor);
 }
