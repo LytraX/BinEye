@@ -2,7 +2,7 @@
 title: Pictures from raw bytes
 description: See a frame buffer or a bitmap from memory as a picture, and save it as a PNG.
 order: 14
-words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, bit plane, LSB, lowest bits, split, join, crop, cut out, turn, rotate, mirror, flip, Exif, upright, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
+words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, bit plane, LSB, lowest bits, split, join, crop, cut out, turn, rotate, mirror, flip, Exif, upright, frame buffer, framebuffer, bitmap, raw pixels, pixel value, offset, zoom, grid, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
 ---
 
 A picture in memory is only numbers: there's no name, no size and no format in it. When you know those, or can guess
@@ -48,6 +48,27 @@ stand upright. The Image view stays where you are in the picture while you try.
 | *Every pixel is transparent* | turn **Alpha** off: many frame buffers leave 0 there |
 | It's upside down | **Bottom row first** |
 | Noise in the first rows, or everything moved to one side | a header before the pixels: take it off with <Op id="bytes.range.slice" /> |
+
+## One pixel and its bytes
+
+An Image view can say what each pixel holds and where its bytes are.
+
+1. Wire a <Node id="bitsmixer/monitor.hex" /> to the **Image** of your <Op id="image.raw.make" /> too.
+2. The heart is small, so a grid stands between its pixels. In a larger picture press **Zoom in** in the view's bar: the
+   grid comes at 8×, and the zoom goes on to 64×.
+3. Move the pointer over the heart. The bar says the pixel's place, its values and its offset:
+   *3, 4 · R 31 G 12 B 6 · 0x46*.
+4. Click the view to select it, then click a pixel. Its bytes are marked in the Hex view, and in one that shows the
+   bytes you pasted. Click a byte there, and the view shows its pixel. The arrow keys go to the next pixel, and
+   Escape ends it.
+
+<Picture src="one-pixel.png" caption="A pixel of the heart, and its two bytes" />
+
+The numbers are the ones in the picture's bytes, not the colours on your screen: a 16-bit channel goes to 65,535, and
+RGB565 has 5 bits of red, 6 of green and 5 of blue. A picture with a palette says the index too.
+
+This works for the pixels of Make image, Decode image, Channels and Draw SVG. For a picture file, press **Show pixels** in the
+view's bar first.
 
 ## The pixels of a picture file
 

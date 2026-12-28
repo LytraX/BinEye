@@ -96,7 +96,7 @@ import {
   ENTROPY_BLOCK_MIN,
   type EntropyMode,
   type DiffMode,
-  IMAGE_ZOOM_MAX,
+  PIXEL_ZOOM_MAX,
   type ImageZoom,
   type ListInputNode,
   type NumberInputNode,
@@ -253,7 +253,7 @@ export interface SheetState extends BmSheet, FrameActions {
       compareLineEndings?: boolean;
     }
   ): void;
-  /** The Image view's zoom: fit, or an integer scale from 1 to IMAGE_ZOOM_MAX */
+  /** The Image view's zoom: fit, or an integer scale from 1 to PIXEL_ZOOM_MAX */
   setImageZoom(id: string, zoom: ImageZoom): void;
   setImageChannels(id: string, channels: ChannelSet): void;
   /** A node's name, checked by its caller (node-name.ts); none removes it */
@@ -837,7 +837,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
 
   setImageZoom(id, zoom) {
     if (!editable('setImageZoom', id)) return;
-    const next = zoom === 'fit' ? 'fit' : Math.min(IMAGE_ZOOM_MAX, Math.max(1, Math.round(zoom)));
+    const next = zoom === 'fit' ? 'fit' : Math.min(PIXEL_ZOOM_MAX, Math.max(1, Math.round(zoom)));
     set(s => ({
       nodes: mapNode(s.nodes, id, n =>
         n.kind === 'monitor.image' && n.zoom !== next ? { ...n, zoom: next } : n

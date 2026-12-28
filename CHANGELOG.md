@@ -107,6 +107,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   to switch it off, double-click it to see it alone. Alpha off shows what a transparent area still has
   in it. The new operation **Channels** does the same to the picture itself, and *Show pixels* in the
   view of a JPEG, a PNG, a GIF, a BMP or a WebP file puts Decode image before it.
+- BitsMixer: an Image view of such a picture says the pixel under the pointer: its place, its values as they
+  are stored and its offset. Click a pixel, and its bytes are marked in the Hex views of the picture and of the
+  bytes that Make image takes; click a byte there, and the view shows its pixel. The arrow keys go from pixel
+  to pixel.
+- BitsMixer: an Image view of such a picture zooms to 64×, with a grid between the pixels from 8×. BinEye 4.3
+  shows a view that was saved above 16× in Fit.
 - BitsMixer: Decode image picks any frame of an animated PNG, GIF or WebP, as it's drawn or as it's stored, and
   gives how many there are, how long each is shown and the palette.
 - BitsMixer: Decode image reads JPEGs, progressive ones too. It names a colour profile and a rotation, and
@@ -182,6 +188,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Fixed
 
+- BitsMixer: a picture dragged in an Image view stays under the pointer when the sheet is zoomed. It went
+  too far on a sheet above 100 %, and not far enough below.
 - A file dropped where nothing takes it does nothing. It was opened in BinEye's place, or in another window.
 - BitsMixer: an Input with more than 1 MiB shows the new file when another one is loaded into it, and
   after an undo. It could go on showing rows of the file before, and a digit typed there saved half a

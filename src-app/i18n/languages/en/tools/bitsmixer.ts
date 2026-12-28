@@ -751,6 +751,13 @@ export default {
       fit: 'Fit',
       fitHint: 'Fit: the whole picture in the view',
       actualHint: '1:1: one screen pixel per image pixel',
+      // The pixel under the pointer: "12, 40 · R 200 G 100 B 50 A 255 · 0x13EC30"
+      pixel: {
+        place: '{{x}}, {{y}}',
+        index: 'Index {{index}}',
+        rgb: 'R {{r}} G {{g}} B {{b}}',
+        rgba: 'R {{r}} G {{g}} B {{b}} A {{a}}',
+      },
       zoomIn: 'Zoom in',
       // The zoom's label: it opens Zoom out and Zoom in, which fold into it on a narrow bar
       zoomMenu: 'Zoom: {{zoom}}',

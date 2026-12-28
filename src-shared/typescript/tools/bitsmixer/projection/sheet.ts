@@ -353,11 +353,26 @@ export interface DiffMonitorNode extends NamedNode {
 /**
  * The Image view's zoom: `fit` (the whole image in the view: a larger image shrunk to the
  * fraction that fits, smoothed; a smaller one enlarged by the largest whole number that fits, at
- * least 1, so its pixels stay equal squares), or an integer scale, 1 (1:1) to `IMAGE_ZOOM_MAX`,
- * pixels drawn as squares
+ * least 1, so its pixels stay equal squares), or an integer scale, 1 (1:1) to `PIXEL_ZOOM_MAX`,
+ * pixels drawn as squares. A file's picture is drawn at `FILE_ZOOM_MAX` at most, whatever is saved
  */
 export type ImageZoom = 'fit' | number;
-export const IMAGE_ZOOM_MAX = 16;
+export const FILE_ZOOM_MAX = 16;
+/** An `image` value's, whose pixels are looked at one by one */
+export const PIXEL_ZOOM_MAX = 64;
+/** The scales that Zoom in and Zoom out go through: by one, then by about a fifth */
+export const FILE_ZOOMS: readonly number[] = Array.from({ length: FILE_ZOOM_MAX }, (_, i) => i + 1);
+export const PIXEL_ZOOMS: readonly number[] = [
+  ...FILE_ZOOMS,
+  20,
+  24,
+  28,
+  32,
+  40,
+  48,
+  56,
+  PIXEL_ZOOM_MAX,
+];
 
 export type ReportMode = 'edit' | 'split' | 'preview';
 export interface ReportImage {

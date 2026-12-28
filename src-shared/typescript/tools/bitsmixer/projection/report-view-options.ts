@@ -7,7 +7,8 @@ import {
   ENTROPY_BLOCK_DEFAULT,
   ENTROPY_BLOCK_MAX,
   ENTROPY_BLOCK_MIN,
-  IMAGE_ZOOM_MAX,
+  PIXEL_ZOOM_MAX,
+  PIXEL_ZOOMS,
   MONITOR_IN,
   TEXT_AUTO,
   type EntropyMode,
@@ -106,9 +107,9 @@ const viewFields: Record<ReportView, readonly ReportOption[]> = {
   image: [
     {
       key: 'zoom',
-      choices: ['fit', ...Array.from({ length: IMAGE_ZOOM_MAX }, (_, index) => String(index + 1))],
+      choices: ['fit', ...PIXEL_ZOOMS.map(String)],
       accepts: value =>
-        value === 'fit' || (/^[1-9]\d*$/.test(value) && Number(value) <= IMAGE_ZOOM_MAX),
+        value === 'fit' || (/^[1-9]\d*$/.test(value) && Number(value) <= PIXEL_ZOOM_MAX),
     },
   ],
 };
