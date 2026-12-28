@@ -217,6 +217,7 @@ const page: DocsPageTexts = {
     'hash.crc.checksum': { name: 'parameter' },
     'image.area.crop': { left: 'left', top: 'top' },
     'image.bits.plane': { has: 'the channels it has' },
+    'image.palette.set': { bytes: '3 or 4', size: 'its size' },
     'math.arithmetic.two': { name: 'input' },
     'math.bits.bitwise': { name: 'input' },
     'math.bits.one': { name: 'input' },

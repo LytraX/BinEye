@@ -2727,7 +2727,8 @@ and a record are, so any part of it is read through an ordinary window:
     its own. `ops/image/columns.h` reads the picture once for each band of columns, as many as fit into 16 MiB or half of the memory that is
     free.
   - Crop copies its part, so that a cropped picture holds nothing of the rest. The whole picture passes with its bytes shared.
-  - Turn's words are those of Decode image's _Not applied_, so what it says is what to set.
+  - Turn's words are those of Decode image's _Not applied_, so what it says is what to set. Only _flipped top to
+    bottom_ (orientation 4) is said otherwise: 180° and _Mirror_.
   - Set palette takes an Index or a Grey 8 picture and refuses an index the palette doesn't have, with its place.
   - Split works out its four pictures at once: an op isn't told which of its outputs have a wire.
 - **`image.view.fit`** and **`image.view.tiles`** (internal) are what the Image view draws: the whole
