@@ -4733,7 +4733,7 @@ value wired into it as a picture.
   before it.".
 - **A picture that changes** (another width, a file written again, an op's setting) takes the last one's
   place once it's ready (`useImageData`'s `place`, `image-hold.test.tsx`): until then the last one stays with
-  its own words in the bar, and there's no "Reading…". A failure is said at once. The zoom and the place
+  its own words in the bar, dimmed after 300 ms as in a Hex view, and there's no "Reading…". A failure is said at once. The zoom and the place
   stay, through a failure too. The place is kept as it was asked for, and drawn inside the edges of the
   picture there is now. Another node's picture, or another item of a list, starts at its middle.
 - **Decoded by the page, never the engine** (`use-image-data.ts`): the value is read in 1 MiB
