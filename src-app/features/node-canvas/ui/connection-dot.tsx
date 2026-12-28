@@ -159,6 +159,7 @@ export function PortShape({
       {glyph === 'framedSquare' && (
         <span
           className={styles.framed}
+          data-export="fill"
           style={{ backgroundColor: c, borderWidth: `${framedGap(radius, ring)}px` }}
         />
       )}
