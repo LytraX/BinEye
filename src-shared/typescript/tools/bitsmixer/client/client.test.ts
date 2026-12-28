@@ -697,6 +697,31 @@ describe('BmClient: what ends each engine', () => {
     expect([long.got.says, engine.stops]).toEqual(['long', 3]);
   });
 
+  it('gives a quick one its turn, when what the user tries again waits for it behind a long one', async () => {
+    const { t, c, ask, engine } = await deadly();
+    ask('b64');
+    await tick(500);
+    // The engine works on one at a time, and on the long one first
+    const works = new Set<number>();
+    const hold = t.hold?.bind(t);
+    const cancel = t.cancel.bind(t);
+    t.cancel = rid => {
+      works.delete(rid);
+      cancel(rid);
+    };
+    t.hold = async req => {
+      if (req.node === 'long') works.add(req.rid);
+      await new Promise(resolve => setTimeout(resolve, 1));
+      engine.delay = node => (node === 'long' || (node === 'in' && works.size) ? 30_000 : 0);
+      return hold?.(req) ?? null;
+    };
+    for (const node of ['long', 'in']) ask(node, { value: 'a new one' });
+    await tick(100);
+    c.tryAgain();
+    await tick(4000);
+    expect(engine.stops).toBe(3);
+  });
+
   it('ends one as cancelled that waits after it was given up', async () => {
     const { c, ask, engine } = await deadly();
     engine.ms = 2000;

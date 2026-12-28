@@ -479,10 +479,20 @@ export class StopSuspects {
       ({ suspect: a }, { suspect: b }) =>
         a.turns - b.turns || a.stops - b.stops || b.since - a.since
     );
+    const holdsBack = (suspect: Suspect) =>
+      waits.some(({ suspect: other }) => !other.turns && this.isBehind(other, suspect));
+    // One that holds another back goes alone: a quick one can be behind a long one in the engine
     const goesTogether = (suspect: Suspect | undefined) =>
-      suspect !== undefined && suspect.turns > 0 && !suspect.isApart;
+      suspect !== undefined && suspect.turns > 0 && !suspect.isApart && !holdsBack(suspect);
     for (const { call, suspect } of waits) {
-      if (this.isHeldBack(call, () => true)) continue;
+      if (this.isHeldBack(call, () => true)) {
+        const isBehindOne = works.some(({ key }) => {
+          const other = this.suspects.get(key);
+          return other !== undefined && this.isBehind(suspect, other);
+        });
+        if (isBehindOne && works.length > 1 && !suspect.turns) return suspect;
+        continue;
+      }
       const fits =
         goesTogether(suspect) && works.every(other => goesTogether(this.suspects.get(other.key)));
       if (works.length && !fits) {
