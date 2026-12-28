@@ -196,7 +196,7 @@ def rgba(read, rows=None, left=0):
 def case(name, blob, read=None, facts=None, left=0, rows=None, **params):
     out = jpeg.outputs(rgba(read or pillow(blob), rows, left))
     if facts is not None:
-        out["facts"] = facts_out(**facts)
+        out.update(facts_out(**facts))
     return {"name": name, "params": params, **file_in(blob), "out": out}
 
 
@@ -331,7 +331,7 @@ def facts_cases():
              {"orientation": 8}),
             ("turned, with a JPEG's name before it", riff(vp8x(3, 2, 8), one, chunk(b"EXIF", b"Exif\0\0" + turned)),
              {"orientation": 6}),
-            ("upright", riff(vp8x(3, 2, 8), one, chunk(b"EXIF", jpeg.tiff([(0x112, 3, 1)]))), {}),
+            ("upright", riff(vp8x(3, 2, 8), one, chunk(b"EXIF", jpeg.tiff([(0x112, 3, 1)]))), {"orientation": 1}),
             ("both", riff(vp8x(3, 2, 40), icc, one, chunk(b"EXIF", turned)), {"profile": "Display P3", "orientation": 6})):
         out.append(case(f"says: {name}", blob, read, facts))
     for name, *how in (("the end is zeros", 60, 0, False, 272, 9), ("the end is zeros, 15 of them read", 125, 40, True, 15, 40),
@@ -538,6 +538,7 @@ class Animation:
         out = self.outputs(n, take, **more)
         if facts is not None:
             f = self.frames[n - 1]
+            out["orientation"] = base.number(facts.get("orientation", 1))
             out["facts"] = {"text": json.dumps({
                 "frames": more.get("count") or len(self.frames), "first": 1, "frame": n, "x": f.x, "y": f.y, "width": f.w,
                 "height": f.h, "delay": f.ms, "delayOf": 1000, **facts}, separators=(",", ":"))}

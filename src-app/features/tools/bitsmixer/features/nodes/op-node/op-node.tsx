@@ -30,7 +30,8 @@ import { COMMENTS_PORT, CommentsStrip } from '../comments-strip';
 import { DetectedNote } from '../detected-note';
 import { ArchiveNote } from '../archive-note';
 import { hasFrames, useDecodeFacts } from '@/bitsmixer/features/image/decode-facts';
-import { DecodeView } from '@/bitsmixer/features/image/decode-view';
+import { DecodeView, OrientationNote } from '@/bitsmixer/features/image/decode-view';
+import { TURN_OP, useTurnedBy } from '@/bitsmixer/features/image/turn-orientation';
 import { SvgNotes } from '@/bitsmixer/features/image/svg-notes';
 import { turnIntoDrawSvg } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { ChannelsNote } from '@/bitsmixer/features/image/channels-note';
@@ -72,6 +73,7 @@ const LONG_ERROR_OPS: ReadonlySet<string> = new Set([
   'image.palette.set',
   'image.channels.join',
   'image.area.crop',
+  TURN_OP,
 ]);
 
 function OpBody({
@@ -107,14 +109,18 @@ function OpBody({
   const isDecode = spec.id === DECODE_IMAGE;
   const isDrawing = spec.id === DRAW_SVG;
   const decoded = useDecodeFacts(isDecode || isDrawing ? node.id : null);
-  const many = isDecode && (hasFrames(decoded.pick) || (definition !== null && !decoded.facts));
+  const anyFile = definition !== null && !decoded.facts;
+  const many = isDecode && (hasFrames(decoded.pick) || anyFile);
+  // Its Orientation, the same way, with a file that states one
+  const oriented = isDecode && (decoded.file?.orientation !== undefined || anyFile);
+  const turned = useTurnedBy(spec.id === TURN_OP ? node.id : null);
   const isQr = spec.id === READ_QR;
   const qr = useQrFacts(isQr ? node.id : null);
   // Read QR's Code is one of those the picture has, while that is known
   const codes = useMemo(() => ({ first: 1, last: qr?.count ?? null }), [qr?.count]);
   const outputsShown = useMemo(
-    () => outputsShownOf(spec, shownParams, wiredOuts, many),
-    [spec, shownParams, wiredOuts, many]
+    () => outputsShownOf(spec, shownParams, wiredOuts, many, oriented),
+    [spec, shownParams, wiredOuts, many, oriented]
   );
 
   const { locks, rows, drawnIds } = useVisiblePortRows(spec, shownParams, wired, wiredOuts, {
@@ -237,6 +243,7 @@ function OpBody({
         form={shownForms?.[p.id]}
         wiredFrom={wired.get(p.id) ?? null}
         lockedBy={locks.get(p.id) ?? null}
+        given={turned?.get(p.id)}
         promotable={definition ? node : undefined}
         promotedAs={promotionOf(definition ?? undefined, node.id, p.id)?.name}
         onChain={
@@ -400,6 +407,9 @@ function OpBody({
               // Decode text on Detect: the encoding it picked
               {...(spec.id === 'text.encoding.decode' && node.params.encoding === 'detect'
                 ? { note: <DetectedNote nodeId={node.id} /> }
+                : {})}
+              {...(isDecode && p.id === 'orientation' && decoded.file
+                ? { note: <OrientationNote file={decoded.file} /> }
                 : {})}
               {...(isQr && p.id === 'text' ? { note: <QrEncodingNote facts={qr} /> } : {})}
               // List archive and Extract file on Detect: the format found

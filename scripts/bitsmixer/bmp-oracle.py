@@ -136,6 +136,7 @@ def case(name, blob, image, facts=None, **params):
     CASES[name] = (blob, image)
     out = outputs(image)
     if facts is not None:
+        out["orientation"] = base.number(1)
         out["facts"] = {"text": json.dumps({"frames": 1, "first": 1, **facts}, separators=(",", ":"))}
     return {"name": name, "params": params, **file_in(blob), "out": out}
 

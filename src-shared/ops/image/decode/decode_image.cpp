@@ -163,6 +163,7 @@ private:
         ctx.failOutput(spec::outputs::palette, InputError(spec::errors::noPalette));
         writeNumber(ctx.out(spec::outputs::frames), 1);
         ctx.failOutput(spec::outputs::delay, InputError(spec::errors::noDelay));
+        writeNumber(ctx.out(spec::outputs::orientation), 1);
         write(ctx.out(spec::outputs::facts),
               "{\"frames\":1,\"first\":1,\"svg\":{" + drawing_->facts() + "}}");
         phase_ = Phase::Done;
@@ -507,6 +508,9 @@ private:
                 delay.write(v.data(), v.size());
             }
         }
+        // A file that states none is as it's stored, Exif's 1
+        writeNumber(ctx.out(spec::outputs::orientation),
+                    static_cast<uint64_t>(std::max(1, said_.orientation)));
         write(ctx.out(spec::outputs::facts), factsText());
         phase_ = Phase::Done;
     }
@@ -569,7 +573,7 @@ private:
         text("profile", said.profile);
         text("gamma", said.gamma);
         text("hdr", said.hdr);
-        if (said.orientation > 1) put("orientation", static_cast<uint64_t>(said.orientation));
+        if (said.orientation) put("orientation", static_cast<uint64_t>(said.orientation));
         text("unused", said.unused);
         if (said.spare) put("spare", said.spare);
         if (said.skipped) put("skipped", said.skipped);

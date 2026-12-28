@@ -13,7 +13,7 @@ import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { hasFrames, useDecodeFacts, type DecodeFacts } from './decode-facts';
-import { DecodeNotes, DecodeView } from './decode-view';
+import { DecodeNotes, DecodeView, OrientationNote } from './decode-view';
 
 const mockRequest = jest.fn();
 const mockToCome = jest.fn(() => ({}));
@@ -182,8 +182,8 @@ describe('the facts of the picture', () => {
 });
 
 describe('the rows of a file with one picture', () => {
-  const outputs = (many: boolean, wired = none) =>
-    outputsShownOf(spec, defaultParams(spec), wired, many).map(p => p.id);
+  const outputs = (many: boolean, wired = none, oriented = false) =>
+    outputsShownOf(spec, defaultParams(spec), wired, many, oriented).map(p => p.id);
 
   it('have none of an animation’s, but what is set or wired', () => {
     expect(rowsShown(spec, defaultParams(spec), none)).toEqual(['keepRows']);
@@ -196,6 +196,8 @@ describe('the rows of a file with one picture', () => {
     expect(outputs(false)).toEqual(['image', 'palette']);
     expect(outputs(false, new Set(['delay']))).toEqual(['image', 'palette', 'delay']);
     expect(outputs(true)).toEqual(['image', 'palette', 'frames', 'delay']);
+    expect(outputs(false, none, true)).toEqual(['image', 'palette', 'orientation']);
+    expect(outputs(false, new Set(['orientation']))).toEqual(['image', 'palette', 'orientation']);
   });
 
   it('draws the frame out of how many, and alone while that isn’t known', () => {
@@ -247,7 +249,7 @@ it('says what isn’t applied, and the rows kept of a damaged file', () => {
 });
 
 it('says each way a picture is stored turned', () => {
-  const lines = ([2, 3, 4, 5, 6, 7, 8] as const).map(orientation => {
+  const lines = ([1, 2, 3, 4, 5, 6, 7, 8] as const).map(orientation => {
     const facts: DecodeFacts = { frames: 1, first: 1, orientation };
     const { container, unmount } = render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
     const text = container.textContent;
@@ -255,6 +257,7 @@ it('says each way a picture is stored turned', () => {
     return text;
   });
   expect(lines).toEqual([
+    '',
     'Not applied: mirrored',
     'Not applied: turned by 180°',
     'Not applied: flipped top to bottom',
@@ -263,6 +266,27 @@ it('says each way a picture is stored turned', () => {
     'Not applied: mirrored and turned right by 90°',
     'Not applied: turned left by 90°',
   ]);
+});
+
+it('says beside the orientation’s number what sets the picture upright', () => {
+  const said = (orientation?: DecodeFacts['orientation']) => {
+    const file: DecodeFacts = { frames: 1, first: 1, ...(orientation && { orientation }) };
+    const { container, unmount } = render(<OrientationNote file={file} />);
+    const text = container.textContent;
+    unmount();
+    return text;
+  };
+  expect(([1, 2, 3, 4, 5, 6, 7, 8] as const).map(said)).toEqual([
+    'upright',
+    'mirror',
+    'turn by 180°',
+    'flip top to bottom',
+    'mirror, then turn left by 90°',
+    'turn right by 90°',
+    'mirror, then turn right by 90°',
+    'turn left by 90°',
+  ]);
+  expect(said()).toBe('upright');
 });
 
 it('leaves out an sRGB profile, whose colours are shown as they are', () => {

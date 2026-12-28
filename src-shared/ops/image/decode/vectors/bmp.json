@@ -6224,6 +6224,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"profile\":\"ICC\"}"
         }
@@ -6255,6 +6258,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"profile\":\"ICC\"}"
@@ -6288,6 +6294,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"profile\":\"ICC\"}"
         }
@@ -6319,6 +6328,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"gamma\":\"2.2\"}"
@@ -6352,6 +6364,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"gamma\":\"1.8/2.2/2.5\"}"
         }
@@ -6383,6 +6398,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
@@ -6445,6 +6463,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -6476,6 +6497,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"spare\":4}"
@@ -6509,6 +6533,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"spare\":4}"
         }
@@ -6540,6 +6567,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"spare\":4}"
@@ -6573,6 +6603,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -6604,6 +6637,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"spare\":1}"
@@ -6637,6 +6673,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -6668,6 +6707,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"spare\":2}"
@@ -6701,6 +6743,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -6732,6 +6777,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
@@ -6765,6 +6813,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -6797,6 +6848,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -6828,6 +6882,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
@@ -7090,6 +7147,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -7118,6 +7178,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -7148,6 +7211,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -7176,6 +7242,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -7206,6 +7275,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -7234,6 +7306,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -7264,6 +7339,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -7292,6 +7370,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -7322,6 +7403,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -7350,6 +7434,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":4}"
@@ -7380,6 +7467,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":21}"
         }
@@ -7408,6 +7498,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":9}"
@@ -7438,6 +7531,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":31}"
         }
@@ -7466,6 +7562,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":24}"
@@ -7496,6 +7595,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":36}"
         }
@@ -7524,6 +7626,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -7554,6 +7659,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -7582,6 +7690,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -7612,6 +7723,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -7640,6 +7754,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -7670,6 +7787,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -7698,6 +7818,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -7754,6 +7877,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -7782,6 +7908,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -7812,6 +7941,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -7840,6 +7972,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -7870,6 +8005,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -7898,6 +8036,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -7928,6 +8069,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -7956,6 +8100,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -7986,6 +8133,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -8014,6 +8164,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":4}"
@@ -8044,6 +8197,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":21}"
         }
@@ -8072,6 +8228,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":9}"
@@ -8102,6 +8261,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":31}"
         }
@@ -8130,6 +8292,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":24}"
@@ -8160,6 +8325,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12,\"skipped\":36}"
         }
@@ -8188,6 +8356,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -8218,6 +8389,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -8246,6 +8420,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -8276,6 +8453,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -8304,6 +8484,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -8334,6 +8517,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
         }
@@ -8362,6 +8548,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":12}"
@@ -8417,6 +8606,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"colours\":64,\"skipped\":260}"

@@ -36,6 +36,8 @@
     "load image",
     "palette",
     "delay",
+    "exif",
+    "orientation",
     "picture"
   ],
   "since": "4.4.0",
@@ -45,6 +47,7 @@
     { "id": "palette", "type": "image" },
     { "id": "frames", "type": "number" },
     { "id": "delay", "type": "number" },
+    { "id": "orientation", "type": "number" },
     { "id": "facts", "type": "text", "internal": true }
   ],
   "params": [

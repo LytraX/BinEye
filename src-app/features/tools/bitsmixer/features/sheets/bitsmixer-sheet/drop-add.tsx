@@ -10,7 +10,10 @@
  * - a drag pulled **from an input port that has no wire**: entries whose output that port takes.
  *
  * Exact matches come first, then those taken per item (a lifted list), then the ones a converter
- * chip or an `any` port would stretch to take. The Reroute leads the list, pinned.
+ * chip or an `any` port would stretch to take. Among equals, in a node and in the list, a port with the
+ * name of the dragged one leads, in an op of the same category: Decode image's Orientation is made for
+ * Turn's, and a wire from Turn's is for it, not for the Frames before it. In another category the same
+ * name is another thing (a private key of another algorithm). The Reroute leads the list, pinned.
  */
 import React from 'react';
 import type { DropEntry } from '@features/node-canvas/picker/drop-add-popover';
@@ -127,8 +130,8 @@ function signature(entry: Entry): React.ReactNode {
 
 /** What the released drag is: a wire carrying a type, or the input port a drag was pulled from */
 export type DropDrag =
-  | { direction: 'output'; carried: string }
-  | { direction: 'input'; port: BmPort };
+  | { direction: 'output'; carried: string; port?: string; category?: string }
+  | { direction: 'input'; port: BmPort; category?: string };
 
 /**
  * The candidates for a released wire, popover-ready. `from output`: entries with an input that
@@ -140,8 +143,11 @@ export function dropCandidates(
   drag: DropDrag,
   t: Tr
 ): DropCandidate[] {
-  const found: (DropCandidate & { tier: number; order: number })[] = [];
+  const found: (DropCandidate & { tier: number; named: boolean; order: number })[] = [];
+  const dragged = drag.direction === 'output' ? drag.port : drag.port.id;
   pickerEntries.forEach((entry, order) => {
+    const named = (port: BmPort) =>
+      port.id === dragged && !port.param && entry.group === drag.category;
     // An operation's own entry joins its op only while the picker searches; the
     // popover has its own search, so the base entries stand here
     if (entry.searchOnly) return;
@@ -150,7 +156,8 @@ export function dropCandidates(
       let best: { port: BmPort; tier: 0 | 1 | 2 } | null = null;
       for (const port of entryPorts(entry.node, 'in')) {
         const tier = takeTier(port, drag.carried);
-        if (tier !== null && (!best || tier < best.tier)) best = { port, tier };
+        if (tier === null) continue;
+        if (!best || tier < best.tier || (tier === best.tier && named(port))) best = { port, tier };
       }
       if (!best) return;
       found.push({
@@ -167,6 +174,7 @@ export function dropCandidates(
         node: entry.node,
         landing: best.port.id,
         tier: best.tier,
+        named: named(best.port),
         order,
       });
     } else {
@@ -179,7 +187,7 @@ export function dropCandidates(
           feedsTier(drag.port, port) ??
           (port.type === 'list' && takesListWhole(drag.port) ? 2 : null);
         if (tier === null) continue;
-        if (!best || tier < best.tier) best = { port, tier };
+        if (!best || tier < best.tier || (tier === best.tier && named(port))) best = { port, tier };
       }
       if (!best) return;
       found.push({
@@ -199,11 +207,12 @@ export function dropCandidates(
             : entry.node,
         landing: best.port.id,
         tier: best.tier,
+        named: named(best.port),
         order,
       });
     }
   });
-  found.sort((a, b) => a.tier - b.tier || a.order - b.order);
+  found.sort((a, b) => a.tier - b.tier || Number(b.named) - Number(a.named) || a.order - b.order);
   return found;
 }
 

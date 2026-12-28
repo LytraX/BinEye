@@ -102,7 +102,7 @@ A wire into an Image view gets none: the view shows the file itself.
   says that the byte is there. To read those bytes, wire the file to <Op id="bytes.range.stride" /> and set
   **Stride (n)** to `4` and **Offset** to `57`: the usual header has 54 bytes, and 3 come before the first of them.
 - **A colour profile, a gamma or a rotation** in the file is named on the node, and not applied. A phone's photo
-  taken upright often lies on its side here: <Op id="image.area.turn" /> puts it upright.
+  taken upright often lies on its side here: a wire from **Orientation** to <Op id="image.area.turn" /> puts it upright.
 
 The grid button in the bar of an Image view, **Show pixels**, puts <Op id="image.file.decode" /> between the file and the view for you.
 
@@ -180,8 +180,8 @@ there, 16 bits too.
   makes one picture of them again.
 - <Op id="image.palette.set" /> gives a picture other colours: the ones of another file's **Palette**, or a list of your own.
 - <Op id="image.area.crop" /> takes a part of a picture.
-- <Op id="image.area.turn" /> turns and mirrors it. When Decode image says *Not applied: turned right by 90°*, set **90° right**
-  and the photo is upright. Its page has the setting for each rotation a camera writes.
+- <Op id="image.area.turn" /> turns and mirrors it. When Decode image says *Not applied: turned right by 90°*, wire its
+  **Orientation** to Turn's: the photo is upright, and so is the next one, whichever way the camera was held.
 
 ## From the picture to its bytes
 
