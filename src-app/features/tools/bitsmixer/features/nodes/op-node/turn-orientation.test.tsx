@@ -93,10 +93,10 @@ it('shows what the number comes to, and the node’s own settings again without 
     });
   const { container, rerender } = render(<Node node={node()} {...frame} />);
   const says = () => {
-    const mirror = screen.queryByRole('checkbox', { name: 'Mirror' });
+    const mirror = screen.queryByRole<HTMLInputElement>('checkbox', { name: 'Mirror' });
     const turn = screen.queryByRole('combobox', { name: 'Turn' });
     return {
-      mirror: mirror && (mirror as HTMLInputElement).checked,
+      mirror: mirror && mirror.checked,
       turn: turn?.textContent ?? null,
       locked: container.querySelectorAll('[data-bm-locked]').length,
     };
