@@ -779,6 +779,13 @@ export default {
       palette: '{{from}}, through its palette: {{to}}',
       grey: '{{from}}, with a colour off: {{to}}',
     },
+    // Bit plane, Lowest bits and Split channels: what they took of the picture
+    pixels: {
+      palette: '{{from}}, through its palette',
+      grey: '{{from}}: one value a pixel',
+      bitsLeft_one: '{{count}} bit left over',
+      bitsLeft_other: '{{count}} bits left over',
+    },
     // Read QR: why its text is in this encoding
     qr: {
       why: {

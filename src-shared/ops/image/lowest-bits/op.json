@@ -1,0 +1,103 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.bits.lowest",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "lsb",
+    "least significant bits",
+    "extract lsb",
+    "steganography",
+    "stego",
+    "hidden",
+    "low bits",
+    "bits to bytes",
+    "rgb",
+    "bgr",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "image"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "channels",
+      "type": "enum",
+      "values": [
+        "rgba",
+        "rgb",
+        "rga",
+        "rba",
+        "gba",
+        "rg",
+        "rb",
+        "ra",
+        "gb",
+        "ga",
+        "ba",
+        "r",
+        "g",
+        "b",
+        "a",
+        "none"
+      ],
+      "default": "rgb",
+      "control": "channels"
+    },
+    {
+      "id": "bits",
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 8,
+      "control": "stepper"
+    },
+    {
+      "id": "order",
+      "type": "enum",
+      "values": ["rows", "columns"],
+      "default": "rows",
+      "control": "segmented"
+    },
+    {
+      "id": "colours",
+      "type": "enum",
+      "values": ["rgb", "bgr"],
+      "default": "rgb",
+      "control": "segmented"
+    },
+    {
+      "id": "firstBit",
+      "type": "enum",
+      "values": ["highest", "lowest"],
+      "default": "highest",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "middle",
+      "source": "scripts/bitsmixer/picture-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "ff818199998181ff",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey1",
+              "width": 8
+            }
+          },
+          "crop": {
+            "type": "op",
+            "op": "image.area.crop",
+            "opVersion": 1,
+            "params": {
+              "left": 2,
+              "top": 2,
+              "width": 4,
+              "height": 4
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "crop.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "crop",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000000000ffff0000ffff0000000000424d4931010001000400000004000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

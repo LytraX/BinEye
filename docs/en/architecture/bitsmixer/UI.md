@@ -1522,6 +1522,8 @@ a text input takes a bytes wire only behind its _Decode text_ chip, and lands lo
 op whose list output follows its input (a bare spec `list`) is offered to list ports in the input
 direction last, for whole lists. The **Reroute leads the list**, pinned. The search finds by title
 or alias; Enter takes the first row, or the best match once something is typed (nothing when there is none); Escape or a click outside leaves nothing.
+An entry that takes the value as it is and has what is typed as an alias comes before a title that needs a
+converter: "rotate" on a picture gives Turn, then Rotate bits.
 
 **The chosen node lands on the point**: it is added near the drop and, the moment it is measured,
 moved so its chosen socket sits exactly on the drop point (`engine.placeNodeWithPortAt`). The rules
@@ -4740,6 +4742,9 @@ value wired into it as a picture.
   its sidebar tab have the same, as with the zoom. In a built-in chain they work too, and the chain
   stays as it is (`VIEW_ACTIONS` in `open-chain.ts`). The op's node says under its rows when its picture became
   another kind: "Index 8, through its palette: RGBA 8", "Grey 8, with a colour off: RGBA 8" (`channels-note.tsx`).
+- **Bit plane, Lowest bits and Split channels** say under their rows, quietly, what they took of the picture when
+  its format doesn't say it (`op-node/pixels-note.tsx`): "Index 8, through its palette", "Grey 8: one value a pixel"
+  (Lowest bits, and Bit plane on Red, Green or Blue), and on Lowest bits "5 bits left over".
 - **_Show pixels_** in the bar of a JPEG, a PNG, a GIF, a BMP or a WebP file (`showPixels` in `insert-parse.ts`)
   puts Decode image between the file and the view, to the view's left, in one step of undo. A Decode image that
   has the same file is used instead, the one with the fewest settings of its own first.
@@ -4760,7 +4765,7 @@ value wired into it as a picture.
   the rows kept of a damaged
   file and why, or with _Keep damaged_ on and nothing to keep, "No rows are sure to be right". An error says where the damage is, so it takes two lines in its output's row
   when it needs them; the row keeps its height. So does a chain's error, which starts with where in the chain it
-  is. While the next frame is made, or when it's refused, the last picture's rows and the count stay. What a
+  is, and a converter's error, on every node. While the next frame is made, or when it's refused, the last picture's rows and the count stay. What a
   value gave is remembered by its key and its file's, never by the node, so a sheet shown again draws its nodes
   at their height from the start (the keys come from the graph on its way to the engine, `runtime.keysToCome`).
 - **An SVG** (`svg-notes.tsx`): Decode image, on its node and in its chip's popover, says "An SVG, drawn 1,000 × 1,000 on
@@ -4792,7 +4797,8 @@ value wired into it as a picture.
     0x13EC30", its place, its values and its offset in the image's rows. They're read from the value (4 KiB at
     a time, one read at a time, the last wanted next), never from what is drawn: 16 bits a channel are said
     whole, RGB565 and RGB555 as their 5 and 6 bits, a palette's with its index, and channels that are switched off
-    too. A is said when the picture has one. Until a read is back only the place and the offset are there. The
+    too. A is said when the picture has one. While a read is out the line stays at the last pixel whose values
+    are here, for 200 ms at most (`useSaidPixel`): then the place and the offset stand alone. The
     words stand after the bar's own, or in their place where there's no room, and over the tools
     only while the pointer is on the picture: nothing in the bar moves. Where they don't all fit, whole parts give
     way, the offset with the pointer on the picture, else the values, by the widest line the picture can have:
