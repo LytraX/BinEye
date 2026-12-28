@@ -1066,6 +1066,12 @@ def list_scenario():
             refused("nor does a wire bring it", "compare.where", "json.in", "listOfRecords"),
             *(refused(f"{name} takes none", "make.image", f"{name}.in", "graphTypeMismatch")
               for name in ("sort", "join", "json", "leb")),
+            {"name": "one picture becomes another", "edit": {"setInput": {"node": "list", "value": {"list": {
+                "type": "bytes", "items": [{"hex": f"{v:02x}"} for v in (7, 80, 7, 200)]}}}}},
+            gives("only that one is made", "make", "image", list=pictures(7, 80, 7, 200),
+                  lift={"items": 4, "reused": 3}),
+            gives("only its pair is compared, and the one it's in the other way round", "compare", "different",
+                  list={"type": "number", "items": [{"hex": "0000080001"}] * 4}, lift={"items": 4, "reused": 2}),
         ],
     }
 
