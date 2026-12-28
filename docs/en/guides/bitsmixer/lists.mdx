@@ -56,7 +56,14 @@ When one item fails, the node names it. With a `*` at the end of the second line
 *Item 2 of 3: Not Base64: the byte 0x2a at offset 8*. Join has no value until the item is right, so nothing
 is left out without your seeing it.
 
+## An output without a value
+
+Some operations give more than one value for each item. On a list, <Op id="bytes.find.find" /> gives how often it found
+something in each item. Its **Offsets** and **Matches** would be a list for each item, and there are no lists of lists, so their rows say
+*no value for a list*. To get them, take one item out with <Op id="list.shape.item-at" />.
+
 ## Where to go next
 
+- [Pictures from raw bytes](/help/en/guides/bitsmixer/pictures-from-bytes): the frames of an animation are a list too.
 - [Trees and records](/help/en/guides/bitsmixer/trees-and-records): take a list of values out of JSON.
 - [Templates and reports](/help/en/guides/bitsmixer/templates-and-reports): write each item into a text.

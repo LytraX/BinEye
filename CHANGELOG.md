@@ -114,7 +114,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: an Image view of such a picture zooms to 64×, with a grid between the pixels from 8×. BinEye 4.3
   shows a view that was saved above 16× in Fit.
 - BitsMixer: Decode image picks any frame of an animated PNG, GIF or WebP, as it's drawn or as it's stored, and
-  gives how many there are, how long each is shown and the palette.
+  gives how many there are, how long each is shown and the palette. *All frames* gives them as a list of
+  pictures: an Image view goes through them with the arrows in its bar, an operation in between works on each, and
+  Compare images with two parts of the list says which frames changed. A list of files gives a list of pictures too.
 - BitsMixer: Decode image reads JPEGs, progressive ones too. It names a colour profile and a rotation, gives a
   photo's orientation as a number, and counts the other pictures in the file.
 - BitsMixer: Decode image reads BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded ones and
@@ -139,7 +141,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Read QR** finds the QR codes in a picture, Micro QR and rMQR codes too, and gives their bytes, their
   text, and their version, error correction and place in the picture. It reads codes that are turned,
   mirrored, light on dark or seen from an angle, says how far the search is, and says which encoding
-  the text is in and why.
+  the text is in and why. On the frames of an animation it reads the code of each, and can skip those without one.
 - BitsMixer: Ctrl+V on the sheet, or **Paste** in the toolbar or in the list of a right-click, makes a node of
   what you copied: a picture from a browser or a screenshot becomes a File, a text an Input, and copied files
   a File each. Text that can only be hex, such as `89 50 4E 47`, comes as those bytes. In an open chain a text
@@ -161,6 +163,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - Ctrl+A, or Cmd+A on a Mac, selects all the nodes of a sheet. It selected the text of the whole window.
 - BitsMixer: a chain made from nodes that work on a list takes a single value too, when each of the
   nodes takes the list an item at a time. Chains you already have stay as they are.
+- BitsMixer: more operations take a list. Those with several outputs refused it when one of them couldn't be in
+  a list, such as Find bytes with its offsets. Now they give the others for each item, as Find bytes its *Count*, and the
+  row of the one left out says so. The others are Find all, Strings, Entropy, Detect format, Detect encoding, XOR and ROT
+  brute force, Line ends, PEM decode, List archive, Parse media, Read format, Public key, JWT Decode and JWT Verify.
 - BitsMixer: a Diff that stopped at its limit of changed lines has no patch to copy or save, as it
   would hold only part of the changes.
 - BitsMixer: saving a view's data as a file is much faster, most of all in the desktop app: 300 MB

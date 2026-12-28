@@ -51,6 +51,14 @@ export const SCENES = {
     part: async (app, nodes) =>
       around([...nodes, await app.box('[aria-label="Detected formats"]')]),
   },
+  'bitsmixer/frame-by-frame': {
+    margin: 20,
+    steps: async app => {
+      await app.press('[aria-label="The next item"]', { within: 'Image view' });
+      await app.press('[aria-label="The next item"]', { within: 'Image view' });
+      await app.leave();
+    },
+  },
   'bitsmixer/inside-a-picture': { margin: 20 },
   'bitsmixer/inputs-and-files': {},
   'bitsmixer/lists': {},

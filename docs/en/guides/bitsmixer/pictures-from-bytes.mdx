@@ -2,7 +2,7 @@
 title: Pictures from raw bytes
 description: See a frame buffer or a bitmap from memory as a picture, and save it as a PNG.
 order: 14
-words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, bit plane, LSB, lowest bits, split, join, crop, cut out, turn, rotate, mirror, flip, Exif, upright, BitBlt, raster operation, ROP, SRCAND, SRCPAINT, mask, sprite, compare, difference, screenshot, histogram, frame buffer, framebuffer, bitmap, raw pixels, pixel value, offset, zoom, grid, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
+words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, frame, all frames, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, bit plane, LSB, lowest bits, split, join, crop, cut out, turn, rotate, mirror, flip, Exif, upright, BitBlt, raster operation, ROP, SRCAND, SRCPAINT, mask, sprite, compare, difference, screenshot, histogram, frame buffer, framebuffer, bitmap, raw pixels, pixel value, offset, zoom, grid, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
 ---
 
 A picture in memory is only numbers: there's no name, no size and no format in it. When you know those, or can guess
@@ -105,6 +105,48 @@ A wire into an Image view gets none: the view shows the file itself.
   taken upright often lies on its side here: a wire from **Orientation** to <Op id="image.area.turn" /> puts it upright.
 
 The grid button in the bar of an Image view, **Show pixels**, puts <Op id="image.file.decode" /> between the file and the view for you.
+
+## An animation, frame by frame
+
+An animated GIF, PNG or WebP is a list of pictures. **All frames** of <Op id="image.file.decode" /> gives them all.
+
+1. Paste this GIF into an <Node id="bitsmixer/input" /> in **Hex**, and wire it to <Op id="image.file.decode" />:
+
+```
+47494638396110000a00f10000182048fac8461e503ce26e5a21f90400140000
+002c0000000010000a00000219848fa9cbed0f55986dd889adde17070e06c248
+8e5b89a642010021f90400140000002c0000000010000a0000021a848fa9cbed
+6f8284b2b281abc4bc67ed858340966467a6aa50000021f90400140000002c00
+00000010000a0000021b848fa9cbbd019d8154d2b886be41fbef51e0a809e669
+7ee8ca0a050021f90400140000002c0000000010000a0000021b848fa9cbbd01
+9d8154d2b886be41fbef51e0a809e6697ee8ca0a050021f90400140000002c00
+00000010000a0000021b848f99c1aa0c1d824d1a1aec8972f80f86e2480ae669
+82e8ca0a050021f90400140000002c0000000010000a0000021b841179cbe90c
+9d824b06da26de70f80f86e2480ae66982e8ca0a05003b
+```
+
+2. Wire **All frames** to an <Node id="bitsmixer/monitor.image" />. The arrows in its bar go from frame to frame: *3 / 6*.
+   The zoom and the channels stay as you set them.
+
+<Picture src="frame-by-frame.png" caption="The third of six frames" />
+
+An operation between the two works on every frame: with <Op id="image.area.turn" /> all six are turned.
+
+To see which frames changed, compare each with the one before it:
+
+1. Wire **All frames** to two <Op id="list.shape.slice" /> nodes. In the first one switch **To the end** off and set **Up to**
+   to `-1`: every frame but the last. In the second one set **From** to `1`: every frame but the first.
+2. Wire the first to **A** and the second to **B** of <Op id="image.compare.images" />. **Different** is a list of five
+   numbers.
+3. Wire **Different** to a <Node id="bitsmixer/monitor.tree" />: 6, 7, 0, 20 and 10 pixels. The 0 says that the third frame
+   and the fourth are the same.
+
+- **Delays** says how long each frame is shown, in milliseconds.
+- **A damaged animation** gives none of its frames, unless **Keep damaged** is on: then the list ends before the first
+  damaged one, and the row says how many are missing.
+- **A long one can be too large** to have all its frames at once. The node says how much they need. **Frame** still
+  gives each of them alone.
+- **Several files** work the same way: a list of files into <Op id="image.file.decode" /> gives a list of pictures.
 
 ## The pixels of an SVG
 
