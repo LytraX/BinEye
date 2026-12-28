@@ -120,7 +120,7 @@ export function usePortHeadResult(
   const stop = useStop(node, port ?? undefined);
   const stopped = useMemo(() => stop && { error: stop }, [stop]);
   if (stopped && read?.of !== valueKey) return stopped;
-  return late ? null : (read?.result ?? null);
+  return late || !node || port === null ? null : (read?.result ?? null);
 }
 
 /** Why a node's output has no value while something ends each engine (`runtime.stopOf`) */

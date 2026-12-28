@@ -128,7 +128,7 @@ describe('GraphSync', () => {
   it('says that a change is late which the engine doesn’t take, and not one that is put off', async () => {
     jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'nextTick'] });
     const { client } = fakeClient();
-    const { edit } = client;
+    const edit = client.edit.bind(client);
     const taken: (() => void)[] = [];
     client.edit = async e => {
       await new Promise<void>(resolve => taken.push(resolve));
