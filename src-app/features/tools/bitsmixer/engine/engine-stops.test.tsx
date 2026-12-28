@@ -109,6 +109,15 @@ it('says it at that node alone, and that the one behind it has no value for it',
   expect([strip('a0'), strip('a1')].join()).not.toMatch(/stops|failed|working/);
 });
 
+it('says it in place of the error that the node behind it had before', async () => {
+  const error = { key: 'nodes.noInput', values: {} };
+  act(() => useEngineStore.setState({ status: { a1: { state: 'error', error } } }));
+  await key('a0', DEADLY_KEY);
+  expect(strip('a1')).toMatch(/^no value: .*xor.* failed$/i);
+  await key('a0', '05');
+  expect(isThere('a1')).toBe(true);
+});
+
 it.each([
   ['one', ['r4']],
   ['two', ['r2', 'r7']],

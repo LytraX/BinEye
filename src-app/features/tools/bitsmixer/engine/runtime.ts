@@ -1313,6 +1313,8 @@ class Runtime {
     const error = this.stopOf(id);
     if (error) {
       this.stopped.add(id);
+      // An error of the node's last run would be shown before this one
+      store.clearStatus([id]);
       this.setError(id, store.keys[id], error);
     } else if (this.stopped.delete(id)) store.setResult(id, null);
   }
