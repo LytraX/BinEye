@@ -4409,6 +4409,8 @@ wired into it, or of its byte frequency.
   - **Counts have any width.** They are read as BigInt, each bar's height is worked out from them against the largest,
     and the hover writes all their digits: `0x41: 1,234 (5.2 %)`, without the character that a
     byte has.
+  - **Its bars touch** when they are only a pixel or two wide (`touching`): a gap is a value without a count, never
+    rounding.
   - **Save** writes a CSV, `value,count` (`use-counts-save.ts`). The command line and the agents give what they
     give of bytes in _Frequency_, and a Report the same graph with `view=entropy`, which then has no `mode` and no
     `block`.

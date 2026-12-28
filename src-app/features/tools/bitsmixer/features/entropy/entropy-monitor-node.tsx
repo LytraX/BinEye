@@ -409,6 +409,7 @@ function EntropyMonitorViewImpl({
             count={blocks.count}
             total={total}
             counts={bars}
+            touching={isCounts}
             selected={selected}
             version={blocks.version}
             onHover={setHover}

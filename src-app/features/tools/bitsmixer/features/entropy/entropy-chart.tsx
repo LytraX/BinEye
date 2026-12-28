@@ -37,6 +37,11 @@ export interface EntropyChartProps {
   total: number;
   /** Frequency: the 256 counts */
   counts: readonly number[] | null;
+  /**
+   * Bars a pixel or two wide touch each other. Else each bar that rounding makes wider ends in a gap
+   * of its own, which in a histogram would look like a value that isn't there
+   */
+  touching?: boolean;
   /** The selected block (Entropy) */
   selected: number | null;
   /** Changes with every read */
@@ -59,6 +64,7 @@ export function drawEntropyChart(
     count,
     total,
     counts,
+    touching = false,
     selected,
     axisEnd,
   }: Omit<EntropyChartProps, 'version' | 'onHover' | 'onPick'>,
@@ -124,12 +130,18 @@ export function drawEntropyChart(
     let most = 0;
     for (const c of counts) most = Math.max(most, c);
     ctx.fillStyle = color('bar');
+    const roomForGaps = !touching || plotW >= 3 * 256;
     for (let b = 0; b < 256; b++) {
       if (!most || !counts[b]) continue;
       const a = Math.floor((b * plotW) / 256);
       const e = Math.floor(((b + 1) * plotW) / 256);
       const h = Math.max(1, (counts[b] / most) * plotH);
-      ctx.fillRect(x0 + a, y0 + plotH - h, Math.max(1, e - a - (e - a > 2 ? 1 : 0)), h);
+      ctx.fillRect(
+        x0 + a,
+        y0 + plotH - h,
+        Math.max(1, e - a - (roomForGaps && e - a > 2 ? 1 : 0)),
+        h
+      );
     }
   }
   // The pointer's column
@@ -157,6 +169,7 @@ function EntropyChartComponent({
   count,
   total,
   counts,
+  touching,
   selected,
   version,
   onHover,
@@ -175,7 +188,18 @@ function EntropyChartComponent({
     if (!canvas) return;
     const ctx = prepareCanvas(canvas, width, height, scale);
     if (!ctx) return;
-    const chart = { width, height, mode, values, count, total, counts, selected, axisEnd };
+    const chart = {
+      width,
+      height,
+      mode,
+      values,
+      count,
+      total,
+      counts,
+      touching,
+      selected,
+      axisEnd,
+    };
     drawEntropyChart(ctx, chart, hoverX);
     registerCanvasExport(canvas, svg => drawEntropyChart(svg, chart, null));
   }, [
@@ -188,6 +212,7 @@ function EntropyChartComponent({
     count,
     total,
     counts,
+    touching,
     selected,
     version,
     hoverX,

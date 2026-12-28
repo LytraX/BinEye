@@ -51,6 +51,7 @@ export const canvasPictures: ReportPictures = {
         count: values.length,
         total: values.length,
         counts: list ? barsOf(list) : counts,
+        touching: list !== null,
         selected: null,
         axisEnd,
       },
