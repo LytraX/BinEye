@@ -34,7 +34,7 @@ struct Format {
     bool wide;     // holds 16 bits a channel
     bool hidden;   // and a colour under a pixel that doesn't show
 };
-constexpr Format kFormats[] = {{"apng", 1, true, true}};
+constexpr Format kFormats[] = {{"apng", 1, true, true}, {"gif", 10, false, false}};
 
 Rope listOf(Store& store, ValueType type, const std::vector<Bytes>& items) {
     ChunkSink out(store);

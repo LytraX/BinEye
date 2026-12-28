@@ -30,9 +30,16 @@ from fractions import Fraction
 from PIL import Image as Pillow
 
 HERE = Path(__file__).resolve().parent
-_spec = importlib.util.spec_from_file_location("png_oracle", HERE / "png-oracle.py")
-base = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(base)
+
+
+def oracle(name):
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), HERE / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+base, gifs = oracle("png-oracle"), oracle("gif-oracle")
 values = base.values
 Image = values.Image
 
@@ -160,6 +167,72 @@ def apng_cases():
     yield Case("the longest delay", moving(2), [65535000, 65534999.9])
 
 
+def coloured(width, height, count, seed=1, clear=0):
+    """`count` colours, every one there, in an order by chance; the last `clear` pixels don't show"""
+    rng = random.Random(seed)
+    shown = width * height - clear
+    colours = [((i * 7) % 256, i // 256 * 50 + 3, (i * 31) % 251, 255) for i in range(count)]
+    px = [*colours, *(rng.choice(colours) for _ in range(shown - count))]
+    rng.shuffle(px)
+    return rgba(width, height, px + [(0, 0, 0, 0)] * clear)
+
+
+def turned(pictures):
+    """Each by 90 degrees to the right"""
+    out = []
+    for p in pictures:
+        rows = p.rgba8()
+        out.append(rgba(p.height, p.width, [rows[p.height - 1 - x][y] for y in range(p.width)
+                                            for x in range(p.height)]))
+    return out
+
+
+def as_index8(picture):
+    colours = list(dict.fromkeys(tuple(px) for row in picture.rgba8() for px in row))
+    return Image(values.INDEX8, picture.width, picture.height,
+                 bytes(colours.index(tuple(px)) for row in picture.rgba8() for px in row), palette=colours)
+
+
+def smooth(width, height, step):
+    return rgba(width, height, [(x * 255 // width, y * 255 // height, (x + y + step) % 256,
+                                 (x * 9 + y * 5) % 256 if x < width // 4 else 255)
+                                for y in range(height) for x in range(width)])
+
+
+TURNED = "a traffic light on its side"
+
+
+def gif_cases():
+    yield Case(TURNED, turned(lamp()), [500, 200, 500])
+    yield from common()
+    yield from grey_and_palettes()
+    yield Case("colours under pixels that don't show", moving(4, seed=3, clear=.4), 60)
+    yield Case("16 bits that say no more than 8",
+               [Image(values.GREY16, 4, 2, bytes(b for v in p for b in (v, v)))
+                for p in (range(0, 240, 30), range(5, 245, 30))])
+    dot = {(3, 2): (1, 1, 1, 255)}
+    for count, clear in ((255, 0), (255, 5), (256, 0)):
+        said = f"{count} colours" + (" and pixels that don't show" if clear else "")
+        one = coloured(20, 15, count, clear=clear)
+        yield Case(said, [one], 60)
+        yield Case(f"{said}, then others", [one, coloured(20, 15, count, seed=2, clear=clear),
+                                            with_pixels(one, {(4, 4): (0, 0, 0, 0)})], 60)
+        yield Case(f"{said}, then one more", [one, with_pixels(one, dot), one], 60)
+    yield Case("257 colours in two pictures", [coloured(20, 15, 129), with_pixels(coloured(20, 15, 129), {
+                   (x, y): (x * 9, y * 16, 200, 255) for x in range(16) for y in range(8)})], 60)
+    yield Case("codes of 12 bits and a table that's full", [as_index8(coloured(90, 80, 256, seed=s)) for s in (1, 2)])
+    yield Case("long strings of two colours", [Image(values.GREY1, 256, 160, values.random_bytes(32 * 160, s))
+                                               for s in (3, 4)])
+    yield Case("one colour in strings that grow", [Image(values.GREY1, 640, 400, b"\0" * 80 * 400)])
+    yield Case("delays between two steps", moving(6), 16.67)
+    yield Case("a third of a tenth", moving(6), 33.333)
+    yield Case("delays shorter than a step", moving(6), [1, 1, 1, 4, 1, 5])
+    yield Case("the longest delay", moving(2), [655350, 655349.9])
+    yield Case("too many colours", [smooth(40, 30, k) for k in range(3)], colours="reduce")
+    yield Case("no more colours than there may be, and Reduce", moving(3), colours="reduce")
+    yield Case("16 bits, and Reduce", noise(values.RGBA16, 2), colours="reduce")
+
+
 # ---- the files, read ------------------------------------------------------------------------------
 
 def fail(name, what):
@@ -266,8 +339,8 @@ def read_apng(case, blob):
             fail(case.name, f"frame {k + 1}'s pixels")
 
 
-def read_pillow(case, blob, kind, plays, delays, pixels):
-    """`pixels` of a picture: what Pillow has to give for it"""
+def read_pillow(case, blob, kind, plays, delays, pixels, leave=()):
+    """`pixels` of a picture: what Pillow has to give for it; `leave`: the frames whose pixels it isn't asked for"""
     image = Pillow.open(io.BytesIO(blob))
     if image.format != kind or getattr(image, "n_frames", 1) != len(case.pictures):
         fail(case.name, f"Pillow finds {image.format}, {getattr(image, 'n_frames', 1)} frames")
@@ -276,11 +349,14 @@ def read_pillow(case, blob, kind, plays, delays, pixels):
     for k, picture in enumerate(case.pictures):
         image.seek(k)
         image.load()
-        if abs(image.info["duration"] - delays[k]) > 1e-6:
-            fail(case.name, f"Pillow shows frame {k + 1} for {image.info['duration']}, not {delays[k]}")
-        if case.wide:
+        lasts = image.info.get("duration", 0)
+        if abs(lasts - delays[k]) > 1e-6:
+            fail(case.name, f"Pillow shows frame {k + 1} for {lasts}, not {delays[k]}")
+        if case.wide or k in leave:
             continue  # Pillow reads 16 bits as 8, by its own rule
         got = list(image.convert("RGBA").getdata())
+        if kind == "GIF":
+            got = [shown_only(px) for px in got]
         if got != pixels(picture):
             fail(case.name, f"Pillow's pixels of frame {k + 1}")
 
@@ -295,16 +371,95 @@ def check_apng(case, blob):
     read_pillow(case, blob, "PNG", case.plays, delays, all_pixels)
 
 
+def steps(delays, ms):
+    """The delays in whole steps, so that every frame starts at the step nearest to its time"""
+    starts = [Fraction(0)]
+    for v in delays:
+        starts.append(starts[-1] + Fraction(v))
+    at = [int(v / ms + Fraction(1, 2)) for v in starts]
+    return [(b - a) * ms for a, b in zip(at, at[1:])]
+
+
+def shown_only(px):
+    return tuple(px) if px[3] else (0, 0, 0, 0)
+
+
+def gif_pixels(picture):
+    rows, most = picture.rows()
+    return [shown_only(tuple(c * 255 // most for c in px)) for row in rows for px in row]
+
+
+def places(width, pixels):
+    """The smallest area with these pixels, by their places in the picture"""
+    if not pixels:
+        return None
+    xs, ys = [p % width for p in pixels], [p // width for p in pixels]
+    return min(xs), min(ys), max(xs) + 1, max(ys) + 1
+
+
+def nearly(case, k, got, picture):
+    """A frame that was reduced: what shows, how many colours, and as near to the picture as Pillow's own
+    median cut comes, or nearly so"""
+    want = [tuple(px) for row in picture.rgba8() for px in row]
+    if [p[3] for p in got] != [255 if p[3] >= 128 else 0 for p in want]:
+        fail(case.name, f"what shows in frame {k + 1}")
+
+    def off(pixels):
+        return sum((a - b) ** 2 for p, q in zip(pixels, want) if q[3] >= 128 for a, b in zip(p[:3], q[:3]))
+    rgb = Pillow.new("RGB", (picture.width, picture.height))
+    rgb.putdata([p[:3] for p in want])
+    other = off(list(rgb.quantize(255, Pillow.Quantize.MEDIANCUT, dither=Pillow.Dither.NONE).convert("RGB").getdata()))
+    if off(got) > 1.2 * other:
+        fail(case.name, f"frame {k + 1} is off by {off(got)}, Pillow's by {other}")
+
+
+def check_gif(case, blob):
+    delays, reduced = steps(case.delays(), 10), case.more.get("colours") == "reduce"
+    read = gifs.Gif(blob)
+    if len(read.frames) != len(case.pictures) or read.after:
+        fail(case.name, f"{len(read.frames)} frames, {read.after} bytes after them")
+    loop = blob.find(b"\x21\xFF\x0BNETSCAPE2.0\3\1")
+    said = struct.unpack("<H", blob[loop + 16:loop + 18])[0] if loop >= 0 else None
+    if said != (None if case.plays == 1 else max(case.plays - 1, 0)):
+        fail(case.name, f"the file says to play {said} times more")
+    now = [[shown_only(px) for px in read.drawn(k + 1).rgba8() for px in px] for k in range(len(read.frames))]
+    wants = now if reduced else [gif_pixels(p) for p in case.pictures]
+    canvas, width = [(0, 0, 0, 0)] * len(now[0]), case.pictures[0].width
+    for k, f in enumerate(read.frames):
+        if f["num"] * 10 != delays[k]:
+            fail(case.name, f"frame {k + 1} is shown for {f['num']}, not {delays[k]} ms")
+        if now[k] != wants[k]:
+            fail(case.name, f"frame {k + 1}'s pixels")
+        if reduced:
+            nearly(case, k, now[k], case.pictures[k])
+        after = wants[k + 1] if k + 1 < len(wants) else wants[k]
+        stops = [i for i, (a, b) in enumerate(zip(wants[k], after)) if a[3] and not b[3]]
+        changed = [i for i, (a, b) in enumerate(zip(canvas, wants[k])) if a != b]
+        area = places(width, changed + stops) or (0, 0, 1, 1)
+        place = f["x"], f["y"], f["x"] + f["w"], f["y"] + f["h"]
+        if place != area and not reduced or f["dispose"] != (2 if stops else 1):
+            fail(case.name, f"frame {k + 1} at {place}, disposal {f['dispose']}, not {area}")
+        canvas = list(wants[k])
+        if stops:
+            for i in range(len(canvas)):
+                if place[0] <= i % width < place[2] and place[1] <= i // width < place[3]:
+                    canvas[i] = (0, 0, 0, 0)
+    colours = {p for w in wants for p in w if p[3]}
+    one = len(colours) < 256 or len(colours) == 256 and all(p[3] for w in wants for p in w)
+    if not reduced and any(f["own"] == one for f in read.frames):
+        fail(case.name, f"{len(colours)} colours, and the frames' own palettes: {[f['own'] for f in read.frames]}")
+    # Pillow gives an area that a frame clears the background's colour, not none, when that frame has no
+    # index for pixels that don't show. Browsers clear it, as this file's reader does
+    leave = {k + 1 for k, f in enumerate(read.frames) if f["dispose"] == 2 and f["clear"] is None}
+    read_pillow(case, blob, "GIF", said, delays, lambda p: now[case.pictures.index(p)], leave)
+
+
 # ---- the vectors ----------------------------------------------------------------------------------
-
-def number_in(v):
-    return base.number(v)
-
 
 def inputs(case):
     out = {"in": {"list": {"type": "image", "items": [{"hex": p.value.hex()} for p in case.pictures]}}}
     if isinstance(case.delay, list):
-        out["delay"] = {"list": {"type": "number", "items": [number_in(v) for v in case.delay]}}
+        out["delay"] = {"list": {"type": "number", "items": [base.number(v) for v in case.delay]}}
     return out
 
 
@@ -337,7 +492,7 @@ def rounded(case, kind):
 
 def refused(name, given, key, params=None, delay=None, **more):
     case = Case(name, given, delay if isinstance(delay, list) else 100)
-    out = {"name": name, "params": params or {}, "in": inputs(case),
+    out = {"name": name, "params": dict(params or {}), "in": inputs(case),
            "error": {"key": f"{OP}.errors.{key}", "values": {k: str(v) for k, v in more.items()}}}
     if delay is not None and not isinstance(delay, list):
         out["params"]["delay"] = delay
@@ -362,6 +517,22 @@ def refusals():
     wrong = refused("delays that are texts", two, "delayType", type="text")
     wrong["in"]["delay"] = {"list": {"type": "text", "items": [{"text": "1"}, {"text": "2"}]}}
     yield wrong
+    red, half = (200, 20, 20, 255), (200, 20, 20, 128)
+    gif = {"format": "gif"}
+    yield refused("a delay too long for a GIF", two, "delayLong", gif, "655351", value="655351", format="GIF",
+                  max=655350)
+    for name, width, height in (("wide", 65536, 1), ("high", 1, 65536)):
+        yield refused(f"too {name} for a GIF", [Image(values.GREY1, width, height, b"\0" * 65536
+                                                     if width == 1 else b"\0" * 8192)], "side", gif,
+                      width=width, height=height, format="GIF", max=65535)
+    yield refused("257 colours in a GIF", [coloured(20, 15, 256), coloured(20, 15, 257), coloured(20, 15, 300)],
+                  "manyColours", gif, picture=2, colours=257)
+    yield refused("256 colours and pixels that don't show in a GIF", [coloured(20, 15, 256, clear=3)],
+                  "manyAndClear", gif, picture=1, colours=256)
+    yield refused("a half transparent pixel in a GIF", [rgba(2, 1, [red, red]), rgba(2, 1, [red, half])],
+                  "halfClear", gif, picture=2)
+    yield refused("16 bits in a GIF", [Image(values.GREY16, 2, 1, b"\1\1\1\2")], "deep", gif, picture=1,
+                  format="GIF")
 
 
 def example(name, nodes, wires, blob):
@@ -378,13 +549,30 @@ def examples(files):
                 {"hex": values.write_png(p).hex()} for p in lamp()]}}},
             "pictures": values.op_node("image.file.decode"),
             "last": values.op_node(OP, delay="500")},
-            [("files.out", "pictures.in"), ("pictures.image", "last.in")], files[LAMP])]}
+            [("files.out", "pictures.in"), ("pictures.image", "last.in")], files[LAMP]),
+        example("turned", {
+            "file": {"type": "input", "value": {"hex": lamp_gif().hex()}},
+            "frames": values.op_node("image.file.decode"),
+            "turn": values.op_node("image.area.turn", turn="right"),
+            "last": values.op_node(OP, format="gif")},
+            [("file.out", "frames.in"), ("frames.all", "turn.in"), ("turn.out", "last.in"),
+             ("frames.delays", "last.delay")], files[TURNED])]}
+
+
+def lamp_gif():
+    """The traffic light as a GIF of whole frames, made by gif-oracle.py's own writer"""
+    parts = [gifs.LOOP]
+    for picture, delay in zip(lamp(), (50, 20, 50)):
+        drawn = as_index8(picture)
+        rows = [list(drawn.pixels[y * 8:y * 8 + 8]) for y in range(20)]
+        parts += [gifs.control(1, delay), gifs.frame(rows, palette=drawn.palette)]
+    return gifs.gif(8, 20, *parts)
 
 
 EXAMPLES = "image/encode-animation/examples.json"
 # The case that each example is
-CASES = {"files": LAMP}
-KINDS = {"apng": (apng_cases, check_apng)}
+CASES = {"files": LAMP, "turned": TURNED}
+KINDS = {"apng": (apng_cases, check_apng), "gif": (gif_cases, check_gif)}
 
 
 def written(kind):

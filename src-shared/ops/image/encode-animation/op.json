@@ -5,8 +5,12 @@
   "paramsVersion": 1,
   "category": "image",
   "aliases": [
+    "gif",
+    "make gif",
+    "gif maker",
     "apng",
     "animated",
+    "animated gif",
     "animated png",
     "animation",
     "make animation",
@@ -24,7 +28,7 @@
     {
       "id": "format",
       "type": "enum",
-      "values": ["apng"],
+      "values": ["apng", "gif"],
       "default": "apng",
       "control": "segmented"
     },
@@ -44,6 +48,14 @@
       "max": 65535,
       "control": "stepper",
       "port": { "type": "number" }
+    },
+    {
+      "id": "colours",
+      "type": "enum",
+      "values": ["stop", "reduce"],
+      "default": "stop",
+      "control": "segmented",
+      "visibleWhen": { "param": "format", "equals": "gif" }
     }
   ],
   "shape": "whole",

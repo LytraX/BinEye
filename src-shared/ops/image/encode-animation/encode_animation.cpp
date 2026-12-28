@@ -36,6 +36,7 @@ private:
     bool begin(OpContext& ctx) override {
         const spec::Params p = spec::readParams(ctx.params);
         kind_ = kindOf(p.format);
+        reduce_ = p.colours == spec::Colours::reduce;
         pictures_.emplace(ctx.input().rope());
         const uint64_t count = pictures_->count();
         if (!count) throw InputError(spec::errors::noPictures);
@@ -84,11 +85,19 @@ private:
                                                   {"format", name()},
                                                   {"max", std::to_string(most)}});
         ChunkSink& out = ctx.out(spec::outputs::out);
-        writer_ = image::writeApng(source_, survey_, out);
+        switch (kind_) {
+        case AnimationKind::Gif:
+            writer_ = image::writeGif(source_, survey_, out, reduce_);
+            break;
+        default:
+            writer_ = image::writeApng(source_, survey_, out);
+        }
     }
 
     static AnimationKind kindOf(spec::Format f) {
         switch (f) {
+        case spec::Format::gif:
+            return AnimationKind::Gif;
         case spec::Format::apng:
             break;
         }
@@ -151,6 +160,7 @@ private:
 
     OpContext* ctx_ = nullptr; // this step's
     AnimationKind kind_ = AnimationKind::Apng;
+    bool reduce_ = false;
     std::optional<list::Reader> pictures_;
     OpVector<double> delays_; // in milliseconds
     image::Survey survey_;

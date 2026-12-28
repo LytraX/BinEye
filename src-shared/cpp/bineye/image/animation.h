@@ -121,5 +121,9 @@ uint32_t mostSide(AnimationKind kind);
 
 std::unique_ptr<AnimationWriter> writeApng(const AnimationSource& source, const Survey& survey,
                                            ChunkSink& out);
+// `reduce`: a picture with more colours than a frame holds gets the nearest of a few, and a pixel
+// shows or not by its alpha; else both are a Fault
+std::unique_ptr<AnimationWriter> writeGif(const AnimationSource& source, const Survey& survey,
+                                          ChunkSink& out, bool reduce);
 
 } // namespace bineye::image

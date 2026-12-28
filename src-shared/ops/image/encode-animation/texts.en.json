@@ -1,6 +1,6 @@
 {
   "title": "Encode animation",
-  "description": "Make one moving picture of a list of pictures: an animated PNG. It loses nothing: All frames of Decode image gives the same pictures back.",
+  "description": "Make one moving picture of a list of pictures: an animated PNG or a GIF. An APNG takes every picture and loses nothing: All frames of Decode image gives the same pictures back. A GIF has at most 256 colours in a frame, and a pixel shows or doesn't. Its delays go in steps of 10 ms, and most viewers show 0 and 10 ms as 100 ms.",
   "ports": {
     "in": {
       "label": "Images",
@@ -18,9 +18,10 @@
   "params": {
     "format": {
       "label": "Format",
-      "tooltip": "APNG: an animated PNG, for any picture",
+      "tooltip": "APNG: an animated PNG, for any picture. GIF: every viewer shows it, with at most 256 colours in a frame",
       "values": {
-        "apng": "APNG"
+        "apng": "APNG",
+        "gif": "GIF"
       }
     },
     "delay": {
@@ -30,6 +31,14 @@
     "plays": {
       "label": "Plays",
       "tooltip": "How often the animation plays. 0: for ever"
+    },
+    "colours": {
+      "label": "Too many colours",
+      "tooltip": "For a picture with more colours than a GIF's frame holds, or with half transparent pixels. Reduce takes the nearest of 255 colours, and shows a pixel when its alpha is at least half",
+      "values": {
+        "stop": "Stop",
+        "reduce": "Reduce"
+      }
     }
   },
   "errors": {
@@ -43,9 +52,14 @@
     "delayLongOf": "The delay of picture {{picture}} is {{value}} ms, and {{format}} holds at most {{max}} ms",
     "delayType": "Delay takes a number or a list of numbers, not a list of {{type}}",
     "delayCount": "{{pictures}} pictures in Images but {{delays}} numbers in Delay: a list has one for each picture",
+    "manyColours": "Picture {{picture}} has {{colours}} colours, and a GIF's frame at most 256. Set Too many colours to Reduce, or take another format",
+    "manyAndClear": "Picture {{picture}} has {{colours}} colours and pixels that don't show, and a GIF's frame at most 255 beside those. Set Too many colours to Reduce, or take another format",
+    "halfClear": "Picture {{picture}} has half transparent pixels, which a GIF can't have. Set Too many colours to Reduce, or take another format",
+    "deep": "Picture {{picture}} has 16 bits a channel, and a {{format}} has 8. APNG keeps them",
     "memory": "There isn't enough memory for these pictures"
   },
   "examples": {
-    "files": "Three picture files into one animation, half a second each: a traffic light"
+    "files": "Three picture files into one animation, half a second each: a traffic light",
+    "turned": "A GIF turned to the right: all its frames, each with the delay it had"
   }
 }

@@ -65,6 +65,74 @@
           }
         }
       ]
+    },
+    {
+      "id": "turned",
+      "source": "scripts/bitsmixer/animation-oracle.py",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "4749463839610800140070000021ff0b4e45545343415045322e30030100000021f90404320000002c0000000008001400811e1e28fa3c3250461414461e021d848f8911c9bc9e6baa5a2112c668e7fe59e2310c495922a8a9b26355000021f90404140000002c0000000008001400811e1e285a1414ffd23c14461e021d848f8911c9bc9e6baa5a2112c668e7fe59e2310c495922a8a9b26355000021f90404320000002c0000000008001400811e1e285a14145046143cdc5a021d848f8911c9bc9e6baa5a2112c668e7fe59e2310c495922a8a9b2635500003b"
+            }
+          },
+          "frames": {
+            "type": "op",
+            "op": "image.file.decode",
+            "opVersion": 1
+          },
+          "turn": {
+            "type": "op",
+            "op": "image.area.turn",
+            "opVersion": 1,
+            "params": {
+              "turn": "right"
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "image.animation.encode",
+            "opVersion": 1,
+            "params": {
+              "format": "gif"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "frames.in"
+          },
+          {
+            "from": "frames.all",
+            "to": "turn.in"
+          },
+          {
+            "from": "turn.out",
+            "to": "last.in"
+          },
+          {
+            "from": "frames.delays",
+            "to": "last.delay"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The file",
+          "request": {
+            "node": "last",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "47494638396114000800f200001e1e2814461e504614fa3c32ffd23c5a14143cdc5a00000021ff0b4e45545343415045322e30030100000021f90405320007002c000000001400080000032008badcfef085c0846063b43995b54a96311c057c17206aa4e9a5211bcd349d000021f90405140007002c080002000a00040000030e7844d757452df66099d4c6e5ea490021f90405320007002c020002000a00040000030e7866d727422df6a098d4c6e5ea49003b"
+            }
+          }
+        }
+      ]
     }
   ]
 }
