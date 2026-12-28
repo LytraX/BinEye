@@ -4,7 +4,7 @@
 # parsers, writers and queries (record/), the digests (hash/) and the ciphers' context (cipher/),
 # both header-only on OpenSSL, which their users link, the compression formats (compress/:
 # zlib-ng, bzip2, liblzma, zstd; and the archives, ZIP and tar), and the image value and the
-# picture files' readers and writers (image/, on zlib-ng and libwebp's decoder), and PEM, OIDs and
+# picture files' readers and writers (image/, on zlib-ng and libwebp), and PEM, OIDs and
 # DER read and written (pki/, no OpenSSL). Everything is in namespace bineye.
 #
 # The boundary: nothing here includes BitsMixer's engine. Its include folder is this one only, so
@@ -21,8 +21,10 @@ set(BINEYE_SHARED_SOURCES
   date/date.cpp date/epoch.cpp date/parse.cpp date/pattern.cpp
   detect/catalog.cpp detect/detect.cpp
   format/description.cpp format/interp.cpp
-  image/bmp_reader.cpp image/gif_reader.cpp image/jpeg_entropy.cpp image/jpeg_pixels.cpp
-  image/jpeg_reader.cpp image/picture.cpp image/pixels.cpp image/png.cpp
+  image/animation.cpp image/animation_gif.cpp image/animation_png.cpp image/animation_webp.cpp
+  image/bmp_reader.cpp
+  image/colour_table.cpp image/gif_reader.cpp image/gif_writer.cpp image/jpeg_entropy.cpp
+  image/jpeg_pixels.cpp image/jpeg_reader.cpp image/picture.cpp image/pixels.cpp image/png.cpp
   image/png_reader.cpp image/png_writer.cpp image/svg.cpp image/svg_canvas.cpp
   image/svg_outline.cpp image/svg_style.cpp image/webp_reader.cpp
   media/aiff.cpp media/asf.cpp media/avi.cpp media/blocks.cpp media/bmp.cpp media/flac.cpp
@@ -118,7 +120,7 @@ target_link_libraries(bineye_shared PUBLIC re2::re2)
 target_link_libraries(bineye_shared PRIVATE zlib-ng::zlib BZip2::BZip2 liblzma::liblzma
   $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>)
 # A WebP's picture (image/webp_reader.cpp)
-target_link_libraries(bineye_shared PRIVATE webp-decoder::webp-decoder)
+target_link_libraries(bineye_shared PRIVATE webp-trimmed::webp-trimmed)
 # 7z's and RAR's data through libarchive's readers
 target_link_libraries(bineye_shared PRIVATE bm_libarchive)
 if(Threads_FOUND)

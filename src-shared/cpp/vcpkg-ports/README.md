@@ -2,7 +2,7 @@
 
 `vcpkg-configuration.json` names this folder in `overlay-ports`, so vcpkg builds the ports here
 instead of its own. Two ports of vcpkg's are here, `openssl` and `zstd`, each with one block added, and
-two of our own, `libwebp-decoder` and `zxing-cpp`.
+two of our own, `libwebp-trimmed` and `zxing-cpp`.
 
 ## openssl: trimmed to BitsMixer's algorithms
 
@@ -145,15 +145,16 @@ version-bump check, which reads zstd's version from the baseline, still sees a n
 port at the new baseline, put the block back before `vcpkg_cmake_configure`, run the check, build
 and test, and measure.
 
-## libwebp-decoder: a port of our own, with a patch
+## libwebp-trimmed: a port of our own, with two patches
 
-Decode image's WebP, libwebp 1.6.0's decoder of one still picture. It isn't a trimmed copy of
-vcpkg's `libwebp`: that port has no option to leave out the encoder, and a patch isn't the one block
-that a trimmed copy may add. The source is the project's own, held by its SHA-512 in
-`portfile.cmake`; the port's `CMakeLists.txt` builds the decoder alone, without threads, animations,
-scaling or most of its pixel formats.
+The WebP of Decode image and Encode animation: libwebp 1.6.0's decoder of one still picture, and its
+lossless encoder. It isn't a trimmed copy of vcpkg's `libwebp`: that port has no option to leave out the
+lossy encoder, and a patch isn't the one block that a trimmed copy may add. The source is the project's
+own, held by its SHA-512 in `portfile.cmake`; the port's `CMakeLists.txt` builds those two alone, without
+threads, animations, scaling or most of the decoder's pixel formats. No file of the lossy encoder is in
+its list.
 
-### The patch
+### The decoder's patch
 
 `rows.patch` changes five files and adds two, `src/webp/rows.h` and `src/dec/rows_dec.c`; each says
 "Changed by BinEye" or "Added by BinEye" at its top. It leaves alone how a sample is decoded:
@@ -170,22 +171,34 @@ scaling or most of its pixel formats.
   through the engine's own allocator (`WebPSetAllocator`), which counts it.
 - **Without a scaler:** an alpha plane needs none, and the call that prepared for one linked it in.
 
+### The encoder's patch
+
+`pixels.patch` changes two files and adds two, `src/webp/pixels.h` and `src/enc/pixels_enc.c`, marked in
+the same way:
+
+- **One call for one picture** (`pixels.h`), around the library's `VP8LEncodeImage()`. `pixels_enc.c` also
+  has the few small functions that it needs from files that hold the lossy encoder.
+- **The same file everywhere:** the library estimates with the C library's `log()`, whose last bit isn't
+  the same on every platform. It's a logarithm in whole numbers now.
+- **16,384 pixels a side**, as a lossless picture's 14 bits hold. The library stops one earlier, as its
+  lossy format does.
+
 ### Licenses
 
 libwebp is under the BSD 3-Clause License (`COPYING`), with a separate grant of patent rights
 (`PATENTS`). Both are in the notices. The grant doesn't cover what only a further change infringes,
-so the patch stays out of the decoding itself.
+so the patches stay out of the decoding and the packing themselves.
 
 ### On the web
 
-Built with `-Os`, as the engine's download counts. The SIMD code of the decoder needs `-msse2`, which
+Built with `-Os`, as the engine's download counts. The SIMD code of the library needs `-msse2`, which
 `-msimd128` alone doesn't turn on, so the web has the plain C functions; their results are the same
 for sound files.
 
 ### When the library moves
 
-As for zxing-cpp below, with `rows.patch`, the op's `library` in
-`src-shared/ops/image/decode/op.json`, and the list of sources in the port's `CMakeLists.txt`.
+As for zxing-cpp below, with both patches, the ops' `library` in
+`src-shared/ops/image/decode/op.json` and `encode-animation/op.json`, and the list of sources in the port's `CMakeLists.txt`.
 
 ## zxing-cpp: a port of our own, with a patch
 

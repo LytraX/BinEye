@@ -1,9 +1,10 @@
 // Reads a WebP (RFC 9649), lossy or lossless, some rows at a time: libwebp's decoder
-// (vcpkg-ports/libwebp-decoder) reads the picture, and here are the file's chunks around it, and
+// (vcpkg-ports/libwebp-trimmed) reads the picture, and here are the file's chunks around it, and
 // an animation's frames.
 #include "core/op_memory.h"
 #include "image/picture.h"
 #include "image/picture_state.h"
+#include "image/webp_memory.h"
 #include "media/riff.h"
 #include "media/webp_frame.h"
 
@@ -146,8 +147,7 @@ private:
     }
 
     void start() {
-        static std::once_flag once;
-        std::call_once(once, [] { WebPRowsInit(take, takeZeroed, opFree); });
+        useOpMemoryForWebp();
         const size_t alpha = static_cast<size_t>(sizeOf(l_.alpha));
         WebPRowsSource source = {};
         source.data = bytes_.get() + alpha;
@@ -576,6 +576,11 @@ private:
 };
 
 } // namespace
+
+void useOpMemoryForWebp() {
+    static std::once_flag once;
+    std::call_once(once, [] { WebPRowsInit(take, takeZeroed, opFree); });
+}
 
 std::unique_ptr<PictureFile> openWebp(const Rope& file) {
     return std::make_unique<WebpFile>(file);

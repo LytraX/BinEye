@@ -102,6 +102,8 @@ void runArchiveCutTests(Tally& t, const std::string& opsDir);
 void runMediaTests(Tally& t, const std::string& opsDir);
 // Decode image's runs one after another beside fresh ones, and what a step reads (image_tests.cpp)
 void runImageTests(Tally& t, const std::string& opsDir);
+// Encode animation read back by Decode image (animation_tests.cpp)
+void runAnimationTests(Tally& t);
 // Draw SVG in steps, cut, stopped, short of memory, and its curves by their formulas
 // (svg_tests.cpp)
 void runSvgTests(Tally& t, const std::string& opsDir);

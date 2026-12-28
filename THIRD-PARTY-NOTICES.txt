@@ -195,7 +195,7 @@ In BitsMixer's engine (desktop, command line, web and VS Code)
       https://github.com/libarchive/libarchive
   liblzma 5.8.4 - 0BSD
       https://tukaani.org/xz/
-  libwebp-decoder 1.6.0 - BSD-3-Clause
+  libwebp-trimmed 1.6.0 - BSD-3-Clause
       https://github.com/webmproject/libwebp
   MurmurHash3 (SMHasher, 2016-01-09) - public domain
       https://github.com/aappleby/smhasher
@@ -3241,12 +3241,12 @@ Public License instead of this License.  But first, please read
 ------------------------------------------------------------------------------
 BSD-3-Clause, for:
 
-  libwebp-decoder
+  libwebp-trimmed
 ------------------------------------------------------------------------------
 
-libwebp's decoder, under the BSD 3-Clause License, changed by BinEye
-(rows.patch). The grant of patent rights that comes with it follows the
-license.
+libwebp's decoder and its lossless encoder, under the BSD 3-Clause License,
+changed by BinEye (rows.patch, pixels.patch). The grant of patent rights that
+comes with it follows the license.
 
 COPYING:
 

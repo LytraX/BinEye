@@ -882,6 +882,15 @@ export default {
       pictures_one: 'One more picture in the file isn’t read',
       pictures_other: '{{count}} more pictures in the file aren’t read',
     },
+    // Encode animation: its file in a line
+    animation: {
+      frames_one: '{{frames}} frame',
+      frames_other: '{{frames}} frames',
+      size: '{{width}} × {{height}}',
+      ms: '{{ms}} ms',
+      seconds: '{{seconds}} s',
+      rounded: 'Delays rounded to the steps this format has',
+    },
     // An SVG drawn, by Decode image and by Draw SVG
     svg: {
       drawn: 'An SVG, drawn {{width}} × {{height}} on white',

@@ -81,7 +81,7 @@
   "notes": [],
   "library": [
     {
-      "vcpkg": "libwebp-decoder",
+      "vcpkg": "libwebp-trimmed",
       "version": "1.6.0",
       "license": "BSD-3-Clause"
     },

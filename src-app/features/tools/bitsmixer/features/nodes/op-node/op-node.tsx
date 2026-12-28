@@ -35,6 +35,7 @@ import { DecodeView, OrientationNote } from '@/bitsmixer/features/image/decode-v
 import { TURN_OP, useTurnedBy } from '@/bitsmixer/features/image/turn-orientation';
 import { SvgNotes } from '@/bitsmixer/features/image/svg-notes';
 import { turnIntoDrawSvg } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
+import { AnimationNote, ENCODE_ANIMATION } from '@/bitsmixer/features/image/animation-note';
 import { ChannelsNote } from '@/bitsmixer/features/image/channels-note';
 import { QrEncodingNote } from '@/bitsmixer/features/image/qr-note';
 import { useQrFacts } from '@/bitsmixer/features/image/qr-facts';
@@ -79,6 +80,7 @@ const LONG_ERROR_OPS: ReadonlySet<string> = new Set([
   TURN_OP,
   RASTER_OPERATION,
   COMPARE_IMAGES,
+  ENCODE_ANIMATION,
 ]);
 // An output that this picture just doesn't have: said quietly, not as an error
 const ABSENT_ERRORS: ReadonlySet<string> = new Set([
@@ -383,6 +385,9 @@ function OpBody({
           <RasterNote nodeId={node.id} params={shownParams} />
         )}
         {spec.id === COMPARE_IMAGES && <CompareNote nodeId={node.id} />}
+        {spec.id === ENCODE_ANIMATION && !perItem && !bypassed && (
+          <AnimationNote nodeId={node.id} />
+        )}
       </div>
       {isQuery ? (
         <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} bypassed={pair !== null} />
