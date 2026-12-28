@@ -197,7 +197,8 @@ describe('the Entropy view in the engine’s graph', () => {
     expect(Object.keys(projectGraph(counted).nodes).sort()).toEqual(['f', 'q']);
     expect(viewTitle(counted.nodes[1], 'list<number>')).toBe('Histogram view');
     expect(viewTitle(counted.nodes[1], 'list<bytes>')).toBe('Entropy view');
-    expect(viewTitle({ ...counted.nodes[1], name: 'Red' } as BmUiNode, 'list<number>')).toBe('Red');
+    const named = Object.assign({}, counted.nodes[1], { name: 'Red' });
+    expect(viewTitle(named, 'list<number>')).toBe('Red');
     // The wire goes back to the file: as before
     expect(projectGraph({ nodes: counted.nodes, edges: s.edges }).nodes).toMatchObject(bytes);
   });

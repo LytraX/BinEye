@@ -38,8 +38,9 @@ export interface EntropyChartProps {
   /** Frequency: the 256 counts */
   counts: readonly number[] | null;
   /**
-   * Bars a pixel or two wide touch each other. Else each bar that rounding makes wider ends in a gap
-   * of its own, which in a histogram would look like a value that isn't there
+   * Bars a pixel or two wide are one shape. As bars of their own, each that rounding makes wider ends
+   * in a gap, and where a pixel here isn't one of the screen's a seam shows between any two; in a
+   * histogram both look like a value that isn't there
    */
   touching?: boolean;
   /** The selected block (Entropy) */
@@ -130,18 +131,27 @@ export function drawEntropyChart(
     let most = 0;
     for (const c of counts) most = Math.max(most, c);
     ctx.fillStyle = color('bar');
-    const roomForGaps = !touching || plotW >= 3 * 256;
-    for (let b = 0; b < 256; b++) {
-      if (!most || !counts[b]) continue;
+    const isOneShape = touching && plotW < 3 * 256;
+    const base = y0 + plotH;
+    if (isOneShape) {
+      ctx.beginPath();
+      ctx.moveTo(x0, base);
+    }
+    for (let b = 0; most && b < 256; b++) {
+      if (!counts[b] && !isOneShape) continue;
       const a = Math.floor((b * plotW) / 256);
       const e = Math.floor(((b + 1) * plotW) / 256);
-      const h = Math.max(1, (counts[b] / most) * plotH);
-      ctx.fillRect(
-        x0 + a,
-        y0 + plotH - h,
-        Math.max(1, e - a - (roomForGaps && e - a > 2 ? 1 : 0)),
-        h
-      );
+      const h = counts[b] ? Math.max(1, (counts[b] / most) * plotH) : 0;
+      if (isOneShape) {
+        ctx.lineTo(x0 + a, base - h);
+        ctx.lineTo(x0 + e, base - h);
+      } else {
+        ctx.fillRect(x0 + a, base - h, Math.max(1, e - a - (e - a > 2 ? 1 : 0)), h);
+      }
+    }
+    if (isOneShape) {
+      ctx.lineTo(x0 + plotW, base);
+      ctx.fill();
     }
   }
   // The pointer's column
