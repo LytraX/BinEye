@@ -1,6 +1,6 @@
 import '@i18n';
 import i18n from 'i18next';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -36,14 +36,21 @@ jest.mock('@features/node-canvas/engine/engine-context', () => ({
 jest.mock('@/bitsmixer/features/document/links', () => ({}));
 // The engine's client, when a test gives one: else nothing ever answers
 let CLIENT: unknown = null;
+/** Where the engine stops: said of the ops whose id has it */
+let STOPS_AT: string | null = null;
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: new Proxy(
     {},
     {
       get: (_t, k) =>
-        k === 'ensureClient' && CLIENT
-          ? () => Promise.resolve(CLIENT)
-          : () => new Promise(() => undefined),
+        k === 'stopOf'
+          ? (id: string) =>
+              STOPS_AT !== null && id.endsWith(STOPS_AT)
+                ? { key: 'nodes.stopsEngine', values: {}, node: id }
+                : null
+          : k === 'ensureClient' && CLIENT
+            ? () => Promise.resolve(CLIENT)
+            : () => new Promise(() => undefined),
     }
   ),
 }));
@@ -69,6 +76,7 @@ beforeEach(() => {
   useSheetStore.getState().reset();
   useEngineStore.getState().reset();
   CLIENT = null;
+  STOPS_AT = null;
 });
 
 function addDiff(): string {
@@ -444,7 +452,11 @@ describe('the Diff monitor’s reads', () => {
     async () => {
       jest.useFakeTimers();
       CLIENT = { request: () => ({ result: Promise.reject(gone) }) };
-      act(() => useEngineStore.getState().setProblem({ kind: 'failing', reason: 'restarts' }));
+      act(() =>
+        useEngineStore
+          .getState()
+          .setProblem({ kind: 'failing', reason: 'restarts', nodes: [], graph: true })
+      );
       wiredDiff();
       await settle(10_000);
       expect(
@@ -492,7 +504,7 @@ describe('the Diff monitor’s reads', () => {
     expect(asked).toContain(`${id}~bytes.summary`);
   });
 
-  it('keep the last answer and its mode while the next is read, and drop it on a failure', async () => {
+  it('keep the last answer for a moment while the next is read, and drop it on a failure', async () => {
     let answer: 'same' | 'never' | 'fail' = 'same';
     CLIENT = {
       request: (_node: string, port: string) => ({
@@ -523,12 +535,31 @@ describe('the Diff monitor’s reads', () => {
     expect(count()).toBe(before);
     expect(chip()).toBe('Lines');
     expect(screen.queryByText('Comparing…')).toBeNull();
+    // It takes long: the last one isn't of these inputs
+    await screen.findByText('Comparing…', {}, { timeout: 3000 });
+    expect(screen.queryByText('Same')).toBeNull();
     // The next answer fails: the last one goes, the failure shows
+    const next = async (key: string) => {
+      act(() => useEngineStore.setState({ keys: { [`${id}~diff`]: key } }));
+      await act(() => new Promise(r => setTimeout(r, 50)));
+    };
+    answer = 'same';
+    await next('k3');
+    await screen.findByText('Same');
     answer = 'fail';
-    act(() => useEngineStore.setState({ keys: { [`${id}~diff`]: 'k3' } }));
-    update();
+    await next('k4');
     await screen.findAllByText(/A read or write failed/);
     expect(screen.queryByText('Same')).toBeNull();
+    // The engine stops at the next one, which is asked for and waits
+    answer = 'never';
+    STOPS_AT = '~diff';
+    await next('k5');
+    act(() =>
+      useEngineStore
+        .getState()
+        .setProblem({ kind: 'failing', reason: 'crash', nodes: ['x'], graph: false })
+    );
+    expect(screen.getAllByText('no value: Diff failed').length).toBeGreaterThan(1);
   });
 
   it('end a copy in Bytes when a side changes between two of its ranges', async () => {
@@ -555,6 +586,7 @@ describe('the Diff monitor’s reads', () => {
     });
     update();
     await screen.findByText('2 changes');
+    await waitFor(() => expect(useMonitorTexts.getState().texts[id]?.pieces).toBeDefined());
     const pieces = useMonitorTexts.getState().texts[id]?.pieces?.() as AsyncGenerator<Uint8Array>;
     const next = async () => Buffer.from((await pieces.next()).value as Uint8Array).toString();
     await next(); // the names

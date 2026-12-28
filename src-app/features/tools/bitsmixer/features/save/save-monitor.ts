@@ -436,7 +436,7 @@ async function prepareMonitorSave(
   const wired = valueOf(monitor, input);
   if (!wired || monitorSaveBlocked(monitor, input)) return null;
   const v = wired.png ? { ...wired, node: wired.png, port: undefined } : wired;
-  const client = await runtime.ensureClient();
+  const client = await runtime.ensureClient({ now: true });
   const keyNow = () => windowValueKey(useEngineStore.getState().keys, v.node, v.port);
   // An item's bytes are read from its range, as if they were the whole value
   const readWindow = async (offset: number, length: number) => {

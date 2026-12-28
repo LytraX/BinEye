@@ -719,24 +719,25 @@ export class Documents {
   }
 
   /**
-   * A write in its turn, made once more when its engine was replaced: a Cancel the web's engine
-   * can't take up replaces it, and a write waiting behind the cancelled work goes with it. The user
-   * stopped a node, not the write. A document that took this one's place meanwhile isn't written
+   * A write in its turn, made again when its engine stopped: a Cancel the web's engine can't take up
+   * replaces it, or the sheet's work ends it, and a write waiting behind that work goes with it. Twice:
+   * after the second stop the engine is given none of the sheet's work. A document that took this one's
+   * place meanwhile isn't written
    */
   private writeAgain(write: () => Promise<void>): void {
     let doc = '';
+    const again = (error: unknown) => {
+      if (!(error instanceof BmError) || error.code !== 'engine-gone') throw error;
+      return this.run(async () => {
+        if (this.docId === doc && !this.retired) await this.persistRested();
+      });
+    };
     void this.run(() => {
       doc = this.docId;
       return write();
     })
-      .catch(error => {
-        const killed =
-          error instanceof BmError && error.code === 'engine-gone' && error.reason === 'killed';
-        if (!killed) throw error;
-        return this.run(async () => {
-          if (this.docId === doc && !this.retired) await this.persistRested();
-        });
-      })
+      .catch(again)
+      .catch(again)
       .catch(error => this.fail(error));
   }
 

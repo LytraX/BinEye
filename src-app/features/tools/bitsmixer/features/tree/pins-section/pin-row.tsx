@@ -48,6 +48,8 @@ import { RowValueError } from '../row-value';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { addQuery } from '@/bitsmixer/features/query/add-query';
 import { PIN_DRAG } from '../pin-drag';
+import { useIsAged } from '@/bitsmixer/features/nodes/use-wired-source';
+import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import styles from '../pins.module.scss';
 import { IndexField, PathField } from './path-field';
 import { TypeChip } from './type-chip';
@@ -135,6 +137,7 @@ function PinRowComponent({
   const { t } = useTranslation();
   const node = pinNodeId(tree, pin.id);
   const result = useEngineStore(s => s.results[node]);
+  const isAged = useIsAged(node);
   const cancelled = useEngineStore(s => s.cancelled[node] === true);
   // A list pin whose path isn't an index has no hidden op: its row says why
   const status: PinStatus =
@@ -270,7 +273,7 @@ function PinRowComponent({
         </span>
       )}
       {item ? <IndexField tree={tree} pin={pin} /> : <PathField tree={tree} pin={pin} xml={xml} />}
-      <span className={styles.preview} data-bm-pin-value={pin.id}>
+      <span className={cc([styles.preview, isAged && nodeStyles.old])} data-bm-pin-value={pin.id}>
         {status.state === 'cancelled' ? (
           t('tools.bitsmixer.strip.cancelled')
         ) : isList(shownType) ? (

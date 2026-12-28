@@ -14,6 +14,7 @@
  *   the detections chose, and a side's lines are read and drawn in its detected encoding.
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuArrowDown, LuArrowUp, LuEllipsis } from 'react-icons/lu';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
@@ -47,7 +48,8 @@ import {
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { useOutputState } from '@/bitsmixer/features/nodes/use-wired-source';
+import { useIsLate, useIsOld } from '@/bitsmixer/features/nodes/use-is-late';
+import { useOutputState, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useErrorNodeTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -322,7 +324,6 @@ export function DiffMonitorView({
   const problem = useEngineStore(s => s.problem);
   const upstreamA = useOutputState(a.source, a.port)?.error;
   const upstreamB = useOutputState(b.source, b.port)?.error;
-  const failedTitle = useErrorNodeTitle(upstreamA ?? upstreamB) || (upstreamA ? a : b).title;
   const [client, setClient] = useState<BmClient | null>(null);
   useEffect(() => {
     let gone = false;
@@ -410,6 +411,13 @@ export function DiffMonitorView({
   // ---- the diff's answer
   const answerId = mode === 'bytes' ? diffBytesId(node.id) : diffNodeId(node.id);
   const epoch = useEngineStore(s => (mode ? s.keys[answerId] : undefined));
+  // The engine stops at one of its own ops, whose reads wait
+  const stopA = useStop(detects.includes('a') ? diffDetectId(node.id, 'a') : null, undefined, true);
+  const stopB = useStop(detects.includes('b') ? diffDetectId(node.id, 'b') : null, undefined, true);
+  const stopHere = useStop(mode ? answerId : null, undefined, true);
+  const stop = stopA ?? stopB ?? stopHere;
+  const failedTitle =
+    useErrorNodeTitle(upstreamA ?? upstreamB ?? stop) || (upstreamA ? a : b).title;
   // In Auto the diff not chosen is gated off: its value (no ranges, no hunks) is never an answer.
   // Its key is kept, so once a mode is picked that diff is read only under a key of its own: the
   // sheet changes at once, the keys only when the engine has the new graph
@@ -450,8 +458,8 @@ export function DiffMonitorView({
   const liveResult = current?.answer && current.answer.mode === mode ? current.answer : null;
 
   // ---- what's drawn: the answer and the readings it's read with. While the next one is under way
-  // (an edit, the detections read again) the last stays, with its mode, so the rows never blink;
-  // anything that ends the wait (a failure, a side unwired or with no value, a cancel) drops it
+  // (an edit, the detections read again) the last stays for a moment, with its mode, so the rows never
+  // blink; anything that ends the wait (a failure, a side unwired or with no value, a cancel) drops it
   const detectionFailed = !!detects && detected?.key === detectionKey && !!detected.error;
   const blocked =
     DIFF_SIDES.some(x => !sides[x].wired || sides[x].kind === 'other') ||
@@ -461,7 +469,8 @@ export function DiffMonitorView({
     !!upstreamB ||
     cancelled ||
     !!current?.error ||
-    detectionFailed;
+    detectionFailed ||
+    !!stop;
   const fresh =
     liveResult && liveReadings && epoch !== undefined
       ? { result: liveResult, readings: liveReadings, run: plan.run, key: epoch }
@@ -470,7 +479,9 @@ export function DiffMonitorView({
   if (fresh && (held?.result !== fresh.result || held.readings !== fresh.readings)) setHeld(fresh);
   else if (!fresh && blocked && held) setHeld(null);
   // A mode picked (the chip) shows at once: the last answer stays only under the same choice
-  const shown = fresh ?? (blocked || held?.run !== plan.run ? null : held);
+  const isLate = useIsLate(!!fresh || !held);
+  const shown = fresh ?? (blocked || isLate || held?.run !== plan.run ? null : held);
+  const isOld = useIsOld(!!fresh || !held) && !!shown;
   const result = shown?.result ?? null;
   const resultKey = shown?.key;
   const readings = shown?.readings ?? liveReadings;
@@ -867,14 +878,14 @@ export function DiffMonitorView({
   else if (cancelled && !result) empty = t('tools.bitsmixer.strip.cancelled');
   else if (current?.error) empty = failureOf(current.error).text;
   else if (detected?.key === detectionKey && detected.error) empty = failureOf(detected.error).text;
-  else if (!result) empty = t(`${K}.running`);
+  else if (!result)
+    empty = stop ? t('tools.bitsmixer.strip.upstream', { node: failedTitle }) : t(`${K}.running`);
 
   // ---- the outputs' values beside a failure: as a node's strip shows its own failure (the error,
   // in its colour), one upstream (no value: …), or a cancel
   let failed: { text: string; error: boolean } | null = null;
   if (!result) {
-    const upstream = upstreamA || upstreamB;
-    if (upstream)
+    if (upstreamA || upstreamB || stop)
       failed = {
         text: t('tools.bitsmixer.strip.upstream', { node: failedTitle }),
         error: false,
@@ -914,7 +925,7 @@ export function DiffMonitorView({
 
   return (
     <div
-      className={nodeStyles.monitorBody}
+      className={cc([nodeStyles.monitorBody, isOld && nodeStyles.oldView])}
       style={{ height: corner.height }}
       data-bm-diff-monitor={node.id}
       data-bm-diff-mode={shownMode ?? ''}

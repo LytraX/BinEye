@@ -35,6 +35,8 @@ import {
 import { asTr } from '@shared/tools/bitsmixer/tr';
 import { useRowFacts } from './use-row-facts';
 import { useQueryCount } from '@/bitsmixer/features/query/use-query-count';
+import { useIsAged } from '@/bitsmixer/features/nodes/use-wired-source';
+import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import styles from './check.module.scss';
 import { useRowResult } from './use-row-result';
 import { type RowInfo } from '@shared/tools/bitsmixer/check/row-result';
@@ -91,6 +93,8 @@ function CheckRowComponent({
   const t = asTr(tr);
   const result = useRowResult(t, check, row, info);
   const ends = info.ends;
+  const isOld = useIsAged(ends?.final ?? null);
+  const old = isOld && nodeStyles.old;
   const { subject } = rowTypes(row, typing);
   const facts = useRowFacts(
     check,
@@ -142,6 +146,7 @@ function CheckRowComponent({
       ])}
       data-bm-check-row={row.id}
       data-bm-check-state={result.state}
+      data-bm-old={isOld || undefined}
       data-bm-check-selected={selected || undefined}
       // Any press in the block selects its row, its chips' too (they keep the press to themselves)
       onMouseDownCapture={() => onSelect(row.id)}
@@ -210,7 +215,10 @@ function CheckRowComponent({
         </span>
       )}
       <div className={styles.row} data-bm-check-chips={row.id}>
-        <span className={cc([styles.state, styles[`state_${result.state}`]])} data-bm-check-icon>
+        <span
+          className={cc([styles.state, styles[`state_${result.state}`], old])}
+          data-bm-check-icon
+        >
           <Icon aria-hidden />
           <HoverHint hint={() => t(`${K}.states.${result.state}`)} />
         </span>
@@ -314,7 +322,7 @@ function CheckRowComponent({
         line) */}
       {line && (
         <span
-          className={cc([styles.line, styles[`line_${result.state}`]])}
+          className={cc([styles.line, styles[`line_${result.state}`], old])}
           data-bm-check-line={row.id}
           title={line}
         >

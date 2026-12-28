@@ -64,6 +64,9 @@ function Sheet() {
               <div data-junction-knob="in" data-testid={`Knob ${id}`} />
             </div>
           ))}
+          <div data-canvas-notice>
+            <button>Try again</button>
+          </div>
         </div>
         {createPortal(<p>Menu</p>, document.body)}
       </div>
@@ -156,6 +159,12 @@ it('a direction handle’s Shift is its own: it takes no node out of the selecti
   expect(selected).toEqual(['a', 'b']);
   press(screen.getByTestId('Knob c'), { shiftKey: true });
   expect(selected).toEqual(['c']);
+});
+
+it('a press on a notice over the canvas keeps the selection', () => {
+  selected = ['a', 'b'];
+  press(screen.getByText('Try again'));
+  expect(selected).toEqual(['a', 'b']);
 });
 
 it('a press beside the canvas or in a menu is none on the sheet', () => {

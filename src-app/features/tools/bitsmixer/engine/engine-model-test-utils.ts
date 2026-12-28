@@ -31,6 +31,10 @@ export const BAD_KEY = 'ff';
 export const NO_INPUT = 'noInput';
 /** A key that DES calls weak */
 export const WEAK_KEY = '0101010101010101';
+/** A key that ends the engine that works on it */
+export const DEADLY_KEY = 'dead';
+
+const GONE = { ok: false, error: { code: 'engine-gone', reason: 'crash', message: 'the end' } };
 
 const split = (end: string) => {
   const dot = end.lastIndexOf('.');
@@ -169,8 +173,15 @@ export class ModelTransport implements BmTransport {
   private readonly answers = new Map<number, (r: BmPieceReply, bytes?: Uint8Array) => void>();
   private slicing = false;
   private statusAt = 0;
+  /** Nothing ends it any more */
+  isSafe = false;
   /** Messages under way */
   crossing = 0;
+  /** The engine, by its number, and whether one runs: a call starts the next */
+  engine = 1;
+  private runs = true;
+  /** The end of each command that has no answer yet */
+  private readonly commands = new Set<() => void>();
 
   constructor(public rng: Rng) {}
 
@@ -193,6 +204,31 @@ export class ModelTransport implements BmTransport {
     return this.graph;
   }
 
+  private emit(e: BmEngineEvent): void {
+    for (const l of [...this.listeners]) l(e);
+  }
+
+  private begin(): void {
+    if (this.runs) return;
+    this.runs = true;
+    this.engine++;
+    const { engine } = this;
+    this.emit({ event: 'engine', state: 'started', pid: engine, startMs: 0, starts: engine });
+  }
+
+  /** The engine ends, with all it had and all it was asked */
+  private stop(): void {
+    this.runs = false;
+    this.graph = { nodes: {} };
+    this.generation = 0;
+    this.made.clear();
+    this.tickets.clear();
+    this.emit({ event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: this.engine });
+    for (const end of [...this.commands]) end();
+    for (const answer of [...this.answers.values()]) answer(GONE as BmPieceReply);
+    this.answers.clear();
+  }
+
   private carry(order: string, after: string | null, act: () => void): void {
     const { delay, stall } = this.route;
     const wait = stall && this.rng.int(12) === 0 ? this.rng.int(stall) : this.rng.int(delay + 1);
@@ -204,17 +240,25 @@ export class ModelTransport implements BmTransport {
     );
     this.last.set(order, when);
     this.crossing++;
+    const { engine } = this;
     setTimeout(() => {
       this.crossing--;
-      act();
+      if (this.runs && engine === this.engine) act();
     }, when - now);
   }
 
   command(cmd: Json): Promise<Json> {
+    this.begin();
     return new Promise(resolve => {
+      const settle = (reply: Json) => {
+        this.commands.delete(end);
+        resolve(reply);
+      };
+      const end = () => settle(GONE);
+      this.commands.add(end);
       this.carry('commands', this.route.beside ? null : 'windows', () => {
         const reply = this.run(cmd);
-        this.carry('replies', null, () => resolve(reply));
+        this.carry('replies', null, () => settle(reply));
       });
     });
   }
@@ -258,6 +302,7 @@ export class ModelTransport implements BmTransport {
   }
 
   piece(req: BmPieceRequest): Promise<{ reply: BmPieceReply; bytes: Uint8Array }> {
+    this.begin();
     return new Promise(resolve => {
       this.answers.set(req.rid, (reply, bytes = new Uint8Array(0)) => resolve({ reply, bytes }));
       this.carry('windows', 'commands', () => this.ask(req));
@@ -285,6 +330,13 @@ export class ModelTransport implements BmTransport {
     this.slice();
   }
 
+  /** Whether a node of this path's level is the one that ends the engine */
+  private isDeadly(path: string): boolean {
+    const node = this.graph.nodes[path];
+    const key = node?.type === 'op' ? node.params?.key : undefined;
+    return !this.isSafe && typeof key === 'object' && key.hex === DEADLY_KEY;
+  }
+
   private slice(): void {
     if (this.slicing) return;
     this.slicing = true;
@@ -294,6 +346,7 @@ export class ModelTransport implements BmTransport {
       this.crossing--;
       for (const t of [...this.tickets.values()]) {
         if (t.left-- > 0) continue;
+        if (this.of(t).some(([path]) => this.isDeadly(path))) return this.stop();
         this.tickets.delete(t.rid);
         for (const [, key] of this.of(t)) this.made.add(key);
         this.finish(t);
@@ -302,7 +355,7 @@ export class ModelTransport implements BmTransport {
       if (!this.tickets.size || now - this.statusAt >= 10) {
         this.statusAt = now;
         const e: BmEngineEvent = { event: 'status', ...this.status() };
-        this.carry('replies', null, () => this.listeners.forEach(l => l(e)));
+        this.carry('replies', null, () => this.emit(e));
       }
       if (this.tickets.size) this.slice();
     }, 1);

@@ -16,13 +16,13 @@ import { errorKind, errorText, opText, specOf } from '@shared/tools/bitsmixer/op
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { STRIP_BYTES } from '@/bitsmixer/engine/strip-sizes';
 import { isWorking } from '@/bitsmixer/engine/cancellations';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
 import { converterOpAt, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { isList } from '@shared/tools/bitsmixer/list-types';
-import { useListFacts } from '@/bitsmixer/features/lists/use-list';
+import { listValue, useListFacts, type ListState } from '@/bitsmixer/features/lists/use-list';
 import { ListStripContent } from '@/bitsmixer/features/lists/list-strip';
 import { passNote } from '@shared/tools/bitsmixer/edit/repeat';
 import { formatSize } from '@shared/utils/format-size';
@@ -32,7 +32,8 @@ import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { nodeTitle } from './node-look';
 import { waitedPortName } from './port-hover';
 import { ScalarSummary } from './scalar-value';
-import { ownOutputsAsked, useFirstResult, usePortHeadResult } from './use-wired-source';
+import { useIsLate, useIsOld } from './use-is-late';
+import { ownOutputsAsked, useFirstResult, useIsAged, usePortHeadResult } from './use-wired-source';
 import { useErrorNodeTitle } from './error-node-title';
 import { searchLine } from './status/state-line';
 import { RUNNING_DELAY_MS, useRunClock } from './status/use-run-clock';
@@ -51,6 +52,7 @@ import { HtmlErrorsNote } from './html-errors-note';
 import { OutputFormatBadge } from './output-format-badge';
 import styles from './bm-node.module.scss';
 import { NodeActionButton } from './node-action-button';
+import { StripWorking } from './strip-working';
 
 interface ResultStripProps {
   ref?: React.Ref<HTMLDivElement>;
@@ -239,18 +241,26 @@ export const ResultStrip = memo(function ResultStrip({
   );
   const json = useRecordJson(
     isRecordOut && (valueReady || !!portHead) ? nodeId : null,
-    shownPort ?? null
+    shownPort ?? null,
+    false,
+    true
   );
   const grid = useTextGrid(
     previewSummary === 'textArt' && valueReady ? nodeId : null,
     otherPort ? port : undefined
   );
   const image = useImageFacts(nodeId, otherPort ? port : undefined, isImage && valueReady);
-  const list = useListFacts(
+  const readList = useListFacts(
     nodeId,
     otherPort ? port : undefined,
     !unwired && listOut && (otherPort ? !noInput && (!independent || synced) : valueReady)
   );
+  const listOf = listValue(nodeId, otherPort ? port : undefined, useValueKey(nodeId));
+  const isListCurrent = readList.state !== 'value' || readList.facts.of === listOf;
+  const list: ListState = useIsLate(isListCurrent) ? { state: 'running' } : readList;
+  const isListOld = useIsOld(isListCurrent);
+  const isAged = useIsAged(nodeId);
+  const isOld = (otherPort && !listOut ? portResult?.isOld : isAged) || json.isOld || isListOld;
   // What a Cancel left is no value: "≥ 0 B, empty" would stand there while the node works again
   const given = result?.state === 'cancelled' ? undefined : result;
   const shown =
@@ -413,7 +423,7 @@ export const ResultStrip = memo(function ResultStrip({
     );
   } else if (isRecordOut && otherPort && json.state !== 'refused') {
     // Another output's record while its JSON is on its way: never its own bytes
-    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
+    content = <StripWorking />;
   } else if (listOut && (result || otherPort)) {
     content = <ListStripContent list={list} lift={result?.lift} opId={opId} />;
   } else if (shown && isScalar(outType) && shown.head.length > 0) {
@@ -488,7 +498,7 @@ export const ResultStrip = memo(function ResultStrip({
       </>
     );
   } else {
-    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
+    content = <StripWorking />;
     working = true;
   }
   if (waitingOn) tone = styles.stripWaiting;
@@ -496,10 +506,11 @@ export const ResultStrip = memo(function ResultStrip({
   return (
     <div
       ref={ref}
-      className={cc([styles.strip, tone])}
+      className={cc([styles.strip, tone, isOld && !cancelled && styles.stripOld])}
       data-node-canvas-port-row
       data-bm-result-node={nodeId}
       data-bm-result-port={shownPort}
+      data-bm-old={isOld || undefined}
       onMouseOver={e => setOverOwnHint(ownHintAt(e.currentTarget, e.target))}
       onMouseLeave={() => setOverOwnHint(false)}
     >

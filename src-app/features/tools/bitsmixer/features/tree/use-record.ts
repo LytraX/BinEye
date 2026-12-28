@@ -41,12 +41,12 @@ import {
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
+import { STALE_MS } from '@/bitsmixer/stores/old-results';
 
 export { MAX_TABLE_BYTES, PAGE_ITEMS, readFieldTables };
 export const BLOCK = 4096;
 const KEEP_PAGES = 1024;
 const KEEP_BLOCKS = 2048;
-const STALE_MS = 1000;
 const PRIORITY = 10;
 /** The comments a view reads at most (16 bytes each): the first ones in the file past it */
 export const MAX_COMMENTS = 65536;

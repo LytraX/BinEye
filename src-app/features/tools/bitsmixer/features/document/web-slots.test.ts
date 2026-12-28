@@ -431,7 +431,7 @@ describe('the web: a copy of a file never touches the original’s working copy'
     expect(shown()).toBe('A unsaved, old');
   });
 
-  it('a write lost with an engine a Cancel replaced is made again, once', async () => {
+  it('a write lost with an engine that stopped is made again, twice at most', async () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const A = userFile('A.bitsmixer.bineye', 'A saved');
@@ -439,7 +439,7 @@ describe('the web: a copy of a file never touches the original’s working copy'
     await t.openFile(A.pick(), A.handle, true);
     const save = jest.spyOn(client, 'docSave');
     const gone = () =>
-      Promise.reject(new BmError('engine-gone', 'the engine stopped', { reason: 'killed' }));
+      Promise.reject(new BmError('engine-gone', 'the engine stopped', { reason: 'crash' }));
     const change = async (text: string) => {
       const src = useSourceStore.getState().sources['src-1'];
       useSourceStore
@@ -450,9 +450,9 @@ describe('the web: a copy of a file never touches the original’s working copy'
     };
     await change('A first');
     save.mockClear();
-    save.mockImplementationOnce(gone);
+    save.mockImplementationOnce(gone).mockImplementationOnce(gone);
     await change('A unsaved');
-    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenCalledTimes(3);
     expect(await work(DOC_ID)).toBe('A unsaved');
     expect(useDocStore.getState().message).toBeNull();
     // Looking around writes too, in a changed document
@@ -465,11 +465,11 @@ describe('the web: a copy of a file never touches the original’s working copy'
     expect(useDocStore.getState().message).toBeNull();
     expect(error).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
-    // Gone again at the second try: said, not tried for ever
+    // Gone at the last try too: said, not tried for ever
     save.mockClear();
-    save.mockImplementationOnce(gone).mockImplementationOnce(gone);
+    for (let n = 0; n < 3; n++) save.mockImplementationOnce(gone);
     await change('A unsaved, again');
-    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenCalledTimes(3);
     expect(useDocStore.getState().message?.kind).toBe('error');
     expect(error.mock.calls).toEqual([['bitsmixer: the document', expect.any(BmError)]]);
     expect(warn.mock.calls).toEqual([['bitsmixer: the document', expect.any(BmError)]]);

@@ -34,6 +34,7 @@ import {
   CHECK_PASSED,
   MAX_ROWS,
   nextLetter,
+  summaryId,
 } from '@shared/tools/bitsmixer/projection/check';
 import { CHECK_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { type CheckMonitorNode as CheckMonitorModel } from '@shared/tools/bitsmixer/projection/sheet';
@@ -46,11 +47,13 @@ import { CornerHandle, type MonitorViewProps } from '@/bitsmixer/features/nodes/
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { rowLine, type Typing } from '@shared/tools/bitsmixer/check/check-words';
 import { asTr } from '@shared/tools/bitsmixer/tr';
+import { useIsAged } from '@/bitsmixer/features/nodes/use-wired-source';
 import styles from './check.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';
 import { InputsSection } from './check-inputs';
 import { OutputsSection } from './check-outputs';
 import { CheckRowView } from './check-row';
+import { isRowRunning } from './use-row-result';
 import { ofRow, type RowInfo } from '@shared/tools/bitsmixer/check/row-result';
 import { newRow } from './operands';
 import { useSelected } from '@utils/store/shown-value';
@@ -176,8 +179,8 @@ export function CheckMonitorView({
         if (!info || info.why) return 'n';
         const ends = info.ends;
         if (ends && s.cancelled[ends.final]) return 'n';
-        const res = ends ? s.results[ends.final] : undefined;
-        if (!ends || !res || s.status[ends.final]?.state === 'running') return 'r';
+        const res = ends && s.results[ends.final];
+        if (!res || isRowRunning(s, ends.final)) return 'r';
         if (res.error && !ofRow(node.id, r.id, res.error.node)) return 'n';
         return !res.error && res.head[0] === 1 ? 'p' : 'f';
       })
@@ -259,6 +262,7 @@ export function CheckMonitorView({
     }
   };
 
+  const isAged = useIsAged(summaryId(node.id));
   const enabled = counts.total;
   const full = node.rows.length >= MAX_ROWS;
   return (
@@ -272,7 +276,7 @@ export function CheckMonitorView({
     >
       <InputsSection check={node.id} letters={letters} anchors={anchors} kept={node.inputs} />
       <div className={cc([nodeStyles.monitorBar, styles.bar])} style={{ height: BAR_HEIGHT }}>
-        <span className={styles.summary} data-bm-check-summary>
+        <span className={cc([styles.summary, isAged && nodeStyles.old])} data-bm-check-summary>
           {enabled === 0
             ? t(`${K}.summary.none`)
             : t(`${K}.summary.counted`, { passed: counts.passed, total: enabled })}

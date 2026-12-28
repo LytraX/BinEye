@@ -152,7 +152,12 @@ function useWiredParam(nodeId: string, port: string) {
         </span>
       ) : null;
   }
-  return { source, value, instead };
+  return { source, value, instead, isOld: result?.isOld === true };
+}
+
+/** What a wired row shows: as old, while the source works on the next value for long */
+function Wired({ isOld, children }: { isOld: boolean; children: React.ReactNode }) {
+  return <span className={cc([styles.wiredValue, isOld && styles.old])}>{children}</span>;
 }
 
 /**
@@ -172,19 +177,21 @@ function WiredBytes({
   label: string;
   constraint?: OpParam['constraint'];
 }) {
-  const { value, instead } = useWiredParam(nodeId, port);
-  if (instead !== undefined) return instead;
+  const { value, instead, isOld } = useWiredParam(nodeId, port);
+  if (instead !== undefined) return <Wired isOld={isOld}>{instead}</Wired>;
   // The wired output's own bytes (another output than the source's first too)
   return (
-    <BytesField
-      hex={value ? bytesToHex(value.head.subarray(0, STRIP_BYTES)) : ''}
-      form="hex"
-      constraint={constraint?.len}
-      wired={{ size: value ? (value.size ?? value.known) : null }}
-      label={label}
-      onChange={() => undefined}
-      onFormChange={() => undefined}
-    />
+    <Wired isOld={isOld}>
+      <BytesField
+        hex={value ? bytesToHex(value.head.subarray(0, STRIP_BYTES)) : ''}
+        form="hex"
+        constraint={constraint?.len}
+        wired={{ size: value ? (value.size ?? value.known) : null }}
+        label={label}
+        onChange={() => undefined}
+        onFormChange={() => undefined}
+      />
+    </Wired>
   );
 }
 
@@ -204,10 +211,10 @@ function WiredNumber({
   port: string;
   bytes?: boolean;
 }) {
-  const { source, value, instead } = useWiredParam(nodeId, port);
-  if (instead !== undefined) return instead;
+  const { source, value, instead, isOld } = useWiredParam(nodeId, port);
+  if (instead !== undefined) return <Wired isOld={isOld}>{instead}</Wired>;
   return (
-    <span className={styles.wiredState} data-bm-wired-number>
+    <span className={cc([styles.wiredState, isOld && styles.old])} data-bm-wired-number>
       {value && source && isScalar(source.type) ? (
         <ScalarSummary type={source.type} bytes={value.head} className={styles.inputScalar} />
       ) : null}
@@ -255,16 +262,18 @@ function WiredText({
   /** The parameter holds line breaks: the field's LINES chip, as when typed */
   lines: boolean;
 }) {
-  const { value, instead } = useWiredParam(nodeId, port);
-  if (instead !== undefined) return instead;
+  const { value, instead, isOld } = useWiredParam(nodeId, port);
+  if (instead !== undefined) return <Wired isOld={isOld}>{instead}</Wired>;
   return (
-    <TextField
-      value={value ? wiredText(value) : ''}
-      label={label}
-      lines={lines}
-      disabled
-      onChange={() => undefined}
-    />
+    <Wired isOld={isOld}>
+      <TextField
+        value={value ? wiredText(value) : ''}
+        label={label}
+        lines={lines}
+        disabled
+        onChange={() => undefined}
+      />
+    </Wired>
   );
 }
 

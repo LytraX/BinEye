@@ -10,7 +10,7 @@
  * edit may be undone by the time it's synced.
  */
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { BmError, isHeldBack } from '@shared/tools/bitsmixer/client/errors';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { SaveValueChanged } from './save-value';
 
@@ -48,13 +48,13 @@ const gone = (e: unknown) => e instanceof BmError && e.code === 'engine-gone';
 const stale = (e: unknown) => e instanceof BmError && e.code === 'stale';
 const pause = () => new Promise(resolve => setTimeout(resolve, RETRY_MS));
 
-/** A read or write of a piece, again after an engine restart, as monitors do */
+/** A read or write of a piece, again after an engine restart, as monitors do; not of what ends each engine */
 export async function retrying<T>(work: () => Promise<T>): Promise<T> {
   for (let n = 0; ; n++) {
     try {
       return await work();
     } catch (e) {
-      if (!gone(e) || n >= RETRIES) throw e;
+      if (!gone(e) || isHeldBack(e) || n >= RETRIES) throw e;
       await pause();
     }
   }

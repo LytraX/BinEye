@@ -208,7 +208,7 @@ export function lastName(path: string): string | null {
  */
 export async function pinOutputBytes(pinNode: string): Promise<Uint8Array | null | 'tooLarge'> {
   try {
-    const client = await runtime.ensureClient();
+    const client = await runtime.ensureClient({ now: true });
     const w = await client.request(pinNode, undefined, 0, COPY_MAX + 1, { priority: 10 }).result;
     if (w.bytes.length > COPY_MAX || (w.size !== null && w.size > COPY_MAX)) return 'tooLarge';
     return w.bytes;
@@ -257,7 +257,7 @@ async function withProbe<T>(
   usePinDrafts.getState().setProbe(key, { path, first, seq, ...(query ? { query: true } : {}) });
   const until = Date.now() + timeoutMs;
   try {
-    const client = await runtime.ensureClient();
+    const client = await runtime.ensureClient({ now: true });
     const node = copyNodeId(tree);
     // The sync that adds the probe with this path first (a Query's is its expression)
     while (runtime.engineParams(node)?.[query ? 'expression' : 'path'] !== path) {

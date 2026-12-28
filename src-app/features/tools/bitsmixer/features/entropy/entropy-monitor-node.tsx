@@ -34,7 +34,7 @@ import { isList } from '@shared/tools/bitsmixer/list-types';
 import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
-import { useOutputState, usePortHead } from '@/bitsmixer/features/nodes/use-wired-source';
+import { useOutputState, usePortHead, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -97,13 +97,14 @@ function EntropyMonitorViewImpl({
   } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
   const wired = useOutputState(engineSource, sourcePort);
-  const failedTitle = useFailedTitle(wired?.error, source);
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
   const { mode, blockSize } = settings?.value ?? node;
   const entropyMode = mode === 'entropy';
   const hidden = entropyMode ? entropyId(node.id) : frequencyId(node.id);
+  const stop = useStop(hidden, undefined, true);
+  const failedTitle = useFailedTitle(wired?.error ?? stop, source);
   // The hidden op's value key: a new value reads again
   const epoch = useEngineStore(s => s.keys[hidden]);
   // A list: one item, the stepper's; the engine measures it through the hidden Item at, whose
@@ -264,7 +265,9 @@ function EntropyMonitorViewImpl({
   else if (entropyMode && blocks.complete && blocks.count === 0)
     empty = t('tools.bitsmixer.nodes.entropy.empty');
   else if (entropyMode ? blocks.count === 0 : !freq.counts)
-    empty = t('tools.bitsmixer.nodes.entropy.loading');
+    empty = stop
+      ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
+      : t('tools.bitsmixer.nodes.entropy.loading');
 
   const openBlockSize = () => {
     if (!blockRef.current) return;

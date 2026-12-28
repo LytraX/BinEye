@@ -10,12 +10,13 @@
  * - Cancel (4.5) stops a node and every node after it: their requests are cancelled, and nothing
  *   is asked for them until Run (or an edit upstream, which is the same as Run).
  * - The engine restarting is invisible: the client replays the graph, and the requests that ended
- *   with `engine-gone` are asked again. Two restarts in a row with no result between show a
- *   notice (`problem: failing`).
+ *   with `engine-gone` are asked again. Once two engines ended at the same work, the client keeps
+ *   what is asked and starts no other, and a notice says so (`problem: failing`), until an edit, a
+ *   Run, a Cancel or the notice's button.
  */
 import i18n from 'i18next';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { BmError, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmClientEvent, BmInputValue, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import {
   resetStep,
@@ -31,7 +32,7 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { numbersKey, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { ReportRuntime } from './report-runtime';
 import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { isAboutNodes, useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { DIFF_PATCH, type BmEdge, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   TEMPLATE_OP,
@@ -120,11 +121,26 @@ function patchWired(sheet: BmSheet, id: string): boolean {
  */
 const ANSWERS_A_TURN = 25;
 
+type FailingEvent = Extract<BmClientEvent, { type: 'failing' }>;
+
+interface Trying {
+  nodes: ReadonlySet<string>;
+  failing: FailingEvent | null;
+  answers: (() => void)[];
+}
+
+/** What a strip says of the node that ends each engine */
+const STOPS_ENGINE = 'nodes.stopsEngine';
+
+/** How long a *Try again* is seen at least, in ms */
+const TRYING_MS = 500;
+
 class Runtime {
   private started = false;
   private sync: GraphSync | null = null;
   private client: BmClient | null = null;
   private scoped: BmClient | null = null;
+  private scopedNow: BmClient | null = null;
   /** What the engine computes, and the shown sheet's place in it (open-chain.ts) */
   private scope: EngineScope = {
     sheet: { nodes: [], edges: [] },
@@ -142,8 +158,6 @@ class Runtime {
   private answers: (() => boolean)[] | null = null;
   private strips = new Map<string, BmRequest>();
   private readonly asks = new ValueAsks();
-  /** Engine restarts since the last result: two in a row and the sheet says so */
-  private goneStreak = 0;
   private statsTimer: ReturnType<typeof setInterval> | null = null;
   private retryTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Strips asked again once for their size: a value that finished before its strip's reply */
@@ -172,8 +186,9 @@ class Runtime {
   /** Whether something of the sheet shown is still to come: its graph's load, a run, a result */
   get working(): boolean {
     const { problem, status } = useEngineStore.getState();
-    if (problem) return false;
-    if (!this.sync?.current || this.sync.syncing || this.strips.size > 0) return true;
+    if (problem && !isAboutNodes(problem)) return false;
+    if (!this.sync?.current || this.sync.syncing) return true;
+    if ([...this.strips.keys()].some(id => !this.stopped.has(id))) return true;
     return Object.values(status).some(({ state }) => state === 'running' || state === 'waiting');
   }
 
@@ -404,6 +419,17 @@ class Runtime {
         useEngineStore.getState().settle(refused);
         if (this.refreshWanted || this.asks.ended.size) this.refreshAll();
         this.syncChanged();
+      },
+      late: () => {
+        const store = useEngineStore.getState();
+        const keys = this.keysToCome();
+        const old = Object.entries(store.results).filter(
+          ([id, { key }]) => key !== undefined && key !== keys[id]
+        );
+        if (!old.length) return;
+        store.ageOld(old.map(([id]) => id));
+        // The change may be taken back before the engine has it: then no sync asks for them again
+        this.refreshWanted = true;
       },
       loadRefused: error => {
         const message = error.key
@@ -690,12 +716,13 @@ class Runtime {
 
   /**
    * The client, started at the first need, its node ids the shown sheet's (inside a definition
-   * opened from an instance, the engine's under its path)
+   * opened from an instance, the engine's under its path). `now`: for what the user asks for, as a
+   * copy, a save or a field opened (`BmRequestOptions.now`)
    */
-  async ensureClient(): Promise<BmClient> {
+  async ensureClient({ now = false } = {}): Promise<BmClient> {
     const client = await this.rawClient();
-    this.scoped ??= scopedClient(client, () => this.scope.prefix, this.asks);
-    return this.scoped;
+    const scoped = () => scopedClient(client, () => this.scope.prefix, this.asks, now);
+    return now ? (this.scopedNow ??= scoped()) : (this.scoped ??= scoped());
   }
 
   /** The client with the engine's own node ids; its events feed the engine store */
@@ -716,6 +743,7 @@ class Runtime {
     this.keyed.clear();
     for (const r of this.strips.values()) r.cancel();
     this.strips.clear();
+    this.stopped.clear();
     this.treeDetections.clear();
     for (const t of this.retryTimers.values()) clearTimeout(t);
     this.retryTimers.clear();
@@ -802,17 +830,28 @@ class Runtime {
       // may say nothing at all (a node stuck busy after a cancel past its deadline)
       store.engineGone();
       this.watchStats(false);
-      this.goneStreak++;
-      if (this.goneStreak >= 2) {
-        store.setProblem({ kind: 'failing', reason: e.reason });
-        // Never started at all: the start's loader says so, with Retry
-        reportStartFailure(`the engine stopped: ${e.reason}`);
-      }
+    } else if (e.type === 'failing') {
+      if (this.trying) this.trying.failing = e;
+      else this.sayFailing(e);
     } else if (e.type === 'restart') {
       // The keys are still the graph's if they were before. If an edit was on its way they aren't,
       // and the new count could reach the old number by chance: 0 is no graph's
       store.setSynced(store.synced === e.before ? e.generation : 0);
     }
+  }
+
+  private sayFailing(e: FailingEvent): void {
+    const store = useEngineStore.getState();
+    if (e.failing) {
+      const reason = e.reason ?? 'crash';
+      store.setProblem({ kind: 'failing', reason, nodes: e.nodes, graph: e.graph });
+      // Never started at all: the start's loader says so, with Retry
+      if (e.graph) reportStartFailure(`the engine stopped: ${reason}`);
+    } else if (store.problem?.kind === 'failing') store.setProblem(null);
+    store.atOnce(() => {
+      for (const id of new Set([...this.strips.keys(), ...this.stopped])) this.sayStopped(id);
+    });
+    this.syncChanged();
   }
 
   /** While work goes on, the engine's spill (for the Spilling state) twice a second */
@@ -1017,6 +1056,9 @@ class Runtime {
       return;
     }
     this.setKeys(keys);
+    // The engine still doesn't have the change that made them old
+    const toCome = this.keysToCome();
+    store.ageOld(Object.keys(store.aged).filter(id => store.results[id]?.key !== toCome[id]));
     if (this.client) useEngineStore.getState().setSynced(this.client.generation);
     this.detectTreeBytes();
     this.sizeAsked.clear();
@@ -1063,8 +1105,12 @@ class Runtime {
       seen.add(token);
       if (this.treeDetections.get(token) === key) return;
       this.treeDetections.set(token, key);
-      const request = this.asks.ask(id, id, 'content', () =>
-        client.request(id, 'content', 0, 4, { priority: STRIP_PRIORITY, ...stepOptions(id) })
+      const request = this.asks.ask(id, id, 'content', value =>
+        client.request(id, 'content', 0, 4, {
+          priority: STRIP_PRIORITY,
+          value,
+          ...stepOptions(id),
+        })
       );
       void request.result.then(
         window => {
@@ -1209,15 +1255,17 @@ class Runtime {
     const format =
       !!node && !!first && outputTypeOf(sheetNow, { node: id, port: first }) === 'bytes';
     const end = engineEnd(this.scope.prefix, id, chain ? first : undefined);
-    const r = this.asks.ask(id, end.node, end.port, () =>
+    const r = this.asks.ask(id, end.node, end.port, value =>
       client.request(end.node, end.port, 0, STRIP_WINDOW, {
         priority: STRIP_PRIORITY,
+        value,
         ...(format ? { format: true } : {}),
         ...stepOptions(end.node),
       })
     );
     const key = useEngineStore.getState().keys[id];
     this.strips.set(id, r);
+    this.sayStopped(id);
     r.result.then(
       async w => {
         if (isVSCode && this.strips.get(id) === r && (w.state === 'done' || w.state === 'cut')) {
@@ -1227,11 +1275,10 @@ class Runtime {
             .then(({ checkLinksAfterRun }) => checkLinksAfterRun())
             .catch(error => console.warn('BitsMixer: linked file check failed', error));
         }
-        this.inTurn(id, r, () => {
+        const show = () => {
           if (isVSCode && missingInput(currentSheet(), id) !== null) return;
-          this.goneStreak = 0;
+          this.stopped.delete(id);
           const store = useEngineStore.getState();
-          if (store.problem?.kind === 'failing') store.setProblem(null);
           // The value finished before this reply came (its status said done first): its size is
           // known now, so ask once more
           const state = store.status[id]?.state;
@@ -1257,10 +1304,55 @@ class Runtime {
           });
           if (isPinNode(id)) this.detectTreeBytes();
           this.pinAnswered(id);
-        });
+        };
+        this.afterTrying(id, () => this.inTurn(id, r, show));
       },
-      (error: unknown) => this.inTurn(id, r, () => this.onStripError(id, key, error))
+      (error: unknown) => {
+        const show = () => this.inTurn(id, r, () => this.onStripError(id, key, error));
+        if (isRetryable(error)) show();
+        else this.afterTrying(id, show);
+      }
     );
+  }
+
+  private setError(id: string, key: string | undefined, error: BmErrorInfo): void {
+    useEngineStore.getState().setResult(id, {
+      head: new Uint8Array(0),
+      size: null,
+      known: 0,
+      state: 'error',
+      error,
+      ...(key !== undefined ? { key } : {}),
+    });
+  }
+
+  /**
+   * Why an output of a shown node has no value while something ends each engine: it does, or a node it's
+   * worked out from does. `port` undefined: its first. `isAll`: any part of it, else its start, which is
+   * all that a strip has
+   */
+  stopOf(id: string, port?: string, isAll = false): BmErrorInfo | null {
+    if (!this.client?.failing || this.trying) return null;
+    const node = currentSheet().nodes.find(n => n.id === id);
+    const asked = port ?? (node?.kind === 'chain' ? firstOutputPort(node) : undefined);
+    const end = engineEnd(this.scope.prefix, id, asked);
+    const culprit = this.client.culpritOf(end.node, end.port, isAll);
+    if (!culprit) return null;
+    return { key: STOPS_ENGINE, values: {}, node: shownErrorNode(this.scope.prefix, culprit) };
+  }
+
+  /** The strips that say so in place of a result: they are still asked for, and wait */
+  private readonly stopped = new Set<string>();
+
+  private sayStopped(id: string): void {
+    const store = useEngineStore.getState();
+    const error = this.stopOf(id);
+    if (error) {
+      this.stopped.add(id);
+      // An error of the node's last run would be shown before this one
+      store.clearStatus([id]);
+      this.setError(id, store.keys[id], error);
+    } else if (this.stopped.delete(id)) store.setResult(id, null);
   }
 
   private onStripError(id: string, key: string | undefined, error: unknown): void {
@@ -1309,17 +1401,11 @@ class Runtime {
         // status came last (a snapshot taken while it ran) or never came. Its status gives way to
         // the error below, so the icon shows the refusal, not the spinner
         store.endRuns([id]);
-        store.setResult(id, {
-          head: new Uint8Array(0),
-          size: null,
-          known: 0,
-          state: 'error',
-          error: {
-            key: error.key ?? 'engine.errors.ioError',
-            values: error.values ?? {},
-            node: shownErrorNode(this.scope.prefix, error.node),
-          },
-          ...(key !== undefined ? { key } : {}),
+        this.stopped.delete(id);
+        this.setError(id, key, {
+          key: error.key ?? 'engine.errors.ioError',
+          values: error.values ?? {},
+          node: shownErrorNode(this.scope.prefix, error.node),
         });
         this.pinAnswered(id);
         return;
@@ -1375,10 +1461,43 @@ class Runtime {
       }
     }
     this.client?.enforceCancels();
+    this.goOn();
+  }
+
+  /** What waits since the engine stopped twice in a row is tried again: the user did something */
+  private goOn(): void {
+    if (!this.client?.failing) return;
+    this.client.resume();
+    this.sync?.retry();
+  }
+
+  /** While a *Try again* is seen: the nodes that say so, and what comes of it meanwhile */
+  private trying: Trying | null = null;
+
+  private afterTrying(id: string, show: () => void): void {
+    if (this.trying?.nodes.has(id)) this.trying.answers.push(show);
+    else show();
+  }
+
+  /** The user's *Try again*: seen for a moment, however soon the engine ends again */
+  tryAgain(): void {
+    if (this.trying || !this.client?.failing) return;
+    const nodes = new Set(this.stopped);
+    this.client.tryAgain();
+    const trying: Trying = { nodes, failing: null, answers: [] };
+    this.trying = trying;
+    setTimeout(() => {
+      this.trying = null;
+      if (trying.failing) this.sayFailing(trying.failing);
+      for (const show of trying.answers) show();
+    }, TRYING_MS);
+    this.sync?.retry();
+    this.refreshAll();
   }
 
   /** Run after a cancel: this node and what waits on it */
   run(id?: string): void {
+    this.goOn();
     const ids =
       id === undefined
         ? Object.keys(useEngineStore.getState().cancelled)
