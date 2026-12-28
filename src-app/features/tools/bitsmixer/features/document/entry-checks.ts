@@ -10,6 +10,7 @@
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmDocCheckAt, BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import { PIECE } from '@shared/tools/bitsmixer/client/read-whole';
 import { refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import { embeddedValue, patchOfRef } from '@shared/tools/bitsmixer/projection/embedded-data';
 import {
@@ -20,6 +21,7 @@ import {
 } from '@shared/format/bitsmixer/schema';
 import { hexToBytes } from '@shared/utils/hex';
 import { sameBytes } from '@shared/utils/same-bytes';
+import { MEMORY_EDIT_MAX } from '@/bitsmixer/features/input-editor/use-input-bytes';
 import { baseSizeOf } from '@/bitsmixer/features/input-editor/patched-bytes';
 import { useDamagedValues, wholeEntry } from '@/bitsmixer/stores/damaged-values';
 import { isScopedSource } from '@/bitsmixer/stores/open-chain';
@@ -164,19 +166,25 @@ export class EntryChecks {
     const { compared } = this;
     const alike = this.alike(source);
     if (!alike.length) return;
-    try {
-      const client = await this.document.client();
-      for (const value of alike)
+    let isSure = true;
+    for (const value of alike)
+      try {
+        const client = await this.document.client();
         if (await this.isSame(client, source, value)) return this.document.readAgain(source, value);
-      compared.add(source.ref);
-    } catch {
-      // It's asked again with the next change
-    }
+      } catch {
+        // It's asked again with the next change. A save can have dropped the entry of one, and
+        // the source's value can be another
+        isSure = false;
+      }
+    if (isSure) compared.add(source.ref);
   }
 
   /** The damaged values that it could be, by its size */
   private alike({ ref, value, size }: Source): EmbeddedSourceDoc[] {
     if (!canRead(value) || !isKnownSourceDoc(ref) || ref.kind !== 'data') return [];
+    // A field writes a larger value in windows, whose undo names the entry again, but for a List's:
+    // it types all of its bytes. To read a large one again would hold up each save
+    if (!('hex' in value) && (size ?? 0) > MEMORY_EDIT_MAX) return [];
     if (isScopedSource(ref.id)) return [];
     if (this.values.has(wholeEntry(ref) ?? '') || this.compared.has(ref)) return [];
     return [...useDamagedValues.getState().entries].flatMap(entry => {
@@ -191,11 +199,11 @@ export class EntryChecks {
     damaged: EmbeddedSourceDoc
   ): Promise<boolean> {
     const total = size ?? 0;
-    for (let at = 0; at < total; at += STEP_BYTES) {
+    for (let at = 0; at < total; at += PIECE) {
       const home = this.document.homeOf(damaged.entry);
       const stored = home === undefined ? null : embeddedValue(damaged, home);
       if (!canRead(value) || !canRead(stored)) return false;
-      const length = Math.min(STEP_BYTES, total - at);
+      const length = Math.min(PIECE, total - at);
       const [one, other] = await Promise.all([
         partOf(client, value, at, length),
         partOf(client, stored, at, length),

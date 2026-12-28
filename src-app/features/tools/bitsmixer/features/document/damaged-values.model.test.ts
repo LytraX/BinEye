@@ -111,8 +111,9 @@ type HostName = 'desktop' | 'web' | 'vscode';
 const FILES = ['C:\\Cases\\A.bitsmixer.bineye', 'C:\\Cases\\B.bitsmixer.bineye'];
 /** What a damaged value begins with, and no other does */
 const DAMAGE = '!';
-/** Past what a source holds itself, so it's an entry */
-const LONG = ' and much more'.repeat(400);
+/** Past what a source holds itself, so it's an entry; `large`: past what the engine gives at once */
+let long = '';
+const lengthen = (large: boolean) => void (long = ' and much more'.repeat(large ? 5200 : 400));
 const sheet = useSheetStore.getState;
 let doc: documentModule.Documents;
 let made = 0;
@@ -242,7 +243,7 @@ function written(): string {
   Object.assign(manifest.sheets[0], {
     nodes: ids.map((source, i) => ({ ...at, id: `n${i + 1}`, type: 'input', source })),
   });
-  const texts = ids.map((id, i) => `${i < 2 ? DAMAGE : ''}${id}${LONG}`);
+  const texts = ids.map((id, i) => `${i < 2 ? DAMAGE : ''}${id}${long}`);
   manifest.sources = ids.map((id, i) => ({
     ...{ id, kind: 'data', kindVersion: 1, mode: 'embedded', form: 'text' },
     ...{ size: texts[i].length, entry: `sources/${id}/1.bin`, masking: null },
@@ -294,8 +295,8 @@ function typeBack(id: string, isEdit: boolean): void {
   const [text] = [...back.filter(one => one.slice(-9) === now.slice(-9)), ...back];
   if (text === undefined || now === text) return;
   seen.typedBack++;
-  const end = now.indexOf(LONG);
-  if (isEdit && end >= 0 && edit(id, end, text.slice(0, text.indexOf(LONG)))) return;
+  const end = now.indexOf(long);
+  if (isEdit && end >= 0 && edit(id, end, text.slice(0, text.indexOf(long)))) return;
   type(id, text);
 }
 
@@ -327,7 +328,10 @@ const STEPS = [
 const CASES = ['desktop', 'web', 'vscode'].flatMap(name =>
   Array.from({ length: 10 }, (_, i) => [name, i + 1] as [HostName, number])
 );
+// Two damaged values of a size, and a save has dropped the one that's compared first
+CASES.push(['desktop', 121]);
 it.each(CASES)('%s: the sign is where the value is damaged, seed %i', async (name, seed) => {
+  lengthen(seed % 2 === 0);
   await begin(name);
   await settle();
   expect(said()).toEqual(['n1', 'n2']);
@@ -341,7 +345,7 @@ it.each(CASES)('%s: the sign is where the value is damaged, seed %i', async (nam
     steps.push(`${what} ${id}`);
     const before = said().length;
     if (what === 'short') type(id, `v${++made}`);
-    else if (what === 'long') type(id, `v${++made}${LONG}`);
+    else if (what === 'long') type(id, `v${++made}${long}`);
     else if (what === 'edit') edit(id, 1, `edit${++made}`);
     else if (what === 'typeBack' || what === 'editBack') {
       typeBack(id, what === 'editBack');

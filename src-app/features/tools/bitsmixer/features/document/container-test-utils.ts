@@ -147,9 +147,11 @@ export function documentsOver(files: {
     readValue: (id: string): string | null => read(useSourceStore.getState().sources[id]?.value),
     client: {
       readInputBytes: (value: BmInputValue, at: number, length: number) =>
-        Promise.resolve().then(() =>
-          Uint8Array.from(bytesOf(read(value) ?? '').subarray(at, at + length))
-        ),
+        Promise.resolve().then(() => {
+          // As the engine refuses it (session.cpp)
+          if (length > 64 * 1024) throw new BmError('bad-command', 'needs a bounded window');
+          return Uint8Array.from(bytesOf(read(value) ?? '').subarray(at, at + length));
+        }),
       docOpen: (doc: string, file: string) => {
         const { manifest, entries } = containerOf(files.read(file));
         if (!manifest)

@@ -2,8 +2,8 @@ import { hexToBytes } from '../../../utils/hex';
 import type { BmClient } from './client';
 import type { BmInputValue } from './types';
 
-/** The most bytes the engine gives of a file or an entry at once */
-const PIECE = 64 * 1024;
+/** The most bytes the engine gives of a file or an entry at once: it refuses to give more */
+export const PIECE = 64 * 1024;
 
 /**
  * An input value of `size` bytes, read whole without an engine node for it; null when it isn't of

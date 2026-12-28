@@ -71,6 +71,11 @@ jest.mock('@features/node-canvas/engine/engine-context', () => ({
   }),
 }));
 const mockSaid = jest.fn<undefined, [string]>();
+// The test's containers are slow with a real one of 1 MiB
+jest.mock('@/bitsmixer/features/input-editor/use-input-bytes', () => ({
+  ...jest.requireActual<object>('@/bitsmixer/features/input-editor/use-input-bytes'),
+  MEMORY_EDIT_MAX: 100_000,
+}));
 jest.mock('@shared/ui/snack', () => ({
   ...jest.requireActual<object>('@shared/ui/snack'),
   showSnack: (text: string) => mockSaid(text),
@@ -84,9 +89,12 @@ const REFUSED = 'Key is damaged in the file, so it can’t go in a chain';
 const sheet = useSheetStore.getState;
 let doc: documentModule.Documents;
 
+/** Of each value */
+let size = 0;
+beforeEach(() => void (size = 5000));
 const source = (id: string) => ({
   ...{ id, kind: 'data' as const, kindVersion: 1 as const, mode: 'embedded' as const },
-  ...{ form: 'hex' as const, size: 5000, entry: `sources/${id}/1.bin`, masking: null },
+  ...{ form: 'hex' as const, size, entry: `sources/${id}/1.bin`, masking: null },
 });
 
 /** Two Inputs with an op behind the first, and a Report with a picture, as a file has them */
@@ -101,13 +109,13 @@ function written(damaged: readonly string[]): string {
       {
         ...{ ...at, id: 'report', type: 'monitor', monitorType: 'report', kindVersion: 1 },
         ...{ width: 400, height: 300, text: '![p](p.png)', syntax: 'brace', slots: [] },
-        ...{ mode: 'edit', images: [{ url: 'p.png', source: 'c', size: 5000 }] },
+        ...{ mode: 'edit', images: [{ url: 'p.png', source: 'c', size }] },
       },
     ],
     edges: [{ id: 'e', from: { node: 'key', port: 'out' }, to: { node: 'op', port: 'in' } }],
   });
   manifest.sources = ['a', 'b', 'c'].map(source);
-  const entries = new Map(manifest.sources.map(({ id }) => [source(id).entry, 'x'.repeat(5000)]));
+  const entries = new Map(manifest.sources.map(({ id }) => [source(id).entry, 'x'.repeat(size)]));
   return contentWith(serializeManifest(manifest), entries, new Set(damaged));
 }
 const [A, , C] = ['a', 'b', 'c'].map(id => source(id).entry);
@@ -153,7 +161,7 @@ function edit(id: string): void {
   const patch = [{ at: 0, delete: 1, hex: '41' }];
   useSourceStore.getState().put(id, {
     ...source,
-    ref: refWithPatch(source.ref, patch, 5000),
+    ref: refWithPatch(source.ref, patch, size),
     ...(source.value && { value: valueWithPatch(source.value, patch) }),
   });
   flushHistory();
@@ -177,8 +185,8 @@ async function byAgent(ids: string[], damaged: string[]): Promise<string | null>
     ids,
     'Chain 1',
     ref => {
-      const crc = crc32(Buffer.from('x'.repeat(5000)));
-      const stored = { name: ref.entry, size: 5000, crc: damaged.includes(ref.entry) ? 1 : crc };
+      const crc = crc32(Buffer.from('x'.repeat(size)));
+      const stored = { name: ref.entry, size, crc: damaged.includes(ref.entry) ? 1 : crc };
       return entryBytes(ref, homes[ref.entry], stored);
     }
   );
@@ -344,7 +352,11 @@ it('a check that failed is made again as the engine answers, and not without an 
   again.mockRestore();
 });
 
-it('typed back by the field’s own undo, it is the damaged value again', async () => {
+// More than the engine gives at once, and a List's text past what other fields keep in memory
+const SIZES = [5000, 70_000, 110_000];
+
+it.each(SIZES)('typed back by the field’s undo, it is the damaged value again: %i', async bytes => {
+  size = bytes;
   await open(A);
   await isKnown();
   const { hex } = await typedOver('a');
@@ -369,7 +381,20 @@ it('typed back by the field’s own undo, it is the damaged value again', async 
   expect(warningOf('key')).toBeNull();
 });
 
-it('typed back before its check has ended, it is found', async () => {
+it('a large value that is edited is not read again for a save', async () => {
+  size = 110_000;
+  await open(A);
+  await isKnown();
+  const read = jest.spyOn(engine, 'readInputBytes');
+  edit('a');
+  await doc.save();
+  expect(isDamaged(useSourceStore.getState().sources.a)).toBe(false);
+  expect(read).not.toHaveBeenCalled();
+  read.mockRestore();
+});
+
+it.each([5000, 70_000])('typed back before its check has ended, it is found: %i', async bytes => {
+  size = bytes;
   await open(A);
   const engineAnswers = new EventTarget();
   checking.wait = new Promise(done => engineAnswers.addEventListener('on', () => done()));
