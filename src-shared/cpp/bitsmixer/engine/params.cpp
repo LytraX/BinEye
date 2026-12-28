@@ -131,11 +131,17 @@ bool OpSpec::bypassPair(int& from, int& to) const {
         to = passTo;
         return inputs[static_cast<size_t>(from)].type == outputs[static_cast<size_t>(to)].type;
     }
-    if (inputs.size() == 1 && outputs.size() == 1 && inputs[0].type == outputs[0].type) {
-        from = to = 0;
-        return true;
+    int shown = -1; // the only output that the node shows
+    for (size_t i = 0; i < outputs.size(); ++i) {
+        if (outputs[i].internal) continue;
+        if (shown >= 0) return false;
+        shown = static_cast<int>(i);
     }
-    return false;
+    if (inputs.size() != 1 || shown < 0) return false;
+    if (inputs[0].type != outputs[static_cast<size_t>(shown)].type) return false;
+    from = 0;
+    to = shown;
+    return true;
 }
 
 std::string OpSpec::enumValue(int paramIndex, const RawParams& raw) const {

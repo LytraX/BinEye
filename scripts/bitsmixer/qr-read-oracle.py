@@ -639,7 +639,8 @@ def case(name, image, codes, code=None, **more):
         else:
             out["text"] = error("unknownEncoding", number=chosen[0].fault)
     else:
-        gone = (error("none", width=image.width, height=image.height) if not codes
+        white = not codes and all(px == (255,) * 4 for row in image.rgba8() for px in row)
+        gone = (error("allWhite") if white else error("none", width=image.width, height=image.height) if not codes
                 else error("oneCode") if len(codes) == 1 else error("noCode", count=len(codes)))
         out |= {"data": gone, "text": gone}
     PICTURES[name] = image

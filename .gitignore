@@ -24,6 +24,9 @@ src-tmp/
 # vcpkg local install folder
 vcpkg_installed/
 
+# Python's compiled files
+__pycache__/
+
 # macos garbage
 .DS_Store
 

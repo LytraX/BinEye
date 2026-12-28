@@ -3,12 +3,13 @@
 //
 // Rows that come from the top one down go to the output as they are read. Those that don't, as an
 // interlaced picture's, and a frame drawn over what the ones before it left, need all of the
-// picture at once: the board.
+// picture at once: the board. An SVG is drawn, as Draw SVG draws it when nothing is changed there.
 #include "bm_ops_gen.h"
 #include "core/number.h"
 #include "detect/detect.h"
 #include "engine/op.h"
 #include "image/picture.h"
+#include "image/svg.h"
 #include "record/format.h"
 
 #include <algorithm>
@@ -26,9 +27,9 @@ using image::Picture;
     std::vector<ErrorValue> values;
     for (const auto& [name, value] : f.values) values.push_back({name, value});
     const ErrorId id{f.id, false};
-    if (!std::strcmp(f.id, spec::errors::tooLarge.name) ||
-        !std::strcmp(f.id, spec::errors::memoryAtAll.name))
-        throw LimitError(id, std::move(values));
+    for (const ErrorId& limit : {spec::errors::tooLarge, spec::errors::memoryAtAll,
+                                 spec::errors::tooDeep, spec::errors::tooMuch})
+        if (!std::strcmp(f.id, limit.name)) throw LimitError(id, std::move(values));
     throw InputError(id, std::move(values));
 }
 
@@ -63,6 +64,7 @@ public:
     }
 
     bool step(OpContext& ctx, uint64_t bytes) override {
+        ctx_ = &ctx;
         try {
             for (uint64_t left = std::max<uint64_t>(bytes, 1); left && phase_ != Phase::Done;) {
                 ctx.checkCancel();
@@ -77,7 +79,7 @@ public:
     }
 
 private:
-    enum class Phase : uint8_t { Start, Walk, Base, Rows, Keep, Write, Done };
+    enum class Phase : uint8_t { Start, Walk, Base, Rows, Keep, Write, Draw, Done };
 
     // A part of the work, at most about `bytes` of it: how much it was. The small frames of an
     // animation share a step, so that a late one doesn't take a step for each before it
@@ -106,6 +108,9 @@ private:
         case Phase::Write:
             if (writeBoard(ctx, bytes)) finish(ctx);
             return bytes;
+        case Phase::Draw:
+            draw(ctx, bytes);
+            return bytes;
         case Phase::Done:
             break;
         }
@@ -116,7 +121,14 @@ private:
         p_ = spec::readParams(ctx.params);
         const Rope& in = ctx.input().rope();
         file_ = image::openPicture(in, p_.keepRows);
-        if (!file_) refuseKind(in);
+        if (!file_) {
+            if (!image::svg::isSvg(in)) refuseKind(in);
+            if (p_.frame != 1) throw Fault{"onePicture", {}};
+            drawing_.emplace(in, ctx.store(), image::svg::Options{},
+                             [this] { ctx_->checkCancel(); });
+            phase_ = Phase::Draw;
+            return;
+        }
         phase_ = Phase::Walk;
         Rope kept;
         if (!ctx.kept || !ctx.kept->get(chunksName(), kept)) return;
@@ -137,6 +149,24 @@ private:
     }
     // A damaged file's walk goes on or not by the parameter
     std::string chunksName() const { return p_.keepRows ? "chunks, damaged too" : "chunks"; }
+
+    void draw(OpContext& ctx, uint64_t bytes) {
+        ChunkSink& out = ctx.out(spec::outputs::image);
+        const bool ended = drawing_->step(bytes, out);
+        ctx.progress.set(drawing_->done(), drawing_->total());
+        if (!ended) return;
+        image::Info info;
+        info.width = drawing_->width();
+        info.height = drawing_->height();
+        info.rowBytes = uint64_t{info.width} * 4;
+        trailer(out, info);
+        ctx.failOutput(spec::outputs::palette, InputError(spec::errors::noPalette));
+        writeNumber(ctx.out(spec::outputs::frames), 1);
+        ctx.failOutput(spec::outputs::delay, InputError(spec::errors::noDelay));
+        write(ctx.out(spec::outputs::facts),
+              "{\"frames\":1,\"first\":1,\"svg\":{" + drawing_->facts() + "}}");
+        phase_ = Phase::Done;
+    }
 
     [[noreturn]] static void refuseKind(const Rope& in) {
         const detect::Result found = detect::detect(in);
@@ -477,10 +507,12 @@ private:
                 delay.write(v.data(), v.size());
             }
         }
-        const std::string facts = factsText();
-        ctx.out(spec::outputs::facts)
-            .write(reinterpret_cast<const uint8_t*>(facts.data()), facts.size());
+        write(ctx.out(spec::outputs::facts), factsText());
         phase_ = Phase::Done;
+    }
+
+    static void write(ChunkSink& out, const std::string& text) {
+        out.write(reinterpret_cast<const uint8_t*>(text.data()), text.size());
     }
 
     static void trailer(ChunkSink& out, const image::Info& info) {
@@ -564,6 +596,7 @@ private:
     }
 
     Phase phase_ = Phase::Start;
+    OpContext* ctx_ = nullptr; // this step's
     spec::Params p_{};
     std::unique_ptr<image::PictureFile> file_;
     std::unique_ptr<image::PictureRows> rows_;
@@ -588,6 +621,7 @@ private:
     std::optional<Fault> damage_;
     image::Said said_;
     std::vector<uint8_t> palette_;
+    std::optional<image::svg::Drawing> drawing_; // an SVG's, and nothing of the above then
 };
 
 } // namespace

@@ -79,6 +79,8 @@ struct PortSpec {
     // An optional input whose source fails arrives absent, as an unwired one, instead of failing
     // the op ("absentWhenFailed": the Check monitor's summary)
     bool absentWhenFailed = false;
+    // An output that the node doesn't show ("internal")
+    bool internal = false;
     bool takes(ValueType t) const {
         if (portTakes(type, t)) return true;
         for (ValueType a : accepts) {
@@ -210,7 +212,8 @@ struct OpSpec {
     int inputIndex(const std::string& id) const;
     int outputIndex(const std::string& id) const;
     // Bypass's pair: the spec's passThrough, or, without one, the only input and the only output
-    // when they have the same type. False: the op can't be bypassed.
+    // when they have the same type (an internal output isn't counted). False: the op can't be
+    // bypassed.
     bool bypassPair(int& from, int& to) const;
     // Repeat's pair: bypass's pair, on a pure op; the pair's output feeds the pair's
     // input on the next pass. False: the op can't repeat.

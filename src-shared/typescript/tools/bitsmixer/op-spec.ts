@@ -567,7 +567,8 @@ export type NoBypass =
 /**
  * Bypass's pair, the engine's rule (`OpSpec::bypassPair`, params.cpp): the spec's `passThrough`
  * when its two ports have one type, or, without one, the only input and the only output when they
- * have the same type. `text` into `bytes` (portTakes) doesn't count: a pair needs one type.
+ * have the same type. An `internal` output, which the node doesn't show, isn't counted. `text` into
+ * `bytes` (portTakes) doesn't count: a pair needs one type.
  */
 export function bypassPair(spec: OpSpec): BypassPair | NoBypass {
   if (spec.passThrough) {
@@ -577,9 +578,10 @@ export function bypassPair(spec: OpSpec): BypassPair | NoBypass {
     return { kind: 'types', from: from?.type ?? '', to: to?.type ?? '' };
   }
   if (spec.inputs.length === 0) return { kind: 'noInput' };
-  if (spec.inputs.length === 1 && spec.outputs.length === 1) {
+  const shown = spec.outputs.filter(o => !o.internal);
+  if (spec.inputs.length === 1 && shown.length === 1) {
     const [from] = spec.inputs;
-    const [to] = spec.outputs;
+    const [to] = shown;
     if (from.type === to.type) return { from: from.id, to: to.id, declared: false };
     return { kind: 'types', from: from.type, to: to.type };
   }

@@ -296,6 +296,7 @@ void runImageBench(const std::string& path, const std::string& folder) {
             time(label, "image.file.decode", file, {});
             inSteps(label + ", in steps", "image.file.decode", file);
             const auto opened = image::openPicture(file, false);
+            if (!opened) continue; // an SVG: one picture
             while (!opened->walk(1000)) {
             }
             const auto frames = static_cast<int64_t>(opened->frames().size());

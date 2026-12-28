@@ -79,7 +79,36 @@ export interface DecodeFacts {
   rows?: number;
   of?: number;
   damage?: { key: string; values: Record<string, string> };
+  svg?: SvgFacts;
 }
+
+/** What an SVG was drawn as, by Decode image or by Draw SVG (svg.cpp, facts) */
+export interface SvgFacts {
+  width: number;
+  height: number;
+  /** What it holds that isn't drawn, and how often */
+  missing?: Partial<Record<SvgMissing, number>>;
+  /** Every pixel is as the ground it's drawn on */
+  blank?: boolean;
+}
+
+export type SvgMissing =
+  | 'text'
+  | 'image'
+  | 'html'
+  | 'mask'
+  | 'filter'
+  | 'pattern'
+  | 'marker'
+  | 'blend'
+  | 'clip'
+  | 'animation'
+  | 'script'
+  | 'style'
+  | 'colour'
+  | 'outside'
+  | 'itself'
+  | 'damaged';
 
 export interface DecodeState {
   /** The value's, or the last ones while the next are read; null when it was refused */

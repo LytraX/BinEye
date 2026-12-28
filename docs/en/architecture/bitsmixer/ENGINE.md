@@ -1340,7 +1340,8 @@ library, exact ranges, in steps.
 ### CSS selectors
 
 `record/css_select.h`: Selectors Level 4 over an HTML record, our own code: one parser
-for checking (`record.path.check`, *language* `css`) and running; Query's language on HTML.
+for checking (`record.path.check`, *language* `css`) and running; Query's language on HTML. An SVG's
+style sheets run on it too, over an XML record, with each selector's weight (`specificity`).
 
 - **What it takes:** type and universal selectors, `#id`, `.class`, attribute selectors with every
   operator (`=`, `~=`, `|=`, `^=`, `$=`, `*=`) and the `i` and `s` flags; the descendant, `>`, `+`
@@ -2710,7 +2711,8 @@ and a record are, so any part of it is read through an ordinary window:
   than half its time. The same image gives the same bytes on every platform. It goes a few rows at a time, with
   progress.
 - **Decode image** (`image.file.decode`) reads a JPEG, a PNG, a GIF, a BMP or a WebP ("Reading a picture
-  file", below).
+  file", below), and draws an SVG as Draw SVG does by its defaults.
+- **Draw SVG** (`image.svg.draw`) draws an SVG at a size and on a ground of your choice (["Drawing an SVG"](#drawing-an-svg-bineyeimagesvgh)).
 - **Channels** (`image.channels.select`) switches red, green, blue and alpha: one enum has the sixteen
   combinations, so it's one row, one step of undo and one parameter of a chain. A colour that's off is 0, alpha that's off is
   255 (65,535 at 16 bits), and the colours under an alpha of 0 stay. One alone with _As grey_ is a grey picture of its
@@ -2886,6 +2888,62 @@ frames, *Take* and *Keep damaged* on one node with runs that find nothing kept, 
 reads, and compares the rows kept of GIFs, BMPs, JPEGs and WebPs with a bit changed or their end cut
 off, and of the last two with zeros for their end, with the sound file's.
 
+### Drawing an SVG (`bineye/image/svg.h`)
+
+`Drawing` makes an SVG's pixels, RGBA 8, for Draw SVG and for Decode image, with code of our own: a library
+that draws as much is about three times as large in the web engine, opens a file that the SVG names, doesn't say what it
+leaves out, and has no limit for `use` of `use`. The longer side is *Size*, the other follows the drawing's `width` and `height`, or its `viewBox`; with
+neither it's 300 × 150, as in a browser. A drawing with a `viewBox` alone is laid out at the size asked for, so the
+root's `transform`, which the `viewBox` doesn't scale, is in pixels of the picture. A stroke that keeps its width
+(`vector-effect="non-scaling-stroke"`) and its dashes are in pixels of the picture always, whatever size the file gives:
+3 is 3 pixels at any *Size*.
+
+- **In steps:** the file becomes an XML record by Parse XML's reader (`record/xml_index.h`), its elements are indexed, the
+  style sheets are matched with the engine's own selectors (`record/css_select.h`, "CSS selectors"), a walk
+  through the elements makes a list of fills (`svg_canvas.h`), and the list is painted a row at a time. A row
+  is finished before the next begins, so there's never a picture of the whole in memory.
+- **What it draws:** paths, the basic shapes, `g`, `svg`, `symbol`, `use`, `a` and `switch`; transforms, `viewBox` and
+  `preserveAspectRatio`; fills with both rules, strokes with dashes, joins and caps; colours with their CSS names,
+  `currentColor` and opacity; linear and radial gradients; clip paths; and styles from attributes, `style` and style
+  sheets.
+- **What it leaves out is counted** by name in `facts` (`kMissingNames`), and changes nothing of the rest: text,
+  pictures, HTML, masks, filters, patterns, markers, blend modes, scripts, animations, a style rule or a colour it can't
+  read, a reference to another file, an element that uses itself, and a shape whose data is damaged, which is
+  drawn up to there.
+- **A length it can't read** (`calc()` and the other functions, `vw`, a unit it doesn't know) leaves the value before it
+  in place, such as the attribute a style would replace, and counts as a style rule not drawn. For the drawing's own size
+  `vw`, `vh` and percentages are the page's, so they're no size and nothing is said.
+- **It's a picture that nobody points at,** so a rule for `:hover` or another state never applies, and the other
+  selectors in its list do. `@media` and `media` are answered for a light screen with motion, and what asks for
+  more, such as a width, counts as a style rule not drawn. `:has()` is asked once for each element and selector (`css_select.h`, `parse`'s `still`).
+- **The root is a box.** Its `background` is painted over the ground, and its `transform` turns the drawing about
+  the middle. A `transform` in a style is CSS's, with units, and in an attribute SVG's own, without. What
+  isn't read of either (`transform-origin`, percentages, 3D) counts as a style rule not drawn.
+- **Nothing is loaded and nothing runs.** A reference goes only to the file itself.
+- **An entity of plain text is read** when the file itself declares it, as old Illustrator files do for their
+  namespaces (`XmlOptions::entityText`; Parse XML refuses all of them). Its text has no `&`, `%` or `<`, so one
+  can't grow into others, and what all of them give counts as work. Every other one is refused with its
+  line (`entity`).
+- **The file is UTF-8, or UTF-16 with its mark.** Any other encoding is refused, with Decode text
+  as the way to it (`encoding`, `notUtf8`).
+- **Progress** is the bytes of the rows that are finished. Until the first row it has no total, as nothing says how
+  long the list will take.
+- **The same pixels everywhere.** A pixel's cover is worked out in whole numbers, on places in 1/256 of a pixel.
+  Before that there are only `+ - * /` and square roots, which every platform rounds alike: no sine, cosine or
+  power of a library's, and the files are built without fused operations. A curve becomes lines that stay
+  within 1/50 of a pixel, and a slanted edge is cut in eighths of a row. A dash that ends where the line turns
+  makes no second point there, and an arc is halved 12 times at most: between two directions that rounding made
+  opposite there is no middle to find.
+- **Limits.** Elements 512 deep, and 100 megapixels. A small file can ask for hours by `use` of `use`, or by large
+  shapes in thousands of layers, so work is counted as it's done, selectors tried, attributes read, edges and pixels painted,
+  and too much of it is refused (`tooMuch`) in some seconds. It counts work and never time, so the same file is refused on every machine.
+
+**Proofs.** `scripts/bitsmixer/svg-oracle.py` writes the vectors of both ops: SVGs whose shapes lie on whole,
+half and quarter pixels, with the area of each pixel worked out in fractions beside them; `--files` writes the SVGs
+for a browser to draw. `tests/svg_tests.cpp` has what no hand works out: circles, arcs and curves against their
+formulas, steps of any size against one run, files cut at every byte and changed at random, little
+memory, a path of a million points, and drawings that ask for too much or have costly selectors. The fuzz target is `svg` (`tests/fuzz_svg.cpp`).
+
 ### Read QR
 
 `image.qr.read` is ZXing-C++ 3.2.2's QR reader behind a patch of ours that lets it run in steps
@@ -2919,7 +2977,8 @@ background it can tell them from, turned, mirrored, light on dark and seen from 
   refuse Text, and Data still has the bytes. Bytes an encoding doesn't have are U+FFFD, and the node
   counts them. ASCII (27, 170) is read as UTF-8 and GB 2312 (29) as GBK, which have all of them.
 - **No code is no failure:** *All* is empty, *Count* 0 and *Details* an empty list; only Data and Text
-  say why they have nothing (`none`, `oneCode`, `noCode`).
+  say why they have nothing (`none`, `oneCode`, `noCode`). For a picture that is all white and opaque they
+  say so (`allWhite`), as an SVG with a white code looks when it's drawn on white.
 
 **Not read:** a QR code of Model 1, other barcodes, and what no reader can: a code with too little left
 of it, a module of less than about 2 pixels in a photo.
@@ -9132,7 +9191,7 @@ stamp (`bm-engine-worker.stamp.json`'s `sources`; UI.md, "The build").
 
 **Bypass** (`bitsmixer-nodes.md` 2.10): a bypassed node's output is its main input's value, with no
 copy and no run. The pair is the spec's `passThrough`, or, without one, the op's one input and one
-output when they have the same type; the node's other outputs give no value
+output when they have the same type (an `internal` output isn't counted); the node's other outputs give no value
 (`engine.errors.bypassNoValue`). Bypass on a chip is refused, on load and on every edit; so is
 `setBypass` on for an op with no pair.
 
@@ -10223,7 +10282,7 @@ changes, and alone when its harness changes; `--op list` runs it.
 
 **The image value and its ops** are a target beside the ops, `image` (`tests/fuzz_image.cpp`,
 `bm-fuzz-image`; above in "Images"). It runs with every op when the core changes, and alone when its
-harness changes; `--op image` runs it.
+harness changes; `--op image` runs it. So is **the SVG drawing**, `svg` (`tests/fuzz_svg.cpp`, `bm-fuzz-svg`).
 
 **The regex engine and the text ops** are two targets beside the ops, `regex`
 (`tests/fuzz_regex.cpp`, `bm-fuzz-regex`) and `text` (`tests/fuzz_text.cpp`, `bm-fuzz-text`; above
