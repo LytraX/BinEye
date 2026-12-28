@@ -815,9 +815,11 @@
         "key": "image.channels.join.errors.otherSize",
         "values": {
           "first": "Red",
-          "firstSize": "3 × 2",
+          "firstWidth": "3",
+          "firstHeight": "2",
           "second": "Green",
-          "secondSize": "4 × 2"
+          "secondWidth": "4",
+          "secondHeight": "2"
         }
       }
     },
@@ -840,9 +842,11 @@
         "key": "image.channels.join.errors.otherSize",
         "values": {
           "first": "Green",
-          "firstSize": "3 × 2",
+          "firstWidth": "3",
+          "firstHeight": "2",
           "second": "Alpha",
-          "secondSize": "3 × 1"
+          "secondWidth": "3",
+          "secondHeight": "1"
         }
       }
     },
@@ -865,9 +869,11 @@
         "key": "image.channels.join.errors.otherSize",
         "values": {
           "first": "Red",
-          "firstSize": "3 × 2",
+          "firstWidth": "3",
+          "firstHeight": "2",
           "second": "Green",
-          "secondSize": "2 × 3"
+          "secondWidth": "2",
+          "secondHeight": "3"
         }
       }
     },

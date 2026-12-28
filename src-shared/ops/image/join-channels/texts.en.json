@@ -27,7 +27,7 @@
   "errors": {
     "noPicture": "Wire a grey picture to at least one of them",
     "notGrey": "{{channel}} is {{format}}, not a grey picture",
-    "otherSize": "{{first}} is {{firstSize}}, {{second}} is {{secondSize}}",
+    "otherSize": "{{first}} is {{firstWidth}} × {{firstHeight}}, {{second}} is {{secondWidth}} × {{secondHeight}}",
     "otherDepth": "{{first}} has {{firstBits}} bits, {{second}} has {{secondBits}}"
   },
   "examples": {

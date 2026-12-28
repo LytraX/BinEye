@@ -215,7 +215,7 @@ const page: DocsPageTexts = {
     'format.toml.format': { text: 'what is there' },
     'generate.list.range': { name: 'parameter' },
     'hash.crc.checksum': { name: 'parameter' },
-    'image.area.crop': { left: 'left', top: 'top', part: 'size of the part' },
+    'image.area.crop': { left: 'left', top: 'top' },
     'image.bits.plane': { has: 'the channels it has' },
     'math.arithmetic.two': { name: 'input' },
     'math.bits.bitwise': { name: 'input' },

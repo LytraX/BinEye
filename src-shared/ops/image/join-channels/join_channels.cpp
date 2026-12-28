@@ -32,10 +32,13 @@ class JoinChannels : public picture::RowsOp {
             }
             const image::Info& other = from_[first]->info();
             if (info.width != other.width || info.height != other.height)
-                throw InputError(spec::errors::otherSize, {{"first", kNames[first]},
-                                                           {"firstSize", picture::sizeOf(other)},
-                                                           {"second", kNames[c]},
-                                                           {"secondSize", picture::sizeOf(info)}});
+                throw InputError(spec::errors::otherSize,
+                                 {{"first", kNames[first]},
+                                  {"firstWidth", std::to_string(other.width)},
+                                  {"firstHeight", std::to_string(other.height)},
+                                  {"second", kNames[c]},
+                                  {"secondWidth", std::to_string(info.width)},
+                                  {"secondHeight", std::to_string(info.height)}});
             if (in.kind() != from_[first]->kind())
                 throw InputError(spec::errors::otherDepth,
                                  {{"first", kNames[first]},

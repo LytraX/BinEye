@@ -21,16 +21,21 @@ class Crop : public picture::RowsOp {
         const int64_t width = p.width ? p.width : info.width - p.left;
         const int64_t height = p.height ? p.height : info.height - p.top;
         if (width < 1 || height < 1)
-            throw InputError(spec::errors::startsOutside, {{"left", std::to_string(p.left)},
-                                                           {"top", std::to_string(p.top)},
-                                                           {"size", picture::sizeOf(info)}});
+            throw InputError(spec::errors::startsOutside,
+                             {{"left", std::to_string(p.left)},
+                              {"top", std::to_string(p.top)},
+                              {"pictureWidth", std::to_string(info.width)},
+                              {"pictureHeight", std::to_string(info.height)}});
         made_ = picture::packedLike(*reader_, static_cast<uint32_t>(width),
                                     static_cast<uint32_t>(height));
         if (p.left + width > info.width || p.top + height > info.height)
-            throw InputError(spec::errors::outside, {{"part", picture::sizeOf(made_)},
-                                                     {"left", std::to_string(p.left)},
-                                                     {"top", std::to_string(p.top)},
-                                                     {"size", picture::sizeOf(info)}});
+            throw InputError(spec::errors::outside,
+                             {{"width", std::to_string(made_.width)},
+                              {"height", std::to_string(made_.height)},
+                              {"left", std::to_string(p.left)},
+                              {"top", std::to_string(p.top)},
+                              {"pictureWidth", std::to_string(info.width)},
+                              {"pictureHeight", std::to_string(info.height)}});
         if (width == info.width && height == info.height) {
             ctx.out(spec::outputs::out).appendShared(in);
             return false;

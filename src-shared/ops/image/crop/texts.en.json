@@ -30,8 +30,8 @@
     }
   },
   "errors": {
-    "startsOutside": "{{left}}, {{top}} is outside the picture, which is {{size}}",
-    "outside": "{{part}} at {{left}}, {{top}} goes past the picture, which is {{size}}"
+    "startsOutside": "{{left}}, {{top}} is outside the picture, which is {{pictureWidth}} × {{pictureHeight}}",
+    "outside": "{{width}} × {{height}} at {{left}}, {{top}} goes past the picture, which is {{pictureWidth}} × {{pictureHeight}}"
   },
   "examples": {
     "middle": "The dot inside a frame of 8 × 8 pixels"

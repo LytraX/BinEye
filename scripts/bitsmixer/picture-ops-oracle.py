@@ -164,8 +164,8 @@ def join_channels(given):
         if image.fmt not in GREYS:
             raise Refused("notGrey", channel=name.capitalize(), format=NAMES[image.fmt])
         if (image.width, image.height) != (one.width, one.height):
-            raise Refused("otherSize", first=first.capitalize(), firstSize=f"{one.width} × {one.height}",
-                          second=name.capitalize(), secondSize=f"{image.width} × {image.height}")
+            raise Refused("otherSize", first=first.capitalize(), firstWidth=one.width, firstHeight=one.height,
+                          second=name.capitalize(), secondWidth=image.width, secondHeight=image.height)
         deep = [i.fmt in (GREY16, GREY16BE) for i in (one, image)]
         if deep[0] != deep[1]:
             raise Refused("otherDepth", first=first.capitalize(), firstBits=16 if deep[0] else 8,
@@ -180,12 +180,12 @@ def join_channels(given):
 
 
 def crop(image, left=0, top=0, width=0, height=0):
-    size = f"{image.width} × {image.height}"
+    size = {"pictureWidth": image.width, "pictureHeight": image.height}
     w, h = width or image.width - left, height or image.height - top
     if w < 1 or h < 1:
-        raise Refused("startsOutside", left=left, top=top, size=size)
+        raise Refused("startsOutside", left=left, top=top, **size)
     if left + w > image.width or top + h > image.height:
-        raise Refused("outside", part=f"{w} × {h}", left=left, top=top, size=size)
+        raise Refused("outside", width=w, height=h, left=left, top=top, **size)
     if (w, h) == (image.width, image.height):
         return image
     return made_like(image, [row[left:left + w] for row in own(image)[top:top + h]])

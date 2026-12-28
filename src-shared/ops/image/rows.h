@@ -12,10 +12,6 @@
 namespace bineye::bitsmixer::picture {
 
 // "3 × 2", for a message
-inline std::string sizeOf(const image::Info& i) {
-    return std::to_string(i.width) + " × " + std::to_string(i.height);
-}
-
 // A pixel format's name, as the app says it
 inline const char* nameOf(image::PixelFormat f) {
     switch (f) {
