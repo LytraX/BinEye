@@ -12,6 +12,7 @@ import {
   wouldCreateLoop,
 } from '@shared/domain/edges';
 import { specOf } from '@shared/tools/bitsmixer/ops';
+import { LIST_ITEM_TYPES } from '@shared/tools/bitsmixer/op-spec';
 import { howTaken, isList, itemOf, type NoListOf } from '@shared/tools/bitsmixer/list-types';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
@@ -268,6 +269,7 @@ export function canWire(sheet: BmSheet, from: PortRef, to: PortRef, insert: bool
  * - `decode`: bytes into a text port (Decode text decides the encoding);
  * - `pixels`: an image into a view that shows none, or a bytes port without its chip;
  * - `types`: what the port takes and what the wire carries;
+ * - `items`: a list onto a list port that takes no such items, and those it takes;
  * - `loop`: the wire would close a loop.
  */
 export type DropRefusal =
@@ -279,6 +281,7 @@ export type DropRefusal =
   | { kind: 'treeSlots' }
   | { kind: 'treeKeyList' }
   | { kind: 'types'; takes: string[]; carries: string }
+  | { kind: 'items'; takes: readonly string[]; carries: string }
   | { kind: 'loop' }
   /**
    * text (or a list of texts) dropped on a number port: the drop puts Text to number
@@ -337,6 +340,8 @@ export function wireRefusal(
       return { kind: 'perItem', bools: (inp.items ?? []).every(i => i === 'bool') };
     if (inp.type === 'text' && item === 'bytes') return { kind: 'decode' };
     if (inp.type === 'number' && item === 'text') return { kind: 'toNumber' };
+    if (inp.type === 'list' && isList(carried))
+      return { kind: 'items', takes: inp.items ?? LIST_ITEM_TYPES, carries: carried };
     return { kind: 'types', takes: typesTaken(inp), carries: carried };
   }
   const broken = brokenFrom(withWire(sheet, from, to), to.node);

@@ -2535,6 +2535,7 @@ export default {
         '{{target}} takes parsed data: drop here to add a parser between them (Parse JSON, or Parse YAML or Parse TOML when the data is one)',
       tree: '{{target}} takes parsed data (a parser’s output, such as Parse JSON’s); this wire carries {{carries}}',
       types: 'This takes {{takes}}; this wire carries {{carries}}',
+      items: 'This takes a list of {{items}}; this wire carries {{carries}}',
       // a record refused on a parameter that says what to wire instead
       instead: '{{why}}. {{instead}}',
       formatJson: 'Add Format JSON or turn on converter chips to write this record as text',
@@ -2550,7 +2551,6 @@ export default {
       listOfRecords: '{{op}} gives a record for each item, and a list of records doesn’t exist yet',
       listOfRecordsChain:
         '{{op}} gives a record for each item, so it can’t take a list: lists of records come later',
-
       loop: 'This wire would make a loop: this node already feeds the wire’s start',
       // one value on a list port that takes one per item
       perItemBool:

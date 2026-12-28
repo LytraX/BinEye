@@ -142,7 +142,12 @@ it('gives a list of pictures for a list, which only an Image view and a Hex view
   const wire = sheet().edges.find(e => e.to.node === digest);
   expect(wire && converterOf(sheet(), wire)).toMatchObject({ op: PIXELS_TO_BYTES });
   const sort = op('list.choose.sort');
-  expect(words(image(make), to(sort))).toContain('a list of images');
+  expect(words(image(make), to(sort))).toBe(
+    'This takes a list of bytes, texts, numbers or bools; this wire carries a list of images'
+  );
+  expect(words(image(make), to(op('list.join.join')))).toBe(
+    'This takes a list of bytes or texts; this wire carries a list of images'
+  );
 });
 
 it('is shown in an Image view first, a list of them too', () => {
