@@ -2,7 +2,7 @@
 title: Pictures from raw bytes
 description: See a frame buffer or a bitmap from memory as a picture, and save it as a PNG.
 order: 14
-words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, frame, all frames, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, bit plane, LSB, lowest bits, split, join, crop, cut out, turn, rotate, mirror, flip, Exif, upright, BitBlt, raster operation, ROP, SRCAND, SRCPAINT, mask, sprite, compare, difference, screenshot, histogram, frame buffer, framebuffer, bitmap, raw pixels, pixel value, offset, zoom, grid, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
+words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, make a GIF, GIF maker, encode, convert GIF, frame, all frames, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, bit plane, LSB, lowest bits, split, join, crop, cut out, turn, rotate, mirror, flip, Exif, upright, BitBlt, raster operation, ROP, SRCAND, SRCPAINT, mask, sprite, compare, difference, screenshot, histogram, frame buffer, framebuffer, bitmap, raw pixels, pixel value, offset, zoom, grid, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
 ---
 
 A picture in memory is only numbers: there's no name, no size and no format in it. When you know those, or can guess
@@ -141,12 +141,32 @@ To see which frames changed, compare each with the one before it:
 3. Wire **Different** to a <Node id="bitsmixer/monitor.tree" />: 6, 7, 0, 20 and 10 pixels. The 0 says that the third frame
    and the fourth are the same.
 
-- **Delays** says how long each frame is shown, in milliseconds.
 - **A damaged animation** gives none of its frames, unless **Keep damaged** is on: then the list ends before the first
   damaged one, and the row says how many are missing.
 - **A long one can be too large** to have all its frames at once. The node says how much they need. **Frame** still
   gives each of them alone.
 - **Several files** work the same way: a list of files into <Op id="image.file.decode" /> gives a list of pictures.
+
+### Save it as a file again
+
+<Op id="image.animation.encode" /> makes one file of a list of pictures. To turn the GIF above:
+
+1. Wire **All frames** to <Op id="image.area.turn" /> and set **Turn** to **90° right**.
+2. Wire the turned pictures to **Images** of <Op id="image.animation.encode" />, and set **Format** to **GIF**.
+3. Wire **Delays** of <Op id="image.file.decode" /> to **Delay**, so that each frame is shown as long as before.
+4. Wire **File** to a <Node id="bitsmixer/monitor.save" />, choose a file and press **Write**.
+
+<Picture src="save-an-animation.png" caption="The GIF, turned to the right" />
+
+- **APNG** takes every picture and loses nothing. **WebP** loses nothing either, with 8 bits a channel, and is often the
+  smallest.
+- **A GIF** has at most 256 colours in a frame, and a pixel shows or doesn't. A picture with more is refused, and the node
+  says which one it is. Set **Too many colours** to **Reduce** to take the nearest colours.
+- **A GIF's delays** go in steps of 10 ms. Most viewers show 0 and 10 ms as 100 ms.
+- **From several files**, such as screenshots: wire **Image** of <Op id="image.file.decode" /> to **Images**, and type one
+  **Delay** for all of them. The pictures must have the same size.
+- **A part of the frames, or backwards:** put <Op id="list.shape.slice" /> or <Op id="list.shape.reverse" /> on the way of
+  the frames, and another with the same settings on the way of the delays.
 
 ## The pixels of an SVG
 
