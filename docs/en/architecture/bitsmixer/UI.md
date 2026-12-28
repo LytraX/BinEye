@@ -4794,9 +4794,11 @@ value wired into it as a picture.
     whole, RGB565 and RGB555 as their 5 and 6 bits, a palette's with its index, and channels that are switched off
     too. A is said when the picture has one. Until a read is back only the place and the offset are there. The
     words stand after the bar's own, or in their place where there's no room, and over the tools
-    only while the pointer is on the picture: nothing in the bar moves.
+    only while the pointer is on the picture: nothing in the bar moves. Where they don't all fit, whole parts give
+    way, the offset with the pointer on the picture, else the values, by the widest line the picture can have:
+    "814, 449 · 0x2BE5B8"; the place always stays, and the hover text is the whole line.
   - **The offset** is the Hex view's, which shows the same rows (`pixels`), and for Make image also the one in the
-    bytes wired into it. A pixel of 1, 2 or 4 bits has the byte that holds it.
+    bytes wired into it. A pixel of 1 bit has the byte that holds it.
   - **A click** selects a pixel (`use-selected-pixel.ts`), with a frame round it, and marks its bytes ("Highlighting"); a click on a byte
     in a Hex view selects its pixel and pans to it. A press on a node that isn't selected selects the node alone,
     and a drag of 4 pixels or more pans. The arrow keys move the selected pixel. Escape, a click
