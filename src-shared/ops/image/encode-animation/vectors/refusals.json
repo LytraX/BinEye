@@ -1,0 +1,336 @@
+{
+  "source": "made: what can't be an animation, and why (scripts/bitsmixer/animation-oracle.py)",
+  "made": "python -B scripts/bitsmixer/animation-oracle.py --write",
+  "cases": [
+    {
+      "name": "no pictures",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": []
+          }
+        }
+      },
+      "error": {
+        "key": "image.animation.encode.errors.noPictures",
+        "values": {}
+      }
+    },
+    {
+      "name": "a picture of another size",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "010203ff010203ff010203ff010203ff010203ff010203ff010203ff010203ff010203ff010203ff010203ff010203ff424d49310100040003000000040000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "image.animation.encode.errors.sizes",
+        "values": {
+          "width": "11",
+          "height": "8",
+          "picture": "3",
+          "otherWidth": "3",
+          "otherHeight": "4"
+        }
+      }
+    },
+    {
+      "name": "a delay that's no number",
+      "params": {
+        "delay": "fast"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "image.animation.encode.errors.delayNotNumber",
+        "values": {
+          "text": "fast"
+        }
+      }
+    },
+    {
+      "name": "a delay below 0",
+      "params": {
+        "delay": "-1"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "image.animation.encode.errors.delayBelow",
+        "values": {
+          "value": "-1"
+        }
+      }
+    },
+    {
+      "name": "a delay below 0 in a list",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        },
+        "delay": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000008000a"
+              },
+              {
+                "hex": "01014000000000000000e0bf"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "image.animation.encode.errors.delayBelowOf",
+        "values": {
+          "value": "-0.5",
+          "picture": "2"
+        }
+      }
+    },
+    {
+      "name": "a delay that's not a number in a list",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        },
+        "delay": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "01014000000000000000f87f"
+              },
+              {
+                "hex": "0000080001"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "image.animation.encode.errors.delayBelowOf",
+        "values": {
+          "value": "nan",
+          "picture": "1"
+        }
+      }
+    },
+    {
+      "name": "a delay too long for an APNG",
+      "params": {
+        "delay": "65535001"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "image.animation.encode.errors.delayLong",
+        "values": {
+          "value": "65535001",
+          "format": "APNG",
+          "max": "65535000"
+        }
+      }
+    },
+    {
+      "name": "a delay too long in a list",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        },
+        "delay": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "01014000000000c4e03f8f41"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "image.animation.encode.errors.delayLongOf",
+        "values": {
+          "value": "65535000.5",
+          "picture": "2",
+          "format": "APNG",
+          "max": "65535000"
+        }
+      }
+    },
+    {
+      "name": "another number of delays",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        },
+        "delay": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "0000080002"
+              },
+              {
+                "hex": "0000080003"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "image.animation.encode.errors.delayCount",
+        "values": {
+          "pictures": "2",
+          "delays": "3"
+        }
+      }
+    },
+    {
+      "name": "delays that are texts",
+      "params": {},
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        },
+        "delay": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "1"
+              },
+              {
+                "text": "2"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "image.animation.encode.errors.delayType",
+        "values": {
+          "type": "text"
+        }
+      }
+    }
+  ]
+}

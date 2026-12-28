@@ -1,0 +1,62 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.animation.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "apng",
+    "animated",
+    "animated png",
+    "animation",
+    "make animation",
+    "frames to animation",
+    "images to animation",
+    "frames"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "list", "items": ["image"] }],
+  "outputs": [
+    { "id": "out", "type": "bytes" },
+    { "id": "facts", "type": "text", "internal": true }
+  ],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["apng"],
+      "default": "apng",
+      "control": "segmented"
+    },
+    {
+      "id": "delay",
+      "type": "text",
+      "lines": false,
+      "default": "100",
+      "control": "text",
+      "port": { "type": "number", "accepts": ["list"] }
+    },
+    {
+      "id": "plays",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 65535,
+      "control": "stepper",
+      "port": { "type": "number" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "zlib-ng",
+    "version": "2.3.3",
+    "license": "Zlib"
+  }
+}

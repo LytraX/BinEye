@@ -1,0 +1,51 @@
+{
+  "title": "Encode animation",
+  "description": "Make one moving picture of a list of pictures: an animated PNG. It loses nothing: All frames of Decode image gives the same pictures back.",
+  "ports": {
+    "in": {
+      "label": "Images",
+      "tooltip": "The pictures in their order, all of one size: All frames of Decode image, or any other list of pictures"
+    },
+    "out": {
+      "label": "File",
+      "tooltip": "The animation's file"
+    },
+    "facts": {
+      "label": "Facts",
+      "tooltip": "What the file holds, for the node"
+    }
+  },
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "APNG: an animated PNG, for any picture",
+      "values": {
+        "apng": "APNG"
+      }
+    },
+    "delay": {
+      "label": "Delay",
+      "tooltip": "How long each picture is shown, in milliseconds. Wire a list of numbers, such as Delays of Decode image, to give each its own"
+    },
+    "plays": {
+      "label": "Plays",
+      "tooltip": "How often the animation plays. 0: for ever"
+    }
+  },
+  "errors": {
+    "noPictures": "Images is an empty list",
+    "sizes": "Picture 1 is {{width}} × {{height}} and picture {{picture}} is {{otherWidth}} × {{otherHeight}}. Crop makes them the same",
+    "side": "The pictures are {{width}} × {{height}}, and a side of a {{format}} has at most {{max}} pixels",
+    "delayNotNumber": "Delay “{{text}}” isn't a number",
+    "delayBelow": "Delay is {{value}}: it must be 0 or more",
+    "delayBelowOf": "The delay of picture {{picture}} is {{value}}: it must be 0 or more",
+    "delayLong": "Delay is {{value}} ms, and {{format}} holds at most {{max}} ms",
+    "delayLongOf": "The delay of picture {{picture}} is {{value}} ms, and {{format}} holds at most {{max}} ms",
+    "delayType": "Delay takes a number or a list of numbers, not a list of {{type}}",
+    "delayCount": "{{pictures}} pictures in Images but {{delays}} numbers in Delay: a list has one for each picture",
+    "memory": "There isn't enough memory for these pictures"
+  },
+  "examples": {
+    "files": "Three picture files into one animation, half a second each: a traffic light"
+  }
+}

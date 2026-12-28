@@ -1046,6 +1046,8 @@ int main(int argc, char** argv) {
                 item("vectors/media", [&] { runMediaTests(t, opsDir); });
             if (only.empty() || only == "image.file.decode")
                 item("vectors/image", [&] { runImageTests(t, opsDir); });
+            if (only.empty() || only == "image.animation.encode")
+                item("vectors/animation", [&] { runAnimationTests(t); });
             if (only.empty() || only == "image.svg.draw")
                 item("vectors/svg", [&] { runSvgTests(t, opsDir); });
             if (only.empty() || only == "image.qr.read")

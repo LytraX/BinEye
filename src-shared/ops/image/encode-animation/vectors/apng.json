@@ -1,0 +1,1172 @@
+{
+  "source": "made: pictures, and what Pillow and the readers in scripts/bitsmixer/animation-oracle.py find in their animation; each file's SHA-256 is written by its --outputs --write, once they found every pixel, every delay and how often it plays",
+  "made": "python -B scripts/bitsmixer/animation-oracle.py --write",
+  "cases": [
+    {
+      "name": "a traffic light",
+      "params": {
+        "format": "apng",
+        "delay": "500"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "1e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e28fa3c32fa3c321e1e281e1e281e1e281e1e281e1e28fa3c32fa3c32fa3c32fa3c321e1e281e1e281e1e281e1e28fa3c32fa3c32fa3c32fa3c321e1e281e1e281e1e281e1e281e1e28fa3c32fa3c321e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e285046145046141e1e281e1e281e1e281e1e281e1e285046145046145046145046141e1e281e1e281e1e281e1e285046145046145046145046141e1e281e1e281e1e281e1e281e1e285046145046141e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e2814461e14461e1e1e281e1e281e1e281e1e281e1e2814461e14461e14461e14461e1e1e281e1e281e1e281e1e2814461e14461e14461e14461e1e1e281e1e281e1e281e1e281e1e2814461e14461e1e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e28424d4931010008000800000014000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "1e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e285a14145a14141e1e281e1e281e1e281e1e281e1e285a14145a14145a14145a14141e1e281e1e281e1e281e1e285a14145a14145a14145a14141e1e281e1e281e1e281e1e281e1e285a14145a14141e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e28ffd23cffd23c1e1e281e1e281e1e281e1e281e1e28ffd23cffd23cffd23cffd23c1e1e281e1e281e1e281e1e28ffd23cffd23cffd23cffd23c1e1e281e1e281e1e281e1e281e1e28ffd23cffd23c1e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e2814461e14461e1e1e281e1e281e1e281e1e281e1e2814461e14461e14461e14461e1e1e281e1e281e1e281e1e2814461e14461e14461e14461e1e1e281e1e281e1e281e1e281e1e2814461e14461e1e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e28424d4931010008000800000014000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "1e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e285a14145a14141e1e281e1e281e1e281e1e281e1e285a14145a14145a14145a14141e1e281e1e281e1e281e1e285a14145a14145a14145a14141e1e281e1e281e1e281e1e281e1e285a14145a14141e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e285046145046141e1e281e1e281e1e281e1e281e1e285046145046145046145046141e1e281e1e281e1e281e1e285046145046145046145046141e1e281e1e281e1e281e1e281e1e285046145046141e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e283cdc5a3cdc5a1e1e281e1e281e1e281e1e281e1e283cdc5a3cdc5a3cdc5a3cdc5a1e1e281e1e281e1e281e1e283cdc5a3cdc5a3cdc5a3cdc5a1e1e281e1e281e1e281e1e281e1e283cdc5a3cdc5a1e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e281e1e28424d4931010008000800000014000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "98df2ef2b480e291c026aef1f9a2274de33bcb91ec0a236b9a8ffd11bf0923e4"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":8,\"height\":20,\"ms\":1500}"
+        }
+      }
+    },
+    {
+      "name": "one picture",
+      "params": {
+        "format": "apng",
+        "delay": "250"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "383870caca304123070aea2b762c8847c7f3f640d0651f753016be9dd3cbbe1f"
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"width\":11,\"height\":8,\"ms\":250}"
+        }
+      }
+    },
+    {
+      "name": "two equal pictures",
+      "params": {
+        "format": "apng",
+        "delay": "40"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "a3144cb44d49453d3fdcf287de61da73df7b31ab999ecb3efe3dee027f21461b"
+        },
+        "facts": {
+          "text": "{\"frames\":2,\"width\":4,\"height\":3,\"ms\":80}"
+        }
+      }
+    },
+    {
+      "name": "a dot that moves",
+      "params": {
+        "format": "apng"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaaffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55fffffffad255fffad255ffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00fffad255fffad255ffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaaffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00fffffad255fffad255ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00fffad255fffad255ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaaffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555fffad255fffad255ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00fffad255fffad255ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaaffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaafffad255ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00fffad255fffad255ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500fffad255ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        },
+        "delay": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080028"
+              },
+              {
+                "hex": "0000080032"
+              },
+              {
+                "hex": "0000080046"
+              },
+              {
+                "hex": "00001000e803"
+              },
+              {
+                "hex": "0000080014"
+              },
+              {
+                "hex": "000008001e"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "9973938dff800d8108a0511dbab2c2f6d2c02cd8cc24dc58e39118847a4de718"
+        },
+        "facts": {
+          "text": "{\"frames\":6,\"width\":11,\"height\":8,\"ms\":1210}"
+        }
+      }
+    },
+    {
+      "name": "pixels that stop showing",
+      "params": {
+        "format": "apng",
+        "delay": "60"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ff0000000000000000c81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ff0000000000000000c81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "85cfb5487982e7eab5dbd21da5ed01d5a6336f872560c2e6b883f99b61fe5e87"
+        },
+        "facts": {
+          "text": "{\"frames\":4,\"width\":4,\"height\":3,\"ms\":240}"
+        }
+      }
+    },
+    {
+      "name": "pixels that stop showing where others change",
+      "params": {
+        "format": "apng",
+        "delay": "60"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "c81414ffc81414ffc81414ff1414c8ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ff0000000000000000c81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ff0000000000000000c81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "57c11f108f716a99656db22c46d27d213d0e9b23f1e7270bb829747eff5f291c"
+        },
+        "facts": {
+          "text": "{\"frames\":4,\"width\":4,\"height\":3,\"ms\":240}"
+        }
+      }
+    },
+    {
+      "name": "nothing shows in the first picture",
+      "params": {
+        "format": "apng",
+        "delay": "60"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "a1aa615194e954aac609f1b49a64a196ecaa620bd004b1367dac04805946109a"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":4,\"height\":3,\"ms\":180}"
+        }
+      }
+    },
+    {
+      "name": "nothing ever shows",
+      "params": {
+        "format": "apng",
+        "delay": "60"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "d931cc70025aa1f396cb48707036c0db3ca19ddc167d657c43452c99974ec018"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":4,\"height\":3,\"ms\":180}"
+        }
+      }
+    },
+    {
+      "name": "1 × 1",
+      "params": {
+        "format": "apng",
+        "delay": "60"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "c81414ff424d4931010004000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "1414c8ff424d4931010004000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "00000000424d4931010004000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "c81414ff424d4931010004000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "5932ea6cc3ad0b2980f2a8daa26e5694d05138121fe1eb48045cba58f5cfa19f"
+        },
+        "facts": {
+          "text": "{\"frames\":4,\"width\":1,\"height\":1,\"ms\":240}"
+        }
+      }
+    },
+    {
+      "name": "the last column and the last row",
+      "params": {
+        "format": "apng",
+        "delay": "60"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ff1414c8ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "c81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ffc81414ff424d4931010004000400000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "5ea7c3c51792f3b4c7c4154d2fe24ae4585d2af2c5c39ee831eebf7d757b702e"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":4,\"height\":3,\"ms\":180}"
+        }
+      }
+    },
+    {
+      "name": "rows from the bottom up, and pixels in another order",
+      "params": {
+        "format": "apng",
+        "delay": "60"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e37037aec2314d4d3c783989b6a31443a3be97e21932da11424d4931010009010500000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e62bb76c58dc60424d493101000a0005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "6c24e9ef72343caa70ff6b5603a2b8ad68e47e2cf1a10a5bd9c9a2c14bb8d475"
+        },
+        "facts": {
+          "text": "{\"frames\":2,\"width\":5,\"height\":3,\"ms\":120}"
+        }
+      }
+    },
+    {
+      "name": "a GIF's delay of 0",
+      "params": {
+        "format": "apng"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaaffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55fffffffad255fffad255ffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00fffad255fffad255ffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        },
+        "delay": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080000"
+              },
+              {
+                "hex": "0000080000"
+              },
+              {
+                "hex": "0000080014"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "266157d8539beef4c82d6e8840ffb972e31a1e5b2a9ab56b437bd682dde1f24f"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":11,\"height\":8,\"ms\":20}"
+        }
+      }
+    },
+    {
+      "name": "plays 1",
+      "params": {
+        "format": "apng",
+        "delay": "50",
+        "plays": 1
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaaffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55fffffffad255fffad255ffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00fffad255fffad255ffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "7c7c1f51643c4f364575fe94761a389cb6ac325e642dff13064c0f0787000b35"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":11,\"height\":8,\"ms\":150}"
+        }
+      }
+    },
+    {
+      "name": "plays 3",
+      "params": {
+        "format": "apng",
+        "delay": "50",
+        "plays": 3
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaaffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55fffffffad255fffad255ffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00fffad255fffad255ffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "ca40301ca7a84d3904957f403d0e4c4e5867d5cd6b6525848e918c980193aefe"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":11,\"height\":8,\"ms\":150}"
+        }
+      }
+    },
+    {
+      "name": "plays 65535",
+      "params": {
+        "format": "apng",
+        "delay": "50",
+        "plays": 65535
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaaffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55fffffffad255fffad255ffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00fffad255fffad255ffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "e72391ec4dda08771dc2bb8b02685eeb105c38d7947d62942fec70a7ffbe4a4a"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":11,\"height\":8,\"ms\":150}"
+        }
+      }
+    },
+    {
+      "name": "grey",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab6424d4931010001000900000005000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "f490426e7f41760fce2266bc40d1dd1e2ad76d904d5cbb858f6e7d93aff94f0e2e98ad3cec63ae9984efcc71d6424d4931010001000900000005000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "33852bf5dfc225455867cbe924bd1c915c6fc52de826cd6df9165fc85edd75b614d27b1c127893b55e6a089dda424d4931010001000900000005000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "39fe0e7edb66fabe87fe1b1db0dd25320ede0c7189c358019867ca6705c4098e"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":9,\"height\":5,\"ms\":300}"
+        }
+      }
+    },
+    {
+      "name": "1 bit",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5d6bb49c2232618010fe424d493101000c000900000005000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "f490426e7f41760fce22424d493101000c000900000005000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "33852bf5dfc225455867424d493101000c000900000005000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "d092799122889369cccc0456adf6c88bbd6fbeb5d4fb7de2615c35f81814038e"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":9,\"height\":5,\"ms\":300}"
+        }
+      }
+    },
+    {
+      "name": "1 bit and grey",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5d6bb49c2232618010fe424d493101000c000900000005000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "f490426e7f41760fce22424d493101000c000900000005000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab6424d4931010001000900000005000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "d40ec2fd261c19432c1931c0f04220bc249636ee7a36313ed11f0a9d47f3dc19"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":9,\"height\":5,\"ms\":300}"
+        }
+      }
+    },
+    {
+      "name": "one palette",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "010300000202010000020100030003020002030201000303030102030002020102030302010300030200000202ff0000ff00ff00ff0000fffffafbfcff424d4931010006000900000005000000090000000000000000000000000000002d00000000000000040000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "000002020301020302020200000101020203010001000301030201030301030202000100000302010003000102ff0000ff00ff00ff0000fffffafbfcff424d4931010006000900000005000000090000000000000000000000000000002d00000000000000040000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "030103010302010100030301000100010003010100020101010203000201010200020300020003010202000102ff0000ff00ff00ff0000fffffafbfcff424d4931010006000900000005000000090000000000000000000000000000002d00000000000000040000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "6d2ee44b6c642d28ef6028677f80ec75a60f04070c9287ae89f96c85a65268b9"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":9,\"height\":5,\"ms\":300}"
+        }
+      }
+    },
+    {
+      "name": "palettes that differ",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "010300000202010000020100030003020002030201000303030102030002020102030302010300030200000202ff0000ff00ff00ff0000fffffafbfcff424d4931010006000900000005000000090000000000000000000000000000002d00000000000000040000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "000002020301020302020200000101020203010001000301030201030301030202000100000302010003000102ff0000ff00ff00ff0000fffffafbfcff424d4931010006000900000005000000090000000000000000000000000000002d00000000000000040000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "030200010400020301040201000000010102040302000001010200040304010402000002040403040401030002fafbfcff0000ffff00ff00ffff0000ff090807ff424d4931010006000900000005000000090000000000000000000000000000002d00000000000000050000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "f024d131c18db6993512796976ea4b48a5095c5ad0971d4a6582755e1f6b79cd"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":9,\"height\":5,\"ms\":300}"
+        }
+      }
+    },
+    {
+      "name": "a palette and grey",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "010300000202010000020100030003020002030201000303030102030002020102030302010300030200000202ff0000ff00ff00ff0000fffffafbfcff424d4931010006000900000005000000090000000000000000000000000000002d00000000000000040000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab6424d4931010001000900000005000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "dff65122015331c1494387649ff47e939f282828f6386b7c223aacc5ff3d5138"
+        },
+        "facts": {
+          "text": "{\"frames\":2,\"width\":9,\"height\":5,\"ms\":200}"
+        }
+      }
+    },
+    {
+      "name": "colours under pixels that don't show",
+      "params": {
+        "format": "apng",
+        "delay": "60"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5555aaffff0000ffffaa5500ffffffff555555ffff00000000aa00ffaaffffffffffffff55aa0000ff55aafffad255fffad255ffaa00aaff55aa00ff55aaaa00ffff000000ff5500ffff000000ffaaffaa550000000000fffad255fffad255ff55ffffffff00aaff55aaffffaaaa00ffaa00ffff5500aaffaaaaff000000aa00ffaaaa0055aaaaffaaaaff000055aaffaa55aa00ff0000ffaa55ffff5500aaff55ffaa000000550055aaaaff00aa55ffaaffaaffaaffff00ff555500ff5500ffaaaa55ffaa00550055ff00000055aa0000ff00ff00aa5500ff00aa0000005500aa5500ffff00aa00ff00ff00000055000000ffff00ffaa0000aaffffaaaaaa00aaff000000ff00ff00aaffffff00ff00ffaaffffffff0000aa00ff005500aa00aa00ffffff00aaff0000ff00ff0000ffff550000000000ffaaaa0000550000ff00aa55ff555555ffffaaaaffaaff000055ff55ffff55ffff555500ffffff5500424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5555aaffff0000ffffaa5500ffffffff555555ffff00000000aa00ffaaffffffffffffff55aa0000ff55aaffffaaffffffaaffffaa00aaff55aa00ff55aaaa00ffff000000ff5500ffff000000ffaaffaa550000000000ffffaaaa0000aaaa00fad255fffad255ff55aaffffaaaa00ffaa00ffff5500aaffaaaaff000000aa00ffaaaa0055aaaaffaaaaff00fad255fffad255ffff0000ffaa55ffff5500aaff55ffaa000000550055aaaaff00aa55ffaaffaaffaaffff00ff555500ff5500ffaaaa55ffaa00550055ff00000055aa0000ff00ff00aa5500ff00aa0000005500aa5500ffff00aa00ff00ff00000055000000ffff00ffaa0000aaffffaaaaaa00aaff000000ff00ff00aaffffff00ff00ffaaffffffff0000aa00ff005500aa00aa00ffffff00aaff0000ff00ff0000ffff550000000000ffaaaa0000550000ff00aa55ff555555ffffaaaaffaaff000055ff55ffff55ffff555500ffffff5500424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5555aaffff0000ffffaa5500ffffffff555555ffff00000000aa00ffaaffffffffffffff55aa0000ff55aaffffaaffffffaaffffaa00aaff55aa00ff55aaaa00ffff000000ff5500ffff000000ffaaffaa550000000000ffffaaaa0000aaaa0055ffffffff00aaff55aaffffaaaa00ffaa00ffff5500aaffaaaaff000000aa00ffaaaa0055aaaaffaaaaff000055aaffaa55aa00fad255fffad255ff5500aaff55ffaa000000550055aaaaff00aa55ffaaffaaffaaffff00ff555500ff5500fffad255fffad255ff55ff00000055aa0000ff00ff00aa5500ff00aa0000005500aa5500ffff00aa00ff00ff00000055000000ffff00ffaa0000aaffffaaaaaa00aaff000000ff00ff00aaffffff00ff00ffaaffffffff0000aa00ff005500aa00aa00ffffff00aaff0000ff00ff0000ffff550000000000ffaaaa0000550000ff00aa55ff555555ffffaaaaffaaff000055ff55ffff55ffff555500ffffff5500424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5555aaffff0000ffffaa5500ffffffff555555ffff00000000aa00ffaaffffffffffffff55aa0000ff55aaffffaaffffffaaffffaa00aaff55aa00ff55aaaa00ffff000000ff5500ffff000000ffaaffaa550000000000ffffaaaa0000aaaa0055ffffffff00aaff55aaffffaaaa00ffaa00ffff5500aaffaaaaff000000aa00ffaaaa0055aaaaffaaaaff000055aaffaa55aa00ff0000ffaa55ffff5500aaff55ffaa000000550055aaaaff00aa55ffaaffaaffaaffff00ff555500ff5500ffaaaa55ffaa005500fad255fffad255ff00ff00ff00aa5500ff00aa0000005500aa5500ffff00aa00ff00ff00000055000000fffffad255fffad255ffaaaaaa00aaff000000ff00ff00aaffffff00ff00ffaaffffffff0000aa00ff005500aa00aa00ffffff00aaff0000ff00ff0000ffff550000000000ffaaaa0000550000ff00aa55ff555555ffffaaaaffaaff000055ff55ffff55ffff555500ffffff5500424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "15184ad5319b638396f170f467552c6db9a6a2807880ec783da5c78c87161569"
+        },
+        "facts": {
+          "text": "{\"frames\":4,\"width\":11,\"height\":8,\"ms\":240}"
+        }
+      }
+    },
+    {
+      "name": "only the colour under a pixel changes",
+      "params": {
+        "format": "apng",
+        "delay": "60"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "09090900090909000909090009090900424d4931010004000200000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "09090900090909000909090008090900424d4931010004000200000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "e85adeaa2603a84a8d5c7117cb5d9e718dd5e6ef50ff8a339882607d21b6f30d"
+        },
+        "facts": {
+          "text": "{\"frames\":2,\"width\":2,\"height\":2,\"ms\":120}"
+        }
+      }
+    },
+    {
+      "name": "pixels that half show",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab665d238261cfe240c6c6b42fba8888fabb1aeb4d30649677ed518c7fc35f7c5dc1eecb2e3d1752439d665c696e5dc58585360a4da4c076670c6f5e97554b1014177202f36dc250c1e025160c60e403908ec813c433354b46ce6e2192c4aacea139d759522a484df7d32a76a7ed102a698f08a5f9f696b4892bb281f711dbf690ee8e9693841a8cc424d4931010004000900000005000000240000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "f490426e7f41760fce2266bc40d1dd1e2ad76d904d5cbb858f6e7d93aff94f0e2e98ad3cec63ae9984efcc71d6c49ce08eedce9dff1380dd10003da188cb1a404c54360b2fe18c59a5687c58fbd45729cde08499671eedd9238830c1ef072477386906a67fda66cead3b058bf3d7e41c4bdd63911b00ce419d9f02eac6502a0314027244d0f93a59c23199da08b25752aa2a789a4cfc0a98585949c14811081015a656904f34432f3726877d72f4a13a97919d30424d4931010004000900000005000000240000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "33852bf5dfc225455867cbe924bd1c915c6fc52de826cd6df9165fc85edd75b614d27b1c127893b55e6a089ddaf1f7a9e18e29e67b60664e551553ade53a240bd2d28e10e237de528871a680b4ccdcb6bc956d6d9470b2f9847b566c5a6fa472a944976ae41296e0663935f1b5b3eb0d878ba7e55ecab33dba212014455094b5e33c2e2bab114df14291a9423a581933d9ebbfbf8e2f9534998fa4920c69ad533414c7cbadf7d509e0c6d6e6799f6dca3c93a22d424d4931010004000900000005000000240000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "b5806ab0f7dee0a9c52f7b9d09de34aa1fb7105e86e11ec60511f08f3727a58c"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":9,\"height\":5,\"ms\":300}"
+        }
+      }
+    },
+    {
+      "name": "a palette with alpha",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "030200010400020301040201000000010102040302000001010200040304010402000002040403040401030002ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000900000005000000090000000000000000000000000000002d00000000000000050000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "040401000200030001040203040401000200040402020203030000020004040401020300010404030204040304ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000900000005000000090000000000000000000000000000002d00000000000000050000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "010303000304020403030303010403000201020002030004040200000401020200000303030002010401030203ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000900000005000000090000000000000000000000000000002d00000000000000050000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "18323c64520700c25674b52862471714bfad71e19cdd5b2c898f4ba0d893f57b"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":9,\"height\":5,\"ms\":300}"
+        }
+      }
+    },
+    {
+      "name": "16 bits grey",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab665d238261cfe240c6c6b42fba8888fabb1aeb4d30649677ed518c7fc35f7c5dc1eecb2e3d1752439d665c696e5424d4931010002000900000005000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "f490426e7f41760fce2266bc40d1dd1e2ad76d904d5cbb858f6e7d93aff94f0e2e98ad3cec63ae9984efcc71d6c49ce08eedce9dff1380dd10003da188cb1a404c54360b2fe18c59a5687c58fbd45729cde08499671eedd92388424d4931010002000900000005000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab665d238261cfe240c6c6b42fba8888fabb1aeb4d30649677ed518c7fc35f7c5dc1eecb2e3d1752439d665c696e5424d4931010003000900000005000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "b6a62a6d0b69df587ce5fb542fb2ef78db9509816ff1e9fd4ec4fda228ed3cb0"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":9,\"height\":5,\"ms\":300}"
+        }
+      }
+    },
+    {
+      "name": "grey, one of them with 16 bits",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab6424d4931010001000900000005000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab665d238261cfe240c6c6b42fba8888fabb1aeb4d30649677ed518c7fc35f7c5dc1eecb2e3d1752439d665c696e5424d4931010002000900000005000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "bd5ec43ce93baa932275e551af18a542f165ea465e2ab7fffc9c3e6685d40dca"
+        },
+        "facts": {
+          "text": "{\"frames\":2,\"width\":9,\"height\":5,\"ms\":200}"
+        }
+      }
+    },
+    {
+      "name": "RGBA, one of them with 16 bits",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab665d238261cfe240c6c6b42fba8888fabb1aeb4d30649677ed518c7fc35f7c5dc1eecb2e3d1752439d665c696e5dc58585360a4da4c076670c6f5e97554b1014177202f36dc250c1e025160c60e403908ec813c433354b46ce6e2192c4aacea139d759522a484df7d32a76a7ed102a698f08a5f9f696b4892bb281f711dbf690ee8e9693841a8cc424d4931010004000900000005000000240000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab665d238261cfe240c6c6b42fba8888fabb1aeb4d30649677ed518c7fc35f7c5dc1eecb2e3d1752439d665c696e5dc58585360a4da4c076670c6f5e97554b1014177202f36dc250c1e025160c60e403908ec813c433354b46ce6e2192c4aacea139d759522a484df7d32a76a7ed102a698f08a5f9f696b4892bb281f711dbf690ee8e9693841a8cc8614ea75939ccbab2853ae3e396083581800de208421238f90dd7ad889c550cbad240abc3b6fc42010356df9fdc4fd0a98090fa22710030a96ba752443ac4aa78361ce7bb7eef17730d25abc211db94a5b93e0ac6a42d186311224daa3497ed671419f41a46e9215227071f0895b35b01df99ddf2a874dd7a865fd0cd8593effd3e3af69ef9aef75d6bd74c58f83b2cb1676b6c80b9f5a5150052f8b8bb7d508cc7abeabecc08f90e1876541926c17b06bb3868f424d4931010005000900000005000000480000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "f490426e7f41760fce2266bc40d1dd1e2ad76d904d5cbb858f6e7d93aff94f0e2e98ad3cec63ae9984efcc71d6c49ce08eedce9dff1380dd10003da188cb1a404c54360b2fe18c59a5687c58fbd45729cde08499671eedd9238830c1ef072477386906a67fda66cead3b058bf3d7e41c4bdd63911b00ce419d9f02eac6502a0314027244d0f93a59c23199da08b25752aa2a789a4cfc0a98585949c14811081015a656904f34432f3726877d72f4a13a97919d30c9d344f07312bcdb47860c87132527cc0366a048fc3e5a2dd25cb707f28f98e424e39b97a741444f482efb7643c82cd4b4e808269f3976c7a80962f8241730f0e87ac61cc11c6d6180d8521e71cde4e0e1b87cb5c0934c307af5f916d21fdc7bc6468f69369daf2872bfb8875754476a26ab0a222f2e3f795304cdc4366e908b568ba10541b9b92f0cbbf372573f8c3550522966b10a8df2e8f938c247a65be057d9e03f0344de976c72434fdf0d57191cb572ca424d4931010005000900000005000000480000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "bd32fddfe71ff4f5ffe86f2df56debaa2dfae5d0f3c25313eb879899a09a92fb"
+        },
+        "facts": {
+          "text": "{\"frames\":3,\"width\":9,\"height\":5,\"ms\":300}"
+        }
+      }
+    },
+    {
+      "name": "16 bits without alpha",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab665d238261cfe240c6c6b42fba8888fabb1aeb4d30649677ed518c7fc35f7c5dc1eecb2e3d1752439d665c696e5dc58585360a4da4c076670c6f5e97554b1014177202f36dc250c1e025160c60e403908ec813c433354b46ce6e2192c4aacea139d759522a484df7d32a76a7ed102a698f08a5f9f696b4892bb281f711dbf690ee8e9693841a8cc8614ea75939ccbab2853ae3e396083581800de208421238f90dd7ad889c550cbad240abc3b6fc42010356df9fdc4fd0a98090fa22710030a96ba752443ac4aa78361ce7bb7eef17730d25abc211db94a5b93e0ac6a42d186311224daa3497ed671419f41a46e9215227071f0895b35b01df99ddf2a874dd7a865fd0cd8593effd3e3af69ef9aef75d6bd74c58f83b2cb1676b6c80b9f5a5150052f8b8bb7d508cc7abeabecc08f90e1876541926c17b06bb3868f424d4931010005020900000005000000480000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "f490426e7f41760fce2266bc40d1dd1e2ad76d904d5cbb858f6e7d93aff94f0e2e98ad3cec63ae9984efcc71d6c49ce08eedce9dff1380dd10003da188cb1a404c54360b2fe18c59a5687c58fbd45729cde08499671eedd9238830c1ef072477386906a67fda66cead3b058bf3d7e41c4bdd63911b00ce419d9f02eac6502a0314027244d0f93a59c23199da08b25752aa2a789a4cfc0a98585949c14811081015a656904f34432f3726877d72f4a13a97919d30c9d344f07312bcdb47860c87132527cc0366a048fc3e5a2dd25cb707f28f98e424e39b97a741444f482efb7643c82cd4b4e808269f3976c7a80962f8241730f0e87ac61cc11c6d6180d8521e71cde4e0e1b87cb5c0934c307af5f916d21fdc7bc6468f69369daf2872bfb8875754476a26ab0a222f2e3f795304cdc4366e908b568ba10541b9b92f0cbbf372573f8c3550522966b10a8df2e8f938c247a65be057d9e03f0344de976c72434fdf0d57191cb572ca424d4931010005020900000005000000480000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "c92200e062422dc36c1aad6fc3f8d2a28c0f2f81bfb8298bb2d25060a561ae3e"
+        },
+        "facts": {
+          "text": "{\"frames\":2,\"width\":9,\"height\":5,\"ms\":200}"
+        }
+      }
+    },
+    {
+      "name": "16 bits grey beside colours",
+      "params": {
+        "format": "apng",
+        "delay": "100"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab665d238261cfe240c6c6b42fba8888fabb1aeb4d30649677ed518c7fc35f7c5dc1eecb2e3d1752439d665c696e5424d4931010002000900000005000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2f9c7588beac46caab665d238261cfe240c6c6b42fba8888fabb1aeb4d30649677ed518c7fc35f7c5dc1eecb2e3d1752439d665c696e5dc58585360a4da4c076670c6f5e97554b1014177202f36dc250c1e025160c60e403908ec813c433354b46ce6e2424d49310100080009000000050000001b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "18910262a6102f853560b88d4e1ecf4ad5bd17b79b67563f0ead44fdc6b026bf"
+        },
+        "facts": {
+          "text": "{\"frames\":2,\"width\":9,\"height\":5,\"ms\":200}"
+        }
+      }
+    },
+    {
+      "name": "delays that are no whole number",
+      "params": {
+        "format": "apng"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaaffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55fffffffad255fffad255ffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00fffad255fffad255ffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaaffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00fffffad255fffad255ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00fffad255fffad255ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaaffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555fffad255fffad255ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00fffad255fffad255ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaaffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaafffad255ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00fffad255fffad255ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500fffad255ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        },
+        "delay": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "01014000ec51b81e85ab3040"
+              },
+              {
+                "hex": "01014000b4c876be9faa4040"
+              },
+              {
+                "hex": "01014000abaaaaaaaaaa4040"
+              },
+              {
+                "hex": "01014000abaaaaaaaaaa3040"
+              },
+              {
+                "hex": "01014000000000000000e03f"
+              },
+              {
+                "hex": "0101400095d626e80b2e113e"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "3e48a6008a481625afc5256d1ab2e43515912aeb7374a5774de9c0a1d2764add"
+        },
+        "facts": {
+          "text": "{\"frames\":6,\"width\":11,\"height\":8,\"ms\":101}"
+        }
+      }
+    },
+    {
+      "name": "the longest delay",
+      "params": {
+        "format": "apng"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "image",
+            "items": [
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aafffad255fffad255ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00fffad255fffad255ffaaff00ff555500ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00ffff5500ff55ffffff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "hex": "5500aaffffffffff00ff00ffffff00ffaa5500ff000000ff00ff55ff0055ffff55aa55ffffaa00ff0055aaffaaff55ffffff00ffffff55ffaa00ffff0055ffff00ff00ffff5555ff005555ffaaaaffff00ff55ff55ff00ffaa55ffffaaffaafffad255fffad255ffaa0000ff00ff00ffaa55aaff55aaaaff55aa55ffaaffaaff0000aaffff55aaff55ff00fffad255fffad255ff55ff55ff00ffaaffff00aaff5500aaff00aaaaffffaa55ff0055ffff00ff55ff55ff55ffffaaffffffaa00ffaa55aaffaa00ffffaaff55ff000055ff55aaaaffaaaaaaffaa55ffff00aa00ffff5555ffff0055ffaaaaaaff00ffaaff00aa00ff0000ffff005555ffff5500ff555500ffffaaaaffaa0055ff000000ffaaaaffffff0000ffff00aaffffaaaaff55aa55ff00aa00ffff00aaffffaa00ffaaaa55ff005555ff55ff00ff000000ffaaaaffff5500aaff555555ffaaaa00ffaa5555ff00aa55ffff5500ff55aa00ff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ]
+          }
+        },
+        "delay": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000200018fce703"
+              },
+              {
+                "hex": "01014000333333bfe03f8f41"
+              }
+            ]
+          }
+        }
+      },
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "28f050aab2c5e57b67438c96f2782028de1b9a912b07b24186550576cf7c310f"
+        },
+        "facts": {
+          "text": "{\"frames\":2,\"width\":11,\"height\":8,\"ms\":131070000}"
+        }
+      }
+    }
+  ]
+}

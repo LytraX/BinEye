@@ -21,6 +21,7 @@ set(BINEYE_SHARED_SOURCES
   date/date.cpp date/epoch.cpp date/parse.cpp date/pattern.cpp
   detect/catalog.cpp detect/detect.cpp
   format/description.cpp format/interp.cpp
+  image/animation.cpp image/animation_png.cpp
   image/bmp_reader.cpp image/gif_reader.cpp image/jpeg_entropy.cpp image/jpeg_pixels.cpp
   image/jpeg_reader.cpp image/picture.cpp image/pixels.cpp image/png.cpp
   image/png_reader.cpp image/png_writer.cpp image/svg.cpp image/svg_canvas.cpp
