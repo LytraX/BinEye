@@ -2714,6 +2714,17 @@ and a record are, so any part of it is read through an ordinary window:
   values, at 8 or 16 bits. The input passes with its bytes shared when nothing would change: all are on, alpha is off
   in a format without one, or one colour of a grey picture is taken as grey. Every other result is RGBA or
   grey: an index goes through its palette, and a grey picture without one of its colours is no longer grey.
+- **The ops inside a picture** move or pick out values and never change one: **Bit plane** (`image.bits.plane`), **Lowest
+  bits** (`image.bits.lowest`), **Set palette** (`image.palette.set`), **Split channels** and **Join channels**
+  (`image.channels.split`, `.join`), **Crop** (`image.area.crop`) and **Turn** (`image.area.turn`). They read with
+  `RowReader`, so their pictures are grey, RGBA or Index at 8 or 16 bits, and write a piece of rows a step (`ops/image/rows.h`).
+  - A result that takes the picture by columns, a quarter turn or the bits _by columns_, needs all rows for each of
+    its own. `ops/image/columns.h` reads the picture once for each band of columns, as many as fit into 16 MiB or half of the memory that is
+    free.
+  - Crop copies its part, so that a cropped picture holds nothing of the rest. The whole picture passes with its bytes shared.
+  - Turn's words are those of Decode image's _Not applied_, so what it says is what to set.
+  - Set palette takes an Index or a Grey 8 picture and refuses an index the palette doesn't have, with its place.
+  - Split works out its four pictures at once: an op isn't told which of its outputs have a wire.
 - **`image.view.fit`** and **`image.view.tiles`** (internal) are what the Image view draws: the whole
   picture as RGBA 8 with no side over 2,048 (each pixel the average of those it stands for, weighted
   by their alpha), and the picture at its own size in tiles of 256 × 256, each made when a window
@@ -2725,7 +2736,8 @@ and a record are, so any part of it is read through an ordinary window:
 
 **Proofs.** `scripts/bitsmixer/image-oracle.py` (Python's standard library) has a model of each
 format, checked first against rows worked out by hand; it writes the vectors, and reads the PNGs the
-runner keeps (`BM_COMPRESS_OUT`) with its own reader, and with Pillow (`--pillow`). A PNG's vector holds
+runner keeps (`BM_COMPRESS_OUT`) with its own reader, and with Pillow (`--pillow`). `scripts/bitsmixer/picture-ops-oracle.py` writes the
+vectors of the ops inside a picture from rows worked out by hand and from a model that numpy and Pillow must agree with. A PNG's vector holds
 its SHA-256, which the script writes only once it has read the right pixels out of it (`--outputs <dir> --write`).
 `src-shared/ops/graphs/image.json` runs the ops together, under a small memory budget too. The fuzz
 target is `image` (`tests/fuzz_image.cpp`), and `--bench-image <out.json>` in the runner times 12 and
@@ -10107,6 +10119,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | The post-quantum ops' vectors | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |
 | The ciphers' and the PQ ops' speed (never in CI) | the runner's `--bench-cipher <out.json> [--bench-mib <n>]` |
 | The compression ops' vectors | `python -I scripts/bitsmixer/compress-oracle.py` (checks every decompress case with Python's `zlib`, `gzip`, `bz2`, `lzma` and its own zstd reader; `--write` writes the made cases, `--standards <dir>` the formats' test files; `--outputs <dir>` decompresses the compressors' outputs, written by the runner to `BM_COMPRESS_OUT=<dir>`) |
+| The vectors, examples and graph scenario of the ops inside a picture | `python -B scripts/bitsmixer/picture-ops-oracle.py --check` (`--write` writes them; needs numpy and Pillow) |
 | Entropy's, Byte frequency's and Strings' vectors | `python -I scripts/bitsmixer/analyse-oracle.py` (`--write` writes them) |
 | The compression ops', Entropy's, Byte frequency's and Strings' speed (never in CI) | the runner's `--bench-compress <out.json> [--bench-mib <n>]` |
 | The archive ops' vectors | `python -I scripts/bitsmixer/archive-oracle.py` (checks that the vectors, their archives and `graphs/archive.json` are what it writes, from Python's zipfile and tarfile; `--write` writes them, `--frames <dir>` rebuilds `ours.zip` from the runner's `BM_COMPRESS_OUT`) |

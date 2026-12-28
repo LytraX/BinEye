@@ -117,6 +117,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Draw SVG** makes a picture of pixels out of an SVG, at any size, on white, on black or on nothing.
   It draws shapes, paths, gradients, clip paths and style sheets, gives the same pixels on every computer, and
   says what it leaves out, such as texts. Decode image draws an SVG too, so one can be wired into Read QR.
+- BitsMixer: seven operations work inside a picture. **Bit plane** shows one bit of one channel in black and
+  white, for an Image view or Read QR, and **Lowest bits** gives the lowest bits of the channels as bytes.
+  **Split channels** and **Join channels** take a picture apart into grey ones and put it together again,
+  **Set palette** gives it other colours, **Crop** takes a part of it, and **Turn** turns and mirrors it, such as a
+  photo that lies on its side.
 - BitsMixer: Decode image says where a damaged file is damaged, and can keep the whole rows that are sure
   to be right. It also says how many bytes come after the picture.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a
