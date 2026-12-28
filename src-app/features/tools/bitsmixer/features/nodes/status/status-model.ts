@@ -34,6 +34,8 @@ export type StatusKind =
    * not checked). Red, apart from an error; its line lists the rows, a click selects one
    */
   | 'checksFailed'
+  /** Reached: the value the node keeps in the document isn't what was stored there */
+  | 'damagedValue'
   /**
    * Reached: a parameter's field holds a text its check refuses, so the output
    * still comes from the parameter's last good value (a custom alphabet being fixed)
@@ -98,6 +100,7 @@ export const STATUS_PRIORITY: readonly StatusKind[] = [
   'chainOpaque',
   'inputError',
   'checksFailed',
+  'damagedValue',
   'limitError',
   'draft',
   'sourceError',
@@ -158,6 +161,8 @@ export interface StatusFacts {
   failingChecks?: readonly { id: string; label: string; notChecked: boolean }[];
   /** The op's Truncated output is true: how many it gave */
   truncated?: { count: number } | null;
+  /** What the node keeps in the document that is damaged there: its value, or a picture */
+  damaged?: 'value' | 'picture' | null;
   /** The op's Weak key output: 1 weak, 2 semi-weak, 3 3DES parts that cancel; 0 none */
   weakKey?: number | null;
 }
@@ -199,6 +204,8 @@ export interface StatusState {
   items?: boolean;
   /** For truncated: how many the op gave */
   count?: number;
+  /** For damagedValue */
+  damaged?: 'value' | 'picture';
   /** For weakKey: why the key is weak (1 weak, 2 semi-weak, 3 3DES parts that cancel) */
   weak?: number;
   /** For checksFailed: the rows that didn't pass */
@@ -214,6 +221,7 @@ export function statusStates(f: StatusFacts): StatusState[] {
       return [{ kind: 'chainOpaque', notice: f.chainNotice }];
     states.push({ kind: 'chainChanged', notice: f.chainNotice });
   }
+  if (f.damaged) states.push({ kind: 'damagedValue', damaged: f.damaged });
   const mark = f.lineage ? LINEAGE_KINDS[f.lineage.case] : undefined;
   if (mark && f.lineage) states.push({ kind: mark, origin: f.lineage.origin });
   // Bypassed: it doesn't run, so nothing about running holds (speed, desktop only)

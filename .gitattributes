@@ -3,6 +3,8 @@
 * -text
 # Fixtures and golden files are compared byte for byte: keep LF on every checkout
 src-shared/typescript/format/__fixtures__/** text eol=lf
+# A BitsMixer document is a container of bytes
+src-shared/typescript/format/__fixtures__/**/*.bitsmixer.bineye -text
 src-app/features/tools/words/features/calculator/export/__fixtures__/** text eol=lf
 # Op vectors' input files are bytes: never converted (some hold CRLF on purpose)
 src-shared/ops/**/vectors/*.txt -text

@@ -100,6 +100,11 @@ export interface OpenDocument {
   digest(): string | null;
   /** Takes back every value given: each input has the document's own again */
   reset(): void;
+  /**
+   * The nodes that keep a value whose bytes in the document aren't those that were stored: of those
+   * the outputs are made from, as the inputs are given now, or of all
+   */
+  damaged(outputs?: readonly DocumentOutput[]): (NamedNode & { isPicture: boolean })[];
   /** Every sheet, node and wire, as the document has them */
   graph(): DocumentGraph;
   /** Lets go of what the program holds of it: the engine's copy, and the files it opened */

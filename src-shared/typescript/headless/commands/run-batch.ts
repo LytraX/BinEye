@@ -10,6 +10,7 @@ import { printJson, type RunResult } from '../output';
 import { valueText } from '../output-text';
 import { print } from '../print';
 import { say } from '../texts';
+import { tellWarnings } from '../warnings';
 import type { Given } from './command';
 import { EXIT } from './exit-codes';
 import { askedOutputs, secondsIn } from './run';
@@ -170,6 +171,7 @@ export async function runBatch(
   const stop = given.has('stop');
   const counts: Counts = { files: paths.length, ok: 0, failed: 0 };
   const start = Date.now();
+  const told = new Set<string>();
   for (const path of paths) {
     under = { file: path, json, counts, start };
     let result: RunResult | { ok: false; error: { key: string; text: string } };
@@ -211,7 +213,10 @@ export async function runBatch(
       const { document: _document, ...rest } = { document: '', ...result };
       void _document;
       print(`${oneLine({ file: path, ...rest })}\n`);
-    } else print(`${say('cli.batch.line', { file: path, results: shown.join('; ') })}\n`);
+    } else {
+      print(`${say('cli.batch.line', { file: path, results: shown.join('; ') })}\n`);
+      if ('warnings' in result) tellWarnings(result, told);
+    }
     const outOfTime =
       'outputs' in result &&
       [...result.outputs, ...(result.checks ?? [])].some(

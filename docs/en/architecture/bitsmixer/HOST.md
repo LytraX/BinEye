@@ -394,6 +394,7 @@ the two always match.
   - 8: `docCompact` takes a `step`, and `docCompactMore` goes on.
   - 9: `__bmDocFile`'s `take`, and `__bmGivenFiles`.
   - 10: `__bmDocFile`'s `resolve` with `read`, and `head` with `whole`.
+  - 11: `docCheck`.
 
 Proven: the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the
@@ -541,6 +542,7 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 | `docExport` | `doc`, `entry`, `mask?`, `file` | `written`, `ms`: the entry unmasked into the file |
 | `fileWrite` | `file`, `at`, `hex`, `last?` | `written`, `ms`: the bytes at `at` (at 0 the file is emptied first; `last` flushes it); only a save target's file (its File frame's `saveTarget`), `at` at most its length |
 | `docInfo` | `doc` | as `docOpen`'s entries |
+| `docCheck` | `doc`, `entry`, `step?`, `at?`, `crc?` | `at`, `crc`, `more`, and at the end `damaged`: whether the entry's bytes differ from the CRC they were stored with. With a `step` it reads at most that many bytes; the next step takes the `at` and `crc` of this one's answer, from any open document that has the entry |
 | `docClose` | `doc`, `keep?`: the file is let go of and the id kept, for a `docOpen` of the same file under it, whose entries' values the cache still has | `found` |
 | `fileQuick` | `file` | `size`, `quick`, `ms` |
 

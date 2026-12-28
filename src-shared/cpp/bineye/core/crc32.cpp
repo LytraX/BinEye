@@ -2,6 +2,8 @@
 
 #include "mask.h"
 
+#include <zlib-ng.h>
+
 #include <array>
 #include <cstdio>
 #include <random>
@@ -32,6 +34,8 @@ const Tables& tables() {
 } // namespace
 
 uint32_t crc32Update(uint32_t crc, const uint8_t* p, size_t n) {
+    // zlib-ng's uses the processor's own instructions, but its call costs more than a few bytes do
+    if (n >= 64) return zng_crc32_z(crc, p, n);
     const auto& t = tables().t;
     uint32_t c = ~crc;
     while (n >= 8) {

@@ -257,6 +257,11 @@ the hosts answer as `{ code: "document", reason }`. The format is DOCUMENT.md.
   through `engine/patch.h`'s `PatchedSource`, with the patch's pieces between its stretches. Its key
   is the base's identity and the patch's hash. The rules, the limits and the fold are DOCUMENT.md's
   "The patch"; `tests/patch_tests.cpp` runs `tests/patch-vectors.json`, which the page runs too.
+- **`docCheck`** compares an entry's stored bytes with their CRC. Reading a value never does: a value
+  whose bytes changed in the file is given as it is, and whoever shows it or passes it on asks. It
+  keeps nothing between two steps, so a check begun in one container goes on in another one that a
+  save copied the entry into. A compressed entry is refused (`entryUnreadable`): its CRC is of what
+  it unpacks to, and no source reads one.
 - **`docExport`** writes one entry, unmasked, into a file the user chose (*Save the data as a file*).
 - **`valueWrite`** writes a stretch of a node's output into a file the user chose: a monitor's *Save
   the data as a file…* asks for its value a stretch at a time, so the value is never held whole and
