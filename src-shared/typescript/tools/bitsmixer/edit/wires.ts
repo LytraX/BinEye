@@ -76,6 +76,20 @@ export function firstOutputPort(node: BmUiNode | undefined): string | undefined 
 }
 
 /**
+ * The output whose value stands for its node: the first, or on a list the first that gives one there
+ * (Find bytes on a list has only its Count)
+ */
+export function shownOutputPort(sheet: FlowSheet, node: BmUiNode | undefined): string | undefined {
+  const first = firstOutputPort(node);
+  if (node?.kind !== 'op' || !first || !leftOutAt(sheet, { node: node.id, port: first }))
+    return first;
+  const given = specOf(node.op)?.outputs.find(
+    p => !p.internal && !leftOutAt(sheet, { node: node.id, port: p.id })
+  );
+  return given?.id ?? first;
+}
+
+/**
  * A later chain output has its own source and diagnostics.
  */
 export function isNamedChainOutput(

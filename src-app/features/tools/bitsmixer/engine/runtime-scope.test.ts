@@ -1257,6 +1257,39 @@ it('records an exact and done strip from an instance window', async () => {
   request.mockRestore();
 });
 
+it('asks a node run per item for the first output that has a value there', async () => {
+  goTo(0);
+  await ticks();
+  const asked: [string, string | undefined][] = [];
+  const request = jest.spyOn(mockClient, 'request').mockImplementation(((
+    node: string,
+    port?: string
+  ) => {
+    asked.push([node, port]);
+    return { result: new Promise(() => undefined), cancel: () => undefined };
+  }) as never);
+  const { addNode, connect, removeNodes } = useSheetStore.getState();
+  const number = addNode({ kind: 'input.number' }, xy());
+  const bytes = addNode({ kind: 'op', op: 'bridge.number.write' }, xy());
+  const list = addNode({ kind: 'op', op: 'list.split.split' }, xy());
+  const find = addNode({ kind: 'op', op: 'bytes.find.find' }, xy());
+  expect(connect({ node: number, port: 'out' }, { node: bytes, port: 'in' })).toBe(true);
+  expect(connect({ node: bytes, port: 'out' }, { node: list, port: 'in' })).toBe(true);
+  for (const [from, port] of [
+    [bytes, undefined],
+    [list, 'count'],
+  ] as const) {
+    expect(connect({ node: from, port: 'out' }, { node: find, port: 'in' })).toBe(true);
+    await ticks();
+    asked.length = 0;
+    runtime.refreshStrip(find);
+    expect(asked).toEqual([[find, port]]);
+  }
+  removeNodes([number, bytes, list, find]);
+  await ticks();
+  request.mockRestore();
+});
+
 it('a strip given up with the node after it is asked for again', async () => {
   goTo(0);
   await ticks();
