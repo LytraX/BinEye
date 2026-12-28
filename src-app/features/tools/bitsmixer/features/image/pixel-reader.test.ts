@@ -56,6 +56,16 @@ it('reads one block at a time, then the one wanted last, and none that it has', 
   expect(asked).toHaveLength(2);
 });
 
+it('reads for the view that asked last first', async () => {
+  const read = reader();
+  read.want({}, pixel(0));
+  read.want({}, pixel(4096));
+  read.want({}, pixel(8192));
+  asked[0].answer();
+  await settled();
+  expect(asked.map(a => a.what)).toEqual(['rows.out 0+4096', 'rows.out 8192+4096']);
+});
+
 it('puts a pixel that lies in two blocks together', async () => {
   const read = reader();
   const across = pixel(4095, 3);

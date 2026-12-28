@@ -29,7 +29,7 @@ const CASES: Record<PixelFormat, [row: number, at: number, bytes: string, PixelN
   index8: [5, 13, '01', { index: 1, colour: [4, 5, 6] }],
   rgb8: [16, 41, 'c86432', { colour: [200, 100, 50] }],
   bgr8: [16, 41, '3264c8', { colour: [200, 100, 50] }],
-  rgb565: [12, 30, '1fb8', { colour: [23, 0, 31] }],
+  rgb565: [12, 30, '5fbd', { colour: [23, 42, 31] }],
   rgb555: [12, 30, 'ff83', { colour: [0, 31, 31] }],
   rgba8: [20, 52, 'c86432ff', { colour: [200, 100, 50, 255] }],
   bgra8: [20, 52, '3264c880', { colour: [200, 100, 50, 128] }],

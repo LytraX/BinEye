@@ -200,7 +200,7 @@ function ImageMonitorViewImpl({
     if (pan.x !== at.pan.x || pan.y !== at.pan.y) setAt({ view, pan });
   };
   const { selected, select } = useSelectedPixel(
-    settings || input ? null : node.id,
+    selectable ? node.id : null,
     selectable && engineSource ? { node: engineSource, port: endPort } : null,
     info,
     showPixel

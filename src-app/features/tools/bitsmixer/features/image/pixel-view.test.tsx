@@ -137,6 +137,7 @@ function View() {
 const line = () =>
   document.querySelector('[data-bm-image-pixel]')?.textContent?.replace(/\u00a0/g, ' ') ?? null;
 const numbers = () => waitFor(() => expect(line()).toMatch(/B +\d/));
+const header = () => document.querySelector('[data-bm-image-header]')?.textContent ?? '';
 const range = () => useHighlight.getState().range;
 const canvas = () => {
   const found = document.querySelector('canvas');
@@ -239,6 +240,28 @@ it('ends with a click beside the picture or on the empty sheet, and by Escape on
     end();
     expect(range()).toBeNull();
   }
+
+  // With no node selected, too
+  act(() => useSheetStore.getState().clearSelection());
+  pick(make, 83, 'image');
+  expect(range()).not.toBeNull();
+  await numbers();
+  fireEvent.pointerDown(getByTestId('sheet'), { button: 0 });
+  expect(range()).toBeNull();
+});
+
+it('forgets its pixel with the last view of it', async () => {
+  give(12, 10);
+  const { unmount } = render(<View />);
+  await drawn();
+  press(at(3, 2));
+  await numbers();
+  unmount();
+  expect(range()).toBeNull();
+  render(<View />);
+  await drawn();
+  await waitFor(() => expect(header()).toContain('12 × 10'));
+  expect([line(), range()]).toEqual([null, null]);
 });
 
 it('selects nothing at the end of a drag, nor with a key that changes the nodes’ selection', async () => {
@@ -246,6 +269,7 @@ it('selects nothing at the end of a drag, nor with a key that changes the nodes�
   render(<View />);
   await drawn();
   press(at(3, 2), at(4, 2));
+  expect(range()).toBeNull();
   press(at(3, 2), at(3, 2), { ctrlKey: true });
   expect(range()).toBeNull();
   await numbers();
@@ -280,6 +304,13 @@ it('takes the mark back with a click on its pixel, after another view marked som
 
 it('selects the pixel it says, wherever in a px the pointer is', async () => {
   give(300, 300);
+  // On a sheet at 50 %, where a px of the window has two pixels
+  jest.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    left: 0,
+    top: 0,
+    width: CANVAS.width / 2,
+    height: CANVAS.height / 2,
+  } as DOMRect);
   render(<View />);
   await drawn();
   const between = { clientX: 100.6, clientY: 100.6 };
@@ -302,7 +333,7 @@ it('keeps the pixel while the picture has it, at its new offset', async () => {
   give(13, 2);
   await waitFor(() => expect(range()).toBeNull());
   give(13, 10);
-  await waitFor(() => expect(canvas()).not.toBeNull());
+  await waitFor(() => expect(header()).toContain('13 × 10'));
   expect(range()).toBeNull();
 });
 
