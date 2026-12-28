@@ -68,7 +68,7 @@
     "noAlpha": "This picture has no alpha: switch A off"
   },
   "examples": {
-    "text-in-picture": "The lowest bits of three rows of pixels are a word",
+    "text-in-picture": "The lowest bits of 16 pixels are a word",
     "two-bits": "Two bits of each channel, blue first, from a byte's lowest bit"
   }
 }
