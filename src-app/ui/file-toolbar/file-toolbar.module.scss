@@ -176,29 +176,38 @@
   }
 }
 
-// The row's message line: an error in red, a note in the secondary text
-.error,
-.info {
+.message {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 2px 4px 2px 12px;
+  padding: 2px 8px 2px 12px;
   font-size: 0.8125rem;
-}
 
-.error {
-  color: var(--joy-colour-app-status-error);
-}
+  figure {
+    margin: 0;
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
 
-.info {
-  color: var(--joy-palette-text-secondary);
-}
+    > svg {
+      flex: none;
+    }
+  }
 
-.info .messageAction {
-  height: 22px;
-  margin-inline-start: 4px;
-  color: var(--joy-palette-primary-plainColor);
-  font-size: inherit;
-  vertical-align: baseline;
+  .error {
+    color: var(--joy-colour-app-status-error);
+  }
+
+  .info {
+    color: var(--joy-palette-text-secondary);
+  }
+
+  .info .messageAction {
+    height: 22px;
+    margin-inline-start: 4px;
+    color: var(--joy-palette-primary-plainColor);
+    font-size: inherit;
+    vertical-align: baseline;
+  }
 }
