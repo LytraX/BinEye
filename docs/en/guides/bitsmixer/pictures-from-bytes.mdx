@@ -167,6 +167,10 @@ To see which frames changed, compare each with the one before it:
   **Delay** for all of them. The pictures must have the same size.
 - **A part of the frames, or backwards:** put <Op id="list.shape.slice" /> or <Op id="list.shape.reverse" /> on the way of
   the frames, and another with the same settings on the way of the delays.
+- **Every second frame**, for a smaller file: set **Step** to `2` in both of these <Op id="list.shape.slice" />. The animation
+  then plays twice as fast. To keep its pace, wire the delays that are left to **A** of an <Op id="math.arithmetic.two" />, set
+  it to **Multiply**, wire a <Node id="bitsmixer/input.number" /> with `2` to **B**, and wire its result to **Delay**. This
+  is exact when all frames are shown for the same time, as in the GIF above.
 
 ## The pixels of an SVG
 

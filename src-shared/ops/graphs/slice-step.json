@@ -1,0 +1,269 @@
+{
+  "source": "made: a list whose items lie side by side, every second of them, and what reads it (by hand)",
+  "graph": {
+    "nodes": {
+      "numbers": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000008000a"
+              },
+              {
+                "hex": "000008000b"
+              },
+              {
+                "hex": "000008000c"
+              },
+              {
+                "hex": "000008000d"
+              },
+              {
+                "hex": "000008000e"
+              },
+              {
+                "hex": "000008000f"
+              },
+              {
+                "hex": "0000080010"
+              }
+            ]
+          }
+        }
+      },
+      "odd": {
+        "type": "op",
+        "op": "list.shape.slice",
+        "opVersion": 2,
+        "params": {
+          "start": 1,
+          "step": 2
+        }
+      },
+      "last": {
+        "type": "op",
+        "op": "list.shape.item-at",
+        "opVersion": 1,
+        "params": {
+          "index": -1
+        }
+      },
+      "count": {
+        "type": "op",
+        "op": "list.shape.count",
+        "opVersion": 1,
+        "params": {}
+      },
+      "sum": {
+        "type": "op",
+        "op": "list.reduce.numbers",
+        "opVersion": 1,
+        "params": {
+          "by": "sum"
+        }
+      },
+      "back": {
+        "type": "op",
+        "op": "list.shape.reverse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "again": {
+        "type": "op",
+        "op": "list.shape.slice",
+        "opVersion": 2,
+        "params": {
+          "step": 2
+        }
+      },
+      "bytes": {
+        "type": "input",
+        "value": {
+          "text": "abcdefghi"
+        }
+      },
+      "chunks": {
+        "type": "op",
+        "op": "list.split.chunk",
+        "opVersion": 1,
+        "params": {
+          "size": 2
+        }
+      },
+      "every": {
+        "type": "op",
+        "op": "list.shape.slice",
+        "opVersion": 2,
+        "params": {
+          "step": 2
+        }
+      },
+      "one": {
+        "type": "op",
+        "op": "list.join.join",
+        "opVersion": 1,
+        "params": {
+          "separator": {
+            "hex": "2d"
+          }
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "numbers.out",
+        "to": "odd.in"
+      },
+      {
+        "from": "odd.out",
+        "to": "last.in"
+      },
+      {
+        "from": "odd.out",
+        "to": "count.in"
+      },
+      {
+        "from": "odd.out",
+        "to": "sum.in"
+      },
+      {
+        "from": "odd.out",
+        "to": "back.in"
+      },
+      {
+        "from": "odd.out",
+        "to": "again.in"
+      },
+      {
+        "from": "bytes.out",
+        "to": "chunks.in"
+      },
+      {
+        "from": "chunks.out",
+        "to": "every.in"
+      },
+      {
+        "from": "every.out",
+        "to": "one.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "Every second number",
+      "request": {
+        "node": "odd"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "number",
+          "items": [
+            {
+              "hex": "000008000b"
+            },
+            {
+              "hex": "000008000d"
+            },
+            {
+              "hex": "000008000f"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Item at",
+      "request": {
+        "node": "last"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "000008000f"
+        }
+      }
+    },
+    {
+      "name": "Count",
+      "request": {
+        "node": "count"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080003"
+        }
+      }
+    },
+    {
+      "name": "Reduce",
+      "request": {
+        "node": "sum"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080027"
+        }
+      }
+    },
+    {
+      "name": "Reverse list",
+      "request": {
+        "node": "back"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "number",
+          "items": [
+            {
+              "hex": "000008000f"
+            },
+            {
+              "hex": "000008000d"
+            },
+            {
+              "hex": "000008000b"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Every second of these",
+      "request": {
+        "node": "again"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "number",
+          "items": [
+            {
+              "hex": "000008000b"
+            },
+            {
+              "hex": "000008000f"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Join, the shorter last chunk among them",
+      "request": {
+        "node": "one"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "ab-ef-i"
+        }
+      }
+    }
+  ]
+}

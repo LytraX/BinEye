@@ -34,7 +34,7 @@
           "slice": {
             "type": "op",
             "op": "list.shape.slice",
-            "opVersion": 1,
+            "opVersion": 2,
             "params": {
               "start": 1,
               "toEnd": false,
@@ -105,7 +105,7 @@
           "two": {
             "type": "op",
             "op": "list.shape.slice",
-            "opVersion": 1,
+            "opVersion": 2,
             "params": {
               "start": -2
             }
@@ -113,7 +113,7 @@
           "most": {
             "type": "op",
             "op": "list.shape.slice",
-            "opVersion": 1,
+            "opVersion": 2,
             "params": {
               "toEnd": false,
               "end": -1
@@ -207,7 +207,7 @@
           "slice": {
             "type": "op",
             "op": "list.shape.slice",
-            "opVersion": 1,
+            "opVersion": 2,
             "params": {
               "start": 1,
               "toEnd": false,
@@ -238,6 +238,111 @@
                 },
                 {
                   "hex": "000008001e"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "every-second",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "days": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "text",
+                "items": [
+                  {
+                    "text": "Mon"
+                  },
+                  {
+                    "text": "Tue"
+                  },
+                  {
+                    "text": "Wed"
+                  },
+                  {
+                    "text": "Thu"
+                  },
+                  {
+                    "text": "Fri"
+                  }
+                ]
+              }
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "list.shape.slice",
+            "opVersion": 2,
+            "params": {
+              "step": 2
+            }
+          },
+          "second": {
+            "type": "op",
+            "op": "list.shape.slice",
+            "opVersion": 2,
+            "params": {
+              "start": 1,
+              "step": 2
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "days.out",
+            "to": "first.in"
+          },
+          {
+            "from": "days.out",
+            "to": "second.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "From 0",
+          "request": {
+            "node": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "Mon"
+                },
+                {
+                  "text": "Wed"
+                },
+                {
+                  "text": "Fri"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "From 1",
+          "request": {
+            "node": "second"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "text",
+              "items": [
+                {
+                  "text": "Tue"
+                },
+                {
+                  "text": "Thu"
                 }
               ]
             }

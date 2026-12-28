@@ -16,7 +16,7 @@ Every expected list comes from Python's own operations on bytes:
   loop over the same rules, since bytes.split's maxsplit counts the empty items too);
 - **Chunk:** slices of one size, the last one shorter;
 - **Join:** sep.join(items); Count: len(); Item at, First, Last: items[i]; Slice list:
-  items[start:end]; Reverse list: items[::-1].
+  items[start:end:step]; Reverse list: items[::-1].
 
 A list is written { "list": { "type": "text", "items": [ ... ] } }: the runner lays an input out
 (items back to back, indexed) and compares an output item by item (engine/list.h). The files are
@@ -24,6 +24,7 @@ checked as JSON values, so Prettier's layout of them doesn't matter.
 """
 import json
 import os
+import struct
 import sys
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -187,6 +188,49 @@ def int_value(n):
     raise ValueError(n)
 
 
+def dot(grey):
+    """An image value (ENGINE.md, "The image value") of one grey pixel"""
+    return bytes([grey]) + struct.pack("<4sHBBIIQQQIIQQ", b"BMI1", 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0)
+
+
+def step_cases():
+    """Slice list's Step"""
+    out = []
+
+    def case(name, kind, items, s, e, step, wire=False):
+        params = {"start": s} | ({} if e is None else {"toEnd": False, "end": e})
+        given = {"in": lst(kind, items)}
+        if wire:
+            given["step"] = {"hex": int_value(step).hex()}
+        else:
+            params["step"] = step
+        out.append({"name": name, "params": params, "in": given, "out": {"out": lst(kind, items[s:e:step])}})
+
+    for kind, items in [("text", [b"zero", b"one", b"", b"three", b"four", b"five", b"six"]),
+                        ("bytes", [b"\x00", b"", b"\x01\x02", b"\xff", b"\x03"]),
+                        ("number", [int_value(n) for n in (5, 6, 7, 8, 9)]),
+                        ("number", [int_value(n) for n in (5, -300, 1 << 70, 0)]),
+                        ("bool", [b"\x01", b"\x00", b"\x01", b"\x01"]),
+                        ("image", [dot(v) for v in (10, 20, 30, 40, 50)])]:
+        n = len(items)
+        for s, e, step in [(0, None, 1), (0, None, 2), (1, None, 2), (0, None, 3), (0, None, n), (1, None, n + 5),
+                           (0, None, 1 << 24), (-3, None, 2), (-99, -1, 2), (1, 99, 3), (0, -99, 2), (n, None, 2),
+                           (3, 1, 2)]:
+            case(f"[{s}:{'' if e is None else e}:{step}] ({kind}, {n} items)", kind, items, s, e, step)
+    case("[1::2], the step wired", "text", [b"a", b"b", b"c", b"d", b"e"], 1, None, 2, wire=True)
+    for step in (1, 2, 7):
+        case(f"an empty list, step {step}", "text", [], 0, None, step)
+    many = [b"%d" % i for i in range(1000)]
+    case("every seventh of 1,000", "text", many, 3, -2, 7)
+    case("every 500th of 1,000 numbers", "number", [int_value(i % 200) for i in range(1000)], 0, None, 500)
+    for step in (0, -1, (1 << 24) + 1):
+        out.append({"name": f"the step wired: {step} is out of its range", "params": {},
+                    "in": {"in": lst("text", [b"a", b"b"]), "step": {"hex": int_value(step).hex()}},
+                    "error": {"key": "engine.errors.wiredRange",
+                              "values": {"name": "step", "value": str(step), "min": "1", "max": "16777216"}}})
+    return out
+
+
 def shape_cases():
     texts = [b"zero", b"one", b"two", b"three"]
     out = {"count": [], "item-at": [], "first": [], "last": [], "slice": [], "reverse": []}
@@ -225,7 +269,6 @@ def shape_cases():
     out["item-at"].append({"name": "index wired: -1, a signed integer", "params": {},
                            "in": {"in": L, "index": {"hex": int_value(-1).hex()}},
                            "out": {"out": val(texts[-1])}})
-    import struct
     f = lambda d: (bytes([1, 1, 64, 0]) + struct.pack("<d", d)).hex()
     out["item-at"].append({"name": "index wired: the float 1.0 is refused (task 133)", "params": {},
                            "in": {"in": L, "index": {"hex": f(1.0)}},
@@ -272,7 +315,11 @@ def files():
     }
     for op, cases in shape_cases().items():
         out[f"src-shared/ops/list/{op}/vectors/made.json"] = cases
-    return {rel: {"source": SOURCE, "made": True, "cases": cases} for rel, cases in out.items()}
+    docs = {rel: {"source": SOURCE, "made": True, "cases": cases} for rel, cases in out.items()}
+    docs["src-shared/ops/list/slice/vectors/step.json"] = {
+        "source": "made: every expected list is Python's own items[start:end:step] (scripts/bitsmixer/list-oracle.py)",
+        "made": True, "cases": step_cases()}
+    return docs
 
 
 def main():

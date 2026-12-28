@@ -45,7 +45,7 @@ WIRED = {
     "generate/random": ["size", "seed"],
     "generate/zeros": ["size"],
     "list/chunk": ["size"],
-    "list/slice": ["start", "end"],
+    "list/slice": ["start", "end", "step"],
     "list/split": ["limit"],
     "text/pad": ["length"],
     # The hashes' lengths and the KDFs' integers

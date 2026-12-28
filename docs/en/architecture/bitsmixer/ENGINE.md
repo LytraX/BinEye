@@ -2598,7 +2598,7 @@ In the picker's *Lists* group (category `list`, `src-shared/ops/list/`):
 | **Count** (`list.shape.count`) | The items, an integer. |
 | **Item at** (`list.shape.item-at`) | One item by its index, negative from the end; past either end an error. Its index can be wired from a number (an integer, or a float with no fraction); from a list of numbers it runs per index, picking those items. |
 | **First**, **Last** | The first or the last item; an empty list is an error. |
-| **Slice list** (`list.shape.slice`) | Items `[start, end)` as Python slices them: negative from the end, clamped, never an error. |
+| **Slice list** (`list.shape.slice`) | Items `[start, end)`, or every _Step_-th of them from _From_ on, as Python slices them (`list[start:end:step]`): negative from the end, clamped, never an error. No negative step: Reverse list is there. A list of numbers side by side gets an index when items are left out. |
 | **Reverse list** | The items last first. |
 
 Slice list, Reverse list, Item at, First and Last share the items' bytes. **Text to number**
@@ -3619,7 +3619,7 @@ Every integer parameter that is a size, a count, an offset, a length, an amount,
 index takes a `number` wire (`"port": { "type": "number" }`), as Item at's index does: Slice's
 Offset and Length, Pad's and Unpad's Block, Reverse's Unit, Caesar's Shift, RC4's Drop, Rotate bits'
 and Rotate bytes' Amount, Counter's Start, Step and Count, Pattern's, Random's and Zeros' Size,
-Random's Seed, Chunk's Size, Split's Most items, Slice list's Start and End, Pad text's Length; the
+Random's Seed, Chunk's Size, Split's Most items, Slice list's Start, End and Step, Pad text's Length; the
 new ones (Read number's Offset, Number to text's Count, Shift's Amount, Bit test's Bit) too. Left
 out: the parsers' depth and item limits and the regex ops', Query's and Find bytes' *Most matches*
 (limits that guard a run, not a quantity of the data).
