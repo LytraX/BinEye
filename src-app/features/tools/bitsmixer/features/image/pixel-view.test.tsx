@@ -218,6 +218,34 @@ it('says the pixel under the pointer: its place, the numbers it stores and its o
   expect(line()).toBeNull();
 });
 
+it('stays at the last pixel whose numbers are here while newer ones are read, but not for long', async () => {
+  give(100, 100);
+  render(<View />);
+  await drawn();
+  fireEvent.pointerMove(canvas(), at(3, 2));
+  await numbers();
+  const answers: (() => void)[] = [];
+  mockRequest.mockImplementation((node: string, _port: string, at: number, length: number) => ({
+    result: new Promise(resolve =>
+      answers.push(() =>
+        resolve({ bytes: values[node].slice(at, at + length), size: values[node].length })
+      )
+    ),
+    cancel: jest.fn(),
+  }));
+  // Three rows, each in a block of its own: the first is read, the others wait for it
+  fireEvent.pointerMove(canvas(), at(4, 30));
+  fireEvent.pointerMove(canvas(), at(5, 60));
+  fireEvent.pointerMove(canvas(), at(6, 90));
+  expect(line()).toMatch(/^3, 2 +· R 103 G 2 +B 3 +· 0x263$/);
+  answers.shift()?.();
+  await waitFor(() => expect(line()).toMatch(/^4, 30 +· R 104 G 30 +B 4 +· 0x/));
+  // The next answer doesn't come
+  await waitFor(() => expect(line()).toMatch(/^6, 90 +· R +G +B +· 0x/));
+  answers.shift()?.();
+  await waitFor(() => expect(line()).toMatch(/^6, 90 +· R 106 G 90 +B 6 +· 0x/));
+});
+
 it('says none in a picture drawn smaller than it is', async () => {
   give(1000, 10);
   render(<View />);
@@ -663,7 +691,7 @@ it('reads no pixel of a picture whose node gives another one now', async () => {
   give(100, 101);
   size = { width: 100, height: 100 };
   fireEvent.pointerMove(canvas(), at(3, 90));
-  expect(line()).toMatch(/^3, 90 +· R +G +B +· 0x/);
+  await waitFor(() => expect(line()).toMatch(/^3, 90 +· R +G +B +· 0x/));
   const rows = imageOpId('pixels', make, 'image');
   expect(mockRequest.mock.calls.filter(([node]) => node === rows)).toEqual([]);
 });

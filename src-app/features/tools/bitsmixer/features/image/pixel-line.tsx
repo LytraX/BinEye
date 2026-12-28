@@ -122,6 +122,50 @@ function roomIn(bar: HTMLElement, widthOf: (parts: Parts) => number, overTools: 
   return { ...rooms[rooms.length - 1], parts: lines[lines.length - 1] };
 }
 
+/** How long the line stays at a pixel the pointer has passed, while newer numbers are read */
+const LAG_MS = 200;
+/** The pixels passed that it can stay at: more than there are frames in that time */
+const PASSED = 64;
+
+/**
+ * The pixel the line says: the one asked for, or, while that one's numbers are read, the last before
+ * it whose numbers are here. So the numbers don't go and come at each block the pointer enters, and
+ * what is said always belongs together.
+ */
+function useSaidPixel(
+  pixel: Point | null,
+  isKnown: (pixel: Point) => boolean,
+  reader: PixelReader,
+  hovered: boolean
+): Point | null {
+  // The newest first
+  const trail = useRef<{ reader: PixelReader; hovered: boolean; pixels: Point[] }>(undefined);
+  const [late, setLate] = useState(false);
+  const isOurs = trail.current?.reader === reader && trail.current.hovered === hovered;
+  const passed =
+    isOurs && pixel && !isKnown(pixel) ? trail.current?.pixels.find(isKnown) : undefined;
+  const { x, y } = pixel ?? { x: -1, y: -1 };
+  useEffect(() => {
+    const last = trail.current;
+    const pixels = last?.reader === reader && last.hovered === hovered ? last.pixels : [];
+    trail.current = {
+      reader,
+      hovered,
+      pixels: x < 0 ? [] : [{ x, y }, ...pixels.slice(0, PASSED - 1)],
+    };
+  }, [reader, hovered, x, y]);
+  const stays = passed && `${passed.x}, ${passed.y}`;
+  useEffect(() => {
+    if (!stays) return;
+    const timer = setTimeout(() => setLate(true), LAG_MS);
+    return () => {
+      clearTimeout(timer);
+      setLate(false);
+    };
+  }, [stays]);
+  return passed && !late ? passed : pixel;
+}
+
 interface PixelLineProps {
   bar: RefObject<HTMLElement | null>;
   info: ImageInfo;
@@ -143,11 +187,14 @@ export function PixelLine({ bar, info, reader, hovered, selected }: PixelLinePro
   }, [reader, viewer, offset, length]);
   useEffect(() => () => reader.want(viewer, null), [reader, viewer]);
 
-  const bytes = range && reader.bytes(range);
-  const known = bytes && (!info.colours || reader.palette);
-  const texts =
-    pixel &&
-    pixelTexts(t, info, pixel, known ? pixelNumbers(info, pixel.x, bytes, reader.palette) : null);
+  const numbersOf = (of: Point) => {
+    const bytes = reader.bytes(pixelRange(info, of));
+    return bytes && (!info.colours || reader.palette)
+      ? pixelNumbers(info, of.x, bytes, reader.palette)
+      : null;
+  };
+  const said = useSaidPixel(pixel, of => numbersOf(of) !== null, reader, under !== null);
+  const texts = said && pixelTexts(t, info, said, numbersOf(said));
   const place = texts?.place.length ?? 0;
   const values = texts?.numbers.length ?? 0;
   // The one part whose width changes: room for the largest
