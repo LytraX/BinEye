@@ -110,7 +110,9 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
         file.profile !== undefined && !SRGB.test(file.profile) && file.profile,
         file.gamma !== undefined && t(`${K}.gamma`, { gamma: file.gamma }),
         file.hdr !== undefined && t(`${K}.hdr`, { kind: file.hdr }),
-        file.orientation !== undefined && t(`${K}.orientation.${file.orientation}`),
+        file.orientation !== undefined &&
+          file.orientation !== 1 &&
+          t(`${K}.orientation.${file.orientation}`),
       ].filter(Boolean)
     : [];
   return (

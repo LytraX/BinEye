@@ -842,7 +842,8 @@ def facts_cases():
 
     def says(name, blob, facts, **params):
         out.append({"name": f"says: {name}", "params": params, **file_in(blob),
-                    "out": {"facts": {"text": json.dumps(facts, separators=(",", ":"), ensure_ascii=False)}}})
+                    "out": {"orientation": number(facts.get("orientation", 1)),
+                            "facts": {"text": json.dumps(facts, separators=(",", ":"), ensure_ascii=False)}}})
     grey = samples(3, 2, 0, 8)
 
     def with_(*before):
@@ -863,7 +864,7 @@ def facts_cases():
         says(f"a rotation, {name}", with_(chunk(b"eXIf", exif)), {**still, "orientation": 6})
     for n in (1, 9):
         exif = b"MM" + struct.pack(">HIHHHIHHI", 42, 8, 1, 0x0112, 3, 1, n, 0, 0)
-        says(f"nothing of the orientation {n}", with_(chunk(b"eXIf", exif)), still)
+        says(f"the orientation {n}", with_(chunk(b"eXIf", exif)), {**still, "orientation": 1} if n == 1 else still)
     says("a chunk that isn't used", png(samples(2, 2, 6, 8), 6, 8, before=chunk(b"tRNS", bytes(6))),
          {**still, "unused": "tRNS"})
     says("a palette", png(samples(4, 3, 3, 8, 3, 4), 3, 8, palette=colours(5)), {**still, "colours": 5})

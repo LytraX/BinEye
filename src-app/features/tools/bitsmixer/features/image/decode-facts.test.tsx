@@ -182,8 +182,8 @@ describe('the facts of the picture', () => {
 });
 
 describe('the rows of a file with one picture', () => {
-  const outputs = (many: boolean, wired = none) =>
-    outputsShownOf(spec, defaultParams(spec), wired, many).map(p => p.id);
+  const outputs = (many: boolean, wired = none, oriented = false) =>
+    outputsShownOf(spec, defaultParams(spec), wired, many, oriented).map(p => p.id);
 
   it('have none of an animation’s, but what is set or wired', () => {
     expect(rowsShown(spec, defaultParams(spec), none)).toEqual(['keepRows']);
@@ -196,6 +196,8 @@ describe('the rows of a file with one picture', () => {
     expect(outputs(false)).toEqual(['image', 'palette']);
     expect(outputs(false, new Set(['delay']))).toEqual(['image', 'palette', 'delay']);
     expect(outputs(true)).toEqual(['image', 'palette', 'frames', 'delay']);
+    expect(outputs(false, none, true)).toEqual(['image', 'palette', 'orientation']);
+    expect(outputs(false, new Set(['orientation']))).toEqual(['image', 'palette', 'orientation']);
   });
 
   it('draws the frame out of how many, and alone while that isn’t known', () => {
@@ -247,7 +249,7 @@ it('says what isn’t applied, and the rows kept of a damaged file', () => {
 });
 
 it('says each way a picture is stored turned', () => {
-  const lines = ([2, 3, 4, 5, 6, 7, 8] as const).map(orientation => {
+  const lines = ([1, 2, 3, 4, 5, 6, 7, 8] as const).map(orientation => {
     const facts: DecodeFacts = { frames: 1, first: 1, orientation };
     const { container, unmount } = render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
     const text = container.textContent;
@@ -255,6 +257,7 @@ it('says each way a picture is stored turned', () => {
     return text;
   });
   expect(lines).toEqual([
+    '',
     'Not applied: mirrored',
     'Not applied: turned by 180°',
     'Not applied: flipped top to bottom',

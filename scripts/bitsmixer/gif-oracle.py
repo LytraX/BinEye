@@ -694,7 +694,7 @@ def facts_cases():
 
     def says(name, blob, facts, **params):
         out.append({"name": f"says: a GIF, {name}", "params": params, **file_in(blob),
-                    "out": {"facts": {"text": json.dumps(facts, separators=(",", ":"), ensure_ascii=False)}}})
+                    "out": {"orientation": number(1), "facts": {"text": json.dumps(facts, separators=(",", ":"), ensure_ascii=False)}}})
     rows = noise(4, 3, 4)
     says("still", one(rows, 4), {"frames": 1, "first": 1, "colours": 4})
     blob = gif(6, 5, control(1, 7), frame(rows, 1, 2), palette=base.colours(4))

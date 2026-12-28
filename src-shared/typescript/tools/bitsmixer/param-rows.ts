@@ -26,6 +26,9 @@ const OF_MANY: Readonly<Record<string, readonly string[]>> = {
   'image.file.decode': ['frame', 'take', 'frames', 'delay'],
 };
 
+/** The output that shows while the file says it (`oriented`), and always once wired */
+const OF_ORIENTED: Readonly<Record<string, string>> = { 'image.file.decode': 'orientation' };
+
 const ofMany = (op: string | undefined, id: string) =>
   op !== undefined && OF_MANY[op]?.includes(id) === true;
 
@@ -116,12 +119,15 @@ export function outputsShownOf(
   spec: OpSpec,
   params: Record<string, unknown>,
   wiredOuts: ReadonlySet<string>,
-  many = false
+  many = false,
+  oriented = false
 ): OpSpec['outputs'] {
   return spec.outputs.filter(
     p =>
       !p.internal &&
       (wiredOuts.has(p.id) ||
-        ((!p.visibleWhen || paramShown(spec, p, params)) && (many || !ofMany(spec.id, p.id))))
+        ((!p.visibleWhen || paramShown(spec, p, params)) &&
+          (many || !ofMany(spec.id, p.id)) &&
+          (oriented || OF_ORIENTED[spec.id] !== p.id)))
   );
 }

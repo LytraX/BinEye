@@ -7000,6 +7000,9 @@
         }
       },
       "out": {
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -7014,6 +7017,9 @@
         }
       },
       "out": {
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"profile\":\"Display P3\"}"
         }
@@ -7028,6 +7034,9 @@
         }
       },
       "out": {
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"profile\":\"Display P3\"}"
         }
@@ -7042,6 +7051,9 @@
         }
       },
       "out": {
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"profile\":\"ICC\"}"
         }
@@ -7056,6 +7068,9 @@
         }
       },
       "out": {
+        "orientation": {
+          "hex": "0000080006"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"orientation\":6}"
         }
@@ -7070,6 +7085,9 @@
         }
       },
       "out": {
+        "orientation": {
+          "hex": "0000080006"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"orientation\":6}"
         }
@@ -7084,6 +7102,26 @@
         }
       },
       "out": {
+        "orientation": {
+          "hex": "0000080001"
+        },
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"orientation\":1}"
+        }
+      }
+    },
+    {
+      "name": "says: an orientation of 9",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "/9j/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAkAAAAAAAD/2wBDAAUGBggICAsKCgsODAwMDhEPDg4PERYTERERExYaFxUUFBUXGhwZFxcXGRweHBsbHB4gHx4fICMiIiMnJicrKzD/2wBDAQcMDBISEhgYGBgdHR0dHSMjIyMjIygoKCgoKCguLi4uLi4uLjQ0NDQ0NDQ5OTk5OTk/Pz8/P0RERERKSkpQUFX/wAALCAAHAAkBAREA/8QANAABAQAAAAAAAAAAAAAAAAAABAcQAAECBQUBAAAAAAAAAAAAAAEAEQIEEiExAwYUM2Gh/9oACAEBAAA/AHbIlZSDv066gBCwBYXfJDHFwqfw/B8X/9k="
+        }
+      },
+      "out": {
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -7098,6 +7136,9 @@
         }
       },
       "out": {
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -7112,6 +7153,9 @@
         }
       },
       "out": {
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"pictures\":2}"
         }
@@ -7143,6 +7187,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"pictures\":2}"
@@ -7176,6 +7223,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"pictures\":2}"
         }
@@ -7207,6 +7257,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"pictures\":2}"
@@ -7240,6 +7293,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"pictures\":2}"
         }
@@ -7272,6 +7328,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"pictures\":2}"
         }
@@ -7286,6 +7345,9 @@
         }
       },
       "out": {
+        "orientation": {
+          "hex": "0000080008"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"profile\":\"Display P3\",\"orientation\":8,\"pictures\":1}"
         }
@@ -7317,6 +7379,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"coarse\":true}"
@@ -7350,6 +7415,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"coarse\":true}"
         }
@@ -7381,6 +7449,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"coarse\":true}"

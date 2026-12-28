@@ -107,14 +107,17 @@ function OpBody({
   const isDecode = spec.id === DECODE_IMAGE;
   const isDrawing = spec.id === DRAW_SVG;
   const decoded = useDecodeFacts(isDecode || isDrawing ? node.id : null);
-  const many = isDecode && (hasFrames(decoded.pick) || (definition !== null && !decoded.facts));
+  const anyFile = definition !== null && !decoded.facts;
+  const many = isDecode && (hasFrames(decoded.pick) || anyFile);
+  // Its Orientation, the same way, with a file that states one
+  const oriented = isDecode && (decoded.file?.orientation !== undefined || anyFile);
   const isQr = spec.id === READ_QR;
   const qr = useQrFacts(isQr ? node.id : null);
   // Read QR's Code is one of those the picture has, while that is known
   const codes = useMemo(() => ({ first: 1, last: qr?.count ?? null }), [qr?.count]);
   const outputsShown = useMemo(
-    () => outputsShownOf(spec, shownParams, wiredOuts, many),
-    [spec, shownParams, wiredOuts, many]
+    () => outputsShownOf(spec, shownParams, wiredOuts, many, oriented),
+    [spec, shownParams, wiredOuts, many, oriented]
   );
 
   const { locks, rows, drawnIds } = useVisiblePortRows(spec, shownParams, wired, wiredOuts, {

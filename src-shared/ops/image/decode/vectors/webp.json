@@ -1421,6 +1421,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -1452,6 +1455,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
@@ -1485,6 +1491,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -1516,6 +1525,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
@@ -1549,6 +1561,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -1580,6 +1595,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
@@ -1613,6 +1631,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -1644,6 +1665,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
@@ -1677,6 +1701,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"profile\":\"Display P3\"}"
         }
@@ -1708,6 +1735,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"profile\":\"ICC\"}"
@@ -1741,6 +1771,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080006"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"orientation\":6}"
         }
@@ -1772,6 +1805,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080008"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"orientation\":8}"
@@ -1805,6 +1841,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080006"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"orientation\":6}"
         }
@@ -1837,8 +1876,11 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
-          "text": "{\"frames\":1,\"first\":1}"
+          "text": "{\"frames\":1,\"first\":1,\"orientation\":1}"
         }
       }
     },
@@ -1868,6 +1910,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080006"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"profile\":\"Display P3\",\"orientation\":6}"
@@ -1901,6 +1946,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"emptyEnd\":true}"
         }
@@ -1932,6 +1980,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
@@ -1965,6 +2016,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"emptyEnd\":true}"
         }
@@ -1997,6 +2051,9 @@
             "values": {}
           }
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "facts": {
           "text": "{\"frames\":1,\"first\":1}"
         }
@@ -2028,6 +2085,9 @@
             "key": "image.file.decode.errors.noDelay",
             "values": {}
           }
+        },
+        "orientation": {
+          "hex": "0000080001"
         },
         "facts": {
           "text": "{\"frames\":1,\"first\":1,\"emptyEnd\":true}"
