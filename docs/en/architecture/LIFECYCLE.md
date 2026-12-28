@@ -57,7 +57,7 @@ examples that run it and the start screen's examples with it. It changes and jud
 | **The guides' pictures**: when a guide that names it has one, `npm run docs:pictures -- <name>` says whether it changed. Look at the difference, and write the new one with `--write` ([A guide's picture](DOCS.md#a-guides-picture)) | That a picture has its scene: `npm run check-docs`. The rest: you |
 | **The start screen's examples**: values and pictures ([START_SCREEN.md](START_SCREEN.md#the-examples)) | Words' values: Jest. BitsMixer's: `node scripts/examples/check-values.mjs`, by hand. Pictures: you |
 | **The architecture pages** that describe it | You |
-| **The changelog**: a line, under *Fixed* when a released version had the bug. A wrong result says what was wrong, so people know which of theirs to check | You |
+| **The changelog**: a line, under *Fixed* when a released version had the bug. For something not released yet, correct the line that introduces it, or write none. A wrong result says what was wrong, so people know which of theirs to check | You |
 
 ## Renaming or removing one
 

@@ -101,8 +101,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Pixels to bytes** gives a picture's pixels back as bytes, to hash or compare them. A wire
   from a picture to a node that takes bytes does it by itself.
 - BitsMixer: **Decode image** gives the pixels of a JPEG, a PNG, a GIF, a BMP or a WebP as the file has
-  them: greys, a PNG's 16 bits, a palette and the colours under transparent pixels. Such a file wired
-  into a node that takes a picture is decoded by itself.
+  them: greys, a PNG's 16 bits, a palette and the colours under transparent pixels. It reads progressive
+  JPEGs, BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded or with OS/2's headers, and lossy
+  and lossless WebPs. Such a file wired into a node that takes a picture is decoded by itself.
 - BitsMixer: an Image view's bar has **R**, **G**, **B** and **A** for a picture's channels: click one
   to switch it off, double-click it to see it alone. Alpha off shows what a transparent area still has
   in it. The new operation **Channels** does the same to the picture itself, and *Show pixels* in the
@@ -115,11 +116,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   shows a view that was saved above 16× in Fit.
 - BitsMixer: Decode image picks any frame of an animated PNG, GIF or WebP, as it's drawn or as it's stored, and
   gives how many there are, how long each is shown and the palette.
-- BitsMixer: Decode image reads JPEGs, progressive ones too. It names a colour profile and a rotation, gives a
-  photo's orientation as a number, and counts the other pictures in the file.
-- BitsMixer: Decode image reads BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded ones and
-  ones with OS/2's headers.
-- BitsMixer: Decode image reads WebPs, lossy and lossless, with the colours under transparent pixels.
+- BitsMixer: Decode image names a file's colour profile and its rotation, gives a photo's orientation as a
+  number, and says how many other pictures and how many bytes after the picture the file has. It says where a
+  damaged file is damaged, and can keep the whole rows that are sure to be right.
 - BitsMixer: **Draw SVG** makes a picture of pixels out of an SVG, at any size, on white, on black or on nothing.
   It draws shapes, paths, gradients, clip paths and style sheets, gives the same pixels on every computer, and
   says what it leaves out, such as texts. Decode image draws an SVG too, so one can be wired into Read QR.
@@ -132,8 +131,6 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   the 256 codes. **Compare images** says how many pixels of two pictures differ, by how much and where, and shows it as a
   picture. **Histogram** counts how many pixels have each value.
 - BitsMixer: the Entropy view draws a histogram: wire Histogram or the Counts of Byte frequency into it.
-- BitsMixer: Decode image says where a damaged file is damaged, and can keep the whole rows that are sure
-  to be right. It also says how many bytes come after the picture.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a
   PNG. Agents can look at it too.
 - BitsMixer: **Read QR** finds the QR codes in a picture, Micro QR and rMQR codes too, and gives their bytes, their
@@ -348,7 +345,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   input gives no value.
 - BitsMixer: a bypassed chain with nothing in its main input passes on that input's default. The views said
   "no input", while a Template already used it.
-- BitsMixer: a bypassed chain passes a list on also when another of its outputs is a picture or a record. What came
+- BitsMixer: a bypassed chain passes a list on also when another of its outputs is a record. What came
   after it said that nothing came in. A bypassed chain with something wrong in another of its inputs
   passes its value on too.
 - BitsMixer: a single value wired into an input that takes only a list, as in a document made elsewhere, or behind a
@@ -393,8 +390,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   sheet is being worked out.
 - The scrollbars of BitsMixer's Hex, Text, Tree and Diff views keep the normal arrow, without the hand. The hand on
   Words' minimap closes while you drag it.
-- BitsMixer: a Report in the monitor sidebar is where you left it when you come back to its tab, or move the tab
-  to another pane. It started at the top.
+- BitsMixer: a Report in the monitor sidebar is where you left it when you come back to its tab. It started at
+  the top.
 - BitsMixer: in the desktop app, a node could stay without its value when a node after it was changed or
   deleted at the moment it began to run.
 - BitsMixer: a value changed, undone and redone in quick succession, or a node deleted and put back, shows the right
@@ -402,15 +399,13 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   until the next change.
 - BitsMixer: when a node was cancelled, a Report after it goes on once a value it shows is changed, and so do the nodes
   after the Report. They stayed cancelled until *Run*.
-- BitsMixer: a cancelled Decode image, or a cancelled conversion on a wire to an image, stays cancelled until *Run*
-  or a change. It went on by itself when something else read it, as its own notes, a Channels or a Read QR do.
 - BitsMixer: a Check of a cancelled node says that it's cancelled, and so do a Tree view, its pins and a Report's
   slot. They said "Checking", "Reading…" and "Waiting…". A Check's *failures* could stay "…" after the node had its
   value, and a Report in an open chain "Waiting…" when the chain was cancelled outside.
 - BitsMixer: a cancelled node that works again for a node after it shows that it works, with *Cancel*. It said
   "Cancelled", with *Run*, until its value was there. A node that works again after *Run* no longer says
   "≥ 0 B, empty", and a cancelled Diff no "…" for its mode.
-- BitsMixer: a Text view on *Automatic* counts the lines again when a new value is in another encoding. It kept the
+- BitsMixer: a Text view on *Auto* counts the lines again when a new value is in another encoding. It kept the
   number of lines, and the numbers beside them, of the encoding before.
 - BitsMixer: a selection in a Text view goes when the text is read in another encoding. It stayed on the same
   bytes, so other letters were marked, and *Copy* could give broken ones.
@@ -435,8 +430,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: after a quick undo, a parser's row could show the size of its tree in bytes, without its
   format and its number of items, until the next change.
 - A drag that starts on a view's bar, on a node's edge or in the empty room of a node no longer selects
-  the texts of the whole sheet, and a click on the sheet clears a selected text in *Move* too. A drag
-  over a value, such as a size in a bar, selects that value alone, from the left and from the right.
+  the texts of the whole sheet, and a click on the sheet clears a selected text also when a drag moves the
+  sheet. A drag over a value, such as a size in a bar, selects that value alone, from the left and from the
+  right.
 - A press on a scrollbar beside its thumb scrolls there, and goes on scrolling while you hold the button
   and move: in the panels, the list for adding an operation, the Hex, Text and Diff views, an Input's Hex
   editor and the minimap of a Words sheet. It took a second press before.
