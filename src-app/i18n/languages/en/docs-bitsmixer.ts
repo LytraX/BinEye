@@ -258,7 +258,7 @@ const texts: BitsmixerDocsTexts = {
         frequency: 'How many times each byte value, 0x00 to 0xFF, is there.',
         block:
           'The bytes in a block: a number, or a size such as 4k or 1m. 4096 unless you choose.',
-        save: SAVE_ITEM,
+        save: `${SAVE_ITEM} Of counts, a CSV with each value and its count.`,
         window: WINDOW,
       },
       limits: [
