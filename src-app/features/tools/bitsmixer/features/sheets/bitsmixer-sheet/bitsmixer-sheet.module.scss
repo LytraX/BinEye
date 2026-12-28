@@ -79,6 +79,7 @@
 // The engine notice has its place, in two lines at most, and its button is to be pressed
 .engineLine ~ .bypassNotice {
   bottom: 66px;
+  z-index: 19;
 }
 
 [data-selection-bar] ~ .engineLine ~ .bypassNotice {
