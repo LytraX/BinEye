@@ -454,8 +454,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   the old one until the next change.
 - BitsMixer: a node that stops the engine each time no longer keeps the computer busy with starting it
   again, or the other nodes without a result. BinEye finds the node, which says *The engine stops at this
-  node* and waits for a change, *Run* or *Try again*. The rest of the sheet works on, and the document
-  can be saved meanwhile.
+  node* and waits for a change or *Try again*. The rest of the sheet works on, also beside a long
+  calculation, and the document can be saved meanwhile.
+- BitsMixer: while a node works on, the ones that wait for their new results say *working…*. They
+  kept the results of the inputs before, as if they were right.
 - BitsMixer: when the engine stopped just as BinEye kept a sheet's first change, the sheet had no more
   results until it was opened again. It goes on now.
 - BitsMixer: in the web app and in VS Code, a node no longer stays at *working…* for good after the browser

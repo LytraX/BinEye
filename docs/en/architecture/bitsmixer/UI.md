@@ -269,7 +269,7 @@ node's strip says so as its error ("The engine stops at this node"), and what co
 says after any error ("no value: SHA-2 failed"), in its strip and in the views: the runtime puts an error
 in place of the result (`stopOf`, `sayStopped`), and a view that reads a value by its own windows asks for
 it (`useStop`). Every other node has its result. The sheet's one notice is there meanwhile ("The engine
-stopped twice in a row…", with _Try again_). The node is tried again after an edit, another sheet, a
+stopped twice at the same node…", with _Try again_). The node is tried again after an edit, another sheet, a
 Cancel, a Run or _Try again_; the notice goes once it has its answer, or the engine works on it for a
 moment, or nobody asks for it. When the graph itself stops each engine as it's sent, no node is named, and
 each strip without a result says what the notice says (`strip-working.tsx`). What the user asks for by
@@ -1307,8 +1307,14 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   Before, every sync set every strip's result again and every Query, Tree view and path check read
   again: for some 20–50 ms after an add or a delete, the other Queries' counts showed "…", a
   record's chip its byte size, and the Tree views their stale mark. A node whose key does change
-  keeps its previous value shown until the new one comes, as before (a Query's count goes to its
+  keeps its previous value shown until the new one comes, for 300 ms at most (a Query's count goes to its
   running look, `12 …`, and its strip to "…", until the new count).
+
+- **A result of older inputs goes after 300 ms** (`stores/old-results.ts`), and the strip says "working…". Most
+  values come sooner and nothing blinks; past that it would be read as the result of the inputs beside it.
+  It's counted from the first change that the result doesn't have, so typing on doesn't keep it. The engine
+  store drops it for all who read `results`, `use-is-late.ts` does the same for what a view or a row reads
+  itself, and `GraphSync` says `late` when the engine doesn't even take the change.
 
 - **An answer is only ever the asked value's.** An answer names no value, and one made while an edit is on
   its way can be of the graph with that edit, while the page's keys are still those of the graph before. The
@@ -4774,7 +4780,7 @@ value wired into it as a picture.
   Draw SVG in its place, with the wires of its picture (`turnIntoDrawSvg`), selected if the old node was. An Image view
   of an SVG's bytes shows it as the browser draws it, with its texts, and has no _Show pixels_.
 - **An image's size and format** on a strip, an input's row and a Hex view (`use-image-facts.ts`) stay up to 300 ms
-  while the next value is made: a value that comes sooner shows no "working…".
+  while the next value is made, as any result: a value that comes sooner shows no "working…".
 - **The canvas** (`image-canvas.tsx`) draws the picture over a checkerboard of 8 px squares where
   it's transparent (`tools.bitsmixer.image`), centred, with a hairline round it when it's smaller
   than the view. Fit shrinks a picture larger than the view by the fraction that fits it, smoothed,
