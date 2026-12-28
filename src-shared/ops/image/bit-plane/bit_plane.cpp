@@ -39,10 +39,11 @@ class BitPlane : public picture::RowsOp {
         const bool grey = kind == RowKind::Grey8 || kind == RowKind::Grey16;
         const bool index = kind == RowKind::Index8;
         const bool alpha = index || image::hasAlpha(info);
+        // A grey picture is its red, its green and its blue
         const bool has = p.channel == Channel::grey    ? grey
                          : p.channel == Channel::index ? index
                          : p.channel == Channel::alpha ? alpha
-                                                       : !grey;
+                                                       : true;
         if (!has)
             throw InputError(spec::errors::noChannel,
                              {{"channel", nameOf(p.channel)},

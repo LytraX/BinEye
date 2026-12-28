@@ -19,6 +19,17 @@ describe('pixelsNotes', () => {
     expect(pixelsNotes('image.channels.split', picture('rgba8'), {}).taken).toBeNull();
   });
 
+  it('says that Bit plane took the grey for a colour, and nothing where it refuses', () => {
+    const taken = (format: PixelFormat, channel: string) =>
+      pixelsNotes(plane, picture(format), { channel }).taken;
+    expect(taken('grey8', 'red')).toBe('grey');
+    expect(taken('grey1', 'blue')).toBe('grey');
+    expect(taken('grey16', 'grey')).toBeNull();
+    expect(taken('grey8', 'alpha')).toBeNull();
+    expect(taken('grey8', 'index')).toBeNull();
+    expect(taken('rgb8', 'red')).toBeNull();
+  });
+
   it('counts the bits that fill no byte', () => {
     const left = (format: PixelFormat, width: number, channels: string, bits: number) =>
       pixelsNotes(lowest, picture(format, width), { channels, bits }).bitsLeft;

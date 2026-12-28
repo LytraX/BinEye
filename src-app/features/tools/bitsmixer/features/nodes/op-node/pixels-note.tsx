@@ -35,12 +35,15 @@ export function pixelsNotes(
   params: OpNode['params']
 ): PixelsNotes {
   const index = format === 'index8';
-  if (op !== LOWEST_BITS) {
-    const colours = op === SPLIT_CHANNELS || params.channel !== 'index';
-    return { taken: index && colours ? 'palette' : null, bitsLeft: 0 };
+  const grey = format.startsWith('grey');
+  if (op === SPLIT_CHANNELS) return { taken: index ? 'palette' : null, bitsLeft: 0 };
+  if (op === BIT_PLANE) {
+    const { channel } = params;
+    if (index) return { taken: channel === 'index' ? null : 'palette', bitsLeft: 0 };
+    const colour = channel === 'red' || channel === 'green' || channel === 'blue';
+    return { taken: grey && colour ? 'grey' : null, bitsLeft: 0 };
   }
   const set = isChannelSet(params.channels) ? params.channels : ALL_CHANNELS;
-  const grey = format.startsWith('grey');
   // The op refuses these
   if (set === 'none' || (channelOn(set, 'a') && !alpha && !index))
     return { taken: null, bitsLeft: 0 };

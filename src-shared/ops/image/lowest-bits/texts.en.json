@@ -1,6 +1,6 @@
 {
   "title": "Lowest bits",
-  "description": "Take the lowest bits of a picture's channels and put them together as bytes, one pixel after the other. Each pixel gives the bits of its channels in order, alpha last. A picture with a palette gives the bits of its colours. A grey picture has one value a pixel, and gives its bits once. Bits at the end that don't fill a byte are left out.",
+  "description": "Take the lowest bits of a picture's channels and put them together as bytes, one pixel after the other. Each pixel gives the bits of its channels in order, alpha last. A picture with a palette gives the bits of its colours. A grey picture has one value a pixel, and gives its bits once. RGB565 and RGB555 are widened to 8 bits a colour first, so the lowest bit of their red is the fourth, and the three below it come from the widening. Bits at the end that don't fill a byte are left out.",
   "ports": {
     "in": {
       "label": "Image",

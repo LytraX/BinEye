@@ -80,6 +80,45 @@
       }
     },
     {
+      "name": "by hand: a grey picture's blue is its grey",
+      "params": {
+        "channel": "blue",
+        "bit": 2
+      },
+      "in": {
+        "in": {
+          "hex": "04fb0c424d4931010001000300000001000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "ff00ff424d4931010001000300000001000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "by hand: 16 bits of grey as red",
+      "params": {
+        "bit": 8
+      },
+      "in": {
+        "in": {
+          "hex": "010000ff424d4931010003000200000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "ff00424d4931010001000200000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
       "name": "by hand: bit 15 of blue",
       "params": {
         "channel": "blue",
@@ -96,6 +135,42 @@
       "out": {
         "out": {
           "hex": "ff424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "by hand: the lowest bit of RGB565's red",
+      "params": {
+        "bit": 3
+      },
+      "in": {
+        "in": {
+          "hex": "00080020424d493101000a000200000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "ff00424d4931010001000200000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "by hand: below the lowest bit of RGB565's red",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "00080020424d493101000a000200000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "00ff424d4931010001000200000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -3952,11 +4027,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ffff00424d4931010001000100000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -3974,11 +4047,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ffff00424d4931010001000100000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -3996,11 +4067,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ffff00424d4931010001000100000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4082,11 +4151,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff00ff0000ff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4104,11 +4171,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff00ffffff00424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4127,10 +4192,9 @@
         "in": "image"
       },
       "error": {
-        "key": "image.bits.plane.errors.noChannel",
+        "key": "image.bits.plane.errors.noBit",
         "values": {
-          "channel": "Red",
-          "has": "Grey"
+          "last": "7"
         }
       }
     },
@@ -4149,10 +4213,9 @@
         "in": "image"
       },
       "error": {
-        "key": "image.bits.plane.errors.noChannel",
+        "key": "image.bits.plane.errors.noBit",
         "values": {
-          "channel": "Red",
-          "has": "Grey"
+          "last": "7"
         }
       }
     },
@@ -4170,11 +4233,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff00ff0000ff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4192,11 +4253,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff00ffffff00424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4215,10 +4274,9 @@
         "in": "image"
       },
       "error": {
-        "key": "image.bits.plane.errors.noChannel",
+        "key": "image.bits.plane.errors.noBit",
         "values": {
-          "channel": "Green",
-          "has": "Grey"
+          "last": "7"
         }
       }
     },
@@ -4237,10 +4295,9 @@
         "in": "image"
       },
       "error": {
-        "key": "image.bits.plane.errors.noChannel",
+        "key": "image.bits.plane.errors.noBit",
         "values": {
-          "channel": "Green",
-          "has": "Grey"
+          "last": "7"
         }
       }
     },
@@ -4258,11 +4315,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff00ff0000ff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4280,11 +4335,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff00ffffff00424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4303,10 +4356,9 @@
         "in": "image"
       },
       "error": {
-        "key": "image.bits.plane.errors.noChannel",
+        "key": "image.bits.plane.errors.noBit",
         "values": {
-          "channel": "Blue",
-          "has": "Grey"
+          "last": "7"
         }
       }
     },
@@ -4325,10 +4377,9 @@
         "in": "image"
       },
       "error": {
-        "key": "image.bits.plane.errors.noChannel",
+        "key": "image.bits.plane.errors.noBit",
         "values": {
-          "channel": "Blue",
-          "has": "Grey"
+          "last": "7"
         }
       }
     },
@@ -4604,11 +4655,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "0000ff424d4931010001000100000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4626,11 +4675,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "0000ff424d4931010001000100000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4648,11 +4695,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "0000ff424d4931010001000100000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4734,11 +4779,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff0000ffffff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4756,11 +4799,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00ffffff00ff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4778,11 +4819,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ffff00ffff00424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4800,11 +4839,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00ff000000ff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4822,11 +4859,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff0000ffffff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4844,11 +4879,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00ffffff00ff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4866,11 +4899,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ffff00ffff00424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4888,11 +4919,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00ff000000ff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4910,11 +4939,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff0000ffffff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4932,11 +4959,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00ffffff00ff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4954,11 +4979,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ffff00ffff00424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -4976,11 +4999,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00ff000000ff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5254,11 +5275,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "000000424d4931010001000100000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5276,11 +5295,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "000000424d4931010001000100000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5298,11 +5315,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "000000424d4931010001000100000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5384,11 +5399,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff00ff000000424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5406,11 +5419,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff00000000ff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5428,11 +5439,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00ff00ffff00424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5450,11 +5459,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00ff00ffffff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5472,11 +5479,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff00ff000000424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5494,11 +5499,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff00000000ff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5516,11 +5519,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00ff00ffff00424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5538,11 +5539,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00ff00ffffff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5560,11 +5559,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff00ff000000424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5582,11 +5579,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff00000000ff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5604,11 +5599,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00ff00ffff00424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5626,11 +5619,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00ff00ffffff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5904,11 +5895,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff0000424d4931010001000100000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5926,11 +5915,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff0000424d4931010001000100000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -5948,11 +5935,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "ff0000424d4931010001000100000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -6034,11 +6019,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00000000ffff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -6056,11 +6039,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Red",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00000000ffff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -6079,10 +6060,9 @@
         "in": "image"
       },
       "error": {
-        "key": "image.bits.plane.errors.noChannel",
+        "key": "image.bits.plane.errors.noBit",
         "values": {
-          "channel": "Red",
-          "has": "Grey"
+          "last": "7"
         }
       }
     },
@@ -6101,10 +6081,9 @@
         "in": "image"
       },
       "error": {
-        "key": "image.bits.plane.errors.noChannel",
+        "key": "image.bits.plane.errors.noBit",
         "values": {
-          "channel": "Red",
-          "has": "Grey"
+          "last": "7"
         }
       }
     },
@@ -6122,11 +6101,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00000000ffff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -6144,11 +6121,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Green",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00000000ffff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -6167,10 +6142,9 @@
         "in": "image"
       },
       "error": {
-        "key": "image.bits.plane.errors.noChannel",
+        "key": "image.bits.plane.errors.noBit",
         "values": {
-          "channel": "Green",
-          "has": "Grey"
+          "last": "7"
         }
       }
     },
@@ -6189,10 +6163,9 @@
         "in": "image"
       },
       "error": {
-        "key": "image.bits.plane.errors.noChannel",
+        "key": "image.bits.plane.errors.noBit",
         "values": {
-          "channel": "Green",
-          "has": "Grey"
+          "last": "7"
         }
       }
     },
@@ -6210,11 +6183,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00000000ffff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -6232,11 +6203,9 @@
       "types": {
         "in": "image"
       },
-      "error": {
-        "key": "image.bits.plane.errors.noChannel",
-        "values": {
-          "channel": "Blue",
-          "has": "Grey"
+      "out": {
+        "out": {
+          "hex": "00000000ffff424d4931010001000300000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       }
     },
@@ -6255,10 +6224,9 @@
         "in": "image"
       },
       "error": {
-        "key": "image.bits.plane.errors.noChannel",
+        "key": "image.bits.plane.errors.noBit",
         "values": {
-          "channel": "Blue",
-          "has": "Grey"
+          "last": "7"
         }
       }
     },
@@ -6277,10 +6245,9 @@
         "in": "image"
       },
       "error": {
-        "key": "image.bits.plane.errors.noChannel",
+        "key": "image.bits.plane.errors.noBit",
         "values": {
-          "channel": "Blue",
-          "has": "Grey"
+          "last": "7"
         }
       }
     },

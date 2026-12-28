@@ -89,14 +89,14 @@ def made_like(image, rows):
 def bit_plane(image, channel="red", bit=0):
     grey, index = image.fmt in GREYS, image.fmt == INDEX8
     has = ["grey"] if grey else ["red", "green", "blue"] + ["alpha"] * alpha_there(image) + ["index"] * index
-    if channel not in has:
+    if channel not in has and not (grey and channel in ("red", "green", "blue")):
         raise Refused("noChannel", channel=channel.capitalize(), has=", ".join(c.capitalize() for c in has))
     rows, most = image.rows()
     if most >> bit == 0:
         raise Refused("noBit", last=most.bit_length() - 1)
     if channel == "index":
         rows = [[(x,) for x in row] for row in indexes(image)]
-    at = {"green": 1, "blue": 2, "alpha": 3}.get(channel, 0)
+    at = 0 if grey else {"green": 1, "blue": 2, "alpha": 3}.get(channel, 0)
     return v.Image(GREY8, image.width, image.height,
                    bytes(255 if px[at] // 2 ** bit % 2 else 0 for row in rows for px in row))
 
@@ -220,8 +220,14 @@ BY_HAND = {
          hand(GREY8, 1, 2, "FF 00")),
         ("bit 8 of 16 is the high byte's lowest", hand(GREY16, 2, 1, "FF00 0001"), {"channel": "grey", "bit": 8},
          hand(GREY8, 2, 1, "00 FF")),
+        ("a grey picture's blue is its grey", hand(GREY8, 3, 1, "04 FB 0C"), {"channel": "blue", "bit": 2},
+         hand(GREY8, 3, 1, "FF 00 FF")),
+        ("16 bits of grey as red", hand(GREY16BE, 2, 1, "0100 00FF"), {"bit": 8}, hand(GREY8, 2, 1, "FF 00")),
         ("bit 15 of blue", hand(RGBA16, 1, 1, "0000 0000 0080 0000"), {"channel": "blue", "bit": 15},
          hand(GREY8, 1, 1, "FF")),
+        # Red 1 and red 4 of 31: 00001 is 00001 000 in 8 bits, and 00100 is 00100 001
+        ("the lowest bit of RGB565's red", hand(RGB565, 2, 1, "0008 0020"), {"bit": 3}, hand(GREY8, 2, 1, "FF 00")),
+        ("below the lowest bit of RGB565's red", hand(RGB565, 2, 1, "0008 0020"), {}, hand(GREY8, 2, 1, "00 FF")),
         ("a colour of a palette", hand(INDEX8, 2, 1, "01 00", palette=TWO), {"channel": "blue", "bit": 2},
          hand(GREY8, 2, 1, "00 FF")),
         ("a palette's numbers", hand(INDEX8, 2, 1, "01 00", palette=TWO), {"channel": "index"},
@@ -246,6 +252,9 @@ BY_HAND = {
         ("the lowest of 16 bits", hand(GREY16, 1, 1, "3412"), {"bits": 8}, bytes.fromhex("34")),
         ("five bits of three values: 15 bits are one byte", hand(RGB8, 1, 1, "1F 00 FF"), {"bits": 5},
          bytes.fromhex("F8")),
+        # Red 1 of 31 is 00001 000 in 8 bits: its own bit is the first of the four taken
+        ("RGB565's red, four bits", hand(RGB565, 2, 1, "0008 0008"), {"channels": "r", "bits": 4},
+         bytes.fromhex("88")),
         ("too few bits for a byte", hand(RGB8, 2, 1, "010101 010101"), {}, b""),
     ],
     "set-palette": [
@@ -296,10 +305,10 @@ def check_others(pictures):
     for name, image in pictures:
         px, most = array_of(image)
         for i, c in enumerate(CHANNELS):
-            if image.fmt in GREYS or c == "alpha" and not alpha_there(image):
+            if c == "alpha" and not alpha_there(image):
                 continue
             for bit in range(most.bit_length()):
-                want = numpy.where(px[:, :, i] & (1 << bit), 255, 0).astype("u1").tobytes()
+                want = numpy.where(px[:, :, 0 if image.fmt in GREYS else i] & (1 << bit), 255, 0).astype("u1").tobytes()
                 assert bit_plane(image, c, bit).pixels == want, (name, c, bit)
                 n += 1
         for bits in range(1, 9):
