@@ -529,7 +529,7 @@ def histogram_cases(op):
 
     def one(name, image):
         got = histogram(image)
-        out = {c: {"list": {"type": "number", "items": [{"int": str(k) } for k in n]}} if n else
+        out = {c: {"list": {"type": "number", "ints": " ".join(map(str, n))}} if n else
                {"error": {"key": f"{op}.errors.{why[c]}", "values": {}}}
                for c, n in got.items()}
         return {"name": name, "params": {}, **v.image_in(image), "out": out}

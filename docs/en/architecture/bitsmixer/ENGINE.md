@@ -2647,7 +2647,8 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
   `values-oracle.py` (the list pin's 20 and Query's Values' 8 on JSON, and `graphs/values.json`:
   every item type on YAML, TOML, XML and HTML matches, from `tomllib`, ElementTree and
   `html.parser`, YAML's by hand; the user's comments case; a prices list with a decimal comma,
-  Skip and Stop). A vectors file writes a list `{ "list": { "type", "items" } }`; the runner lays an
+  Skip and Stop). A vectors file writes a list `{ "list": { "type", "items" } }`, or one of many whole
+  numbers `{ "type": "number", "ints": "0 3 1" }`; the runner lays an
   input out and compares an output item by item (its layout is the op's); `"types"` gives an
   input's type (Split of a text). Graph steps expect `"list"` and `"lift"` facts.
 - **Fuzz:** the target `list` (`tests/fuzz_list.cpp`, `bm-fuzz-list`): Split's parameters, Join's

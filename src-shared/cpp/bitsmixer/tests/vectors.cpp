@@ -247,20 +247,29 @@ static std::vector<uint8_t> uudecode(const std::vector<uint8_t>& in, const std::
     throw std::runtime_error("uudecode: no begin or end line in " + name);
 }
 
+// A number item, typed in the vectors as decimal digits (an input's convenience)
+static std::vector<uint8_t> intItem(const std::string& digits) {
+    number::Options o;
+    o.as = number::As::Integer;
+    auto r = number::fromText(digits, o);
+    if (!r.why.empty()) throw std::runtime_error("not an int: " + digits);
+    return r.value;
+}
+
 static VectorValue readValue(const json& v, const fs::path& dir) {
     VectorValue out;
     if (v.contains("list")) {
         const json& l = v["list"];
         out.list = true;
         out.itemType = parseType(l.at("type").get<std::string>()).base;
-        for (auto& item : l.at("items")) {
+        if (l.contains("ints")) {
+            // Many of them, with spaces between
+            std::istringstream ints(l["ints"].get<std::string>());
+            for (std::string digits; ints >> digits;) out.items.push_back(intItem(digits));
+        }
+        for (auto& item : l.contains("ints") ? json::array() : l.at("items")) {
             if (item.contains("int")) {
-                // A number item, typed in the vectors as decimal digits (an input's convenience)
-                number::Options o;
-                o.as = number::As::Integer;
-                auto r = number::fromText(item["int"].get<std::string>(), o);
-                if (!r.why.empty()) throw std::runtime_error("not an int: " + item.dump());
-                out.items.push_back(r.value);
+                out.items.push_back(intItem(item["int"].get<std::string>()));
             } else if (item.contains("bool")) {
                 out.items.push_back({static_cast<uint8_t>(item["bool"].get<bool>() ? 1 : 0)});
             } else {
