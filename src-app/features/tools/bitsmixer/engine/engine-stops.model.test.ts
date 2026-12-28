@@ -49,6 +49,8 @@ const OLD_MS = 1500;
 /** What works quickly has its result by then, and what is to be tried again is, but for what asks late */
 const SOON_MS = 6000;
 
+/** The desktop's engine has as many requests at once: the others wait, and a cancel doesn't find them */
+const SLOTS = 16;
 /** All that is asked for has its result by then, also what works for long, one after another */
 const ENOUGH_MS = 1_000_000;
 
@@ -94,6 +96,8 @@ class World {
   work = 3;
   /** The engine works on several values at once, as the desktop's does */
   isParallel = false;
+  /** How likely the first cancel of a request is lost */
+  losses = 0;
   /** Each strip asks again after a change, as the page's do, not only one whose value is another */
   asksAll = false;
   /** How long a slow value takes, in ms */
@@ -225,8 +229,9 @@ class ModelWorker {
       case 'cancel': {
         const rid = m.rid as number;
         // The desktop's can come before the engine has its request, and is lost
-        const { isParallel, rng } = this.world;
-        const isLost = isParallel && !this.lost.has(rid) && rng.int(4) === 0;
+        const { isParallel, rng, losses } = this.world;
+        const isEarly = !this.lost.has(rid) && rng.next() < losses;
+        const isLost = isParallel && (isEarly || !this.underWay.some(([id]) => id === rid));
         if (isLost) this.lost.add(rid);
         const found = !isLost && this.tickets.delete(rid);
         if (found)
@@ -295,10 +300,11 @@ class ModelWorker {
     return !this.over && [...this.tickets.values()].some(ticket => ticket.node === node);
   }
 
-  /** What it works on now: all, or the first of the highest priority */
+  /** What it works on now: the first `SLOTS`, or the first of the highest priority */
   private get underWay(): [number, Ticket][] {
-    const all = [...this.tickets].sort(([, a], [, b]) => b.priority - a.priority);
-    return this.world.isParallel ? all : all.slice(0, 1);
+    const all = [...this.tickets];
+    if (this.world.isParallel) return all.sort(([a], [b]) => a - b).slice(0, SLOTS);
+    return all.sort(([, a], [, b]) => b.priority - a.priority).slice(0, 1);
   }
 
   private slice(): void {
@@ -722,6 +728,7 @@ async function sequence(seed: number): Promise<string[]> {
   world.odds = rng.pick([0.02, 0.1, 0.4]);
   world.work = rng.pick([0, 3, 40]);
   world.isParallel = rng.int(2) === 0;
+  world.losses = rng.pick([0, 0.2, 1]);
   world.asksAll = rng.int(2) === 0;
   world.slow = rng.pick([1500, 30_000]);
   world.lateness = rng.pick([0, 0, 900, 2000]);

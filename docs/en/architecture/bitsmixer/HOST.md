@@ -619,6 +619,9 @@ await client.status(['aes']);
 - **Pieces.** A window larger than the transport carries in one call (`maxPiece`: 4 MiB on the
   shared buffer, 1 MiB on the scheme) is asked as a series of pieces, which stop where the value
   ends.
+- **A cancel** is sent every 300 ms until the engine answers, by a client with `waitsAfterStops`. The
+  desktop's can come before the engine has the request, as when all 16 slots of the scheme are in use: it
+  finds nothing to cancel then, and what works on for nobody would keep a slot.
 - **Errors** are `BmError` with a `code`: `engine-gone` (with its `reason`), `cancelled`, `stale`,
   `op-error` and `refused` (with the engine's i18n `key`, `values` and `node`), `bad-command`,
   `unavailable`, `transport`.
@@ -640,8 +643,7 @@ await client.status(['aes']);
     then the last one asked for. An answer clears one.
   - What works for long is given up for them: when a suspect has waited for 300 ms, all that the engine works
     on is cancelled there, suspect or not, and asked again after the others; whoever asked for it hears
-    nothing of that. The cancel is sent every 300 ms until the engine lets go: the desktop's can come before
-    the engine has the request, which finds nothing to cancel. Those left have all worked for long, and go on together. When their engine ends too, they
+    nothing of that. Those left have all worked for long, and go on together. When their engine ends too, they
     are tried alone in turns, each four times as long as the one before, so that one that works for a while
     before it ends the engine is found beside one that works for hours.
   - A suspect that ends an engine alone is a _culprit_: two engines ended at it, the second with nothing

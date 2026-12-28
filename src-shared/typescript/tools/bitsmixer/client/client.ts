@@ -66,6 +66,8 @@ interface CallIds {
   next(): number;
   /** No call is under way */
   none(): void;
+  /** Whether that call is under way */
+  has(rid: number): boolean;
 }
 
 /** Each byte's two hex digits, for the commands that carry bytes as hex */
@@ -73,6 +75,8 @@ const HEX = Array.from({ length: 256 }, (_, b) => b.toString(16).padStart(2, '0'
 const CONTENT_PIECE = 64 * 1024;
 /** A compaction that is followed writes this much between two answers */
 const COMPACT_STEP = 16 << 20;
+/** How often a cancel is sent until the engine answers */
+const CANCEL_AGAIN_MS = 300;
 type ContentRef = Extract<BmInputValue, { content: unknown }>;
 
 interface StagedInput {
@@ -617,6 +621,17 @@ export class BmClient {
 
   // ---- internals ------------------------------------------------------------------------------
 
+  /**
+   * Until the call is over: the desktop's cancel can come before the engine has its request, which finds
+   * nothing to cancel, and what works on for nobody keeps the others waiting. The command line program has no
+   * timers
+   */
+  private cancelCall(rid: number, rids: Pick<CallIds, 'has'>): void {
+    if (!rids.has(rid)) return;
+    this.transport.cancel(rid);
+    if (this.waitsAfterStops) setTimeout(() => this.cancelCall(rid, rids), CANCEL_AGAIN_MS);
+  }
+
   /** One call to the engine: made again, once it's its turn, when it was given up for others */
   private async untilDone<T>(
     call: OpenCall,
@@ -626,7 +641,7 @@ export class BmClient {
     for (;;) {
       const rid = rids.next();
       this.stops.sent(call);
-      call.giveUp = () => this.transport.cancel(rid);
+      call.giveUp = () => this.cancelCall(rid, rids);
       try {
         return await ask(rid);
       } catch (error) {
@@ -660,10 +675,11 @@ export class BmClient {
     });
     // An unhandled rejection of `gone` alone would be reported: the race below handles it
     gone.catch(() => undefined);
+    const has = (rid: number) => !over && currentRid === rid;
     const cancel = (): void => {
       if (cancelled) return;
       cancelled = true;
-      if (currentRid) this.transport.cancel(currentRid);
+      if (currentRid) this.cancelCall(currentRid, { has });
       // No engine has it yet, and none is waited for
       else rejectGone(cancelledError());
     };
@@ -683,7 +699,7 @@ export class BmClient {
       begun = this.begun;
       return (currentRid = this.nextId++);
     };
-    const result = Promise.race([work({ next, none }), gone])
+    const result = Promise.race([work({ next, none, has }), gone])
       .catch((error: unknown) => {
         this.callFailed(call, error, begun);
         throw error;

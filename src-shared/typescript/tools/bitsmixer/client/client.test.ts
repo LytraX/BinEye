@@ -609,6 +609,17 @@ describe('BmClient: what ends each engine', () => {
     expect(new Set(t.cancels).size).toBe(1);
   });
 
+  it('cancels again until the engine answers', async () => {
+    const { t, c, ask } = await deadly();
+    const cancel = t.cancel.bind(t);
+    t.cancel = rid => (t.cancels.length < 2 ? t.cancels.push(rid) : cancel(rid));
+    const long = ask('long');
+    await tick(10);
+    long.cancel();
+    await tick(1000);
+    expect([long.got.says, c.pendingCount, t.cancels.length]).toEqual(['cancelled', 0, 3]);
+  });
+
   it('finds one that works for a while before it ends the engine, beside one that works for long', async () => {
     const { said, ask, engine } = await deadly();
     engine.ms = 2000;
