@@ -6,6 +6,10 @@
  * It lies over the bar, so nothing in the bar moves while the pointer does: after the picture's
  * words where there is room, else in their place, and while the pointer is on the picture over the
  * tools as well. Its numbers have a fixed width.
+ *
+ * Where not all of it fits, whole parts give way, never a part of a number: the offset while the
+ * pointer is on the picture, else the numbers, whose bytes the Hex views mark. What fits is worked
+ * out with the widest line of the picture, so it stays the same from pixel to pixel.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -46,13 +50,24 @@ const wide = (text: number | string | undefined, columns: number) =>
 
 const P = 'tools.bitsmixer.nodes.image.pixel';
 
-/** A pixel's line; `numbers` null: they aren't here yet */
-export function pixelText(
+type Part = 'place' | 'numbers' | 'offset';
+type Parts = readonly Part[];
+const PARTS: Parts = ['place', 'numbers', 'offset'];
+/** What the line says, the first that fits */
+const HOVERED: readonly Parts[] = [PARTS, ['place', 'numbers'], ['place']];
+const SELECTED: readonly Parts[] = [PARTS, ['place', 'offset'], ['place']];
+
+const BETWEEN = ' · ';
+const lineOf = (texts: Record<Part, string>, parts: Parts) =>
+  parts.map(part => texts[part]).join(BETWEEN);
+
+/** A pixel's line in its parts; `numbers` null: they aren't here yet */
+function pixelTexts(
   t: TFunction,
   info: ImageInfo,
   { x, y }: Point,
   numbers: PixelNumbers | null
-): string {
+): Record<Part, string> {
   const digits = pixelDigits(info.format);
   const last = { x: info.width - 1, y: info.height - 1 };
   const place = wide(t(`${P}.place`, { x, y }), t(`${P}.place`, last).length);
@@ -60,36 +75,51 @@ export function pixelText(
   const [r, g, b, a] = (colour ?? []).map(value => wide(value, digits));
   const none = wide(undefined, digits);
   const rgb = { r: r ?? none, g: g ?? none, b: b ?? none };
-  const parts = [place];
+  const parts: string[] = [];
   if (info.format === 'index8') parts.push(t(`${P}.index`, { index: wide(index, digits) }));
   if (info.format.startsWith('grey')) parts.push(wide(grey, digits));
   else if (a !== undefined || info.alpha) parts.push(t(`${P}.rgba`, { ...rgb, a: a ?? none }));
   else parts.push(t(`${P}.rgb`, rgb));
   const { offset } = pixelRange(info, { x, y });
-  parts.push(`0x${offset.toString(16).toUpperCase()}`);
-  return parts.join(' · ');
+  return {
+    place,
+    numbers: parts.join(BETWEEN),
+    offset: `0x${offset.toString(16).toUpperCase()}`,
+  };
 }
 
 /** The bar's gap and its padding (monitor-bar.scss), and the least room after the line, in CSS px */
 const GAP = 10;
 const LEFT = 16;
 const RIGHT = 4;
+/** The glyphs whose width is measured */
+const GAUGE = 40;
 
 interface Room {
   left: number;
   width: number;
+  parts: Parts;
 }
 
-/** Where the line goes in its bar, `need` px wide */
-function roomIn(bar: HTMLElement, need: number, overTools: boolean): Room {
+/** Where the line goes in its bar, and which of its parts it says there */
+function roomIn(bar: HTMLElement, widthOf: (parts: Parts) => number, overTools: boolean): Room {
   const words = bar.querySelector<HTMLElement>('[data-bm-image-header]');
   const tools = bar.querySelector<HTMLElement>('[data-monitor-tools]');
   const wordsEnd = words?.offsetWidth ? words.offsetLeft + words.offsetWidth : LEFT;
   const end = tools ? tools.offsetLeft - GAP : bar.clientWidth - RIGHT;
   const after = wordsEnd + GAP;
-  if (need <= end - after) return { left: after, width: end - after };
-  if (need > end - LEFT && overTools) return { left: LEFT, width: bar.clientWidth - RIGHT - LEFT };
-  return { left: LEFT, width: Math.max(0, end - LEFT) };
+  const rooms = [
+    { left: after, width: end - after },
+    { left: LEFT, width: Math.max(0, end - LEFT) },
+  ];
+  if (overTools) rooms.push({ left: LEFT, width: bar.clientWidth - RIGHT - LEFT });
+  const lines = overTools ? HOVERED : SELECTED;
+  for (const parts of lines) {
+    const need = widthOf(parts);
+    const room = rooms.find(({ width }) => need <= width);
+    if (room) return { ...room, parts };
+  }
+  return { ...rooms[rooms.length - 1], parts: lines[lines.length - 1] };
 }
 
 interface PixelLineProps {
@@ -115,22 +145,35 @@ export function PixelLine({ bar, info, reader, hovered, selected }: PixelLinePro
 
   const bytes = range && reader.bytes(range);
   const known = bytes && (!info.colours || reader.palette);
-  const text =
+  const texts =
     pixel &&
-    pixelText(t, info, pixel, known ? pixelNumbers(info, pixel.x, bytes, reader.palette) : null);
-  // The offset, at the end, is the one part whose width changes: room for the largest
-  const largest = (info.height * info.rowBytes - 1).toString(16);
-  const columns = text ? text.lastIndexOf('x') + 1 + largest.length : 0;
+    pixelTexts(t, info, pixel, known ? pixelNumbers(info, pixel.x, bytes, reader.palette) : null);
+  const place = texts?.place.length ?? 0;
+  const values = texts?.numbers.length ?? 0;
+  // The one part whose width changes: room for the largest
+  const largest = '0x'.length + (info.height * info.rowBytes - 1).toString(16).length;
 
   const gauge = useRef<HTMLSpanElement>(null);
   const [room, setRoom] = useState<Room | null>(null);
   const overTools = under !== null;
   useLayoutEffect(() => {
     const el = bar.current;
-    if (!el || !columns) return;
+    if (!el || !place) return;
     const fit = () => {
-      const next = roomIn(el, gauge.current?.offsetWidth ?? 0, overTools);
-      setRoom(last => (last?.left === next.left && last.width === next.width ? last : next));
+      const column = (gauge.current?.offsetWidth ?? 0) / GAUGE;
+      const widths: Record<Part, number> = { place, numbers: values, offset: largest };
+      const widthOf = (parts: Parts) => {
+        const between = (parts.length - 1) * BETWEEN.length;
+        const columns = parts.reduce((sum, part) => sum + widths[part], between);
+        // And what offsetWidth rounds away: a line a little too wide would end in "…"
+        return Math.ceil(columns * column) + 1;
+      };
+      const next = roomIn(el, widthOf, overTools);
+      setRoom(last =>
+        last?.left === next.left && last.width === next.width && last.parts === next.parts
+          ? last
+          : next
+      );
     };
     fit();
     const win = ownerWindowOf(el);
@@ -139,25 +182,26 @@ export function PixelLine({ bar, info, reader, hovered, selected }: PixelLinePro
     size.observe(el);
     for (const part of el.children) size.observe(part);
     return () => size.disconnect();
-  }, [bar, columns, overTools]);
+  }, [bar, place, values, largest, overTools]);
 
-  if (!text) return null;
+  if (!texts) return null;
+  const parts = room?.parts ?? PARTS;
   return (
     <>
       <span
         ref={gauge}
         className={styles.pixelGauge}
-        style={{ width: `${columns}ch` }}
+        style={{ width: `${GAUGE}ch` }}
         data-export="skip"
       />
       <div
         className={styles.pixelLine}
-        style={room ?? { visibility: 'hidden' }}
+        style={room ? { left: room.left, width: room.width } : { visibility: 'hidden' }}
         data-bm-image-pixel={under ? 'hovered' : 'selected'}
         data-export="skip"
       >
-        {text}
-        <CutHint />
+        {lineOf(texts, parts)}
+        <CutHint note={parts === PARTS ? undefined : lineOf(texts, PARTS)} />
       </div>
     </>
   );
