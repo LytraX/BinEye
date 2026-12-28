@@ -254,7 +254,8 @@ void runImageBench(const std::string& path, const std::string& folder) {
     };
     // As the web worker runs one: the longest step is how long nothing else gets a turn
     const auto inSteps = [&](const std::string& label, const char* op, const Rope& in,
-                             const RawParams& params = {}) {
+                             const RawParams& params = {}, RunInputs inputs = {}) {
+        inputs["in"] = in;
         RunOptions o;
         o.stepBytes = 256u << 10;
         double longest = 0;
@@ -269,7 +270,7 @@ void runImageBench(const std::string& path, const std::string& folder) {
             ++steps;
             most = std::max(most, store.opUsed());
         };
-        RunResult r = runOp(store, *findOp(op), params, {{"in", in}}, o);
+        RunResult r = runOp(store, *findOp(op), params, inputs, o);
         const double ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
         std::printf("%-54s %9.1f ms, longest step %6.1f ms of %llu, %.1f MiB at once\n",
                     label.c_str(), ms, longest, static_cast<unsigned long long>(steps),
@@ -330,6 +331,19 @@ void runImageBench(const std::string& path, const std::string& folder) {
             for (const char* channels : {"gba", "r"})
                 time(label + ", " + channels, "image.channels.select", made,
                      {{"channels", RawParam::ofString(channels)}});
+            for (const auto& [op, params] :
+                 std::initializer_list<std::pair<const char*, RawParams>>{
+                     {"image.bits.plane", {}},
+                     {"image.bits.lowest", {}},
+                     {"image.bits.lowest", {{"order", RawParam::ofString("columns")}}},
+                     {"image.area.crop", {{"left", RawParam::ofInt(1)}}},
+                     {"image.area.turn", {{"turn", RawParam::ofString("half")}}},
+                     {"image.area.turn", {{"turn", RawParam::ofString("right")}}}})
+                inSteps(label + ", " + op, op, made, params);
+            const RunResult grey =
+                inSteps(label + ", image.channels.split", "image.channels.split", made);
+            inSteps(label + ", image.palette.set", "image.palette.set", grey.outputs.at(0), {},
+                    {{"palette", rope(std::vector<uint8_t>(1020))}});
             time(label, "image.view.fit", made, {});
             time(label, "image.view.tiles", made, {});
             Rope png = time(label, "image.file.encode", made, {});

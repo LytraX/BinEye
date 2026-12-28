@@ -8,6 +8,8 @@
 // - the tiles hold the pixels RowReader gives, whole or by a window;
 // - Channels gives each pixel's channel as RowReader does, or 0, and an alpha of all ones, whatever
 //   layout the picture has; with all of them on it gives the value itself;
+// - turned and turned back, and split into channels and joined again, a picture has the pixels it
+// had;
 // - Pixels to bytes gives a part of the value;
 // - Make image's value is one this reads, over the bytes it was given;
 // - Decode image gives an image, or an error, the same in steps and pieces, and what it keeps of a
@@ -78,11 +80,10 @@ Rope ropeOf(const Bytes& in, size_t cut) {
     return ropeFromBytesCut(store(), in.data(), in.size(), cuts);
 }
 
-Out run(const char* id, const RawParams& params, const Rope& in, uint64_t step,
-        KeptValues* kept = nullptr) {
+// The first output, or output `at` of several
+Out runWith(const char* id, const RawParams& params, const RunInputs& inputs, uint64_t step,
+            KeptValues* kept = nullptr, size_t at = 0) {
     Out r;
-    RunInputs inputs;
-    inputs["in"] = in;
     RunOptions o;
     o.stepBytes = step;
     o.kept = kept;
@@ -90,7 +91,7 @@ Out run(const char* id, const RawParams& params, const Rope& in, uint64_t step,
     // through every chunk, and wait, for each one more
     if (!std::strcmp(id, "image.file.decode")) o.memoryLimit = 64u << 20;
     try {
-        const Rope out = runOp(store(), *findOp(id), params, inputs, o).outputs.at(0);
+        const Rope out = runOp(store(), *findOp(id), params, inputs, o).outputs.at(at);
         r.value.resize(static_cast<size_t>(out.size()));
         if (!r.value.empty()) out.read(0, r.value.size(), r.value.data());
     } catch (const OpError& e) {
@@ -98,6 +99,11 @@ Out run(const char* id, const RawParams& params, const Rope& in, uint64_t step,
         for (auto& v : e.values()) r.error += " " + v.name + "=" + v.value;
     }
     return r;
+}
+
+Out run(const char* id, const RawParams& params, const Rope& in, uint64_t step,
+        KeptValues* kept = nullptr) {
+    return runWith(id, params, {{"in", in}}, step, kept);
 }
 
 void checkReaders(const Bytes& value, size_t cut) {
@@ -179,6 +185,73 @@ void checkChannels(const Bytes& value, size_t cut, uint32_t on, bool asGrey) {
             if (q[at] != want) fail("a channel isn't the picture's");
         }
     }
+}
+
+Bytes pixelsOf(const Rope& picture) {
+    image::RowReader r(picture);
+    const size_t line = size_t{r.info().width} * (r.wide() ? 8 : 4);
+    Bytes px(line * r.info().height);
+    for (uint32_t y = 0; y < r.info().height; ++y) r.rgba(y, 0, r.info().width, &px[y * line]);
+    return px;
+}
+
+// What works inside a picture, and what undoes it
+void checkInside(const Bytes& value, size_t cut, const uint8_t* c) {
+    static const char* const kChannels[] = {"red", "green", "blue", "alpha", "grey", "index"};
+    static const char* const kTurns[] = {"none", "right", "half", "left"};
+    const Rope whole = ropeOf(value, 0), pieces = ropeOf(value, cut);
+    const uint64_t step = 1 + cut * 7;
+    const bool isImage = image::readInfo(whole).has_value();
+    const RawParam mirror = RawParam::ofBool(c[19] & 4);
+    const RawParams turn{{"turn", RawParam::ofString(kTurns[c[19] & 3])}, {"mirror", mirror}};
+    const RawParams bits{{"channels", RawParam::ofString(kSwitches[c[20] & 15])},
+                         {"bits", RawParam::ofInt(1 + (c[20] >> 4 & 7))},
+                         {"order", RawParam::ofString(c[20] & 128 ? "columns" : "rows")},
+                         {"colours", RawParam::ofString(c[19] & 8 ? "bgr" : "rgb")},
+                         {"firstBit", RawParam::ofString(c[19] & 16 ? "lowest" : "highest")}};
+    const RawParams plane{{"channel", RawParam::ofString(kChannels[c[21] % 6])},
+                          {"bit", RawParam::ofInt(c[21] >> 4)}};
+    const RawParams part{{"left", RawParam::ofInt(c[16])},
+                         {"top", RawParam::ofInt(c[17])},
+                         {"width", RawParam::ofInt(c[18] & 15)},
+                         {"height", RawParam::ofInt(c[18] >> 4)}};
+    for (const auto& [id, params] :
+         std::initializer_list<std::pair<const char*, RawParams>>{{"image.area.turn", turn},
+                                                                  {"image.bits.lowest", bits},
+                                                                  {"image.bits.plane", plane},
+                                                                  {"image.area.crop", part},
+                                                                  {"image.channels.split", {}}}) {
+        const Out a = run(id, params, whole, 0);
+        if (!(a == run(id, params, pieces, step))) fail("in steps and pieces, another result");
+        if (isImage == (a.error.rfind("imageInvalid", 0) == 0))
+            fail("an op and the reader don't agree on what an image is");
+        if (a.error.empty() && std::strcmp(id, "image.bits.lowest") &&
+            !image::readInfo(ropeOf(a.value, 0)))
+            fail("an op made something else than an image");
+    }
+    if (!isImage) return;
+    const Out turned = run("image.area.turn", turn, whole, 0);
+    if (!turned.error.empty()) return;
+    const Bytes was = pixelsOf(whole);
+    // The other way round and then mirrored: that is turned the same way after a mirror
+    const int back = c[19] & 4 ? c[19] & 3 : (4 - (c[19] & 3)) & 3;
+    const Out again =
+        run("image.area.turn", {{"turn", RawParam::ofString(kTurns[back])}, {"mirror", mirror}},
+            ropeOf(turned.value, 0), 0);
+    if (pixelsOf(ropeOf(again.value, 0)) != was) fail("turned and turned back, another picture");
+    RunInputs channels;
+    static const char* const kNames[] = {"red", "green", "blue", "alpha"};
+    for (size_t i = 0; i < 4; ++i)
+        channels[kNames[i]] =
+            ropeOf(runWith("image.channels.split", {}, {{"in", whole}}, 0, nullptr, i).value, 0);
+    const Out joined = runWith("image.channels.join", {}, channels, step);
+    if (!joined.error.empty() || pixelsOf(ropeOf(joined.value, 0)) != was)
+        fail("split and joined again, another picture");
+    const Bytes colours(1 + c[14] * size_t{4} + (c[21] & 1 ? 3 : 0), 7);
+    const Out set =
+        runWith("image.palette.set", {}, {{"in", pieces}, {"palette", ropeOf(colours, 0)}}, step);
+    if (set.error.empty() && !image::readInfo(ropeOf(set.value, 0)))
+        fail("Set palette made something else");
 }
 
 void checkMake(const uint8_t* c, const Bytes& body, size_t cut) {
@@ -598,5 +671,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     body.insert(body.end(), trailer, trailer + image::kTrailer);
     checkReaders(body, cut);
     checkChannels(body, cut, c[23] & 15, c[23] & 16);
+    checkInside(body, cut, c);
     return 0;
 }
