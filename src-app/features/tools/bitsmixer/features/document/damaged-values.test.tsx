@@ -18,17 +18,20 @@ import { refWithPatch, valueWithPatch } from '@shared/tools/bitsmixer/edit/input
 import { crc32 } from '@shared/utils/crc32';
 import { hostStorage } from '@utils/store/host-storage';
 import '@utils/blob-test-utils';
+import { noteCopiedNodes } from '@ui/clipboard-kind';
 import { setTyped } from '@/bitsmixer/features/input-editor/set-typed';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { collapseNodes } from '@/bitsmixer/features/surface/make-chain';
 import { NodeStatus } from '@/bitsmixer/features/nodes/status/node-status';
 import { sheetCopies } from '@/bitsmixer/features/sheets/bitsmixer-sheet/copied-nodes';
+import { pasteNodes } from '@/bitsmixer/features/sheets/bitsmixer-sheet/paste-nodes';
+import { lastCopy } from '@/bitsmixer/features/sheets/bitsmixer-sheet/taken-nodes';
 import { collapseRefused } from '@/bitsmixer/stores/chain-actions';
 import { isDamaged } from '@/bitsmixer/stores/damaged-values';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
-import { isOpen } from '@/bitsmixer/stores/open-chain';
+import { goTo, isOpen, openInstance } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -358,6 +361,71 @@ it('typed back before its check has ended, it is found', async () => {
   expect(warningOf('key')).toBeNull();
   engineAnswers.dispatchEvent(new Event('on'));
   await waitFor(() => expect(isDamaged(useSourceStore.getState().sources.a)).toBe(true));
+});
+
+describe('a paste into an open chain', () => {
+  // jsdom has none
+  beforeAll(() => void Object.assign(document, { execCommand: () => false }));
+
+  let text = '';
+  const copy = (ids: string[]) => void (text = sheetCopies.copy(ids));
+  const paste = () => pasteNodes(text, () => ({ x: 50, y: 50 }));
+  async function inChain(): Promise<string[]> {
+    act(() => collapseNodes(['sound']));
+    await waitFor(() => expect(isOpen()).toBe(true));
+    return sheet().nodes.map(({ id }) => id);
+  }
+  const isRefused = (before: string[]) => {
+    expect(sheet().nodes.map(({ id }) => id)).toEqual(before);
+    expect(useDocStore.getState().message?.text).toBe(REFUSED);
+  };
+
+  it('refuses it as Collapse does, with everything copied beside it', async () => {
+    await open(A);
+    copy(['key', 'op']);
+    const before = await inChain();
+    const { sources } = useSourceStore.getState();
+    await act(paste);
+    isRefused(before);
+    expect(Object.keys(useSourceStore.getState().sources)).toEqual(Object.keys(sources));
+  });
+
+  it('refuses it after the document it was copied from was closed', async () => {
+    await open(A);
+    copy(['key']);
+    noteCopiedNodes(1);
+    // The bytes come in a second text
+    await waitFor(() => expect(lastCopy()?.texts).toHaveLength(2));
+    text = lastCopy()?.texts[1] ?? '';
+    await waitFor(() => expect(lastCopy()?.damaged?.size).toBe(1));
+    disk.files.set(OTHER, written([]));
+    approve(OTHER);
+    await doc.openPath(OTHER);
+    const before = await inChain();
+    await act(paste);
+    isRefused(before);
+  });
+
+  it('takes a sound one, and an edited one, and a sheet takes any', async () => {
+    await open(A);
+    copy(['sound']);
+    const { length } = await inChain();
+    await act(paste);
+    expect(sheet().nodes).toHaveLength(length + 1);
+    act(() => goTo(0));
+    copy(['key']);
+    const nodes = sheet().nodes.length;
+    await act(paste);
+    expect(sheet().nodes).toHaveLength(nodes + 1);
+    expect(warningOf(sheet().nodes[nodes].id)).toBe(VALUE);
+    edit('a');
+    copy(['key']);
+    const chain = sheet().nodes.find(({ kind }) => kind === 'chain');
+    act(() => void openInstance(chain?.id ?? ''));
+    await act(paste);
+    expect(sheet().nodes).toHaveLength(length + 2);
+    expect(useDocStore.getState().message).toBeNull();
+  });
 });
 
 it('a copy of it is made, and says so', async () => {

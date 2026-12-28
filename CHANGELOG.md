@@ -196,8 +196,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   asks first when another program has put its own file there. Such a save went into the old file, where
   nobody would find it.
 - BitsMixer: a value of a document that something damaged in its file, as on a failing disk, says so on
-  its node. It was shown and calculated with without a word. It still is, but *Collapse* refuses it, and a
-  copy of the node says that the value is damaged. `bineye-cli` and the agent tools warn of it beside the
+  its node. It was shown and calculated with without a word. It still is, but it can't go into a chain, and
+  a copy of the node says that the value is damaged. `bineye-cli` and the agent tools warn of it beside the
   result, in the new field `warnings`.
 - BitsMixer: a picture added to a Report while *Save* writes the file stays in the Report, in the desktop app
   and in VS Code. It was lost when the save was done.
