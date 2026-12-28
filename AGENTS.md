@@ -36,4 +36,6 @@ pull request checks; [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
   the subject and the diff can't show, such as a bug's cause:
   [CONTRIBUTING.md, Commit messages](CONTRIBUTING.md#commit-messages).
 - **A change users see gets a line in [CHANGELOG.md](CHANGELOG.md)**, in the same pull request.
+  It compares with the last release: what changes in a feature that isn't released yet goes into the line
+  that introduces the feature, never under *Changed* or *Fixed*.
 - **Tests never touch your own app data**: give a test its own profile and data folder.
