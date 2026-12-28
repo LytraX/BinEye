@@ -8,7 +8,7 @@ import { MemoryRouter } from 'react-router';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { LIST_ENTRY, LIST_TRAILER } from '@shared/tools/bitsmixer/list-value';
-import { entropyItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { viewItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
@@ -210,7 +210,7 @@ describe('the Hex view’s Save on a list', () => {
 describe('the Entropy view on a list', () => {
   it('steps through the items and measures the one shown, its own Item at', async () => {
     const id = monitor('monitor.entropy');
-    const item = entropyItemId(id);
+    const item = viewItemId(id);
     serve(listOver(FILE, ITEMS), [item]);
     act(() =>
       useEngineStore.getState().setResult(item, {
@@ -234,6 +234,20 @@ describe('the Entropy view on a list', () => {
     fireEvent.click(save);
     expect(saveMonitorDataFromMenu).toHaveBeenCalledWith(id, undefined, ITEMS[1]);
   });
+});
+
+it('reads a list of images at its own output, not at the first of its node', async () => {
+  const sheet = useSheetStore.getState();
+  const file = sheet.addNode({ kind: 'input' }, { x: 0, y: 0 });
+  const decode = sheet.addNode({ kind: 'op', op: 'image.file.decode' }, { x: 0, y: 0 });
+  const view = sheet.addNode({ kind: 'monitor.entropy' }, { x: 0, y: 0 });
+  expect(sheet.connect({ node: file, port: 'out' }, { node: decode, port: 'in' })).toBe(true);
+  expect(sheet.connect({ node: decode, port: 'all' }, { node: view, port: 'in' })).toBe(true);
+  serve(listOver(FILE, ITEMS), [decode, view]);
+  nodeAndTab(view, EntropyMonitorNode as never);
+  await waitFor(() => expect(mockRequest).toHaveBeenCalled());
+  const ports = mockRequest.mock.calls.filter(([node]) => node === decode).map(([, port]) => port);
+  expect(new Set(ports)).toEqual(new Set(['all']));
 });
 
 describe('Save to file on a list', () => {

@@ -14,7 +14,11 @@ import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } f
 import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { missingInput, wireIsEmpty } from '@/bitsmixer/stores/ports';
-import { outputTypeOf, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
+import {
+  outputTypeOf,
+  sourceBeforeConverter,
+  wiredSource,
+} from '@shared/tools/bitsmixer/edit/wires';
 import { useShallow } from 'zustand/react/shallow';
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
 import styles from './bm-node.module.scss';
@@ -64,7 +68,8 @@ function monitorEnd(s: SheetState, id: string, input?: BmEdge['to']) {
   const node = input?.node ?? id;
   const port = input?.port ?? MONITOR_IN;
   const edge = s.edges.find(e => e.to.node === node && e.to.port === port);
-  const wire = wiredSource(s, { node, port });
+  // The monitor itself reads the value before its wire's converter
+  const wire = (input ? wiredSource : sourceBeforeConverter)(s, { node, port });
   const sourcePort = wire && !wire.first ? wire.port : undefined;
   if (input) {
     return {

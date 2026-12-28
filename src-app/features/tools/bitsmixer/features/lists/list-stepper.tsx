@@ -13,9 +13,20 @@ import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { WindowSlice } from '@/bitsmixer/features/hex/use-hex-windows';
 import { readListItem } from '@shared/tools/bitsmixer/list-read';
+import {
+  IMAGE_TRAILER,
+  readImageTrailer,
+  type ImageInfo,
+} from '@shared/tools/bitsmixer/image-value';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
+import { pageStateKey } from '@/bitsmixer/stores/open-chain';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { listValue, useListFacts, type ListState } from './use-list';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
+
+interface ItemSlice extends WindowSlice {
+  image?: ImageInfo;
+}
 
 export interface ListView {
   list: ListState;
@@ -23,8 +34,11 @@ export interface ListView {
   /** The item shown, from 0 */
   index: number;
   setIndex(i: number): void;
-  /** Its range, as the view's value; null until it's read (or for an empty list) */
-  slice: WindowSlice | null;
+  /**
+   * Its range, as the view's value; null until it's read (or for an empty list). An image's is that
+   * of its rows, and `image` says what it is
+   */
+  slice: ItemSlice | null;
   /**
    * `slice` is the range of the item at `index`, in the list as it is now. False for a moment after
    * a step or a change of the list, while `slice` is still the last one's
@@ -103,7 +117,7 @@ export function useListView(
   useEffect(() => {
     if (index >= count && count > 0) setIndex(count - 1);
   }, [count, index, setIndex]);
-  const [slice, setSlice] = useState<(WindowSlice & { of: string | null; index: number }) | null>(
+  const [slice, setSlice] = useState<(ItemSlice & { of: string | null; index: number }) | null>(
     null
   );
   useEffect(() => {
@@ -114,13 +128,25 @@ export function useListView(
     let gone = false;
     void runtime.ensureClient().then(async client => {
       try {
-        const it = await readListItem(client, node, port, info, index, 0, 10);
+        const isImage = info.item === 'image';
+        const it = await readListItem(
+          client,
+          node,
+          port,
+          info,
+          index,
+          isImage ? IMAGE_TRAILER : 0,
+          10
+        );
         if (!gone && it) {
+          const image = isImage ? readImageTrailer(it.head) : null;
+          const length = image ? image.rowBytes * image.height : it.length;
           setSlice({
             port,
             offset: it.offset,
-            length: it.length,
-            key: `${info.size}:${index}:${it.offset}:${it.length}`,
+            length,
+            key: `${info.size}:${index}:${it.offset}:${length}`,
+            ...(image ? { image } : {}),
             of: infoOf,
             index,
           });
@@ -145,6 +171,14 @@ export function useListView(
   const shown = Math.min(index, Math.max(0, count - 1));
   const current = slice !== null && slice.of === value && slice.index === shown;
   return { list, info, index: shown, setIndex, slice, current };
+}
+
+/** Has the view's hidden Item at (`viewItemId`) give the item the stepper is at, while `active` */
+export function useItemStep(view: string, active: boolean, index: number): void {
+  const key = pageStateKey(view);
+  useEffect(() => {
+    if (active) usePinDrafts.getState().setStep(key, index);
+  }, [active, key, index]);
 }
 
 /** "‹ 7 / 12 ›" in a view's bar */

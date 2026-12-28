@@ -16,7 +16,7 @@ import cc from 'classcat';
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { ListStepper } from '@/bitsmixer/features/lists/list-stepper';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
-import { textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { viewItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -139,7 +139,7 @@ function TextMonitorViewImpl({
   const source = edge?.from.node ?? null;
   // The type the wire carries (a list's, item by item)
   const sourceType = type ?? 'bytes';
-  const isImage = sourceType === 'image';
+  const isImage = (itemOf(sourceType) ?? sourceType) === 'image';
   const sourceIsText = (itemOf(sourceType) ?? sourceType) === 'text';
   const isListValue = isList(sourceType);
   const sourceCancelled = useEngineStore(s =>
@@ -255,7 +255,7 @@ function TextMonitorViewImpl({
     [listInfo, step, stateKey]
   );
   const shownSource = isListValue
-    ? textItemId(node.id)
+    ? viewItemId(node.id)
     : jsonText
       ? recordJsonId(endNode, endPort)
       : engineSource;

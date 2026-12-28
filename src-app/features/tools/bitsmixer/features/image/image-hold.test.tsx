@@ -6,7 +6,8 @@ import '@i18n';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { IMAGE_TRAILER } from '@shared/tools/bitsmixer/image-value';
-import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { LIST_TRAILER } from '@shared/tools/bitsmixer/list-value';
+import { imageOpId, viewItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import type { BmEdit, BmGraph } from '@shared/tools/bitsmixer/client/types';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
@@ -15,6 +16,7 @@ import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { applyHistory, historyStepIds, resetHistory } from '@/bitsmixer/stores/history';
 import { openInstance, up } from '@/bitsmixer/stores/open-chain';
+import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { ImageCanvasProps } from './image-canvas';
 import { ImageMonitorNode } from './image-monitor-node';
@@ -544,4 +546,88 @@ it.each([
   } finally {
     restore();
   }
+});
+
+describe('on a list of images', () => {
+  const ENTRY = 16;
+
+  /** The item the view's hidden Item at gives, as the engine has it after a step */
+  function giveItem(width: number, height: number) {
+    const item = viewItemId(view);
+    values[item] = image(width, height);
+    const fit = new Uint8Array(4 + IMAGE_TRAILER);
+    fit.set(image(1, 1), 4);
+    values[imageOpId('fit', item, 'out')] = fit;
+    const store = useEngineStore.getState();
+    act(() => store.setKeys({ ...store.keys, [item]: `${width} ${height}` }));
+  }
+
+  /** The list itself: pictures of no pixels but what they are */
+  function giveList(sizes: readonly [number, number][]) {
+    const at = sizes.length * IMAGE_TRAILER;
+    const list = new Uint8Array(at + sizes.length * ENTRY + LIST_TRAILER);
+    const v = new DataView(list.buffer);
+    sizes.forEach(([width, height], i) => {
+      list.set(image(width, height), i * IMAGE_TRAILER);
+      v.setBigUint64(at + i * ENTRY, BigInt(i * IMAGE_TRAILER), true);
+      v.setBigUint64(at + i * ENTRY + 8, BigInt(IMAGE_TRAILER), true);
+    });
+    const end = at + sizes.length * ENTRY;
+    list.set(new TextEncoder().encode('BML1'), end);
+    v.setUint16(end + 4, 1, true);
+    list[end + 6] = 5;
+    v.setBigUint64(end + 8, BigInt(sizes.length), true);
+    v.setBigUint64(end + 16, BigInt(at), true);
+    values[`${make} all`] = list;
+    const store = useEngineStore.getState();
+    act(() => store.setKeys({ ...store.keys, [make]: 'the list' }));
+  }
+
+  const step = () => usePinDrafts.getState().steps[view];
+  const next = () => fireEvent.click(screen.getByRole('button', { name: 'The next item' }));
+
+  beforeEach(() => {
+    usePinDrafts.setState({ steps: {} });
+    const sheet = useSheetStore.getState();
+    make = sheet.addNode({ kind: 'op', op: 'image.file.decode' }, { x: 0, y: 0 });
+    sheet.connect({ node: source, port: 'out' }, { node: make, port: 'in' });
+    expect(sheet.connect({ node: make, port: 'all' }, { node: view, port: 'in' })).toBe(true);
+  });
+
+  it('keeps a frame until the next one is there, and the place in it', async () => {
+    giveList([
+      [640, 480],
+      [640, 480],
+      [32, 16],
+    ]);
+    giveItem(640, 480);
+    render(<View />);
+    await waitFor(() => expect(header()).toBe('640 × 480 · BGRA 8'));
+    expect(step()).toBe(0);
+    act(() => useSheetStore.getState().setImageZoom(view, 3));
+    act(() => drawn().onPan({ x: 500, y: 100 }));
+    const first = drawn().picture;
+
+    next();
+    await waitFor(() => expect(step()).toBe(1));
+    expect(drawn().picture).toBe(first);
+    values[viewItemId(view)] = image(640, 480);
+    const store = useEngineStore.getState();
+    act(() => store.setKeys({ ...store.keys, [viewItemId(view)]: 'the second' }));
+    expect(words()).toBe('');
+    await waitFor(() => expect(drawn().picture).not.toBe(first));
+    expect(drawn()).toMatchObject({ scale: 3, pan: { x: 500, y: 100 } });
+
+    next();
+    await waitFor(() => expect(step()).toBe(2));
+    expect(header()).toBe('640 × 480 · BGRA 8');
+    giveItem(32, 16);
+    await waitFor(() => expect(header()).toBe('32 × 16 · BGRA 8'));
+  });
+
+  it('says when there are none', async () => {
+    giveList([]);
+    render(<View />);
+    await waitFor(() => expect(words()).toBe('The list has no items'));
+  });
 });

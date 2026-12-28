@@ -7,7 +7,7 @@ import { useWiredSource } from '../use-wired-source';
 import { formatSize } from '@shared/utils/format-size';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
-import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
+import { itemPreview, itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { ScalarSummary } from '../scalar-value';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
@@ -90,10 +90,13 @@ export function InputType({ nodeId, port, type }: { nodeId: string; port: string
     wiredList
   );
   if (wiredList && list.state === 'value') {
-    const { info } = list.facts;
+    const { info, first } = list.facts;
+    const words = t('tools.bitsmixer.list.summary', {
+      items: itemsWord(t, info.item, info.count),
+    });
     return (
       <span data-bm-input-list={info.count} className={old}>
-        {t('tools.bitsmixer.list.summary', { items: itemsWord(t, info.item, info.count) })}
+        {first && info.item === 'image' ? `${words} · ${itemPreview(t, info.item, first)}` : words}
       </span>
     );
   }

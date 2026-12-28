@@ -40,7 +40,8 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { itemOf } from '@shared/tools/bitsmixer/list-types';
+import { imageOpId, viewItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 import { extensionOf, suggestedName } from '@shared/tools/bitsmixer/save-name';
@@ -280,6 +281,12 @@ interface MonitorValue {
   missing: boolean;
 }
 
+/** Where the PNG is of what a view shows: an image, or the item of a list of them */
+function pngOf(monitor: string, type: string, node: string, port: string): { png?: string } {
+  if (type === 'image') return { png: imageOpId('png', node, port) };
+  return itemOf(type) === 'image' ? { png: imageOpId('png', viewItemId(monitor), 'out') } : {};
+}
+
 function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
   const s = useSheetStore.getState();
   if (input) {
@@ -291,7 +298,7 @@ function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
       port: wire.first ? undefined : wire.port,
       upstream: nodeTitle(s.nodes.find(n => n.id === edge.from.node)),
       missing: wireIsEmpty(s, input),
-      ...(wire.type === 'image' ? { png: imageOpId('png', wire.resultId, wire.port) } : {}),
+      ...pngOf(monitor, wire.type, wire.resultId, wire.port),
     };
   }
   const view = s.nodes.find(n => n.id === monitor);
@@ -308,7 +315,7 @@ function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
   return {
     node: end.node,
     port: wiredPort(s, e.to),
-    ...(outputTypeOf(s, e.from) === 'image' ? { png: imageOpId('png', end.node, end.port) } : {}),
+    ...pngOf(monitor, outputTypeOf(s, e.from), end.node, end.port),
     upstream: nodeTitle(from),
     missing: wireIsEmpty(s, e.to),
   };
@@ -431,11 +438,13 @@ async function prepareMonitorSave(
   title?: string,
   signal?: AbortSignal,
   input?: BmEdge['to'],
-  item?: SaveItem
+  listItem?: SaveItem
 ) {
   const wired = valueOf(monitor, input);
   if (!wired || monitorSaveBlocked(monitor, input)) return null;
   const v = wired.png ? { ...wired, node: wired.png, port: undefined } : wired;
+  // An image's PNG is of the item already
+  const item = wired.png ? undefined : listItem;
   const client = await runtime.ensureClient({ now: true });
   const keyNow = () => windowValueKey(useEngineStore.getState().keys, v.node, v.port);
   // An item's bytes are read from its range, as if they were the whole value
@@ -452,7 +461,7 @@ async function prepareMonitorSave(
   const whole = head.bytes.length < SAVE_CHUNK || (size !== null && size <= SAVE_CHUNK);
   const own = title ?? ownName(monitor, input);
   const name = suggestedName(own, v.upstream, extensionOf(head.bytes, whole));
-  return { from: v, steady, size, name };
+  return { from: v, base: item?.offset ?? 0, steady, size, name };
 }
 
 export async function monitorSaveName(monitor: string, title?: string): Promise<string> {
@@ -480,7 +489,7 @@ export async function writeMonitorValue(
   const stop = new AbortController();
   const prepared = await prepareMonitorSave(monitor, title, stop.signal, input, item);
   if (!prepared) return null;
-  const { from, steady, size, name } = prepared;
+  const { from, base, steady, size, name } = prepared;
   let run: ReturnType<typeof startRun> | null = null;
   let written: number | null = null;
   const finish = (saving: Promise<string | null>) =>
@@ -496,7 +505,7 @@ export async function writeMonitorValue(
       const counted = run;
       const write = async (at: number, length: number, last: boolean) => {
         stop.signal.throwIfAborted();
-        const offset = (item?.offset ?? 0) + at;
+        const offset = base + at;
         const into = { file, at, last };
         const options = { priority: PRIORITY, signal: stop.signal };
         return c.writeValue(from.node, from.port, offset, length, into, options);

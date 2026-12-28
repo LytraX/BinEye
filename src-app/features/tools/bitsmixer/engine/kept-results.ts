@@ -4,7 +4,6 @@
 import { currentSheet } from '@/bitsmixer/stores/sheet-store';
 import {
   entropyId,
-  entropyItemId,
   hiddenOwner,
   textDetectId,
   frequencyId,
@@ -13,7 +12,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { isConverterNode } from '@shared/tools/bitsmixer/projection/converters';
 import { ROW_ROLES, rowNodeId, summaryId } from '@shared/tools/bitsmixer/projection/check';
-import { pinNodeId, textItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { pinNodeId, viewItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { diffHiddenIds } from '@shared/tools/bitsmixer/projection/diff';
 
 /**
@@ -31,12 +30,12 @@ export function keptResults(
     if (n.kind === 'monitor.tree') for (const p of n.pins) kept.add(pinNodeId(n.id, p.id));
     // A Text view's item of a list, and its Auto's Detect encoding
     if (n.kind === 'monitor.text') {
-      kept.add(textItemId(n.id));
+      kept.add(viewItemId(n.id));
       kept.add(textDetectId(n.id));
     }
     // The Entropy view's ops, and its item of a list
     if (n.kind === 'monitor.entropy') {
-      kept.add(entropyItemId(n.id));
+      kept.add(viewItemId(n.id));
       kept.add(entropyId(n.id));
       kept.add(frequencyId(n.id));
     }

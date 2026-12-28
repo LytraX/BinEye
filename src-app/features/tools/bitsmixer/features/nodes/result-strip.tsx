@@ -369,7 +369,7 @@ export const ResultStrip = memo(function ResultStrip({
     const text = errorText({ ...error, node: nodeId }, opId);
     content = (
       <span
-        className={absentErrors?.has(error.key) ? styles.stripQuiet : styles.stripError}
+        className={cc([styles.stripError, absentErrors?.has(error.key) && styles.stripAbsent])}
         data-bm-two-lines={errorOnTwoLines || undefined}
         title={text}
       >

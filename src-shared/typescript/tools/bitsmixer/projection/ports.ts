@@ -173,7 +173,13 @@ export function portRules(specOf: OpLookup) {
       case 'monitor.tree':
         // A record in; each pin a port out, by the pin's id
         return [
-          { id: MONITOR_IN, direction: 'in', type: 'record', accepts: ['list'] },
+          {
+            id: MONITOR_IN,
+            direction: 'in',
+            type: 'record',
+            accepts: ['list'],
+            refuses: NO_PIXELS,
+          },
           ...node.pins.map(p => ({ id: p.id, direction: 'out' as const, type: p.type })),
         ];
       case 'tree': {

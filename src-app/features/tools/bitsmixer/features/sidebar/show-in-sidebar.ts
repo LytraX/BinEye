@@ -48,10 +48,10 @@ export function sidebarViews(type: string): { view: SidebarView | null; others: 
   );
   const base = itemOf(type) ?? type;
   const wanted: SidebarView =
-    isList(type) || base === 'record'
-      ? 'monitor.tree'
-      : base === 'image'
-        ? 'monitor.image'
+    base === 'image'
+      ? 'monitor.image'
+      : isList(type) || base === 'record'
+        ? 'monitor.tree'
         : base === 'text' || isScalar(base)
           ? 'monitor.text'
           : 'monitor.hex';

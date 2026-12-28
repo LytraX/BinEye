@@ -21,7 +21,8 @@
  * in the Hex views of the value (use-selected-pixel.ts). Up close a grid lies between the pixels.
  *
  * A list shows one item at a time, as the Hex view does: the stepper in the bar, the item's range
- * read as the value. The node and its sidebar tab show the same item; Copy and Save act on it.
+ * read as the value, or an `image` of a list from the view's hidden Item at. The node and its sidebar
+ * tab show the same item; Copy and Save act on it.
  */
 import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
@@ -33,7 +34,13 @@ import { ContextMenu } from '@ui/menu';
 import { ChannelSwitches } from '@ui/controls/channel-switches/channel-switches';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { isList } from '@shared/tools/bitsmixer/list-types';
-import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
+import {
+  ListStepper,
+  sharedListKey,
+  useItemStep,
+  useListView,
+} from '@/bitsmixer/features/lists/list-stepper';
+import { viewItemId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
@@ -92,6 +99,7 @@ import { useKeptImageData, type ImageData } from './use-image-data';
 import { hasPixel } from '@shared/tools/bitsmixer/image-pixel';
 import { MAKE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
 import { imageText } from '@shared/tools/bitsmixer/image-text';
+import { ImageFacts } from './image-facts';
 import { useBarFold } from './use-bar-fold';
 
 /** The bar over the picture, in CSS px */
@@ -128,7 +136,9 @@ function ImageMonitorViewImpl({
   } = useMonitorInput(node.id, input, visible);
   const engine = useNodeCanvasEngine();
   const readOnly = useShownReadOnly();
-  const pixels = wiredType === 'image';
+  // A list of images: the ops on an image are on the one the view's hidden Item at gives
+  const isImageList = wiredType === 'list<image>';
+  const pixels = wiredType === 'image' || isImageList;
   const source = edge?.from.node ?? null;
   const wired = useOutputState(engineSource, sourcePort);
   const stop = useStop(engineSource, sourcePort, true);
@@ -139,7 +149,10 @@ function ImageMonitorViewImpl({
   const made = useSheetStore(s =>
     s.nodes.some(n => n.id === engineSource && n.kind === 'op' && n.op === MAKE_IMAGE)
   );
-  const valueKey = useValueKey(engineSource, sourcePort);
+  const itemNode = isImageList ? viewItemId(node.id) : null;
+  const listKey = useValueKey(engineSource, sourcePort);
+  const itemKey = useValueKey(itemNode);
+  const valueKey = itemNode ? itemKey : listKey;
   const active = !!engineSource && !noInput && !sourceCancelled && !wired?.error;
   // A list: one item at a time, read from its range. The views of this monitor (its node, its
   // sidebar tab) show the same one
@@ -150,25 +163,28 @@ function ImageMonitorViewImpl({
     isListValue && active,
     sharedListKey(node.id, input)
   );
+  useItemStep(node.id, isImageList && listView.info !== null, listView.index);
   // Nothing is read by the last item's range: `place` below is already the new one's
-  const item = isListValue && listView.current ? listView.slice : null;
+  const item = isListValue && !isImageList && listView.current ? listView.slice : null;
   // A list whose value changed has no facts for a moment, and then says item 0
   const itemShown = useRef(0);
   if (listView.info) itemShown.current = listView.index;
   const noItems = isListValue && (listView.list.state === 'error' || listView.info?.count === 0);
+  // From one image of a list to the next, the last picture stays as it does through a change of one
   const place = JSON.stringify([
     engineSource,
     sourcePort,
     wiredType,
-    isListValue ? itemShown.current : null,
+    isListValue && !isImageList ? itemShown.current : null,
   ]);
+  const hasItem = isImageList ? !!listView.info && !noItems : !!item;
   const { data, isKept } = useKeptImageData(
-    active && (!isListValue || item) ? engineSource : null,
-    item?.port ?? sourcePort,
+    active && (!isListValue || hasItem) ? (itemNode ?? engineSource) : null,
+    itemNode ? undefined : (item?.port ?? sourcePort),
     valueKey,
     undefined,
     item,
-    pixels ? (endPort ?? null) : null,
+    itemNode ? 'out' : pixels ? (endPort ?? null) : null,
     active && !noItems ? place : null
   );
   const isOld = useIsOld(!isKept);
@@ -206,7 +222,13 @@ function ImageMonitorViewImpl({
   };
   const { selected, select } = useSelectedPixel(
     selectable ? node.id : null,
-    selectable && engineSource ? { node: engineSource, port: endPort } : null,
+    selectable && engineSource
+      ? {
+          node: engineSource,
+          port: endPort,
+          ...(isImageList ? { at: listView.slice?.offset ?? 0 } : {}),
+        }
+      : null,
     info,
     showPixel
   );
@@ -376,7 +398,7 @@ function ImageMonitorViewImpl({
       <div
         ref={barRef}
         data-node-canvas-port-row
-        className={styles.monitorBar}
+        className={cc([styles.monitorBar, isListValue && styles.imageListBar])}
         style={{ height: BAR_HEIGHT }}
       >
         {header && (
@@ -385,7 +407,11 @@ function ImageMonitorViewImpl({
             data-bm-image-header
             data-bm-bar-info
           >
-            {header}
+            {isListValue && data.state === 'ready' && data.info ? (
+              <ImageFacts text={header} />
+            ) : (
+              header
+            )}
             <HoverHint hint={() => header} />
           </span>
         )}

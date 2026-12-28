@@ -16,9 +16,18 @@ import { outputValue, useHighlight, type HighlightRange } from '@/bitsmixer/stor
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
 import type { Source } from './pixel-reader';
 
-/** The outputs whose bytes an image's offsets are in: its own, and what Make image made it of, at the same offsets */
-function valuesOf(sheet: SheetState, { node, port }: Source): string {
+/** What gives the picture; of a list of images, the item's place in it is `at` */
+interface PixelSource extends Source {
+  at?: number;
+}
+
+/**
+ * The outputs whose bytes an image's offsets are in: its own, and what Make image made it of, at the
+ * same offsets, but for an item of a list
+ */
+function valuesOf(sheet: SheetState, { node, port, at }: PixelSource): string {
   const values = [outputValue(node, port)];
+  if (at !== undefined) return values[0];
   const made = sheet.nodes.find(n => n.id === node);
   const wire =
     made?.kind === 'op' && made.op === MAKE_IMAGE
@@ -71,7 +80,7 @@ interface SelectedPixel {
  */
 export function useSelectedPixel(
   view: string | null,
-  source: Source | null,
+  source: PixelSource | null,
   info: ImageInfo | null,
   onPicked: (pixel: Point) => void
 ): SelectedPixel {
@@ -93,7 +102,10 @@ export function useSelectedPixel(
   }, [gone, select]);
   const selected = info && held && !gone ? held.pixel : null;
 
-  const { offset, length } = info && selected ? pixelRange(info, selected) : NONE;
+  const base = source?.at ?? 0;
+  const inItem = info && selected ? pixelRange(info, selected) : NONE;
+  const offset = base + inItem.offset;
+  const { length } = inItem;
   useEffect(() => {
     if (!length || !values || view === null) return;
     const range: HighlightRange = { values: values.split('|'), offset, length, tree: view };
@@ -113,7 +125,7 @@ export function useSelectedPixel(
     seen.current = pick;
     if (!pick?.port || !info) return;
     if (!values.split('|').includes(outputValue(pick.value, pick.port))) return;
-    const pixel = pixelAt(info, pick.offset);
+    const pixel = pixelAt(info, pick.offset - base);
     if (!pixel) return;
     // Of several in one byte, the one that is selected stays. As a new object, so that the mark is
     // set again when another view has marked something since

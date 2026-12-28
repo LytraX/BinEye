@@ -1,5 +1,5 @@
 import { ENCODINGS, encodingOf } from '../encodings/encodings';
-import { isList } from '../list-types';
+import { isList, itemOf } from '../list-types';
 import { portTakes } from '../op-spec';
 import { portRules } from './ports';
 import { reportMarkdown } from './report-markdown';
@@ -82,6 +82,7 @@ export function reportViews(type?: string): ReportView[] {
     );
     return (
       !!port &&
+      !port.refuses?.includes(itemOf(carried) ?? carried) &&
       (port.type === 'any' ||
         portTakes(port.type, carried) ||
         !!port.accepts?.some(taken => taken === carried || (taken === 'list' && isList(carried))))
@@ -188,6 +189,9 @@ export function reportViewGraphKey(node: ReportNode): string {
   const key = JSON.stringify(
     reportMarkdown(node).occurrences.flatMap(slot => {
       const settings = readReportView(slot.options);
+      // On a list of images, their ops are on one item
+      if (settings?.view === 'image' || settings?.view === 'hex')
+        return [[slot.name, slot.occurrence]];
       if (settings?.view === 'text') return [[slot.name, slot.occurrence, settings.encoding]];
       if (settings?.view === 'entropy')
         return [[slot.name, slot.occurrence, settings.mode, settings.blockSize]];

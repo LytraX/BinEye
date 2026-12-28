@@ -105,7 +105,7 @@ export function inputTakes(inp: BmPort, type: string): boolean {
   // A Chain input of a list type takes that list exactly; a single-value one takes a list of what
   // it takes, as an op's port does (the chain runs per item)
   if (inp.chainInput && isList(inp.type)) return inp.type === type;
-  if (inp.type === 'record' && inp.id === MONITOR_IN && isList(type)) return type !== 'list<image>';
+  if (inp.type === 'record' && inp.id === MONITOR_IN && isList(type)) return true;
   return howTaken(inp, type) !== null;
 }
 
@@ -314,7 +314,7 @@ export function wireRefusal(
     if (b.kind === 'tree' && inp.scalarOnly && isList(carried)) return { kind: 'treeKeyList' };
     if (
       (itemOf(carried) ?? carried) === 'image' &&
-      (inp.refuses || b.kind === 'monitor.tree' || typesTaken(inp).includes('bytes'))
+      (inp.refuses || typesTaken(inp).includes('bytes'))
     )
       return { kind: 'pixels' };
     if (b.kind === 'monitor.tree') {
@@ -392,6 +392,18 @@ export function wiredSource(
       pin: null,
     };
   }
+  return sourceBeforeConverter(sheet, to);
+}
+
+/** What the wire into `to` starts from, as `wiredSource` gives it for a wire without a converter */
+export function sourceBeforeConverter(
+  sheet: Pick<BmSheet, 'nodes' | 'edges'>,
+  to: PortRef
+): WiredSource | null {
+  const edge = edgeTo(sheet.edges, to);
+  if (!edge) return null;
+  const from = sheet.nodes.find(n => n.id === edge.from.node);
+  const type = from ? outputTypeOf(sheet, edge.from) : 'bytes';
   // A wire out of a Reroute reads from whatever feeds the reroute
   if (from?.kind === 'reroute') {
     return wiredSource(sheet, { node: from.id, port: 'in' });

@@ -89,7 +89,7 @@ struct PortSpec {
     // outputs don't wait for it, nor it for them (OpContext::wants)
     bool apart = false;
     // The parameters that run doesn't read, by index: another value of one is no other run
-    std::vector<int> without;
+    std::vector<int> without{};
     bool takes(ValueType t) const {
         if (portTakes(type, t)) return true;
         for (ValueType a : accepts) {
