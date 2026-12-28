@@ -183,6 +183,7 @@ RuleResult liftRule(const OpVectors& ov, const std::string& spillRoot, Tally& t,
         for (auto* vc : three) items.push_back(vc->inputs.at(port.id).bytes);
         // Three separate runs
         std::vector<std::vector<Bytes>> separate(spec->outputs.size());
+        std::map<size_t, std::string> own; // an output's own error, in the first run that has one
         bool runsOk = true;
         for (auto* vc : three) {
             try {
@@ -192,6 +193,7 @@ RuleResult liftRule(const OpVectors& ov, const std::string& spillRoot, Tally& t,
                 RunOptions opt;
                 opt.inputTypes = vc->types;
                 RunResult r = runOp(store, *spec, vc->params, in, opt);
+                for (auto& [p, failure] : r.failures) own.emplace(p, failure.first);
                 for (size_t p = 0; p < r.outputs.size(); ++p)
                     separate[p].push_back(readRope(r.outputs[p]));
             } catch (const OpError&) {
@@ -219,11 +221,10 @@ RuleResult liftRule(const OpVectors& ov, const std::string& spillRoot, Tally& t,
         try {
             g.connect({{"list", "out"}, {"op", port.id}});
         } catch (const OpError& e) {
-            // A list, a record or an image per item: refused, as the design says (2.1)
+            // Nothing but lists and records per item: refused, as the design says (2.1)
             std::string why = e.key("");
-            bool expected = why == "engine.errors.listOfLists" ||
-                            why == "engine.errors.listOfRecords" ||
-                            why == "engine.errors.listOfImages";
+            bool expected =
+                why == "engine.errors.listOfLists" || why == "engine.errors.listOfRecords";
             t.check(expected, ov.opId + ": a list into " + port.id + " is refused with " + why);
             res.refused = why;
             refusedOnce = true;
@@ -234,7 +235,27 @@ RuleResult liftRule(const OpVectors& ov, const std::string& spillRoot, Tally& t,
         std::string detail;
         json shas = json::object();
         for (size_t p = 0; p < spec->outputs.size(); ++p) {
-            Got got = ask(ev, "op", spec->outputs[p].id);
+            const PortSpec& output = spec->outputs[p];
+            Got got = ask(ev, "op", output.id);
+            // An output that is a list or a record already has no value in a run per item, and the
+            // others don't mind
+            if (output.type == ValueType::List || output.type == ValueType::Record) {
+                std::string why = errorOf(got);
+                if (why != (output.type == ValueType::List ? "engine.errors.listOfLists"
+                                                           : "engine.errors.listOfRecords")) {
+                    ok = false;
+                    detail = "output " + output.id + " isn't left out: " + why;
+                }
+                continue;
+            }
+            // An error of its own is that output's alone
+            if (auto failure = own.find(p); failure != own.end()) {
+                if (errorOf(got) != failure->second) {
+                    ok = false;
+                    detail = "output " + output.id + " doesn't fail with " + failure->second;
+                }
+                continue;
+            }
             if (got.outcome != Ticket::Outcome::Value) {
                 ok = false;
                 detail = "output " + spec->outputs[p].id + ": " + errorOf(got);
@@ -1249,11 +1270,11 @@ void runningTotals(Tally& t, const std::string& spillRoot, std::ofstream* report
     std::printf("\n");
 }
 
-void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillRoot,
-                  std::ofstream* report) {
-    std::vector<OpVectors> all = loadVectors(opsDir);
+void runLiftRule(Tally& t, const std::string& opsDir, const std::vector<std::string>& folders,
+                 const std::string& spillRoot, std::ofstream* report, size_t part, size_t parts) {
     int ops = 0, refused = 0;
-    for (auto& ov : all) {
+    for (size_t f = part; f < folders.size(); f += parts) {
+        const OpVectors ov = loadVectors(opsDir, folders[f]).at(0);
         RuleResult r = liftRule(ov, spillRoot, t, report);
         if (!r.refused.empty()) {
             ++refused;
@@ -1277,6 +1298,9 @@ void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillR
         }
     }
     std::printf("lift rule: %d ops run per item, %d refused\n", ops, refused);
+}
+
+void runLiftEdges(Tally& t, const std::string& spillRoot, std::ofstream* report) {
     edges(t, spillRoot, report);
     wrappedStride(t, spillRoot, report);
     slowPerItem(t, spillRoot, report);

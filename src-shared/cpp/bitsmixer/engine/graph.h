@@ -219,8 +219,8 @@ std::optional<VType> parseVType(const std::string& name);
 // How an op node's values flow (bitsmixer-lists.md 2.1): which of its ports get a
 // `list<T>` they run per item, and the types its outputs give. A port that takes a single value
 // and gets a list of its type is lifted: the op runs once per item and every output gives a list.
-// Not ok (with the error) when a wire carries a type its port doesn't take, or when the run per
-// item would give a list or a record per item.
+// Not ok (with the error) when a wire carries a type its port doesn't take, or when no output of
+// the run per item can be in a list.
 struct Typing {
     bool ok = true;
     const ErrorId* error = nullptr;
@@ -228,6 +228,12 @@ struct Typing {
     bool lifted = false;
     std::vector<std::string> liftedPorts; // inputs and wired parameters, by id
     std::vector<VType> outputs;           // by output index
+    // Of a run per item, the outputs that no list can hold (a list or a record for each item), by
+    // output index: why, or null for one that has a value. Empty when there is none of them
+    std::vector<const ErrorId*> leftOut;
+    const ErrorId* leftOutAt(size_t output) const {
+        return output < leftOut.size() ? leftOut[output] : nullptr;
+    }
     // Each input's type in one run: what's wired (an item's when it runs per item), or
     // the port's own when nothing is; by input index
     std::vector<ValueType> inputs;
@@ -333,6 +339,10 @@ public:
     std::optional<VType> inputType(const NodeId& node, const std::string& port) const;
     // An op node's flow of types. Memoised until the graph changes.
     const Typing& typing(const Node& n) const;
+    // Why this output of a node run per item has no value (Typing::leftOut), or null; and the
+    // values of that error
+    const ErrorId* leftOut(const Node& n, const std::string& port) const;
+    static std::vector<ErrorValue> leftOutValues(const Node& n);
     // The nodes and every node after them: their types hold, else graphError with the first one's
     // error (a wire made, an input's type changed)
     void checkTypesFrom(std::vector<NodeId> nodes) const;

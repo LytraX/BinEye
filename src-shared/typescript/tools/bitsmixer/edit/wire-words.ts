@@ -39,7 +39,6 @@ export function dropHintText(t: Say, refusal: DropRefusal, target: string): stri
       return t(`${base}.${refusal.bools ? 'perItemBool' : 'perItem'}`, { target });
     case 'listOfLists':
     case 'listOfRecords':
-    case 'listOfImages':
       return t(
         `${base}.${refusal.kind}${refusal.kind === 'listOfRecords' && refusal.name ? 'Chain' : ''}`,
         {

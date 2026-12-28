@@ -143,8 +143,10 @@ void runConvertTests(Tally& t, const std::string& opsDir, std::ofstream* report)
 // Chains at their sizes (chain_tests.cpp): the expanded limit, an edit inside a definition used
 // 50 times; their times printed
 void runChainTests(Tally& t, const std::string& spillRoot, std::ofstream* report);
-void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillRoot,
-                  std::ofstream* report);
+// The rule on every `parts`th op's folder from `part`, so that parts can run side by side
+void runLiftRule(Tally& t, const std::string& opsDir, const std::vector<std::string>& folders,
+                 const std::string& spillRoot, std::ofstream* report, size_t part, size_t parts);
+void runLiftEdges(Tally& t, const std::string& spillRoot, std::ofstream* report);
 // The store and the evaluator from several threads (concurrency_tests.cpp)
 void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale);
 

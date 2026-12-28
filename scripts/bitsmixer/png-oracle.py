@@ -983,21 +983,23 @@ def scenario():
     for node, lace in (("back", ""), ("backLaced", ", interlaced")):
         for n in [*range(1, 12), 8, 9, 4, 5]:
             steps.extend(frame(node, back[lace], n, param(node, n)))
-    steps.append({"name": "a list of files", "edit": {"connect": {"from": "list.out", "to": "each.in"}},
-                  "expect": {"refused": "engine.errors.listOfImages"}})
+    steps += [{"name": "a list of files", "edit": {"connect": {"from": "list.out", "to": "each.in"}}},
+              {"name": "each file's first picture", "request": {"node": "each", "port": "image"},
+               "expect": {"outcome": "value", "list": {"type": "image", "items": [
+                   values.out_of(Png(b).drawn(1).value) for b in (moving, deep)]}}}]
 
     def given(blob):
         return {"type": "input", "value": {"hex": blob.hex(), "valueType": "bytes"}}
     return {
         "source": "made: frames of two animations in the order a person goes through them, by hand and "
-                  "from a wire, and a list of files, refused. The pictures are " + SOURCE + "'s",
+                  "from a wire, and a list of files. The pictures are " + SOURCE + "'s",
         "graph": {
             "nodes": {"moving": given(moving), "deepFile": given(deep),
                       "backFile": given(back[""]),
                       "backLacedFile": given(back[", interlaced"]),
                       "n": {"type": "input", "value": {**number(1), "valueType": "number"}},
                       "list": {"type": "input", "value": {"list": {"type": "bytes", "items": [
-                          {"hex": "00"}, {"hex": "01"}]}}},
+                          {"hex": moving.hex()}, {"hex": deep.hex()}]}}},
                       "decode": values.op_node(OP), "deep": values.op_node(OP), "back": values.op_node(OP),
                       "backLaced": values.op_node(OP), "each": values.op_node(OP)},
             "wires": [{"from": a, "to": b} for a, b in (("moving.out", "decode.in"), ("deepFile.out", "deep.in"),

@@ -73,7 +73,8 @@ describe('the list trailer', () => {
     const ok = trailer({ count: 0, indexOffset: 0 });
     expect(readListTrailer(ok, 64)).not.toBeNull();
     expect(readListTrailer(trailer({ count: 0, indexOffset: 0, version: 2 }), 64)).toBeNull();
-    expect(readListTrailer(trailer({ count: 0, indexOffset: 0, type: 5 }), 64)).toBeNull();
+    expect(readListTrailer(trailer({ count: 0, indexOffset: 0, type: 6 }), 64)).toBeNull();
+    expect(readListTrailer(trailer({ count: 0, indexOffset: 0, type: 5 }), 64)?.item).toBe('image');
     expect(readListTrailer(trailer({ count: 1, indexOffset: 0 }), 64)).toBeNull();
     const bad = ok.slice();
     bad[0] = 0;

@@ -316,6 +316,10 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
     OpContext ctx(spec, pr.params, pr.inputs, sinks,
                   options.progress ? *options.progress : progress,
                   options.cancel ? *options.cancel : never, pr.limits, &store, types, inTypes);
+    std::vector<bool> absent;
+    for (size_t o = 0; o < spec.outputs.size(); ++o)
+        absent.push_back((spec.outputs[o].apart ? static_cast<int>(o) : -1) != options.part);
+    ctx.setAbsent(std::move(absent));
     std::unique_ptr<Op> op = spec.make();
     if (spec.shape == Shape::Whole) {
         auto* whole = dynamic_cast<WholeOp*>(op.get());

@@ -34,6 +34,8 @@ uint8_t typeCode(ValueType t) {
         return 3;
     case ValueType::Bool:
         return 4;
+    case ValueType::Image:
+        return 5;
     default:
         return 0;
     }
@@ -49,6 +51,8 @@ std::optional<ValueType> typeOfCode(uint8_t c) {
         return ValueType::Number;
     case 4:
         return ValueType::Bool;
+    case 5:
+        return ValueType::Image;
     default:
         return std::nullopt;
     }

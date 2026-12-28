@@ -42,6 +42,7 @@ const rules = portRules(specOf);
 export const {
   flowOf,
   outputTypeOf,
+  leftOutAt,
   typeKnown,
   unknownEnd,
   neededConverter,
@@ -98,13 +99,13 @@ export function portOf(node: BmUiNode, portId: string): BmPort | undefined {
  * per item)
  */
 export function inputTakes(inp: BmPort, type: string): boolean {
-  if (inp.refuses?.includes(type)) return false;
+  if (inp.refuses?.includes(itemOf(type) ?? type)) return false;
   if (inp.type === 'any') return true;
   if (inp.scalarOnly && isList(type)) return false;
   // A Chain input of a list type takes that list exactly; a single-value one takes a list of what
   // it takes, as an op's port does (the chain runs per item)
   if (inp.chainInput && isList(inp.type)) return inp.type === type;
-  if (inp.type === 'record' && inp.id === MONITOR_IN && isList(type)) return true;
+  if (inp.type === 'record' && inp.id === MONITOR_IN && isList(type)) return type !== 'list<image>';
   return howTaken(inp, type) !== null;
 }
 
@@ -155,16 +156,20 @@ export function takesWire(inp: BmPort, type: string, insert: boolean): boolean {
     inputTakes(inp, type) ||
     (insert &&
       !(inp.scalarOnly && isList(type)) &&
-      !inp.refuses?.includes(type) &&
+      !inp.refuses?.includes(itemOf(type) ?? type) &&
       converterOpFor(type, inp.type, inp.accepts) !== null)
   );
 }
 
 /**
  * The first node at or after `start` whose types don't hold (a list per item: Split on a list, a
- * parser on a list), with its typing's error; null when they all do
+ * parser on a list), or that a run per item leaves a wired output of without a value, with the
+ * error; null when they all do
  */
-function brokenFrom(sheet: FlowSheet, start: string): { node: string; typing: Typing } | null {
+function brokenFrom(
+  sheet: FlowSheet,
+  start: string
+): { node: string; error: 'types' | NoListOf } | null {
   const queue = [start];
   const seen = new Set<string>();
   while (queue.length) {
@@ -172,8 +177,13 @@ function brokenFrom(sheet: FlowSheet, start: string): { node: string; typing: Ty
     if (seen.has(id)) continue;
     seen.add(id);
     const t = flowOf(sheet, id).typing;
-    if (t && !t.ok) return { node: id, typing: t };
-    for (const e of sheet.edges) if (e.from.node === id) queue.push(e.to.node);
+    if (t && !t.ok) return { node: id, error: t.error };
+    for (const e of sheet.edges) {
+      if (e.from.node !== id) continue;
+      const left = leftOutAt(sheet, e.from);
+      if (left) return { node: id, error: left };
+      queue.push(e.to.node);
+    }
   }
   return null;
 }
@@ -225,7 +235,7 @@ export function canWire(sheet: BmSheet, from: PortRef, to: PortRef, insert: bool
   // The edge the new one replaces doesn't count for the loop check
   const existing = edgeTo(sheet.edges, to);
   const edges = existing ? sheet.edges.filter(e => e !== existing) : sheet.edges;
-  if (wouldCreateLoop(edges, from, to)) return false;
+  if (wouldCreateLoop(edges, from, to) || leftOutAt(sheet, from)) return false;
   if (b.kind === 'reroute') {
     // A bend takes what every receiver it feeds takes
     return downstreamReceivers(sheet, b.id).every(t => {
@@ -237,7 +247,7 @@ export function canWire(sheet: BmSheet, from: PortRef, to: PortRef, insert: bool
   }
   if (carried === 'any') return true;
   if (!takesWire(inp, carried, insert)) return false;
-  // A list flowing on mustn't reach an op that would give a list, a record or an image per item
+  // A list flowing on mustn't reach an op that would give a list or a record per item
   return brokenFrom(withWire(sheet, from, to), to.node) === null;
 }
 
@@ -273,8 +283,8 @@ export type DropRefusal =
    */
   | { kind: 'perItem'; bools: boolean }
   /**
-   * a list would reach an op that gives a list (Split), a record (a parser) or an image per item,
-   * or a chain that does (`name`: the chain's)
+   * a list would reach an op that gives a list (Split) or a record (a parser) per item, or a chain
+   * that does (`name`: the chain's), or the wire comes from such an output
    */
   | { kind: NoListOf; op: string; name?: string };
 
@@ -292,11 +302,18 @@ export function wireRefusal(
   if (!a || !b || !out || !inp || out.direction !== 'out' || inp.direction !== 'in') return null;
   if (inp.atTreeSlotLimit) return { kind: 'treeSlots' };
   if (from.node === to.node) return { kind: 'loop' };
+  const noList = (error: NoListOf, node: BmUiNode | undefined): DropRefusal => ({
+    kind: error,
+    op: node?.kind === 'op' ? node.op : '',
+    ...(node?.kind === 'chain' ? { name: chainTitle(node.definition) } : {}),
+  });
+  const left = leftOutAt(sheet, from);
+  if (left) return noList(left, a);
   const carried = outputTypeOf(sheet, from);
   if (!inputTakes(inp, carried)) {
     if (b.kind === 'tree' && inp.scalarOnly && isList(carried)) return { kind: 'treeKeyList' };
     if (
-      carried === 'image' &&
+      (itemOf(carried) ?? carried) === 'image' &&
       (inp.refuses || b.kind === 'monitor.tree' || typesTaken(inp).includes('bytes'))
     )
       return { kind: 'pixels' };
@@ -315,14 +332,11 @@ export function wireRefusal(
     return { kind: 'types', takes: typesTaken(inp), carries: carried };
   }
   const broken = brokenFrom(withWire(sheet, from, to), to.node);
-  if (broken && !broken.typing.ok && broken.typing.error !== 'types') {
-    const n = sheet.nodes.find(x => x.id === broken.node);
-    return {
-      kind: broken.typing.error,
-      op: n?.kind === 'op' ? n.op : '',
-      ...(n?.kind === 'chain' ? { name: chainTitle(n.definition) } : {}),
-    };
-  }
+  if (broken && broken.error !== 'types')
+    return noList(
+      broken.error,
+      sheet.nodes.find(x => x.id === broken.node)
+    );
   return { kind: 'loop' };
 }
 

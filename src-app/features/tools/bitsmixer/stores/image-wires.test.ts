@@ -125,14 +125,21 @@ it('says so where the converters on wires are off', () => {
   expect(dropRefusal(sheet(), image(make), to(digest))).toEqual({ kind: 'pixels' });
 });
 
-it('refuses a list that would give a picture for each item', () => {
-  const lines = add({ kind: 'input.list' });
+it('gives a list of pictures for a list, which only an Image view and a Hex view show', () => {
   const split = op('list.split.chunk');
-  expect(sheet().connect({ node: lines, port: 'out' }, to(make))).toBe(false);
-  expect(dropRefusal(sheet(), { node: split, port: 'out' }, to(make))).toMatchObject({
-    kind: 'listOfImages',
-  });
-  expect(words({ node: split, port: 'out' }, to(make))).toContain('a list of pictures');
+  expect(sheet().connect({ node: split, port: 'out' }, to(make))).toBe(true);
+  for (const kind of ['monitor.image', 'monitor.hex'] as const)
+    expect(sheet().connect(image(make), to(add({ kind })))).toBe(true);
+  for (const kind of ['monitor.text', 'monitor.tree'] as const) {
+    const view = add({ kind });
+    expect(dropRefusal(sheet(), image(make), to(view))).toEqual({ kind: 'pixels' });
+  }
+  const digest = op('hash.sha2.digest');
+  expect(sheet().connect(image(make), to(digest))).toBe(true);
+  const wire = sheet().edges.find(e => e.to.node === digest);
+  expect(wire && converterOf(sheet(), wire)).toMatchObject({ op: PIXELS_TO_BYTES });
+  const sort = op('list.choose.sort');
+  expect(words(image(make), to(sort))).toContain('a list of images');
 });
 
 it('puts the hidden ops its views read on each image, once', () => {

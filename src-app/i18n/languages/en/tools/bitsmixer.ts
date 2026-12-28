@@ -200,6 +200,7 @@ export default {
       text: 'texts',
       number: 'numbers',
       bool: 'bools',
+      image: 'images',
     },
   },
   // A port's hover in words ( UI.md, "Ports"): its type, then wired or not
@@ -274,6 +275,8 @@ export default {
       number_other: '{{formatted}} numbers',
       bool_one: '{{formatted}} bool',
       bool_other: '{{formatted}} bools',
+      image_one: '{{formatted}} image',
+      image_other: '{{formatted}} images',
       // A bytes item has no word of its own: "4 items (bytes)"
       bytes_one: '{{formatted}} item (bytes)',
       bytes_other: '{{formatted}} items (bytes)',
@@ -2540,8 +2543,7 @@ export default {
         '{{op}} gives a record for each item, and a list of records doesn’t exist yet: parsers don’t take lists',
       listOfRecordsChain:
         '{{op}} gives a record for each item, so it can’t take a list: lists of records come later',
-      listOfImages:
-        '{{op}} gives a picture for each item, and a list of pictures doesn’t exist yet',
+
       loop: 'This wire would make a loop: this node already feeds the wire’s start',
       // one value on a list port that takes one per item
       perItemBool:
@@ -2563,6 +2565,7 @@ export default {
       'list<text>': 'a list of texts',
       'list<number>': 'a list of numbers',
       'list<bool>': 'a list of bools',
+      'list<image>': 'a list of images',
       image: 'an image',
       any: 'any value',
     },

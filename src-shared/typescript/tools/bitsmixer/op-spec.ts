@@ -79,8 +79,11 @@ export const CATEGORY_ORDER: readonly (typeof CATEGORIES)[number][] = [
   'generate',
 ];
 
-/** The item types of a `list<T>` (bitsmixer-lists.md 1): no lists of lists, of records or of images */
+/** The item types of a `list<T>` that can be written as text; images are PORT_ITEM_TYPES' own */
 export const LIST_ITEM_TYPES = ['bytes', 'text', 'number', 'bool'] as const;
+
+/** Every item type of a `list<T>` (bitsmixer-lists.md 1): no lists of lists or of records */
+export const PORT_ITEM_TYPES = [...LIST_ITEM_TYPES, 'image'] as const;
 
 /** The types a chain's port may carry (bitsmixer-chains.md 1.1): no `any` */
 export const CHAIN_PORT_TYPES = [
@@ -211,8 +214,8 @@ export const portSchema = z.strictObject({
     .strictObject({ min: z.number().int().min(0), max: z.number().int().min(1) })
     .optional(),
   constraint: constraintSchema.optional(),
-  /** A port of type `list`: the item types it takes; absent, any of the four */
-  items: z.array(z.enum(LIST_ITEM_TYPES)).min(1).optional(),
+  /** A port of type `list`: the item types it takes; absent, any but images, which it has to name */
+  items: z.array(z.enum(PORT_ITEM_TYPES)).min(1).optional(),
   /**
    * An output whose type follows an input's: for an output of type `list`, a list of
    * that input's (item) type (Split: a list of texts from a text); otherwise that input's item type
@@ -229,6 +232,12 @@ export const portSchema = z.strictObject({
    * differing offset, for the Check monitor's words). It's an output like any other in the engine
    */
   internal: z.boolean().optional(),
+  /**
+   * An output made by a run of its own, only when something asks for it (Decode image's All
+   * frames): the others don't wait for it. `without`: the parameters it doesn't follow, so another
+   * value of one leaves it as it is. A whole op's, in the engine `OpContext::wants`
+   */
+  apart: z.strictObject({ without: z.array(z.string().regex(ID)).min(1).optional() }).optional(),
   /**
    * An optional input whose source fails arrives absent, as an unwired one does, instead of
    * failing the op (the Check monitor's summary counts a row that failed as not passed,
@@ -856,6 +865,7 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
     if (port.typeOf || port.itemParam) say(`port "${port.id}": typeOf and itemParam are outputs'`);
     if (port.previewSummary) say(`port "${port.id}": previewSummary is an output's`);
     if (port.internal) say(`port "${port.id}": internal is an output's`);
+    if (port.apart) say(`port "${port.id}": apart is an output's`);
     if (port.ownBytes) say(`port "${port.id}": ownBytes is an output's`);
     if (port.absentWhenFailed && !port.optional && !port.variadic) {
       say(`port "${port.id}": absentWhenFailed is an optional input's`);
@@ -868,6 +878,11 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
       say(`port "${port.id}": ownBytes is a record output's`);
     if (port.absentWhenFailed) say(`port "${port.id}": absentWhenFailed is an input's`);
     if (port.variadic) say(`port "${port.id}": variadic is an input's`);
+    if (port.apart && (spec.shape !== 'whole' || spec.passThrough || spec.outputs[0] === port))
+      say(`port "${port.id}": apart is for a whole op's output, not its first or its bypass's`);
+    for (const id of port.apart?.without ?? []) {
+      if (!spec.params.some(p => p.id === id)) say(`port "${port.id}": apart names no parameter`);
+    }
   }
   for (const port of spec.outputs) {
     if (port.typeOf && !spec.inputs.some(p => p.id === port.typeOf)) {

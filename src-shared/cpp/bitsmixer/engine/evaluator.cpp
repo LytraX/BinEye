@@ -96,6 +96,9 @@ struct Run {
     bool held = false;
     Rope heldBack;
     bool failed = false;
+    // Its stage doesn't make this output (Stage::part, Typing::leftOut): failed from the start,
+    // with why, and never in the table of runs
+    bool absent = false;
     bool outputBudgetFailed = false;
     Failure failure;
     uint64_t want = 0; // output bytes asked for (kAll: everything)
@@ -199,6 +202,13 @@ struct Stage {
     std::vector<std::string> listParams;
     // The ports a run per item reads its items from
     std::vector<std::string> liftedPorts;
+    // The output it makes apart from the others (PortSpec::apart); -1: the others
+    int part = -1;
+    std::vector<bool> absent() const {
+        std::vector<bool> out;
+        for (auto& r : outs) out.push_back(r->absent);
+        return out;
+    }
 };
 
 // How many of a Repeat's first passes keep their values, and how many of its latest. A small value
@@ -254,6 +264,7 @@ struct LiftMemo {
     std::vector<ValueKey> outs;  // the outputs' value keys of that run
     std::vector<ValueKey> items; // each item's key, in order
     std::vector<uint32_t> at;    // each item's index in the outputs (UINT32_MAX: skipped)
+    std::vector<bool> lost;      // the outputs that have no value, an item's having failed
 };
 // A list past this many items keeps no keys of its items (16 bytes and 4 an item)
 inline constexpr uint64_t kLiftMemoItems = uint64_t{4} << 20;
@@ -281,7 +292,7 @@ struct LiftJob {
     bool keyed = false;              // each item's key kept (count <= kLiftMemoItems)
     // The last run of the recipe, and its outputs from the cache
     std::shared_ptr<const LiftMemo> prev;
-    std::vector<list::Reader> prevLists;
+    std::vector<std::optional<list::Reader>> prevLists;
     std::unordered_map<ValueKey, uint32_t, ValueKeyHash> prevIndex; // built at the first miss
     bool indexed = false;
     std::shared_ptr<LiftMemo> memo; // this run's
@@ -294,6 +305,7 @@ struct LiftJob {
     // The item under way
     bool inItem = false;
     bool budgetDropped = false;
+    std::vector<bool> lost; // the outputs dropped at an item where they failed alone
     SourceChunkWalk inputChunks{SourceChunkWalk::Use::Stage};
     struct KeyWalk {
         explicit KeyWalk(const ValueKey& base) { hash.add(std::string("bm.item")).add(base); }
@@ -557,8 +569,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             }
         }
         for (auto& [np, k] : outKeys) {
-            if (np.second == 0) keyNodes[k].push_back(np.first);
-            if (graph.node(np.first)->bypass) continue;
+            const Node& n = *graph.node(np.first);
+            if (np.second == mainOutput(n)) keyNodes[k].push_back(np.first);
+            if (n.bypass) continue;
             auto& of = makers[k];
             if (of.empty() || of.back() != np.first) of.push_back(np.first);
         }
@@ -722,7 +735,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     }
                     return false;
                 }
-                return hasValues(*n, why);
+                if (!hasValues(*n, why)) return false;
+                const Typing& ty = graph.typing(*n);
+                const ErrorId* left = ty.lifted ? ty.leftOutAt(port) : nullptr;
+                if (left && why)
+                    *why = {std::string("engine.errors.") + left->name, Graph::leftOutValues(*n),
+                            node};
+                return !left;
             }
             int from, to;
             if (!n->spec->bypassPair(from, to)) {
@@ -821,9 +840,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (!n.value) return std::nullopt;
             k = n.value->key;
         } else {
-            auto rk = runKey(node);
-            if (!rk) return std::nullopt;
-            k = outputKey(*rk, p);
+            k = outputKey(runKey(node, partOf(n, p)), p);
         }
         outKeys[{id, port}] = *k;
         return k;
@@ -882,6 +899,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return k;
     }
 
+    // The key of the run that makes `part` apart, or of the node's (-1)
+    ValueKey runKey(const NodeId& id, int part) {
+        return part < 0 ? *runKey(id) : opKey(id, nullptr, part);
+    }
+
     // Which input a chain's passes go back into, and from which output: chains with the same first
     // pass can differ in it. An op's is its spec's.
     void addPair(KeyHasher& h, const Node& n) const {
@@ -912,8 +934,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     // The op's run key with its inputs from the graph; `main`, when given, is the key of the
-    // value in its repeat pair's input instead (a pass after the first)
-    ValueKey opKey(const NodeId& id, const ValueKey* main) {
+    // value in its repeat pair's input instead (a pass after the first); `part`: the run's that
+    // makes that output apart
+    ValueKey opKey(const NodeId& id, const ValueKey* main, int part = -1) {
         const Node& n = *graph.node(id);
         if (keptChain(n)) return groupKey(id, main);
         int pairIn = -1, pairOut = -1;
@@ -925,7 +948,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (main && pairIn >= 0 && port == n.spec->inputs[static_cast<size_t>(pairIn)].id) {
                 in.present = true;
                 in.key = *main;
-            } else if (const Wire* w = graph.wireInto(id, port)) {
+            } else if (const Wire* w =
+                           unread(*n.spec, part, port) ? nullptr : graph.wireInto(id, port)) {
                 const Node* from = graph.node(w->from.node);
                 auto k = valueKey(w->from.node, portIndex(*from, w->from.port));
                 in.present = true;
@@ -943,10 +967,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (p.wirable) add(p.id);
         }
         const Typing& ty = graph.typing(n);
-        RunTypes types{ty.inputs, stageTypes(n), ty.liftedPorts, ty.listParams};
+        RunTypes types{ty.inputs, stageTypes(n), ty.liftedPorts, ty.listParams, part};
         if (main && pairIn >= 0 && !types.lifted.empty())
             pairList(types.lifted, n.spec->inputs[static_cast<size_t>(pairIn)].id);
-        return opRunKey(*n.spec, store.hasher().algo(), n.params, inputs,
+        return opRunKey(*n.spec, store.hasher().algo(), paramsFor(n, part), inputs,
                         effectiveLimits(*n.spec, n.limits), types);
     }
 
@@ -963,9 +987,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return r;
     }
 
-    // The run of a chain's output that nothing can make (`emptyOutput`): failed, or null for others
+    // The run of an output that nothing can make (a chain's `emptyOutput`, one that a run per item
+    // leaves out): failed, or null for others
     RunPtr emptyRun(const Node& n, size_t port, const ValueKey& key) {
-        const auto* f = keptChain(n) ? programOf(n.id)->emptyOutput(port) : nullptr;
+        if (!keptChain(n)) {
+            auto r = outputRun(n, port, key, -1);
+            return r->absent ? r : nullptr;
+        }
+        const auto* f = programOf(n.id)->emptyOutput(port);
         return f ? failedRun(key, n.id, {f->key, f->values, f->node}) : nullptr;
     }
 
@@ -1253,24 +1282,22 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return s.inputs.empty() ? -1 : 0;
     }
 
-    std::unique_ptr<Stage> makeStage(const NodeId& id) {
+    std::unique_ptr<Stage> makeStage(const NodeId& id, int part = -1) {
         const Node& n = *graph.node(id);
         auto st = std::make_unique<Stage>();
         st->node = id;
+        st->part = part;
         st->spec = n.spec;
-        st->params = n.params;
+        st->params = paramsFor(n, part);
         st->limits = effectiveLimits(*n.spec, n.limits);
-        st->runKey = *runKey(id);
+        st->runKey = runKey(id, part);
+        if (part >= 0) st->alsoCount = *runKey(id);
         st->mainIndex = mainInput(*n.spec);
         st->outTypes = stageTypes(n);
         st->inTypes = graph.typing(n).inputs;
         st->listParams = graph.typing(n).listParams;
         for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
-            auto r = std::make_shared<Run>();
-            r->serial = nextRun++;
-            r->key = *valueKey(id, p);
-            r->node = id;
-            r->port = p;
+            auto r = outputRun(n, p, outputKey(st->runKey, p), part);
             r->held = n.spec->holdsFor(n.params);
             st->outs.push_back(r);
         }
@@ -1282,8 +1309,64 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         std::vector<VType> out;
         const Typing& ty = graph.typing(n);
         if (!ty.ok) return out;
-        for (auto& t : ty.outputs) out.push_back(ty.lifted ? VType(t.base) : t);
+        for (size_t p = 0; p < ty.outputs.size(); ++p)
+            out.push_back(ty.lifted && !ty.leftOutAt(p) ? VType(ty.outputs[p].base)
+                                                        : ty.outputs[p]);
         return out;
+    }
+
+    // ---- outputs a stage doesn't make -----------------------------------------------------------
+
+    // The output made apart that `port` of an op is, or -1
+    static int partOf(const Node& n, size_t port) {
+        return n.spec && port < n.spec->outputs.size() && n.spec->outputs[port].apart
+                   ? static_cast<int>(port)
+                   : -1;
+    }
+
+    // Whether a run made apart leaves this parameter of the op alone
+    static bool unread(const OpSpec& s, int part, const std::string& param) {
+        if (part < 0) return false;
+        for (int k : s.outputs[static_cast<size_t>(part)].without)
+            if (s.params[static_cast<size_t>(k)].id == param) return true;
+        return false;
+    }
+
+    static RawParams paramsFor(const Node& n, int part) {
+        RawParams out = n.params;
+        if (part >= 0)
+            std::erase_if(out, [&](const auto& p) { return unread(*n.spec, part, p.first); });
+        return out;
+    }
+
+    // The run of output `p` for a stage of an op that makes `part`: new, or absent
+    RunPtr outputRun(const Node& n, size_t p, const ValueKey& key, int part) {
+        auto r = std::make_shared<Run>();
+        r->serial = nextRun++;
+        r->key = key;
+        r->node = n.id;
+        r->port = p;
+        const ErrorId* why = lifted(n) ? graph.typing(n).leftOutAt(p) : nullptr;
+        if (!why && partOf(n, p) == part) return r;
+        r->absent = r->failed = true;
+        if (why)
+            r->failure = {std::string("engine.errors.") + why->name, Graph::leftOutValues(n), n.id};
+        return r;
+    }
+
+    void enter(const RunPtr& r, const JobPtr& job) {
+        if (r->absent) return;
+        r->job = job;
+        runs[r->key] = r;
+    }
+
+    // The output that stands for a node: its first, or the first that its run per item gives
+    size_t mainOutput(const Node& n) const {
+        if (!lifted(n)) return 0;
+        const Typing& ty = graph.typing(n);
+        for (size_t p = 0; p < ty.outputs.size(); ++p)
+            if (!ty.leftOutAt(p) && !(n.spec && n.spec->outputs[p].internal)) return p;
+        return 0;
     }
 
     // The runs a stage reads besides its main input: other inputs and wired parameters
@@ -1291,7 +1374,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         const Node& n = *graph.node(st.node);
         auto plug = [&](const std::string& port) {
             const Wire* w = graph.wireInto(st.node, port);
-            if (!w) return;
+            if (!w || unread(*n.spec, st.part, port)) return;
             const Node* from = graph.node(w->from.node);
             st.sides[port] = plan(w->from.node, portIndex(*from, w->from.port));
         };
@@ -1360,7 +1443,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto job = std::make_shared<Job>();
         job->order = nextOrder++;
         std::vector<std::unique_ptr<Stage>> row;
-        row.push_back(makeStage(id));
+        row.push_back(makeStage(id, partOf(n, port)));
         if (n.spec->shape == Shape::Streaming) {
             job->kind = Job::Kind::Fused;
             // Walk upstream along the main inputs while the fusion policy allows
@@ -1380,10 +1463,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         // Register the outputs first: planning upstream can't come back here (no cycles)
         for (auto& st : row) {
-            for (auto& r : st->outs) {
-                r->job = job;
-                runs[r->key] = r;
-            }
+            for (auto& r : st->outs) enter(r, job);
         }
         // The head's main input, and every stage's other inputs
         for (size_t i = 0; i < row.size(); ++i) {
@@ -1428,10 +1508,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         prepareLift(*job->lift, n);
         auto st = makeStage(id);
         st->liftedPorts = job->lift->ports;
-        for (auto& r : st->outs) {
-            r->job = job;
-            runs[r->key] = r;
-        }
+        for (auto& r : st->outs) enter(r, job);
         planSides(*st, true);
         job->stages.push_back(std::move(st));
         jobs.push_back(job);
@@ -1502,10 +1579,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         rr.facts.on = true;
         st->mainIndex = rr.from;
-        for (auto& r : st->outs) {
-            r->job = job;
-            runs[r->key] = r;
-        }
+        for (auto& r : st->outs) enter(r, job);
         RunPtr asked = st->outs[port];
         job->stages.push_back(std::move(st));
         jobs.push_back(job);
@@ -1668,13 +1742,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (job->lift) st->liftedPorts = job->lift->ports;
         std::vector<RunPtr> outs;
         for (size_t p = 0; p < n.spec->outputs.size(); ++p) {
-            auto r = std::make_shared<Run>();
-            r->serial = nextRun++;
-            r->key = outputKey(rk, p);
-            r->node = head.node;
-            r->port = p;
-            r->job = job;
-            runs[r->key] = r;
+            auto r = outputRun(n, p, outputKey(rk, p), -1);
+            enter(r, job);
             st->outs.push_back(r);
             outs.push_back(r);
         }
@@ -2295,7 +2364,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (auto it = liftMemos.find(lj.base); it != liftMemos.end()) prev = it->second;
             }
             if (prev && prev->outs.size() == outs) {
-                std::vector<list::Reader> found;
+                std::vector<std::optional<list::Reader>> found;
                 for (size_t p = 0; p < outs && prev; ++p) {
                     Rope v;
                     if (!cache.get(prev->outs[p], v)) {
@@ -2784,7 +2853,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 }
                 ports = itemPorts(gj, *j.lift, gj.item);
             }
-            gj.runner = std::make_unique<GroupRunner>(store, gj.program, ports, j.cancel, true);
+            gj.runner = std::make_unique<GroupRunner>(
+                store, gj.program, ports, j.cancel,
+                std::make_shared<const GroupProbe>(GroupProbe{gj.probeNode, gj.probePort}));
             gj.singles = std::move(ports);
         }
         if (!gj.runner->advance(budget, spent)) {
@@ -2963,7 +3034,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         // A job runs this value now: its status is its own, empty until its first slice says
         // more, never the facts an earlier run of the same key left
         bool ownJob = false;
-        if (auto k = valueKey(id, 0)) {
+        if (auto k = valueKey(id, mainOutput(*n))) {
             if (auto it = runs.find(*k); it != runs.end() && it->second->job) {
                 const Job& j = *it->second->job;
                 ownJob = true;
@@ -2994,7 +3065,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (auto it = liftFacts.find(*runKey(id)); it != liftFacts.end()) s.lift = it->second;
         }
         if (s.state == NodeState::Error) {
-            if (auto k = valueKey(id, 0)) {
+            if (auto k = valueKey(id, mainOutput(*n))) {
                 if (auto it = runs.find(*k); it != runs.end() && it->second->failed)
                     s.errorNode = failedNode(it->second->failure, id);
             }
@@ -3284,7 +3355,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         KeyHasher h;
         h.add(std::string("bm.bycontent"))
             .add(opRunKey(s, store.hasher().algo(), st.params, inputs, st.limits,
-                          {st.inTypes, st.outTypes, st.liftedPorts, st.listParams}));
+                          {st.inTypes, st.outTypes, st.liftedPorts, st.listParams, st.part}));
         return h.finish();
     }
 
@@ -3354,8 +3425,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     size_t portOf(const Request& rq) const {
         const Node* n = graph.node(rq.node);
-        if (!n || rq.port.empty()) return 0;
-        return portIndex(*n, rq.port);
+        if (!n) return 0;
+        return rq.port.empty() ? mainOutput(*n) : portIndex(*n, rq.port);
     }
 
     void deliver(uint64_t id) {
@@ -3747,7 +3818,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 std::vector<Rope> values;
                 for (size_t p = 0; p < head.outs.size(); ++p) {
                     Rope v;
-                    if (!cache.get(outputKey(*ck, p), v)) break;
+                    if (!head.outs[p]->absent && !cache.get(outputKey(*ck, p), v)) break;
                     values.push_back(std::move(v));
                 }
                 if (values.size() != head.outs.size()) break;
@@ -3758,6 +3829,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     liftFacts[head.runKey] = facts;
                 }
                 for (size_t p = 0; p < head.outs.size(); ++p) {
+                    if (head.outs[p]->absent) continue;
                     head.outs[p]->produced = values[p];
                     finishRun(head.outs[p], head, false);
                 }
@@ -3804,9 +3876,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (!r->complete && !r->failed) failRun(r, f);
             }
         }
-        // The stages before it: unfinished, made again when asked for, and now for who asked
+        handBack(j, i);
+    }
+
+    // The unfinished outputs of the stages before `end`: made again when they're asked for, and now
+    // for who asked
+    void handBack(Job& j, size_t end) {
         std::vector<std::pair<uint64_t, RunPtr>> asked;
-        for (size_t k = 0; k < i && k < j.stages.size(); ++k) {
+        for (size_t k = 0; k < end && k < j.stages.size(); ++k) {
             for (auto& r : j.stages[k]->outs) {
                 if (r->complete || r->failed) continue;
                 for (auto id : r->tickets) asked.emplace_back(id, r);
@@ -3855,6 +3932,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         st.ctx = std::make_unique<OpContext>(*st.spec, st.pr->params, st.pr->inputs, st.sinks,
                                              st.progress, token, st.pr->limits, &store, st.outTypes,
                                              st.inTypes);
+        st.ctx->setAbsent(st.absent());
         // A whole op's main input is among the sides
         RunPtr main = st.main;
         if (!main && !streamedMain && st.mainIndex >= 0)
@@ -4032,19 +4110,27 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (auto it = liftMemos.find(lj.base); it != liftMemos.end()) prev = it->second;
             }
             if (prev && prev->outs.size() == outs) {
-                // Its outputs must still be in the cache: an item found is shared from them
-                std::vector<list::Reader> found;
+                // Its outputs must still be in the cache: an item found is shared from them. One
+                // that failed there is missed only by who asks for it
+                std::vector<std::optional<list::Reader>> found(outs);
+                std::vector<bool> lost(outs);
                 for (size_t p = 0; p < outs && prev; ++p) {
+                    if (st.outs[p]->absent) continue;
                     Rope v;
-                    if (!cache.get(prev->outs[p], v)) {
+                    if (p < prev->lost.size() && prev->lost[p]) {
+                        std::lock_guard<std::mutex> l(mu);
+                        lost[p] = true;
+                        if (st.outs[p]->want) prev.reset();
+                    } else if (cache.get(prev->outs[p], v)) {
+                        found[p].emplace(v);
+                    } else {
                         prev.reset();
-                        break;
                     }
-                    found.emplace_back(v);
                 }
                 if (prev) {
                     lj.prev = prev;
                     lj.prevLists = std::move(found);
+                    lj.lost = std::move(lost);
                 }
             }
             lj.memo = std::make_shared<LiftMemo>();
@@ -4053,9 +4139,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         lj.sinks.reserve(outs);
         for (size_t p = 0; p < outs; ++p) lj.sinks.emplace_back(store, UINT64_MAX);
+        lj.lost.resize(outs);
         for (size_t p = 0; p < outs; ++p) {
-            lj.builders.push_back(
-                std::make_unique<list::Builder>(store, lj.sinks[p], lj.outItems.at(p)));
+            auto& builder = lj.builders.emplace_back();
+            if (!st.outs[p]->absent && !lj.lost[p])
+                builder = std::make_unique<list::Builder>(store, lj.sinks[p], lj.outItems.at(p));
         }
         lj.starts.assign(outs, 0);
         lj.pendFrom.assign(outs, 0);
@@ -4070,12 +4158,19 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return std::nullopt;
     }
 
+    // How many items the outputs have so far
+    static uint64_t itemsOut(const LiftJob& lj) {
+        for (auto& b : lj.builders)
+            if (b) return b->count();
+        return 0;
+    }
+
     void flushPending(LiftJob& lj) {
         if (!lj.pending) return;
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
             if (lj.builders[p])
                 lj.sinks[p].appendShared(
-                    lj.prevLists[p].value().slice(lj.pendFrom[p], lj.pendTo[p]));
+                    lj.prevLists[p]->value().slice(lj.pendFrom[p], lj.pendTo[p]));
         }
         lj.pending = false;
     }
@@ -4116,7 +4211,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         bool next = lj.pending;
         for (size_t p = 0; p < outs; ++p) {
             if (!lj.builders[p]) continue;
-            items[p] = lj.prevLists[p].item(at);
+            items[p] = lj.prevLists[p]->item(at);
             next = next && lj.pendTo[p] == items[p].offset;
         }
         if (!next) flushPending(lj);
@@ -4133,7 +4228,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             lj.pendTo[p] += items[p].length;
         }
         lj.pending = true;
-        remember(lj, static_cast<uint32_t>(j.group ? lj.next : lj.builders[0]->count() - 1));
+        remember(lj, static_cast<uint32_t>(j.group ? lj.next : itemsOut(lj) - 1));
         lj.keyReady = false;
         ++lj.reused;
         ++lj.next;
@@ -4167,6 +4262,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             lj.ctx = std::make_unique<OpContext>(*st.spec, lj.pr->params, lj.pr->inputs, lj.sinks,
                                                  lj.progress, j.cancel, lj.pr->limits, &store,
                                                  st.outTypes, st.inTypes);
+            auto absent = st.absent();
+            for (size_t p = 0; p < absent.size(); ++p) absent[p] = absent[p] || lj.lost[p];
+            lj.ctx->setAbsent(std::move(absent));
             lj.op = st.spec->make();
             lj.fed = 0;
             lj.inItem = true;
@@ -4222,27 +4320,57 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             itemError(j, e);
             return;
         }
-        // An output's own error stops the node as an item's error does
-        for (size_t p = 0; p < lj.sinks.size(); ++p) {
-            if (auto* f = lj.ctx->outputFailure(p)) {
-                if (j.cancel.cancelled()) throw Cancelled();
-                checkStageSources(st);
-                Failure fl{f->key, f->values, st.node};
-                endItem(lj);
-                throw LiftFailure{withItem(lj, std::move(fl))};
-            }
-        }
+        if (outputsFailed(j)) return;
         // The item's results: a range of each output's payload
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
-            lj.builders[p]->add(lj.starts[p], lj.sinks[p].written() - lj.starts[p]);
+            if (lj.builders[p])
+                lj.builders[p]->add(lj.starts[p], lj.sinks[p].written() - lj.starts[p]);
         }
-        remember(lj, static_cast<uint32_t>(lj.builders[0]->count() - 1));
+        remember(lj, static_cast<uint32_t>(itemsOut(lj) - 1));
         ++lj.ran;
         endItem(lj);
         lj.keyReady = false;
         ++lj.next;
         st.progress.set(lj.next, lj.count);
     }
+
+    // Outputs that failed alone at this item (OpContext::failOutput) have no value, and the others
+    // go on, if someone reads them. Under Skip such an item is left out of every output, as one
+    // whose run failed. True when the item is done with here
+    bool outputsFailed(Job& j) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        std::vector<std::pair<size_t, Failure>> failed;
+        for (size_t p = 0; p < lj.sinks.size(); ++p)
+            if (auto* f = lj.ctx->outputFailure(p))
+                failed.push_back({p, {f->key, f->values, st.node}});
+        if (failed.empty()) return false;
+        if (j.cancel.cancelled()) throw Cancelled();
+        checkStageSources(st);
+        const Failure& first = failed.front().second;
+        if (lj.skip && first.key.rfind(st.spec->id + ".", 0) == 0) {
+            endItem(lj);
+            skipItem(j, first.key, first.values);
+            return true;
+        }
+        std::lock_guard<std::mutex> l(mu);
+        if (j.cancel.cancelled()) throw Cancelled();
+        bool wanted = false;
+        for (auto& [p, f] : failed) {
+            lj.builders[p].reset();
+            lj.sinks[p].finish();
+            lj.lost[p] = true;
+            failRun(st.outs[p], withItem(lj, std::move(f)));
+        }
+        for (size_t p = 0; p < lj.builders.size(); ++p)
+            wanted = wanted || (lj.builders[p] && st.outs[p]->want);
+        if (wanted) return false;
+        endItem(lj);
+        throw NoneWanted();
+    }
+
+    // What ends a run per item whose outputs that are left nobody asked for
+    struct NoneWanted {};
 
     void endItem(LiftJob& lj) {
         lj.ctx.reset();
@@ -4258,19 +4386,21 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         LiftJob& lj = *j.lift;
         if (e.kind() == OpError::Kind::Cancelled) throw Cancelled();
         endItem(lj);
-        uint64_t i = lj.next;
         bool own = !e.id().engine && e.kind() == OpError::Kind::Input;
-        if (lj.skip && own) {
-            ++lj.skipped;
-            if (lj.skippedList.size() < kLiftSkipListMax)
-                lj.skippedList.push_back({i + 1, e.key(st.spec->id), e.values()});
-            remember(lj, UINT32_MAX);
-            lj.keyReady = false;
-            ++lj.next;
-            st.progress.set(lj.next, lj.count);
-            return;
-        }
+        if (lj.skip && own) return skipItem(j, e.key(st.spec->id), e.values());
         throw LiftFailure{withItem(lj, {e, st.spec->id, st.node})};
+    }
+
+    void skipItem(Job& j, const std::string& key, const std::vector<ErrorValue>& values) {
+        Stage& st = *j.stages[0];
+        LiftJob& lj = *j.lift;
+        ++lj.skipped;
+        if (lj.skippedList.size() < kLiftSkipListMax)
+            lj.skippedList.push_back({lj.next + 1, key, values});
+        remember(lj, UINT32_MAX);
+        lj.keyReady = false;
+        ++lj.next;
+        st.progress.set(lj.next, lj.count);
     }
 
     // An item's failure: the op's error with the item's number, the count, and where the item's
@@ -4296,13 +4426,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (j.cancel.cancelled()) throw Cancelled();
         checkStageSources(st);
         flushPending(lj);
-        std::vector<Rope> outs;
+        std::vector<Rope> outs(lj.sinks.size());
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
+            if (!lj.builders[p]) continue;
             lj.sinks[p].setBudget(UINT64_MAX);
             lj.builders[p]->setSkipped(lj.skipped,
                                        lj.skippedList.empty() ? 0 : lj.skippedList.front().item);
             lj.builders[p]->finish();
-            outs.push_back(lj.sinks[p].finish());
+            outs[p] = lj.sinks[p].finish();
         }
         std::lock_guard<std::mutex> l(mu);
         if (j.cancel.cancelled()) {
@@ -4320,12 +4451,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (auto ck = contentRunKey(st)) liftFacts[*ck] = f;
         if (lj.memo) {
             for (auto& r : st.outs) lj.memo->outs.push_back(r->key);
+            lj.memo->lost = lj.lost;
             keepMemo(lj.base, lj.memo);
         }
         for (size_t p = 0; p < st.outs.size(); ++p) {
+            if (st.outs[p]->absent || st.outs[p]->failed || lj.lost[p]) continue;
             st.outs[p]->produced = std::move(outs[p]);
             finishRun(st.outs[p], st);
         }
+        // What the run before had no value of, and this one didn't look for: made if it's asked for
+        handBack(j, 1);
         lj.inputChunks.clear();
         used = slicesUsed(spent, feed);
         return StepResult::Finished;
@@ -4372,6 +4507,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         } catch (const Cancelled&) {
             std::lock_guard<std::mutex> l(mu);
             abandon(j, 0, true);
+            return StepResult::Finished;
+        } catch (const NoneWanted&) {
+            std::lock_guard<std::mutex> l(mu);
+            handBack(j, 1);
             return StepResult::Finished;
         } catch (const LiftFailure& f) {
             std::lock_guard<std::mutex> l(mu);
@@ -4436,6 +4575,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         std::lock_guard<std::mutex> l(mu);
         if (st.kept) st.kept->endedWell();
         for (size_t p = 0; p < st.outs.size(); ++p) {
+            if (st.outs[p]->absent) continue;
             // An output's own error: it fails, the others keep their values
             if (auto* f = st.ctx->outputFailure(p)) {
                 failRun(st.outs[p], {f->key, f->values, st.node});
@@ -5501,10 +5641,19 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return s;
         }
         NodeStatus st = statusOf(id, *n);
+        for (size_t p = 0; n->spec && !lifted(*n) && p < n->spec->outputs.size(); ++p) {
+            // An output made apart shows as the node's work while the node has none of its own
+            if (partOf(*n, p) < 0 || st.state == NodeState::Running ||
+                st.state == NodeState::Waiting || st.state == NodeState::Error)
+                continue;
+            auto k = valueKey(id, p);
+            if (auto it = k ? runs.find(*k) : runs.end(); it != runs.end() && it->second->job)
+                st = statusOf(id, *n, p);
+        }
         if (lifted(*n)) {
             // Run per item: its items, and how far it is
             st.lift.on = true;
-            auto k = valueKey(id, 0);
+            auto k = valueKey(id, mainOutput(*n));
             bool live = false;
             if (k) {
                 if (auto it = runs.find(*k); it != runs.end() && it->second->job &&
@@ -5524,9 +5673,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     NodeStatus statusOf(const NodeId& id, const Node& nd) {
+        return statusOf(id, nd, mainOutput(nd));
+    }
+
+    NodeStatus statusOf(const NodeId& id, const Node& nd, size_t output) {
         NodeStatus s;
         const Node* n = &nd;
-        auto k = valueKey(id, 0);
+        auto k = valueKey(id, output);
         if (!k) {
             Failure why;
             NodeId from = id;
@@ -5551,8 +5704,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         }
         if (keptChain(*n)) {
             auto program = programOf(id);
-            for (const auto& [port, output] : program->outputs) {
-                if (auto* failed = groupSlot(*program, output, groupedReport)) {
+            for (const auto& [port, made] : program->outputs) {
+                if (auto* failed = groupSlot(*program, made, groupedReport)) {
                     s.state = NodeState::Error;
                     s.errorKey = failed->failure->key;
                     s.errorValues = failed->failure->values;
@@ -5560,8 +5713,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     return s;
                 }
             }
-            if (!program->outputs.empty() &&
-                groupSlot(*program, program->outputs.front().second, pendingInput)) {
+            if (output < program->outputs.size() &&
+                groupSlot(*program, program->outputs[output].second, pendingInput)) {
                 s.state = NodeState::Waiting;
                 return s;
             }
@@ -5612,6 +5765,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                         s.done = st->progress.done();
                         s.total = st->progress.total();
                         s.search = st->progress.search();
+                        s.frames = st->progress.frames();
                     }
                 }
                 if (j->phase == Job::Phase::Waiting) {

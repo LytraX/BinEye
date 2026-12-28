@@ -836,7 +836,8 @@ int main(int argc, char** argv) {
         std::ofstream lout;
         if (!report.empty()) lout.open(report, std::ios::binary);
         if (spillRoot.empty()) spillRoot = plat::tempDir();
-        runLiftTests(lt, opsDir, spillRoot, &lout);
+        runLiftRule(lt, opsDir, vectorFolders(opsDir), spillRoot, &lout, 0, 1);
+        runLiftEdges(lt, spillRoot, &lout);
         std::printf("%d passed, %d failed\n", lt.passed, lt.failed);
         return lt.failed ? 1 : 0;
     }
@@ -1052,7 +1053,11 @@ int main(int argc, char** argv) {
             }
             if (only.empty() || only.find("chain") != std::string::npos)
                 item("graphs/chains", [&] { runChainTests(t, spillRoot, &out); });
-            item("graphs/lists", [&] { runLiftTests(t, opsDir, spillRoot, &out); });
+            for (size_t k = 0, parts = 4; k < parts; ++k)
+                item("graphs/lists-rule-" + std::to_string(k + 1), [&] {
+                    runLiftRule(t, opsDir, vectorFolders(opsDir), spillRoot, &out, k, parts);
+                });
+            item("graphs/lists", [&] { runLiftEdges(t, spillRoot, &out); });
         }
         if (concurrency)
             item("concurrency", [&] { runConcurrencyTests(t, spillRoot, concurrency); });

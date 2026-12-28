@@ -118,6 +118,7 @@ ValueKey opRunKey(const OpSpec& spec, ChunkHashAlgo algo, const RawParams& param
     for (auto& port : types.lifted) h.add(port);
     h.add(std::string("whole"));
     for (auto& port : types.listParams) h.add(port);
+    if (types.part >= 0) h.add(std::string("apart")).add(static_cast<uint64_t>(types.part));
     return h.finish();
 }
 

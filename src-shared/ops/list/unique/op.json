@@ -6,7 +6,7 @@
   "category": "list",
   "aliases": ["unique", "distinct", "dedupe", "deduplicate", "remove duplicates", "uniq", "set"],
   "since": "4.3.0",
-  "inputs": [{ "id": "in", "type": "list" }],
+  "inputs": [{ "id": "in", "type": "list", "items": ["bytes", "text", "number", "bool", "image"] }],
   "outputs": [{ "id": "out", "type": "list", "typeOf": "in" }],
   "params": [],
   "shape": "whole",

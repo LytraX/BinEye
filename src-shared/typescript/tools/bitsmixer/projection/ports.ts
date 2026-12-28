@@ -1,10 +1,10 @@
 import type { Edge, PortRef } from '../../../format/words';
 import type { BmChain } from '../client/types';
 import { bypassPair, isBypassPair, type OpSpec } from '../op-spec';
-import { isList, itemOf, listOf, noListOf, typing, type Typing } from '../list-types';
+import { isList, itemOf, liftOutputs, typing, type NoListOf, type Typing } from '../list-types';
 import { bypassRules } from './bypass';
 import { edgesInto, edgeTo, nodeIn } from './lookup';
-import { chainPorts, enginePair, promotedParams } from './chain-interface';
+import { chainPair, chainPorts, enginePair, promotedParams } from './chain-interface';
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
 import { nodeSpec, TEMPLATE_OP, templateSlotOf, templateSlotWord } from './template';
 import { REPORT_HTML, reportMarkdown, reportPortId } from './report-markdown';
@@ -339,7 +339,7 @@ export function portRules(specOf: OpLookup) {
       inputs[e.to.port] = typeGiven(carried, op && activeConverter(e, op));
     }
     const pair = passingPair(node);
-    const t = typing(spec, inputs, node.params, !!pair);
+    const t = typing(spec, inputs, node.params, !!pair, !!node.repeat);
     const flow: NodeFlow = { typing: t, outputs: t.ok ? { ...t.outputs } : fixed.outputs };
     // Bypassed: the pair's output is what its input gets, a list or not
     if (pair && inputs[pair.from] !== undefined) flow.outputs[pair.to] = inputs[pair.from];
@@ -352,9 +352,9 @@ export function portRules(specOf: OpLookup) {
 
   /**
    * A chain instance's flow (bitsmixer-chains.md 3.2), the lifting rule at its ports: a list into a
-   * single-value Chain input or a wired promoted parameter runs the whole chain per item, and every
-   * output gives a list; an output that's a list, a record or an image per item is refused, as for an op. A
-   * bypassed instance's pair gives what its input gets.
+   * single-value Chain input or a wired promoted parameter runs the whole chain per item, and an
+   * output gives a list or is left out, as an op's. A bypassed instance's pair gives what its input
+   * gets.
    */
   function chainFlow(
     sheet: FlowSheet,
@@ -381,14 +381,12 @@ export function portRules(specOf: OpLookup) {
     const outputs: Record<string, string> = { ...fixed.outputs };
     let t: Typing = { ok: true, lifted: liftedPorts.length > 0, liftedPorts, outputs };
     if (liftedPorts.length) {
-      for (const o of chainPorts(node.definition).outputs) {
-        const refused = noListOf(o.valueType);
-        if (refused && !pair) {
-          t = { ok: false, error: refused };
-          break;
-        }
-        if (!refused) outputs[o.port] = listOf(o.valueType);
-      }
+      const one = chainPorts(node.definition).outputs.map(o => ({ id: o.port, type: o.valueType }));
+      const passed = node.repeat ? chainPair(node.definition)?.to : undefined;
+      const { types, leftOut, refused } = liftOutputs(one, passed);
+      Object.assign(outputs, types);
+      if (!pair && refused) t = { ok: false, error: refused };
+      else if (!pair && Object.keys(leftOut).length) t = { ...t, leftOut };
     }
     // With no wire there it passes its default, whatever comes into its other inputs
     if (pair) outputs[pair.to] = inputs[pair.from] ?? fixed.outputs[pair.to];
@@ -402,6 +400,12 @@ export function portRules(specOf: OpLookup) {
   /** The type an output port gives in this sheet (`flowOf`) */
   function outputTypeOf(sheet: FlowSheet, from: PortRef, seen?: Set<string>): string {
     return flowOf(sheet, from.node, seen).outputs[from.port] ?? 'bytes';
+  }
+
+  /** Why an output of a node run per item has no value (`Typing`'s `leftOut`), or null */
+  function leftOutAt(sheet: FlowSheet, from: PortRef): NoListOf | null {
+    const t = flowOf(sheet, from.node).typing;
+    return (t?.ok && t.leftOut?.[from.port]) || null;
   }
 
   /**
@@ -498,6 +502,7 @@ export function portRules(specOf: OpLookup) {
     // From a bypassed node's other output (Query's count)
     const pair = passingPair(from);
     if (pair && edge.from.port !== pair.to) return true;
+    if (leftOutAt(sheet, edge.from)) return true;
     if (missingInput(sheet, edge.from.node, facts, { output: edge.from.port }) !== null)
       return true;
     // A Tree monitor's pin with no value (not in this data, no data, a wrong kind, several
@@ -726,6 +731,7 @@ export function portRules(specOf: OpLookup) {
     portOf,
     flowOf,
     outputTypeOf,
+    leftOutAt,
     typeKnown,
     unknownEnd,
     neededConverter,

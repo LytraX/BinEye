@@ -116,8 +116,14 @@
         "op": "image.raw.make",
         "opVersion": 1,
         "params": {
+          "format": "grey8",
           "width": 1
         }
+      },
+      "eachRows": {
+        "type": "op",
+        "op": "image.raw.to-bytes",
+        "opVersion": 1
       },
       "eachChain": {
         "type": "chain",
@@ -360,9 +366,27 @@
           "from": "list.out",
           "to": "eachOp.in"
         }
+      }
+    },
+    {
+      "name": "the list of them",
+      "request": {
+        "node": "eachOp",
+        "port": "image"
       },
       "expect": {
-        "refused": "engine.errors.listOfImages"
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "00424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "01424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
       }
     },
     {
@@ -372,9 +396,56 @@
           "from": "list.out",
           "to": "eachChain.i1"
         }
+      }
+    },
+    {
+      "name": "the list of a chain's",
+      "request": {
+        "node": "eachChain",
+        "port": "o1"
       },
       "expect": {
-        "refused": "engine.errors.listOfImages"
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "00424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "01424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the rows of each",
+      "edit": {
+        "connect": {
+          "from": "eachOp.image",
+          "to": "eachRows.in"
+        }
+      }
+    },
+    {
+      "name": "a list of bytes again",
+      "request": {
+        "node": "eachRows"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "00"
+            },
+            {
+              "hex": "01"
+            }
+          ]
+        }
       }
     },
     {

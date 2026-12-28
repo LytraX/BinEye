@@ -9,7 +9,8 @@
   "inputs": [
     {
       "id": "in",
-      "type": "list"
+      "type": "list",
+      "items": ["bytes", "text", "number", "bool", "image"]
     }
   ],
   "outputs": [

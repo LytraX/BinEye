@@ -147,7 +147,7 @@ std::optional<VType> Graph::outputType(const Node& n, const std::string& port) c
                 return n.def->inputNode(n.def->pairFrom)->valueType;
         }
         const Typing& ty = typing(n);
-        if (!ty.ok) return std::nullopt;
+        if (!ty.ok || leftOut(n, port)) return std::nullopt;
         for (size_t i = 0; i < n.def->outputs.size() && i < ty.outputs.size(); ++i) {
             if (n.def->outputs[i].port == port) return ty.outputs[i];
         }
@@ -162,7 +162,7 @@ std::optional<VType> Graph::outputType(const Node& n, const std::string& port) c
         if (auto t = inputType(n.id, n.spec->inputs[static_cast<size_t>(from)].id)) return t;
     }
     const Typing& ty = typing(n);
-    if (!ty.ok) return std::nullopt;
+    if (!ty.ok || leftOut(n, port)) return std::nullopt;
     return ty.outputs[static_cast<size_t>(i)];
 }
 
@@ -206,8 +206,27 @@ ValueType itemTypeOf(const OpSpec& s, const RawParams& params, int index) {
 // Why a run per item can't give this type: a list has no items of it
 const ErrorId* notAnItem(VType one) {
     if (one.list) return &engine_errors::listOfLists;
-    return one.base == ValueType::Image ? &engine_errors::listOfImages
-                                        : &engine_errors::listOfRecords;
+    return listItemType(one.base) ? nullptr : &engine_errors::listOfRecords;
+}
+
+// The outputs of a run per item, from those of one run: a list on each that a list can hold, the
+// others left out. Null when one that's `shown` has a value, else why none does
+template <class Shown>
+const ErrorId* liftOutputs(Typing& t, Shown shown) {
+    const ErrorId* why = nullptr;
+    bool some = false;
+    t.leftOut.assign(t.outputs.size(), nullptr);
+    for (size_t i = 0; i < t.outputs.size(); ++i) {
+        t.leftOut[i] = notAnItem(t.outputs[i]);
+        if (t.leftOut[i]) {
+            if (!why) why = t.leftOut[i];
+            continue;
+        }
+        t.outputs[i] = VType::listOf(t.outputs[i].base);
+        some = some || shown(i);
+    }
+    if (!why) t.leftOut.clear();
+    return some ? nullptr : why;
 }
 
 // A list port's name in a message: list<its first item type>, or list
@@ -267,26 +286,18 @@ Typing Graph::chainTyping(const Node& n) const {
             t.liftedPorts.push_back(p.id);
         }
     }
-    const bool passes = n.bypass && !n.def->pairFrom.empty(); // nothing runs per item
-    for (auto& o : n.def->outputs) {
-        VType one = o.valueType;
-        if (t.lifted) {
-            // Per item: a list on each output, as for an op; what a list can't hold is refused
-            if (one.list || !listItemType(one.base)) {
-                if (passes) {
-                    t.outputs.push_back(one);
-                    continue;
-                }
-                t.ok = false;
-                t.error = notAnItem(one);
-                t.values = {{"node", n.id}, {"op", n.chain}, {"chain", n.chain}};
-                t.outputs.clear();
-                return t;
-            }
-            one = VType::listOf(one.base);
-        }
-        t.outputs.push_back(one);
-    }
+    for (auto& o : n.def->outputs) t.outputs.push_back(o.valueType);
+    if (!t.lifted) return t;
+    const ErrorId* why = liftOutputs(t, [](size_t) { return true; });
+    if (n.bypass && !n.def->pairFrom.empty()) return t; // nothing runs per item
+    // Each pass gives the next one its value
+    for (size_t i = 0; n.repeat && !why && i < t.outputs.size(); ++i)
+        if (n.def->outputs[i].port == n.def->pairTo) why = t.leftOutAt(i);
+    if (!why) return t;
+    t.ok = false;
+    t.error = why;
+    t.values = {{"node", n.id}, {"op", n.chain}, {"chain", n.chain}};
+    t.outputs.clear();
     return t;
 }
 
@@ -316,8 +327,10 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
             // A port that takes a list whole: a list of items it takes (a list port), or any
             // list besides its own type (accepts: list)
             if (v.list) {
-                if (ps->type == ValueType::List && !ps->takesItems(v.base))
-                    mismatch(port, v, listPortName(*ps));
+                if (!ps->takesItems(v.base))
+                    mismatch(
+                        port, v,
+                        ps->type == ValueType::List ? listPortName(*ps) : valueTypeName(ps->type));
                 return;
             }
             if (ps->type == ValueType::List || !ps->takes(v.base))
@@ -356,8 +369,6 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
         auto it = got.find(p.id);
         if (it != got.end() && it->second.list && port.takesList()) t.listParams.push_back(p.id);
     }
-    int from, to;
-    const bool passes = n.bypass && s.bypassPair(from, to); // nothing runs per item
     for (auto& o : s.outputs) {
         VType one(o.type);
         if (o.itemParam >= 0) {
@@ -373,23 +384,38 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
         } else if (o.type == ValueType::List) {
             one = VType::listOf(o.items.empty() ? ValueType::Bytes : o.items[0]);
         }
-        if (t.lifted) {
-            // Per item: a list on each output, of the type one run gives
-            if (one.list || !listItemType(one.base)) {
-                if (passes) {
-                    t.outputs.push_back(one);
-                    continue;
-                }
-                t.ok = false;
-                t.error = notAnItem(one);
-                t.values = {{"node", n.id}, {"op", s.id}};
-                return t;
-            }
-            one = VType::listOf(one.base);
-        }
         t.outputs.push_back(one);
     }
+    if (!t.lifted) return t;
+    // Per item: a list on each output, of the type one run gives
+    const ErrorId* why = liftOutputs(t, [&](size_t i) { return !s.outputs[i].internal; });
+    int from, to;
+    if (n.bypass && s.bypassPair(from, to)) return t; // nothing runs per item
+    // Each pass gives the next one its value
+    if (!why && n.repeat && s.repeatPair(from, to)) why = t.leftOutAt(static_cast<size_t>(to));
+    if (!why) return t;
+    t.ok = false;
+    t.error = why;
+    t.values = {{"node", n.id}, {"op", s.id}};
     return t;
+}
+
+const ErrorId* Graph::leftOut(const Node& n, const std::string& port) const {
+    if (n.bypass) return nullptr;
+    const Typing& t = typing(n);
+    if (!t.ok || t.leftOut.empty()) return nullptr;
+    if (n.kind == Node::Kind::Op && n.spec) {
+        const int i = n.spec->outputIndex(port);
+        return i < 0 ? nullptr : t.leftOutAt(static_cast<size_t>(i));
+    }
+    for (size_t i = 0; n.def && i < n.def->outputs.size(); ++i)
+        if (n.def->outputs[i].port == port) return t.leftOutAt(i);
+    return nullptr;
+}
+
+std::vector<ErrorValue> Graph::leftOutValues(const Node& n) {
+    if (n.kind == Node::Kind::Op) return {{"node", n.id}, {"op", n.op}};
+    return {{"node", n.id}, {"op", n.chain}, {"chain", n.chain}};
 }
 
 void Graph::checkTypesFrom(std::vector<NodeId> stack) const {
@@ -407,7 +433,11 @@ void Graph::checkTypesFrom(std::vector<NodeId> stack) const {
         }
         auto it = out_.find(id);
         if (it == out_.end()) continue;
-        for (size_t i : it->second) stack.push_back(wires_[i].to.node);
+        for (size_t i : it->second) {
+            if (const ErrorId* why = leftOut(*n, wires_[i].from.port))
+                graphError(*why, leftOutValues(*n));
+            stack.push_back(wires_[i].to.node);
+        }
     }
 }
 
@@ -536,6 +566,7 @@ void Graph::checkWire(const Wire& w) const {
         const Typing& up = typing(*from);
         if (!up.ok) graphError(*up.error, up.values);
     }
+    if (const ErrorId* why = leftOut(*from, w.from.port)) graphError(*why, leftOutValues(*from));
     std::optional<VType> fromType = outputType(*from, w.from.port);
     // The same type, one the port takes as it is (portTakes, "accepts"), a list a list port
     // takes, or a list of what a single-value port takes (run per item); anything else

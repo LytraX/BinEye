@@ -3,7 +3,7 @@
  * windows: the payload (the items' bytes), the index (16 bytes an item: its offset and length in
  * the value; none when the items are a stride), then a 64-byte trailer:
  *
- *   0..3 "BML1"   4..5 version (1)   6 item type (1 bytes, 2 text, 3 number, 4 bool)   7 flags
+ *   0..3 "BML1"   4..5 version (1)   6 item type (`ITEMS`, from 1)   7 flags
  *   8..15 count   16..23 the index's offset   24..31 stride (0: indexed)   32..39 the stride's base
  *   40..47 the last item's length   48..55 skipped   56..63 the first skipped (from 1; 0: none)
  *
@@ -14,7 +14,7 @@
 export const LIST_TRAILER = 64;
 export const LIST_ENTRY = 16;
 
-export type ListItemType = 'bytes' | 'text' | 'number' | 'bool';
+export type ListItemType = 'bytes' | 'text' | 'number' | 'bool' | 'image';
 
 export interface ListInfo {
   item: ListItemType;
@@ -31,7 +31,7 @@ export interface ListInfo {
   size: number;
 }
 
-const ITEMS: ListItemType[] = ['bytes', 'text', 'number', 'bool'];
+const ITEMS: ListItemType[] = ['bytes', 'text', 'number', 'bool', 'image'];
 
 function u64(v: DataView, at: number): number {
   return Number(v.getBigUint64(at, true));

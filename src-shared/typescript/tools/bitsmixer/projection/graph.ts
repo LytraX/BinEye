@@ -1,7 +1,7 @@
 import type { PortRef } from '../../../format/words';
 import type { BmChain, BmGraph, BmInputValue, BmNode, BmRefused, BmWire } from '../client/types';
 import { encodingOf } from '../encodings/encodings';
-import { isList, itemOf, type Typing } from '../list-types';
+import { isList, itemOf, type NoListOf, type Typing } from '../list-types';
 import { chainPorts } from './chain-interface';
 import { portRules, type FlowSheet, type OpLookup } from './ports';
 import { engineRepeat } from './repeat-form';
@@ -145,8 +145,16 @@ function usedDefinitions(
 export type ValueOf = (source: string | null) => BmInputValue | UnreadText | null;
 
 export function graphProjection(specOf: OpLookup) {
-  const { flowOf, portOf, outputTypeOf, typeKnown, wireEmpty, converterOf, passingPair } =
-    portRules(specOf);
+  const {
+    flowOf,
+    portOf,
+    outputTypeOf,
+    leftOutAt,
+    typeKnown,
+    wireEmpty,
+    converterOf,
+    passingPair,
+  } = portRules(specOf);
   /**
    * The engine's graph of a sheet; `valueOf` gives a source's engine value (the source store's)
    *
@@ -528,13 +536,16 @@ export function graphProjection(specOf: OpLookup) {
             toType: ty.takes ?? '',
           },
         };
-      const { node } = edge.to;
-      const reader = nodeIn(sheet.nodes, node);
-      if (reader?.kind === 'chain') {
-        const { hash } = reader.definition;
-        return { error: ty.error, values: { node, op: hash, chain: hash } };
+      return noItemsRefusal(ty.error, edge.to.node);
+    };
+    /** The engine's error for a node that would give a list or a record for each item */
+    const noItemsRefusal = (error: NoListOf, id: string): BmRefused => {
+      const node = nodeIn(sheet.nodes, id);
+      if (node?.kind === 'chain') {
+        const { hash } = node.definition;
+        return { error, values: { node: id, op: hash, chain: hash } };
       }
-      return { error: ty.error, values: { node, op: reader?.kind === 'op' ? reader.op : '' } };
+      return { error, values: { node: id, op: node?.kind === 'op' ? node.op : '' } };
     };
     const reportViews: (ReportViewSettings & { id: string; from: string; type: string })[] = [];
     const treeWires = new Map<string, Map<string, BmEdge>>();
@@ -569,9 +580,11 @@ export function graphProjection(specOf: OpLookup) {
       const template = target?.kind === 'op' && target.op === TEMPLATE_OP ? target : null;
       const start = engineStart(e);
       const drifted = drifts(e.from);
+      const leftOut = leftOutAt(sheet, e.from);
       if (
         !start ||
         !left.has(e) ||
+        leftOut ||
         ((target?.kind === 'chain' || drifted || refused(e)) && wireEmpty(sheet, e, asked)) ||
         (drifted && !takesOther(e))
       ) {
@@ -583,6 +596,9 @@ export function graphProjection(specOf: OpLookup) {
         stop(e);
         const broken = start && !wireEmpty(sheet, e, asked) ? brokenBy(e) : null;
         if (broken) refuse(e, broken);
+        const reader = nodes[e.to.node];
+        if (leftOut && reader.type !== 'input')
+          reader.refused = noItemsRefusal(leftOut, e.from.node);
         continue;
       }
       if (target?.kind === 'monitor.report') {

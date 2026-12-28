@@ -8,7 +8,10 @@ const MiB = 1024 ** 2;
 const firstGraph = 'scenario/graphs/archive-7z-rar.json';
 // Start the expensive items early while the timing cache is cold.
 const coldOrder = [
-  'graphs/lists',
+  'graphs/lists-rule-1',
+  'graphs/lists-rule-2',
+  'graphs/lists-rule-3',
+  'graphs/lists-rule-4',
   'op/hash/xxhash',
   'op/compress/deflate-compress',
   'op/compress/xz-compress',

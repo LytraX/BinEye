@@ -4,6 +4,7 @@ import { formatSize } from '../utils/format-size';
 import {
   printJson,
   type CheckRowOutcome,
+  type PictureFacts,
   type RecordSummary,
   type RunError,
   type RunOutput,
@@ -20,7 +21,16 @@ function summaryText({ format, textSize, items, matches }: RecordSummary): strin
   return facts.filter(Boolean).join(', ');
 }
 
+function isPicture(item: unknown): item is PictureFacts {
+  return typeof item === 'object' && item !== null && 'width' in item && 'format' in item;
+}
+
+function pictureText(picture: PictureFacts): string {
+  return imageText({ ...picture, leftOut: picture.leftOver }, 'after');
+}
+
 function itemText(item: unknown): string {
+  if (isPicture(item)) return pictureText(item);
   return typeof item === 'string' ? item : String(item);
 }
 
@@ -37,7 +47,7 @@ export function valueText(output: RunOutput): string | null {
   if (items) return items.map(itemText).join('\n');
   if (record) return printJson(record);
   if (text !== undefined) return text;
-  if (picture) return imageText({ ...picture, leftOut: picture.leftOver }, 'after');
+  if (picture) return pictureText(picture);
   if (number !== undefined) return String(number);
   if (bool !== undefined) return String(bool);
   // A number this build can't read has its bytes
