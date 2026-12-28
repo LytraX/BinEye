@@ -60,7 +60,8 @@ import { promotionOf } from '@/bitsmixer/stores/chain-actions';
 import styles from '../bm-node.module.scss';
 import { InputType } from './input-type';
 import { PassLine } from './pass-line';
-import { PIXELS_NOTE_OPS, PixelsNote } from './pixels-note';
+import { COMPARE_IMAGES, CompareNote, RASTER_OPERATION, RasterNote } from './pictures-note';
+import { HISTOGRAM, PIXELS_NOTE_OPS, PixelsNote } from './pixels-note';
 import { MatchesStrip, QueryExpression, QueryStrips } from './query-strips';
 import { TemplateSlots, TemplateWiresNotice } from './template-rows';
 
@@ -72,6 +73,13 @@ const LONG_ERROR_OPS: ReadonlySet<string> = new Set([
   'image.palette.set',
   'image.channels.join',
   'image.area.crop',
+  RASTER_OPERATION,
+  COMPARE_IMAGES,
+]);
+// An output that this picture just doesn't have: said quietly, not as an error
+const ABSENT_ERRORS: ReadonlySet<string> = new Set([
+  `${HISTOGRAM}.errors.noChannel`,
+  `${COMPARE_IMAGES}.errors.nothingDiffers`,
 ]);
 
 function OpBody({
@@ -347,6 +355,8 @@ function OpBody({
         {PIXELS_NOTE_OPS.has(spec.id) && !bypassed && (
           <PixelsNote nodeId={node.id} op={spec.id} params={shownParams} />
         )}
+        {spec.id === RASTER_OPERATION && !bypassed && <RasterNote nodeId={node.id} />}
+        {spec.id === COMPARE_IMAGES && <CompareNote nodeId={node.id} />}
       </div>
       {isQuery ? (
         <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} bypassed={pair !== null} />
@@ -393,6 +403,7 @@ function OpBody({
               {...(p.id !== spec.outputs[0].id ? { port: p.id } : {})}
               {...(p.previewSummary ? { previewSummary: p.previewSummary } : {})}
               {...(LONG_ERROR_OPS.has(spec.id) ? { errorOnTwoLines: true } : {})}
+              absentErrors={ABSENT_ERRORS}
               {...(pair && p.id !== pair.to
                 ? { idleText: t('tools.bitsmixer.bypass.noValue') }
                 : {})}

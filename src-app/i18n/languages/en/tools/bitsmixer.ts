@@ -772,12 +772,20 @@ export default {
       palette: '{{from}}, through its palette: {{to}}',
       grey: '{{from}}, with a colour off: {{to}}',
     },
-    // Bit plane, Lowest bits and Split channels: what they took of the picture
+    // Bit plane, Lowest bits, Split channels and Histogram: what they took of the picture
     pixels: {
       palette: '{{from}}, through its palette',
       grey: '{{from}}: one value a pixel',
       bitsLeft_one: '{{count}} bit left over',
       bitsLeft_other: '{{count}} bits left over',
+    },
+    // Raster operation and Compare images: what they took of their pictures
+    pictures: {
+      one: '{{name}}: {{what}}',
+      palette: 'through its palette',
+      widened: 'as 16 bits (v × 257)',
+      differ_one: '{{different}} of {{total}} pixels differs',
+      differ_other: '{{different}} of {{total}} pixels differ',
     },
     // Read QR: why its text is in this encoding
     qr: {

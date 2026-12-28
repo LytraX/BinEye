@@ -17,6 +17,7 @@ describe('pixelsNotes', () => {
     expect(pixelsNotes(plane, picture('index8'), { channel: 'index' }).taken).toBeNull();
     expect(pixelsNotes('image.channels.split', picture('index8'), {}).taken).toBe('palette');
     expect(pixelsNotes('image.channels.split', picture('rgba8'), {}).taken).toBeNull();
+    expect(pixelsNotes('image.analyse.histogram', picture('index8'), {}).taken).toBe('palette');
   });
 
   it('counts the bits that fill no byte', () => {

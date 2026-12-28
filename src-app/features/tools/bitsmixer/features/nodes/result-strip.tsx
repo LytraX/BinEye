@@ -86,6 +86,8 @@ interface ResultStripProps {
    * chain, whose errors name the node in it
    */
   errorOnTwoLines?: boolean;
+  /** The errors that only say that there is no such output here: quiet words */
+  absentErrors?: ReadonlySet<string>;
 }
 
 /**
@@ -150,6 +152,7 @@ export const ResultStrip = memo(function ResultStrip({
   valueSource,
   previewSummary,
   errorOnTwoLines,
+  absentErrors,
   ref,
 }: ResultStripProps) {
   const { t } = useTranslation();
@@ -351,7 +354,7 @@ export const ResultStrip = memo(function ResultStrip({
     const text = errorText({ ...error, node: nodeId }, opId);
     content = (
       <span
-        className={styles.stripError}
+        className={absentErrors?.has(error.key) ? styles.stripQuiet : styles.stripError}
         data-bm-two-lines={errorOnTwoLines || undefined}
         title={text}
       >
