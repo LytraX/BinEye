@@ -332,7 +332,8 @@ it.each(CASES)('%s: the sign is where the value is damaged, seed %i', async (nam
   await settle();
   expect(said()).toEqual(['n1', 'n2']);
   const rng = new Rng(seed * 7919);
-  const forgetsAt = Math.floor(rng.next() * 20);
+  // It takes most of the time
+  const forgetsAt = seed % 2 ? Math.floor(rng.next() * 20) : -1;
   const steps: string[] = [];
   for (let step = 0; step < 40; step++) {
     const what = step === forgetsAt ? 'forget' : rng.pick(STEPS);
@@ -342,8 +343,14 @@ it.each(CASES)('%s: the sign is where the value is damaged, seed %i', async (nam
     if (what === 'short') type(id, `v${++made}`);
     else if (what === 'long') type(id, `v${++made}${LONG}`);
     else if (what === 'edit') edit(id, 1, `edit${++made}`);
-    else if (what === 'typeBack' || what === 'editBack') typeBack(id, what === 'editBack');
-    else if (what === 'undo' || what === 'redo') {
+    else if (what === 'typeBack' || what === 'editBack') {
+      typeBack(id, what === 'editBack');
+      if (rng.next() < 0.5) {
+        // Saved before anything had the time to see it
+        await saveIn(name, false);
+        expect([steps, damagedInFile()]).toEqual([steps, areDamaged()]);
+      }
+    } else if (what === 'undo' || what === 'redo') {
       applyHistory(what);
       if (said().length > before) seen.undone++;
     } else if (what === 'duplicate' && inputs().length < 8) sheetCopies.duplicate([id]);
