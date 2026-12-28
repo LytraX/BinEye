@@ -94,7 +94,7 @@
     "native": true,
     "wasm": true
   },
-  "failsOnInput": false,
+  "failsOnInput": true,
   "purity": "pure",
   "notes": []
 }
