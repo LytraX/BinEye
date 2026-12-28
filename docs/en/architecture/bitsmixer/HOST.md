@@ -637,20 +637,29 @@ await client.status(['aes']);
   - All it had without an answer are _suspects_. Everything else is asked as always. The suspects are
     asked again one at a time, once the engine has nothing else to do: what is worked out from another
     suspect after it (`value-needs.ts` reads that from the graph), then the one with the fewest stops,
-    then the last one asked for. An answer clears one. One that works for long keeps only the other
-    suspects waiting.
+    then the last one asked for. An answer clears one.
+  - What works for long is given up for them: when a suspect has waited for 300 ms, all that the engine works
+    on is cancelled there, suspect or not, and asked again after the others; whoever asked for it hears
+    nothing of that. Those left have all worked for long, and go on together. When their engine ends too, they
+    are tried alone in turns, each four times as long as the one before, so that one that works for a while
+    before it ends the engine is found beside one that works for hours.
   - A suspect that ends an engine alone is a _culprit_: two engines ended at it, the second with nothing
     else to do. It waits, and so does what is worked out from it. The rest of the sheet has its results.
-  - A load or an edit that is taken, and `resume()`, have the culprits tried once more, each in its turn.
+  - A load or an edit that is taken, and `resume()`, have the culprits tried once more, each in its turn. For
+    `resume()` what works is given up as above. After an edit they wait until it's done: else each letter
+    typed elsewhere would begin a long calculation anew. What the edit changed is asked at once, as it's
+    another value.
   - `failing` names the culprits' nodes that a view asks for, and `culpritOf` the one that a value waits
     for. A culprit that is tried again stays named until the engine has worked on it for 300 ms, so
-    that the page doesn't blink; one that nobody asks for any more is named no longer.
+    that the page doesn't blink; one that nobody asks for any more is named no longer. It stays known until
+    the next load, edit or `resume()`, for a view that asks late, as one in a hidden tab does.
   - A graph that was being sent as an engine ended goes to the next one before anything is asked. One that
     ends two engines alone isn't sent again until it's another one (`graphHeld`, and `graph` in
     `failing`). Nothing is asked of an engine without a graph.
   - **How many engines start:** for a change of the sheet or a `resume()`, at most two and one more for
-    each culprit. The first ends with everything it was asked, each culprit ends one, and the last goes
-    on. A request that comes in just as a culprit is tried is suspected with it, which can cost one more.
+    each culprit, however late anyone asks. The first ends with everything it was asked, each culprit ends
+    one, and the last goes on. One more ends when a culprit works for a while first, together with others that
+    do. A request that comes in just as a culprit is tried is suspected with it, which can cost one more.
   - A request with `now` is the user's own, as a copy: where a view's would wait for a culprit, it ends
     with `engine-gone` and the reason `held`. That is the client's own answer: no engine stopped, and
     the one that runs keeps its graph.

@@ -5,6 +5,10 @@
  * that is suspected, and asked again one at a time, each in an engine that has nothing else to do: an answer
  * clears it, and what ends that engine too is a culprit. A culprit isn't asked again, nor what is worked out
  * from it, until something changes or the user asks.
+ *
+ * What works for long would keep the others waiting: it's given up when one of them has waited for a moment,
+ * and has its next turn after them. Those that have all worked for long go on together. When their engine ends
+ * too, they take turns that get longer, until one ends an engine alone or is done.
  */
 import type { ValueEnd, ValueNeeds } from './value-needs';
 
@@ -28,6 +32,10 @@ export interface OpenCall {
   go: ((isGiven: boolean) => void) | null;
   /** What was asked together with it has come (`TOGETHER_MS`) */
   isSettled: boolean;
+  /** Takes it from the engine that works on it; null while none does */
+  giveUp: (() => void) | null;
+  /** It was, for another one: it's asked again once it's its turn */
+  isGivenUp: boolean;
 }
 
 /**
@@ -44,10 +52,16 @@ interface Suspect {
   /** The later one of two was asked for later */
   readonly since: number;
   doubt: Doubt;
+  /** The user wants a culprit tried now, whatever else works */
+  isUrgent: boolean;
+  /** How often it was given up */
+  turns: number;
+  /** An engine ended while it worked together with others: it's tried alone */
+  isApart: boolean;
   /** A view asked for it: the user reads of it there */
   isViewed: boolean;
-  /** While nobody asks for it */
-  forgotten?: ReturnType<typeof setTimeout>;
+  /** Nobody asked for it when it was last looked at (`forget`) */
+  isForgotten: boolean;
 }
 
 /** The commands that give the engine a graph: one that ends two engines alone is held */
@@ -66,18 +80,27 @@ const LIGHT_CALLS: ReadonlySet<string> = new Set([
 const MOST_STOPS = 2;
 /** What the views ask again after a stop comes within this time */
 const TOGETHER_MS = 50;
-/** A culprit that is worked on for longer is no culprit to whoever looks: it may be right this time */
+/**
+ * A culprit that is worked on for longer is no culprit to whoever looks: it may be right this time. As long is
+ * a turn while others wait, and this many times as long each time that the one who waits was given up
+ */
 const WORKS_MS = 300;
-/** Nobody asks for it any more: views ask again 100 ms after a stop */
-const FORGOTTEN_MS = 250;
+const LONGER = 4;
+/** How often it's looked whether anyone asks: views ask again 100 ms after a stop */
+const FORGOTTEN_MS = 150;
 
 export class StopSuspects {
   private readonly open = new Set<OpenCall>();
   private readonly suspects = new Map<string, Suspect>();
+  /** Those that nobody asked for in time: as they were, for a view that asks later */
+  private readonly left = new Map<string, Suspect>();
   /** Engines in a row that ended at each graph call */
   private readonly graphStops = new Map<string, number>();
-  /** The suspect that an engine has, or is about to have */
-  private tried: OpenCall | null = null;
+  /** The suspects that an engine has, or is about to have */
+  private readonly tried = new Set<string>();
+  /** Runs while one waits for others that work */
+  private room: { timer: ReturnType<typeof setTimeout>; ms: number } | null = null;
+  private forgetting: ReturnType<typeof setTimeout> | null = null;
   private count = 0;
   /** The graph ends each engine: the sync waits for another one */
   graphHeld = false;
@@ -99,15 +122,64 @@ export class StopSuspects {
   }
 
   begin(key: string, asked: Asked | null = null, byHand = false): OpenCall {
-    const call: OpenCall = { key, asked, byHand, sent: !asked, go: null, isSettled: false };
+    const call: OpenCall = {
+      key,
+      asked,
+      byHand,
+      sent: !asked,
+      go: null,
+      isSettled: false,
+      giveUp: null,
+      isGivenUp: false,
+    };
     this.open.add(call);
+    if (this.left.size && asked) this.takeBack(key, asked);
     const suspect = this.suspects.get(key);
-    if (suspect) clearTimeout(suspect.forgotten);
+    if (suspect) suspect.isForgotten = false;
     if (suspect && !byHand && !suspect.isViewed) {
       suspect.isViewed = true;
       this.changed();
     }
     return call;
+  }
+
+  /** What was left, for a call that asks for it, or for what is worked out from a culprit */
+  private takeBack(key: string, asked: Asked): void {
+    for (const [other, suspect] of this.left) {
+      if (other !== key && !this.isWaitedFor(suspect, [{ asked }])) continue;
+      this.left.delete(other);
+      suspect.isForgotten = false;
+      this.suspects.set(other, suspect);
+    }
+    this.forget();
+    this.changed();
+  }
+
+  /** A culprit's own strip can be asked for late, or not at all */
+  private isWaitedFor(suspect: Suspect, by: readonly { asked: Asked }[]): boolean {
+    return suspect.doubt === 'culprit' && by.some(call => this.isBehind(call, suspect));
+  }
+
+  /** The suspects that nobody asks for any more are left, but for a culprit that others wait for */
+  private forget(): void {
+    if (this.forgetting !== null || !this.suspects.size) return;
+    this.forgetting = setTimeout(() => {
+      this.forgetting = null;
+      const calls = [...this.open].flatMap(({ key, asked }) => (asked ? [{ key, asked }] : []));
+      const keys = new Set(calls.map(call => call.key));
+      let isAny = false;
+      for (const [key, suspect] of this.suspects) {
+        const isAsked = keys.has(key) || this.isWaitedFor(suspect, calls);
+        if (!isAsked && suspect.isForgotten) {
+          this.suspects.delete(key);
+          this.left.set(key, suspect);
+        }
+        suspect.isForgotten = !isAsked;
+        isAny ||= !isAsked;
+      }
+      if (isAny) this.forget();
+      this.update();
+    }, FORGOTTEN_MS);
   }
 
   /** Resolves once the engine can be asked for it: false for one that isn't given, as it ends each engine */
@@ -134,7 +206,7 @@ export class StopSuspects {
   }
 
   isTried(call: OpenCall): boolean {
-    return this.tried?.key === call.key;
+    return this.tried.has(call.key);
   }
 
   /** The engine has it from now on */
@@ -149,24 +221,32 @@ export class StopSuspects {
     }, WORKS_MS);
   }
 
+  /** Whether the call that ended as cancelled was only given up: it goes on once it's its turn again */
+  wasGivenUp(call: OpenCall): boolean {
+    if (!call.isGivenUp) return false;
+    call.isGivenUp = false;
+    call.sent = false;
+    this.leaves(call);
+    return true;
+  }
+
+  /** A view that asks for the same again while it's worked on goes on with it */
+  private leaves(call: OpenCall): void {
+    const goesOn = [...this.open].some(
+      other => other !== call && other.key === call.key && !other.go && !other.isGivenUp
+    );
+    if (!goesOn) this.tried.delete(call.key);
+  }
+
   /** `answered`: by the engine's own word */
   end(call: OpenCall, answered: boolean, isCancelled = false): void {
     this.open.delete(call);
-    // A view that asks for the same again while it's worked on goes on with it
-    if (this.tried === call)
-      this.tried = [...this.open].find(other => other.key === call.key && !other.go) ?? null;
+    if (!call.go) this.leaves(call);
     if (answered && call.asked) this.suspects.delete(call.key);
     if (answered && GRAPH_CALLS.has(call.key)) this.graphTaken(call.key);
     const suspect = this.suspects.get(call.key);
-    if (suspect && !this.isAsked(call.key)) {
-      if (isCancelled) suspect.doubt = 'suspect';
-      clearTimeout(suspect.forgotten);
-      suspect.forgotten = setTimeout(() => {
-        if (this.suspects.get(call.key) !== suspect) return;
-        this.suspects.delete(call.key);
-        this.update();
-      }, FORGOTTEN_MS);
-    }
+    if (isCancelled && suspect && !this.isAsked(call.key)) suspect.doubt = 'suspect';
+    this.forget();
     this.update();
   }
 
@@ -177,9 +257,10 @@ export class StopSuspects {
     this.graphNamed.clear();
     this.graphFirst = false;
     if (key === 'load') this.needsLoad = false;
+    for (const suspect of this.suspects.values()) suspect.isApart = false;
     // What the change brings is asked for next, and goes before what may work for long
     this.settle([...this.open].filter(call => call.go));
-    this.release();
+    this.release(false);
   }
 
   /** The engine has the graph that is wanted: no other one comes first */
@@ -193,7 +274,7 @@ export class StopSuspects {
   stopped(counts: boolean): void {
     const lost = [...this.open].filter(call => call.sent);
     for (const call of lost) call.sent = false;
-    this.tried = null;
+    this.tried.clear();
     if (!counts) return;
     const works = new Map(lost.map(call => [call.key, call]));
     for (const key of LIGHT_CALLS) works.delete(key);
@@ -206,16 +287,26 @@ export class StopSuspects {
   }
 
   private suspect(key: string, asked: Asked, isAlone: boolean): void {
-    const isViewed = [...this.open].some(call => call.key === key && !call.byHand);
-    const known = this.suspects.get(key);
-    const suspect = known ?? { asked, stops: 0, since: this.count++, doubt: 'suspect', isViewed };
-    if (!known) this.suspects.set(key, suspect);
-    suspect.isViewed ||= isViewed;
+    const suspect = this.suspectOf(key, asked);
+    suspect.isApart ||= !isAlone && suspect.turns > 0;
     if (++suspect.stops < MOST_STOPS || !isAlone) return;
     suspect.doubt = 'culprit';
+    suspect.isUrgent = false;
     // One that was alone before what it's worked out from had its turn: that is why
-    for (const other of this.suspects.values())
+    for (const other of [...this.suspects.values(), ...this.left.values()])
       if (this.isBehind(other, suspect)) other.doubt = 'suspect';
+  }
+
+  private suspectOf(key: string, asked: Asked): Suspect {
+    let suspect = this.suspects.get(key);
+    if (!suspect) {
+      const since = this.count++;
+      const doubt = 'suspect';
+      const no = { isUrgent: false, isApart: false, isViewed: false, isForgotten: false };
+      this.suspects.set(key, (suspect = { asked, since, doubt, stops: 0, turns: 0, ...no }));
+    }
+    suspect.isViewed ||= [...this.open].some(call => call.key === key && !call.byHand);
+    return suspect;
   }
 
   private graphStopped(key: string, isAlone: boolean): void {
@@ -229,12 +320,20 @@ export class StopSuspects {
     if (key === 'replay' || key === 'docs') this.replayHeld = true;
   }
 
-  /** Something changed, or the user asked: the culprits are tried once more, each in its turn */
-  release(): void {
+  /**
+   * Something changed, or the user asked (`isUrgent`): the culprits are tried once more, each in its turn. After
+   * a change elsewhere they don't take it from what works for long, which each letter typed would begin anew
+   */
+  release(isUrgent: boolean): void {
+    this.left.clear();
     this.graphHeld = false;
     this.replayHeld = false;
-    for (const suspect of this.suspects.values())
-      if (suspect.doubt === 'culprit') suspect.doubt = 'again';
+    for (const suspect of this.suspects.values()) {
+      if (suspect.doubt === 'suspect') continue;
+      suspect.doubt = 'again';
+      suspect.isUrgent ||= isUrgent;
+      suspect.turns = 0;
+    }
     this.update();
   }
 
@@ -319,25 +418,65 @@ export class StopSuspects {
       if (this.isRefused(call)) call.go(false);
       else if (this.canGo(call)) call.go(true);
     }
-    if (this.tried || this.graphFirst || this.needsLoad || this.replayHeld) return;
-    let best: { call: OpenCall; suspect: Suspect } | null = null;
-    for (const call of this.open) {
-      if (!call.go) {
-        // Whatever the engine has beside it would be suspected with it
-        if (!LIGHT_CALLS.has(call.key)) return;
-        continue;
+    const canTry = !this.graphFirst && !this.needsLoad && !this.replayHeld;
+    this.makeRoom(canTry ? this.trySuspects() : null);
+  }
+
+  /** Those whose turn it is go; the first one that others keep waiting */
+  private trySuspects(): Suspect | null {
+    if (!this.suspects.size) return null;
+    // Whatever the engine has beside one would be suspected with it
+    const works = [...this.open].filter(call => !call.go && !LIGHT_CALLS.has(call.key));
+    const waits = [...this.open].flatMap(call => {
+      const suspect = call.go && call.isSettled && this.suspects.get(call.key);
+      return suspect ? [{ call, suspect }] : [];
+    });
+    // The last thing asked for is the likeliest, and what works for long was asked for before it
+    waits.sort(
+      ({ suspect: a }, { suspect: b }) =>
+        a.turns - b.turns || a.stops - b.stops || b.since - a.since
+    );
+    const goesTogether = (suspect: Suspect | undefined) =>
+      suspect !== undefined && suspect.turns > 0 && !suspect.isApart;
+    for (const { call, suspect } of waits) {
+      if (this.isHeldBack(call, () => true)) continue;
+      const fits =
+        goesTogether(suspect) && works.every(other => goesTogether(this.suspects.get(other.key)));
+      if (works.length && !fits) {
+        if (suspect.doubt === 'again' && !suspect.isUrgent) continue;
+        return suspect;
       }
-      const suspect = this.suspects.get(call.key);
-      if (!suspect || !call.isSettled || this.isHeldBack(call, () => true)) continue;
-      // The last thing asked for is the likeliest, and what works for long was asked for before it
-      const isBefore =
-        !best ||
-        suspect.stops < best.suspect.stops ||
-        (suspect.stops === best.suspect.stops && suspect.since > best.suspect.since);
-      if (isBefore) best = { call, suspect };
+      this.tried.add(call.key);
+      works.push(call);
+      this.makeRoom(null);
+      call.go?.(true);
     }
-    if (!best) return;
-    this.tried = best.call;
-    best.call.go?.(true);
+    return null;
+  }
+
+  private makeRoom(suspect: Suspect | null): void {
+    const ms = suspect ? WORKS_MS * LONGER ** suspect.turns : Infinity;
+    if (this.room && suspect && this.room.ms <= ms) return;
+    if (this.room) clearTimeout(this.room.timer);
+    this.room = suspect && { ms, timer: setTimeout(() => this.giveUp(), ms) };
+  }
+
+  /** What works is asked again after what waits for it */
+  private giveUp(): void {
+    this.room = null;
+    const given = new Set<Suspect>();
+    for (const call of this.open) {
+      if (!call.giveUp || !call.asked || call.isGivenUp) continue;
+      given.add(this.suspectOf(call.key, call.asked));
+      call.isGivenUp = true;
+      call.isSettled = true;
+      call.giveUp();
+    }
+    for (const suspect of given) {
+      suspect.turns++;
+      suspect.doubt = 'suspect';
+      suspect.isUrgent = false;
+    }
+    this.update();
   }
 }

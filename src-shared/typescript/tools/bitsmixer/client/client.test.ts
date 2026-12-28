@@ -491,13 +491,26 @@ describe('BmClient: what ends each engine', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  /** `in` and `other` have their values; an engine ends 1 ms after it's asked for `b64`, while it does */
+  /**
+   * `in` and `other` have their values, `long` its own after 30 s; an engine ends 1 ms after it's asked for
+   * `b64`, while it does
+   */
   async function deadly(waitsAfterStops = true) {
     const t = new FakeTransport();
-    for (const id of ['in', 'b64', 'other']) t.values[id] = bytesOf(id);
+    for (const id of ['in', 'b64', 'other', 'long']) t.values[id] = bytesOf(id);
     const reasons: { reason: BmGoneReason } = { reason: 'crash' };
     const engine = { ...reasons, ends: true, stops: 0, ms: 1 };
-    t.hold = async ({ node }) => {
+    const cancelled = new Map<number, () => void>();
+    t.cancel = rid => {
+      t.cancels.push(rid);
+      cancelled.get(rid)?.();
+    };
+    t.hold = async ({ node, rid, offset }) => {
+      const isDone = await new Promise(resolve => {
+        cancelled.set(rid, () => resolve(false));
+        setTimeout(() => resolve(true), node === 'long' && !offset ? 30_000 : 0);
+      });
+      if (!isDone) return { ok: true, outcome: 'cancelled', state: 'cancelled' };
       await new Promise(resolve => setTimeout(resolve, node === 'b64' ? engine.ms : 0));
       if (node !== 'b64' || !engine.ends) return null;
       engine.stops++;
@@ -507,9 +520,10 @@ describe('BmClient: what ends each engine', () => {
     const c = new BmClient(t, { waitsAfterStops });
     const said: string[] = [];
     c.on(e => e.type === 'failing' && said.push(e.failing ? e.nodes.join(' ') : 'over'));
-    await c.load({ ...GRAPH, nodes: { ...GRAPH.nodes, other: GRAPH.nodes.in } });
-    /** As a view: asked again 100 ms after a stop. `now` is given up */
-    const ask = (node: string, o: BmRequestOptions = {}) => {
+    const { in: input } = GRAPH.nodes;
+    await c.load({ ...GRAPH, nodes: { ...GRAPH.nodes, other: input, long: input } });
+    /** As a view: asked again 100 ms after a stop, or `late` ms. `now` is given up */
+    const ask = (node: string, o: BmRequestOptions = {}, late = 100) => {
       const got = { says: '', stops: 0 };
       let r = c.request(node, undefined, 0, 9, o);
       const follow = () =>
@@ -521,7 +535,7 @@ describe('BmClient: what ends each engine', () => {
             return setTimeout(() => {
               r = c.request(node, undefined, 0, 9, o);
               void follow();
-            }, 100);
+            }, late);
           }
         );
       void follow();
@@ -570,6 +584,60 @@ describe('BmClient: what ends each engine', () => {
     ask('other', { value: 'a new one' });
     await tick(500);
     expect(t.pieces.filter(p => !p.offset).map(p => p.node)).toEqual(['other', 'b64']);
+  });
+
+  it('gives up what works for long while others wait, and asks for it after them', async () => {
+    const { t, c, said, ask, engine } = await deadly();
+    const all = ['in', 'long', 'b64'].map(node => ask(node));
+    await tick(2000);
+    expect(all.map(a => a.got.says)).toEqual(['in', '', '']);
+    expect([engine.stops, said, t.cancels.length]).toEqual([2, ['b64'], 1]);
+    await tick(30_000);
+    expect([all[1].got.says, engine.stops, t.cancels.length]).toEqual(['long', 2, 1]);
+    expect(c.failing).toBe(true);
+  });
+
+  it('finds one that works for a while before it ends the engine, beside one that works for long', async () => {
+    const { said, ask, engine } = await deadly();
+    engine.ms = 2000;
+    const [slow, long] = [ask('b64'), ask('long')];
+    await tick(60_000);
+    expect([slow.got.says, long.got.says, said, engine.stops]).toEqual(['', 'long', ['b64'], 2]);
+  });
+
+  it('tries it at once when the user asks, not for each edit, while another works for long', async () => {
+    const { t, c, ask, engine } = await deadly();
+    ask('b64');
+    await tick(500);
+    const long = ask('long');
+    await tick(5000);
+    await c.edit({ setBypass: { node: 'in', bypass: true } });
+    await tick(5000);
+    expect([engine.stops, t.cancels.length]).toEqual([2, 0]);
+    c.resume();
+    await tick(500);
+    expect([engine.stops, t.cancels.length]).toEqual([3, 1]);
+    await tick(31_000);
+    expect([long.got.says, engine.stops]).toEqual(['long', 3]);
+  });
+
+  it('ends one as cancelled that waits after it was given up', async () => {
+    const { c, ask, engine } = await deadly();
+    engine.ms = 2000;
+    const [, long] = [ask('b64'), ask('long')];
+    await tick(2500);
+    long.cancel();
+    await tick(1);
+    expect(long.got.says).toBe('cancelled');
+    await tick(5000);
+    expect([c.failing, c.pendingCount]).toEqual([true, 1]);
+  });
+
+  it('starts no engine for a view that asks late, however late', async () => {
+    const { c, ask, engine } = await deadly();
+    ask('b64', {}, 2000);
+    await tick(60_000);
+    expect([engine.stops, c.failing]).toEqual([2, true]);
   });
 
   it('refuses it by hand while a view waits for it, and gives any other', async () => {

@@ -61,6 +61,13 @@ interface Pending {
   reject: (e: BmError) => void;
 }
 
+/** The ids of a request's calls to the engine, for its cancel; both throw once the request is over */
+interface CallIds {
+  next(): number;
+  /** No call is under way */
+  none(): void;
+}
+
 /** Each byte's two hex digits, for the commands that carry bytes as hex */
 const HEX = Array.from({ length: 256 }, (_, b) => b.toString(16).padStart(2, '0'));
 const CONTENT_PIECE = 64 * 1024;
@@ -196,7 +203,7 @@ export class BmClient {
 
   /** The user wants it tried again: what waits is asked, of a new engine */
   resume(): void {
-    this.stops.release();
+    this.stops.release(true);
   }
 
   /** Another graph than the one that ended the engines is to be sent */
@@ -510,10 +517,8 @@ export class BmClient {
     const pieces = splitWindow(offset, length, this.transport.maxPiece);
     const key = askKey('request', node, port, offset, options);
     const call = this.stops.begin(key, askedOf(node, port, offset, options), options.now);
-    return this.track(node, call, options.signal, async nextRid => {
+    return this.track(node, call, options.signal, async rids => {
       await this.turn(call);
-      // What is asked meanwhile goes before one that may end the engine
-      const priority = this.stops.isTried(call) ? 0 : options.priority;
       const parts: Uint8Array[] = [];
       let size: number | null = null;
       let state: BmNodeState = 'idle';
@@ -522,22 +527,24 @@ export class BmClient {
       let lift: BmWindow['lift'];
       let formats: BmWindow['formats'];
       for (const p of pieces) {
-        const rid = nextRid();
-        this.stops.sent(call);
-        const { reply, bytes } = await this.transport.piece({
-          rid,
-          node,
-          port,
-          offset: p.offset,
-          length: p.length,
-          priority,
-          pin: options.pin,
-          ...(options.format ? { format: true } : {}),
-          ...(options.item ? { item: options.item } : {}),
-          ...(options.pass ? { pass: options.pass } : {}),
+        const { reply, bytes } = await this.untilDone(call, rids, async rid => {
+          const given = await this.transport.piece({
+            rid,
+            node,
+            port,
+            offset: p.offset,
+            length: p.length,
+            // What is asked meanwhile goes before one that may end the engine
+            priority: this.stops.isTried(call) ? 0 : options.priority,
+            pin: options.pin,
+            ...(options.format ? { format: true } : {}),
+            ...(options.item ? { item: options.item } : {}),
+            ...(options.pass ? { pass: options.pass } : {}),
+          });
+          const err = errorOfReply(given.reply);
+          if (err) throw err;
+          return given;
         });
-        const err = errorOfReply(reply);
-        if (err) throw err;
         call.sent = false;
         parts.push(bytes);
         size = typeof reply.size === 'number' && reply.size >= 0 ? reply.size : null;
@@ -578,23 +585,24 @@ export class BmClient {
     const { priority, signal, item, pass } = options;
     const key = askKey('write', node, port, offset, options);
     const call = this.stops.begin(key, askedOf(node, port, offset, options), true);
-    return this.track(node, call, signal, async nextRid => {
+    return this.track(node, call, signal, async rids => {
       await this.turn(call);
-      const rid = nextRid();
-      this.stops.sent(call);
-      const reply = await this.transport.write({
-        rid,
-        node,
-        offset,
-        length,
-        ...into,
-        ...(port === undefined ? {} : { port }),
-        ...(priority === undefined ? {} : { priority }),
-        ...(item === undefined ? {} : { item }),
-        ...(pass === undefined ? {} : { pass }),
+      const reply = await this.untilDone(call, rids, async rid => {
+        const given = await this.transport.write({
+          rid,
+          node,
+          offset,
+          length,
+          ...into,
+          ...(port === undefined ? {} : { port }),
+          ...(priority === undefined ? {} : { priority }),
+          ...(item === undefined ? {} : { item }),
+          ...(pass === undefined ? {} : { pass }),
+        });
+        const err = errorOfReply(given);
+        if (err) throw err;
+        return given;
       });
-      const err = errorOfReply(reply);
-      if (err) throw err;
       const size = typeof reply.size === 'number' && reply.size >= 0 ? reply.size : null;
       return { written: Number(reply.written), size };
     }).result;
@@ -610,15 +618,38 @@ export class BmClient {
 
   // ---- internals ------------------------------------------------------------------------------
 
+  /** One call to the engine: made again, once it's its turn, when it was given up for others */
+  private async untilDone<T>(
+    call: OpenCall,
+    rids: CallIds,
+    ask: (rid: number) => Promise<T>
+  ): Promise<T> {
+    for (;;) {
+      const rid = rids.next();
+      this.stops.sent(call);
+      call.giveUp = () => this.transport.cancel(rid);
+      try {
+        return await ask(rid);
+      } catch (error) {
+        const isCancelled = error instanceof BmError && error.code === 'cancelled';
+        if (!isCancelled || !this.stops.wasGivenUp(call)) throw error;
+      } finally {
+        call.giveUp = null;
+      }
+      rids.none();
+      await this.turn(call);
+    }
+  }
+
   /**
    * A request under way: its cancel, and its end when the engine stops. `work` takes the id of each
-   * call it makes from `nextRid`, which throws once the request is over
+   * call it makes from `rids`
    */
   private track<T>(
     node: string,
     call: OpenCall,
     signal: AbortSignal | undefined,
-    work: (nextRid: () => number) => Promise<T>
+    work: (rids: CallIds) => Promise<T>
   ): { id: number; result: Promise<T>; cancel: () => void } {
     const id = this.nextId++;
     let cancelled = false;
@@ -644,12 +675,16 @@ export class BmClient {
     };
     this.pending.set(id, { node, call, cancel, reject });
     let { begun } = this;
-    const nextRid = () => {
+    const none = () => {
       if (cancelled || over) throw cancelledError();
+      currentRid = 0;
+    };
+    const next = () => {
+      none();
       begun = this.begun;
       return (currentRid = this.nextId++);
     };
-    const result = Promise.race([work(nextRid), gone])
+    const result = Promise.race([work({ next, none }), gone])
       .catch((error: unknown) => {
         this.callFailed(call, error, begun);
         throw error;
