@@ -1027,7 +1027,7 @@ int main(int argc, char** argv) {
             if (only.empty() || only == "image.qr.read")
                 item("vectors/qr", [&] { runQrTests(t, opsDir); });
         }
-        if (container) item("container", [&] { runContainerTests(t, spillRoot, &out); });
+        if (container) item("container", [&] { runContainerTests(t, spillRoot, opsDir, &out); });
         if (graphs) {
             item("graphs/openssl", [&] { runOpenSslChecks(&out, t); });
             runEvaluatorUnitTests(t, spillRoot, item);

@@ -58,7 +58,8 @@ void runGraphScenarios(const std::string& opsDir, const std::string& only,
 void runOpenSslChecks(std::ofstream* report, Tally& t);
 void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestItem& item);
 // The document container (container_tests.cpp): its cases go to the report too
-void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* report);
+void runContainerTests(Tally& t, const std::string& spillRoot, const std::string& opsDir,
+                       std::ofstream* report);
 // The hosts' session (session_tests.cpp)
 void runSessionTests(Tally& t, const std::string& spillRoot);
 // A session's writes of a value into a file (value_write_tests.cpp)

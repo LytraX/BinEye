@@ -8,8 +8,8 @@
  * on hover. What's obvious has no hover: the arrows, the close button, a button with its word.
  */
 import { useRef, useState, type ReactNode } from 'react';
-import { IconButton, LinearProgress, Tooltip } from '@mui/joy';
-import { LuFolderOpen, LuPlus, LuSave, LuX } from 'react-icons/lu';
+import { LinearProgress, Tooltip } from '@mui/joy';
+import { LuFolderOpen, LuPlus, LuSave, LuX, LuInfo, LuCircleX } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
 import { FlatButton } from '@ui/controls/flat-button/flat-button';
 import {
@@ -221,7 +221,6 @@ export function FileToolbarProgress({ done, total }: { done: number; total: numb
   );
 }
 
-/** One line under the row, dismissed with its × */
 export function FileToolbarMessage({
   kind,
   text,
@@ -237,24 +236,21 @@ export function FileToolbarMessage({
 }) {
   const { t } = useTranslation();
   return (
-    <div className={kind === 'error' ? styles.error : styles.info} {...data}>
-      <span>
-        {text}
-        {actions.map(({ label, onClick }) => (
-          <FlatButton key={label} className={styles.messageAction} onClick={onClick}>
-            {label}
-          </FlatButton>
-        ))}
-      </span>
-      <IconButton
-        size="sm"
-        variant="plain"
-        color="neutral"
-        aria-label={t('ui.close')}
-        onClick={onClose}
-      >
-        ×
-      </IconButton>
+    <div className={styles.message} {...data}>
+      <figure className={styles[kind]}>
+        {kind === 'error' ? <LuCircleX /> : <LuInfo />}
+        <span>
+          {text}
+          {actions.map(({ label, onClick }) => (
+            <FlatButton key={label} className={styles.messageAction} onClick={onClick}>
+              {label}
+            </FlatButton>
+          ))}
+        </span>
+      </figure>
+      <FlatButton aria-label={t('ui.close')} onClick={onClose}>
+        <LuX />
+      </FlatButton>
     </div>
   );
 }

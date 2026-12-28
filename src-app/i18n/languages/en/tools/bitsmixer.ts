@@ -1914,6 +1914,8 @@ export default {
     checksFailed_other: '{{count}} checks didn’t pass',
     checksFailedHint: 'Click a check to select it',
     limitError: '{{message}}',
+    damagedValue: 'This value is damaged in the file',
+    damagedPicture: 'A picture here is damaged in the file',
     cut: 'Stopped at {{size}}: {{limit}}',
     // Strings past Most matches: a note, the runs it gives
     truncatedRuns:
@@ -2445,6 +2447,7 @@ export default {
     nodesNotAdded: 'The nodes weren’t added: another sheet was opened first',
     nodesGone: 'The data of the copied nodes isn’t there any more, so none were pasted',
     portsInChains: 'Chain inputs and outputs can only be pasted in a chain',
+    copiedDamaged: 'Copied. A value in it is damaged in the file',
     copiedHere: 'Copied for this window only. Copy again to paste in another one',
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
@@ -2625,6 +2628,7 @@ export default {
     // Refused, nothing changed: said in the toolbar's message (and the bar inside a definition)
     refused: {
       unreadable: 'The data of {{node}} can’t be read, so it can’t go in a chain',
+      damaged: '{{node}} is damaged in the file, so it can’t go in a chain',
       nothing:
         'Select an op, an input or a chain to collapse: File nodes, monitors and reroutes alone make no chain',
       saveNode: 'Save to file can only be used on a sheet. Leave it out of the chain selection.',

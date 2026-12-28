@@ -69,7 +69,6 @@ export function DocBar() {
   return documents.host === 'vscode' ? <VscodeLines /> : <DocRow />;
 }
 
-/** The lines under the row; null with nothing to say */
 function useLines() {
   const { t } = useTranslation();
   const progress = useDocStore(s => s.progress);

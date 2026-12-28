@@ -20,6 +20,8 @@ export interface Embedded {
   readonly doc: string;
   /** An embedded source's value, or why it has none; null for an entry that isn't there */
   value(ref: EmbeddedSourceDoc): BmInputValue | RunError | null;
+  /** Whether its entry's bytes aren't what was stored; not of one that can't be read, which says so */
+  isDamaged(ref: EmbeddedSourceDoc): boolean;
   release(): void;
   reopen(): boolean;
   close(): void;
@@ -60,21 +62,25 @@ function openContainer(file: string, doc: string): Container {
   }
 }
 
+/** A value whole, for a chain; null when it can't be read */
+export type ValueBytes = Uint8Array | 'damaged' | null;
+
 /**
- * An embedded source's bytes, whole, from the container open under `doc`; null when they can't be
- * read. The engine reads an entry whatever its CRC says, so that a run shows what is there: here a
- * damaged one is told, for its bytes go where no CRC tells it any more
+ * An embedded source's bytes, whole, from the container open under `doc`. The engine reads an entry
+ * whatever its CRC says, so that a run shows what is there: here a damaged one is told, for its
+ * bytes go where no CRC tells it any more. An edited value isn't the one that was stored
  */
 export async function entryBytes(
   ref: EmbeddedSourceDoc,
   doc: string,
   entry: StoredEntry | undefined
-): Promise<Uint8Array | null> {
+): Promise<ValueBytes> {
   if (!entry) return null;
   const { name, size, crc } = entry;
-  if (size <= REPORT_IMAGE_MAX) {
+  if (size <= REPORT_IMAGE_MAX && !patchOfRef(ref).length) {
     const stored = await valueBytes({ entry: { doc, name, mask: null } }, size);
-    if (!stored || crc32(stored) !== crc) return null;
+    if (!stored) return null;
+    if (crc32(stored) !== crc) return 'damaged';
   }
   return valueBytes(embeddedValue(ref, doc), ref.size);
 }
@@ -85,6 +91,32 @@ async function valueBytes(value: BmInputValue, size: number): Promise<Uint8Array
   } catch (error) {
     if (error instanceof BmError) return null;
     throw error;
+  }
+}
+
+/** A check of a long entry reads this much at once, and the script's deadline can stop it after */
+const CHECK_STEP = 64 << 20;
+
+/** What is known of the entries of one container, each read once */
+class EntryChecks {
+  private readonly found = new Map<string, boolean>();
+
+  isDamaged(doc: string, entry: string): boolean {
+    const isDamaged = this.found.get(entry) ?? this.check(doc, entry);
+    this.found.set(entry, isDamaged);
+    return isDamaged;
+  }
+
+  private check(doc: string, entry: string): boolean {
+    const cmd = { cmd: 'docCheck', doc, entry, step: CHECK_STEP };
+    try {
+      let reply = engineCommand(cmd);
+      while (reply.more === true) reply = engineCommand({ ...cmd, at: reply.at, crc: reply.crc });
+      return reply.damaged === true;
+    } catch (error) {
+      if (error instanceof EngineRefusal) return false;
+      throw error;
+    }
   }
 }
 
@@ -101,6 +133,7 @@ function letGo(doc: string, file: string): void {
 export class FileEmbedded implements Embedded {
   private file: string | null;
   private readonly container: Container;
+  private readonly checks = new EntryChecks();
 
   constructor(
     file: string,
@@ -117,6 +150,10 @@ export class FileEmbedded implements Embedded {
 
   value(ref: EmbeddedSourceDoc): BmInputValue | null {
     return this.container.entries.has(ref.entry) ? embeddedValue(ref, this.doc) : null;
+  }
+
+  isDamaged({ entry }: EmbeddedSourceDoc): boolean {
+    return this.container.entries.has(entry) && this.checks.isDamaged(this.doc, entry);
   }
 
   /**
@@ -189,6 +226,7 @@ export class CopyEmbedded implements Embedded {
   private readonly lost = new Set<string>();
 
   private readonly places: ReadonlyMap<string, EntryPlace>;
+  private readonly checks = new EntryChecks();
 
   constructor(
     entries: NonNullable<DocumentCopy['entries']>,
@@ -217,8 +255,14 @@ export class CopyEmbedded implements Embedded {
     return patch.length ? { file, patch } : { file };
   }
 
-  /** A value's bytes, whole; null when they can't be read */
-  bytes(ref: EmbeddedSourceDoc): Promise<Uint8Array | null> {
+  isDamaged({ entry }: EmbeddedSourceDoc): boolean {
+    const place = this.places.get(entry);
+    if (!place || !('container' in place) || this.lost.has(place.container)) return false;
+    const container = this.containers.get(place.container);
+    return !!container && this.checks.isDamaged(container.doc, entry);
+  }
+
+  bytes(ref: EmbeddedSourceDoc): Promise<ValueBytes> {
     const value = this.value(ref);
     if (!value || 'key' in value) return Promise.resolve(null);
     const place = this.places.get(ref.entry);

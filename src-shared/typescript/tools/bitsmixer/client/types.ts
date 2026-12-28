@@ -343,6 +343,17 @@ export interface BmDocInfo {
   dead: number;
 }
 
+/** How far an entry's bytes were compared with what was stored, and their CRC so far */
+export interface BmDocCheckAt {
+  at: number;
+  crc: number;
+}
+
+export interface BmDocChecked extends BmDocCheckAt {
+  /** Only at the entry's end: its bytes aren't the ones that were stored */
+  damaged?: boolean;
+}
+
 export interface BmDocOpened extends BmDocInfo {
   manifest: string;
   /** Bytes past the last commit (a torn save) */

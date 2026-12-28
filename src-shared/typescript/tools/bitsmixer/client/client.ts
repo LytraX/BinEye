@@ -25,6 +25,8 @@ import { sha256 } from '../../../format/bitsmixer/sha256';
 import { bytesToHex, hexToBytes } from '../../../utils/hex';
 import type {
   BmClientEvent,
+  BmDocCheckAt,
+  BmDocChecked,
   BmDocCompactWatch,
   BmDocInfo,
   BmDocOpened,
@@ -477,6 +479,23 @@ export class BmClient {
     const hex = bytesToHex(bytes);
     const r = await this.command({ cmd: 'fileWrite', file, at, hex, last });
     return Number(r.written);
+  }
+
+  /**
+   * A step of comparing an entry's bytes with what was stored: `after` is what the step before
+   * answered, and may have been read from another document that has the same entry
+   */
+  async docCheck(
+    doc: string,
+    entry: string,
+    step: number,
+    after?: BmDocCheckAt
+  ): Promise<BmDocChecked> {
+    await this.ready();
+    const from = after && { at: after.at, crc: after.crc };
+    const r = await this.command({ cmd: 'docCheck', doc, entry, step, ...from });
+    const at = { at: Number(r.at), crc: Number(r.crc) };
+    return r.more === true ? at : { ...at, damaged: r.damaged === true };
   }
 
   async docInfo(doc: string): Promise<BmDocInfo> {

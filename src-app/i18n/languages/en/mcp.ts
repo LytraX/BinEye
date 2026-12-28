@@ -508,7 +508,7 @@ export default {
     describe_document: {
       title: 'Describe a document',
       description:
-        'What a document takes and gives: its sheets, with how many nodes, inputs and outputs each has, and its Checks first; then its inputs and outputs, the named ones first, and what only the app can work out. With full, each sheet’s nodes and wires too, with ids, names, places and sizes, a Check’s rules, how a node repeats, whether it is bypassed, and fromSide: bottom or toSide: top for a wire that leaves or enters there, its frames with the nodes in each, and what each chain of the document holds, once, as room allows. sheets gives only those sheets; one sheet too large for a reply comes in parts (from). node gives one node: what it is, where it lies, its wires in and out, every way up from it to the inputs, a line each, a Check’s rules and what a chain holds. A reply stays under its budget and says what it left out.',
+        'What a document takes and gives: its sheets, with how many nodes, inputs and outputs each has, and its Checks first; then its inputs and outputs, the named ones first, and what only the app can work out. With full, each sheet’s nodes and wires too, with ids, names, places and sizes, a Check’s rules, how a node repeats, whether it is bypassed, and fromSide: bottom or toSide: top for a wire that leaves or enters there, its frames with the nodes in each, and what each chain of the document holds, once, as room allows. warnings names each value that is damaged in the file. sheets gives only those sheets; one sheet too large for a reply comes in parts (from). node gives one node: what it is, where it lies, its wires in and out, every way up from it to the inputs, a line each, a Check’s rules and what a chain holds. A reply stays under its budget and says what it left out.',
       sheets: 'Only these sheets, by name or id.',
       full: 'Also every sheet, node, wire and parameter, the Checks’ rules and the chains.',
       values: 'Also the values the inputs are saved with. One may be a key.',
@@ -517,7 +517,7 @@ export default {
     run_document: {
       title: 'Run a document',
       description:
-        'Runs a document as BinEye would, with the options its author set: sets the inputs given, works out the outputs asked for, and gives each value with its type (bytes as hex, with their media type and extension, text, numbers, records as JSON, lists), its errors in BinEye’s words, and what couldn’t run. A long value comes as its start, its size and SHA-256; read_value reads the rest, and into writes all of it into a file. A value that two results give comes once: the other says same_as. With images, a PNG, JPEG, GIF or WebP result comes as a picture too; an SVG comes as its text.',
+        'Runs a document as BinEye would, with the options its author set: sets the inputs given, works out the outputs asked for, and gives each value with its type (bytes as hex, with their media type and extension, text, numbers, records as JSON, lists), its errors in BinEye’s words, and what couldn’t run. A long value comes as its start, its size and SHA-256; read_value reads the rest, and into writes all of it into a file. A value that two results give comes once: the other says same_as. warnings names the damaged values of the document that the results come from. With images, a PNG, JPEG, GIF or WebP result comes as a picture too; an SVG comes as its text.',
       outputs:
         'The outputs to give, by name or by id (SHEET/NODE.PORT). With no output selection, gives the named outputs by default, or just the Checks when checks is true.',
       sheets: 'Every output of these sheets, by name or id.',
@@ -567,7 +567,7 @@ export default {
     read_value: {
       title: 'Read a value',
       description:
-        'A part of any node’s value, or of an input’s, from an offset: bytes as hex, or as text in an encoding, with the value’s whole size. A large value is never sent whole: read it a part at a time.',
+        'A part of any node’s value, or of an input’s, from an offset: bytes as hex, or as text in an encoding, with the value’s whole size. A large value is never sent whole: read it a part at a time. warnings says that a value behind it is damaged in the file.',
       output:
         'The output, or an input, by name or by id (SHEET/NODE.PORT): describe_document lists them.',
       offset: 'The first byte; without it, 0.',

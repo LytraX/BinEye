@@ -26,9 +26,12 @@ import {
   type RunError,
   type RunOutput,
   type RunResult,
+  type ValueWarning,
+  type Warned,
 } from '../../headless/output';
 import type { HostEncoding } from '../../headless/host';
 import { isAppServer, say } from '../../headless/texts';
+import { damageWarnings, warned } from '../../headless/warnings';
 import { extensionOf } from '../../tools/bitsmixer/save-name';
 import { bytesToHex, hexToBytes } from '../../utils/hex';
 import { wholeCharacters } from '../../utils/utf8';
@@ -520,6 +523,7 @@ export const describeDocumentTool: McpTool = {
       wiresOut: { type: 'array', items: OPEN },
       upstream: { type: 'array', items: { type: 'string' } },
       upstreamMore: { type: 'string' },
+      warnings: { type: 'array', items: OPEN },
       left: OPEN,
       error: OPEN,
     },
@@ -538,8 +542,14 @@ function describeCall(args: Record<string, unknown>, called: CalledDocument): To
     const from = typeof args.from === 'number' ? args.from : 0;
     if (typeof args.node === 'string') {
       const found = nodeCalled(args.node, opened);
+      const kept = opened
+        .damaged()
+        .filter(({ sheetId, id }) => sheetId === found.sheet.id && id === found.node.id);
       const value = fitNode(
-        { version: 1, document, revision, ...note, ...describeNode(found, opened) },
+        {
+          ...{ version: 1, document, revision, ...note, ...describeNode(found, opened) },
+          ...warned(damageWarnings(kept)),
+        },
         preview
       );
       const chain = chainOf(found, opened);
@@ -547,16 +557,17 @@ function describeCall(args: Record<string, unknown>, called: CalledDocument): To
     }
     const only = args.sheets === undefined ? null : sheetsCalled(args.sheets as string[], opened);
     const on = ({ sheetId }: { sheetId: string }) => !only || only.has(sheetId);
-    const { inputs, outputs, checks, notRun, ...described } = describeDocument(
+    const { inputs, outputs, checks, notRun, warnings, ...described } = describeDocument(
       opened,
       document,
       args.values === true
     );
-    const base = { ...described, revision, ...note };
+    const own = { ...described, revision, ...note };
     const sheets =
       args.full === true ? opened.graph().sheets.filter(({ id }) => !only || only.has(id)) : null;
-    const room = new Room(base);
+    const room = new Room(own);
     const brief = placesIn(opened);
+    const base = { ...own, ...fitWarnings(warnings?.filter(on), room, brief) };
     const lists: Lists = {
       inputs: inputs.filter(on).map(input => brief(fitSaved(input, preview))),
       outputs: outputs.filter(on).map(brief),
@@ -689,6 +700,7 @@ export const runDocumentTool: McpTool = {
       outputs: { type: 'array', items: OPEN },
       checks: { type: 'array', items: OPEN },
       notRun: { type: 'array', items: OPEN },
+      warnings: { type: 'array', items: OPEN },
       ms: { type: 'number' },
       left: OPEN,
       error: OPEN,
@@ -746,6 +758,17 @@ export const runDocumentTool: McpTool = {
   },
 };
 
+/** The warnings that fit in a reply; none where there are none */
+function fitWarnings(
+  warnings: readonly ValueWarning[] = [],
+  room: Room,
+  brief = (warning: ValueWarning) => warning
+): Warned {
+  if (!warnings.length) return {};
+  const place = (one: ValueWarning) => ({ ref: idOf(one), sheet: one.sheet });
+  return { warnings: room.fill('warnings', warnings, place).map(brief) };
+}
+
 /** A run's result within a reply's budget, and the pictures that come with it */
 function fitRun(
   result: RunResult,
@@ -761,10 +784,10 @@ function fitRun(
     fitValue(entry, ran[i], facts.of(ran[i]), preview, images)
   );
   const pictures = new Map(fitted.map(({ value, picture }) => [value, picture]));
-  const { outputs: _outputs, checks, notRun, ...whole } = result;
+  const { outputs: _outputs, checks, notRun, warnings, ...whole } = result;
   void _outputs;
-  const base = { ...whole, ...own };
-  const room = new Room(base);
+  const room = new Room({ ...whole, ...own });
+  const base = { ...whole, ...own, ...fitWarnings(warnings, room) };
   const place = (one: Record<string, unknown>) => ({
     ref: idOf(one as unknown as NotRun),
     sheet: String(one.sheet),
@@ -887,6 +910,7 @@ export const readValueTool: McpTool = {
       encoding: { type: 'string' },
       form: { type: 'string' },
       more: { type: 'string' },
+      warnings: { type: 'array', items: OPEN },
       error: OPEN,
     },
   }),
@@ -921,6 +945,7 @@ export const readValueTool: McpTool = {
       };
     }
     const done = await runResult({ document: '', opened, values, set: [], asked: [output] });
+    Object.assign(place, warned(done.result.warnings ?? []));
     const [answer] = done.answers;
     if (!wasRun(answer)) throw new ToolRefusal({ key: 'mcp.value.notRun', text: answer.text });
     if (answer.error) {

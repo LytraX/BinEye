@@ -30,7 +30,7 @@ function Svg({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A warning: a triangle with its mark (input and limit errors, a parameter's refused text) */
+/** A warning: a triangle with its mark (input and limit errors, a refused text, a damaged value) */
 function Warning({ color }: { color: string }) {
   return (
     <Svg>
@@ -55,6 +55,7 @@ export function StatusGlyph({
       return <Warning color={colors.error} />;
     // A limit; a parameter's refused text (the output isn't what the field shows)
     case 'limitError':
+    case 'damagedValue':
     case 'chainSourceUnreadable':
     case 'draft':
       return <Warning color={colors.warning} />;

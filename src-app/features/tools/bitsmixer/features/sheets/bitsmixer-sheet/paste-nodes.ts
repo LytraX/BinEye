@@ -21,6 +21,8 @@ import { sourceInChain } from '@shared/tools/bitsmixer/edit/chain-values';
 import type { LoadedSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { wiredInto } from '@shared/tools/bitsmixer/param-rows';
 import { showSnack } from '@shared/ui/snack';
@@ -37,6 +39,7 @@ import {
 import { readValue } from '@/bitsmixer/features/document/read-value';
 import { getLinkHandle, putLinkHandle } from '@/bitsmixer/features/document/web-storage';
 import { inputFileLimit } from '@/bitsmixer/stores/bm-settings';
+import { damagedWords, sayRefused } from '@/bitsmixer/stores/chain-actions';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { rewrittenRef } from '@/bitsmixer/stores/history';
@@ -55,7 +58,7 @@ import {
 } from '@/bitsmixer/stores/source-store';
 import { freePlaces, sayFailed } from './add-files';
 import { drawnRects, shownCanvas } from './shown-sheet';
-import { ownCopy, placeNow, type TakenNodes } from './taken-nodes';
+import { damagedOf, ownCopy, placeNow, type TakenNodes } from './taken-nodes';
 
 type CornerOf = (size: Pick<Rect, 'width' | 'height'>) => Point;
 
@@ -140,6 +143,7 @@ export async function addCopies(
     }
   } catch (error) {
     await dropAll(made);
+    if (error instanceof DamagedValue) return sayDamaged(copied.nodes, error.source);
     if (!(error instanceof ValueGone)) return sayFailed([error]);
     return void showSnack(i18n.t('tools.bitsmixer.sheet.nodesGone'), { variant: 'warning' });
   }
@@ -275,6 +279,18 @@ const inDocument = (ref: SourceDoc): MadeSource => ({
 
 class ValueGone extends Error {}
 
+/** In a chain nothing would tell that a value is damaged, so none is copied into one */
+class DamagedValue extends Error {
+  constructor(readonly source: string) {
+    super();
+  }
+}
+
+function sayDamaged(nodes: readonly BmUiNode[], source: string): void {
+  const node = nodes.find(n => nodeSources(n).includes(source));
+  if (node) sayRefused(damagedWords(node));
+}
+
 function bytesThatCame(ref: EmbeddedSourceDoc, { entries, text }: CopiesFrom): Uint8Array {
   const came = entries ? { entries } : readCopiedNodes(text ?? '');
   const bytes = 'entries' in came ? came.entries.get(ref.entry) : undefined;
@@ -303,6 +319,9 @@ async function inChain(
   known: SourceRuntime | undefined,
   from: CopiesFrom
 ): Promise<MadeSource> {
+  if (from.damaged?.has(ref.id)) throw new DamagedValue(ref.id);
+  if (from.isHere && known && (await damagedOf(new Map([[ref.id, known]]))).size)
+    throw new DamagedValue(ref.id);
   const id = useSourceStore.getState().newId();
   if (!isEmbedded(ref)) return inDocument({ ...ref, id });
   const now = from.isHere && known && (await readValue(known, ref.size));
