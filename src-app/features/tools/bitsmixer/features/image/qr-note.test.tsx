@@ -4,7 +4,7 @@ import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { asTr } from '@shared/tools/bitsmixer/tr';
 import { READ_QR } from '@shared/tools/bitsmixer/projection/converters';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
-import { searchLine } from '@/bitsmixer/features/nodes/status/state-line';
+import { framesLine, searchLine } from '@/bitsmixer/features/nodes/status/state-line';
 import { ResultStrip } from '@/bitsmixer/features/nodes/result-strip';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -59,6 +59,10 @@ describe('the search', () => {
     expect(at(0, 0, 0)).toBe('Searching: 0%');
     expect(at(999, 0, 0)).toBe('Searching: 99%');
     expect(at(999, 37, 1210)).toBe('Trying possible code 37 of 1,210');
+  });
+
+  it('is no share for an animation, whose frames are counted', () => {
+    expect(framesLine(tr, { done: 37, total: 1200 })).toBe('Frame 37 of 1,200');
   });
 
   describe('on the strips', () => {

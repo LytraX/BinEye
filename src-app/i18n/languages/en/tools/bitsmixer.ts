@@ -1960,6 +1960,7 @@ export default {
     runningUnknown: '{{node}}: working',
     searching: 'Searching: {{percent}}%',
     trying: 'Trying possible code {{at}} of {{of}}',
+    frames: 'Frame {{done}} of {{total}}',
     cancel: 'Cancel',
     cancelHint: 'Click to cancel',
     inputError: '{{message}}',

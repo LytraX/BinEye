@@ -62,8 +62,11 @@ export function ListStripContent({
   list,
   lift,
   opId,
+  working,
 }: {
   list: ListState;
+  /** How far it is, where that is known */
+  working?: string;
   lift?: BmLiftFacts;
   opId?: string;
 }) {
@@ -76,7 +79,7 @@ export function ListStripContent({
       </span>
     );
   }
-  if (list.state !== 'value') return <StripWorking />;
+  if (list.state !== 'value') return <StripWorking line={working} />;
   const { info, first } = list.facts;
   const damaged = opId === DECODE_IMAGE && !lift && info.skipped > 0;
   const isImage = info.item === 'image';

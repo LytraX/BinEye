@@ -199,6 +199,8 @@ export interface BmNodeStatus {
   total?: number;
   /** The op searches: its progress is a share of the work, and it tries number `at` of `of` (0: none) */
   search?: { at: number; of: number };
+  /** The op makes an animation's frames: `done` and `total` count them */
+  frames?: boolean;
   waitingOn?: string;
   inner?: string;
   innerOp?: string;
