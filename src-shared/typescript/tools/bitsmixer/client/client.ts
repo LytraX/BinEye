@@ -151,6 +151,8 @@ export class BmClient {
   private graphAgain: Promise<void> | null = null;
   /** How often either was begun: a call from before it says nothing of the engine it's for */
   private begun = 0;
+  /** How many engines ended */
+  private ended = 0;
   private readonly waitsAfterStops: boolean;
   private readonly stops = new StopSuspects(
     () => this.values(),
@@ -735,10 +737,14 @@ export class BmClient {
     counted = true
   ): Promise<Record<string, unknown>> {
     const call = counted ? this.stops.begin(String(cmd.cmd)) : null;
-    const { begun } = this;
+    const { begun, ended } = this;
     try {
       const r = await this.transport.command(cmd);
       const err = errorOfReply(r);
+      // The desktop's host starts an engine for what was sent as the one before ended: that one knows neither
+      // the graph nor the documents, and refuses it
+      if (err && ended !== this.ended)
+        throw new BmError('engine-gone', 'another engine answered', { reason: 'crash' });
       if (err) throw err;
       if (call) this.stops.end(call, true);
       return r;
@@ -814,6 +820,7 @@ export class BmClient {
     }
     if (e.state === 'gone') {
       this.enginePid = 0;
+      this.ended++;
       this.markGone();
       // First: what is given its turn after the stop is the next engine's
       this.failPending(e.reason);

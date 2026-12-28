@@ -377,6 +377,25 @@ describe('BmClient', () => {
     expect((t.commands[1].edit as Json).setBypass).toEqual({ node: 'b64', bypass: true });
   });
 
+  it('takes the refusal of an engine without its graph and documents for a stop', async () => {
+    const t = new FakeTransport();
+    const c = new BmClient(t);
+    await c.load(GRAPH);
+    await c.docCreate('d', 'f1');
+    const gone = { event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: 1 } as const;
+    // Sent as the engine ended, which the page hears of before the next one's answer
+    t.refuse = cmd => {
+      if (cmd.cmd !== 'docSave') return null;
+      t.refuse = null;
+      t.emit(gone);
+      return { ok: false, error: { code: 'bad-command', message: 'no open document d' } };
+    };
+    await expect(c.docSave('d', { manifest: '{}' })).rejects.toMatchObject({ code: 'engine-gone' });
+    t.commands = [];
+    await c.docSave('d', { manifest: '{}' });
+    expect(t.commands.map(x => x.cmd)).toEqual(['docOpen', 'docSave']);
+  });
+
   it('sends the graph again to an engine it has not seen', async () => {
     const t = new FakeTransport();
     const c = new BmClient(t);
