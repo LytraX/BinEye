@@ -2547,8 +2547,7 @@ export default {
         'This takes a number; this wire carries text. Drop here to put Text to number between them, with its decimal mark and group separator',
       listOfLists:
         '{{op}} gives a list for each item, so it can’t take a list: lists of lists come later',
-      listOfRecords:
-        '{{op}} gives a record for each item, and a list of records doesn’t exist yet: parsers don’t take lists',
+      listOfRecords: '{{op}} gives a record for each item, and a list of records doesn’t exist yet',
       listOfRecordsChain:
         '{{op}} gives a record for each item, so it can’t take a list: lists of records come later',
 
