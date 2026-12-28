@@ -249,6 +249,7 @@
 .oldView .monitorSize,
 .oldView > :not(.monitorBar) {
   opacity: 0.5;
+  transition: opacity 0.2s;
 }
 
 // Waiting on another node: the strip dims (4.5)

@@ -9,9 +9,9 @@ import { valueWords } from '@shared/tools/bitsmixer/check/check-words';
 
 /**
  * The summary's failures (its second output), read by its own window when its key or its value
- * changes. A count is shown only beside the summary it was read for: it stays with that one while the next
- * summary is worked out, and is `…` once that is here, never the last one next to a newer "passed". A refresh with the same key and value (a new object
- * for the same result) keeps the count
+ * changes. A count is shown only beside the summary it was read for: it stays with that one while the
+ * next summary is worked out, and is `…` once that is here, never the last one next to a newer
+ * "passed". A refresh with the same key and value (a new object for the same result) keeps the count
  */
 export function useFailuresCount(check: string): string | null {
   const id = summaryId(check);
