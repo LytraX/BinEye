@@ -323,6 +323,21 @@ describe('BmClient', () => {
     expect(c.restarts).toBe(1);
   });
 
+  it.each([true, false])(
+    'sends nothing of a request that the engine ended before (waitsAfterStops: %s)',
+    async waitsAfterStops => {
+      const t = new FakeTransport();
+      t.values.in = bytesOf('in');
+      const c = new BmClient(t, { waitsAfterStops });
+      await c.load(GRAPH);
+      const asked = c.request('in', undefined, 0, 2).result;
+      t.emit({ event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: 1 });
+      await expect(asked).rejects.toMatchObject({ code: 'engine-gone' });
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(t.pieces).toEqual([]);
+    }
+  );
+
   it('keeps no input value past a checkpoint: a new engine gets the checkpoint graph alone', async () => {
     const t = new FakeTransport();
     const c = new BmClient(t);

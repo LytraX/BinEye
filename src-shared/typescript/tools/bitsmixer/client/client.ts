@@ -637,7 +637,12 @@ export class BmClient {
       // No engine has it yet, and none is waited for
       else rejectGone(cancelledError());
     };
-    this.pending.set(id, { node, call, cancel, reject: e => rejectGone(e) });
+    const reject = (e: BmError): void => {
+      // At once: a call that was just let go would start the next engine, before its graph is in it
+      over = true;
+      rejectGone(e);
+    };
+    this.pending.set(id, { node, call, cancel, reject });
     let { begun } = this;
     const nextRid = () => {
       if (cancelled || over) throw cancelledError();
