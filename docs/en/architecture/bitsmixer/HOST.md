@@ -640,7 +640,8 @@ await client.status(['aes']);
     then the last one asked for. An answer clears one.
   - What works for long is given up for them: when a suspect has waited for 300 ms, all that the engine works
     on is cancelled there, suspect or not, and asked again after the others; whoever asked for it hears
-    nothing of that. Those left have all worked for long, and go on together. When their engine ends too, they
+    nothing of that. The cancel is sent every 300 ms until the engine lets go: the desktop's can come before
+    the engine has the request, which finds nothing to cancel. Those left have all worked for long, and go on together. When their engine ends too, they
     are tried alone in turns, each four times as long as the one before, so that one that works for a while
     before it ends the engine is found beside one that works for hours.
   - A suspect that ends an engine alone is a _culprit_: two engines ended at it, the second with nothing

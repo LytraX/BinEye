@@ -128,6 +128,8 @@ class ModelWorker {
   private readonly files = new Set<string>();
   private readonly docs = new Map<string, string>();
   private readonly tickets = new Map<number, Ticket>();
+  /** The requests whose first cancel was lost */
+  private readonly lost = new Set<number>();
   private graph: BmGraph | null = null;
   private generation = 0;
   private last = 0;
@@ -221,7 +223,12 @@ class ModelWorker {
         this.slice();
         return;
       case 'cancel': {
-        const found = this.tickets.delete(m.rid as number);
+        const rid = m.rid as number;
+        // The desktop's can come before the engine has its request, and is lost
+        const { isParallel, rng } = this.world;
+        const isLost = isParallel && !this.lost.has(rid) && rng.int(4) === 0;
+        if (isLost) this.lost.add(rid);
+        const found = !isLost && this.tickets.delete(rid);
         if (found)
           this.reply({ id: m.rid }, { ok: true, outcome: 'cancelled', state: 'cancelled' });
         this.reply(m, { ok: true, found });
@@ -764,7 +771,10 @@ async function sequence(seed: number): Promise<string[]> {
   // for each node that ends it alone
   let allowed = world.engines.length + world.chance + 1;
   const allow = () => {
-    allowed += 2 + asked(page).causes.length;
+    const { nodes, isCause, causes } = asked(page);
+    // After one that ended by chance, what is made of a cause can be tried before its strip asks, if that's late
+    const isLate = world.lateness > 0 && !world.isCalm;
+    allowed += 2 + (isLate ? nodes.filter(isCause) : causes).length;
   };
   const watch = new Watch(page, world);
   const watched = (ms: number) =>

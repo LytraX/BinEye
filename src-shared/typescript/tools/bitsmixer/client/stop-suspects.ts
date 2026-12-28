@@ -471,7 +471,7 @@ export class StopSuspects {
       given.add(this.suspectOf(call.key, call.asked));
       call.isGivenUp = true;
       call.isSettled = true;
-      call.giveUp();
+      this.takeFrom(call);
     }
     for (const suspect of given) {
       suspect.turns++;
@@ -479,5 +479,12 @@ export class StopSuspects {
       suspect.isUrgent = false;
     }
     this.update();
+  }
+
+  /** Until the engine lets it go: a cancel that comes before its request is lost */
+  private takeFrom(call: OpenCall): void {
+    if (!call.isGivenUp || !this.open.has(call)) return;
+    call.giveUp?.();
+    setTimeout(() => this.takeFrom(call), WORKS_MS);
   }
 }
