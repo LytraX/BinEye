@@ -221,6 +221,23 @@ function pickerEntries() {
 /** An empty bytes input (XOR's Key) a drag was pulled from */
 const keyPort = { id: 'key', direction: 'in' as const, type: 'bytes', param: true };
 
+describe('a wire that carries counts', () => {
+  it('is offered the Entropy view among the first, and "histogram" finds it and the op', () => {
+    const entries = pickerEntries();
+    const c = dropCandidates(entries, { direction: 'output', carried: 'list<number>' }, tr);
+    expect(keys(c).indexOf('monitor.entropy')).toBeGreaterThanOrEqual(0);
+    expect(keys(c).indexOf('monitor.entropy')).toBeLessThan(6);
+    expect(find(c, 'monitor.entropy')?.landing).toBe('in');
+    const found = searchEntries(entries, 'histogram').map(entry => entry.key);
+    expect(found.slice(0, 2).sort()).toEqual(['image.analyse.histogram', 'monitor.entropy']);
+    // Another list is still measured an item at a time
+    const each = dropCandidates(entries, { direction: 'output', carried: 'list<bytes>' }, tr);
+    expect(find(each, 'monitor.entropy')).toBeTruthy();
+    const bools = dropCandidates(entries, { direction: 'output', carried: 'list<bool>' }, tr);
+    expect(find(bools, 'monitor.entropy')).toBeUndefined();
+  });
+});
+
 describe('the search on a wire', () => {
   const found = (carried: string, query: string) => {
     const all = dropCandidates(pickerEntries(), { direction: 'output', carried }, tr);
@@ -237,6 +254,7 @@ describe('the search on a wire', () => {
   });
 
   it('puts the whole title first, converter or not', () => {
+    expect(found('number', 'compare')[0]).toBe('math.compare.compare');
     expect(found('image', 'entropy')[0]).toBe('analyse.bytes.entropy');
   });
 

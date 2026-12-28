@@ -34,7 +34,7 @@ import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { INPUT_ICONS } from '@/bitsmixer/features/nodes/input-icons';
-import { nodeTitle, outputLabel } from '@/bitsmixer/features/nodes/node-look';
+import { nodeTitle, outputLabel, viewTitle } from '@/bitsmixer/features/nodes/node-look';
 import { NodeStatus } from '@/bitsmixer/features/nodes/status/node-status';
 import { keepReadingAnchors, type MonitorViewProps } from '@/bitsmixer/features/nodes/monitor-view';
 import { HexMonitorView } from '@/bitsmixer/features/nodes/hex-monitor-node';
@@ -46,6 +46,7 @@ import { CheckMonitorView } from '@/bitsmixer/features/check/check-monitor-node'
 import { DiffMonitorView } from '@/bitsmixer/features/diff/diff-monitor-node';
 import { ReportMonitorView } from '@/bitsmixer/features/report/report-monitor-node';
 import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
+import { outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
 import { editInSidebar, editInWindow } from './edit-input';
 import { InputTab } from './input-tab';
@@ -85,7 +86,8 @@ function useParts(
         return { title: nodeTitle(edited), icon: <Icon aria-hidden /> };
       }
       const node = byId.get(id);
-      const title = nodeTitle(node);
+      const wire = edges.find(e => e.to.node === id);
+      const title = node ? viewTitle(node, wire && outputTypeOf({ nodes, edges }, wire.from)) : '';
       return {
         title,
         icon: node && isMonitorKind(node.kind) && <MonitorIcon kind={node.kind} />,

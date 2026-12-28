@@ -1,0 +1,73 @@
+{
+  "title": "Raster operation",
+  "description": "Put one picture onto another bit by bit, as BitBlt does it, with a pattern if you like. The source lies on the destination at Left and Top. What it covers is worked out from the bits of source, destination and pattern; the rest stays as it is. Without a source, all of the destination is worked on. The codes of the names: SRCCOPY 0xCC, SRCPAINT 0xEE, SRCAND 0x88, SRCINVERT 0x66, SRCERASE 0x44, NOTSRCCOPY 0x33, NOTSRCERASE 0x11, MERGECOPY 0xC0, MERGEPAINT 0xBB, PATCOPY 0xF0, PATPAINT 0xFB, PATINVERT 0x5A, DSTINVERT 0x55, BLACKNESS 0x00, WHITENESS 0xFF.",
+  "ports": {
+    "source": {
+      "label": "Source",
+      "tooltip": "The picture that is put on. Not needed for an operation without a source"
+    },
+    "destination": {
+      "label": "Destination",
+      "tooltip": "The picture under it. The result has its size"
+    },
+    "pattern": {
+      "label": "Pattern",
+      "tooltip": "Only for an operation with a pattern. It repeats from the destination's top left corner, as a brush does"
+    },
+    "out": {
+      "label": "Image",
+      "tooltip": "The result, as large as the destination"
+    }
+  },
+  "params": {
+    "operation": {
+      "label": "Operation",
+      "tooltip": "What each bit of the result is. By number: any other of the 256 operations",
+      "values": {
+        "srccopy": "SRCCOPY: source",
+        "srcpaint": "SRCPAINT: source OR destination",
+        "srcand": "SRCAND: source AND destination",
+        "srcinvert": "SRCINVERT: source XOR destination",
+        "srcerase": "SRCERASE: source AND NOT destination",
+        "notsrccopy": "NOTSRCCOPY: NOT source",
+        "notsrcerase": "NOTSRCERASE: NOT (source OR destination)",
+        "mergecopy": "MERGECOPY: source AND pattern",
+        "mergepaint": "MERGEPAINT: NOT source OR destination",
+        "patcopy": "PATCOPY: pattern",
+        "patpaint": "PATPAINT: NOT source OR pattern OR destination",
+        "patinvert": "PATINVERT: pattern XOR destination",
+        "dstinvert": "DSTINVERT: NOT destination",
+        "blackness": "BLACKNESS: all bits 0",
+        "whiteness": "WHITENESS: all bits 1",
+        "byNumber": "By number"
+      }
+    },
+    "code": {
+      "label": "Code",
+      "tooltip": "0x00 to 0xFF. To work it out, do the operation on these three numbers: 0xF0 for the pattern, 0xCC for the source, 0xAA for the destination. Source AND destination: 0xCC AND 0xAA is 0x88. Each bit of the code is one row of the truth table: bit 4 × pattern + 2 × source + destination says what these three bits become"
+    },
+    "left": {
+      "label": "Left",
+      "tooltip": "Where the source begins in the destination, in pixels from the left"
+    },
+    "top": {
+      "label": "Top",
+      "tooltip": "Where the source begins in the destination, in rows from the top"
+    },
+    "alpha": {
+      "label": "Change alpha",
+      "tooltip": "Off: the destination's alpha stays. On: the operation is done on alpha too. Grey pictures have none"
+    }
+  },
+  "errors": {
+    "noSource": "This operation needs a source",
+    "noPattern": "This operation needs a pattern",
+    "outside": "The source, {{width}} × {{height}} at {{left}}, {{top}}, goes past the destination, which is {{pictureWidth}} × {{pictureHeight}}",
+    "otherDepth": "{{first}} has {{firstBits}} bits, {{second}} has {{secondBits}}"
+  },
+  "examples": {
+    "cut-hole": "SRCAND with a mask: where the mask is black, the background becomes black",
+    "paint-sprite": "SRCPAINT puts the sprite, black around it, into the hole",
+    "by-number": "0x5A is pattern XOR destination, so a white pattern inverts the picture"
+  }
+}

@@ -357,6 +357,8 @@ describe('BitsMixer ops', () => {
       'text.lines.ends': 'in → text',
       // The palette's bytes are its second port
       'image.palette.set': 'in → image',
+      // The picture that is drawn on goes on as it came
+      'image.combine.raster': 'destination → out',
     };
     const NONE: Record<string, string> = {
       'image.raw.make': 'bytes in, image out',
@@ -371,6 +373,8 @@ describe('BitsMixer ops', () => {
       'image.channels.join': 'several ports, no passThrough',
       'image.view.tiles': 'image in, bytes out',
       'image.view.fit': 'several ports, no passThrough',
+      'image.compare.images': 'several ports, no passThrough',
+      'image.analyse.histogram': 'several ports, no passThrough',
       // The Tree node's rows: slots of any type in, a tree out
       'record.tree.build': 'bytes in, record out',
       'generate.fill.counter': 'no input',
@@ -588,6 +592,8 @@ describe('BitsMixer ops', () => {
       'image.area.crop',
       'image.bits.plane',
       'image.palette.set',
+      // A source past the edge, pictures of two depths
+      'image.combine.raster',
       'record.path.record',
       // An item that By doesn't take: a float in a running AND
       'list.accumulate.numbers',

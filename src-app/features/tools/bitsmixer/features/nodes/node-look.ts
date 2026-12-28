@@ -1,8 +1,9 @@
 /** A node's colour and title: an op's from its category and texts, the other kinds' own */
+import i18n from 'i18next';
 import { themeCssColor } from '@shared/theme/theme';
 import { cardCategory, cardColour } from '@shared/format/bitsmixer/schema';
 import { specOf } from '@shared/tools/bitsmixer/ops';
-import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { COUNTS_TYPE, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { outputLabelOf } from '@shared/tools/bitsmixer/edit/collapse-env';
 import { kindTitle, unnamedNodeTitle } from '@shared/tools/bitsmixer/node-titles';
@@ -72,6 +73,16 @@ export function isDefaultInputTitle(name: string): boolean {
 /** A node's title: the name it was given, else what its kind's title is */
 export function nodeTitle(node: BmUiNode | undefined): string {
   return node ? (givenName(node) ?? unnamedTitle(node)) : '';
+}
+
+/**
+ * A view's title with a value of `type` wired into it: a histogram's counts have no entropy, so an
+ * Entropy view without a name of its own is a Histogram view while it shows them
+ */
+export function viewTitle(node: BmUiNode, type: string | undefined): string {
+  return node.kind === 'monitor.entropy' && type === COUNTS_TYPE && !givenName(node)
+    ? i18n.t('tools.bitsmixer.nodes.entropy.counts.title')
+    : nodeTitle(node);
 }
 
 /** A node's title without its name: a File's is its file's name, so nobody has to name a file */

@@ -1,0 +1,84 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.analyse.histogram",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "histogram",
+    "colour histogram",
+    "color histogram",
+    "tonal distribution",
+    "levels",
+    "count colours",
+    "count colors",
+    "exposure",
+    "brightness",
+    "steganography",
+    "double compression",
+    "comb",
+    "red",
+    "green",
+    "blue",
+    "alpha",
+    "grey",
+    "gray",
+    "index",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "image"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "red",
+      "type": "list",
+      "items": ["number"]
+    },
+    {
+      "id": "green",
+      "type": "list",
+      "items": ["number"]
+    },
+    {
+      "id": "blue",
+      "type": "list",
+      "items": ["number"]
+    },
+    {
+      "id": "alpha",
+      "type": "list",
+      "items": ["number"]
+    },
+    {
+      "id": "grey",
+      "type": "list",
+      "items": ["number"]
+    },
+    {
+      "id": "index",
+      "type": "list",
+      "items": ["number"]
+    }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

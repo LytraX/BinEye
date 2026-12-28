@@ -86,6 +86,7 @@ export const SCENES = {
     },
   },
   'bitsmixer/pictures-from-bytes': { margin: 20 },
+  'bitsmixer/put-together': { margin: 20 },
   'bitsmixer/read-qr-codes': { margin: 20 },
   'bitsmixer/settings-from-wires': {},
   'bitsmixer/templates-and-reports': {},

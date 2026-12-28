@@ -41,7 +41,7 @@ import { NEVER_ABORTED } from '../url';
 import { headlessClient } from './client';
 import { NeedsPage, ValueError } from './engine-value';
 import { wireSource, wireType } from './specs';
-import { blockLines, cutText, frequencyText, type ViewAnswer } from './views';
+import { blockLines, countsText, cutText, frequencyText, type ViewAnswer } from './views';
 
 /** What a document's source gives the engine, by its id; and the name of a file it is */
 export interface ReportSources {
@@ -94,10 +94,11 @@ async function readOr(read: () => Promise<ReportValue>): Promise<ReportValue> {
 /** The charts and pictures of one view in the Report, and what of them only a page draws */
 function picturesOf(slot: string, notes: string[]): ReportPictures {
   return {
-    entropy({ settings, values, counts }) {
+    entropy({ settings, values, counts, list }) {
       notes.push(say('cli.report.chart', { slot }));
-      const text =
-        settings.mode === 'frequency'
+      const text = list
+        ? countsText(list)
+        : settings.mode === 'frequency'
           ? frequencyText(counts ?? [])
           : values.length
             ? `${blockLines(values, settings.blockSize, false).join('\n')}\n`

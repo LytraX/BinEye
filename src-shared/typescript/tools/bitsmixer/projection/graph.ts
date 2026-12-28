@@ -6,6 +6,7 @@ import { chainPorts } from './chain-interface';
 import { portRules, type FlowSheet, type OpLookup } from './ports';
 import { engineRepeat } from './repeat-form';
 import {
+  COUNTS_TYPE,
   FILE_OUT,
   MONITOR_IN,
   TEXT_AUTO,
@@ -899,6 +900,8 @@ export function graphProjection(specOf: OpLookup) {
       });
     }
     for (const n of entropyInputs) {
+      // Counts are drawn as they are
+      if (n.type === COUNTS_TYPE) continue;
       let { from } = n;
       // A list: the view measures one item, a hidden Item at on the list
       if (itemOf(n.type)) {

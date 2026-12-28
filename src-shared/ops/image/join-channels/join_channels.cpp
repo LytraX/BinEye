@@ -23,7 +23,7 @@ class JoinChannels : public picture::RowsOp {
             if (!ctx.input(c).present()) continue;
             const image::RowReader& in = from_[c].emplace(ctx.input(c).rope());
             const image::Info& info = in.info();
-            if (in.kind() != RowKind::Grey8 && in.kind() != RowKind::Grey16)
+            if (!picture::isGrey(in))
                 throw InputError(spec::errors::notGrey, {{"channel", kNames[c]},
                                                          {"format", picture::nameOf(info.format)}});
             if (first == 4) {

@@ -35,7 +35,7 @@ function titleHit(title: string, first: string): number {
 }
 
 /**
- * Order found entries: titles that start with the query first, then by where its first word is
+ * Order found entries: the title that is the query first, then titles that start with it, then by where its first word is
  * found. The order entries were given decides the rest. A title that starts with it but needs a
  * converter on the wire comes after the entries that take the value as it is and have the query as
  * an alias: "rotate" on a picture is Turn before Rotate bits, which reads the picture's bytes.
@@ -44,11 +44,12 @@ export function rank<T extends PickerEntry>(entries: T[], query: string): T[] {
   const words = wordsOf(query);
   const first = words[0] ?? '';
   const typed = words.join(' ');
+  const isTyped = (entry: T) => entry.title.toLowerCase() === typed;
   const starts = (entry: T) => first !== '' && entry.title.toLowerCase().startsWith(first);
-  const converts = (entry: T) =>
-    !!entry.converted && starts(entry) && entry.title.toLowerCase() !== typed;
+  const converts = (entry: T) => !!entry.converted && starts(entry) && !isTyped(entry);
   const anyConverts = entries.some(converts);
   const place = (entry: T): number => {
+    if (isTyped(entry)) return -1;
     if (starts(entry)) return converts(entry) ? 2 : 0;
     const named = entry.aliases?.some(alias => alias.toLowerCase() === typed);
     return anyConverts && !entry.converted && named ? 1 : 3;

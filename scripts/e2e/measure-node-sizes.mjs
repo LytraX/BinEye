@@ -371,6 +371,8 @@ try {
   }
   if (!ready) throw new Error('The BitsMixer sheet did not show');
   await page.evaluate('document.fonts.ready.then(() => true)');
+  // The document of the last session comes after the sheet, and would replace the first node
+  await sleep(1500);
   const sizes = await page.evaluate(`(${measureIn.toString()})(${JSON.stringify(CASES)})`);
   // A line each, so that a change to one node's drawing is a line of the diff
   const lines = Object.entries(sizes).map(

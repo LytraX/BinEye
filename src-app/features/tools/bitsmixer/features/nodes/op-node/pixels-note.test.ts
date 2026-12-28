@@ -30,6 +30,15 @@ describe('pixelsNotes', () => {
     expect(taken('rgb8', 'red')).toBeNull();
   });
 
+  it('says what Histogram counted for the colours', () => {
+    const taken = (format: PixelFormat) =>
+      pixelsNotes('image.analyse.histogram', picture(format), {}).taken;
+    expect(taken('index8')).toBe('palette');
+    expect(taken('grey8')).toBe('grey');
+    expect(taken('grey1')).toBe('grey');
+    expect(taken('rgba16')).toBeNull();
+  });
+
   it('counts the bits that fill no byte', () => {
     const left = (format: PixelFormat, width: number, channels: string, bits: number) =>
       pixelsNotes(lowest, picture(format, width), { channels, bits }).bitsLeft;

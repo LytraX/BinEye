@@ -1,0 +1,285 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "cut-hole",
+      "source": "scripts/bitsmixer/compare-pictures-oracle.py",
+      "graph": {
+        "nodes": {
+          "back": {
+            "type": "input",
+            "value": {
+              "hex": "285ac8285ab9285aaa285a9b285a8c285a7d285a6e285a5f3c5ac83c5ab93c5aaa3c5a9b3c5a8c3c5a7d3c5a6e3c5a5f505ac8505ab9505aaa505a9b505a8c505a7d505a6e505a5f645ac8645ab9645aaa645a9b645a8c645a7d645a6e645a5f785ac8785ab9785aaa785a9b785a8c785a7d785a6e785a5f8c5ac88c5ab98c5aaa8c5a9b8c5a8c8c5a7d8c5a6e8c5a5fa05ac8a05ab9a05aaaa05a9ba05a8ca05a7da05a6ea05a5fb45ac8b45ab9b45aaab45a9bb45a8cb45a7db45a6eb45a5f",
+              "valueType": "bytes"
+            }
+          },
+          "mask": {
+            "type": "input",
+            "value": {
+              "hex": "ffc381818181c3ff",
+              "valueType": "bytes"
+            }
+          },
+          "under": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgb",
+              "width": 8
+            }
+          },
+          "shape": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey1",
+              "width": 8
+            }
+          },
+          "cut": {
+            "type": "op",
+            "op": "image.combine.raster",
+            "opVersion": 1,
+            "params": {
+              "operation": "srcand"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "back.out",
+            "to": "under.in"
+          },
+          {
+            "from": "mask.out",
+            "to": "shape.in"
+          },
+          {
+            "from": "under.image",
+            "to": "cut.destination"
+          },
+          {
+            "from": "shape.image",
+            "to": "cut.source"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "cut",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "285ac8ff285ab9ff285aaaff285a9bff285a8cff285a7dff285a6eff285a5fff3c5ac8ff3c5ab9ff000000ff000000ff000000ff000000ff3c5a6eff3c5a5fff505ac8ff000000ff000000ff000000ff000000ff000000ff000000ff505a5fff645ac8ff000000ff000000ff000000ff000000ff000000ff000000ff645a5fff785ac8ff000000ff000000ff000000ff000000ff000000ff000000ff785a5fff8c5ac8ff000000ff000000ff000000ff000000ff000000ff000000ff8c5a5fffa05ac8ffa05ab9ff000000ff000000ff000000ff000000ffa05a6effa05a5fffb45ac8ffb45ab9ffb45aaaffb45a9bffb45a8cffb45a7dffb45a6effb45a5fff424d4931010004020800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "paint-sprite",
+      "source": "scripts/bitsmixer/compare-pictures-oracle.py",
+      "graph": {
+        "nodes": {
+          "back": {
+            "type": "input",
+            "value": {
+              "hex": "285ac8285ab9285aaa285a9b285a8c285a7d285a6e285a5f3c5ac83c5ab93c5aaa3c5a9b3c5a8c3c5a7d3c5a6e3c5a5f505ac8505ab9505aaa505a9b505a8c505a7d505a6e505a5f645ac8645ab9645aaa645a9b645a8c645a7d645a6e645a5f785ac8785ab9785aaa785a9b785a8c785a7d785a6e785a5f8c5ac88c5ab98c5aaa8c5a9b8c5a8c8c5a7d8c5a6e8c5a5fa05ac8a05ab9a05aaaa05a9ba05a8ca05a7da05a6ea05a5fb45ac8b45ab9b45aaab45a9bb45a8cb45a7db45a6eb45a5f",
+              "valueType": "bytes"
+            }
+          },
+          "mask": {
+            "type": "input",
+            "value": {
+              "hex": "ffc381818181c3ff",
+              "valueType": "bytes"
+            }
+          },
+          "under": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgb",
+              "width": 8
+            }
+          },
+          "shape": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey1",
+              "width": 8
+            }
+          },
+          "cut": {
+            "type": "op",
+            "op": "image.combine.raster",
+            "opVersion": 1,
+            "params": {
+              "operation": "srcand"
+            }
+          },
+          "ball": {
+            "type": "input",
+            "value": {
+              "hex": "000000000000000000000000000000000000000000000000000000000000ffd428ffd428ffd428ffd428000000000000000000ffcc28ffcc28ffcc28ffcc28ffcc28ffcc28000000000000ffc428ffc428ffc428ffc428ffc428ffc428000000000000ffbc28ffbc28ffbc28ffbc28ffbc28ffbc28000000000000ffb428ffb428ffb428ffb428ffb428ffb428000000000000000000ffac28ffac28ffac28ffac28000000000000000000000000000000000000000000000000000000000000",
+              "valueType": "bytes"
+            }
+          },
+          "sprite": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgb",
+              "width": 8
+            }
+          },
+          "paint": {
+            "type": "op",
+            "op": "image.combine.raster",
+            "opVersion": 1,
+            "params": {
+              "operation": "srcpaint"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "back.out",
+            "to": "under.in"
+          },
+          {
+            "from": "mask.out",
+            "to": "shape.in"
+          },
+          {
+            "from": "under.image",
+            "to": "cut.destination"
+          },
+          {
+            "from": "shape.image",
+            "to": "cut.source"
+          },
+          {
+            "from": "ball.out",
+            "to": "sprite.in"
+          },
+          {
+            "from": "cut.out",
+            "to": "paint.destination"
+          },
+          {
+            "from": "sprite.image",
+            "to": "paint.source"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "paint",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "285ac8ff285ab9ff285aaaff285a9bff285a8cff285a7dff285a6eff285a5fff3c5ac8ff3c5ab9ffffd428ffffd428ffffd428ffffd428ff3c5a6eff3c5a5fff505ac8ffffcc28ffffcc28ffffcc28ffffcc28ffffcc28ffffcc28ff505a5fff645ac8ffffc428ffffc428ffffc428ffffc428ffffc428ffffc428ff645a5fff785ac8ffffbc28ffffbc28ffffbc28ffffbc28ffffbc28ffffbc28ff785a5fff8c5ac8ffffb428ffffb428ffffb428ffffb428ffffb428ffffb428ff8c5a5fffa05ac8ffa05ab9ffffac28ffffac28ffffac28ffffac28ffa05a6effa05a5fffb45ac8ffb45ab9ffb45aaaffb45a9bffb45a8cffb45a7dffb45a6effb45a5fff424d4931010004020800000008000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "by-number",
+      "source": "scripts/bitsmixer/compare-pictures-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "004080c0c0804000",
+              "valueType": "bytes"
+            }
+          },
+          "stripes": {
+            "type": "input",
+            "value": {
+              "hex": "ff00",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 4
+            }
+          },
+          "pattern": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 2
+            }
+          },
+          "invert": {
+            "type": "op",
+            "op": "image.combine.raster",
+            "opVersion": 1,
+            "params": {
+              "operation": "byNumber",
+              "code": 90
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "stripes.out",
+            "to": "pattern.in"
+          },
+          {
+            "from": "image.image",
+            "to": "invert.destination"
+          },
+          {
+            "from": "pattern.image",
+            "to": "invert.pattern"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "invert",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ff407fc03f80bf00424d4931010001000400000002000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

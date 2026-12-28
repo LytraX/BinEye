@@ -2647,7 +2647,8 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
   `values-oracle.py` (the list pin's 20 and Query's Values' 8 on JSON, and `graphs/values.json`:
   every item type on YAML, TOML, XML and HTML matches, from `tomllib`, ElementTree and
   `html.parser`, YAML's by hand; the user's comments case; a prices list with a decimal comma,
-  Skip and Stop). A vectors file writes a list `{ "list": { "type", "items" } }`; the runner lays an
+  Skip and Stop). A vectors file writes a list `{ "list": { "type", "items" } }`, or one of many whole
+  numbers `{ "type": "number", "ints": "0 3 1" }`; the runner lays an
   input out and compares an output item by item (its layout is the op's); `"types"` gives an
   input's type (Split of a text). Graph steps expect `"list"` and `"lift"` facts.
 - **Fuzz:** the target `list` (`tests/fuzz_list.cpp`, `bm-fuzz-list`): Split's parameters, Join's
@@ -2732,6 +2733,19 @@ and a record are, so any part of it is read through an ordinary window:
     orientation, takes the place of both settings; one that isn't 1 to 8 is refused, and 1 passes the picture.
   - Set palette takes an Index or a Grey 8 picture and refuses an index the palette doesn't have, with its place.
   - Split works out its four pictures at once: an op isn't told which of its outputs have a wire.
+- **The ops on two pictures**, **Raster operation** (`image.combine.raster`) and **Compare images**
+  (`image.compare.images`), and **Histogram** (`image.analyse.histogram`) read and write rows in the same way. A palette
+  counts as its colours and grey as three channels of one value, and the node says so.
+  - Raster operation is Windows' BitBlt with any of its 256 codes, and gives RGBA, or grey when every picture it reads
+    is grey. Alpha stays as the destination's until _Change alpha_ is on. Its _Source_ and _Pattern_ are
+    optional ports, and an operation that needs one without a wire says which. A source that goes past the
+    destination is refused, not cut.
+  - Raster operation takes pictures of the same depth only: 8 bits spread over 16 have bits that nobody chose. Compare
+    images takes both, with v × 257.
+  - Compare images refuses pictures of two sizes. Its _Where_ has an error of its own when nothing differs, and the rest of its
+    outputs have their values.
+  - Histogram's lists have 256 counts at 16 bits too, by the upper 8. A list for a channel that the picture
+    doesn't have is an error of that output alone, which the node shows quietly.
 - **`image.view.fit`** and **`image.view.tiles`** (internal) are what the Image view draws: the whole
   picture as RGBA 8 with no side over 2,048 (each pixel the average of those it stands for, weighted
   by their alpha), and the picture at its own size in tiles of 256 × 256, each made when a window
@@ -2746,6 +2760,8 @@ format, checked first against rows worked out by hand; it writes the vectors, an
 runner keeps (`BM_COMPRESS_OUT`) with its own reader, and with Pillow (`--pillow`). `scripts/bitsmixer/picture-ops-oracle.py` writes the
 vectors of the ops inside a picture from rows worked out by hand and from a model that numpy and Pillow must agree with. A PNG's vector holds
 its SHA-256, which the script writes only once it has read the right pixels out of it (`--outputs <dir> --write`).
+`scripts/bitsmixer/compare-pictures-oracle.py` does so for the ops on two pictures and Histogram, and with `--windows` it compares its
+model of all 256 codes with what BitBlt and PatBlt draw.
 `src-shared/ops/graphs/image.json` runs the ops together, under a small memory budget too. The fuzz
 target is `image` (`tests/fuzz_image.cpp`), and `--bench-image <out.json>` in the runner times 12 and
 50 megapixels (`tests/image_bench.cpp`), never in CI; with `--bench-pictures <dir>` it times Decode image
@@ -10129,6 +10145,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | The ciphers' and the PQ ops' speed (never in CI) | the runner's `--bench-cipher <out.json> [--bench-mib <n>]` |
 | The compression ops' vectors | `python -I scripts/bitsmixer/compress-oracle.py` (checks every decompress case with Python's `zlib`, `gzip`, `bz2`, `lzma` and its own zstd reader; `--write` writes the made cases, `--standards <dir>` the formats' test files; `--outputs <dir>` decompresses the compressors' outputs, written by the runner to `BM_COMPRESS_OUT=<dir>`) |
 | The vectors, examples and graph scenario of the ops inside a picture | `python -B scripts/bitsmixer/picture-ops-oracle.py --check` (`--write` writes them; needs numpy and Pillow) |
+| The vectors, examples and graph scenario of the ops on two pictures and Histogram | `python -B scripts/bitsmixer/compare-pictures-oracle.py --check` (`--write` writes them; `--windows` compares the model with BitBlt; needs numpy and Pillow) |
 | Entropy's, Byte frequency's and Strings' vectors | `python -I scripts/bitsmixer/analyse-oracle.py` (`--write` writes them) |
 | The compression ops', Entropy's, Byte frequency's and Strings' speed (never in CI) | the runner's `--bench-compress <out.json> [--bench-mib <n>]` |
 | The archive ops' vectors | `python -I scripts/bitsmixer/archive-oracle.py` (checks that the vectors, their archives and `graphs/archive.json` are what it writes, from Python's zipfile and tarfile; `--write` writes them, `--frames <dir>` rebuilds `ours.zip` from the runner's `BM_COMPRESS_OUT`) |

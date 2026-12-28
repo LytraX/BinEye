@@ -44,18 +44,22 @@ export function reportOptions(type: string | undefined, raw: string | undefined)
     : (options[
         type.startsWith('list<') ? 'list' : type === 'bytes' || type === 'record' ? 'text' : type
       ] ?? []);
-  const fields = [reportViewField(type), ...(view ? reportViewFields(view) : base)];
+  const fields = [reportViewField(type), ...(view ? reportViewFields(view, type) : base)];
   const { entries, warnings } = parseReportOptions(raw, fields);
+  // What the view has no use for with this value stays for another one
+  const kept: readonly string[] = view ? reportViewFields(view).map(field => field.key) : [];
   return {
     entries,
     fields,
     warnings: view
-      ? warnings.map(
-          (warning): ReportOptionWarning =>
-            warning.code === 'unknown' && warning.values.option === 'as'
-              ? { ...warning, code: 'ignored' }
-              : warning
-        )
+      ? warnings
+          .filter(({ code, values }) => code !== 'unknown' || !kept.includes(values.option ?? ''))
+          .map(
+            (warning): ReportOptionWarning =>
+              warning.code === 'unknown' && warning.values.option === 'as'
+                ? { ...warning, code: 'ignored' }
+                : warning
+          )
       : warnings,
   };
 }

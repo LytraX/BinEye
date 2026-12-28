@@ -1,7 +1,7 @@
 /**
- * What Bit plane, Lowest bits and Split channels say under their rows: that a picture with a
- * palette gave the colours of its palette, that a grey one has one value a pixel, and how many bits
- * at the end filled no byte.
+ * What Bit plane, Lowest bits, Split channels and Histogram say under their rows: that a picture
+ * with a palette gave the colours of its palette, that a grey one has one value a pixel, and how many
+ * bits at the end filled no byte.
  */
 import { useTranslation } from 'react-i18next';
 import { ALL_CHANNELS, CHANNELS, channelOn, isChannelSet } from '@shared/domain/channels';
@@ -14,11 +14,13 @@ import styles from '@/bitsmixer/features/image/decode-view.module.scss';
 const BIT_PLANE = 'image.bits.plane';
 const LOWEST_BITS = 'image.bits.lowest';
 const SPLIT_CHANNELS = 'image.channels.split';
+export const HISTOGRAM = 'image.analyse.histogram';
 
 export const PIXELS_NOTE_OPS: ReadonlySet<string> = new Set([
   BIT_PLANE,
   LOWEST_BITS,
   SPLIT_CHANNELS,
+  HISTOGRAM,
 ]);
 
 interface PixelsNotes {
@@ -36,6 +38,7 @@ export function pixelsNotes(
 ): PixelsNotes {
   const index = format === 'index8';
   const grey = format.startsWith('grey');
+  if (op === HISTOGRAM) return { taken: index ? 'palette' : grey ? 'grey' : null, bitsLeft: 0 };
   if (op === SPLIT_CHANNELS) return { taken: index ? 'palette' : null, bitsLeft: 0 };
   if (op === BIT_PLANE) {
     const { channel } = params;

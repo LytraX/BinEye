@@ -14,6 +14,7 @@ import {
   DIFF_PATCH,
   DIFF_SAME,
   FILE_OUT,
+  COUNTS_TYPE,
   MONITOR_IN,
 } from './projection/sheet';
 import { REPORT_HTML } from './projection/report-markdown';
@@ -159,7 +160,7 @@ export const NODE_ENTRIES: Record<EntryKind, NodeEntry> = {
     ],
     group: 'monitors',
     category: 'monitor',
-    inputs: [{ id: MONITOR_IN, type: 'bytes' }],
+    inputs: [{ id: MONITOR_IN, type: 'bytes', takes: ['bytes', COUNTS_TYPE] }],
     outputs: [],
     page: 'entropy-view',
   },

@@ -12,6 +12,7 @@ import {
   REPORT_VIEW_WIDTH as WIDTH,
   type ReportPictures,
 } from '@shared/tools/bitsmixer/report/view-export';
+import { barsOf } from '@shared/tools/bitsmixer/entropy/counts';
 import { drawEntropyChart } from '../entropy/entropy-chart';
 import { decodeImage } from '../image/use-image-data';
 
@@ -36,7 +37,7 @@ function canvas(width: number, height: number) {
 
 /** A Report's charts and pictures, drawn on a canvas as the page shows them */
 export const canvasPictures: ReportPictures = {
-  entropy({ settings: { mode, height }, values, counts, axisEnd }) {
+  entropy({ settings: { mode, height }, values, counts, list, axisEnd }) {
     const { image, context } = canvas(WIDTH, height);
     context.fillStyle = reportPalette.bg;
     context.fillRect(0, 0, WIDTH, height);
@@ -49,7 +50,8 @@ export const canvasPictures: ReportPictures = {
         values,
         count: values.length,
         total: values.length,
-        counts,
+        counts: list ? barsOf(list) : counts,
+        touching: list !== null,
         selected: null,
         axisEnd,
       },

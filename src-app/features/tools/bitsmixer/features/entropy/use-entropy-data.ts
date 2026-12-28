@@ -5,15 +5,19 @@
  *   request, in order from the first, so a 2 GiB file draws as the op goes; then the whole value's
  *   `entropy`, once Per block is whole;
  * - **the counts**, once: Byte frequency's list of 256 numbers, whole when the op ends.
- * A new value (the hidden op's key) starts again.
+ * A list of counts wired into the view is read from the output that gives it.
+ * A new value (the op's key) starts again.
  */
 import { useEffect, useRef, useState } from 'react';
-import { errorInfoOf, isRetryable } from '@shared/tools/bitsmixer/client/errors';
+import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError, errorInfoOf, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { LIST_TRAILER } from '@shared/tools/bitsmixer/list-value';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { entropyId, frequencyId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { readCounts } from '@shared/tools/bitsmixer/entropy/counts';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import {
   BLOCKS_CHUNK,
   ENTROPY_ITEM,
@@ -163,59 +167,82 @@ export function useEntropyBlocks(
   return { ...state, values: buf.current };
 }
 
-export interface ByteCounts {
-  /** Each byte value's count, once the op is done */
-  counts: number[] | null;
+interface ReadOnce<T> {
+  value: T | null;
   error: BmErrorInfo | null;
-  reading: boolean;
 }
+
+/**
+ * A small value read whole, once, from the node `from` (null: nothing to read)
+ * @param epoch the node's value key: a new one reads again
+ */
+function useReadOnce<T>(
+  from: string | null,
+  port: string | undefined,
+  epoch: string | undefined,
+  read: (
+    client: BmClient,
+    node: string,
+    port: string | undefined,
+    signal: AbortSignal
+  ) => Promise<T>
+): ReadOnce<T> {
+  const [state, setState] = useState<ReadOnce<T>>({ value: null, error: null });
+  const [retry, setRetry] = useState(0);
+  useEffect(() => setState({ value: null, error: null }), [from, port, epoch]);
+  useEffect(() => {
+    if (from === null) return;
+    const stop = new AbortController();
+    const { signal } = stop;
+    void runtime.ensureClient().then(async client => {
+      if (signal.aborted) return;
+      try {
+        const value = await read(client, from, port, signal);
+        if (!signal.aborted) setState({ value, error: null });
+      } catch (e) {
+        if (signal.aborted) return;
+        if (isRetryable(e)) setTimeout(() => setRetry(n => n + 1), 100);
+        else setState({ value: null, error: errorInfoOf(e) });
+      }
+    });
+    return () => stop.abort();
+  }, [from, port, epoch, retry, read]);
+  return state;
+}
+
+// 256 numbers of at most 12 bytes, their index (16 bytes each) and the trailer
+const COUNTS_SIZE = 256 * (12 + 16) + LIST_TRAILER;
+
+const readFrequency = async (
+  client: BmClient,
+  node: string,
+  port: string | undefined,
+  signal: AbortSignal
+) => {
+  const options = { priority: PRIORITY, signal };
+  return readByteCounts(await client.request(node, port, 0, COUNTS_SIZE, options).result);
+};
 
 /**
  * Byte frequency's 256 counts: the whole list, once (the op ends before it has any)
  * @param epoch the hidden op's value key
  */
-export function useByteCounts(
-  monitor: string,
-  active: boolean,
-  epoch: string | undefined
-): ByteCounts {
-  const [state, setState] = useState<ByteCounts>({ counts: null, error: null, reading: false });
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    setState({ counts: null, error: null, reading: false });
-  }, [monitor, active, epoch]);
-  useEffect(() => {
-    if (!active) return;
-    let pending: BmRequest | null = null;
-    let gone = false;
-    void runtime.ensureClient().then(client => {
-      if (gone) return;
-      // 256 numbers of at most 12 bytes, their index (16 bytes each) and the trailer
-      const r = client.request(frequencyId(monitor), 'counts', 0, 256 * (12 + 16) + LIST_TRAILER, {
-        priority: PRIORITY,
-      });
-      pending = r;
-      setState(s => ({ ...s, reading: true }));
-      r.result.then(
-        w => {
-          if (gone) return;
-          const counts = readByteCounts(w);
-          setState({ counts, error: null, reading: false });
-        },
-        (e: unknown) => {
-          if (gone) return;
-          if (isRetryable(e)) {
-            setTimeout(() => setRetry(n => n + 1), 100);
-            return;
-          }
-          setState({ counts: null, error: errorInfoOf(e), reading: false });
-        }
-      );
-    });
-    return () => {
-      gone = true;
-      pending?.cancel();
-    };
-  }, [monitor, active, epoch, retry]);
-  return state;
+export function useByteCounts(monitor: string, active: boolean, epoch: string | undefined) {
+  return useReadOnce(active ? frequencyId(monitor) : null, 'counts', epoch, readFrequency);
+}
+
+const readList = async (
+  client: BmClient,
+  node: string,
+  port: string | undefined,
+  signal: AbortSignal
+) => {
+  const counts = await readCounts(client, node, port, PRIORITY, signal);
+  if (!counts) throw new BmError('op-error', '', { key: 'engine.errors.listInvalid' });
+  return counts;
+};
+
+/** The counts of a list output, or why they aren't ones (null: no list to read) */
+export function useListCounts(node: string | null, port: string | undefined) {
+  return useReadOnce(node, port, useValueKey(node, port), readList);
 }

@@ -35,14 +35,14 @@ function hasAll(text: string, ws: readonly string[]): boolean {
 }
 
 /**
- * How well an entry's names match: the query is its id, or a sign it's found by (-1: "<" finds Less
+ * How well an entry's names match: the query is its title, its id, or a sign it's found by (-1: "<" finds Less
  * than before `<<`); its title starts with the query (0), a word of its title does
  * (1: "json" finds Parse JSON before an entry that only has it as an alias), an alias does (2),
  * the words are somewhere in its names (3)
  */
 export function nameRank(e: SidebarSearchEntry, q: string): number {
   const title = e.title.toLowerCase();
-  if (e.searchId?.toLowerCase() === q) return -1;
+  if (title === q || e.searchId?.toLowerCase() === q) return -1;
   if (!/[\p{L}\p{N}]/u.test(q) && e.aliases.includes(q)) return -1;
   if (title.startsWith(q)) return 0;
   if (title.split(/[\s\-/()]+/).some(w => w.startsWith(q))) return 1;

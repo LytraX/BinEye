@@ -6,6 +6,7 @@
  * coordinates (the node canvas's rule). The sources themselves are in `source-store.ts`.
  */
 import type { BmParam } from '../client/types';
+import { listOf } from '../list-types';
 import type {
   ChainDoc,
   ChainNodeDoc,
@@ -300,6 +301,8 @@ export interface TreeNode extends NamedNode {
 
 /** The Entropy view's two modes: entropy per block, or the bytes' frequency */
 export type EntropyMode = 'entropy' | 'frequency';
+/** What an Entropy view draws as it is, without an op behind it: a histogram's 256 counts */
+export const COUNTS_TYPE = listOf('number');
 
 /**
  * The Entropy view ( UI.md, "The Entropy view"): a graph of entropy per block over the

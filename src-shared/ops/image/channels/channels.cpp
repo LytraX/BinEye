@@ -5,6 +5,7 @@
 #include "engine/op.h"
 #include "image/pixels.h"
 
+#include "../rows.h"
 #include "../switches.h"
 
 #include <cstring>
@@ -50,7 +51,7 @@ private:
         const auto p = spec::readParams(ctx.params);
         const uint32_t on = picture::switchesOf(p.channels);
         const bool one = on && !(on & (on - 1));
-        const bool grey = reader_->kind() == RowKind::Grey8 || reader_->kind() == RowKind::Grey16;
+        const bool grey = picture::isGrey(*reader_);
         const bool canHide = image::hasAlpha(info) || reader_->kind() == RowKind::Index8;
         asGrey_ = one && p.asGrey;
         if (on == kAll || (on == kColours && !canHide) || (asGrey_ && grey && on != kA)) {

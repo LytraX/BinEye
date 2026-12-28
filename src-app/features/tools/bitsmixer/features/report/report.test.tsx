@@ -352,6 +352,11 @@ it('gets view choices from monitor ports and removes only view settings in one o
     code: 'invalid',
     values: { option: 'view', typed: 'entropy' },
   });
+  // A histogram's counts: the graph, without what only bytes have
+  const counts = reportOptions('list<number>', 'view=entropy, mode=entropy, as=table');
+  expect(counts.fields[0].choices).toEqual(['hex', 'text', 'tree', 'entropy']);
+  expect(counts.fields.map(field => field.key)).toEqual(['view', 'height']);
+  expect(counts.warnings).toEqual([{ code: 'ignored', values: { option: 'as' } }]);
   expect(reportOptions('list<bytes>', 'view=hex').fields[0].choices).toEqual([
     'hex',
     'text',

@@ -21,10 +21,15 @@ import type {
 import { manifestReader } from '@shared/tools/bitsmixer/projection/read-manifest';
 import { framesToDoc, type SheetFrame } from '@shared/format/common/frames';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
-import { DIFF_PATCH, ENTROPY_BLOCK_DEFAULT } from '@shared/tools/bitsmixer/projection/sheet';
+import {
+  COUNTS_TYPE,
+  DIFF_PATCH,
+  ENTROPY_BLOCK_DEFAULT,
+  MONITOR_IN,
+} from '@shared/tools/bitsmixer/projection/sheet';
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { hasExactHeight } from '@shared/tools/bitsmixer/edit/node-sizes';
-import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
+import { converterOf, wiredInputType } from '@shared/tools/bitsmixer/edit/wires';
 import { passesThrough } from '@shared/tools/bitsmixer/projection/converters';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { manifestRepeat } from '@shared/tools/bitsmixer/projection/repeat-form';
@@ -380,9 +385,9 @@ function twinSocketsToDoc(edges: readonly BmEdge[]): TwinSocketsDoc[] {
 }
 
 /**
- * The sheet's nodes as the manifest's. A Diff whose patch a wire takes is `kindVersion` 2: a BinEye
- * without that port keeps the node as a frame, where a wire from a port it doesn't know would stop
- * the whole sheet
+ * The sheet's nodes as the manifest's. A Diff whose patch a wire takes is `kindVersion` 2, and so is
+ * an Entropy view that a list of counts is wired into: a BinEye without that port, or whose view
+ * takes bytes alone, keeps the node as a frame, where such a wire would stop the whole sheet
  */
 function nodesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): NodeDoc[] {
   const patched = new Set(
@@ -390,7 +395,11 @@ function nodesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): NodeDoc[] {
   );
   return sheet.nodes.map(n => {
     const doc = nodeToDoc(n);
-    return n.kind === 'monitor.diff' && patched.has(n.id) ? { ...doc, kindVersion: 2 } : doc;
+    const newer =
+      n.kind === 'monitor.entropy'
+        ? wiredInputType(sheet, { node: n.id, port: MONITOR_IN }) === COUNTS_TYPE
+        : n.kind === 'monitor.diff' && patched.has(n.id);
+    return newer ? { ...doc, kindVersion: 2 } : doc;
   });
 }
 

@@ -336,9 +336,24 @@ void runImageBench(const std::string& path, const std::string& folder) {
                      {"image.bits.lowest", {}},
                      {"image.bits.lowest", {{"order", RawParam::ofString("columns")}}},
                      {"image.area.crop", {{"left", RawParam::ofInt(1)}}},
+                     {"image.analyse.histogram", {}},
                      {"image.area.turn", {{"turn", RawParam::ofString("half")}}},
                      {"image.area.turn", {{"turn", RawParam::ofString("right")}}}})
                 inSteps(label + ", " + op, op, {{"in", made}}, params);
+            // Another picture of its size, so every row is worked on and every row differs
+            const Rope other =
+                runOp(store, *findOp("image.area.turn"),
+                      {{"turn", RawParam::ofString("none")}, {"mirror", RawParam::ofBool(true)}},
+                      {{"in", made}})
+                    .outputs.at(0);
+            for (const char* code : {"srcand", "byNumber"})
+                inSteps(label + ", image.combine.raster, " + code, "image.combine.raster",
+                        {{"source", other}, {"destination", made}, {"pattern", other}},
+                        {{"operation", RawParam::ofString(code)}, {"code", RawParam::ofInt(0x96)}});
+            for (const auto& [what, b] : {std::pair<const char*, Rope>{"alike", made},
+                                          std::pair<const char*, Rope>{"different", other}})
+                inSteps(label + ", image.compare.images, " + what, "image.compare.images",
+                        {{"a", made}, {"b", b}});
             const RunResult grey =
                 inSteps(label + ", image.channels.split", "image.channels.split", {{"in", made}});
             inSteps(label + ", image.channels.join", "image.channels.join",

@@ -56,6 +56,17 @@ describe('the picker search', () => {
     expect(searchEntries(entries, 'de').map(e => e.key)[0]).toBe('encode.base64.decode');
   });
 
+  it('the whole title before one that goes on after it', () => {
+    const compare: PickerEntry[] = [
+      { key: 'image.compare.images', title: 'Compare images', aliases: [], description: '' },
+      { key: 'number.compare', title: 'Compare', aliases: [], description: '' },
+    ];
+    expect(searchEntries(compare, 'compare').map(e => e.title)).toEqual([
+      'Compare',
+      'Compare images',
+    ]);
+  });
+
   it('a word of the title before an alias: "json" finds Parse JSON before Tree view', () => {
     const json: PickerEntry[] = [
       { key: 'monitor.tree', title: 'Tree view', aliases: ['json', 'record'], description: '' },
