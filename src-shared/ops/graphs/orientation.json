@@ -48,6 +48,18 @@
   },
   "steps": [
     {
+      "name": "a JPEG of the orientation 1: the file",
+      "edit": {
+        "setInput": {
+          "node": "file",
+          "value": {
+            "hex": "ffd8ffe100224578696600004d4d002a00000008000101120003000000010001000000000000ffdb0043000608080a0a0a0e0c0c0e110f0f0f111613121213161b18161516181b211d1a19191a1d21231f1d1d1d1f2325222121222528262626282c2b2b2c31303136363cffdb0043010810101616161e1e1e1e24242424242c2c2c2c2c2c323232323232323a3a3a3a3a3a3a3a404040404040404848484848484e4e4e4e4e565656565c5c5c64646affc00011080010001803012200021101031101ffc4006b0001010101000000000000000000000000050607081000020103020407010100000000000000010211000412033106214151162224325254a1a3d301010101000000000000000000000000000400051100020203010100000000000000000000000102030411123151ffda000c03010002110311003f00ac55a72c6c4dc96f362163a4ef58dde717390cb6ba58cecefccedf11c81076924771511a97775abae2e1f55ceaa9957920a9064631ed83cc44474a2dd576fd36e599f0e95bdb436fa9816ca4020edf947e2ddeb2db5e2fbf5016ebd48550aacc717006d2c01cbac920b12649a43c623eb7f56ff3a0468925a28e5bd1ffd9",
+            "valueType": "bytes"
+          }
+        }
+      }
+    },
+    {
       "name": "a JPEG of the orientation 1",
       "request": {
         "node": "turn",
@@ -74,7 +86,7 @@
       }
     },
     {
-      "name": "a JPEG of the orientation 2",
+      "name": "a JPEG of the orientation 2: the file",
       "edit": {
         "setInput": {
           "node": "file",
@@ -83,7 +95,10 @@
             "valueType": "bytes"
           }
         }
-      },
+      }
+    },
+    {
+      "name": "a JPEG of the orientation 2",
       "request": {
         "node": "turn",
         "port": "out"
@@ -109,7 +124,7 @@
       }
     },
     {
-      "name": "a JPEG of the orientation 3",
+      "name": "a JPEG of the orientation 3: the file",
       "edit": {
         "setInput": {
           "node": "file",
@@ -118,7 +133,10 @@
             "valueType": "bytes"
           }
         }
-      },
+      }
+    },
+    {
+      "name": "a JPEG of the orientation 3",
       "request": {
         "node": "turn",
         "port": "out"
@@ -144,7 +162,7 @@
       }
     },
     {
-      "name": "a JPEG of the orientation 4",
+      "name": "a JPEG of the orientation 4: the file",
       "edit": {
         "setInput": {
           "node": "file",
@@ -153,7 +171,10 @@
             "valueType": "bytes"
           }
         }
-      },
+      }
+    },
+    {
+      "name": "a JPEG of the orientation 4",
       "request": {
         "node": "turn",
         "port": "out"
@@ -179,7 +200,7 @@
       }
     },
     {
-      "name": "a JPEG of the orientation 5",
+      "name": "a JPEG of the orientation 5: the file",
       "edit": {
         "setInput": {
           "node": "file",
@@ -188,7 +209,10 @@
             "valueType": "bytes"
           }
         }
-      },
+      }
+    },
+    {
+      "name": "a JPEG of the orientation 5",
       "request": {
         "node": "turn",
         "port": "out"
@@ -214,7 +238,7 @@
       }
     },
     {
-      "name": "a JPEG of the orientation 6",
+      "name": "a JPEG of the orientation 6: the file",
       "edit": {
         "setInput": {
           "node": "file",
@@ -223,7 +247,10 @@
             "valueType": "bytes"
           }
         }
-      },
+      }
+    },
+    {
+      "name": "a JPEG of the orientation 6",
       "request": {
         "node": "turn",
         "port": "out"
@@ -249,7 +276,7 @@
       }
     },
     {
-      "name": "a JPEG of the orientation 7",
+      "name": "a JPEG of the orientation 7: the file",
       "edit": {
         "setInput": {
           "node": "file",
@@ -258,7 +285,10 @@
             "valueType": "bytes"
           }
         }
-      },
+      }
+    },
+    {
+      "name": "a JPEG of the orientation 7",
       "request": {
         "node": "turn",
         "port": "out"
@@ -284,7 +314,7 @@
       }
     },
     {
-      "name": "a JPEG of the orientation 8",
+      "name": "a JPEG of the orientation 8: the file",
       "edit": {
         "setInput": {
           "node": "file",
@@ -293,7 +323,10 @@
             "valueType": "bytes"
           }
         }
-      },
+      }
+    },
+    {
+      "name": "a JPEG of the orientation 8",
       "request": {
         "node": "turn",
         "port": "out"
@@ -319,7 +352,7 @@
       }
     },
     {
-      "name": "a PNG of the orientation 5",
+      "name": "a PNG of the orientation 5: the file",
       "edit": {
         "setInput": {
           "node": "file",
@@ -328,7 +361,10 @@
             "valueType": "bytes"
           }
         }
-      },
+      }
+    },
+    {
+      "name": "a PNG of the orientation 5",
       "request": {
         "node": "turn",
         "port": "out"
@@ -354,7 +390,7 @@
       }
     },
     {
-      "name": "a WebP of the orientation 7",
+      "name": "a WebP of the orientation 7: the file",
       "edit": {
         "setInput": {
           "node": "file",
@@ -363,7 +399,10 @@
             "valueType": "bytes"
           }
         }
-      },
+      }
+    },
+    {
+      "name": "a WebP of the orientation 7",
       "request": {
         "node": "turn",
         "port": "out"
@@ -389,7 +428,7 @@
       }
     },
     {
-      "name": "a PNG that states none",
+      "name": "a PNG that states none: the file",
       "edit": {
         "setInput": {
           "node": "file",
@@ -398,7 +437,10 @@
             "valueType": "bytes"
           }
         }
-      },
+      }
+    },
+    {
+      "name": "a PNG that states none",
       "request": {
         "node": "turn",
         "port": "out"
@@ -451,13 +493,16 @@
       }
     },
     {
-      "name": "bypassed, the picture goes through",
+      "name": "bypassed",
       "edit": {
         "setBypass": {
           "node": "turn",
           "bypass": true
         }
-      },
+      }
+    },
+    {
+      "name": "the picture goes through",
       "request": {
         "node": "turn",
         "port": "out"
@@ -470,21 +515,23 @@
       }
     },
     {
-      "name": "not bypassed",
-      "edit": {
-        "setBypass": {
-          "node": "turn",
-          "bypass": false
+      "name": "no bypass and no wire",
+      "edits": [
+        {
+          "setBypass": {
+            "node": "turn",
+            "bypass": false
+          }
+        },
+        {
+          "disconnect": {
+            "to": "turn.orientation"
+          }
         }
-      }
+      ]
     },
     {
-      "name": "without a wire, the node's own settings",
-      "edit": {
-        "disconnect": {
-          "to": "turn.orientation"
-        }
-      },
+      "name": "the node's own settings",
       "request": {
         "node": "turn",
         "port": "out"

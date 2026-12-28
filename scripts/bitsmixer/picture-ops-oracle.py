@@ -830,14 +830,13 @@ def orientations():
     def number(n):
         return {"hex": struct.pack("<BBHB", 0, 0, 8, n).hex(), "valueType": "number"}
 
-    def value(name, want, at="turn", port="out", edit=None):
-        return {"name": name, **({"edit": edit} if edit else {}), "request": {"node": at, "port": port},
-                "expect": {"outcome": "value", "out": want if isinstance(want, dict) else {"hex": want.value.hex()}}}
+    def value(name, want, at="turn", port="out"):
+        return {"name": name, "request": {"node": at, "port": port}, "expect": {"outcome": "value", "out": {"hex": want}}}
     steps = []
     for name, n, blob in files:
         stored, up = transposed(blob)
-        steps += [value(name, up, edit={"setInput": {"node": "file", "value": node(blob.hex())["value"]}} if steps else None),
-                  value(f"{name}: its number", {"hex": number(n)["hex"]}, "decode", "orientation")]
+        steps += [{"name": f"{name}: the file", "edit": {"setInput": {"node": "file", "value": node(blob.hex())["value"]}}},
+                  value(name, up.value.hex()), value(f"{name}: its number", number(n)["hex"], "decode", "orientation")]
     return {
         "source": "made: one photo saved by a camera held in each of the eight ways, a PNG and a WebP that state an "
                   "orientation, and a PNG that states none; set upright by Pillow's exif_transpose, in " + SOURCE,
@@ -852,10 +851,11 @@ def orientations():
                                                          {"connect": {"from": "nine.out", "to": "turn.orientation"}}]},
             {"name": "9 is refused", "request": {"node": "turn"}, "expect": {
                 "outcome": "error", "error": "image.area.turn.errors.notOrientation", "errorNode": "turn"}},
-            value("bypassed, the picture goes through", stored, edit={"setBypass": {"node": "turn", "bypass": True}}),
-            {"name": "not bypassed", "edit": {"setBypass": {"node": "turn", "bypass": False}}},
-            value("without a wire, the node's own settings", turn(stored, "half", True),
-                  edit={"disconnect": {"to": "turn.orientation"}}),
+            {"name": "bypassed", "edit": {"setBypass": {"node": "turn", "bypass": True}}},
+            value("the picture goes through", stored.value.hex()),
+            {"name": "no bypass and no wire", "edits": [{"setBypass": {"node": "turn", "bypass": False}},
+                                                         {"disconnect": {"to": "turn.orientation"}}]},
+            value("the node's own settings", turn(stored, "half", True).value.hex()),
         ],
     }
 
