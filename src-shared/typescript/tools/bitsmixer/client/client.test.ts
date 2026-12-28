@@ -338,6 +338,24 @@ describe('BmClient', () => {
     }
   );
 
+  it('sets no timer without waitsAfterStops: the command line program has none', async () => {
+    const timers = [jest.spyOn(globalThis, 'setTimeout'), jest.spyOn(globalThis, 'clearTimeout')];
+    const t = new FakeTransport();
+    t.values.in = bytesOf('in');
+    const c = new BmClient(t);
+    const read = () => c.request('in', undefined, 0, 2).result;
+    await c.load(GRAPH);
+    await c.edit({ setInput: { node: 'in', value: { text: 'eA==' } } });
+    await read();
+    const lost = read();
+    t.emit({ event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: 1 });
+    await expect(lost).rejects.toMatchObject({ code: 'engine-gone' });
+    await read();
+    const calls = timers.flatMap(timer => timer.mock.calls);
+    timers.forEach(timer => timer.mockRestore());
+    expect(calls).toEqual([]);
+  });
+
   it('keeps no input value past a checkpoint: a new engine gets the checkpoint graph alone', async () => {
     const t = new FakeTransport();
     const c = new BmClient(t);

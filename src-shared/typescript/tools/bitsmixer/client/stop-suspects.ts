@@ -102,7 +102,7 @@ export class StopSuspects {
     const call: OpenCall = { key, asked, byHand, sent: !asked, go: null, isSettled: false };
     this.open.add(call);
     const suspect = this.suspects.get(key);
-    clearTimeout(suspect?.forgotten);
+    if (suspect) clearTimeout(suspect.forgotten);
     if (suspect && !byHand && !suspect.isViewed) {
       suspect.isViewed = true;
       this.changed();
@@ -124,6 +124,8 @@ export class StopSuspects {
   }
 
   private settle(calls: readonly OpenCall[]): void {
+    // Nothing waits in the command line program, which has no timers
+    if (!calls.length) return;
     for (const call of calls) call.isSettled = false;
     setTimeout(() => {
       for (const call of calls) call.isSettled = true;
