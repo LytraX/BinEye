@@ -1521,7 +1521,7 @@ chip or an `any` port. A bytes input takes a text wire (its bytes) as an exact m
 a text input takes a bytes wire only behind its _Decode text_ chip, and lands lowest for it. An
 op whose list output follows its input (a bare spec `list`) is offered to list ports in the input
 direction last, for whole lists. The **Reroute leads the list**, pinned. The search finds by title
-or alias; Enter takes the first row, or the best match once something is typed (nothing when there is none); Escape or a click outside leaves nothing.
+or alias; Enter takes the first row, or the best match once something is typed (a title typed in full first; nothing when there is none); Escape or a click outside leaves nothing.
 An entry that takes the value as it is and has what is typed as an alias comes before a title that needs a
 converter: "rotate" on a picture gives Turn, then Rotate bits.
 
@@ -4415,8 +4415,8 @@ wired into it, or of its byte frequency.
   - **Counts have any width.** They are read as BigInt, each bar's height is worked out from them against the largest,
     and the hover writes all their digits: `0x41: 1,234 (5.2 %)`, without the character that a
     byte has.
-  - **Its bars touch** when they are only a pixel or two wide (`touching`): a gap is a value without a count, never
-    rounding.
+  - **Its bars are one shape** when they are only a pixel or two wide (`touching`): a gap is a value without a count,
+    never rounding, and never the seam between two bars at a zoom or a screen scaling where a pixel isn't a whole one.
   - **Save** writes a CSV, `value,count` (`use-counts-save.ts`). The command line and the agents give what they
     give of bytes in _Frequency_, and a Report the same graph with `view=entropy`, which then has no `mode` and no
     `block`.
