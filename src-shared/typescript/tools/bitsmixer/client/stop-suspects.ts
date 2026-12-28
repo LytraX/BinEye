@@ -265,9 +265,12 @@ export class StopSuspects {
 
   /** The engine has the graph that is wanted: no other one comes first */
   graphSettled(): void {
-    if (!this.graphFirst) return;
+    if (!this.graphFirst && !this.graphNamed.size) return;
     this.graphFirst = false;
-    this.next();
+    // One that ended the engines was taken back: the last one goes to a new engine as it was, and no edit follows
+    this.graphStops.clear();
+    this.graphNamed.clear();
+    this.update();
   }
 
   /** An engine ended, and none of what it had has an answer. `counts`: by itself, not by the page */

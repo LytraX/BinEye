@@ -689,6 +689,25 @@ describe('BmClient: what ends each engine', () => {
     expect(t.commands.map(x => x.cmd)).toEqual(['docSave']);
   });
 
+  it('says nothing more of an edit that ended the engines, once it was taken back', async () => {
+    const { t, c } = await deadly();
+    const command = t.command.bind(t);
+    const gone = { event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: 1 } as const;
+    t.command = cmd => {
+      if (cmd.cmd !== 'edit') return command(cmd);
+      t.emit(gone);
+      return Promise.reject(new BmError('engine-gone', 'gone'));
+    };
+    const edit = { setBypass: { node: 'in', bypass: true } };
+    for (let n = 0; n < 2; n++) await expect(c.edit(edit)).rejects.toThrow('gone');
+    expect([c.graphHeld, c.failing]).toEqual([true, true]);
+    c.resumeGraph();
+    // The next engine has the last graph again: nothing is left to send
+    await c.status(['in']);
+    c.checkpoint(GRAPH, new Set());
+    expect(c.failing).toBe(false);
+  });
+
   it('says nothing of what only the user asked for by hand', async () => {
     const { c, said, ask, engine } = await deadly();
     for (let n = 0; n < 5; n++) {
