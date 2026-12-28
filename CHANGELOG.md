@@ -118,6 +118,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   gives how many there are, how long each is shown and the palette. *All frames* gives them as a list of
   pictures: an Image view goes through them with the arrows in its bar, an operation in between works on each, and
   Compare images with two parts of the list says which frames changed. A list of files gives a list of pictures too.
+- BitsMixer: **Encode animation** makes an animated PNG, GIF or WebP of a list of pictures, with one delay for all or a
+  list of them. Turn a GIF and save it again with the delays it had, change it to another format, or make one out of
+  several picture files.
 - BitsMixer: Decode image names a file's colour profile and its rotation, gives a photo's orientation as a
   number, and says how many other pictures and how many bytes after the picture the file has. It says where a
   damaged file is damaged, and can keep the whole rows that are sure to be right.

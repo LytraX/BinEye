@@ -60,7 +60,7 @@ function git(...args) {
 }
 
 /** Ports that aren't vcpkg's, by our name: the name of vcpkg's nearest one */
-const OWN = { 'libwebp-decoder': 'libwebp', 'zxing-cpp': 'nu-book-zxing-cpp' };
+const OWN = { 'libwebp-trimmed': 'libwebp', 'zxing-cpp': 'nu-book-zxing-cpp' };
 
 function checkOwn(overlay, port) {
   const found = [];

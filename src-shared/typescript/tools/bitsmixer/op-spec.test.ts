@@ -476,6 +476,7 @@ describe('BitsMixer ops', () => {
       'bridge.leb128.encode': 'number in, bytes out',
       'list.split.split': 'bytes in, list out',
       'list.split.chunk': 'bytes in, list out',
+      'image.animation.encode': 'list in, bytes out',
       'list.join.join': 'list in, bytes out',
       'list.shape.count': 'list in, number out',
       'list.shape.item-at': 'list in, bytes out',

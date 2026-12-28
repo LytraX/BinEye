@@ -10,9 +10,10 @@ vcpkg_from_github(
     HEAD_REF master
     PATCHES
         rows.patch
+        pixels.patch
 )
 
-# The project's own builds the encoder too, whatever its options say
+# The project's own builds the lossy encoder too, whatever its options say
 file(COPY "${CMAKE_CURRENT_LIST_DIR}/CMakeLists.txt" DESTINATION "${SOURCE_PATH}")
 
 # For size on the web, where the engine is downloaded. The flags of vcpkg's triplets don't do: CMake's
@@ -24,11 +25,11 @@ endif()
 
 vcpkg_cmake_configure(SOURCE_PATH "${SOURCE_PATH}" OPTIONS ${FOR_SIZE})
 vcpkg_cmake_install()
-vcpkg_cmake_config_fixup(PACKAGE_NAME webp-decoder CONFIG_PATH lib/cmake/webp-decoder)
+vcpkg_cmake_config_fixup(PACKAGE_NAME webp-trimmed CONFIG_PATH lib/cmake/webp-trimmed)
 file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/include" "${CURRENT_PACKAGES_DIR}/debug/share")
 
 vcpkg_install_copyright(
-    COMMENT "libwebp's decoder, under the BSD 3-Clause License, changed by BinEye (rows.patch). The grant of patent rights that comes with it follows the license."
+    COMMENT "libwebp's decoder and its lossless encoder, under the BSD 3-Clause License, changed by BinEye (rows.patch, pixels.patch). The grant of patent rights that comes with it follows the license."
     FILE_LIST
         "${SOURCE_PATH}/COPYING"
         "${SOURCE_PATH}/PATENTS"

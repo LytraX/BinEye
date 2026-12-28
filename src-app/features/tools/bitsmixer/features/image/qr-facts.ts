@@ -2,11 +2,7 @@
  * What Read QR says of the picture, from its internal output: how many codes it has, and how the
  * chosen one's bytes are read as text.
  */
-import { useMemo } from 'react';
-import { ownOutputsAsked, usePortHead } from '@/bitsmixer/features/nodes/use-wired-source';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-
-const PORT = 'facts';
+import { useOwnFacts } from './own-facts';
 
 /** The op's own JSON (read_qr.cpp, chosen) */
 export interface QrFacts {
@@ -23,15 +19,4 @@ export interface QrFacts {
 }
 
 /** The facts of a Read QR (null: not one, or not known yet) */
-export function useQrFacts(nodeId: string | null): QrFacts | null {
-  const asked = useEngineStore(s => !!nodeId && ownOutputsAsked(nodeId, s.results[nodeId]));
-  const head = usePortHead(asked ? nodeId : null, PORT)?.head;
-  return useMemo(() => {
-    if (!head) return null;
-    try {
-      return JSON.parse(new TextDecoder().decode(head)) as QrFacts;
-    } catch {
-      return null;
-    }
-  }, [head]);
-}
+export const useQrFacts = (nodeId: string | null): QrFacts | null => useOwnFacts<QrFacts>(nodeId);
