@@ -19,7 +19,7 @@ import type { BmGraph, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { BM_WORKER_PROTOCOL, checkToWorker, type Json } from '@shared/tools/bitsmixer/web/protocol';
 import { WorkerTransport } from '@shared/tools/bitsmixer/web/transport';
 import { Rng } from '@/bitsmixer/stores/rng-test-utils';
-import { OldResults } from '@/bitsmixer/stores/old-results';
+import { OLD_RESULT_MS, OldResults, STALE_MS } from '@/bitsmixer/stores/old-results';
 import { applyEdits } from './graph-glue';
 import { GraphSync } from './graph-sync';
 
@@ -45,7 +45,7 @@ const MADE = [FROM, DIGEST, TRAP] as const;
 const PART = 'a part';
 
 /** How long a strip has the result of older inputs, once the sheet's are others */
-const OLD_MS = 1500;
+const OLD_MS = STALE_MS + 1200;
 /** What works quickly has its result by then, and what is to be tried again is, but for what asks late */
 const SOON_MS = 6000;
 
@@ -375,7 +375,7 @@ class Page {
   readonly client: BmClient;
   readonly sync: GraphSync;
   readonly shown = new Map<string, string>();
-  private readonly old = new OldResults(ids => this.drop(ids));
+  private readonly old = new OldResults(STALE_MS, ids => this.drop(ids));
   private readonly copies = new Set<{ id: string; value: string; request: BmRequest }>();
   failing = false;
   /** The nodes that the page names */
@@ -417,7 +417,8 @@ class Page {
       late: () => {
         const graph = graphOf(this.values);
         const old = [...this.shown].filter(([id, text]) => text !== valueOf(graph, id));
-        this.drop(old.map(([id]) => id));
+        const since = performance.now() - OLD_RESULT_MS;
+        for (const [id] of old) this.old.note(id, true, since);
         this.isLate ||= old.length > 0;
       },
       settled: () => {

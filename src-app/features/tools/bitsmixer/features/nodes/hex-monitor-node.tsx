@@ -7,6 +7,7 @@
  *
  * The view uses an eye icon and a darker byte grid to distinguish it from a bytes editor.
  */
+import cc from 'classcat';
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
@@ -71,6 +72,7 @@ import {
   useMonitorInput,
   type MonitorViewProps,
 } from './monitor-view';
+import { useIsOld } from './use-is-late';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -293,6 +295,7 @@ function HexMonitorViewImpl({
 
   if (image) sizeText = imageText(image);
 
+  const isOld = useIsOld(!windows.stale);
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.hex.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
@@ -306,7 +309,11 @@ function HexMonitorViewImpl({
   else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
 
   return (
-    <div ref={bodyRef} className={styles.monitorBody} style={{ height: corner.height }}>
+    <div
+      ref={bodyRef}
+      className={cc([styles.monitorBody, isOld && styles.oldView])}
+      style={{ height: corner.height }}
+    >
       <div
         ref={barRef}
         data-node-canvas-port-row

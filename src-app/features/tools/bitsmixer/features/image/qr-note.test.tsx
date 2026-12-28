@@ -62,7 +62,10 @@ describe('the search', () => {
   });
 
   describe('on the strips', () => {
-    beforeEach(() => jest.useFakeTimers());
+    beforeEach(() => {
+      jest.useFakeTimers();
+      useEngineStore.getState().reset();
+    });
     afterEach(() => jest.useRealTimers());
 
     /** Data's and Count's strips of a Read QR with a picture wired in, the last one's result there */
@@ -123,6 +126,8 @@ describe('the search', () => {
       await wait(200);
       expect(container.textContent).toBe(old);
       expect(old).toMatch(/ab cd/);
+      await wait(700);
+      expect(container.textContent).toBe(old);
       await wait(150);
       expect(container.textContent).toBe('working…working…');
     });

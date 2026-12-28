@@ -12,6 +12,7 @@
  * - **the bar:** the size and the lines, the encoding, Go to line, Start, End and Copy; the corner
  *   handle resizes the node, as the hex monitor's does.
  */
+import cc from 'classcat';
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { ListStepper } from '@/bitsmixer/features/lists/list-stepper';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -85,6 +86,7 @@ import {
   useMonitorInput,
   type MonitorViewProps,
 } from './monitor-view';
+import { useIsOld } from './use-is-late';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -480,6 +482,7 @@ function TextMonitorViewImpl({
   const linesShown = useSteadyText(isCounted ? linesText : '', isCounted && linesPending, source);
   const offsetsShown = counts && !scalar && index.before(anchor.block) === null && extent > 0;
 
+  const isOld = useIsOld(!windows.stale);
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.text.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
@@ -496,7 +499,7 @@ function TextMonitorViewImpl({
   return (
     <div
       ref={bodyRef}
-      className={styles.monitorBody}
+      className={cc([styles.monitorBody, isOld && styles.oldView])}
       style={{ height: corner.height }}
       data-bm-text-monitor={node.id}
     >

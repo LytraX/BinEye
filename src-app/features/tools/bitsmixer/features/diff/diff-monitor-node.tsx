@@ -14,6 +14,7 @@
  *   the detections chose, and a side's lines are read and drawn in its detected encoding.
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuArrowDown, LuArrowUp, LuEllipsis } from 'react-icons/lu';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
@@ -47,7 +48,7 @@ import {
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { useIsLate } from '@/bitsmixer/features/nodes/use-is-late';
+import { useIsLate, useIsOld } from '@/bitsmixer/features/nodes/use-is-late';
 import { useOutputState, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useErrorNodeTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -480,6 +481,7 @@ export function DiffMonitorView({
   // A mode picked (the chip) shows at once: the last answer stays only under the same choice
   const isLate = useIsLate(!!fresh || !held);
   const shown = fresh ?? (blocked || isLate || held?.run !== plan.run ? null : held);
+  const isOld = useIsOld(!!fresh || !held) && !!shown;
   const result = shown?.result ?? null;
   const resultKey = shown?.key;
   const readings = shown?.readings ?? liveReadings;
@@ -923,7 +925,7 @@ export function DiffMonitorView({
 
   return (
     <div
-      className={nodeStyles.monitorBody}
+      className={cc([nodeStyles.monitorBody, isOld && nodeStyles.oldView])}
       style={{ height: corner.height }}
       data-bm-diff-monitor={node.id}
       data-bm-diff-mode={shownMode ?? ''}

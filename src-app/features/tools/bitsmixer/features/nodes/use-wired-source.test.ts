@@ -84,12 +84,15 @@ it('drops the last value and its error when the next takes long, and keeps them 
   setKey('b');
   await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(2));
   expect(result.current?.error?.key).toBe('memory');
-  await waitFor(() => expect(result.current).toBeNull());
+  expect(result.current?.isOld).toBe(false);
+  await waitFor(() => expect(result.current?.isOld).toBe(true));
+  expect(result.current?.error?.key).toBe('memory');
+  await waitFor(() => expect(result.current).toBeNull(), { timeout: 3000 });
   await act(() => Promise.resolve(second.answer(new Uint8Array([1]))));
   expect(result.current?.value?.head).toEqual(new Uint8Array([1]));
 
   setKey('c');
   await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(3));
   expect(result.current?.value?.head).toEqual(new Uint8Array([1]));
-  await waitFor(() => expect(result.current).toBeNull());
+  await waitFor(() => expect(result.current).toBeNull(), { timeout: 3000 });
 });

@@ -416,7 +416,7 @@ class Runtime {
           ([id, { key }]) => key !== undefined && key !== keys[id]
         );
         if (!old.length) return;
-        store.dropOld(old.map(([id]) => id));
+        store.ageOld(old.map(([id]) => id));
         // The change may be taken back before the engine has it: then no sync asks for them again
         this.refreshWanted = true;
       },

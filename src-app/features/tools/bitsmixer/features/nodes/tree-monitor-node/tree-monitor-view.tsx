@@ -9,6 +9,7 @@
  *   (offset and length in the parsed value), and Copy the path.
  * - **The stale layer**, as the other monitors have: a new value keeps the old rows until it's read.
  */
+import cc from 'classcat';
 import { isList, listItemOf } from '@shared/tools/bitsmixer/list-types';
 import { ListTree } from '@/bitsmixer/features/lists/list-tree';
 import { readListCopy } from '@/bitsmixer/features/lists/list-copy';
@@ -93,6 +94,7 @@ import { formatName } from '@shared/tools/bitsmixer/record/record-facts';
 import { useSettled } from '../use-corner-resize';
 import { useReadingAnchor, useMonitorInput, type MonitorViewProps } from '../monitor-view';
 import { useTreeShown } from '@/bitsmixer/features/tree/tree-folds';
+import { useIsOld } from '@/bitsmixer/features/nodes/use-is-late';
 import styles from '../bm-node.module.scss';
 import { useOwnerDocument } from '@ui/owner-window';
 import { complexOnPath, stepsOf } from './tree-steps';
@@ -160,6 +162,7 @@ function TreeMonitorViewImpl({
     [active, endNode, endPort, isListValue]
   );
   const record = useRecord(end);
+  const isOld = useIsOld(!record.stale);
   // A record an op built about its input: its own size, its source in words, and the
   // values the op wrote, which aren't in the input
   const built = isBuiltRecord(record.trailer);
@@ -520,7 +523,7 @@ function TreeMonitorViewImpl({
     <div className={place === 'node' ? treeStyles.canvasLayout : treeStyles.monitorLayout}>
       <div
         ref={bodyRef}
-        className={styles.monitorBody}
+        className={cc([styles.monitorBody, isOld && styles.oldView])}
         style={{ height: corner.height, minHeight: slot ? undefined : minHeight }}
         data-bm-tree-monitor={node.id}
       >

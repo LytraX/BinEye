@@ -1307,14 +1307,18 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   Before, every sync set every strip's result again and every Query, Tree view and path check read
   again: for some 20–50 ms after an add or a delete, the other Queries' counts showed "…", a
   record's chip its byte size, and the Tree views their stale mark. A node whose key does change
-  keeps its previous value shown until the new one comes, for 300 ms at most (a Query's count goes to its
+  keeps its previous value shown until the new one comes, for a second at most (a Query's count goes to its
   running look, `12 …`, and its strip to "…", until the new count).
 
-- **A result of older inputs goes after 300 ms** (`stores/old-results.ts`), and the strip says "working…". Most
-  values come sooner and nothing blinks; past that it would be read as the result of the inputs beside it.
-  It's counted from the first change that the result doesn't have, so typing on doesn't keep it. The engine
-  store drops it for all who read `results`, `use-is-late.ts` does the same for what a view or a row reads
-  itself, and `GraphSync` says `late` when the engine doesn't even take the change.
+- **A result of older inputs is shown as old after 300 ms** (`OLD_RESULT_MS`, `stores/old-results.ts`), in the
+  colour of quiet words, **and goes after a second** (`STALE_MS`, the views' too): the strip says "working…". Most
+  values come sooner and nothing blinks; past that it would be read as the result of the inputs beside it. A
+  node that takes half a second goes from value to value, never by way of "working…".
+  Both are counted from the first change that the result doesn't have, so typing on doesn't keep it. The engine
+  store does it for all who read `results` (`aged`, then the result is dropped), `use-is-late.ts` the same for
+  what a view or a row reads itself, and `GraphSync` says `late` when the engine doesn't even take the change.
+  So look the strips, what a wired row or parameter says of its source, a pin's value, and a Check's rows and
+  outputs. Whatever reads a result for something else than showing it doesn't ask whether it's old.
 
 - **An answer is only ever the asked value's.** An answer names no value, and one made while an edit is on
   its way can be of the graph with that edit, while the page's keys are still those of the graph before. The
@@ -2671,8 +2675,8 @@ asks them):
   `hex-windows.ts`):
   - what was drawn stays as a **stale layer**: the view draws a fresh window where there is one,
     else the stale one, with the old size and extent until the new ones are known;
-  - stale bytes aren't dimmed: the layer lasts a frame or two while typing, and a dim would itself
-    flicker;
+  - stale bytes are dimmed only after 300 ms, as a strip's old result is: the layer lasts a frame or two while
+    typing, and a dim would itself flicker. The Tree and the Diff do the same;
   - the layer goes when every visible window is fresh, on an error, after 1 s (`STALE_MS`), and at
     once when the source changes;
   - reads never see it: `window()` gives only windows asked for the value the engine has now (the
@@ -4474,7 +4478,7 @@ corner (at least 400 × 200).
   gets a hidden Detect encoding (`<id>~a~detect`), and both diffs run gated by the detections, the
   one not chosen reading nothing (an empty verdict is not text: Bytes runs). The chip shows the
   one chosen (the view reads the detections' `found`). While the next answer is read (an edit, the
-  detections read again) the last one stays on screen with its mode for 300 ms at most, so the rows
+  detections read again) the last one stays on screen with its mode for a second at most, shown as old after 300 ms, so the rows
   never blink; a failure, a side unwired or with no value, or a cancel drops it at once. A detection that can't be read
   shows its failure, and the chip shows "…", never a mode guessed. With a side unwired the chip
   shows the node's own mode (Lines until one is picked). A mode picked shows at once; the diff Auto
@@ -4779,7 +4783,7 @@ value wired into it as a picture.
   isn't drawn only that is said, as another ground may show no more. _Turn into Draw SVG_, in the menu of such a node, puts a
   Draw SVG in its place, with the wires of its picture (`turnIntoDrawSvg`), selected if the old node was. An Image view
   of an SVG's bytes shows it as the browser draws it, with its texts, and has no _Show pixels_.
-- **An image's size and format** on a strip, an input's row and a Hex view (`use-image-facts.ts`) stay up to 300 ms
+- **An image's size and format** on a strip, an input's row and a Hex view (`use-image-facts.ts`) stay up to a second
   while the next value is made, as any result: a value that comes sooner shows no "working…".
 - **The canvas** (`image-canvas.tsx`) draws the picture over a checkerboard of 8 px squares where
   it's transparent (`tools.bitsmixer.image`), centred, with a hairline round it when it's smaller

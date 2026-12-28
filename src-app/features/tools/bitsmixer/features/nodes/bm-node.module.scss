@@ -231,6 +231,26 @@
   transition: opacity 0.2s;
 }
 
+// The result of older inputs: in the colour of quiet words until the new one is here, or it goes
+.old.old,
+.old.old *,
+.strip.stripOld > :not(.stripName, .chainOutputLabel),
+.strip.stripOld > :not(.stripName, .chainOutputLabel) * {
+  color: var(--joy-palette-text-tertiary);
+  transition: color 0.2s;
+}
+
+// What a wire gives a parameter's field, which lies in the row as if nothing were around it
+.wiredValue {
+  display: contents;
+}
+
+// A view of older bytes: it draws them in colours of its own
+.oldView .monitorSize,
+.oldView > :not(.monitorBar) {
+  opacity: 0.5;
+}
+
 // Waiting on another node: the strip dims (4.5)
 .stripWaiting > :not(.stripWaitingText) {
   opacity: 0.4;

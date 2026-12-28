@@ -9,8 +9,8 @@ import { valueWords } from '@shared/tools/bitsmixer/check/check-words';
 
 /**
  * The summary's failures (its second output), read by its own window when its key or its value
- * changes. A count is shown only beside the summary it was read for: while the next is read, `…`,
- * never the last one next to a newer "passed". A refresh with the same key and value (a new object
+ * changes. A count is shown only beside the summary it was read for: it stays with that one while the next
+ * summary is worked out, and is `…` once that is here, never the last one next to a newer "passed". A refresh with the same key and value (a new object
  * for the same result) keeps the count
  */
 export function useFailuresCount(check: string): string | null {
@@ -51,7 +51,8 @@ export function useFailuresCount(check: string): string | null {
       clearTimeout(timer);
     };
   }, [id, key, value, cancelled, retry]);
-  return n && !cancelled && n.key === key && n.value === value ? n.text : null;
+  const isKept = fresh?.key !== undefined && fresh.key !== key && n?.key === fresh.key;
+  return n && !cancelled && (n.key === key || isKept) && n.value === value ? n.text : null;
 }
 
 /** Whether two strip results say the same: their state, size, error and first bytes */
