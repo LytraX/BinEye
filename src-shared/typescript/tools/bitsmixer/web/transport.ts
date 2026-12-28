@@ -184,7 +184,8 @@ export class WorkerTransport implements BmTransport {
     if (!w || !this.waiters.has(rid)) return;
     const id = this.nextId++;
     w.postMessage({ t: 'cancel', id, rid });
-    this.cancels.set(rid, performance.now());
+    // Sent again while it waits: its age is the first one's
+    if (!this.cancels.has(rid)) this.cancels.set(rid, performance.now());
   }
 
   enforceCancels(): void {

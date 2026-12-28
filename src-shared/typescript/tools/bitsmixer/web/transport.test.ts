@@ -307,6 +307,33 @@ describe('WorkerTransport', () => {
     }
   });
 
+  it('ends a busy worker once the user cancels, though the client sends its cancel again', async () => {
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
+    try {
+      const t = makeTransport();
+      const c = new BmClient(t, { waitsAfterStops: true });
+      const loaded = c.load(graph);
+      await jest.advanceTimersByTimeAsync(1);
+      await loaded;
+      const w = FakeWorker.all[0];
+      w.postMessage = (m: Json) => void w.received.push(m);
+      const r = c.request('rev', undefined, 0, 4);
+      const end = r.result.catch((e: BmError) => e.code);
+      await jest.advanceTimersByTimeAsync(2000);
+      r.cancel();
+      c.enforceCancels();
+      await jest.advanceTimersByTimeAsync(999);
+      expect(w.received.filter(m => m.t === 'cancel').length).toBeGreaterThan(1);
+      expect(w.terminated).toBe(false);
+      await jest.advanceTimersByTimeAsync(2);
+      expect(w.terminated).toBe(true);
+      expect(['cancelled', 'engine-gone']).toContain(await end);
+      c.dispose();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('a cancel only just sent as the deadline comes ends nothing', async () => {
     jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
     try {
