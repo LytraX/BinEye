@@ -57,7 +57,8 @@ constexpr const char* kScheme = "bineye-bm";
 //   page; and __bmGivenFiles.
 // - 10: __bmDocFile's `resolve` with `read`, and `head` with `whole`: the bytes of a linked or a
 //   picked file, for the page.
-constexpr int kBindingsVersion = 10;
+// - 11: `docCheck`.
+constexpr int kBindingsVersion = 11;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a

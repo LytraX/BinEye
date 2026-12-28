@@ -7,7 +7,7 @@ import { parseManifest, serializeManifest, unreferencedEntries } from '../format
 import type { EmbeddedSourceDoc, ManifestDoc } from '../format/bitsmixer/schema';
 import { parseDocument, serializeDocument } from '../format/words';
 import type { DocumentV2 } from '../format/words';
-import { entryBytes, type StoredEntry } from '../headless/bitsmixer/embedded';
+import { entryBytes, type StoredEntry, type ValueBytes } from '../headless/bitsmixer/embedded';
 import { openedFile } from '../headless/commands/run-inputs';
 import { engineCommand, EngineRefusal } from '../headless/host';
 import { say } from '../headless/texts';
@@ -35,7 +35,7 @@ type Read =
       /** The document open in the engine, whose entries a write copies */
       doc: string;
       entries: string[];
-      bytesOf: (ref: EmbeddedSourceDoc) => Promise<Uint8Array | null>;
+      bytesOf: (ref: EmbeddedSourceDoc) => Promise<ValueBytes>;
       file: string;
       open: boolean;
     }

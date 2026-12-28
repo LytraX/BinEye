@@ -342,9 +342,148 @@ void documentClosedDuringRun(Tally& t, const std::string& spillRoot,
     t.check(again == "cba", "opened again: the value: " + again);
 }
 
+// A byte changed in a file that a released version wrote: which entries docCheck finds damaged, and
+// that every way the entry is written on keeps it so
+void damagedEntries(Tally& t, const std::string& spillRoot, const std::string& opsDir,
+                    const std::function<std::string(const std::string&)>& keep) {
+    const std::vector<uint8_t> released = readAll(
+        opsDir + "/../typescript/format/__fixtures__/4.3.0/embedded-values.bitsmixer.bineye");
+    const std::string text = "sources/src-1/1.bin", list = "sources/src-2/1.bin",
+                      picture = "sources/src-3/1.bin", empty = "sources/src-4/1.bin",
+                      note = "notes/readme.txt";
+    const std::string path = keep(tmpPath("damaged.bitsmixer.bineye"));
+    const std::string next = keep(tmpPath("damaged-next.bitsmixer.bineye"));
+    SessionConfig sc;
+    sc.store.memoryBudget = 64u << 20;
+    sc.store.spillRoot = spillRoot;
+    sc.sliced = true; // the WebAssembly runner has no threads
+    Session s(sc);
+    int files = 0;
+    auto addFile = [&](const std::string& at, plat::OpenMode mode) {
+        const std::string id = "f" + std::to_string(++files);
+        s.addFile(id, FileSource::adopt(plat::openFile(at, mode)), id, true);
+        return id;
+    };
+    struct At {
+        std::string entry;
+        uint64_t byte;
+    };
+    // The released file with these bytes of its entries changed, open as `d`
+    auto open = [&](const std::vector<At>& changed) {
+        auto bytes = released;
+        writeAll(path, bytes);
+        {
+            auto o = openAt(path, false);
+            for (const auto& [entry, byte] : changed)
+                bytes[static_cast<size_t>(o.c->find(entry)->data + byte)] ^= 1;
+        }
+        writeAll(path, bytes);
+        s.command({{"cmd", "docOpen"},
+                   {"doc", "d"},
+                   {"file", addFile(path, plat::OpenMode::ReadWrite)},
+                   {"writable", true}});
+    };
+    // Its files too, so that they can be written again
+    auto close = [&](const std::vector<std::string>& docs) {
+        for (const auto& doc : docs) s.command({{"cmd", "docClose"}, {"doc", doc}});
+        for (; files > 0; --files) s.removeFile("f" + std::to_string(files));
+    };
+    // "right", "damaged" or the error's code, in steps of `step` bytes
+    auto checked = [&](const std::string& doc, const std::string& entry, uint64_t step) {
+        json cmd{{"cmd", "docCheck"}, {"doc", doc}, {"entry", entry}, {"step", step}};
+        try {
+            for (;;) {
+                const json r = s.command(cmd);
+                if (r["more"] != true)
+                    return std::string(r["damaged"] == true ? "damaged" : "right");
+                cmd["at"] = r["at"];
+                cmd["crc"] = r["crc"];
+            }
+        } catch (const ContainerError& e) {
+            return e.code();
+        } catch (const FormError&) {
+            return std::string("form");
+        }
+    };
+    auto all = [&](const std::string& doc, uint64_t step = 1u << 20) {
+        return checked(doc, text, step) + " " + checked(doc, list, step) + " " +
+               checked(doc, picture, step) + " " + checked(doc, empty, step);
+    };
+    auto same = [&](const std::string& got, const std::string& want, const std::string& what) {
+        t.check(got == want, "damaged: " + what + ": " + got);
+    };
+
+    open({});
+    same(all("d"), "right right right right", "a file as it was written");
+    same(checked("d", note, 1u << 20), "entryUnreadable", "an entry another tool deflated");
+    same(checked("d", "sources/src-9/1.bin", 1), "entryMissing", "an entry that isn't there");
+    const uint64_t size = s.command({{"cmd", "docCheck"}, {"doc", "d"}, {"entry", text}})["at"];
+    t.check(size == 4319, "damaged: with no step, all of the entry at once");
+    auto refused = [&](const json& more) {
+        json cmd{{"cmd", "docCheck"}, {"doc", "d"}, {"entry", text}};
+        cmd.update(more);
+        try {
+            s.command(cmd);
+        } catch (const FormError&) {
+            return true;
+        }
+        return false;
+    };
+    t.check(refused({{"at", size + 1}}) && refused({{"at", -1}}) && refused({{"step", 0u}}) &&
+                refused({{"crc", 1ull << 32}}) && refused({{"entry", nullptr}}),
+            "damaged: a step that no answer gave is refused");
+    close({"d"});
+
+    // A masked entry's first and last byte, and a byte that ends a step or begins one
+    for (uint64_t byte : {uint64_t(0), uint64_t(511), uint64_t(512), size - 1}) {
+        open({{text, byte}});
+        const std::string which = "byte " + std::to_string(byte) + " of the text";
+        same(all("d"), "damaged right right right", which);
+        same(all("d", 512), "damaged right right right", which + ", in steps");
+        close({"d"});
+    }
+    open({{list, 7}, {picture, 40}});
+    same(all("d"), "right damaged damaged right", "two of three");
+
+    // A save, a compaction, and a copy into another document write it on: the bytes with their CRC
+    s.command({{"cmd", "docSave"},
+               {"doc", "d"},
+               {"manifest", "{}"},
+               {"add", json::array({{{"name", "sources/src-5/1.bin"}, {"from", {{"text", "new"}}}},
+                                    {{"name", "sources/src-6/1.bin"},
+                                     {"from", {{"doc", "d"}, {"entry", list}}}}})}});
+    same(all("d") + " " + checked("d", "sources/src-5/1.bin", 1) + " " +
+             checked("d", "sources/src-6/1.bin", 1000),
+         "right damaged damaged right right damaged", "after a save, with a new value and a copy");
+    json step = s.command({{"cmd", "docCompact"},
+                           {"doc", "d"},
+                           {"into", "n"},
+                           {"file", addFile(next, plat::OpenMode::Create)},
+                           {"manifest", "{}"},
+                           {"step", 1000u}});
+    while (step.value("more", false))
+        step = s.command({{"cmd", "docCompactMore"}, {"into", "n"}, {"step", 1000u}});
+    same(all("n"), "right damaged damaged right", "after a compaction");
+    // Checked on from where the check in the first container was
+    const json half =
+        s.command({{"cmd", "docCheck"}, {"doc", "d"}, {"entry", list}, {"step", 2000u}});
+    const json rest = s.command({{"cmd", "docCheck"},
+                                 {"doc", "n"},
+                                 {"entry", list},
+                                 {"at", half["at"]},
+                                 {"crc", half["crc"]}});
+    t.check(half["more"] == true && rest["damaged"] == true,
+            "damaged: a check goes on in the container the entry was copied into");
+    close({"d", "n"});
+    s.command({{"cmd", "docOpen"}, {"doc", "r"}, {"file", addFile(next, plat::OpenMode::Read)}});
+    same(all("r"), "right damaged damaged right", "and its file opened again");
+    close({"r"});
+}
+
 } // namespace
 
-void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* reportOut) {
+void runContainerTests(Tally& t, const std::string& spillRoot, const std::string& opsDir,
+                       std::ofstream* reportOut) {
     g_root = spillRoot;
     g_report = reportOut;
     std::vector<std::string> made;
@@ -1020,6 +1159,7 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
     valuesOfClosedDocuments(t, spillRoot, keep);
     documentClosedDuringRun(t, spillRoot, keep, true);
     documentClosedDuringRun(t, spillRoot, keep, false);
+    damagedEntries(t, spillRoot, opsDir, keep);
 
     // BM_KEEP_CONTAINERS=<dir> keeps three of them there, for the outside tools (7-Zip, tar,
     // Python's zipfile: DOCUMENT.md, "Outside tools")

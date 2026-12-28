@@ -1,6 +1,8 @@
 /** Nodes taken from the sheet to be added again, and the last that this window put on the clipboard */
 import { isEmbedded, type ManifestDoc, type SourceDoc } from '@shared/format/bitsmixer';
 import type { WiresOutside } from '@shared/tools/bitsmixer/edit/copy-nodes';
+import { documents } from '@/bitsmixer/features/document/document';
+import { isDamaged } from '@/bitsmixer/stores/damaged-values';
 import { rewrittenRef } from '@/bitsmixer/stores/history';
 import { shownChain } from '@/bitsmixer/stores/open-chain';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
@@ -16,6 +18,8 @@ export interface TakenNodes {
   wires: WiresOutside;
   /** Cut, and not copied */
   isMoved?: boolean;
+  /** Which of the sources were damaged in the document's file, once that's known */
+  damaged?: ReadonlySet<string>;
 }
 
 interface SheetPlace {
@@ -30,7 +34,7 @@ export const placeNow = (): SheetPlace => {
   return { load, sheet: shownChain()?.id ?? activeId };
 };
 
-interface OwnCopy extends TakenNodes {
+export interface OwnCopy extends TakenNodes {
   /** What was put on the clipboard for it */
   texts: string[];
   /** The values that had to be read for it: a copy made again has them in its first text */
@@ -56,6 +60,15 @@ export function copiedEntries(): string[] {
 }
 
 export const lastCopy = (): OwnCopy | null => last;
+
+/** Which of these sources' values are damaged in the document's file, once that's known */
+export async function damagedOf(
+  sources: ReadonlyMap<string, SourceRuntime>
+): Promise<ReadonlySet<string>> {
+  await documents.checks.known([...sources.values()].map(({ ref }) => ref));
+  const damaged = [...sources].filter(([, { ref }]) => isDamaged({ ref: rewrittenRef(ref) }));
+  return new Set(damaged.map(([id]) => id));
+}
 
 /** The copy that this window made, by its text */
 export const ownCopy = (text: string): TakenNodes | null =>

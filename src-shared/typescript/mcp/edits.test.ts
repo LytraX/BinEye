@@ -1181,13 +1181,24 @@ describe('save_chain', () => {
 
     it.each<[string, object, StandIn]>([
       ['isn’t there', {}, { entryBytes: {} }],
-      ['is damaged', {}, { marks: { [ENTRY]: [5000, 1] } }],
       ['is shorter than its source says', { size: 5001 }, {}],
       ['the engine can’t read', {}, { failsCommand: ({ cmd }) => cmd === 'readInputBytes' }],
       ['is a text in an encoding this build lacks', { form: 'text', encoding: 'x-later' }, {}],
     ])('names the Input whose value %s, and writes nothing', async (_, look, more) => {
       const answer = await save(new Uint8Array(5000).fill(65), { form: 'hex', ...look }, more);
       expect(refusedWith(answer)).toBe('The data of Data can’t be read, so it can’t go in a chain');
+    });
+
+    it('names the Input whose value is damaged in the file, unless it was edited since', async () => {
+      const value = new Uint8Array(5000).fill(65);
+      const more = { marks: { [ENTRY]: [5000, 1] } } satisfies StandIn;
+      expect(refusedWith(await save(value, { form: 'hex' }, more))).toBe(
+        'Data is damaged in the file, so it can’t go in a chain'
+      );
+      const patch = [{ at: 0, delete: 1, hex: '42' }];
+      const edited = await save(value, { form: 'hex', kindVersion: 2, patch }, more);
+      expect(edited.structuredContent.error).toBeUndefined();
+      expect(edited.written.chains).toHaveLength(1);
     });
   });
 });

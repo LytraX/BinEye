@@ -1,8 +1,9 @@
 // The session's documents (session.h; docs/en/architecture/bitsmixer/DOCUMENT.md): containers
 // by document id, embedded entries as inputs, and the commands docOpen, docCreate, docSave,
-// docCompact, docExport, docInfo, docClose, fileQuick and fileWrite.
+// docCompact, docExport, docInfo, docCheck, docClose, fileQuick and fileWrite.
 #include "session.h"
 
+#include "core/crc32.h"
 #include "engine/errors.h"
 
 #include <blake3.h>
@@ -355,7 +356,8 @@ json Session::docCommand(const std::string& name, const json& cmd) {
         }
         return spec;
     };
-    // What a step of a compaction writes at most; none given: all of it in one
+    // What a step of a compaction writes, or of a check reads, at most; none given: all of it in
+    // one
     auto stepOf = [&]() -> uint64_t {
         if (!cmd.contains("step")) return UINT64_MAX;
         if (!cmd["step"].is_number_unsigned() || cmd["step"].get<uint64_t>() == 0)
@@ -488,6 +490,43 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             return json{{"written", bytes.size()}, {"ms", ms()}};
         }
         if (name == "docInfo") return infoJson(*containerOf(idString(cmd, "doc")));
+        if (name == "docCheck") {
+            // Whether an entry's bytes are still those that were stored: nothing else compares
+            // them with their CRC, so a value is given whatever it says. Nothing is kept between
+            // two steps: `at` and `crc` are what the last one answered, and the entry may be read
+            // from another container by then, which a save copied it into
+            auto c = containerOf(idString(cmd, "doc"));
+            if (!cmd.contains("entry") || !cmd["entry"].is_string())
+                throw FormError("docCheck: entry");
+            const std::string en = cmd["entry"].get<std::string>();
+            auto e = c->find(en);
+            if (!e) throw doc::ContainerError("entryMissing", en);
+            // A compressed entry's CRC is of what it unpacks to
+            if (!e->plain()) throw doc::ContainerError("entryUnreadable", en);
+            auto number = [&](const char* field) -> uint64_t {
+                if (!cmd.contains(field)) return 0;
+                if (!cmd[field].is_number_unsigned())
+                    throw FormError(std::string("docCheck: ") + field + ": a number");
+                return cmd[field].get<uint64_t>();
+            };
+            uint64_t at = number("at");
+            const uint64_t before = number("crc");
+            if (at > e->size || before > UINT32_MAX)
+                throw FormError("docCheck: at and crc are those of the step before");
+            auto crc = static_cast<uint32_t>(before);
+            const uint64_t end = at + std::min(stepOf(), e->size - at);
+            std::vector<uint8_t> buf(static_cast<size_t>(std::min<uint64_t>(1u << 20, end - at)));
+            while (at < end) {
+                const auto n = static_cast<size_t>(std::min<uint64_t>(buf.size(), end - at));
+                if (!c->readEntry(en, at, buf.data(), n))
+                    throw doc::ContainerError("ioError", "reading " + en);
+                crc = crc32Update(crc, buf.data(), n);
+                at += n;
+            }
+            json r{{"at", at}, {"crc", crc}, {"more", at < e->size}};
+            if (at == e->size) r["damaged"] = crc != e->crc;
+            return r;
+        }
         if (name == "docClose") {
             std::string d = idString(cmd, "doc");
             bool keep = false;

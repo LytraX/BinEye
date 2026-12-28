@@ -30,6 +30,7 @@ import { givenName } from '../tools/bitsmixer/projection/node-names';
 import { nodeSources } from '../tools/bitsmixer/projection/node-sources';
 import type { BmUiNode } from '../tools/bitsmixer/projection/sheet';
 import { typeWords } from '../tools/bitsmixer/type-words';
+import type { ValueBytes } from '../headless/bitsmixer/embedded';
 import { say } from '../headless/texts';
 
 /** A port of the new chain. Typed `list<…>`, it takes only lists */
@@ -117,7 +118,7 @@ export async function saveChainWithValues(
   sheet: string,
   ids: readonly string[],
   name: string,
-  bytesOf: (ref: EmbeddedDataDoc) => Promise<Uint8Array | null>
+  bytesOf: (ref: EmbeddedDataDoc) => Promise<ValueBytes>
 ): Promise<SavedChain> {
   const tried = collapsed(doc, sheet, ids, name, measuredSources());
   if (tried.refused !== undefined) return { refused: tried.refused };
@@ -129,10 +130,12 @@ export async function saveChainWithValues(
       if (values.has(id) || !embeddedData(ref)) continue;
       const { mode, encoding } = lookOf(ref);
       const bytes = mode === 'text' && !encodingOf(encoding) ? null : await bytesOf(ref);
-      if (!bytes)
+      if (bytes === null || bytes === 'damaged') {
+        const why = bytes ?? 'unreadable';
         return {
-          refused: tr('tools.bitsmixer.collapse.refused.unreadable', { node: nodeTitle(node) }),
+          refused: tr(`tools.bitsmixer.collapse.refused.${why}`, { node: nodeTitle(node) }),
         };
+      }
       values.set(id, await sourceInChain(ref, bytes));
     }
   return saveChain(doc, sheet, ids, name, values);

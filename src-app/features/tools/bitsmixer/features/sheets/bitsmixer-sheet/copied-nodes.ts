@@ -37,7 +37,14 @@ import {
 } from '@/bitsmixer/stores/source-store';
 import { addCopies } from './paste-nodes';
 import { drawnRects } from './shown-sheet';
-import { keepCopy, lastCopy, placeNow, type TakenNodes } from './taken-nodes';
+import {
+  damagedOf,
+  keepCopy,
+  lastCopy,
+  placeNow,
+  type OwnCopy,
+  type TakenNodes,
+} from './taken-nodes';
 
 type Selected = Pick<
   ReturnType<typeof useSheetStore.getState>,
@@ -117,6 +124,7 @@ function copy(ids: readonly string[]): string {
     : values.filter(value => !have(value, bytesAtHand(sources.get(value.id))));
 
   const own = keepCopy(nodes, read);
+  void noteDamaged(own);
   const written = (what: 'whole' | 'without' | 'unreadable') => {
     const isWhole = what === 'whole';
     const text = writeCopiedNodes({
@@ -141,6 +149,13 @@ function copy(ids: readonly string[]): string {
     else if (!isThere) showSnack(i18n.t('tools.bitsmixer.sheet.copiedHere'));
   });
   return written('without');
+}
+
+/** A value goes out as it is: pasted elsewhere, nothing there tells that it's damaged */
+async function noteDamaged(own: OwnCopy): Promise<void> {
+  own.damaged = await damagedOf(own.sources);
+  if (own.damaged.size)
+    showSnack(i18n.t('tools.bitsmixer.sheet.copiedDamaged'), { variant: 'warning' });
 }
 
 function remove(ids: readonly string[]): void {

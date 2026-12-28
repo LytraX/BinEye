@@ -15,6 +15,8 @@ import { chainPorts } from '../../tools/bitsmixer/projection/chain-interface';
 import { givenName } from '../../tools/bitsmixer/projection/node-names';
 import { engineRepeat } from '../../tools/bitsmixer/projection/repeat-form';
 import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
+import { patchOfRef } from '../../tools/bitsmixer/projection/embedded-data';
+import { nodeSources } from '../../tools/bitsmixer/projection/node-sources';
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
 import {
   FILE_OUT,
@@ -181,6 +183,26 @@ class BitsMixerDocument implements OpenDocument {
   release(): void {
     for (const file of this.opened.splice(0)) bineyeHost.releaseFile(file);
     this.embedded.release();
+  }
+
+  damaged(outputs?: readonly DocumentOutput[]): (NamedNode & { isPicture: boolean })[] {
+    return [...this.sheets.values()].flatMap(sheet => {
+      const asked = outputs?.filter(({ sheetId }) => sheetId === sheet.id).map(({ id }) => id);
+      const taken = asked && withBefore(sheet.edges, asked);
+      return sheet.nodes.flatMap(node => {
+        const isTaken = !taken || taken.has(node.id);
+        if (!isTaken || !nodeSources(node).some(id => this.isDamaged(id))) return [];
+        return [
+          { ...namedNode(this.placeOf(sheet, node)), isPicture: node.kind === 'monitor.report' },
+        ];
+      });
+    });
+  }
+
+  private isDamaged(source: string): boolean {
+    const ref = this.refs.get(source);
+    // An edited value isn't the one that was stored
+    return !!ref && isEmbedded(ref) && !patchOfRef(ref).length && this.embedded.isDamaged(ref);
   }
 
   graph(): DocumentGraph {
@@ -636,6 +658,14 @@ class BitsMixerDocument implements OpenDocument {
 }
 
 type Output = DocumentOutput;
+
+/** These nodes, and every one that something wired to them comes from */
+function withBefore(edges: readonly BmEdge[], ids: readonly string[]): ReadonlySet<string> {
+  const found = new Set(ids);
+  for (const id of found)
+    for (const { from, to } of edges) if (to.node === id) found.add(from.node);
+  return found;
+}
 
 interface WindowReply {
   ok: boolean;

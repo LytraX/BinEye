@@ -15,6 +15,7 @@ import {
 import { printJson, type RunOutput, type RunResult } from '../output';
 import { checkRowText, namedValue, notesOn, valueText } from '../output-text';
 import { print, tell } from '../print';
+import { tellWarnings } from '../warnings';
 import { say } from '../texts';
 import type { Command, Given } from './command';
 import { DOCUMENT, FORMAT, openedOr } from './common';
@@ -307,6 +308,7 @@ async function run(given: Given): Promise<number> {
       }
     });
     if (checked) tellChecks(checked);
+    tellWarnings(result);
     return whole && (checked ?? []).every(isWhole) ? EXIT.done : EXIT.incomplete;
   }
   let whole = true;
@@ -314,6 +316,7 @@ async function run(given: Given): Promise<number> {
   else {
     whole = printText(asked, answers, opened.outputs);
     if (checked) tellChecks(checked);
+    tellWarnings(result);
   }
   return result.ok && whole ? EXIT.done : EXIT.incomplete;
 }
@@ -421,6 +424,7 @@ export const runDocument: Command = {
     'cli.commands.run.notes.checks',
     'cli.commands.run.notes.patch',
     'cli.commands.run.notes.report',
+    'cli.commands.run.notes.damaged',
     'cli.commands.run.notes.batch',
     'cli.commands.run.notes.write',
     'cli.commands.run.notes.save',
