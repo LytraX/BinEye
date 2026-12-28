@@ -973,6 +973,18 @@
         },
         "noteGround": {
           "dark": "rgba(15, 23, 42, 0.88)"
+        },
+        "gridLight": {
+          "dark": "rgba(255, 255, 255, 0.3)"
+        },
+        "gridDark": {
+          "dark": "rgba(0, 0, 0, 0.4)"
+        },
+        "pixel": {
+          "dark": "#fbbf24"
+        },
+        "pixelEdge": {
+          "dark": "rgba(15, 23, 42, 0.75)"
         }
       },
       "edit": {

@@ -1,0 +1,166 @@
+/**
+ * What the Image view's bar says of a pixel of an `image` value: `12, 40 · R 200 G 100 B 50 A 255 ·
+ * 0x13EC30`, its place, the numbers it stores and the offset of its bytes in a Hex view of the value.
+ * The pixel under the pointer, else the selected one.
+ *
+ * It lies over the bar, so nothing in the bar moves while the pointer does: after the picture's
+ * words where there is room, else in their place, and while the pointer is on the picture over the
+ * tools as well. Its numbers have a fixed width.
+ */
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import type { Point } from '@shared/domain/geometry';
+import {
+  pixelDigits,
+  pixelNumbers,
+  pixelRange,
+  type PixelNumbers,
+} from '@shared/tools/bitsmixer/image-pixel';
+import type { ImageInfo } from '@shared/tools/bitsmixer/image-value';
+import { CutHint } from '@ui/controls/hint-tooltip';
+import { ownerWindowOf } from '@ui/owner-window';
+import { useSnapshot } from '@utils/store/shown-value';
+import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
+import type { PixelReader } from './pixel-reader';
+
+/** The pixel under the pointer, told to the line alone: the picture isn't drawn again */
+export class HoveredPixel {
+  private pixel: Point | null = null;
+  private readonly listeners = new Set<() => void>();
+  readonly get = () => this.pixel;
+  readonly set = (pixel: Point | null) => {
+    if (pixel?.x === this.pixel?.x && pixel?.y === this.pixel?.y) return;
+    this.pixel = pixel;
+    for (const changed of this.listeners) changed();
+  };
+  readonly subscribe = (changed: () => void) => {
+    this.listeners.add(changed);
+    return () => void this.listeners.delete(changed);
+  };
+}
+
+/** A number as wide as the largest one it can be; without one, the room for it */
+const wide = (value: number | undefined, digits: number) =>
+  (value === undefined ? '' : String(value)).padStart(digits, '\u00a0');
+
+const P = 'tools.bitsmixer.nodes.image.pixel';
+
+/** A pixel's line; `numbers` null: they aren't here yet */
+export function pixelText(
+  t: TFunction,
+  info: ImageInfo,
+  { x, y }: Point,
+  numbers: PixelNumbers | null
+): string {
+  const digits = pixelDigits(info.format);
+  const place = t(`${P}.place`, {
+    x: wide(x, String(info.width - 1).length),
+    y: wide(y, String(info.height - 1).length),
+  });
+  const { index, grey, colour } = numbers ?? {};
+  const [r, g, b, a] = (colour ?? []).map(value => wide(value, digits));
+  const none = wide(undefined, digits);
+  const rgb = { r: r ?? none, g: g ?? none, b: b ?? none };
+  const parts = [place];
+  if (info.format === 'index8') parts.push(t(`${P}.index`, { index: wide(index, digits) }));
+  if (info.format.startsWith('grey')) parts.push(wide(grey, digits));
+  else if (a !== undefined || info.alpha) parts.push(t(`${P}.rgba`, { ...rgb, a: a ?? none }));
+  else parts.push(t(`${P}.rgb`, rgb));
+  const { offset } = pixelRange(info, { x, y });
+  parts.push(`0x${offset.toString(16).toUpperCase()}`);
+  return parts.join(' · ');
+}
+
+/** The bar's gap and its side paddings (monitor-bar.scss), in CSS px */
+const GAP = 10;
+const LEFT = 16;
+const RIGHT = 8;
+
+interface Room {
+  left: number;
+  width: number;
+}
+
+/** Where the line goes in its bar, `need` px wide */
+function roomIn(bar: HTMLElement, need: number, overTools: boolean): Room {
+  const words = bar.querySelector<HTMLElement>('[data-bm-image-header]');
+  const tools = bar.querySelector<HTMLElement>('[data-monitor-tools]');
+  const wordsEnd = words?.offsetWidth ? words.offsetLeft + words.offsetWidth : LEFT;
+  const end = tools ? tools.offsetLeft - GAP : bar.clientWidth - RIGHT;
+  const after = wordsEnd + GAP;
+  if (need <= end - after) return { left: after, width: end - after };
+  if (need > end - LEFT && overTools) return { left: LEFT, width: bar.clientWidth - RIGHT - LEFT };
+  return { left: LEFT, width: Math.max(0, end - LEFT) };
+}
+
+interface PixelLineProps {
+  bar: RefObject<HTMLElement | null>;
+  info: ImageInfo;
+  reader: PixelReader;
+  hovered: HoveredPixel;
+  selected: Point | null;
+}
+
+export function PixelLine({ bar, info, reader, hovered, selected }: PixelLineProps) {
+  const { t } = useTranslation();
+  const under = useSnapshot(hovered.subscribe, hovered.get);
+  useSnapshot(reader.subscribe, reader.version);
+  const pixel = under ?? selected;
+  const range = pixel && pixelRange(info, pixel);
+  const { offset, length } = range ?? { offset: 0, length: 0 };
+  const viewer = useRef({}).current;
+  useEffect(() => {
+    reader.want(viewer, length ? { offset, length } : null);
+  }, [reader, viewer, offset, length]);
+  useEffect(() => () => reader.want(viewer, null), [reader, viewer]);
+
+  const bytes = range && reader.bytes(range);
+  const known = bytes && (!info.colours || reader.palette);
+  const text =
+    pixel &&
+    pixelText(t, info, pixel, known ? pixelNumbers(info, pixel.x, bytes, reader.palette) : null);
+  // The offset, at the end, is the one part whose width changes: room for the largest
+  const largest = (info.height * info.rowBytes - 1).toString(16);
+  const columns = text ? text.lastIndexOf('x') + 1 + largest.length : 0;
+
+  const gauge = useRef<HTMLSpanElement>(null);
+  const [room, setRoom] = useState<Room | null>(null);
+  const overTools = under !== null;
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el || !columns) return;
+    const fit = () => {
+      const next = roomIn(el, gauge.current?.offsetWidth ?? 0, overTools);
+      setRoom(last => (last?.left === next.left && last.width === next.width ? last : next));
+    };
+    fit();
+    const win = ownerWindowOf(el);
+    if (typeof win.ResizeObserver === 'undefined') return;
+    const size = new win.ResizeObserver(fit);
+    size.observe(el);
+    for (const part of el.children) size.observe(part);
+    return () => size.disconnect();
+  }, [bar, columns, overTools]);
+
+  if (!text) return null;
+  return (
+    <>
+      <span
+        ref={gauge}
+        className={styles.pixelGauge}
+        style={{ width: `${columns}ch` }}
+        data-export="skip"
+      />
+      <div
+        className={styles.pixelLine}
+        style={room ?? { visibility: 'hidden' }}
+        data-bm-image-pixel={under ? 'hovered' : 'selected'}
+        data-export="skip"
+      >
+        {text}
+        <CutHint />
+      </div>
+    </>
+  );
+}

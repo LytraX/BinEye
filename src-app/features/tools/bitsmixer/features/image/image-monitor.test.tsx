@@ -23,6 +23,8 @@ import {
   svgDimensions,
   zoomIn,
   zoomOut,
+  panShowing,
+  PIXEL_ZOOMS,
 } from '@shared/tools/bitsmixer/image-model';
 import { IMAGE_CHUNK, useImageData, type Decoded, type FilePicture } from './use-image-data';
 
@@ -310,6 +312,27 @@ describe('the Image view’s zoom', () => {
     expect(zoomOut('fit')).toBe('fit');
   });
 
+  it('goes on to 64× for an image value, in wider steps, and back the same way', () => {
+    const steps = [16, 20, 24, 28, 32, 40, 48, 56, 64];
+    for (const [i, step] of steps.entries()) {
+      expect(zoomIn(step, 1, PIXEL_ZOOMS)).toBe(steps[i + 1] ?? 64);
+      if (i) expect(zoomOut(step, PIXEL_ZOOMS)).toBe(steps[i - 1]);
+    }
+    expect(zoomIn('fit', 17, PIXEL_ZOOMS)).toBe(20);
+    expect(zoomIn(30, 1, PIXEL_ZOOMS)).toBe(32);
+    expect(zoomOut(30, PIXEL_ZOOMS)).toBe(28);
+  });
+
+  it('moves the picture as little as brings a pixel into sight', () => {
+    const image = { width: 100, height: 100 };
+    const view = { width: 100, height: 100 };
+    const show = (x: number, y: number) => panShowing(image, view, 10, { x: 50, y: 50 }, { x, y });
+    // 45 to 54 are in sight
+    expect(show(45, 54)).toEqual({ x: 50, y: 50 });
+    expect(show(44, 55)).toEqual({ x: 49, y: 51 });
+    expect(show(20, 80)).toEqual({ x: 20.5, y: 80.5 });
+  });
+
   it('keeps pixels square upscaled and smooths downscaled', () => {
     expect(smoothed(0.5)).toBe(true);
     expect(smoothed(1)).toBe(false);
@@ -388,7 +411,8 @@ describe('Generate QR into an Image view', () => {
     expect(doc3).toMatchObject({ zoom: 3 });
     expect(nodeFromDoc(doc3 as never)).toEqual(three);
     // A zoom out of range reads as Fit
-    expect(nodeFromDoc({ ...doc3, zoom: 99 } as never)).toMatchObject({ zoom: 'fit' });
+    expect(nodeFromDoc({ ...doc3, zoom: 64 } as never)).toMatchObject({ zoom: 64 });
+    expect(nodeFromDoc({ ...doc3, zoom: 65 } as never)).toMatchObject({ zoom: 'fit' });
   });
 
   it('reads the PNG in windows, decodes it in the page and has its header', async () => {

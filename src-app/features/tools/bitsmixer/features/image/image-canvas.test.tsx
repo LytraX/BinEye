@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import type { ChannelSet } from '@shared/domain/channels';
-import { ImageCanvas } from './image-canvas';
+import { canvasExport } from '@features/node-canvas/export/canvas-export';
+import { ImageCanvas, type CanvasPixels } from './image-canvas';
 import type { ImageTiles } from './image-tiles';
 
 /** The pictures put on any canvas, in order */
@@ -56,4 +57,59 @@ it('puts a large picture at 1:1 together from its tiles with the channels that a
   expect(show).toHaveBeenLastCalledWith(expect.anything(), range, 'rgb');
   rerender(view());
   expect(tilesDrawn()).toEqual(['0,0 rgba', '1,0 rgba']);
+});
+
+describe('an image value’s pixels', () => {
+  /** The strokes put on the canvas, by what set them up last */
+  let strokes: string[];
+  const context = () => {
+    const set: Record<string, unknown> = {};
+    return new Proxy(set, {
+      get: (_target, key) =>
+        key === 'stroke' || key === 'strokeRect'
+          ? (...at: number[]) => void strokes.push(`${String(key)} ${at.join()}`)
+          : key in set
+            ? set[String(key)]
+            : () => undefined,
+    });
+  };
+  const view = (scale: number, more: Partial<CanvasPixels> = {}, width = 200) => (
+    <ImageCanvas
+      width={width}
+      height={200}
+      picture={'the picture' as never}
+      dims={{ width: 100, height: 100 }}
+      scale={scale}
+      pan={{ x: 50, y: 50 }}
+      onPan={() => undefined}
+      pixels={{ selected: null, hover: () => undefined, ...more }}
+    />
+  );
+  const drawn = (element: ReturnType<typeof view>) => {
+    strokes = [];
+    const { container, unmount } = render(element);
+    const onScreen = strokes.splice(0);
+    const canvas = container.querySelector('canvas');
+    canvasExport(canvas as HTMLCanvasElement)?.draw(context() as never);
+    unmount();
+    return { onScreen, exported: strokes };
+  };
+  beforeEach(() => {
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context() as never);
+  });
+
+  it('have a grid from 8×, on the screen only', () => {
+    expect(drawn(view(7)).onScreen).toEqual([]);
+    // The two tones of its lines
+    expect(drawn(view(8))).toEqual({ onScreen: ['stroke ', 'stroke '], exported: [] });
+  });
+
+  it('have a frame round the selected one, on the screen only', () => {
+    // 50, 50 is 4 px wide from 100, 100 on: the frame is 5 at least, its lines 2 and 1 outside
+    const frame = ['strokeRect 98.5,98.5,7,7', 'strokeRect 97,97,10,10'];
+    expect(drawn(view(4, { selected: { x: 50, y: 50 } }))).toEqual({
+      onScreen: frame,
+      exported: [],
+    });
+  });
 });

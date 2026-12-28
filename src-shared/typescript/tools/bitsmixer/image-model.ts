@@ -4,7 +4,12 @@
  * the browser decodes it; the limits; the header's words; and the zoom (Fit, or a whole number of
  * screen pixels per image pixel).
  */
-import { IMAGE_ZOOM_MAX, type ImageZoom } from '@shared/tools/bitsmixer/projection/sheet';
+import type { Point } from '@shared/domain/geometry';
+import {
+  FILE_ZOOM_MAX,
+  PIXEL_ZOOM_MAX,
+  type ImageZoom,
+} from '@shared/tools/bitsmixer/projection/sheet';
 
 /** The most bytes the view reads: more are refused in words, never decoded */
 export const MAX_IMAGE_BYTES = 64 * 1024 * 1024;
@@ -369,16 +374,29 @@ export function scaleOf(zoom: ImageZoom, fit: number): number {
   return zoom === 'fit' ? fit : zoom;
 }
 
-/** One step closer: from Fit, the next whole number above Fit's scale */
-export function zoomIn(zoom: ImageZoom, fit: number): ImageZoom {
-  const from = zoom === 'fit' ? Math.floor(fit) : zoom;
-  return Math.min(IMAGE_ZOOM_MAX, Math.max(1, from + 1));
+/** The scales that Zoom in and Zoom out go through: by one, then by about a fifth */
+export const FILE_ZOOMS: readonly number[] = Array.from({ length: FILE_ZOOM_MAX }, (_, i) => i + 1);
+export const PIXEL_ZOOMS: readonly number[] = [
+  ...FILE_ZOOMS,
+  20,
+  24,
+  28,
+  32,
+  40,
+  48,
+  56,
+  PIXEL_ZOOM_MAX,
+];
+
+/** One step closer: from Fit, the next one above Fit's scale */
+export function zoomIn(zoom: ImageZoom, fit: number, steps = FILE_ZOOMS): ImageZoom {
+  const from = scaleOf(zoom, fit);
+  return steps.find(step => step > from) ?? steps[steps.length - 1];
 }
 
 /** One step back: 1:1 goes back to Fit */
-export function zoomOut(zoom: ImageZoom): ImageZoom {
-  if (zoom === 'fit' || zoom <= 1) return 'fit';
-  return zoom - 1;
+export function zoomOut(zoom: ImageZoom, steps = FILE_ZOOMS): ImageZoom {
+  return (zoom !== 'fit' && steps.filter(step => step < zoom).at(-1)) || 'fit';
 }
 
 /** Upscaled pictures keep their pixels square; downscaled ones are smoothed */
@@ -414,5 +432,31 @@ export function placement(
     width: w,
     height: h,
     pan: { x: ax.at, y: ay.at },
+  };
+}
+
+/**
+ * The pan that has a pixel in sight, `pan` itself when it is: a pixel just past an edge moves the
+ * picture as far as it takes, one further away comes to the middle
+ */
+export function panShowing(
+  image: Dimensions,
+  view: Dimensions,
+  scale: number,
+  pan: Point,
+  pixel: Point
+): Point {
+  const place = placement(image, view, scale, pan);
+  const axis = (at: number, shown: number, now: number, wanted: number) => {
+    const before = -at / scale - wanted;
+    const after = wanted + 1 - (shown - at) / scale;
+    const out = Math.max(before, after);
+    if (out <= 0) return now;
+    if (out > 1.5) return wanted + 0.5;
+    return now + (before > 0 ? -before : after);
+  };
+  return {
+    x: axis(place.x, view.width, place.pan.x, pixel.x),
+    y: axis(place.y, view.height, place.pan.y, pixel.y),
   };
 }

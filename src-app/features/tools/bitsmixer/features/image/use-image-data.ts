@@ -33,6 +33,7 @@ import {
 import type { ChannelSet } from '@shared/domain/channels';
 import { ChannelPicture } from './image-channels';
 import { ImageTiles, pixelBitmap, type TileRange } from './image-tiles';
+import { PixelReader } from './pixel-reader';
 import {
   detectImageType,
   drawnSize,
@@ -95,6 +96,8 @@ export interface PixelPicture {
   switched: (set: ChannelSet) => CanvasImageSource;
   /** Its own pixels, when `picture` is a smaller one */
   tiles?: ImageTiles;
+  /** The numbers its pixels store */
+  numbers: PixelReader;
   /** Every pixel's alpha is 0, by the exact pixels */
   clear: boolean;
   /** The PNG the engine writes of it */
@@ -180,8 +183,15 @@ const TILES_WAIT = 300;
 /** The reads under way or done, by the decoder (tests give their own) and the value */
 const shared = new WeakMap<Decoder, Map<string, SharedRead>>();
 
-const tilesOf = (read: SharedRead | undefined) =>
-  read?.data.state === 'ready' && read.data.info ? read.data.tiles : undefined;
+const pixelsOf = (read: SharedRead | undefined) =>
+  read?.data.state === 'ready' && read.data.info ? read.data : undefined;
+
+/** While the node gives another picture, nothing of it may come into this one */
+function pause(read: SharedRead, paused: boolean) {
+  const picture = pixelsOf(read);
+  picture?.tiles?.pause(paused);
+  picture?.numbers.pause(paused);
+}
 
 type Decoder = (type: ImageType, blob: Blob, size: Dimensions | null) => Promise<Decoded>;
 
@@ -340,6 +350,7 @@ function readPixels(
   const over = pictureReading(engineScope().prefix + node);
   let picture: ChannelPicture | null = null;
   let tiles: ImageTiles | undefined;
+  let numbers: PixelReader | undefined;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const run = async () => {
@@ -375,6 +386,12 @@ function readPixels(
         if (inSight.length) await tiles.load(inSight, TILES_WAIT);
         if (stop.signal.aborted) return;
       }
+      numbers = new PixelReader(
+        client,
+        { node, port },
+        { node: imageOpId('pixels', node, port), port: 'out' },
+        info
+      );
       set({
         state: 'ready',
         info,
@@ -382,6 +399,7 @@ function readPixels(
         picture: bitmap,
         switched: set => made.drawn(set),
         tiles,
+        numbers,
         clear: drawn.clear,
         png: async () => {
           const png = await readParts(client, imageOpId('png', node, port), 'out');
@@ -410,6 +428,7 @@ function readPixels(
     if (timer) clearTimeout(timer);
     stop.abort();
     tiles?.stop();
+    numbers?.stop();
     picture?.close();
   };
 }
@@ -478,7 +497,7 @@ export function useImageData(
         for (const view of created.views) view(d);
       };
       created.stop = pixels
-        ? readPixels(node, pixels, tilesOf(last.current?.read)?.ranges ?? [], set)
+        ? readPixels(node, pixels, pixelsOf(last.current?.read)?.tiles?.ranges ?? [], set)
         : readImage(node, port, item, decode, set);
       reads.set(key, created);
       read = created;
@@ -486,7 +505,7 @@ export function useImageData(
     const mine = read;
     mine.views.add(show);
     mine.users++;
-    tilesOf(mine)?.pause(false);
+    pause(mine, false);
     show(mine.data);
     return () => {
       gone();
@@ -500,7 +519,7 @@ export function useImageData(
         letGo();
         return;
       }
-      if (mine.views.size === 0) tilesOf(mine)?.pause(true);
+      if (mine.views.size === 0) pause(mine, true);
       last.current = { place, read: mine, letGo };
     };
   }, [node, port, valueKey, decode, offset, length, pixels, place]);

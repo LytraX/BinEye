@@ -8,6 +8,10 @@
  * A picture too large to draw whole comes with its tiles: from 1:1 the part shown is put together
  * from them on a canvas of its own, a pixel each, and drawn as one picture, so a zoom between whole
  * screen pixels leaves no seams. A tile that isn't here yet shows from the smaller picture.
+ *
+ * An `image` value's pixels are told apart (`pixels`): up close a grid lies between them, the one
+ * under the pointer is said, and one is selected with a click. The grid and the selected pixel's
+ * frame are on the screen only, never in an export.
  */
 import React, { memo, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSnapshot } from '@utils/store/shown-value';
@@ -16,15 +20,27 @@ import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { themeCssColor } from '@shared/theme/theme';
 import { drawnColor, useThemeMode } from '@ui/theme-mode';
+import type { Point } from '@shared/domain/geometry';
 import { placement, smoothed, type Dimensions } from '@shared/tools/bitsmixer/image-model';
+import { hasPixel } from '@shared/tools/bitsmixer/image-pixel';
+import { isDragFrom } from '@ui/pointer-session';
 import { ALL_CHANNELS, type ChannelSet } from '@shared/domain/channels';
 import { TILE_SIDE } from '@shared/tools/bitsmixer/image-value';
 import { ownerWindowOf } from '@ui/owner-window';
 import { onOwnWheel } from '@ui/own-wheel';
 import { tilesShown, type ImageTiles, type TileRange } from './image-tiles';
+import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 
 /** A checkerboard square, in CSS px */
 export const CHECKER = 8;
+
+/** The least scale with a grid, in CSS px and in the screen's: closer lines would hide the picture */
+const GRID_SCALE = 8;
+const GRID_DEVICE_SCALE = 6;
+/** A tone of the grid's lines, in the screen's pixels */
+const GRID_DASH = 2;
+/** The least side of the selected pixel's frame, in CSS px */
+const FRAME_SIDE = 5;
 
 export interface ImageCanvasProps {
   width: number;
@@ -40,11 +56,22 @@ export interface ImageCanvasProps {
   /** The image pixel in the view's middle, where the picture is larger than the view */
   pan: Point;
   onPan: (pan: Point) => void;
+  /** What its pixels do, for an `image` value */
+  pixels?: CanvasPixels;
 }
 
-export interface Point {
-  x: number;
-  y: number;
+/** An `image` value's pixels in its view */
+export interface CanvasPixels {
+  selected: Point | null;
+  /** The pixel under the pointer changed; null beside the picture, and while a pixel is too small */
+  hover: (pixel: Point | null) => void;
+  /** What a click on a pixel (null: beside the picture) and the keys do; absent: nothing */
+  selecting?: {
+    click: (pixel: Point | null) => void;
+    /** An arrow key, with a pixel selected */
+    step: (dx: number, dy: number) => void;
+    clear: () => void;
+  };
 }
 
 /** The checkerboard over a rectangle, its squares fixed to the rectangle's corner */
@@ -147,6 +174,81 @@ export function drawImageView(
   }
 }
 
+interface Shown extends Pick<ImageDrawing, 'width' | 'height' | 'place' | 'scale'> {
+  dims: Dimensions;
+  /** The screen's pixels in a CSS px */
+  device: number;
+}
+
+/**
+ * Lines between the pixels, each one pixel of the screen wide and of two tones by turns: any one
+ * colour would be lost on a picture of that colour
+ */
+export function drawPixelGrid(
+  ctx: CanvasRenderingContext2D,
+  { width, height, place, scale, dims, device }: Shown
+) {
+  if (scale < GRID_SCALE || scale * device < GRID_DEVICE_SCALE) return;
+  const line = 1 / device;
+  const left = Math.max(0, place.x);
+  const top = Math.max(0, place.y);
+  const right = Math.min(width, place.x + place.width);
+  const bottom = Math.min(height, place.y + place.height);
+  /** The middles of the lines across an axis */
+  const middles = (at: number, from: number, to: number, count: number) => {
+    const first = Math.max(1, Math.ceil((from - at) / scale));
+    const last = Math.min(count - 1, Math.floor((to - at) / scale));
+    return Array.from(
+      { length: Math.max(0, last + 1 - first) },
+      (_, i) => (Math.round((at + (first + i) * scale) * device) + 0.5) / device
+    );
+  };
+  ctx.save();
+  ctx.beginPath();
+  for (const x of middles(place.x, left, right, dims.width)) {
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, bottom);
+  }
+  for (const y of middles(place.y, top, bottom, dims.height)) {
+    ctx.moveTo(left, y);
+    ctx.lineTo(right, y);
+  }
+  ctx.lineWidth = line;
+  ctx.setLineDash([GRID_DASH / device, GRID_DASH / device]);
+  for (const [tone, offset] of [
+    ['gridLight', 0],
+    ['gridDark', GRID_DASH / device],
+  ] as const) {
+    ctx.strokeStyle = drawnColor(themeCssColor(`tools.bitsmixer.image.${tone}`));
+    ctx.lineDashOffset = offset;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** The selected pixel's frame, round it so that its colour stays in sight */
+export function drawPixelFrame(ctx: DrawingContext, pixel: Point, { place, scale, device }: Shown) {
+  const side = Math.max(scale, FRAME_SIDE);
+  const x = place.x + (pixel.x + 0.5) * scale - side / 2;
+  const y = place.y + (pixel.y + 0.5) * scale - side / 2;
+  const line = Math.max(1, Math.round(1.5 * device)) / device;
+  const ring = (from: number, w: number, colour: 'pixel' | 'pixelEdge') => {
+    ctx.strokeStyle = drawnColor(themeCssColor(`tools.bitsmixer.image.${colour}`));
+    ctx.lineWidth = w;
+    const out = from + w / 2;
+    ctx.strokeRect(x - out, y - out, side + 2 * out, side + 2 * out);
+  };
+  ring(0, line, 'pixel');
+  ring(line, 1 / device, 'pixelEdge');
+}
+
+const ARROWS: Record<string, readonly [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
 const NO_TILES = { subscribe: () => () => undefined, version: () => 0 };
 
 function ImageCanvasComponent({
@@ -159,6 +261,7 @@ function ImageCanvasComponent({
   scale,
   pan,
   onPan,
+  pixels,
 }: ImageCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const deviceScale = useCanvasScale();
@@ -195,24 +298,78 @@ function ImageCanvasComponent({
     const drawing = { width, height, picture, place, scale, part };
     drawImageView(ctx, drawing);
     registerCanvasExport(canvas, svg => drawImageView(svg, drawing));
+    if (!pixels) return;
+    const onScreen = { ...drawing, dims, device: canvas.width / width };
+    drawPixelGrid(ctx, onScreen);
+    if (pixels.selected) drawPixelFrame(ctx, pixels.selected, onScreen);
   });
 
-  // A drag pans the picture (and never moves the node)
-  const drag = useRef<{ x: number; y: number; pan: { x: number; y: number } } | null>(null);
+  /** The pixel under a point of the window; null beside the picture */
+  const pixelUnder = ({ clientX, clientY }: Pick<MouseEvent, 'clientX' | 'clientY'>) => {
+    const canvas = canvasRef.current;
+    if (!canvas || scale < 1) return null;
+    const box = canvas.getBoundingClientRect();
+    const zoom = box.width / width || 1;
+    const pixel = {
+      x: Math.floor(((clientX - box.left) / zoom - place.x) / scale),
+      y: Math.floor(((clientY - box.top) / zoom - place.y) / scale),
+    };
+    return hasPixel(dims, pixel) ? pixel : null;
+  };
+  // The picture can move under a pointer at rest: by the wheel, a key, its next value
+  const pointer = useRef<Pick<MouseEvent, 'clientX' | 'clientY'> | null>(null);
+  const hoverNow = () => pixels?.hover(pointer.current && pixelUnder(pointer.current));
+  useLayoutEffect(hoverNow);
+  const hover = pixels?.hover;
+  useEffect(() => () => hover?.(null), [hover]);
+
+  const selected = pixels?.selected ?? null;
+  /** A click selected a pixel: the canvas takes the keys once it can have the focus */
+  const takesKeys = useRef(false);
+  useLayoutEffect(() => {
+    if (selected && takesKeys.current) canvasRef.current?.focus({ preventScroll: true });
+    takesKeys.current = false;
+  }, [selected]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!selected || !pixels?.selecting || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const step = ARROWS[e.key];
+    if (step) pixels.selecting.step(...step);
+    else if (e.key === 'Escape') pixels.selecting.clear();
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  // A drag pans the picture (and never moves the node), a click selects a pixel
+  const drag = useRef<{ clientX: number; clientY: number; pan: Point; moved: boolean } | null>(
+    null
+  );
   const onMouseDown = (e: React.MouseEvent) => {
     const win = ownerWindowOf(e.currentTarget as Node);
     e.stopPropagation();
-    if (!pannable || e.button !== 0) return;
-    drag.current = { x: e.clientX, y: e.clientY, pan: place.pan };
+    const click = e.shiftKey || e.ctrlKey || e.metaKey ? undefined : pixels?.selecting?.click;
+    if ((!pannable && !click) || e.button !== 0) return;
+    const pressed = click && pixelUnder(e);
+    drag.current = { clientX: e.clientX, clientY: e.clientY, pan: place.pan, moved: !click };
     const move = (m: MouseEvent) => {
       const d = drag.current;
       if (!d) return;
-      onPan({ x: d.pan.x - (m.clientX - d.x) / scale, y: d.pan.y - (m.clientY - d.y) / scale });
+      d.moved ||= isDragFrom(d, m);
+      if (!d.moved || !pannable) return;
+      onPan({
+        x: d.pan.x - (m.clientX - d.clientX) / scale,
+        y: d.pan.y - (m.clientY - d.clientY) / scale,
+      });
     };
     const up = () => {
+      const still = drag.current?.moved === false;
       drag.current = null;
       win.removeEventListener('mousemove', move);
       win.removeEventListener('mouseup', up);
+      if (!still || pressed === undefined) return;
+      takesKeys.current = pressed !== null;
+      click?.(pressed);
     };
     win.addEventListener('mousemove', move);
     win.addEventListener('mouseup', up);
@@ -241,8 +398,19 @@ function ImageCanvasComponent({
       data-node-control={pannable ? '' : undefined}
       ref={canvasRef}
       data-bm-image-canvas
-      style={{ display: 'block', cursor: pannable ? 'grab' : 'default' }}
+      className={styles.imageCanvas}
+      style={{ cursor: pannable ? 'grab' : 'default' }}
+      tabIndex={selected && pixels?.selecting ? 0 : undefined}
+      onKeyDown={onKeyDown}
       onMouseDown={onMouseDown}
+      onPointerMove={e => {
+        pointer.current = { clientX: e.clientX, clientY: e.clientY };
+        hoverNow();
+      }}
+      onPointerLeave={() => {
+        pointer.current = null;
+        hoverNow();
+      }}
     />
   );
 }
