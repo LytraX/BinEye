@@ -34,14 +34,14 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('an image’s facts', () => {
-  it('stay while the next value is made, for 300 ms', async () => {
+  it('stay while the next value is made, for a second', async () => {
     const { result } = renderHook(() => useImageFacts('n1', undefined, true));
     await setKey('one');
     expect(result.current).toBeNull();
     await answer(1);
     expect(result.current).toEqual(info(1));
     await setKey('two');
-    await wait(299);
+    await wait(999);
     expect(result.current).toEqual(info(1));
     await wait(1);
     expect(result.current).toBeNull();

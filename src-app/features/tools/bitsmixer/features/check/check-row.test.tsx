@@ -3,16 +3,19 @@
  * is one block (its name, chips and failure line), and a letter's port is filled only when wired.
  */
 import { useRef } from 'react';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { useRowDrag } from '@features/node-canvas/geometry/use-row-drag';
 import {
   sameOperand,
   whyNotChecked,
   type CheckRow,
 } from '@shared/tools/bitsmixer/projection/check';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { OLD_RESULT_MS, STALE_MS } from '@/bitsmixer/stores/old-results';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { i18n } from '@i18n';
 import { asTr } from '@shared/tools/bitsmixer/tr';
+import type { RowInfo } from '@shared/tools/bitsmixer/check/row-result';
 import { CheckRowView } from './check-row';
 import { againstChoices, againstOperand, defaultAgainst } from './operands';
 import { dropPlace, letterPorts } from './check-monitor-node';
@@ -33,8 +36,8 @@ const row = (extra: Partial<CheckRow> = {}): CheckRow => ({
 });
 
 /** The element a selector finds, or the test fails here */
-function one(root: ParentNode, selector: string): Element {
-  const e = root.querySelector(selector);
+function one<E extends Element = Element>(root: ParentNode, selector: string): E {
+  const e = root.querySelector<E>(selector);
   if (!e) throw new Error(`nothing at ${selector}`);
   return e;
 }
@@ -43,7 +46,8 @@ function renderRow(
   r: CheckRow,
   selected = false,
   onSelect = jest.fn(),
-  onGrip?: (row: string, e: React.MouseEvent) => void
+  onGrip?: (row: string, e: React.MouseEvent) => void,
+  info: RowInfo = NOT_WIRED
 ) {
   return render(
     <CheckRowView
@@ -51,7 +55,7 @@ function renderRow(
       row={r}
       index={0}
       count={1}
-      info={NOT_WIRED}
+      info={info}
       typing={typing}
       letters={['a', 'b']}
       selected={selected}
@@ -439,5 +443,42 @@ describe("the = menu's inputs", () => {
 
   it('a test that takes no input offers none', () => {
     expect(values(row({ what: { input: 'a', prop: 'value' }, test: 'empty' }), 'text')).toEqual([]);
+  });
+});
+
+describe("a row's result while the next one is worked out", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    act(() => useEngineStore.getState().reset());
+    jest.useRealTimers();
+  });
+
+  it("stays as a strip's does: as it was, then shown as old, then it goes", () => {
+    const store = useEngineStore.getState();
+    const final = 'c1~row~r2~t';
+    store.setKeys({ [final]: 'k1' });
+    store.setResult(final, {
+      state: 'done',
+      size: 1,
+      head: new Uint8Array([1]),
+      known: 1,
+      key: 'k1',
+    });
+    const ends = { final, finalPort: 'out', left: { node: 'a', port: 'out' } };
+    const { container } = renderRow(row(), false, undefined, undefined, { ends });
+    const says = () => {
+      const { bmCheckState, bmOld } = one<HTMLElement>(container, '[data-bm-check-row]').dataset;
+      return [bmCheckState, bmOld && 'old'].filter(Boolean).join(' ');
+    };
+    expect(says()).toBe('passed');
+    act(() => {
+      store.setKeys({ [final]: 'k2' });
+      store.mergeStatus({ [final]: { state: 'running' } }, 2);
+    });
+    expect(says()).toBe('passed');
+    act(() => jest.advanceTimersByTime(OLD_RESULT_MS));
+    expect(says()).toBe('passed old');
+    act(() => jest.advanceTimersByTime(STALE_MS - OLD_RESULT_MS));
+    expect(says()).toBe('running');
   });
 });

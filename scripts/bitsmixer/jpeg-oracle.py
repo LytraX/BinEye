@@ -503,14 +503,16 @@ def outputs(image):
 
 
 def facts_out(**facts):
-    return {"text": json.dumps({"frames": 1, "first": 1, **facts}, separators=(",", ":"))}
+    """What the file says of its picture, and the orientation as a number: 1 when it states none"""
+    return {"orientation": base.number(facts.get("orientation", 1)),
+            "facts": {"text": json.dumps({"frames": 1, "first": 1, **facts}, separators=(",", ":"))}}
 
 
 def case(name, blob, read=None, facts=None, left=0, rows=None, **params):
     """`read`: another file's pixels, where Pillow doesn't read this one"""
     out = outputs(image_of(read or pillow(blob), rows, left))
     if facts is not None:
-        out["facts"] = facts_out(**facts)
+        out.update(facts_out(**facts))
     return {"name": name, "params": params, **file_in(blob), "out": out}
 
 
@@ -1086,7 +1088,7 @@ def facts_cases():
 
     def says(name, before, data=b"", **facts):
         blob = jpeg(f, before=before) + data
-        out.append({"name": f"says: {name}", "params": {}, **file_in(blob), "out": {"facts": facts_out(**facts)}})
+        out.append({"name": f"says: {name}", "params": {}, **file_in(blob), "out": facts_out(**facts)})
 
     def icc(part, n, of):
         return segment(0xE2, b"ICC_PROFILE\0" + bytes((n, of)) + part)
@@ -1099,7 +1101,8 @@ def facts_cases():
     for big in (True, False):
         says(f"turned, {'big' if big else 'little'} end first", segment(0xE1, exif + tiff([(0x100, 4, 9), (0x112, 3, 6)], big)),
              orientation=6)
-    says("upright", segment(0xE1, exif + tiff([(0x112, 3, 1)])))
+    says("upright", segment(0xE1, exif + tiff([(0x112, 3, 1)])), orientation=1)
+    says("an orientation of 9", segment(0xE1, exif + tiff([(0x112, 3, 9)])))
     says("an Exif block that's cut", segment(0xE1, exif + tiff([(0x112, 3, 6)])[:15]))
     says("two more pictures", segment(0xE2, b"MPF\0" + tiff([(0xB001, 4, 3)], False)), b"picture", pictures=2)
     # MPF's index: 16 bytes for each picture, its size at 4 and its place from the index on at 8

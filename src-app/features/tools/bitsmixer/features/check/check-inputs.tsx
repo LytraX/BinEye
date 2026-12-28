@@ -14,6 +14,7 @@ import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { valueWords } from '@shared/tools/bitsmixer/check/check-words';
 import { asTr } from '@shared/tools/bitsmixer/tr';
 import { typeWords } from '@shared/tools/bitsmixer/type-words';
+import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import styles from './check.module.scss';
 
 const K = 'tools.bitsmixer.nodes.check';
@@ -100,7 +101,10 @@ function InputRow({
             <CutHint />
           </span>
           <span className={styles.inputType}>{typeWords(t, src.type)}</span>
-          <span className={styles.inputValue} data-bm-check-input-value={letter}>
+          <span
+            className={cc([styles.inputValue, result?.isOld && nodeStyles.old])}
+            data-bm-check-input-value={letter}
+          >
             {preview}
             <CutHint />
           </span>

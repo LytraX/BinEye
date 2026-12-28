@@ -75,8 +75,13 @@ export class ValueAsks {
     ask.end();
   }
 
-  /** A request of `node`'s value as the page has it, sent only when the engine has the same */
-  ask(shown: string, node: string, port: string | undefined, send: () => BmRequest): BmRequest {
+  /** A request of `node`'s value as the page has it, sent only when the engine has the same (`key`) */
+  ask(
+    shown: string,
+    node: string,
+    port: string | undefined,
+    send: (key: string | undefined) => BmRequest
+  ): BmRequest {
     const key = this.engine.key(node, port);
     if (this.apart.has(shown) || this.page.key(node, port) !== key) {
       this.ended.add(shown);
@@ -114,7 +119,7 @@ export class ValueAsks {
         },
         go: () => {
           if (request) return;
-          const sent = send();
+          const sent = send(key);
           request = sent;
           id ??= sent.id;
           // One that was withdrawn has nothing to say

@@ -171,8 +171,8 @@ the document opens. BitsMixer's toolbar is in BitsMixer's chunk, so it can't com
 loaded: its WebAssembly file didn't arrive" (the web's `.wasm`), "BitsMixer needs to be opened once
 while online before it works offline" (the web, offline with no `.wasm` kept yet, a first visit's
 background download not finished: HOST.md, "Web and PWA"), or "The engine didn't start". It
-comes from the runtime's `unavailable` (the engine's start failed) or its `failing` (two restarts
-in a row) before the engine has ever answered; after that the sheet's own notice says it
+comes from the runtime's `unavailable` (the engine's start failed) or its `failing` (two engines
+stopped at the same work) before the engine has ever answered; after that the sheet's own notice says it
 (`engine-notice.tsx`). A `.wasm` that isn't WebAssembly (a server's page for a missing file) is
 refused at once, and the worker's start has its own deadline (30 s), so it never waits forever.
 
@@ -264,9 +264,19 @@ engine: the runtime's first sync, or a file the user picks.
 **A restart is invisible.** When the engine goes (a crash, a kill, a trap), every pending request
 ends with `engine-gone`; the client replays the graph and its edits at the next call (HOST.md, "A
 restart"), and the runtime and the monitors ask again what they were waiting for, 100 ms later.
-Two `engine-gone` events in a row with no result between them show the sheet's one notice ("The
-engine stopped twice in a row…", with _Try again_); a result clears it. So does a build without
-an engine (`unavailable`), once.
+The client finds what stops each engine (HOST.md, "What stops each engine"), and only that waits. The
+node's strip says so as its error ("The engine stops at this node"), and what comes after it says what it
+says after any error ("no value: SHA-2 failed"), in its strip and in the views: the runtime puts an error
+in place of the result (`stopOf`, `sayStopped`), and a view that reads a value by its own windows asks for
+it (`useStop`). Every other node has its result. The sheet's one notice is there meanwhile ("The engine
+stopped twice at the same node", or "nodes", with _Try again_). The node is tried again after an edit, another
+sheet, a Cancel, a Run or _Try again_; the notice goes once it has its answer, or the engine works on it for a
+moment, or nobody asks for it. A press on _Try again_ is seen, however soon the engine ends again: the notice goes
+at once, and the node and those that wait for it say "working…" for half a second at least (`TRYING_MS` in
+`runtime.ts`). When the graph itself stops each engine as it's sent, no node is named, and
+each strip without a result says what the notice says (`strip-working.tsx`). What the user asks for by
+hand meanwhile, as a copy, a save or an input's field (`ensureClient({ now: true })`), doesn't wait. Words
+has no engine. A build without an engine (`unavailable`) shows the notice too, once.
 
 ## The sheet and its stores
 
@@ -1299,8 +1309,18 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   Before, every sync set every strip's result again and every Query, Tree view and path check read
   again: for some 20–50 ms after an add or a delete, the other Queries' counts showed "…", a
   record's chip its byte size, and the Tree views their stale mark. A node whose key does change
-  keeps its previous value shown until the new one comes, as before (a Query's count goes to its
+  keeps its previous value shown until the new one comes, for a second at most (a Query's count goes to its
   running look, `12 …`, and its strip to "…", until the new count).
+
+- **A result of older inputs is shown as old after 300 ms** (`OLD_RESULT_MS`, `stores/old-results.ts`), in the
+  colour of quiet words, **and goes after a second** (`STALE_MS`, the views' too): the strip says "working…". Most
+  values come sooner and nothing blinks; past that it would be read as the result of the inputs beside it. A
+  node that takes half a second goes from value to value, never by way of "working…".
+  Both are counted from the first change that the result doesn't have, so typing on doesn't keep it. The engine
+  store does it for all who read `results` (`aged`, then the result is dropped), `use-is-late.ts` the same for
+  what a view or a row reads itself, and `GraphSync` says `late` when the engine doesn't even take the change.
+  So look the strips, what a wired row or parameter says of its source, a pin's value, and a Check's rows and
+  outputs. Whatever reads a result for something else than showing it doesn't ask whether it's old.
 
 - **An answer is only ever the asked value's.** An answer names no value, and one made while an edit is on
   its way can be of the graph with that edit, while the page's keys are still those of the graph before. The
@@ -1523,7 +1543,10 @@ op whose list output follows its input (a bare spec `list`) is offered to list p
 direction last, for whole lists. The **Reroute leads the list**, pinned. The search finds by title
 or alias; Enter takes the first row, or the best match once something is typed (a title typed in full first; nothing when there is none); Escape or a click outside leaves nothing.
 An entry that takes the value as it is and has what is typed as an alias comes before a title that needs a
-converter: "rotate" on a picture gives Turn, then Rotate bits.
+converter: "rotate" on a picture gives Turn, then Rotate bits. Among those that take the wire equally well, in the
+list and inside a node, a port with the dragged one's name leads, in an op of the same category: a wire from Decode
+image's _Orientation_ offers Turn first, and one pulled back from Turn's lands on _Orientation_, not on _Frames_. In
+another category the same name is another thing, such as the private key of another algorithm.
 
 **The chosen node lands on the point**: it is added near the drop and, the moment it is measured,
 moved so its chosen socket sits exactly on the drop point (`engine.placeNodeWithPortAt`). The rules
@@ -2659,8 +2682,8 @@ asks them):
   `hex-windows.ts`):
   - what was drawn stays as a **stale layer**: the view draws a fresh window where there is one,
     else the stale one, with the old size and extent until the new ones are known;
-  - stale bytes aren't dimmed: the layer lasts a frame or two while typing, and a dim would itself
-    flicker;
+  - stale bytes are dimmed only after 300 ms, as a strip's old result is: the layer lasts a frame or two while
+    typing, and a dim would itself flicker. The Tree and the Diff do the same;
   - the layer goes when every visible window is fresh, on an error, after 1 s (`STALE_MS`), and at
     once when the source changes;
   - reads never see it: `window()` gives only windows asked for the value the engine has now (the
@@ -4484,8 +4507,8 @@ corner (at least 400 × 200).
   gets a hidden Detect encoding (`<id>~a~detect`), and both diffs run gated by the detections, the
   one not chosen reading nothing (an empty verdict is not text: Bytes runs). The chip shows the
   one chosen (the view reads the detections' `found`). While the next answer is read (an edit, the
-  detections read again) the last one stays on screen with its mode, so the rows never blink; a
-  failure, a side unwired or with no value, or a cancel drops it. A detection that can't be read
+  detections read again) the last one stays on screen with its mode for a second at most, shown as old after 300 ms, so the rows
+  never blink; a failure, a side unwired or with no value, or a cancel drops it at once. A detection that can't be read
   shows its failure, and the chip shows "…", never a mode guessed. With a side unwired the chip
   shows the node's own mode (Lines until one is picked). A mode picked shows at once; the diff Auto
   had gated off isn't read under its gated key (its key changes only once the engine has the new
@@ -4579,7 +4602,7 @@ corner (at least 400 × 200).
   `diff-monitor-node.test.tsx` (its size and options, the sides and outputs, the plain arrows, the ⋯
   menu, Cancelled and Run for its own cancel only, a refusal as its outputs' values, the save's
   text kept when the sidebar's view closes, reads asked again only while a status says running,
-  a side with no value read once, the engine's problem, the last answer kept while the next is
+  a side with no value read once, the engine's problem, the last answer kept for a moment while the next is
   read, never a read under the gated key once a mode is picked, the chip's own mode with a side
   unwired); `engine/diff-status.test.ts` (its status from its diffs, each cleared when it leaves the
   graph, inside an instance too, a late status of one that left dropped); `chain-projection.test.ts` (a Diff in Auto in a
@@ -4781,7 +4804,8 @@ value wired into it as a picture.
   in the animation" for frame 0, with the palette's colours, and "own palette" where a GIF's frame has its own;
   then the frame's size and place. They stay, empty, for a frame that's refused. Its outputs _Frames_ and
   _Delay_ show too. A file with one picture has none of these rows (`param-rows.ts`), unless one is set or
-  wired; a chain's definition shows them while it has no file. Under them, quietly, "Not applied: Display P3,
+  wired; a chain's definition shows them while it has no file. _Orientation_ is there with a file that states one, 1
+  included, by the same rule; beside its number it says what sets the picture upright, "6 turn right by 90°". Under them, quietly, "Not applied: Display P3,
   turned right by 90°" (not sRGB, whose colours are shown as they are), which byte of a BMP's pixels isn't used,
   how many pixels a run-length encoded one leaves out, that a progressive JPEG stops before its finest details,
   that a JPEG's end mark is missing, that a WebP's end is empty, how many more pictures a JPEG has, and in amber
@@ -4791,14 +4815,17 @@ value wired into it as a picture.
   is, and a converter's error, on every node. While the next frame is made, or when it's refused, the last picture's rows and the count stay. What a
   value gave is remembered by its key and its file's, never by the node, so a sheet shown again draws its nodes
   at their height from the start (the keys come from the graph on its way to the engine, `runtime.keysToCome`).
+- **Turn with a wire on _Orientation_** (`turn-orientation.ts`): _Mirror_ and _Turn_ show what the number comes to,
+  disabled, with the hover "Orientation sets it; remove the wire first", or "no value" for a number that is refused.
+  The document keeps the node's own settings, and they are back when the wire goes.
 - **An SVG** (`svg-notes.tsx`): Decode image, on its node and in its chip's popover, says "An SVG, drawn 1,000 × 1,000 on
   white". It and Draw SVG say in amber what isn't drawn and how often, "Not drawn: text (3), masks (1)", and that
   the picture is all white, all black or empty when nothing shows on its ground, with the ground to choose. When something
   isn't drawn only that is said, as another ground may show no more. _Turn into Draw SVG_, in the menu of such a node, puts a
   Draw SVG in its place, with the wires of its picture (`turnIntoDrawSvg`), selected if the old node was. An Image view
   of an SVG's bytes shows it as the browser draws it, with its texts, and has no _Show pixels_.
-- **An image's size and format** on a strip, an input's row and a Hex view (`use-image-facts.ts`) stay up to 300 ms
-  while the next value is made: a value that comes sooner shows no "working…".
+- **An image's size and format** on a strip, an input's row and a Hex view (`use-image-facts.ts`) stay up to a second
+  while the next value is made, as any result: a value that comes sooner shows no "working…".
 - **The canvas** (`image-canvas.tsx`) draws the picture over a checkerboard of 8 px squares where
   it's transparent (`tools.bitsmixer.image`), centred, with a hairline round it when it's smaller
   than the view. Fit shrinks a picture larger than the view by the fraction that fits it, smoothed,
@@ -4924,8 +4951,8 @@ The Save actions show why they are unavailable when the input has no value, fail
   hundreds of MiB is never held whole. A stretch is 1 MiB at first, twice the last one while they
   take less than 0.1 s, to 16 MiB, and half of it once one takes more than 0.4 s, so the progress
   moves on a slow value too. One asked when the engine restarted (`engine-gone`) is asked again at
-  its place, as the monitors' reads. A text the page makes (a Diff's patch, a Report) goes to
-  `fileWrite` 1 MiB at a time.
+  its place, as the monitors' reads, unless each engine stops at it: the save ends then. A text the page
+  makes (a Diff's patch, a Report) goes to `fileWrite` 1 MiB at a time.
 - **One value** (`steady-reads.ts`): the file holds the value as it was at its first window: the
   save keeps the value's key (`value-keys.ts`) from that read. An edit that changes it while the save runs (a
   parameter upstream), seen as a new key, fails the save: "The data

@@ -32,6 +32,10 @@
           {
             "from": "decode.image",
             "to": "turn.in"
+          },
+          {
+            "from": "decode.orientation",
+            "to": "turn.orientation"
           }
         ]
       },

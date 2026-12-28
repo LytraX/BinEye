@@ -316,6 +316,8 @@ export default {
     treeHint: 'A list: an item a row. Pick one to see it in the Hex or Text view of its source',
   },
   nodes: {
+    // In a strip, as its error
+    stopsEngine: 'The engine stops at this node',
     // A parameter wired from a Tree view's pin that has no value: the pin's state
     wired: {
       noValue: 'no value',
@@ -333,6 +335,7 @@ export default {
     moreOptions: 'More options',
     // A setting that would hide a wired parameter's row
     hidesWired: '{{params}} is wired; remove the wire first',
+    setByWired: '{{input}} sets it; remove the wire first',
     fewerOptions: 'Fewer options',
     header: { more: 'More', close: 'Close' },
     // A node's menu: its More button and a right-click on its header
@@ -842,6 +845,17 @@ export default {
         6: 'turned right by 90°',
         7: 'mirrored and turned right by 90°',
         8: 'turned left by 90°',
+      },
+      // Beside the number 1 to 8: what sets the picture upright, in the order Turn does it
+      setUpright: {
+        1: 'upright',
+        2: 'mirror',
+        3: 'turn by 180°',
+        4: 'flip top to bottom',
+        5: 'mirror, then turn left by 90°',
+        6: 'turn right by 90°',
+        7: 'mirror, then turn right by 90°',
+        8: 'turn left by 90°',
       },
       unused: '{{chunk}} isn’t used',
       spare: {
@@ -1992,6 +2006,8 @@ export default {
     unavailable: 'BitsMixer’s engine isn’t in this build of the app, so nothing runs',
     offline: 'BitsMixer needs to be opened once while online before it works offline',
     failing: 'The engine stopped twice in a row. Results come back once it runs again',
+    failingAtNode_one: 'The engine stopped twice at the same node',
+    failingAtNode_other: 'The engine stopped twice at the same nodes',
     retry: 'Try again',
   },
   // A source's states (bitsmixer-sources.md 3.2): the popover's line and its actions

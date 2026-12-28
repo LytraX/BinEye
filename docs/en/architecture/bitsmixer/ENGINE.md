@@ -2729,7 +2729,8 @@ and a record are, so any part of it is read through an ordinary window:
     free.
   - Crop copies its part, so that a cropped picture holds nothing of the rest. The whole picture passes with its bytes shared.
   - Turn's words are those of Decode image's _Not applied_, so what it says is what to set. Only _flipped top to
-    bottom_ (orientation 4) is said otherwise: 180° and _Mirror_.
+    bottom_ (orientation 4) is said otherwise: 180° and _Mirror_. A number on its optional input `orientation`, an Exif
+    orientation, takes the place of both settings; one that isn't 1 to 8 is refused, and 1 passes the picture.
   - Set palette takes an Index or a Grey 8 picture and refuses an index the palette doesn't have, with its place.
   - Split works out its four pictures at once: an op isn't told which of its outputs have a wire.
 - **The ops on two pictures**, **Raster operation** (`image.combine.raster`) and **Compare images**
@@ -2792,6 +2793,8 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
   run-length encoded BMP leaves out (they're index 0), and the one byte of a BMP's 32-bit pixels that no
   mask uses, when it isn't always 0. A BMP has alpha only where its header has a mask for it; a bit of
   that mask that a 16-bit pixel doesn't have counts for nothing.
+- **The orientation is an output too**, a number for Turn: 1 when the file states none, or one that isn't 1 to 8. `facts`
+  has it only when it's stated.
 - **The limits come first:** 100 megapixels is checked before anything is allocated. An interlaced
   picture and a drawn frame need the whole picture at once, taken from the store, and a JPEG in several
   scans its coefficients, two bytes for each sample, in pieces of 512 KiB; without the room for it the

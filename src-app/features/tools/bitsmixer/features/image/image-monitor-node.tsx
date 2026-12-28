@@ -41,7 +41,7 @@ import {
   DECODED_TYPES,
   showPixels,
 } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
-import { useOutputState } from '@/bitsmixer/features/nodes/use-wired-source';
+import { useOutputState, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { againHistoryStep, flushHistory } from '@/bitsmixer/stores/history';
@@ -129,7 +129,8 @@ function ImageMonitorViewImpl({
   const pixels = wiredType === 'image';
   const source = edge?.from.node ?? null;
   const wired = useOutputState(engineSource, sourcePort);
-  const failedTitle = useFailedTitle(wired?.error, source);
+  const stop = useStop(engineSource, sourcePort, true);
+  const failedTitle = useFailedTitle(wired?.error ?? stop, source);
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
@@ -241,7 +242,9 @@ function ImageMonitorViewImpl({
     switch (d.state) {
       case 'idle':
       case 'reading':
-        return t('tools.bitsmixer.nodes.image.loading');
+        return stop
+          ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
+          : t('tools.bitsmixer.nodes.image.loading');
       case 'empty':
         return t('tools.bitsmixer.nodes.image.emptyValue');
       case 'notImage':

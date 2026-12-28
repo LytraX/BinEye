@@ -7,6 +7,7 @@
  *
  * The view uses an eye icon and a darker byte grid to distinguish it from a bytes editor.
  */
+import cc from 'classcat';
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
@@ -33,7 +34,7 @@ import {
   rowForOffset,
 } from '@/bitsmixer/features/hex/hex-windows';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
-import { useOutputState } from './use-wired-source';
+import { useOutputState, useStop } from './use-wired-source';
 import { useFailedTitle, useInputErrorText } from './error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -71,6 +72,7 @@ import {
   useMonitorInput,
   type MonitorViewProps,
 } from './monitor-view';
+import { useIsOld } from './use-is-late';
 import styles from './bm-node.module.scss';
 
 /** The bar over the view, in CSS px */
@@ -146,7 +148,8 @@ function HexMonitorViewImpl({
   });
   // Another output's bytes or list say what it gave by their own reads: only a record's is asked
   const wired = useOutputState(isRecord || !sourcePort ? engineSource : null, sourcePort);
-  const failedTitle = useFailedTitle(wired?.error, source);
+  const stop = useStop(engineSource, sourcePort, true);
+  const failedTitle = useFailedTitle(wired?.error ?? stop, source);
   const facts = useRecordFacts(
     isRecord && !noInput ? engineSource : null,
     isRecord,
@@ -277,7 +280,8 @@ function HexMonitorViewImpl({
   };
 
   const listError = isListValue && listView.list.state === 'error' ? listView.list.error : null;
-  const inputError = useInputErrorText(windows.error ?? listError, engineSource);
+  // Its own words would be of this view
+  const inputError = useInputErrorText(stop ? null : (windows.error ?? listError), engineSource);
 
   let sizeText = '';
   if (isRecord || scalar) sizeText = '';
@@ -289,6 +293,7 @@ function HexMonitorViewImpl({
 
   if (image) sizeText = imageText(image);
 
+  const isOld = useIsOld(!windows.stale);
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.hex.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
@@ -296,11 +301,17 @@ function HexMonitorViewImpl({
   else if (inputError) empty = inputError;
   else if (isListValue && listView.info?.count === 0) empty = t('tools.bitsmixer.list.noItems');
   else if (!wired && (isRecord ? !facts : bytes === 0 && windows.shownSize === null))
-    empty = t('tools.bitsmixer.nodes.hex.loading');
+    empty = stop
+      ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
+      : t('tools.bitsmixer.nodes.hex.loading');
   else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
 
   return (
-    <div ref={bodyRef} className={styles.monitorBody} style={{ height: corner.height }}>
+    <div
+      ref={bodyRef}
+      className={cc([styles.monitorBody, isOld && styles.oldView])}
+      style={{ height: corner.height }}
+    >
       <div
         ref={barRef}
         data-node-canvas-port-row

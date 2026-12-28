@@ -13,6 +13,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useHeld } from '@/bitsmixer/stores/use-held';
+import { useIsLate, useIsOld } from './use-is-late';
 
 export type RecordJson =
   /** Not asked, or on its way */
@@ -29,8 +30,10 @@ export function useRecordJson(
   node: string | null,
   port: string | null,
   /** Nothing new is asked while paused */
-  paused = false
-): RecordJson {
+  paused = false,
+  /** The last value's stays for a moment, `isOld` once it's shown as old */
+  keepsLast = false
+): RecordJson & { isOld?: boolean } {
   const id = node && port ? recordJsonId(node, port) : null;
   const key = useHeld(useValueKey(id), paused);
   const [json, setJson] = useState<{ id: string | null; key: unknown; value: RecordJson }>({
@@ -38,6 +41,10 @@ export function useRecordJson(
     key: undefined,
     value: PENDING,
   });
+  // Once the strip has given it up, it isn't there again beside the next value
+  useEffect(() => {
+    if (!id) setJson(last => (last.id === null ? last : { ...last, id: null }));
+  }, [id]);
   useEffect(() => {
     if (!id || key === undefined) return;
     let gone = false;
@@ -68,5 +75,10 @@ export function useRecordJson(
       gone = true;
     };
   }, [id, key]);
-  return json.id === id && json.key === key ? json.value : PENDING;
+  const isCurrent = json.id === id && json.key === key;
+  const isKept = keepsLast && id !== null && json.id === id;
+  const isLate = useIsLate(isCurrent || !isKept);
+  const isOld = useIsOld(isCurrent || !isKept);
+  if (isCurrent) return json.value;
+  return isKept && !isLate ? { ...json.value, isOld } : PENDING;
 }

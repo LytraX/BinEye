@@ -77,6 +77,8 @@ function strips(
     id,
     text: (port: string) =>
       container.querySelector(`[data-bm-result-port="${port}"]`)?.textContent ?? null,
+    isOld: (port: string) =>
+      container.querySelector(`[data-bm-result-port="${port}"][data-bm-old]`) !== null,
   };
 }
 
@@ -150,12 +152,20 @@ describe('the strip of one output of several', () => {
     expect(both()).toEqual([false, false]);
     act(() => useEngineStore.getState().setKeys({ [s.id]: 'k2' }));
     expect(both()).toEqual([false, false]);
+    const isOld = () => ['header', 'payload'].map(port => s.isOld(port));
+    expect(isOld()).toEqual([false, false]);
     const seen = new Set<string>();
-    await waitFor(() => {
-      seen.add(String(both()));
-      expect(both()).toEqual([true, true]);
-    });
-    expect([...seen]).toEqual(['false,false', 'true,true']);
+    const timeout = 3000;
+    await waitFor(
+      () => {
+        seen.add(String([...both(), ...isOld()]));
+        expect(both()).toEqual([true, true]);
+      },
+      { timeout }
+    );
+    // As it was, then shown as old, then gone
+    expect(seen).toContain('false,false,true,true');
+    expect([...seen].at(-1)).toBe('true,true,false,false');
     // One that comes again is said again
     act(() => useEngineStore.getState().setResult(s.id, { ...failed(key), key: 'k2' }));
     expect(both()[0]).toBe(false);
@@ -256,4 +266,20 @@ describe('the strip of one output of several', () => {
     mockMissing.mockReturnValue('in');
     expect(strips(LEB, null, {}).text('rest')).toBe('no input');
   });
+});
+
+it('draws its note after a number too, and none in an error’s place', () => {
+  const id = useSheetStore.getState().addNode({ kind: 'op', op: LEB }, { x: 0, y: 0 });
+  useEngineStore.getState().setKeys({ [id]: 'k1' });
+  useEngineStore.getState().setResult(id, { ...value(new Uint8Array([0, 0, 8, 0, 6])), key: 'k1' });
+  const { container } = render(
+    <ResultStrip nodeId={id} opId={LEB} type="number" note={<i>turn right by 90°</i>} />
+  );
+  expect(container.textContent).toMatch(/6.*turn right by 90°$/);
+  act(() =>
+    useEngineStore
+      .getState()
+      .setResult(id, { ...failed('bridge.leb128.decode.errors.noNumbers'), key: 'k1' })
+  );
+  expect(container.textContent).not.toContain('turn right');
 });

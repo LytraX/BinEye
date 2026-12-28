@@ -38,7 +38,7 @@ import { isList } from '@shared/tools/bitsmixer/list-types';
 import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
-import { useOutputState, usePortHead } from '@/bitsmixer/features/nodes/use-wired-source';
+import { useOutputState, usePortHead, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -108,7 +108,6 @@ function EntropyMonitorViewImpl({
   } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
   const wired = useOutputState(engineSource, sourcePort);
-  const failedTitle = useFailedTitle(wired?.error, source);
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
@@ -117,6 +116,9 @@ function EntropyMonitorViewImpl({
   const mode = isCounts ? 'frequency' : setMode;
   const entropyMode = mode === 'entropy';
   const hidden = entropyMode ? entropyId(node.id) : frequencyId(node.id);
+  // A list of counts is read from its own node: no hidden one measures it
+  const stop = useStop(isCounts ? engineSource : hidden, isCounts ? sourcePort : undefined, true);
+  const failedTitle = useFailedTitle(wired?.error ?? stop, source);
   // The hidden op's value key: a new value reads again
   const epoch = useEngineStore(s => s.keys[hidden]);
   // A list: one item, the stepper's; the engine measures it through the hidden Item at, whose
@@ -297,7 +299,9 @@ function EntropyMonitorViewImpl({
     empty = t('tools.bitsmixer.nodes.entropy.empty');
   else if (problem) empty = asTr(t)(problem.key, problem.values);
   else if (entropyMode ? blocks.count === 0 : !bars)
-    empty = t(`tools.bitsmixer.nodes.entropy.${isCounts ? 'counts.loading' : 'loading'}`);
+    empty = stop
+      ? t('tools.bitsmixer.strip.upstream', { node: failedTitle })
+      : t(`tools.bitsmixer.nodes.entropy.${isCounts ? 'counts.loading' : 'loading'}`);
 
   const openBlockSize = () => {
     if (!blockRef.current) return;

@@ -57,6 +57,14 @@ import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { sizeHint } from '@shared/utils/size-units';
 import styles from './bm-node.module.scss';
 
+/** A setting that the wire on one of the node's inputs decides (Turn's, by its Orientation) */
+export interface Given {
+  /** Null when what came gives none, undefined while it isn't known */
+  value: BmParam | null | undefined;
+  /** The input's label */
+  by: string;
+}
+
 interface ParamRowProps {
   ref?: React.Ref<HTMLSpanElement>;
   nodeId: string;
@@ -90,6 +98,8 @@ interface ParamRowProps {
    * read-only here; `wired`, the instance's port is wired and its wire gives the value
    */
   onChain?: 'value' | 'wired';
+  /** Shown in the place of `value`, which can't be changed here then */
+  given?: Given;
   /**
    * A stepper that picks one of what the value has (Decode image's Frame), drawn "‹ 7 / 48 ›"; its
    * `last` is null while it isn't known, and below `first` when the value has none
@@ -142,7 +152,12 @@ function useWiredParam(nodeId: string, port: string) {
         </span>
       ) : null;
   }
-  return { source, value, instead };
+  return { source, value, instead, isOld: result?.isOld === true };
+}
+
+/** What a wired row shows: as old, while the source works on the next value for long */
+function Wired({ isOld, children }: { isOld: boolean; children: React.ReactNode }) {
+  return <span className={cc([styles.wiredValue, isOld && styles.old])}>{children}</span>;
 }
 
 /**
@@ -162,19 +177,21 @@ function WiredBytes({
   label: string;
   constraint?: OpParam['constraint'];
 }) {
-  const { value, instead } = useWiredParam(nodeId, port);
-  if (instead !== undefined) return instead;
+  const { value, instead, isOld } = useWiredParam(nodeId, port);
+  if (instead !== undefined) return <Wired isOld={isOld}>{instead}</Wired>;
   // The wired output's own bytes (another output than the source's first too)
   return (
-    <BytesField
-      hex={value ? bytesToHex(value.head.subarray(0, STRIP_BYTES)) : ''}
-      form="hex"
-      constraint={constraint?.len}
-      wired={{ size: value ? (value.size ?? value.known) : null }}
-      label={label}
-      onChange={() => undefined}
-      onFormChange={() => undefined}
-    />
+    <Wired isOld={isOld}>
+      <BytesField
+        hex={value ? bytesToHex(value.head.subarray(0, STRIP_BYTES)) : ''}
+        form="hex"
+        constraint={constraint?.len}
+        wired={{ size: value ? (value.size ?? value.known) : null }}
+        label={label}
+        onChange={() => undefined}
+        onFormChange={() => undefined}
+      />
+    </Wired>
   );
 }
 
@@ -194,10 +211,10 @@ function WiredNumber({
   port: string;
   bytes?: boolean;
 }) {
-  const { source, value, instead } = useWiredParam(nodeId, port);
-  if (instead !== undefined) return instead;
+  const { source, value, instead, isOld } = useWiredParam(nodeId, port);
+  if (instead !== undefined) return <Wired isOld={isOld}>{instead}</Wired>;
   return (
-    <span className={styles.wiredState} data-bm-wired-number>
+    <span className={cc([styles.wiredState, isOld && styles.old])} data-bm-wired-number>
       {value && source && isScalar(source.type) ? (
         <ScalarSummary type={source.type} bytes={value.head} className={styles.inputScalar} />
       ) : null}
@@ -245,16 +262,18 @@ function WiredText({
   /** The parameter holds line breaks: the field's LINES chip, as when typed */
   lines: boolean;
 }) {
-  const { value, instead } = useWiredParam(nodeId, port);
-  if (instead !== undefined) return instead;
+  const { value, instead, isOld } = useWiredParam(nodeId, port);
+  if (instead !== undefined) return <Wired isOld={isOld}>{instead}</Wired>;
   return (
-    <TextField
-      value={value ? wiredText(value) : ''}
-      label={label}
-      lines={lines}
-      disabled
-      onChange={() => undefined}
-    />
+    <Wired isOld={isOld}>
+      <TextField
+        value={value ? wiredText(value) : ''}
+        label={label}
+        lines={lines}
+        disabled
+        onChange={() => undefined}
+      />
+    </Wired>
   );
 }
 
@@ -267,7 +286,7 @@ export const ParamRow = memo(function ParamRow({
   param,
   paramId = param.id,
   label: labelOverride,
-  value,
+  value: ownValue,
   form: storedForm,
   wiredFrom,
   lockedBy = null,
@@ -275,9 +294,11 @@ export const ParamRow = memo(function ParamRow({
   promotable,
   promotedAs,
   onChain,
+  given,
   pick: picked,
   ref,
 }: ParamRowProps) {
+  const value = given?.value ?? ownValue;
   const [promoteAt, setPromoteAt] = useState<{ x: number; y: number } | null>(null);
   const label = labelOverride ?? opText(opId, `params.${param.id}.label`);
   const setParam = useCallback(
@@ -307,7 +328,7 @@ export const ParamRow = memo(function ParamRow({
       wireIsEmpty(s, { node: nodeId, port: paramId })
   );
   // A setting that would hide a wired parameter's row can't be chosen
-  const off = wired || lockedBy !== null || onChain !== undefined;
+  const off = wired || lockedBy !== null || onChain !== undefined || given !== undefined;
   const action = (bytes?: { stored: string; typed: string | null }) => (
     <ParamAction
       param={param}
@@ -617,7 +638,7 @@ export const ParamRow = memo(function ParamRow({
     <div
       data-bm-param={paramId}
       data-node-canvas-port-row={param.port ? '' : undefined}
-      data-bm-locked={lockedBy !== null || undefined}
+      data-bm-locked={lockedBy !== null || given !== undefined || undefined}
       className={
         param.control === 'bytes' ||
         param.control === 'number' ||
@@ -657,7 +678,12 @@ export const ParamRow = memo(function ParamRow({
           onClose={() => setPromoteAt(null)}
         />
       )}
-      {onChain === 'wired' ? (
+      {given ? (
+        <span className={cc([styles.control, styles.controlLocked])}>
+          {given.value === null ? <NoValue /> : given.value === undefined ? null : control}
+          <HoverHint hint={() => t('tools.bitsmixer.nodes.setByWired', { input: given.by })} />
+        </span>
+      ) : onChain === 'wired' ? (
         <span className={styles.control}>
           <span className={styles.wiredState} data-bm-on-chain="wired">
             {t('tools.bitsmixer.promote.wiredOnChain')}

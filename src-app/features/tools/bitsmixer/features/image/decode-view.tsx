@@ -92,6 +92,17 @@ function FrameLines({ facts }: { facts: DecodeFacts | null }) {
 /** Its colours are what values mean where no profile is given: nothing is left to apply */
 const SRGB = /^sRGB(?!.*linear)/i;
 
+/** What the number of the Orientation output means; a file that states none gives 1 */
+export function OrientationNote({ file }: { file: DecodeFacts }) {
+  const { t } = useTranslation();
+  const text = t(`tools.bitsmixer.nodes.decode.setUpright.${file.orientation ?? 1}`);
+  return (
+    <span className={styles.orientation} title={text} data-bm-orientation-note>
+      {text}
+    </span>
+  );
+}
+
 interface DecodeNotesProps {
   opId: string;
   /** The picture's, null when it's refused */
@@ -110,7 +121,9 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
         file.profile !== undefined && !SRGB.test(file.profile) && file.profile,
         file.gamma !== undefined && t(`${K}.gamma`, { gamma: file.gamma }),
         file.hdr !== undefined && t(`${K}.hdr`, { kind: file.hdr }),
-        file.orientation !== undefined && t(`${K}.orientation.${file.orientation}`),
+        file.orientation !== undefined &&
+          file.orientation !== 1 &&
+          t(`${K}.orientation.${file.orientation}`),
       ].filter(Boolean)
     : [];
   return (

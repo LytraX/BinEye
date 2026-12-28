@@ -17,6 +17,9 @@
         "frames": {
           "hex": "0000080001"
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "palette": {
           "error": {
             "key": "image.file.decode.errors.noPalette",
@@ -47,6 +50,9 @@
           "sha256": "e655fab2dfa275bc14bf9b87976bae2f54581523dd8bb250124cf92dbfa44d87"
         },
         "frames": {
+          "hex": "0000080001"
+        },
+        "orientation": {
           "hex": "0000080001"
         },
         "palette": {
@@ -81,6 +87,9 @@
         "frames": {
           "hex": "0000080001"
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "palette": {
           "error": {
             "key": "image.file.decode.errors.noPalette",
@@ -111,6 +120,9 @@
           "sha256": "e655fab2dfa275bc14bf9b87976bae2f54581523dd8bb250124cf92dbfa44d87"
         },
         "frames": {
+          "hex": "0000080001"
+        },
+        "orientation": {
           "hex": "0000080001"
         },
         "palette": {
@@ -145,6 +157,9 @@
         "frames": {
           "hex": "0000080001"
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "palette": {
           "error": {
             "key": "image.file.decode.errors.noPalette",
@@ -175,6 +190,9 @@
           "sha256": "e655fab2dfa275bc14bf9b87976bae2f54581523dd8bb250124cf92dbfa44d87"
         },
         "frames": {
+          "hex": "0000080001"
+        },
+        "orientation": {
           "hex": "0000080001"
         },
         "palette": {
@@ -209,6 +227,9 @@
         "frames": {
           "hex": "0000080001"
         },
+        "orientation": {
+          "hex": "0000080001"
+        },
         "palette": {
           "error": {
             "key": "image.file.decode.errors.noPalette",
@@ -239,6 +260,9 @@
           "sha256": "13df96cb76b0bed4c98f300ae4494cdb6d1c4e38d36ffb1255113398b1e4ea5c"
         },
         "frames": {
+          "hex": "0000080001"
+        },
+        "orientation": {
           "hex": "0000080001"
         },
         "palette": {
@@ -317,6 +341,9 @@
           "sha256": "e655fab2dfa275bc14bf9b87976bae2f54581523dd8bb250124cf92dbfa44d87"
         },
         "frames": {
+          "hex": "0000080001"
+        },
+        "orientation": {
           "hex": "0000080001"
         },
         "palette": {

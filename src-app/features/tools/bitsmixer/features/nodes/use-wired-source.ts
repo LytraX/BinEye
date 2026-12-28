@@ -17,7 +17,7 @@ import { engineScope } from '@/bitsmixer/stores/open-chain';
 import type { FormatDetection } from '@shared/format/detection/types';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
-import { useIsLate } from './use-is-late';
+import { useIsLate, useIsOld } from './use-is-late';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   isNamedChainOutput,
@@ -37,6 +37,10 @@ export interface WiredValue {
 /** An output's first bytes, by its own window: for an output that isn't the node's first */
 type PortHeadResult = { value: WiredValue; error?: never } | { error: BmErrorInfo; value?: never };
 
+/** Whether what a node shows is of older inputs for so long that it's shown as old */
+export const useIsAged = (node: string | null): boolean =>
+  useEngineStore(s => node !== null && s.aged[node] === true);
+
 /**
  * Whether a node's other outputs are asked for their own values: it ran, and what failed, if
  * anything, is here, as an op can fail one output (the first too) and give the others
@@ -51,7 +55,7 @@ export function usePortHeadResult(
   node: string | null,
   port: string | null,
   format = false
-): PortHeadResult | null {
+): (PortHeadResult & { isOld: boolean }) | null {
   const valueKey = useValueKey(node, port);
   const complete = useEngineStore(s => {
     const state = format && node ? s.status[node]?.state : undefined;
@@ -113,22 +117,34 @@ export function usePortHeadResult(
       if (useEngineStore.getState().cancelled[node]) request?.cancel();
     };
   }, [node, port, valueKey, format, complete, cancelled, retry]);
-  // The last value stays until the next comes. Its error doesn't: the node's first output shows the
-  // next value from its first bytes on, and the error would stand beside it for all of the run
-  const late = useIsLate(valueKey, read?.of === valueKey);
-  return read?.result.error && late ? null : (read?.result ?? null);
+  // What the last value gave stays for a moment, and goes with the node's first output's, not just after it
+  const isCurrent = valueKey === undefined || read?.of === valueKey;
+  const isNodeLate = useEngineStore(s => !!node && s.late[node] === true);
+  const late = useIsLate(isCurrent) || (isNodeLate && !isCurrent);
+  const isNodeAged = useIsAged(node);
+  const isOld = useIsOld(isCurrent) || (isNodeAged && !isCurrent);
+  const stop = useStop(node, port ?? undefined);
+  const stopped = useMemo(() => stop && { error: stop, isOld: false }, [stop]);
+  const result = late || !node || port === null ? undefined : read?.result;
+  const shown = useMemo(() => (result ? { ...result, isOld } : null), [result, isOld]);
+  return stopped && read?.of !== valueKey ? stopped : shown;
 }
 
-/**
- * What the node's first output gave, for a strip or a view: an error of the value before goes as
- * another output's does, at the same moment
- */
-export function useFirstResult(node: string | null): StripResult | undefined {
-  const result = useEngineStore(s => (node ? s.results[node] : undefined));
-  const valueKey = useValueKey(node);
-  const late = useIsLate(valueKey, result?.key === undefined || result.key === valueKey);
-  return result?.error && late ? undefined : result;
+/** Why a node's output has no value while something ends each engine (`runtime.stopOf`) */
+export function useStop(node: string | null, port?: string, isAll = false): BmErrorInfo | null {
+  const said = useEngineStore(s => {
+    const stop = node && s.problem?.kind === 'failing' ? runtime.stopOf(node, port, isAll) : null;
+    return stop && JSON.stringify(stop);
+  });
+  return useMemo(() => {
+    const stop: BmErrorInfo | null = said ? JSON.parse(said) : null;
+    return stop;
+  }, [said]);
 }
+
+/** What the node's first output gave, for a strip or a view */
+export const useFirstResult = (node: string | null): StripResult | undefined =>
+  useEngineStore(s => (node ? s.results[node] : undefined));
 
 export function usePortHead(
   node: string | null,
@@ -171,6 +187,8 @@ export function useOutputRead(node: string | null, port: string | undefined): Ou
 export interface OutputState {
   error?: BmErrorInfo;
   value: WiredValue | null;
+  /** It's of older inputs, and shown so */
+  isOld?: boolean;
 }
 
 /** What one output of a node gave (`port` undefined: its first); null while it isn't known */
@@ -181,13 +199,14 @@ export function useOutputState(node: string | null, port: string | undefined): O
     read === 'own' ? node : null,
     read === 'own' ? (port ?? null) : null
   );
+  const isAged = useIsAged(node);
   return useMemo(() => {
     if (read === 'own')
-      return own && (own.error ? { error: own.error, value: null } : { value: own.value });
+      return own && { error: own.error, value: own.value ?? null, isOld: own.isOld };
     if (read === 'waits' || !result) return null;
-    if (result.error) return { error: result.error, value: null };
-    return port === undefined ? { value: result } : null;
-  }, [read, own, result, port]);
+    if (result.error) return { error: result.error, value: null, isOld: isAged };
+    return port === undefined ? { value: result, isOld: isAged } : null;
+  }, [read, own, result, port, isAged]);
 }
 
 export function useWiredSource(

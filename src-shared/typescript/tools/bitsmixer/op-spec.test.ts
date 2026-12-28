@@ -344,6 +344,8 @@ describe('BitsMixer ops', () => {
       'text.encoding.fix-mojibake': 'in → out',
       // Its Password input made it two ports; its bypass stays the archive's
       'compress.archive.extract': 'in → out',
+      // The Orientation input made it two ports
+      'image.area.turn': 'in → out',
       // The Weak key output is internal; the pair is the bytes
       'cipher.des.decrypt': 'in → out',
       'cipher.des.encrypt': 'in → out',

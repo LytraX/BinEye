@@ -620,7 +620,7 @@ def decode_cases():
         image = drawn(w, h, items)
         given = {"hex": data.hex()} if isinstance(data, bytes) else {"text": data}
         DECODED.append({"name": name, "params": params or {}, "in": {"in": given}, "out": {
-            "image": values.out_of(image.value), "frames": png.number(1),
+            "image": values.out_of(image.value), "frames": png.number(1), "orientation": png.number(1),
             **{port: {"error": {"key": f"image.file.decode.errors.{key}", "values": {}}} for port, key in (("palette", "noPalette"), ("delay", "noDelay"))},
             "facts": said({"frames": 1, "first": 1, "svg": {"width": w, "height": h, **facts}})}})
 

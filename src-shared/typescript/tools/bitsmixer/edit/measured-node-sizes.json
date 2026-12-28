@@ -184,7 +184,7 @@
   "hash.xxhash.digest": {"node":{"kind":"op","op":"hash.xxhash.digest"},"width":300,"height":200,"ports":{"in":45,"seed":112,"out":178}},
   "image.analyse.histogram": {"node":{"kind":"op","op":"image.analyse.histogram"},"width":300,"height":316,"ports":{"in":45,"red":84,"green":126,"blue":168,"alpha":210,"grey":252,"index":294}},
   "image.area.crop": {"node":{"kind":"op","op":"image.area.crop"},"width":300,"height":339,"ports":{"in":45,"left":76,"top":134,"width":193,"height":251,"out":317}},
-  "image.area.turn": {"node":{"kind":"op","op":"image.area.turn"},"width":300,"height":170,"ports":{"in":45,"out":148}},
+  "image.area.turn": {"node":{"kind":"op","op":"image.area.turn"},"width":300,"height":198,"ports":{"in":45,"orientation":73,"out":176}},
   "image.bits.lowest": {"node":{"kind":"op","op":"image.bits.lowest"},"width":300,"height":246,"ports":{"in":45,"out":224}},
   "image.bits.plane": {"node":{"kind":"op","op":"image.bits.plane"},"width":300,"height":170,"ports":{"in":45,"out":148}},
   "image.channels.join": {"node":{"kind":"op","op":"image.channels.join"},"width":300,"height":190,"ports":{"red":45,"green":73,"blue":101,"alpha":129,"out":168}},

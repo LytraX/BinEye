@@ -188,7 +188,7 @@ export async function parserFromEngine(from: PortRef): Promise<string> {
   try {
     const end = engineEndOf(useSheetStore.getState(), from);
     if (!end) return PARSE_JSON;
-    const client = await runtime.ensureClient();
+    const client = await runtime.ensureClient({ now: true });
     const w = await client.request(end.node, end.port, 0, SNIFF_BYTES, { priority: 10 }).result;
     return parserForText(w.bytes);
   } catch {

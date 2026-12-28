@@ -10,6 +10,7 @@ import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { itemPreview } from '@shared/tools/bitsmixer/list-preview';
 import type { ListState } from './use-list';
+import { StripWorking } from '@/bitsmixer/features/nodes/strip-working';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 
 type T = ReturnType<typeof useTranslation>['t'];
@@ -72,9 +73,7 @@ export function ListStripContent({
       </span>
     );
   }
-  if (list.state !== 'value') {
-    return <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.working')}</span>;
-  }
+  if (list.state !== 'value') return <StripWorking />;
   const { info, first } = list.facts;
   return (
     <>

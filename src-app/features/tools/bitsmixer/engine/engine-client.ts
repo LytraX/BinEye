@@ -199,7 +199,7 @@ export function engineClient(): Promise<BmClient> {
     started = createTransport().then(
       t => {
         transport = t;
-        const client = new BmClient(t);
+        const client = new BmClient(t, { waitsAfterStops: true });
         // The start's measure (LOADING.md): the first engine that answered its hello
         const off = client.on(e => {
           if (e.type === 'engine-started') {

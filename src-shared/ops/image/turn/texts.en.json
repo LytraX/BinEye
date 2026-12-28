@@ -1,10 +1,14 @@
 {
   "title": "Turn",
-  "description": "Mirror a picture and turn it by quarters. Every pixel is moved and none is changed. To set a photo upright by its Exif orientation: 1 needs nothing, 2 Mirror, 3 180°, 4 180° and Mirror, 5 90° left and Mirror, 6 90° right, 7 90° right and Mirror, 8 90° left.",
+  "description": "Mirror a picture and turn it by quarters. Every pixel is moved and none is changed. To set a photo upright, wire Decode image's Orientation to Turn's: the number sets both settings, and 1 leaves the picture as it is. The same by hand: 1 needs nothing, 2 Mirror, 3 180°, 4 180° and Mirror, 5 90° left and Mirror, 6 90° right, 7 90° right and Mirror, 8 90° left.",
   "ports": {
     "in": {
       "label": "Image",
       "tooltip": "The picture"
+    },
+    "orientation": {
+      "label": "Orientation",
+      "tooltip": "A photo's Exif orientation, from 1 to 8, as Decode image gives it. Wired, it sets Mirror and Turn"
     },
     "out": {
       "label": "Image",
@@ -27,9 +31,11 @@
       }
     }
   },
-  "errors": {},
+  "errors": {
+    "notOrientation": "The orientation is a whole number from 1 to 8, not {{value}}"
+  },
   "examples": {
-    "photo-upright": "A picture lying on its side, as a phone saves it with Exif orientation 6",
+    "photo-upright": "A picture lying on its side, as a phone saves it with Exif orientation 6: the wire sets it upright",
     "mirrored": "A picture whose columns are its rows, Exif orientation 5"
   }
 }

@@ -36,8 +36,8 @@ const DAMAGE = new Set(
   ].map(key => `${DECODE_IMAGE}.errors.${key}`)
 );
 
-/** Exif's, without 1, the picture as it's stored: the op leaves that one out */
-export type Orientation = 2 | 3 | 4 | 5 | 6 | 7 | 8;
+/** Exif's: 1 is the picture as it's stored */
+export type Orientation = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 /** The op's own JSON (decode_image.cpp, factsText) */
 export interface DecodeFacts {
@@ -60,6 +60,7 @@ export interface DecodeFacts {
   profile?: string;
   gamma?: string;
   hdr?: string;
+  /** None when the file states none, or a number that isn't one */
   orientation?: Orientation;
   /** A chunk the picture's kind has no use for */
   unused?: string;
