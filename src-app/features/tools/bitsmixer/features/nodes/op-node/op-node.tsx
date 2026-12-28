@@ -385,7 +385,9 @@ function OpBody({
           <RasterNote nodeId={node.id} params={shownParams} />
         )}
         {spec.id === COMPARE_IMAGES && <CompareNote nodeId={node.id} />}
-        {spec.id === ENCODE_ANIMATION && !perItem && !bypassed && <AnimationNote nodeId={node.id} />}
+        {spec.id === ENCODE_ANIMATION && !perItem && !bypassed && (
+          <AnimationNote nodeId={node.id} />
+        )}
       </div>
       {isQuery ? (
         <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} bypassed={pair !== null} />
