@@ -7,6 +7,7 @@
  */
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { create } from 'zustand';
+import { OldResults } from './old-results';
 import type { FormatDetection } from '@shared/format/detection/types';
 import type {
   BmErrorInfo,
@@ -56,6 +57,8 @@ export const isAboutNodes = (problem: EngineProblem): boolean =>
 export interface EngineState {
   status: Record<string, BmNodeStatus>;
   results: Record<string, StripResult>;
+  /** The nodes whose result went as it was of older inputs, until they have another one */
+  late: Record<string, true>;
   /** Nodes the user cancelled (and those waiting on them): no new requests until Run */
   cancelled: Record<string, true>;
   /** When each node's current run started (performance.now()), for the 300 ms rule (4.5) */
@@ -98,6 +101,11 @@ export interface EngineState {
     working?: ReadonlySet<string>
   ): void;
   setResult(id: string, result: StripResult | null): void;
+  /**
+   * These nodes' results are of older inputs: they go, and an error that the engine said of them. A result does
+   * by itself a moment after its node has another key (old-results.ts)
+   */
+  dropOld(ids: readonly string[]): void;
   /** What `changes` does to the store, as one change of it: subscribers hear of it once */
   atOnce(changes: () => void): void;
   /** A node's result, also one an `atOnce` under way has set: `results` doesn't have it yet */
@@ -127,6 +135,7 @@ export interface EngineState {
 const EMPTY = {
   status: {},
   results: {},
+  late: {},
   cancelled: {},
   runningSince: {},
   runningSeen: {},
@@ -213,6 +222,12 @@ export const useEngineStore = create<EngineState>()((write, read) => {
     if (held) Object.assign(held, typeof change === 'function' ? change(get()) : change);
     else write(change);
   };
+  const old = new OldResults(ids => get().dropOld(ids));
+  const noteOld = (id: string) => {
+    const { results, keys } = get();
+    const key = results[id]?.key;
+    old.note(id, key !== undefined && keys[id] !== undefined && key !== keys[id]);
+  };
   return {
     ...EMPTY,
 
@@ -248,6 +263,7 @@ export const useEngineStore = create<EngineState>()((write, read) => {
       const ids = Object.keys(keys);
       if (ids.length === Object.keys(prev).length && ids.every(id => prev[id] === keys[id])) return;
       set({ keys: { ...keys } });
+      for (const id of Object.keys(get().results)) noteOld(id);
     },
 
     mergeStatus(nodes, generation, working) {
@@ -300,10 +316,24 @@ export const useEngineStore = create<EngineState>()((write, read) => {
 
     setResult(id, result) {
       if (result && sameResult(get().results[id], result)) return;
+      const { [id]: wasLate, ...late } = get().late;
       const results = { ...get().results };
       if (result) results[id] = result;
       else delete results[id];
-      set({ results });
+      set(wasLate ? { results, late } : { results });
+      noteOld(id);
+    },
+
+    dropOld(ids) {
+      const results = { ...get().results };
+      const status = { ...get().status };
+      const late = { ...get().late };
+      for (const id of ids) {
+        late[id] = true;
+        delete results[id];
+        if (status[id]?.state === 'error') delete status[id];
+      }
+      set({ results, status, late });
     },
 
     setCancelled(ids, cancelled) {
@@ -362,12 +392,14 @@ export const useEngineStore = create<EngineState>()((write, read) => {
 
     prune(ids) {
       const s = get();
-      const of = [s.status, s.results, s.cancelled, s.runningSince, s.runningSeen];
+      const of = [s.status, s.results, s.late, s.cancelled, s.runningSince, s.runningSeen];
       // Every change of the sheet comes here, and each change of the store asks all the nodes
       if (of.every(r => Object.keys(r).every(id => ids.has(id)))) return;
+      old.keep(ids);
       set({
         status: pick(s.status, ids),
         results: pick(s.results, ids),
+        late: pick(s.late, ids),
         cancelled: pick(s.cancelled, ids),
         runningSince: pick(s.runningSince, ids),
         runningSeen: pick(s.runningSeen, ids),
@@ -391,10 +423,13 @@ export const useEngineStore = create<EngineState>()((write, read) => {
     },
 
     forgetNodes() {
-      set({ status: {}, results: {}, cancelled: {}, runningSince: {}, runningSeen: {}, keys: {} });
+      old.keep(new Set());
+      const none = { status: {}, results: {}, late: {}, cancelled: {}, keys: {} };
+      set({ ...none, runningSince: {}, runningSeen: {} });
     },
 
     reset() {
+      old.keep(new Set());
       set({ ...EMPTY });
     },
   };

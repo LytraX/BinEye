@@ -70,7 +70,7 @@ it('asks again when a Cancel elsewhere replaced the engine, and keeps what it sh
   expect(result.current?.value?.head).toEqual(new Uint8Array([2]));
 });
 
-it('drops the last value’s error when the next takes long, and keeps it for a moment', async () => {
+it('drops the last value and its error when the next takes long, and keeps them for a moment', async () => {
   const [first, second, third] = [pending(), pending(), pending()];
   mockRequest.mockReturnValueOnce(first).mockReturnValueOnce(second).mockReturnValueOnce(third);
   const setKey = (key: string) => act(() => useEngineStore.getState().setKeys({ image: key }));
@@ -88,9 +88,8 @@ it('drops the last value’s error when the next takes long, and keeps it for a 
   await act(() => Promise.resolve(second.answer(new Uint8Array([1]))));
   expect(result.current?.value?.head).toEqual(new Uint8Array([1]));
 
-  // A value stays however long the next takes
   setKey('c');
   await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(3));
-  await act(() => new Promise(resolve => setTimeout(resolve, 400)));
   expect(result.current?.value?.head).toEqual(new Uint8Array([1]));
+  await waitFor(() => expect(result.current).toBeNull());
 });

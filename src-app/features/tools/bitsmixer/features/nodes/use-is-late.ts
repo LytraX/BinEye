@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
-
-/** How long what the last value said stays while the next is made, in ms */
-const HOLD = 300;
+import { OLD_RESULT_MS } from '@/bitsmixer/stores/old-results';
 
 /**
- * Whether the value of `key` has been waited for so long that what the last one said goes. Most
- * values come at once, and what is shown would flicker. `current`: it's there
+ * Whether the value of today has been waited for so long that what the last one said goes, whatever the inputs
+ * became meanwhile. Most values come at once, and what is shown would flicker. `isCurrent`: it's there
  */
-export function useIsLate(key: string | undefined, current: boolean): boolean {
-  const [late, setLate] = useState<string>();
+export function useIsLate(isCurrent: boolean): boolean {
+  const [isLate, setLate] = useState(false);
   useEffect(() => {
-    if (current || key === undefined) return;
-    const timer = setTimeout(() => setLate(key), HOLD);
-    return () => clearTimeout(timer);
-  }, [current, key]);
-  return !current && key !== undefined && key === late;
+    if (isCurrent) return;
+    const timer = setTimeout(() => setLate(true), OLD_RESULT_MS);
+    return () => {
+      clearTimeout(timer);
+      setLate(false);
+    };
+  }, [isCurrent]);
+  return !isCurrent && isLate;
 }

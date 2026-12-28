@@ -50,7 +50,7 @@ export function useImageFacts(
     };
   }, [node, port, active, key, place, retry]);
   const current = read?.key === key;
-  const late = useIsLate(key, current);
+  const late = useIsLate(key === undefined || current);
   if (!active || read?.place !== place) return null;
   return current || (!exact && key !== undefined && !late) ? read.info : null;
 }

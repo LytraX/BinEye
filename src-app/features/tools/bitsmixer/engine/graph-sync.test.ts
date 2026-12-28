@@ -125,6 +125,46 @@ describe('GraphSync', () => {
     expect([known, synced.mock.calls.length]).toEqual([[1, 1], 2]);
   });
 
+  it('says that a change is late which the engine doesn’t take, and not one that is put off', async () => {
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'nextTick'] });
+    const { client } = fakeClient();
+    const { edit } = client;
+    const taken: (() => void)[] = [];
+    client.edit = async e => {
+      await new Promise<void>(resolve => taken.push(resolve));
+      return edit(e);
+    };
+    const said: string[] = [];
+    let isHeld = false;
+    const sync = new GraphSync(() => Promise.resolve(client), {
+      synced: () => said.push('synced'),
+      late: () => said.push('late'),
+      hold: () => (isHeld ? new Promise<void>(() => undefined) : null),
+    });
+    const after = async (ms: number) => {
+      await settle();
+      jest.advanceTimersByTime(ms);
+      await settle();
+    };
+    sync.update(graph({ n1: 'a' }));
+    await after(1000);
+    sync.update(graph({ n1: 'b' }));
+    await after(200);
+    sync.update(graph({ n1: 'c' }));
+    await after(150);
+    expect(said).toEqual(['synced', 'late']);
+    for (let n = 0; n < 9; n++) {
+      taken.pop()?.();
+      await after(100);
+    }
+    expect(said).toEqual(['synced', 'late', 'synced']);
+    isHeld = true;
+    sync.update(graph({ n1: 'd' }));
+    await after(5000);
+    expect(said).toEqual(['synced', 'late', 'synced']);
+    jest.useRealTimers();
+  });
+
   it('never keeps another sheet waiting for an edit that was put off', async () => {
     const { client, sent } = fakeClient();
     const hold = () => new Promise<void>(() => undefined);

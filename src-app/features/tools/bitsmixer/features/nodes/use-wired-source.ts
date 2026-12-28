@@ -113,13 +113,14 @@ export function usePortHeadResult(
       if (useEngineStore.getState().cancelled[node]) request?.cancel();
     };
   }, [node, port, valueKey, format, complete, cancelled, retry]);
-  // The last value stays until the next comes. Its error doesn't: the node's first output shows the
-  // next value from its first bytes on, and the error would stand beside it for all of the run
-  const late = useIsLate(valueKey, read?.of === valueKey);
+  // What the last value gave stays for a moment, and goes with the node's first output's, not just after it
+  const isCurrent = valueKey === undefined || read?.of === valueKey;
+  const isNodeLate = useEngineStore(s => !!node && s.late[node] === true);
+  const late = useIsLate(isCurrent) || (isNodeLate && !isCurrent);
   const stop = useStop(node, port ?? undefined);
   const stopped = useMemo(() => stop && { error: stop }, [stop]);
   if (stopped && read?.of !== valueKey) return stopped;
-  return read?.result.error && late ? null : (read?.result ?? null);
+  return late ? null : (read?.result ?? null);
 }
 
 /** Why a node's output has no value while something ends each engine (`runtime.stopOf`) */
@@ -134,16 +135,9 @@ export function useStop(node: string | null, port?: string, isAll = false): BmEr
   }, [said]);
 }
 
-/**
- * What the node's first output gave, for a strip or a view: an error of the value before goes as
- * another output's does, at the same moment
- */
-export function useFirstResult(node: string | null): StripResult | undefined {
-  const result = useEngineStore(s => (node ? s.results[node] : undefined));
-  const valueKey = useValueKey(node);
-  const late = useIsLate(valueKey, result?.key === undefined || result.key === valueKey);
-  return result?.error && late ? undefined : result;
-}
+/** What the node's first output gave, for a strip or a view */
+export const useFirstResult = (node: string | null): StripResult | undefined =>
+  useEngineStore(s => (node ? s.results[node] : undefined));
 
 export function usePortHead(
   node: string | null,

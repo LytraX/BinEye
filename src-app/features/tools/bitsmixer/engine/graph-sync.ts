@@ -15,6 +15,7 @@ import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import type { BmEdit, BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { isProbeNode } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { OLD_RESULT_MS } from '@/bitsmixer/stores/old-results';
 import { applyEdits, diffGraphs } from './graph-glue';
 
 /** The node or chain an edit is about */
@@ -83,6 +84,11 @@ export interface GraphSyncListener {
    * back) or every edit was refused, when no `synced` comes
    */
   settled?(): void;
+  /**
+   * A change has waited for the engine to take it for as long as a result of older inputs stays shown. Not said
+   * of one that is put off (`hold`), whose turn comes once the one before it was seen
+   */
+  late?(): void;
   /** The current sheet failed to load and waits for a change or a reload. */
   loadRefused?(error: BmError): void;
   /**
@@ -127,6 +133,8 @@ export class GraphSync {
   private reached: BmGraph | null = null;
   /** Ends the wait of an edit that was put off */
   private wake: (() => void) | null = null;
+  /** Until `late` */
+  private lateTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly client: () => Promise<BmClient>,
@@ -142,6 +150,7 @@ export class GraphSync {
       else this.probeChains.add(hash);
     }
     for (const hash of Object.keys(loadGraph.chains ?? {})) this.probeChains.delete(hash);
+    if (this.lateTimer === null) this.beLate();
     // Another graph than the one that failed, perhaps in answer to it: the next try is soon
     this.retryMs = 50;
     this.wake?.();
@@ -253,14 +262,29 @@ export class GraphSync {
     return refused;
   }
 
+  /** Counts from now on, or no more, until `late` is said */
+  private beLate(isLate = true): void {
+    if (this.lateTimer !== null) clearTimeout(this.lateTimer);
+    this.lateTimer = null;
+    if (!isLate) return;
+    this.lateTimer = setTimeout(() => {
+      this.lateTimer = null;
+      if (this.disposed) return;
+      if (this.wake) this.beLate();
+      else this.listener.late?.();
+    }, OLD_RESULT_MS);
+  }
+
   private say(generation: number): void {
     this.unsaid = false;
+    this.beLate(this.reached !== this.wanted);
     this.listener.synced(generation);
   }
 
   /** Nothing more to send */
   private rest(generation: number): void {
     this.reached = this.wanted;
+    this.beLate(false);
     if (this.unsaid) this.say(generation);
     this.listener.settled?.();
   }

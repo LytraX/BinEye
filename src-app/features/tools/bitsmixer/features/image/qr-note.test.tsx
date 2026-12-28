@@ -116,13 +116,15 @@ describe('the search', () => {
       }
     );
 
-    it('stays away from an op that doesn’t search', async () => {
+    it('stays away from an op that doesn’t search, whose old result goes too', async () => {
       const { container, run } = await strips(true);
       const old = container.textContent;
       await run({ state: 'running', done: 5, total: 10 });
-      await wait(900);
+      await wait(200);
       expect(container.textContent).toBe(old);
       expect(old).toMatch(/ab cd/);
+      await wait(150);
+      expect(container.textContent).toBe('working…working…');
     });
   });
 });

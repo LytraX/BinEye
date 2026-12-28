@@ -409,6 +409,17 @@ class Runtime {
         if (this.refreshWanted || this.asks.ended.size) this.refreshAll();
         this.syncChanged();
       },
+      late: () => {
+        const store = useEngineStore.getState();
+        const keys = this.keysToCome();
+        const old = Object.entries(store.results).filter(
+          ([id, { key }]) => key !== undefined && key !== keys[id]
+        );
+        if (!old.length) return;
+        store.dropOld(old.map(([id]) => id));
+        // The change may be taken back before the engine has it: then no sync asks for them again
+        this.refreshWanted = true;
+      },
       loadRefused: error => {
         const message = error.key
           ? errorText({ key: error.key, values: error.values ?? {} })
