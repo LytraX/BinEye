@@ -1,6 +1,7 @@
 /**
  * The engine's documents in memory, for tests: a container is its manifest, with the texts of its
- * entries after it, and which of those aren't what was stored. What an entry is copied from has to be there, as in the engine.
+ * entries after it, and which of those aren't what was stored. What an entry is copied from has to
+ * be there, as in the engine.
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type {
@@ -191,10 +192,10 @@ export function documentsOver(files: {
       },
       docCheck: async (doc: string, entry: string, step: number, after = { at: 0, crc: 0 }) => {
         checking.steps.push({ doc, entry, at: after.at });
+        await checking.wait;
         const size = entryOf(doc, entry).length;
         const at = Math.min(size, after.at + Math.min(step, CHECK_STEP));
         const damaged = isDamaged(doc, entry);
-        await checking.wait;
         return { at, crc: at, ...(at === size && { damaged }) };
       },
       docInfo: (doc: string) =>

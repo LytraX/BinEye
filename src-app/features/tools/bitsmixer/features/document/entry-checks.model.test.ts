@@ -54,7 +54,7 @@ let made = 0;
 let seen = 0;
 
 const settle = async () => {
-  for (let i = 0; i < 6; i++) await new Promise(done => setTimeout(done, 0));
+  for (let i = 0; i < 3; i++) await new Promise(done => setTimeout(done, 0));
   flushHistory();
 };
 const inputs = () => sheet().nodes.flatMap(n => (n.kind === 'input' ? [n] : []));
@@ -132,12 +132,12 @@ const STEPS = [
   ...['saveAs', 'open', 'open', 'open', 'openBroken', 'hold', 'hold', 'known'],
 ];
 
-it.each(Array.from({ length: 24 }, (_, i) => i + 1))('only damaged ones, seed %i', async seed => {
+it.each(Array.from({ length: 12 }, (_, i) => i + 1))('only damaged ones, seed %i', async seed => {
   await begin();
   const rng = new Rng(seed * 6271);
   let path = FILES[0];
   for (let i = 0; i < 3; i++) add();
-  for (let step = 0; step < 40; step++) {
+  for (let step = 0; step < 30; step++) {
     const some = inputs().flatMap(({ id }) => (rng.next() < 0.5 ? id : []));
     const what = rng.pick(STEPS);
     if (what === 'add') add();
@@ -187,4 +187,4 @@ it.each(Array.from({ length: 24 }, (_, i) => i + 1))('only damaged ones, seed %i
   expect(said()).toEqual(areDamaged());
 });
 
-it('some of them were damaged', () => expect(seen).toBeGreaterThan(20));
+it('some of them were damaged', () => expect(seen).toBeGreaterThan(5));

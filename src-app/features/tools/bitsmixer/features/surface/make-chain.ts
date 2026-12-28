@@ -23,7 +23,6 @@ import {
   unreadableWords,
   type ChainPlan,
 } from '@/bitsmixer/stores/chain-actions';
-import { isDamaged } from '@/bitsmixer/stores/damaged-values';
 import {
   flushHistory,
   isHistoryHeld,
@@ -73,7 +72,6 @@ const isSameValue = (before: SourceRuntime, now: SourceRuntime | undefined): boo
 async function inChain(source: SourceRuntime): Promise<SourceDoc | null> {
   const { ref } = source;
   await documents.checks.known([ref]);
-  if (isDamaged(source)) return null;
   if (!isUnread(source) || !isEmbedded(ref)) {
     const kept = sourceForChain(source);
     return isEmbedded(kept) ? null : kept;

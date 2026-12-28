@@ -15,6 +15,7 @@ import { collapseRefused } from '@/bitsmixer/stores/chain-actions';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { applyHistory } from '@/bitsmixer/stores/history';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import type * as DesktopHost from './desktop-host-test-utils';
 import {
@@ -139,6 +140,28 @@ it('stays in the file that the document is saved in, and in a copy of it', async
   expect([...containerOf(disk.files.get(OTHER) ?? '').damaged]).toEqual([A]);
   expect(warningOf('key')).toBe(VALUE);
   await doc.openPath(OTHER);
+  await isKnown();
+  expect(warningOf('key')).toBe(VALUE);
+});
+
+it('is found while the document is saved into another file, and after one that didn’t open', async () => {
+  await open(A);
+  const engine = new EventTarget();
+  checking.wait = new Promise(done => engine.addEventListener('goes on', () => done()));
+  const known = isKnown();
+  Object.assign(window, { showSaveDialog: () => picked(OTHER) });
+  await doc.saveAs();
+  engine.dispatchEvent(new Event('goes on'));
+  await known;
+  expect(warningOf('key')).toBe(VALUE);
+
+  await open(A);
+  disk.files.set(OTHER, written([]));
+  approve(OTHER);
+  jest.spyOn(useSheetsStore.getState(), 'loadAll').mockImplementationOnce(() => {
+    throw new Error('no room');
+  });
+  await expect(doc.openPath(OTHER)).rejects.toThrow('no room');
   await isKnown();
   expect(warningOf('key')).toBe(VALUE);
 });
