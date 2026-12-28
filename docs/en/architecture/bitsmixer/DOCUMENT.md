@@ -503,8 +503,8 @@ the app rounds and clamps. An op's `params` are the op's (below).
     "x": 380, "y": 20, "width": 360, "height": 360, "zoom": 3, "channels": "rgb" }
   ```
 
-  - **`zoom`** is a whole number, 1 to 16 (screen pixels per image pixel); another value reads as
-    Fit. **The picture is never saved:** it's decoded again from the value wired in.
+  - **`zoom`** is a whole number, 1 to 64 (screen pixels per image pixel); another value reads as
+    Fit. BinEye 4.3 reads one above 16 as Fit. **The picture is never saved:** it's decoded again from the value wired in.
   - **`channels`** has the letters of the channels that are on, in the order `rgba`, or is `none`; another
     value reads as all of them. An older build draws all, and writes the key back.
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
