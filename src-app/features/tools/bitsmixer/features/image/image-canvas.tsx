@@ -304,12 +304,15 @@ function ImageCanvasComponent({
     if (pixels.selected) drawPixelFrame(ctx, pixels.selected, onScreen);
   });
 
+  /** The window's px in one of the view's: another number than 1 on a sheet that is zoomed */
+  const sheetZoom = (canvas: Element) => canvas.getBoundingClientRect().width / width || 1;
+
   /** The pixel under a point of the window; null beside the picture */
   const pixelUnder = ({ clientX, clientY }: Pick<MouseEvent, 'clientX' | 'clientY'>) => {
     const canvas = canvasRef.current;
     if (!canvas || scale < 1) return null;
     const box = canvas.getBoundingClientRect();
-    const zoom = box.width / width || 1;
+    const zoom = sheetZoom(canvas);
     const pixel = {
       x: Math.floor(((clientX - box.left) / zoom - place.x) / scale),
       y: Math.floor(((clientY - box.top) / zoom - place.y) / scale),
@@ -351,6 +354,7 @@ function ImageCanvasComponent({
     const click = e.shiftKey || e.ctrlKey || e.metaKey ? undefined : pixels?.selecting?.click;
     if ((!pannable && !click) || e.button !== 0) return;
     const pressed = click && pixelUnder(e);
+    const px = scale * sheetZoom(e.currentTarget);
     drag.current = { clientX: e.clientX, clientY: e.clientY, pan: place.pan, moved: !click };
     const move = (m: MouseEvent) => {
       const d = drag.current;
@@ -358,8 +362,8 @@ function ImageCanvasComponent({
       d.moved ||= isDragFrom(d, m);
       if (!d.moved || !pannable) return;
       onPan({
-        x: d.pan.x - (m.clientX - d.clientX) / scale,
-        y: d.pan.y - (m.clientY - d.clientY) / scale,
+        x: d.pan.x - (m.clientX - d.clientX) / px,
+        y: d.pan.y - (m.clientY - d.clientY) / px,
       });
     };
     const up = () => {

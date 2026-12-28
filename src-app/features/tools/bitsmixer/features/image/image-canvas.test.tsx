@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import type { ChannelSet } from '@shared/domain/channels';
 import { canvasExport } from '@features/node-canvas/export/canvas-export';
 import { ImageCanvas, type CanvasPixels } from './image-canvas';
@@ -112,4 +112,27 @@ describe('an image value’s pixels', () => {
       exported: [],
     });
   });
+});
+
+it.each([0.5, 1, 2])('goes with the pointer that drags it on a sheet at %s', zoom => {
+  jest
+    .spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue({ left: 0, top: 0, width: 200 * zoom, height: 200 * zoom } as DOMRect);
+  const onPan = jest.fn();
+  const { container } = render(
+    <ImageCanvas
+      width={200}
+      height={200}
+      picture={'the picture' as never}
+      dims={{ width: 100, height: 100 }}
+      scale={4}
+      pan={{ x: 50, y: 50 }}
+      onPan={onPan}
+    />
+  );
+  fireEvent.mouseDown(container.children[0], { button: 0, clientX: 100, clientY: 100 });
+  // 10 and 5 pixels of the picture
+  fireEvent.mouseMove(window, { clientX: 100 + 40 * zoom, clientY: 100 - 20 * zoom });
+  fireEvent.mouseUp(window);
+  expect(onPan).toHaveBeenLastCalledWith({ x: 40, y: 55 });
 });
