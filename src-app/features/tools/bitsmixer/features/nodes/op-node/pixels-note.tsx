@@ -40,8 +40,9 @@ export function pixelsNotes(
   if (op === BIT_PLANE) {
     const { channel } = params;
     if (index) return { taken: channel === 'index' ? null : 'palette', bitsLeft: 0 };
-    const colour = channel === 'red' || channel === 'green' || channel === 'blue';
-    return { taken: grey && colour ? 'grey' : null, bitsLeft: 0 };
+    // Grey is what it has, and the op refuses the other two
+    const plain = channel === 'grey' || channel === 'alpha' || channel === 'index';
+    return { taken: grey && !plain ? 'grey' : null, bitsLeft: 0 };
   }
   const set = isChannelSet(params.channels) ? params.channels : ALL_CHANNELS;
   // The op refuses these
