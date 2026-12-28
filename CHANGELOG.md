@@ -460,6 +460,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   kept the results of the inputs before, as if they were right.
 - BitsMixer: when the engine stopped just as BinEye kept a sheet's first change, the sheet had no more
   results until it was opened again. It goes on now.
+- BitsMixer: in the desktop app, BinEye could say *This page and BinEye don’t understand each other* after the
+  engine stopped, though nothing was wrong. It saves the document with the next engine now.
 - BitsMixer: in the web app and in VS Code, a node no longer stays at *working…* for good after the browser
   ended the engine.
 
