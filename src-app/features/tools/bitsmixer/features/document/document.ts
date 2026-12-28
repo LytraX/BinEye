@@ -49,7 +49,9 @@ import {
   newDocumentId,
   resolveManifestChains,
   serializeManifest,
+  type EmbeddedDataDoc,
   type EmbeddedSourceDoc,
+  type InlineDataDoc,
   type LinkedFileDoc,
   type ManifestDoc,
   type SourceDoc,
@@ -135,6 +137,7 @@ import {
   sourcesNamed,
 } from './lost-values';
 import { UNTITLED, useDocStore, type DocState } from '@/bitsmixer/stores/doc-store';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import {
   inUseKey,
   isInUse,
@@ -281,6 +284,20 @@ const keptUnread = (error: unknown): unknown =>
 const isDamaged = (error: unknown): boolean =>
   error instanceof BmError && error.code === 'document' && error.reason !== 'ioError';
 
+/** The reference of typed bytes once they are in an entry */
+function typedInEntry(
+  ref: InlineDataDoc,
+  stored: Pick<EmbeddedDataDoc, 'entry' | 'size' | 'masking'>
+): EmbeddedDataDoc {
+  const look = lookOf(ref);
+  return {
+    ...{ id: ref.id, kind: 'data', kindVersion: 1, mode: 'embedded' },
+    ...{ form: look.mode, ...lookFields(look), ...stored },
+    ...(ref.name ? { name: ref.name } : {}),
+    ...(ref.origin ? { origin: ref.origin } : {}),
+  };
+}
+
 export class Documents {
   private started = false;
   /**
@@ -331,6 +348,7 @@ export class Documents {
   readonly checks = new EntryChecks({
     client: () => this.client(),
     homeOf: entry => this.homes.get(entry),
+    readAgain: (source, damaged) => this.readAgain(source, damaged),
   });
   /** The example it came from: the session names it until something is written for the document */
   private example: string | null = null;
@@ -554,6 +572,12 @@ export class Documents {
     onBeforeSwitch(flushInputs);
     onInputFlush(commitPendingTyping, typingWaits);
     onChainViewChanged(() => this.viewChanged());
+    useSourceStore.subscribe((state, previous) => {
+      if (state.sources !== previous.sources && !this.retired) void this.checks.compare();
+    });
+    useEngineStore.subscribe((state, previous) => {
+      if (state.synced !== previous.synced && !this.retired) this.checks.again();
+    });
     onHistoryChange((step, restored) => {
       if (this.retired || this.loading || this.reopenSession || this.hostOff) return;
       if (restored) {
@@ -957,8 +981,7 @@ export class Documents {
           isEmbedded(ref) && sources[ref.id].detail === 'entryMissing' ? ref.entry : []
         )
       );
-      const values = read.sources.flatMap(ref => (isEmbedded(ref) ? ref.entry : []));
-      this.checks.begin(new Set(values), this.keepHistory);
+      this.checks.begin(read.sources.filter(isEmbedded), this.keepHistory);
       useSourceStore.getState().replaceAll(sources);
       useChainsStore.getState().loadRead(read.chains);
       useSheetsStore.getState().loadAll(read.sheets, read.activeSheet);
@@ -1253,26 +1276,17 @@ export class Documents {
       if (typed?.bytes) {
         const entry = this.nextEntry(id);
         const seed = this.maskEmbedded() ? randomSeed() : null;
-        const look = lookOf(typed.ref);
         this.pending.set(id, {
           entry,
           from: { hex: bytesToHex(typed.bytes) },
           mask: seed,
           before: s.ref,
         });
-        ref = {
-          id,
-          kind: 'data',
-          kindVersion: 1,
-          mode: 'embedded',
-          form: look.mode,
-          ...lookFields(look),
+        ref = typedInEntry(typed.ref, {
           size: s.size ?? 0,
           entry,
           masking: seed ? { seed } : null,
-          ...(ref.name ? { name: ref.name } : {}),
-          ...(ref.origin ? { origin: ref.origin } : {}),
-        };
+        });
       }
       // A patch over an entry, written applied into a new one (the fold)
       const patch = patchOfRef(ref);
@@ -1401,6 +1415,7 @@ export class Documents {
    */
   private async foldAll(): Promise<void> {
     flushInputs();
+    await this.checks.compare();
     const patches = () =>
       JSON.stringify(Object.values(useSourceStore.getState().sources).map(s => patchOfRef(s.ref)));
     for (let k = 0; k < 64 && this.hasPatches(); k++) {
@@ -1418,7 +1433,8 @@ export class Documents {
 
   /**
    * A new entry's name for a source: `sources/<id>/<n>.bin`, n past every entry of it the
-   * containers or the pending writes have. An entry is written once: a re-embed is a new one.
+   * containers or the pending writes have, or that the document's file had: what was found out of
+   * those is kept by their names. An entry is written once: a re-embed is a new one.
    */
   private nextEntry(sourceId: string): string {
     const re = new RegExp(`^sources/${sourceId.replace(/[.]/g, '\\.')}/(\\d+)\\.bin$`);
@@ -1426,6 +1442,7 @@ export class Documents {
     const names = [
       ...this.homes.keys(),
       ...historyEntries(),
+      ...this.checks.names(),
       ...[...this.pending.values()].map(p => p.entry),
     ];
     for (const s of this.manifest.sources) if (isEmbedded(s)) names.push(s.entry);
@@ -1465,6 +1482,7 @@ export class Documents {
     }
     // This write takes the latest view along with the edits.
     this.cancelViewWrite();
+    await this.checks.compare();
     const { manifest, add } = this.current(fold);
     const archive = this.historyArchive?.container.doc;
     if (archive) {
@@ -1555,6 +1573,21 @@ export class Documents {
       // after an engine restart sends the edits since the graph's load, and the first of them
       // still name it (UI.md, "The client's lifetime")
     }
+  }
+
+  /** The source's value is this damaged one of the file's (entry-checks.ts) */
+  private readAgain({ ref }: SourceRuntime, damaged: EmbeddedSourceDoc): void {
+    const store = useSourceStore.getState();
+    if (store.sources[ref.id]?.ref !== ref || !isKnownSourceDoc(ref) || ref.kind !== 'data') return;
+    const { entry, size, masking, content } = damaged;
+    const stored = { entry, size, masking, ...(content !== undefined && { content }) };
+    const { content: _new, ...own } = isEmbedded(ref) ? ref : typedInEntry(ref, stored);
+    void _new;
+    const next = this.runtimeOf(refWithPatch({ ...own, ...stored }, [], size));
+    this.pending.delete(ref.id);
+    rewriteHistorySource(ref, next);
+    this.withoutEdits(() => store.put(ref.id, next));
+    this.changed(historyDirty());
   }
 
   // ---- embedding a picked file -------------------------------------------------------------------

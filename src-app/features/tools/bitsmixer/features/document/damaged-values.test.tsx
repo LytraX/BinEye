@@ -4,16 +4,31 @@
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@i18n';
-import { createManifest, isEmbedded, serializeManifest } from '@shared/format/bitsmixer';
+import {
+  createManifest,
+  isEmbedded,
+  parseManifest,
+  serializeManifest,
+} from '@shared/format/bitsmixer';
+import { entryBytes } from '@shared/headless/bitsmixer/embedded';
+import { saveChainWithValues } from '@shared/mcp/chain-save';
 import type * as DesktopClient from '@shared/tools/bitsmixer/client/desktop';
+import { editDocument } from '@shared/tools/bitsmixer/edit/document-edits';
+import { refWithPatch, valueWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
+import { crc32 } from '@shared/utils/crc32';
 import { hostStorage } from '@utils/store/host-storage';
 import '@utils/blob-test-utils';
+import { setTyped } from '@/bitsmixer/features/input-editor/set-typed';
+import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { collapseNodes } from '@/bitsmixer/features/surface/make-chain';
 import { NodeStatus } from '@/bitsmixer/features/nodes/status/node-status';
 import { sheetCopies } from '@/bitsmixer/features/sheets/bitsmixer-sheet/copied-nodes';
 import { collapseRefused } from '@/bitsmixer/stores/chain-actions';
+import { isDamaged } from '@/bitsmixer/stores/damaged-values';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import { applyHistory } from '@/bitsmixer/stores/history';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
+import { isOpen } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -21,10 +36,13 @@ import type * as DesktopHost from './desktop-host-test-utils';
 import {
   approve,
   checking,
+  client as engine,
   containerOf,
   contentWith,
   disk,
+  hexOfText,
   picked,
+  readValue,
   resetDesktopHost,
 } from './desktop-host-test-utils';
 import * as documentModule from './document';
@@ -37,6 +55,10 @@ jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
 }));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: jest.requireActual<typeof DesktopHost>('./desktop-host-test-utils').runtime,
+}));
+// The agents' engine reads the same containers
+jest.mock('@shared/headless/bitsmixer/client', () => ({
+  headlessClient: () => jest.requireActual<typeof DesktopHost>('./desktop-host-test-utils').client,
 }));
 jest.mock('@features/node-canvas/engine/engine-context', () => ({
   useNodeCanvasEngine: () => ({
@@ -54,6 +76,7 @@ jest.mock('@shared/ui/snack', () => ({
 const FILE = 'C:\\Cases\\A.bitsmixer.bineye';
 const OTHER = 'C:\\Cases\\B.bitsmixer.bineye';
 const VALUE = 'This value is damaged in the file';
+const COPIED = 'Copied. A value in it is damaged in the file';
 const REFUSED = 'Key is damaged in the file, so it can’t go in a chain';
 const sheet = useSheetStore.getState;
 let doc: documentModule.Documents;
@@ -117,6 +140,47 @@ const warningOf = (nodeId: string) => {
   unmount();
   return said;
 };
+
+const settled = async () => {
+  for (let i = 0; i < 8; i++) await new Promise(done => setTimeout(done, 0));
+};
+/** An edit that is kept over the entry until a save */
+function edit(id: string): void {
+  const source = useSourceStore.getState().sources[id];
+  const patch = [{ at: 0, delete: 1, hex: '41' }];
+  useSourceStore.getState().put(id, {
+    ...source,
+    ref: refWithPatch(source.ref, patch, 5000),
+    ...(source.value && { value: valueWithPatch(source.value, patch) }),
+  });
+  flushHistory();
+}
+/** Another value typed in the place of one: what was there */
+async function typedOver(id: string): Promise<{ hex: string }> {
+  const hex = hexOfText(readValue(id) ?? '');
+  setTyped(id, `${hex}42`, 'hex');
+  flushHistory();
+  await settled();
+  return { hex };
+}
+/** What an agent's `save_chain` of the open document refuses; null for a chain made */
+async function byAgent(ids: string[], damaged: string[]): Promise<string | null> {
+  const read = parseManifest(doc.copyNow().content);
+  if (!read.success) throw new Error(JSON.stringify(read.error));
+  const homes = doc.describe().homes as Record<string, string>;
+  const saved = await saveChainWithValues(
+    editDocument(read.manifest, true),
+    read.manifest.sheets[0].id,
+    ids,
+    'Chain 1',
+    ref => {
+      const crc = crc32(Buffer.from('x'.repeat(5000)));
+      const stored = { name: ref.entry, size: 5000, crc: damaged.includes(ref.entry) ? 1 : crc };
+      return entryBytes(ref, homes[ref.entry], stored);
+    }
+  );
+  return 'refused' in saved ? (saved.refused ?? null) : null;
+}
 
 it('is said on the node that holds it, by itself, and not on those behind it', async () => {
   await open(A, C);
@@ -192,8 +256,44 @@ describe('Collapse', () => {
   it('refuses a picture that was read before its check', async () => {
     await open(C);
     act(() => collapseNodes(['report', 'op']));
-    await waitFor(() => expect(useDocStore.getState().message?.text).toMatch(/^The data of/));
+    await waitFor(() =>
+      expect(useDocStore.getState().message?.text).toBe(
+        `${nodeTitle(sheet().nodes[3])} is damaged in the file, so it can’t go in a chain`
+      )
+    );
     expect(sheet().nodes).toHaveLength(4);
+  });
+
+  const said = () => useDocStore.getState().message?.text ?? null;
+
+  it.each([false, true])('answers as an agent’s save_chain does, edited: %s', async isEdited => {
+    await open(A);
+    await isKnown();
+    if (isEdited) edit('a');
+    const agent = await byAgent(['key', 'op'], [A]);
+    act(() => collapseNodes(['key', 'op']));
+    await waitFor(() => expect(said() !== null || isOpen()).toBe(true));
+    expect([said(), isOpen()]).toEqual(isEdited ? [null, true] : [REFUSED, false]);
+    expect(agent).toBe(said());
+  });
+
+  it('asks again for a value whose check failed, and goes on without an answer', async () => {
+    await open(A);
+    const check = jest.spyOn(engine, 'docCheck');
+    check.mockRejectedValueOnce(new Error('the disk'));
+    await isKnown();
+    expect(warningOf('key')).toBeNull();
+    act(() => collapseNodes(['key', 'op']));
+    await waitFor(() => expect(said()).toBe(REFUSED));
+    expect(warningOf('key')).toBe(VALUE);
+
+    await open(A);
+    check.mockRejectedValue(new Error('the disk'));
+    await isKnown();
+    act(() => collapseNodes(['key', 'op']));
+    await waitFor(() => expect(isOpen()).toBe(true));
+    expect(said()).toBeNull();
+    check.mockRestore();
   });
 
   it('makes one of the sound values beside it', async () => {
@@ -205,15 +305,68 @@ describe('Collapse', () => {
   });
 });
 
+it('a check that failed is made again as the engine answers, and not without an end', async () => {
+  await open(A);
+  const check = jest.spyOn(engine, 'docCheck').mockRejectedValue(new Error('the disk'));
+  const calls = () => check.mock.calls.filter(([, entry]) => entry === A).length;
+  const answers = async () => {
+    const store = useEngineStore.getState();
+    store.setSynced(store.synced + 1);
+    await settled();
+  };
+  await isKnown();
+  const first = calls();
+  await settled();
+  expect(calls()).toBe(first);
+  for (let i = 0; i < 20; i++) await answers();
+  expect(calls()).toBe(6);
+  check.mockRestore();
+
+  await open(A);
+  const again = jest.spyOn(engine, 'docCheck').mockRejectedValueOnce(new Error('the disk'));
+  await isKnown();
+  expect(warningOf('key')).toBeNull();
+  await answers();
+  await waitFor(() => expect(isDamaged(useSourceStore.getState().sources.a)).toBe(true));
+  again.mockRestore();
+});
+
+it('typed back by the field’s own undo, it is the damaged value again', async () => {
+  await open(A);
+  await isKnown();
+  const { hex } = await typedOver('a');
+  expect(warningOf('key')).toBeNull();
+  await doc.flush();
+  setTyped('a', hex, 'hex');
+  await waitFor(() => expect(isDamaged(useSourceStore.getState().sources.a)).toBe(true));
+  await doc.save();
+  expect([...containerOf(disk.files.get(FILE) ?? '').damaged]).toEqual([A]);
+  expect(useDocStore.getState().dirty).toBe(false);
+  // Of the same length, and another
+  setTyped('a', hex.replace(/..$/, '00'), 'hex');
+  await isKnown();
+  expect(warningOf('key')).toBeNull();
+});
+
+it('typed back before its check has ended, it is found', async () => {
+  await open(A);
+  const engineAnswers = new EventTarget();
+  checking.wait = new Promise(done => engineAnswers.addEventListener('on', () => done()));
+  const { hex } = await typedOver('a');
+  setTyped('a', hex, 'hex');
+  await doc.flush();
+  expect(warningOf('key')).toBeNull();
+  engineAnswers.dispatchEvent(new Event('on'));
+  await waitFor(() => expect(isDamaged(useSourceStore.getState().sources.a)).toBe(true));
+});
+
 it('a copy of it is made, and says so', async () => {
   await open(A);
   sheetCopies.copy(['sound', 'op']);
   await isKnown();
-  expect(mockSaid).not.toHaveBeenCalled();
+  expect(mockSaid).not.toHaveBeenCalledWith(COPIED);
   sheetCopies.copy(['key', 'op']);
-  await waitFor(() =>
-    expect(mockSaid).toHaveBeenCalledWith('Copied. A value in it is damaged in the file')
-  );
+  await waitFor(() => expect(mockSaid).toHaveBeenCalledWith(COPIED));
   sheetCopies.duplicate(['key']);
   await waitFor(() => expect(sheet().nodes).toHaveLength(5));
   const { id } = sheet().nodes[4];

@@ -2,12 +2,28 @@
  * Compares each value that the document's file holds with what was stored (docCheck), once, in the
  * background: small steps that let whatever the user waits for go first. A step reads its entry
  * where it is by then, as a save can have put it into another container.
+ *
+ * What was found is kept by the entry's name: an entry is written once, and a document that's open
+ * never gives a name twice (`names`). A damaged value that comes back as new bytes, as a field's own
+ * undo types it, is led back to its entry (`compare`).
  */
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import type { BmDocCheckAt } from '@shared/tools/bitsmixer/client/types';
-import type { SourceDoc } from '@shared/format/bitsmixer';
+import type { BmDocCheckAt, BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import { refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
+import { embeddedValue, patchOfRef } from '@shared/tools/bitsmixer/projection/embedded-data';
+import {
+  isEmbedded,
+  isKnownSourceDoc,
+  type EmbeddedSourceDoc,
+  type SourceDoc,
+} from '@shared/format/bitsmixer/schema';
+import { hexToBytes } from '@shared/utils/hex';
+import { sameBytes } from '@shared/utils/same-bytes';
+import { baseSizeOf } from '@/bitsmixer/features/input-editor/patched-bytes';
 import { useDamagedValues, wholeEntry } from '@/bitsmixer/stores/damaged-values';
+import { isScopedSource } from '@/bitsmixer/stores/open-chain';
+import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 
 /** Small, since a disk can take long for it and other commands wait for its end */
 const STEP_BYTES = 1 << 20;
@@ -15,11 +31,15 @@ const STEP_BYTES = 1 << 20;
 const BUSY_PAUSE_MS = 250;
 /** An engine that stopped starts again, but not for one entry without an end */
 const ENGINE_TRIES = 3;
+/** A check that failed is made again on its own up to here, and after that only for who asks */
+const MOST_TRIES = 6;
 
 interface Document {
   client(): Promise<BmClient>;
   /** The container that has the entry now */
   homeOf(entry: string): string | undefined;
+  /** The source's value is this damaged one: it reads that one's entry from now on */
+  readAgain(source: SourceRuntime, damaged: EmbeddedSourceDoc): void;
 }
 
 interface Check {
@@ -32,11 +52,21 @@ interface Check {
   onEnd: (() => void)[];
 }
 
+type Source = Pick<SourceRuntime, 'ref' | 'value' | 'size'>;
+type ReadValue = Extract<BmInputValue, { hex: string } | { file: string } | { entry: unknown }>;
+
 export class EntryChecks {
   private readonly document: Document;
+  /** The file's entries, each as a value without edits names it */
+  private readonly values = new Map<string, EmbeddedSourceDoc>();
   /** By entry: whether it's damaged */
   private readonly found = new Map<string, boolean>();
   private readonly waiting = new Map<string, Check>();
+  /** Those that couldn't be checked, and how often that was tried */
+  private readonly failed = new Map<string, number>();
+  /** The references whose values aren't one of the damaged ones */
+  private compared = new WeakSet<object>();
+  private comparing = Promise.resolve();
   private isRunning = false;
   private hurry?: () => void;
 
@@ -44,23 +74,41 @@ export class EntryChecks {
     this.document = document;
   }
 
-  /** The document's file was read: its entries are checked; `keep`: what is known of others stays */
-  begin(entries: Iterable<string>, keep = false): void {
-    const all = [...entries];
-    if (keep) for (const entry of all) this.found.delete(entry);
-    else this.found.clear();
+  /** The document's file was read: its values are checked; `keep`: what is known of others stays */
+  begin(values: readonly EmbeddedSourceDoc[], keep = false): void {
     this.stop();
+    if (!keep) for (const one of [this.values, this.found, this.failed]) one.clear();
+    const all = values.map(value => value.entry);
+    for (const value of values) this.values.set(value.entry, whole(value));
+    for (const entry of all) {
+      this.found.delete(entry);
+      this.failed.delete(entry);
+    }
+    this.compared = new WeakSet();
     this.add(all);
     this.publish();
   }
 
-  /** Checks those that nothing is known of yet */
+  /** Every entry that something can still be known of: no new one takes such a name */
+  names(): Iterable<string> {
+    return this.values.keys();
+  }
+
+  /** Checks those of the file's that nothing is known of yet */
   add(entries: Iterable<string>): void {
     for (const entry of entries) {
-      if (this.found.has(entry) || this.waiting.has(entry)) continue;
-      this.waiting.set(entry, { entry, tries: 0, isWanted: false, onEnd: [] });
+      if (!this.values.has(entry) || this.found.has(entry) || this.waiting.has(entry)) continue;
+      const tries = this.failed.get(entry) ?? 0;
+      this.failed.delete(entry);
+      this.waiting.set(entry, { entry, tries, isWanted: false, onEnd: [] });
     }
     if (this.waiting.size && !this.isRunning) void this.run();
+  }
+
+  /** The engine answers: what it failed at is tried again */
+  again(): void {
+    if (this.failed.size)
+      this.add([...this.failed].flatMap(([entry, tries]) => (tries < MOST_TRIES ? entry : [])));
   }
 
   stop(): void {
@@ -69,27 +117,92 @@ export class EntryChecks {
   }
 
   /** What is known now, for `restore` when another document couldn't take this one's place */
-  held(): { found: [string, boolean][]; waiting: string[] } {
-    return { found: [...this.found], waiting: [...this.waiting.keys()] };
+  held(): { values: EmbeddedSourceDoc[]; found: [string, boolean][]; failed: [string, number][] } {
+    return { values: [...this.values.values()], found: [...this.found], failed: [...this.failed] };
   }
 
-  restore({ found, waiting }: ReturnType<EntryChecks['held']>): void {
+  restore({ values, found, failed }: ReturnType<EntryChecks['held']>): void {
     this.begin([]);
+    for (const value of values) this.values.set(value.entry, value);
     for (const [entry, isDamaged] of found) this.found.set(entry, isDamaged);
-    this.add(waiting);
+    for (const [entry, tries] of failed) this.failed.set(entry, tries);
+    this.add([...this.values.keys()].filter(entry => !this.failed.has(entry)));
     this.publish();
   }
 
-  isWaiting(ref: SourceDoc): boolean {
-    return this.waiting.has(wholeEntry(ref) ?? '');
+  /** Whether `known` has something to do for it */
+  isWaiting(source: Source): boolean {
+    const entry = wholeEntry(source.ref) ?? '';
+    return this.waiting.has(entry) || this.failed.has(entry) || this.alike(source).length > 0;
   }
 
   /** Once it's known of each of these values whether it's damaged, or can't be known */
   async known(refs: Iterable<SourceDoc>): Promise<void> {
-    const wanted = [...refs].flatMap(ref => this.waiting.get(wholeEntry(ref) ?? '') ?? []);
+    const entries = [...refs].flatMap(ref => wholeEntry(ref) ?? []);
+    this.add(entries.filter(entry => this.failed.has(entry)));
+    const wanted = entries.flatMap(entry => this.waiting.get(entry) ?? []);
     for (const check of wanted) check.isWanted = true;
     if (wanted.length) this.hurry?.();
     await Promise.all(wanted.map(({ onEnd }) => new Promise<void>(done => onEnd.push(done))));
+    await this.compare();
+  }
+
+  /**
+   * Each value that is a damaged one again reads its entry again. Stored as the new bytes it came
+   * back as, nothing could tell any more that it's damaged
+   */
+  compare(): Promise<void> {
+    if (useDamagedValues.getState().entries.size)
+      this.comparing = this.comparing.then(async () => {
+        for (const source of Object.values(useSourceStore.getState().sources))
+          await this.compareOne(source);
+      });
+    return this.comparing;
+  }
+
+  private async compareOne(source: SourceRuntime): Promise<void> {
+    const { compared } = this;
+    const alike = this.alike(source);
+    if (!alike.length) return;
+    try {
+      const client = await this.document.client();
+      for (const value of alike)
+        if (await this.isSame(client, source, value)) return this.document.readAgain(source, value);
+      compared.add(source.ref);
+    } catch {
+      // It's asked again with the next change
+    }
+  }
+
+  /** The damaged values that it could be, by its size */
+  private alike({ ref, value, size }: Source): EmbeddedSourceDoc[] {
+    if (!canRead(value) || !isKnownSourceDoc(ref) || ref.kind !== 'data') return [];
+    if (isScopedSource(ref.id)) return [];
+    if (this.values.has(wholeEntry(ref) ?? '') || this.compared.has(ref)) return [];
+    return [...useDamagedValues.getState().entries].flatMap(entry => {
+      const damaged = this.values.get(entry);
+      return damaged?.size === size && this.document.homeOf(entry) ? damaged : [];
+    });
+  }
+
+  private async isSame(
+    client: BmClient,
+    { value, size }: SourceRuntime,
+    damaged: EmbeddedSourceDoc
+  ): Promise<boolean> {
+    const total = size ?? 0;
+    for (let at = 0; at < total; at += STEP_BYTES) {
+      const home = this.document.homeOf(damaged.entry);
+      const stored = home === undefined ? null : embeddedValue(damaged, home);
+      if (!canRead(value) || !canRead(stored)) return false;
+      const length = Math.min(STEP_BYTES, total - at);
+      const [one, other] = await Promise.all([
+        partOf(client, value, at, length),
+        partOf(client, stored, at, length),
+      ]);
+      if (!sameBytes(one, other)) return false;
+    }
+    return true;
   }
 
   private publish(): void {
@@ -138,13 +251,19 @@ export class EntryChecks {
       check.after = after;
       if (damaged === undefined) return;
       this.found.set(entry, damaged);
+      if (damaged) {
+        this.compared = new WeakSet();
+        this.publish();
+      }
       this.ends(check);
-      if (damaged) this.publish();
+      if (damaged) void this.compare();
     } catch (error) {
       if (isGone() || this.document.homeOf(entry) !== home) return;
       const isStopped = error instanceof BmError && error.code === 'engine-gone';
       // One that can't be read says so where its value is shown
-      if (!isStopped || ++check.tries >= ENGINE_TRIES) this.ends(check);
+      if (++check.tries < ENGINE_TRIES && isStopped) return;
+      this.failed.set(entry, check.tries);
+      this.ends(check);
     }
   }
 
@@ -153,3 +272,23 @@ export class EntryChecks {
     for (const done of check.onEnd) done();
   }
 }
+
+/** The value as it was before the edits over it */
+function whole(value: EmbeddedSourceDoc): EmbeddedSourceDoc {
+  const ref = refWithPatch(value, [], baseSizeOf(value.size, patchOfRef(value)));
+  return isEmbedded(ref) ? ref : value;
+}
+
+const canRead = (value: BmInputValue | null): value is ReadValue =>
+  !!value && ('hex' in value || 'file' in value || 'entry' in value);
+
+/** Typed bytes are in the page */
+const partOf = async (
+  client: BmClient,
+  value: ReadValue,
+  at: number,
+  length: number
+): Promise<Uint8Array> =>
+  'hex' in value
+    ? hexToBytes(value.hex.slice(2 * at, 2 * (at + length)))
+    : client.readInputBytes(value, at, length);

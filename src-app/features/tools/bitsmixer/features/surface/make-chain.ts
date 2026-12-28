@@ -102,7 +102,7 @@ export function withValues(planNow: PlanNow, make: (values?: ChainValues) => voi
   if (!before) return;
   const { plan, place, sources } = before;
   const isKnown = (source: SourceRuntime) =>
-    !isUnread(source) && !documents.checks.isWaiting(source.ref);
+    !isUnread(source) && !documents.checks.isWaiting(source);
   if ([...sources.values()].every(isKnown)) return make();
   const refused = chainRefused(plan);
   if (refused !== null) return sayRefused(refused);
