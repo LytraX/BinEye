@@ -77,6 +77,7 @@ import {
   type CollapseSheet,
 } from '@shared/tools/bitsmixer/edit/collapse';
 import { newChainCopy } from './chain-copy';
+import { isDamaged, useDamagedValues } from './damaged-values';
 import { expandEnvOf } from './expand-env';
 
 let said: DocState['message'] = null;
@@ -204,9 +205,11 @@ function tryCollapse(
   );
   if ('refusal' in result) return { refused: wordsOf(result.refusal) };
   const { sources } = useSourceStore.getState();
-  for (const node of sheet.nodes)
-    if (result.moved.includes(node.id) && nodeSources(node).some(id => isGone(sources[id])))
-      return { refused: unreadableWords(node) };
+  for (const node of sheet.nodes) {
+    const held = result.moved.includes(node.id) ? nodeSources(node).map(id => sources[id]) : [];
+    if (held.some(isGone)) return { refused: unreadableWords(node) };
+    if (held.some(source => isDamaged(source))) return { refused: damagedWords(node) };
+  }
   const own = chainRefusal(result.definition, useChainsStore.getState().versions, {
     isEffectOp,
     sizeOf: 'sizeOf' in values ? values.sizeOf : undefined,
@@ -225,6 +228,9 @@ const isGone = (source: SourceRuntime | undefined) =>
 
 export const unreadableWords = (node: BmUiNode): string =>
   i18n.t('tools.bitsmixer.collapse.refused.unreadable', { node: nodeTitle(node) });
+
+export const damagedWords = (node: BmUiNode): string =>
+  i18n.t('tools.bitsmixer.collapse.refused.damaged', { node: nodeTitle(node) });
 
 /** Why no chain can be made of them, but for a value that can't be read; null: one can */
 export function chainRefused(plan: ChainPlan): string | null {
@@ -263,7 +269,8 @@ export function collapseRefused(ids: readonly string[]): {
   const { levels } = useOpenChain.getState();
   const of = [
     ...[sheet.nodes, sheet.edges, sheet.frames, levels, i18n.language],
-    ...[useSourceStore.getState().sources, useChainsStore.getState().versions, ...ids],
+    ...[useSourceStore.getState().sources, useChainsStore.getState().versions],
+    ...[useDamagedValues.getState(), ...ids],
   ];
   if (lastRefused?.of.length === of.length && of.every((one, k) => one === lastRefused?.of[k]))
     return lastRefused.is;

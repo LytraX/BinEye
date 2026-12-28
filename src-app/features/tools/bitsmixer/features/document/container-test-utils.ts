@@ -1,6 +1,7 @@
 /**
  * The engine's documents in memory, for tests: a container is its manifest, with the texts of its
- * entries after it. What an entry is copied from has to be there, as in the engine.
+ * entries after it, and which of those aren't what was stored. What an entry is copied from has to
+ * be there, as in the engine.
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type {
@@ -32,14 +33,37 @@ const textOfHex = (hex: string) => heldOf(hexToBytes(hex));
 export const hexOfText = (text: string) => bytesToHex(new Uint8Array(Buffer.from(text)));
 
 /** A container's manifest, and the texts its entries hold */
-export function containerOf(content: string): { manifest: string; entries: Map<string, string> } {
-  const [manifest, entries = '[]'] = content.split(ENTRIES);
-  return { manifest, entries: new Map(JSON.parse(entries) as [string, string][]) };
+export function containerOf(content: string): {
+  manifest: string;
+  entries: Map<string, string>;
+  damaged: Set<string>;
+} {
+  const [manifest, entries = '[]', damaged = '[]'] = content.split(ENTRIES);
+  return {
+    manifest,
+    entries: new Map(JSON.parse(entries) as [string, string][]),
+    damaged: new Set(JSON.parse(damaged) as string[]),
+  };
 }
 
-export function contentWith(manifest: string, entries: Map<string, string>): string {
-  return entries.size ? manifest + ENTRIES + JSON.stringify([...entries]) : manifest;
+export function contentWith(
+  manifest: string,
+  entries: Map<string, string>,
+  damaged = new Set<string>()
+): string {
+  const parts = [manifest];
+  if (entries.size) parts.push(JSON.stringify([...entries]));
+  if (damaged.size) parts.push(JSON.stringify([...damaged]));
+  return parts.join(ENTRIES);
 }
+
+/** Each step of a check of an entry, and what it waits for */
+export const checking = {
+  steps: [] as { doc: string; entry: string; at: number }[],
+  wait: null as Promise<void> | null,
+};
+/** What a step reads at most, however much it may */
+const CHECK_STEP = 2000;
 
 /** What happens while a compaction is half way */
 export const compaction: { during: ((watch?: BmDocCompactWatch) => unknown) | null } = {
@@ -70,6 +94,8 @@ export function documentsOver(files: {
     return text;
   }
 
+  const isDamaged = (doc: string, entry: string) => containerOf(contentOf(doc)).damaged.has(entry);
+
   /** What a value's file or entry gives with the edits over it */
   function patched(text: string, patch: readonly BmPatchPiece[] = []): string {
     let bytes = bytesOf(text);
@@ -85,7 +111,8 @@ export function documentsOver(files: {
     throw new Error('a value this engine does not know');
   }
 
-  function saved(kept: Map<string, string>, { manifest, add = [], drop = [] }: SaveSpec) {
+  function saved(from: string, { manifest, add = [], drop = [] }: SaveSpec) {
+    const { entries: kept, damaged } = containerOf(from);
     const twice = add.find(({ name }, i) => add.findIndex(one => one.name === name) < i);
     if (twice) throw new BmError('document', twice.name, { reason: 'duplicateName' });
     const entries = new Map(kept);
@@ -103,8 +130,15 @@ export function documentsOver(files: {
       ])
     );
     for (const [name, text] of added) entries.set(name, text);
-    for (const name of drop) entries.delete(name);
-    return { content: contentWith(manifest, entries), entries: infoOf(added) };
+    // An entry is copied with what was stored; an edited one is stored anew
+    for (const { name, from } of add)
+      if ('entry' in from && !('patch' in from) && isDamaged(from.doc, from.entry))
+        damaged.add(name);
+    for (const name of drop) {
+      entries.delete(name);
+      damaged.delete(name);
+    }
+    return { content: contentWith(manifest, entries, damaged), entries: infoOf(added) };
   }
 
   return {
@@ -113,9 +147,11 @@ export function documentsOver(files: {
     readValue: (id: string): string | null => read(useSourceStore.getState().sources[id]?.value),
     client: {
       readInputBytes: (value: BmInputValue, at: number, length: number) =>
-        Promise.resolve().then(() =>
-          Uint8Array.from(bytesOf(read(value) ?? '').subarray(at, at + length))
-        ),
+        Promise.resolve().then(() => {
+          // As the engine refuses it (session.cpp)
+          if (length > 64 * 1024) throw new BmError('bad-command', 'needs a bounded window');
+          return Uint8Array.from(bytesOf(read(value) ?? '').subarray(at, at + length));
+        }),
       docOpen: (doc: string, file: string) => {
         const { manifest, entries } = containerOf(files.read(file));
         if (!manifest)
@@ -133,7 +169,7 @@ export function documentsOver(files: {
         return Promise.resolve();
       },
       docSave: (doc: string, spec: SaveSpec) => {
-        const { content, entries } = saved(containerOf(contentOf(doc)).entries, spec);
+        const { content, entries } = saved(contentOf(doc), spec);
         files.write(containers.get(doc) ?? '', content);
         return Promise.resolve({ written: 1, fileSize: 1, entries, dead: 0 });
       },
@@ -151,12 +187,18 @@ export function documentsOver(files: {
           watch?.signal?.throwIfAborted();
         }
         const source = contentOf(from);
-        const { content, entries } = spec
-          ? saved(containerOf(source).entries, spec)
-          : { content: source, entries: [] };
+        const { content, entries } = spec ? saved(source, spec) : { content: source, entries: [] };
         files.write(file, content);
         containers.set(into, file);
         return { written: 1, fileSize: 1, entries };
+      },
+      docCheck: async (doc: string, entry: string, step: number, after = { at: 0, crc: 0 }) => {
+        checking.steps.push({ doc, entry, at: after.at });
+        await checking.wait;
+        const size = entryOf(doc, entry).length;
+        const at = Math.min(size, after.at + Math.min(step, CHECK_STEP));
+        const damaged = isDamaged(doc, entry);
+        return { at, crc: at, ...(at === size && { damaged }) };
       },
       docInfo: (doc: string) =>
         Promise.resolve({ entries: infoOf(containerOf(contentOf(doc)).entries) }),
@@ -168,7 +210,10 @@ export function documentsOver(files: {
   };
 }
 
-/** The client of an engine whose calls can fail. A close that fails has let go all the same */
+/**
+ * The client of an engine whose calls can fail, but for the checks in the background, which nothing
+ * waits for. A close that fails has let go all the same
+ */
 export const failing = (client: Record<string, (...args: never[]) => unknown>) =>
   Object.fromEntries(
     Object.keys(client).map(name => [
@@ -176,7 +221,7 @@ export const failing = (client: Record<string, (...args: never[]) => unknown>) =
       (...args: never[]) =>
         Promise.resolve().then(() => {
           const isClose = /close/i.test(name);
-          if (!isClose) mayFail();
+          if (!isClose && name !== 'docCheck') mayFail();
           // Read at the call: a test may have put a spy there
           const result = client[name](...args);
           if (isClose) mayFail();

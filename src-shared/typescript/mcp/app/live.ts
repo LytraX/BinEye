@@ -4,7 +4,7 @@
  * read by the format's own reader
  */
 import { fileKey } from '../../headless/commands/run-writes';
-import { CopyEmbedded, CopyOutdated } from '../../headless/bitsmixer/embedded';
+import { CopyEmbedded, CopyOutdated, type ValueBytes } from '../../headless/bitsmixer/embedded';
 import { openCopy, type OpenDocument } from '../../headless/document';
 import type { WindowAnswer } from '../../headless/host';
 import { say } from '../../headless/texts';
@@ -68,7 +68,7 @@ class CopyValues {
     private readonly isLast: boolean
   ) {}
 
-  readonly bytesOf = (ref: EmbeddedSourceDoc): Promise<Uint8Array | null> => {
+  readonly bytesOf = (ref: EmbeddedSourceDoc): Promise<ValueBytes> => {
     const { entries, path } = this.copy;
     this.embedded ??= new CopyEmbedded(entries, path ?? '', `values-${++reading}`, this.isLast);
     return this.embedded.bytes(ref);

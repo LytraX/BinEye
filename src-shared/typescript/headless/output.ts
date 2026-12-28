@@ -204,7 +204,18 @@ export interface NotRun extends NamedNode {
   needs?: string;
 }
 
-export interface RunResult {
+/** What to know of a value that is given all the same, and the node it's kept in */
+export interface ValueWarning extends NamedNode {
+  key: string;
+  text: string;
+}
+
+/** Beside a result, only where there is something to say */
+export interface Warned {
+  warnings?: ValueWarning[];
+}
+
+export interface RunResult extends Warned {
   version: 1;
   document: string;
   ok: boolean;

@@ -6,6 +6,7 @@
 import type { DocumentOutput, OpenDocument } from '../document';
 import { nameOf } from '../names';
 import type { NamedNode, NotRun, RunError, RunOutput, RunResult } from '../output';
+import { damageWarnings, warned } from '../warnings';
 import { giveInputs, type Assignment, type InputValue } from './run-inputs';
 import { asWritten, writeResult, type OutputFile } from './run-writes';
 
@@ -174,6 +175,9 @@ export async function runResult({
   return {
     answers,
     checked,
-    result: resultOf(document, opened, set, answers, checked, Date.now() - start),
+    result: {
+      ...resultOf(document, opened, set, answers, checked, Date.now() - start),
+      ...warned(damageWarnings(opened.damaged([...asked, ...(checks ?? [])]))),
+    },
   };
 }
