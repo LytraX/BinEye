@@ -47,7 +47,7 @@ export function reportOptions(type: string | undefined, raw: string | undefined)
   const fields = [reportViewField(type), ...(view ? reportViewFields(view, type) : base)];
   const { entries, warnings } = parseReportOptions(raw, fields);
   // What the view has no use for with this value stays for another one
-  const kept = view ? reportViewFields(view).map(field => field.key as string) : [];
+  const kept: readonly string[] = view ? reportViewFields(view).map(field => field.key) : [];
   return {
     entries,
     fields,

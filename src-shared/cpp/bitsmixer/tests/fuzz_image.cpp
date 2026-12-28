@@ -10,9 +10,8 @@
 //   layout the picture has; with all of them on it gives the value itself;
 // - turned and turned back, and split into channels and joined again, a picture has the pixels it
 // had;
-// - Raster operation gives the same with its inputs in pieces, and twice XOR gives the picture
-// back,
-//   which Compare images then finds the same;
+// - Raster operation gives the same with its inputs in pieces, and XOR twice gives a picture that
+//   Compare images finds the same;
 // - Pixels to bytes gives a part of the value;
 // - Make image's value is one this reads, over the bytes it was given;
 // - Decode image gives an image, or an error, the same in steps and pieces, and what it keeps of a
