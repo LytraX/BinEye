@@ -137,7 +137,7 @@ export class StopSuspects {
       isGivenUp: false,
     };
     this.open.add(call);
-    this.dropOlder();
+    this.dropOlder(call);
     if (this.left.size && asked) this.takeBack(key, asked);
     const suspect = this.suspects.get(key);
     if (suspect) suspect.isForgotten = false;
@@ -164,14 +164,18 @@ export class StopSuspects {
    * What is asked for now is another value of what a suspect is of, and nobody asks for that one: an engine can
    * have ended at it after it had the change, and the new value would wait for the old one
    */
-  private dropOlder(): void {
-    if (!this.suspects.size && !this.left.size) return;
-    const now = [...this.open].flatMap(({ asked }) => (asked?.value === undefined ? [] : [asked]));
+  private dropOlder({ key: changed, asked: now }: OpenCall): void {
     for (const all of [this.suspects, this.left])
       for (const [key, { asked }] of all) {
-        const isOlder =
-          asked.value !== undefined &&
-          now.some(a => a.node === asked.node && a.port === asked.port && a.value !== asked.value);
+        if (asked.value === undefined) continue;
+        if (key !== changed && (now?.node !== asked.node || now.port !== asked.port)) continue;
+        const isOlder = [...this.open].some(
+          ({ asked: a }) =>
+            a?.value !== undefined &&
+            a.node === asked.node &&
+            a.port === asked.port &&
+            a.value !== asked.value
+        );
         if (isOlder && !this.isAsked(key)) all.delete(key);
       }
   }
@@ -268,7 +272,7 @@ export class StopSuspects {
     if (answered && GRAPH_CALLS.has(call.key)) this.graphTaken(call.key);
     const suspect = this.suspects.get(call.key);
     if (isCancelled && suspect && !this.isAsked(call.key)) suspect.doubt = 'suspect';
-    this.dropOlder();
+    this.dropOlder(call);
     this.forget();
     this.update();
   }
