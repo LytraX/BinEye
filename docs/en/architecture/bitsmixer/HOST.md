@@ -651,12 +651,13 @@ await client.status(['aes']);
   - A suspect that ends an engine alone is a _culprit_: two engines ended at it, the second with nothing
     else to do. It waits, and so does what is worked out from it. The rest of the sheet has its results.
   - A load or an edit that is taken, and `resume()`, have the culprits tried once more, each in its turn. For
-    `resume()` what works is given up as above. After an edit they wait until it's done: else each letter
+    `resume()` and `tryAgain()` what works is given up as above. After an edit they wait until it's done: else each letter
     typed elsewhere would begin a long calculation anew. What the edit changed is asked at once, as it's
     another value.
   - `failing` names the culprits' nodes that a view asks for, and `culpritOf` the one that a value waits
     for. A culprit that is tried again stays named until the engine has worked on it for 300 ms, so
-    that the page doesn't blink; one that nobody asks for any more is named no longer. It stays known until
+    that the page doesn't blink, but not after `tryAgain()`, the user's own: then it's named once it has
+    ended another engine; one that nobody asks for any more is named no longer. It stays known until
     the next load, edit or `resume()`, for a view that asks late, as one in a hidden tab does.
   - A graph that was being sent as an engine ended goes to the next one before anything is asked. One that
     ends two engines alone isn't sent again until it's another one (`graphHeld`, and `graph` in

@@ -34,7 +34,8 @@ jest.mock('@/bitsmixer/features/document/document', () => ({
   documents: { host: 'web', docId: 'test-doc' },
 }));
 
-const SAYS = 'The engine stopped twice at the same node. Change it or try again';
+const SAYS = 'The engine stopped twice at the same node';
+const SAYS_OF_MORE = 'The engine stopped twice at the same nodes';
 
 const STOPS = 'The engine stops at this node';
 const ROWS = Array.from({ length: 9 }, (_, k) => `r${k}`);
@@ -144,24 +145,61 @@ it.each([
     expect(shown()).toEqual(ROWS.filter(id => !causes.includes(id)));
     // The first engine stops with all it was asked, then one at each cause
     expect(engines() - before).toBeLessThanOrEqual(1 + causes.length);
-    expect(notice()).toContain(SAYS);
+    const says = (count: number) => (count > 1 ? SAYS_OF_MORE : SAYS) + 'Try again';
+    expect(notice()).toBe(says(causes.length));
     await key(causes[0], '21');
     expect(saying()).toEqual(causes.slice(1));
-    expect(notice() !== '').toBe(causes.length > 1);
+    expect(notice()).toBe(causes.length > 1 ? says(causes.length - 1) : '');
     for (const id of causes) await key(id, '22');
     expect([shown(), saying(), notice()]).toEqual([ROWS, [], '']);
   }
 );
 
-it('goes on saying it while what ends each engine is tried again and ends the next', async () => {
+/** All that is said in turn for a while: whether the notice is there, and the strips of `a0`, `a1` and `b` */
+async function saidFor(ms: number) {
+  const said: { at: number; says: string }[] = [];
+  for (let at = 0; at < ms; at += 10) {
+    const says = [notice() ? 'notice' : 'none', strip('a0'), strip('a1'), strip('b')].join(' | ');
+    if (said.at(-1)?.says !== says) said.push({ at, says });
+    await pass(10);
+  }
+  return said;
+}
+
+it('goes on saying it while it ends the next engine after a Run of the user', async () => {
   await key('a0', DEADLY_KEY);
-  let isSilent = false;
-  const stop = useEngineStore.subscribe(({ problem }) => (isSilent ||= !problem));
-  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-  await pass(1500);
-  stop();
-  expect(isSilent).toBe(false);
+  act(() => runtime.run('b'));
+  expect(await saidFor(1500)).toHaveLength(1);
   expect(strip('a0')).toContain(STOPS);
+});
+
+it('works for half a second at least when the user tries again, and says it once more', async () => {
+  await key('a0', DEADLY_KEY);
+  const before = engines();
+  const b = strip('b');
+  const stops = ['notice', strip('a0'), strip('a1'), b].join(' | ');
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  const said = await saidFor(2000);
+  expect(said.map(s => s.says)).toEqual([`none | working… | working… | ${b}`, stops]);
+  expect(said[1].at).toBeGreaterThanOrEqual(490);
+  expect(said[1].at).toBeLessThan(1000);
+  expect(engines() - before).toBeLessThanOrEqual(2);
+});
+
+it('works for as long when what is tried again has its result', async () => {
+  await key('a0', DEADLY_KEY);
+  mockTransport.isSafe = true;
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  const said = await saidFor(2000);
+  mockTransport.isSafe = false;
+  expect(said[0].says).toMatch(/^none \| working… \| working… \|/);
+  expect(said[1].at).toBeGreaterThanOrEqual(490);
+  expect(
+    said
+      .slice(1)
+      .map(s => s.says)
+      .join()
+  ).not.toMatch(/working|notice|stops/);
 });
 
 it('brings the results back once the value is another one', async () => {

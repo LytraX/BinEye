@@ -645,6 +645,23 @@ describe('BmClient: what ends each engine', () => {
     expect(all.map(a => a.got.says)).toEqual(['long', 'in', '']);
   });
 
+  it('says nothing of one that the user tries again until it has ended another engine', async () => {
+    const { c, said, ask, engine } = await deadly();
+    ask('b64');
+    await tick(500);
+    engine.ms = 200;
+    c.tryAgain();
+    expect([said, c.failing]).toEqual([['b64', 'over'], false]);
+    await tick(150);
+    expect([said, engine.stops]).toEqual([['b64', 'over'], 2]);
+    await tick(300);
+    expect([said, engine.stops]).toEqual([['b64', 'over', 'b64'], 3]);
+    // A change elsewhere tries it once, and it stays said
+    await c.edit({ setBypass: { node: 'in', bypass: true } });
+    await tick(500);
+    expect([said.length, engine.stops]).toEqual([3, 4]);
+  });
+
   it('cancels again until the engine answers', async () => {
     const { t, c, ask } = await deadly();
     const cancel = t.cancel.bind(t);

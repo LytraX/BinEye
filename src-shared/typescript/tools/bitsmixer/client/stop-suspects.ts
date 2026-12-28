@@ -54,6 +54,8 @@ interface Suspect {
   doubt: Doubt;
   /** The user wants a culprit tried now, whatever else works */
   isUrgent: boolean;
+  /** The user asked for it to be tried, and is told of it only once it has ended another engine */
+  isUnsaid: boolean;
   /** How often it was given up */
   turns: number;
   /** An engine ended while it worked together with others: it's tried alone */
@@ -296,6 +298,7 @@ export class StopSuspects {
     if (++suspect.stops < MOST_STOPS || !isAlone) return;
     suspect.doubt = 'culprit';
     suspect.isUrgent = false;
+    suspect.isUnsaid = false;
     // One that was alone before what it's worked out from had its turn: that is why
     for (const other of [...this.suspects.values(), ...this.left.values()])
       if (this.isBehind(other, suspect)) other.doubt = 'suspect';
@@ -306,7 +309,13 @@ export class StopSuspects {
     if (!suspect) {
       const since = this.count++;
       const doubt = 'suspect';
-      const no = { isUrgent: false, isApart: false, isViewed: false, isForgotten: false };
+      const no = {
+        isUrgent: false,
+        isUnsaid: false,
+        isApart: false,
+        isViewed: false,
+        isForgotten: false,
+      };
       this.suspects.set(key, (suspect = { asked, since, doubt, stops: 0, turns: 0, ...no }));
     }
     suspect.isViewed ||= [...this.open].some(call => call.key === key && !call.byHand);
@@ -327,10 +336,12 @@ export class StopSuspects {
   /**
    * Something changed, or the user asked (`isUrgent`): the culprits are tried once more, each in its turn. After
    * a change elsewhere they don't take it from what works for long, which each letter typed would begin anew.
-   * For the user the turns are short ones again, so that each is tried soon
+   * For the user the turns are short ones again, so that each is tried soon. `isUnsaid`: nobody is told of one
+   * until it has ended another engine
    */
-  release(isUrgent: boolean): void {
+  release(isUrgent: boolean, isUnsaid = false): void {
     this.left.clear();
+    if (isUnsaid) this.graphNamed.clear();
     this.graphHeld = false;
     this.replayHeld = false;
     for (const suspect of this.suspects.values()) {
@@ -338,6 +349,7 @@ export class StopSuspects {
       if (suspect.doubt === 'suspect') continue;
       suspect.doubt = 'again';
       suspect.isUrgent ||= isUrgent;
+      suspect.isUnsaid ||= isUnsaid;
     }
     this.update();
   }
@@ -349,9 +361,15 @@ export class StopSuspects {
     this.needsLoad = true;
   }
 
+  private said(): Suspect[] {
+    return [...this.suspects.values()].filter(
+      s => s.isViewed && !s.isUnsaid && s.doubt !== 'suspect'
+    );
+  }
+
   /** The nodes that the user is told of */
   get named(): readonly string[] {
-    const said = [...this.suspects.values()].filter(s => s.isViewed && s.doubt !== 'suspect');
+    const said = this.said();
     return [...new Set(said.map(s => s.asked.node))].sort();
   }
 
@@ -361,7 +379,7 @@ export class StopSuspects {
 
   /** The culprit that a value waits for: itself, or what it's worked out from */
   culpritOf(end: ValueEnd, isAll: boolean): string | null {
-    const said = [...this.suspects.values()].filter(s => s.doubt !== 'suspect' && s.isViewed);
+    const said = this.said();
     const values = this.values();
     const isWhole = ({ offset, isStep }: Asked) => offset === 0 && !isStep;
     const own = said.find(s => (isAll || isWhole(s.asked)) && values.isSameRun(end, s.asked));

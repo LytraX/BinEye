@@ -16,7 +16,7 @@
  */
 import i18n from 'i18next';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { BmError, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmClientEvent, BmInputValue, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import {
   resetStep,
@@ -121,8 +121,19 @@ function patchWired(sheet: BmSheet, id: string): boolean {
  */
 const ANSWERS_A_TURN = 25;
 
+type FailingEvent = Extract<BmClientEvent, { type: 'failing' }>;
+
+interface Trying {
+  nodes: ReadonlySet<string>;
+  failing: FailingEvent | null;
+  answers: (() => void)[];
+}
+
 /** What a strip says of the node that ends each engine */
 const STOPS_ENGINE = 'nodes.stopsEngine';
+
+/** How long a *Try again* is seen at least, in ms */
+const TRYING_MS = 500;
 
 class Runtime {
   private started = false;
@@ -820,21 +831,27 @@ class Runtime {
       store.engineGone();
       this.watchStats(false);
     } else if (e.type === 'failing') {
-      if (e.failing) {
-        const reason = e.reason ?? 'crash';
-        store.setProblem({ kind: 'failing', reason, nodes: e.nodes, graph: e.graph });
-        // Never started at all: the start's loader says so, with Retry
-        if (e.graph) reportStartFailure(`the engine stopped: ${reason}`);
-      } else if (store.problem?.kind === 'failing') store.setProblem(null);
-      store.atOnce(() => {
-        for (const id of new Set([...this.strips.keys(), ...this.stopped])) this.sayStopped(id);
-      });
-      this.syncChanged();
+      if (this.trying) this.trying.failing = e;
+      else this.sayFailing(e);
     } else if (e.type === 'restart') {
       // The keys are still the graph's if they were before. If an edit was on its way they aren't,
       // and the new count could reach the old number by chance: 0 is no graph's
       store.setSynced(store.synced === e.before ? e.generation : 0);
     }
+  }
+
+  private sayFailing(e: FailingEvent): void {
+    const store = useEngineStore.getState();
+    if (e.failing) {
+      const reason = e.reason ?? 'crash';
+      store.setProblem({ kind: 'failing', reason, nodes: e.nodes, graph: e.graph });
+      // Never started at all: the start's loader says so, with Retry
+      if (e.graph) reportStartFailure(`the engine stopped: ${reason}`);
+    } else if (store.problem?.kind === 'failing') store.setProblem(null);
+    store.atOnce(() => {
+      for (const id of new Set([...this.strips.keys(), ...this.stopped])) this.sayStopped(id);
+    });
+    this.syncChanged();
   }
 
   /** While work goes on, the engine's spill (for the Spilling state) twice a second */
@@ -1255,7 +1272,7 @@ class Runtime {
             .then(({ checkLinksAfterRun }) => checkLinksAfterRun())
             .catch(error => console.warn('BitsMixer: linked file check failed', error));
         }
-        this.inTurn(id, r, () => {
+        const show = () => {
           if (isVSCode && missingInput(currentSheet(), id) !== null) return;
           this.stopped.delete(id);
           const store = useEngineStore.getState();
@@ -1284,9 +1301,14 @@ class Runtime {
           });
           if (isPinNode(id)) this.detectTreeBytes();
           this.pinAnswered(id);
-        });
+        };
+        this.afterTrying(id, () => this.inTurn(id, r, show));
       },
-      (error: unknown) => this.inTurn(id, r, () => this.onStripError(id, key, error))
+      (error: unknown) => {
+        const show = () => this.inTurn(id, r, () => this.onStripError(id, key, error));
+        if (isRetryable(error)) show();
+        else this.afterTrying(id, show);
+      }
     );
   }
 
@@ -1307,7 +1329,7 @@ class Runtime {
    * all that a strip has
    */
   stopOf(id: string, port?: string, isAll = false): BmErrorInfo | null {
-    if (!this.client?.failing) return null;
+    if (!this.client?.failing || this.trying) return null;
     const node = currentSheet().nodes.find(n => n.id === id);
     const asked = port ?? (node?.kind === 'chain' ? firstOutputPort(node) : undefined);
     const end = engineEnd(this.scope.prefix, id, asked);
@@ -1446,9 +1468,27 @@ class Runtime {
     this.sync?.retry();
   }
 
-  /** The user's *Try again* */
+  /** While a *Try again* is seen: the nodes that say so, and what comes of it meanwhile */
+  private trying: Trying | null = null;
+
+  private afterTrying(id: string, show: () => void): void {
+    if (this.trying?.nodes.has(id)) this.trying.answers.push(show);
+    else show();
+  }
+
+  /** The user's *Try again*: seen for a moment, however soon the engine ends again */
   tryAgain(): void {
-    this.goOn();
+    if (this.trying || !this.client?.failing) return;
+    const nodes = new Set(this.stopped);
+    this.client.tryAgain();
+    const trying: Trying = { nodes, failing: null, answers: [] };
+    this.trying = trying;
+    setTimeout(() => {
+      this.trying = null;
+      if (trying.failing) this.sayFailing(trying.failing);
+      for (const show of trying.answers) show();
+    }, TRYING_MS);
+    this.sync?.retry();
     this.refreshAll();
   }
 

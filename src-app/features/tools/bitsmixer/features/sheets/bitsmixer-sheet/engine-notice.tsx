@@ -19,11 +19,9 @@ export function engineProblemWords(t: TFunction, problem: EngineProblem): string
     );
   if (problem.kind === 'load')
     return t('tools.bitsmixer.engineState.load', { message: problem.message });
-  return t(
-    isAboutNodes(problem)
-      ? 'tools.bitsmixer.engineState.failingAtNode'
-      : 'tools.bitsmixer.engineState.failing'
-  );
+  if (problem.kind === 'failing' && isAboutNodes(problem))
+    return t('tools.bitsmixer.engineState.failingAtNode', { count: problem.nodes.length });
+  return t('tools.bitsmixer.engineState.failing');
 }
 
 export function EngineNotice() {

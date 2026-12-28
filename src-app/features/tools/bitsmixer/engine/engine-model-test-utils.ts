@@ -173,6 +173,8 @@ export class ModelTransport implements BmTransport {
   private readonly answers = new Map<number, (r: BmPieceReply, bytes?: Uint8Array) => void>();
   private slicing = false;
   private statusAt = 0;
+  /** Nothing ends it any more */
+  isSafe = false;
   /** Messages under way */
   crossing = 0;
   /** The engine, by its number, and whether one runs: a call starts the next */
@@ -332,7 +334,7 @@ export class ModelTransport implements BmTransport {
   private isDeadly(path: string): boolean {
     const node = this.graph.nodes[path];
     const key = node?.type === 'op' ? node.params?.key : undefined;
-    return typeof key === 'object' && key.hex === DEADLY_KEY;
+    return !this.isSafe && typeof key === 'object' && key.hex === DEADLY_KEY;
   }
 
   private slice(): void {

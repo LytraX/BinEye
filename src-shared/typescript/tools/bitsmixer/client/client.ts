@@ -214,6 +214,11 @@ export class BmClient {
     this.stops.release(true);
   }
 
+  /** As `resume`, and nothing fails until it has ended another engine */
+  tryAgain(): void {
+    this.stops.release(true, true);
+  }
+
   /** Another graph than the one that ended the engines is to be sent */
   resumeGraph(): void {
     this.stops.graphHeld = false;

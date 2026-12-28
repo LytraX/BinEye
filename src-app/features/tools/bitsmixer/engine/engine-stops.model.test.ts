@@ -541,7 +541,7 @@ class Page {
   }
 
   tryAgain(): void {
-    this.client.resume();
+    this.client.tryAgain();
     this.sync.retry();
     this.refresh();
   }

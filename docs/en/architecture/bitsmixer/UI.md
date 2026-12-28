@@ -269,9 +269,11 @@ node's strip says so as its error ("The engine stops at this node"), and what co
 says after any error ("no value: SHA-2 failed"), in its strip and in the views: the runtime puts an error
 in place of the result (`stopOf`, `sayStopped`), and a view that reads a value by its own windows asks for
 it (`useStop`). Every other node has its result. The sheet's one notice is there meanwhile ("The engine
-stopped twice at the same node…", with _Try again_). The node is tried again after an edit, another sheet, a
-Cancel, a Run or _Try again_; the notice goes once it has its answer, or the engine works on it for a
-moment, or nobody asks for it. When the graph itself stops each engine as it's sent, no node is named, and
+stopped twice at the same node", or "nodes", with _Try again_). The node is tried again after an edit, another
+sheet, a Cancel, a Run or _Try again_; the notice goes once it has its answer, or the engine works on it for a
+moment, or nobody asks for it. A press on _Try again_ is seen, however soon the engine ends again: the notice goes
+at once, and the node and those that wait for it say "working…" for half a second at least (`TRYING_MS` in
+`runtime.ts`). When the graph itself stops each engine as it's sent, no node is named, and
 each strip without a result says what the notice says (`strip-working.tsx`). What the user asks for by
 hand meanwhile, as a copy, a save or an input's field (`ensureClient({ now: true })`), doesn't wait. Words
 has no engine. A build without an engine (`unavailable`) shows the notice too, once.
