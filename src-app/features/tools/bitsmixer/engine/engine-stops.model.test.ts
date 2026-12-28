@@ -127,6 +127,8 @@ class ModelWorker {
   onerror: ((ev: ErrorEvent) => void) | null = null;
   onmessageerror: (() => void) | null = null;
   over = false;
+  /** The page knows that it's over */
+  private isLeft = false;
   byChance = false;
   private readonly lock: string;
   private readonly files = new Set<string>();
@@ -153,6 +155,7 @@ class ModelWorker {
   }
 
   terminate(): void {
+    this.isLeft = true;
     if (this.over) return;
     this.over = true;
     this.world.locks.free(this.lock);
@@ -295,9 +298,9 @@ class ModelWorker {
     return value?.startsWith(SLOW) ? this.world.slow : 0;
   }
 
-  /** It has it to work on */
+  /** It has it to work on, or ended at it and the page doesn't know yet */
   has(node: string): boolean {
-    return !this.over && [...this.tickets.values()].some(ticket => ticket.node === node);
+    return !this.isLeft && [...this.tickets.values()].some(ticket => ticket.node === node);
   }
 
   /** What it works on now: the first `SLOTS`, or the first of the highest priority */
