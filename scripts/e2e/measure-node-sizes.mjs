@@ -7,7 +7,7 @@
  *   BINEYE_DEV_PORT=5610 node scripts/e2e/measure-node-sizes.mjs [--port N] [--headless]
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   DEFAULT_URL,
   ROOT,
@@ -23,7 +23,7 @@ const OPS = join(ROOT, 'src-shared/ops');
 
 /** Every op's spec, but those no node shows (they run for a view or a node of its own) */
 const specs = readdirSync(OPS, { recursive: true })
-  .filter(file => file.endsWith('op.json'))
+  .filter(file => basename(file) === 'op.json')
   .map(file => JSON.parse(readFileSync(join(OPS, file), 'utf8')))
   .filter(spec => !spec.internal)
   .sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -368,6 +368,8 @@ try {
   }
   if (!ready) throw new Error('The BitsMixer sheet did not show');
   await page.evaluate('document.fonts.ready.then(() => true)');
+  // The document of the last session comes after the sheet, and would replace the first node
+  await sleep(1500);
   const sizes = await page.evaluate(`(${measureIn.toString()})(${JSON.stringify(CASES)})`);
   // A line each, so that a change to one node's drawing is a line of the diff
   const lines = Object.entries(sizes).map(
