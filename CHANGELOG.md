@@ -114,6 +114,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: Decode image reads BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded ones and
   ones with OS/2's headers.
 - BitsMixer: Decode image reads WebPs, lossy and lossless, with the colours under transparent pixels.
+- BitsMixer: **Draw SVG** makes a picture of pixels out of an SVG, at any size, on white, on black or on nothing.
+  It draws shapes, paths, gradients, clip paths and style sheets, gives the same pixels on every computer, and
+  says what it leaves out, such as texts. Decode image draws an SVG too, so one can be wired into Read QR.
 - BitsMixer: Decode image says where a damaged file is damaged, and can keep the whole rows that are sure
   to be right. It also says how many bytes come after the picture.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a

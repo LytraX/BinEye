@@ -45,7 +45,12 @@ import {
   wiredInputType,
   wiredSource,
 } from '@shared/tools/bitsmixer/edit/wires';
-import { converterOutput, DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
+import {
+  converterOutput,
+  DECODE_IMAGE,
+  DRAW_SVG,
+  type ActiveConverter,
+} from '@shared/tools/bitsmixer/projection/converters';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
@@ -304,9 +309,10 @@ export function insertTextToNumber(
  * Decode text or Encode text node with the converter's parameters (and its op's version, when a
  * newer BinEye wrote it), between the wire's two ends
  * (halfway, where it overlaps nothing), wired to both; the wire, and the chip with it, go. Removing
- * the node later leaves the two ends unconnected, never a wrong wire. The new node's id, or null
+ * the node later leaves the two ends unconnected, never a wrong wire. With `drawSvg` a Decode image
+ * that drew an SVG becomes a Draw SVG. The new node's id, or null
  */
-export function turnIntoNode(engine: Canvas, edge: BmEdge): string | null {
+export function turnIntoNode(engine: Canvas, edge: BmEdge, drawSvg = false): string | null {
   const store = useSheetStore.getState();
   const live = store.edges.find(e => e.to.node === edge.to.node && e.to.port === edge.to.port);
   const conv = live ? converterOf(store, live) : null;
@@ -314,7 +320,11 @@ export function turnIntoNode(engine: Canvas, edge: BmEdge): string | null {
   const b = store.nodes.find(n => n.id === edge.to.node);
   if (!live || !conv || !a || !b) return null;
   const rectOf = rectsOn(engine);
-  const size = estimatedSize({ kind: 'op', op: conv.op });
+  const { op, params, opVersion }: Pick<ActiveConverter, 'op' | 'params' | 'opVersion'> = conv;
+  const added = drawSvg
+    ? ({ kind: 'op', op: DRAW_SVG } as const)
+    : ({ kind: 'op', op, params: { ...params }, opVersion } as const);
+  const size = estimatedSize(added);
   const ra = rectOf(a.id) ?? { x: a.x, y: a.y, width: 0, height: 0 };
   const rb = rectOf(b.id) ?? { x: b.x, y: b.y, width: 0, height: 0 };
   const mid = {
@@ -322,8 +332,7 @@ export function turnIntoNode(engine: Canvas, edge: BmEdge): string | null {
     y: Math.round((ra.y + rb.y) / 2),
   };
   const at = freeNear(engine, size, mid);
-  const { op, opVersion } = conv;
-  const id = store.addNode({ kind: 'op', op, params: { ...conv.params }, opVersion }, at);
+  const id = store.addNode(added, at);
   const s = useSheetStore.getState();
   s.disconnect(live.to);
   if (
@@ -335,6 +344,30 @@ export function turnIntoNode(engine: Canvas, edge: BmEdge): string | null {
     useSheetStore.setState(st => ({ edges: [...st.edges.filter(e => e !== live), live] }));
     return null;
   }
+  return id;
+}
+
+/**
+ * *Turn into Draw SVG* on a Decode image that drew an SVG: a Draw SVG in its place, with its
+ * picture's wires, selected if that was. Its other outputs have no value for an SVG, so their wires
+ * go with it.
+ * The Draw SVG's id, or null
+ */
+export function turnIntoDrawSvg(nodeId: string): string | null {
+  const before = useSheetStore.getState();
+  const node = before.nodes.find(n => n.id === nodeId);
+  if (node?.kind !== 'op' || node.op !== DECODE_IMAGE) return null;
+  nameHistoryEdit('turnIntoDrawSvg');
+  const id = before.addNode({ kind: 'op', op: DRAW_SVG }, { x: node.x, y: node.y });
+  if (!id) return null;
+  const s = useSheetStore.getState();
+  const file = before.edges.find(e => e.to.node === nodeId && e.to.port === 'in');
+  if (file) s.connect(file.from, { node: id, port: 'in' }, socketsOf(file));
+  for (const wire of before.edges.filter(e => e.from.node === nodeId && e.from.port === PIXELS))
+    s.connect({ node: id, port: PIXELS }, wire.to, socketsOf(wire));
+  s.removeNode(nodeId);
+  if (before.selected.includes(nodeId))
+    s.setSelected(before.selected.map(n => (n === nodeId ? id : n)));
   return id;
 }
 

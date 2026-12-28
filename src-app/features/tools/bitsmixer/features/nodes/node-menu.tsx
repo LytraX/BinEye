@@ -9,6 +9,7 @@
  *   others. No shortcut: the popover's choices need it open anyway.
  * - *Reset expression* on a Query node: back to its default, the root of the record
  *   wired in; greyed while it's there.
+ * - *Turn into Draw SVG* on a Decode image that drew an SVG.
  * - *Expand* on a chain's instance (bitsmixer-chains.md 1.6).
  * - On a chain's instance, its mark's actions by its case against its source (5.2): *Review
  *   update…*, *Push to library*, *Keep it here*, *Revert*, *Add to library* (never for a built-in
@@ -132,7 +133,7 @@ export function NodeMenu({
 }: {
   nodeId: string;
   at: NodeMenuAt | null;
-  /** What only this node's kind does (the Tree builder's paste), before its id */
+  /** What only this node does (the Tree builder's paste, Decode image's *Turn into Draw SVG*) */
   ownItems?: readonly NodeMenuItem[];
   onClose: () => void;
   /** *Repeat…* for these nodes (and that many skipped): open its popover by this node */
@@ -449,6 +450,18 @@ export function NodeMenu({
           }}
         />
       )}
+      {!several && ownItems.length > 0 && <ContextMenu.Divider />}
+      {!several &&
+        ownItems.map(({ label, onAction }) => (
+          <ContextMenu.Item
+            key={label}
+            label={label}
+            onAction={() => {
+              onClose();
+              onAction();
+            }}
+          />
+        ))}
       <ContextMenu.Divider />
       {identity}
     </ContextMenu>

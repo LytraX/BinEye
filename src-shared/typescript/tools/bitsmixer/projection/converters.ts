@@ -33,6 +33,8 @@ export const ENCODE_TEXT = 'text.encoding.encode';
 export const FORMAT_JSON = 'format.json.format';
 export const PIXELS_TO_BYTES = 'image.raw.to-bytes';
 export const DECODE_IMAGE = 'image.file.decode';
+/** The op that draws an SVG at any size, on any ground: Decode image's drawing turns into it */
+export const DRAW_SVG = 'image.svg.draw';
 /** The op that finds a picture's QR codes: its node says how many, and how the text was read */
 export const READ_QR = 'image.qr.read';
 /** The op that switches a picture's channels: its node says what the picture became */

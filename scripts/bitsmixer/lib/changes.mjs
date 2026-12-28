@@ -761,6 +761,15 @@ export const FUZZ_IMAGE = [
   'src-shared/cpp/bineye/media/png_chunks.h',
   'src-shared/ops/image/',
 ];
+/** Draw SVG: SVGs made of pieces, and files as they come (tests/fuzz_svg.cpp) */
+export const SVG_TARGET = 'svg';
+/** Files only the svg target depends on, beside the image target */
+export const FUZZ_SVG = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_svg.cpp',
+  'src-shared/cpp/bineye/image/svg',
+  'src-shared/ops/image/decode/',
+  'src-shared/ops/image/svg-draw/',
+];
 /** The format interpreter: every shipped and test description (tests/fuzz_format_views.cpp) */
 export const FORMAT_VIEWS_TARGET = 'format-views';
 /** Files the format interpreter's target depends on beside the core's */
@@ -919,6 +928,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
         MEDIA_TARGET,
         PLIST_TARGET,
         IMAGE_TARGET,
+        SVG_TARGET,
         FORMAT_TARGET,
         FORMAT_VIEWS_TARGET,
       ],
@@ -1042,6 +1052,11 @@ export function fuzzPlan(base, ops, repo = REPO) {
   if (img.length) {
     picked.push(IMAGE_TARGET);
     reasons.push(...img);
+  }
+  const svg = files.filter(f => FUZZ_SVG.some(c => f.startsWith(c)));
+  if (svg.length) {
+    picked.push(SVG_TARGET);
+    reasons.push(...svg);
   }
   const formats = files.filter(f =>
     FUZZ_FORMAT.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

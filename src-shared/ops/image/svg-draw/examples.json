@@ -1,0 +1,112 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "badge",
+      "source": "scripts/bitsmixer/svg-oracle.py",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\">\n  <style>.ink { fill: #1e6fd9 }</style>\n  <path class=\"ink\" d=\"M8 0 16 8 8 16 0 8z\"/>\n  <path fill=\"#fff\" d=\"M6 5h4v2H6zm0 4h4v2H6z\"/>\n</svg>\n",
+              "valueType": "text"
+            }
+          },
+          "draw": {
+            "type": "op",
+            "op": "image.svg.draw",
+            "opVersion": 1,
+            "params": {
+              "size": 16,
+              "on": "nothing"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "draw.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The badge",
+          "request": {
+            "node": "draw",
+            "port": "image"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000000000000000000000000000000000000000000000000000000001e6fd9801e6fd980000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001e6fd9801e6fd9ff1e6fd9ff1e6fd98000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001e6fd9801e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9800000000000000000000000000000000000000000000000000000000000000000000000001e6fd9801e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd980000000000000000000000000000000000000000000000000000000001e6fd9801e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd98000000000000000000000000000000000000000001e6fd9801e6fd9ff1e6fd9ff1e6fd9ffffffffffffffffffffffffffffffffff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9800000000000000000000000001e6fd9801e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ffffffffffffffffffffffffffffffffff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd980000000001e6fd9801e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9801e6fd9801e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd980000000001e6fd9801e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ffffffffffffffffffffffffffffffffff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9800000000000000000000000001e6fd9801e6fd9ff1e6fd9ff1e6fd9ffffffffffffffffffffffffffffffffff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd98000000000000000000000000000000000000000001e6fd9801e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd980000000000000000000000000000000000000000000000000000000001e6fd9801e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd9800000000000000000000000000000000000000000000000000000000000000000000000001e6fd9801e6fd9ff1e6fd9ff1e6fd9ff1e6fd9ff1e6fd98000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001e6fd9801e6fd9ff1e6fd9ff1e6fd980000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001e6fd9801e6fd98000000000000000000000000000000000000000000000000000000000424d4931010004001000000010000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "qr",
+      "source": "scripts/bitsmixer/svg-oracle.py",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "Meet at 18:30, gate B",
+              "valueType": "text"
+            }
+          },
+          "make": {
+            "type": "op",
+            "op": "generate.qr.make",
+            "opVersion": 1,
+            "params": {
+              "format": "svg"
+            }
+          },
+          "draw": {
+            "type": "op",
+            "op": "image.svg.draw",
+            "opVersion": 1
+          },
+          "read": {
+            "type": "op",
+            "op": "image.qr.read",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "make.in"
+          },
+          {
+            "from": "make.image",
+            "to": "draw.in"
+          },
+          {
+            "from": "draw.image",
+            "to": "read.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "What Generate QR was given",
+          "request": {
+            "node": "read",
+            "port": "text"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Meet at 18:30, gate B"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

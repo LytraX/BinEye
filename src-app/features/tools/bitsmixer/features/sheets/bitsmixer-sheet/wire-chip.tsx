@@ -30,6 +30,7 @@ import {
   converterId,
   DECODE_IMAGE,
   DECODE_TEXT,
+  DRAW_SVG,
   ENCODE_TEXT,
   FORMAT_JSON,
   passesThrough,
@@ -212,6 +213,20 @@ export function WireChip({ edge }: { edge: BmEdge }) {
                   )}
                   onToggle={() => setAdvanced(open => !open)}
                 />
+              )}
+              {decoded.facts?.svg && (
+                <button
+                  type="button"
+                  className={styles.converterAction}
+                  data-bm-converter-draw-svg
+                  onClick={() => {
+                    setAnchor(null);
+                    turnIntoNode(engine, edge, true);
+                  }}
+                >
+                  {t('tools.bitsmixer.nodes.svg.turnInto', { op: opTitle(DRAW_SVG) })}
+                  <HoverHint hint={() => t('tools.bitsmixer.nodes.svg.turnHint')} />
+                </button>
               )}
               <button
                 type="button"

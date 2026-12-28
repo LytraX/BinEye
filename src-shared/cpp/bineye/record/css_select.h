@@ -18,6 +18,8 @@
 //   ignoring ASCII case, any other element's exactly; class and id match exactly, ignoring ASCII
 //   case in a quirks-mode document; the values of the attributes HTML lists (type, lang, rel,
 //   ...) match ignoring ASCII case on HTML elements unless the `s` flag says otherwise.
+// - **On an XML record** (a style sheet in an SVG): names match exactly, and a type selector an
+//   element's name without its prefix.
 // - **Elements only:** a selector selects elements, never an attribute or a text (XPath does).
 // - **In steps** (Evaluation): the model (each element's parent, siblings and name) a few items a
 //   step, then each element tested against the list; a cancel lands every 4096 steps, and the
@@ -40,8 +42,10 @@ struct CssError {
 
 struct SelectorList;
 
-// Parses a selector list; throws CssError
-std::shared_ptr<const SelectorList> parse(std::string_view text);
+// Parses a selector list; throws CssError. In a `still` picture nobody points at anything and
+// nothing changes: a selector for that is no error there, it matches no element, and the others of
+// its list count
+std::shared_ptr<const SelectorList> parse(std::string_view text, bool still = false);
 
 // Query's rule on an HTML record: an expression that starts with `/`, `(` or a function
 // call (`count(`) is XPath; anything else is CSS (no CSS selector starts that way)
@@ -73,8 +77,39 @@ public:
     const std::vector<uint32_t>& elements() const;
 
 private:
+    friend class Matcher;
     struct State;
     std::unique_ptr<State> s_;
+};
+
+// A selector of a list as a style sheet needs it
+struct Weight {
+    uint32_t specificity = 0; // Selectors 4, 17: ids, then classes, then types, 10 bits each
+    size_t compounds = 0;
+    // What an element must have for it: '#' an id, '.' a class, 'e' a name; 0: nothing by name
+    char kind = 0;
+    std::string name;
+};
+std::vector<Weight> weigh(const SelectorList& s);
+
+// A document's elements to try one selector at a time on. An element goes by its place among all
+// of them, in document order
+class Matcher {
+public:
+    Matcher(const record::Reader& r, const EvalLimits& limits);
+    ~Matcher();
+    Matcher(const Matcher&) = delete;
+    Matcher& operator=(const Matcher&) = delete;
+
+    // About `steps` of making it ready; true once it is. Both throw CssError (cssTooMany)
+    bool step(uint64_t steps);
+    // All it took so far, and how many more it may take from here on
+    uint64_t steps() const;
+    void allow(uint64_t steps);
+    bool matches(const SelectorList& s, size_t which, uint32_t element);
+
+private:
+    std::unique_ptr<Evaluation::State> s_;
 };
 
 std::unique_ptr<Evaluation> evaluate(std::shared_ptr<const SelectorList> s, const record::Reader& r,
