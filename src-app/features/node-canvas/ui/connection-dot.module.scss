@@ -49,6 +49,19 @@
   border-radius: 1px;
 }
 
+// A record's square: it fills the ring, and its border is the ground between the two. The browser
+// makes a border as many whole pixels on every side, where a size or a place with a fraction (125 %,
+// 175 %) is rounded by where it falls on the screen, and the square would lie off the middle
+.framed {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 0 solid var(--node-background-color);
+  pointer-events: none;
+  transition: border-width 0.2s;
+}
+
 .label {
   position: absolute;
   font-size: 12px;

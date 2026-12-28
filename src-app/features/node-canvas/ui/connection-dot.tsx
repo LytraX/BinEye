@@ -67,6 +67,9 @@ export function portColor(
     : themeCssColor('nodeCanvas.connections.receiver');
 }
 
+/** The ground between a record's ring and its square, on each side, in CSS px */
+const framedGap = (radius: number, ring: number): number => Math.max(2, (radius - ring) * 0.6);
+
 export interface PortShapeProps {
   type: PortType;
   subType?: PortSubtype;
@@ -140,24 +143,27 @@ export function PortShape({
         borderWidth: `${ring}px`,
         // Text is a ring in the colour on the node's own ground, a record the ring with a filled
         // square inside, an image the ring with its lower half filled, every other type filled
-        ...(glyph === 'framedSquare'
+        ...(glyph === 'halfSquare'
           ? {
-              background: `linear-gradient(${c}, ${c}) center / 40% 40% no-repeat, var(--node-background-color)`,
+              background: `linear-gradient(transparent 50%, ${c} 50%), var(--node-background-color)`,
               borderColor: c,
             }
-          : glyph === 'halfSquare'
-            ? {
-                background: `linear-gradient(transparent 50%, ${c} 50%), var(--node-background-color)`,
-                borderColor: c,
-              }
-            : glyph === 'hollowSquare'
-              ? { backgroundColor: 'var(--node-background-color)', borderColor: c }
-              : { backgroundColor: c }),
+          : glyph === 'hollowSquare' || glyph === 'framedSquare'
+            ? { backgroundColor: 'var(--node-background-color)', borderColor: c }
+            : { backgroundColor: c }),
         // A list: the glyph's outline around it, centred (listOutlineShadow); it fades with it
         ...(stacked ? { boxShadow: listOutlineShadow(c) } : {}),
         ...(cursor ? { cursor } : {}),
       }}
-    />
+    >
+      {glyph === 'framedSquare' && (
+        <span
+          className={styles.framed}
+          data-export="fill"
+          style={{ backgroundColor: c, borderWidth: `${framedGap(radius, ring)}px` }}
+        />
+      )}
+    </div>
   );
 }
 

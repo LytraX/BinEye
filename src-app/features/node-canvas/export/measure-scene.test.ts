@@ -52,6 +52,30 @@ it('writes an icon’s colours as values: a file has no theme to read a variable
   });
 });
 
+it('measures a box that fills its parent from the parent, whatever its place is rounded to', () => {
+  const ring = (y: number) => {
+    const sides = ['top', 'right', 'bottom', 'left'];
+    const border = Object.fromEntries(
+      sides.flatMap(side => [
+        [`border-${side}-width`, '1.75px'],
+        [`border-${side}-style`, 'solid'],
+        [`border-${side}-color`, RED],
+      ])
+    );
+    const inside = { at: [1.75, y + 1.75, 8.5, 8.5], css: { 'background-color': BLUE } } as const;
+    const child = el('span', {
+      ...inside,
+      at: [...inside.at],
+      attributes: { 'data-export': 'fill' },
+    });
+    return boxes(walked([el('div', { at: [0, y, 12, 12], css: border }, child)]));
+  };
+  for (const y of [0, 0.3, 0.49, 0.51, 0.8]) {
+    const [outer, inner] = ring(y).map(b => (b.type === 'box' ? b.rect : null));
+    expect(inner).toEqual({ x: 1.75, y: (outer?.y ?? 0) + 1.75, width: 8.5, height: 8.5 });
+  }
+});
+
 describe('boxes that cut their content', () => {
   it('cuts what reaches past the box, once', () => {
     const scene = walked([

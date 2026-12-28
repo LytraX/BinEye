@@ -135,6 +135,14 @@ describe('a free port', () => {
     }
   });
 
+  it('has a record’s square inside its ring, faded with it', () => {
+    const { dot } = dotOf({ glyph: 'framedSquare', wired: false, ground: GROUND });
+    const square = dot.firstElementChild as HTMLElement;
+    expect(square.style.backgroundColor).toBe(dot.dataset.portColor);
+    expect(parseFloat(square.style.borderWidth)).toBeCloseTo(2.4);
+    expect(dotOf({ glyph: 'hollowSquare' }).dot.childElementCount).toBe(0);
+  });
+
   it('mixes by FREE_STRENGTH, in JS for plain colours, else by CSS color-mix', () => {
     expect(FREE_STRENGTH).toBeGreaterThanOrEqual(0.5);
     expect(FREE_STRENGTH).toBeLessThanOrEqual(0.6);

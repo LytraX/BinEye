@@ -198,6 +198,17 @@ interface BackgroundImage {
   box?: SceneRect;
 }
 
+/** The padding box of a box with these borders */
+function insideBorders(rect: SceneRect, { widths }: SideBorders): SceneRect {
+  const [top, right, bottom, left] = widths;
+  return {
+    x: rect.x + left,
+    y: rect.y + top,
+    width: rect.width - left - right,
+    height: rect.height - top - bottom,
+  };
+}
+
 /** The background images, the topmost first: gradients, or the marked checkerboard */
 function backgroundImages(
   el: Element,
@@ -210,13 +221,7 @@ function backgroundImages(
   }
   if (cs.backgroundImage === 'none') return [];
   // The gradients cover the padding box
-  const [top, right, bottom, left] = borders.widths;
-  const padding = {
-    x: rect.x + left,
-    y: rect.y + top,
-    width: rect.width - left - right,
-    height: rect.height - top - bottom,
-  };
+  const padding = insideBorders(rect, borders);
   const sizes = splitTopLevel(cs.backgroundSize);
   const positions = splitTopLevel(cs.backgroundPosition);
   const repeats = splitTopLevel(cs.backgroundRepeat);
@@ -270,6 +275,14 @@ function pushShadows(
   }
 }
 
+/**
+ * Marked `data-export="fill"`: the element is its parent's box inside the borders. Snapped on its own,
+ * it could be a pixel off or over the border, which is as wide as the screen's own pixels make it
+ */
+function fillsParent(el: Element): el is HTMLElement & { parentElement: HTMLElement } {
+  return (el as HTMLElement).dataset?.export === 'fill' && !!el.parentElement;
+}
+
 /** An element's box where it's measured, `null` without one */
 function elementRect(
   el: Element,
@@ -279,6 +292,11 @@ function elementRect(
   // A rotated element: its unrotated layout box around the measured box's centre. Others are
   // snapped to whole px, as the screen paints them
   const rotated = rotation(el, cs.transform);
+  if (fillsParent(el)) {
+    const style = getComputedStyle(el.parentElement);
+    const parent = elementRect(el.parentElement, style, ctx);
+    return parent && { ...parent, rect: insideBorders(parent.rect, borderSides(style)) };
+  }
   let rect = ctx.toWorld(el.getBoundingClientRect());
   if (!rotated) {
     rect = snapRect(rect);
