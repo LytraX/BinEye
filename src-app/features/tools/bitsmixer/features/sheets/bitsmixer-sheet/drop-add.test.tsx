@@ -217,6 +217,7 @@ describe('the search on a wire', () => {
   });
 
   it('puts the whole title first, converter or not', () => {
+    expect(found('number', 'compare')[0]).toBe('math.compare.compare');
     expect(found('image', 'entropy')[0]).toBe('analyse.bytes.entropy');
   });
 
