@@ -1,6 +1,6 @@
 import '@i18n';
 import i18n from 'i18next';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -586,6 +586,7 @@ describe('the Diff monitor’s reads', () => {
     });
     update();
     await screen.findByText('2 changes');
+    await waitFor(() => expect(useMonitorTexts.getState().texts[id]?.pieces).toBeDefined());
     const pieces = useMonitorTexts.getState().texts[id]?.pieces?.() as AsyncGenerator<Uint8Array>;
     const next = async () => Buffer.from((await pieces.next()).value as Uint8Array).toString();
     await next(); // the names
