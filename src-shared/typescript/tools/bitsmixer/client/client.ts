@@ -124,8 +124,8 @@ const askedOf = (
   node: string,
   port: string | undefined,
   offset: number,
-  { item, pass }: BmRequestOptions
-): Asked => ({ node, port, offset, isStep: item !== undefined || pass !== undefined });
+  { item, pass, value }: BmRequestOptions
+): Asked => ({ node, port, offset, isStep: item !== undefined || pass !== undefined, value });
 
 /** The same for each time that the same is asked */
 const askKey = (

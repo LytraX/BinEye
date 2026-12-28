@@ -653,7 +653,8 @@ await client.status(['aes']);
   - A load or an edit that is taken, and `resume()`, have the culprits tried once more, each in its turn. For
     `resume()` and `tryAgain()` what works is given up as above. After an edit they wait until it's done: else each letter
     typed elsewhere would begin a long calculation anew. What the edit changed is asked at once, as it's
-    another value.
+    another value, and what is known of the value before it goes, as an engine can have ended at that one
+    after it had the change.
   - `failing` names the culprits' nodes that a view asks for, and `culpritOf` the one that a value waits
     for. A culprit that is tried again stays named until the engine has worked on it for 300 ms, so
     that the page doesn't blink, but not after `tryAgain()`, the user's own: then it's named once it has

@@ -771,6 +771,28 @@ describe('BmClient: what ends each engine', () => {
     expect([engine.stops, said, c.failing]).toEqual([2, [], false]);
   });
 
+  it('asks for another value of what ends each engine, whenever the one before did', async () => {
+    const { c, said, ask, engine } = await deadly();
+    const before = ask('b64', { value: 'before' });
+    await tick(500);
+    engine.ms = 100;
+    c.tryAgain();
+    await tick(50);
+    // The engine has the change, and ends at the value before it all the same
+    await c.edit({ setBypass: { node: 'b64', bypass: true } });
+    await tick(60);
+    before.cancel();
+    engine.ends = false;
+    const next = ask('b64', { value: 'next' });
+    await tick(1000);
+    expect([next.got.says, c.failing, said.at(-1), engine.stops]).toEqual([
+      'b64',
+      false,
+      'over',
+      3,
+    ]);
+  });
+
   it('is over once nobody asks for it', async () => {
     const { c, said, ask } = await deadly();
     const view = ask('b64');

@@ -17,6 +17,8 @@ export interface Asked extends ValueEnd {
   offset: number;
   /** One item's or pass's run of it */
   isStep: boolean;
+  /** The key of the value, when its asker knows it */
+  value?: string;
 }
 
 /** A call that waits for its answer */
@@ -135,6 +137,7 @@ export class StopSuspects {
       isGivenUp: false,
     };
     this.open.add(call);
+    this.dropOlder();
     if (this.left.size && asked) this.takeBack(key, asked);
     const suspect = this.suspects.get(key);
     if (suspect) suspect.isForgotten = false;
@@ -155,6 +158,22 @@ export class StopSuspects {
     }
     this.forget();
     this.changed();
+  }
+
+  /**
+   * What is asked for now is another value of what a suspect is of, and nobody asks for that one: an engine can
+   * have ended at it after it had the change, and the new value would wait for the old one
+   */
+  private dropOlder(): void {
+    if (!this.suspects.size && !this.left.size) return;
+    const now = [...this.open].flatMap(({ asked }) => (asked?.value === undefined ? [] : [asked]));
+    for (const all of [this.suspects, this.left])
+      for (const [key, { asked }] of all) {
+        const isOlder =
+          asked.value !== undefined &&
+          now.some(a => a.node === asked.node && a.port === asked.port && a.value !== asked.value);
+        if (isOlder && !this.isAsked(key)) all.delete(key);
+      }
   }
 
   /** A culprit's own strip can be asked for late, or not at all */
@@ -249,6 +268,7 @@ export class StopSuspects {
     if (answered && GRAPH_CALLS.has(call.key)) this.graphTaken(call.key);
     const suspect = this.suspects.get(call.key);
     if (isCancelled && suspect && !this.isAsked(call.key)) suspect.doubt = 'suspect';
+    this.dropOlder();
     this.forget();
     this.update();
   }
