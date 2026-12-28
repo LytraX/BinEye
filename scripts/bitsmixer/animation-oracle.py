@@ -115,7 +115,7 @@ def lamp():
             for y in range(4):
                 for x in range(1 if y in (0, 3) else 0, 3 if y in (0, 3) else 4):
                     rows[2 + 6 * k + y][2 + x] = (lit if k == on else dark)[k]
-        out.append(Image(values.RGB8, 8, 20, bytes(c for row in rows for px in row for c in px)))
+        out.append(rgba(8, 20, [px + (255,) for row in rows for px in row]))
     return out
 
 
