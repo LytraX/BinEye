@@ -440,7 +440,7 @@ export function BitsMixerSheet() {
         const carried = outputTypeOf(sheet, { node: drop.port.node, port: drop.port.port });
         setDropAdd({
           drop,
-          drag: { direction: 'output', carried },
+          drag: { direction: 'output', carried, port: drop.port.port },
           carrying: t('ui.dropAdd.carrying', { type: hoverType(carried) }),
         });
       } else {

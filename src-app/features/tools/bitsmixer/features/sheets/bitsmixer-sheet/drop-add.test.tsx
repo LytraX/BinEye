@@ -82,6 +82,17 @@ describe('the drop-to-add candidates', () => {
     expect(find(c, 'list.choose.filter')).toBeUndefined(); // its input takes a list whole
   });
 
+  it('from Decode image’s Orientation: Turn first, as its input has that name', () => {
+    const drag = { direction: 'output', carried: 'number', port: 'orientation' } as const;
+    const c = dropCandidates(opEntries(), drag, tr);
+    expect(c[0]).toMatchObject({ entry: { key: 'image.area.turn' }, landing: 'orientation' });
+    const other = dropCandidates(opEntries(), { ...drag, port: 'frames' }, tr);
+    expect(keys(other)).toEqual(keys(dropCandidates(opEntries(), { ...drag, port: 'out' }, tr)));
+    expect(keys(c).filter(key => key !== 'image.area.turn')).toEqual(
+      keys(other).filter(key => key !== 'image.area.turn')
+    );
+  });
+
   it('from a list wire: what takes it whole first, and per item after it', () => {
     const c = dropCandidates(opEntries(), { direction: 'output', carried: 'list<text>' }, tr);
     const whole = keys(c).indexOf('list.join.join'); // its port takes a list whole

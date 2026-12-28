@@ -10,7 +10,8 @@
  * - a drag pulled **from an input port that has no wire**: entries whose output that port takes.
  *
  * Exact matches come first, then those taken per item (a lifted list), then the ones a converter
- * chip or an `any` port would stretch to take. The Reroute leads the list, pinned.
+ * chip or an `any` port would stretch to take. Among equals an op whose own input has the name of the
+ * output leads: Decode image's Orientation is made for Turn's. The Reroute leads the list, pinned.
  */
 import React from 'react';
 import type { DropEntry } from '@features/node-canvas/picker/drop-add-popover';
@@ -127,7 +128,7 @@ function signature(entry: Entry): React.ReactNode {
 
 /** What the released drag is: a wire carrying a type, or the input port a drag was pulled from */
 export type DropDrag =
-  | { direction: 'output'; carried: string }
+  | { direction: 'output'; carried: string; port?: string }
   | { direction: 'input'; port: BmPort };
 
 /**
@@ -140,7 +141,7 @@ export function dropCandidates(
   drag: DropDrag,
   t: Tr
 ): DropCandidate[] {
-  const found: (DropCandidate & { tier: number; order: number })[] = [];
+  const found: (DropCandidate & { tier: number; named?: boolean; order: number })[] = [];
   pickerEntries.forEach((entry, order) => {
     // An operation's own entry joins its op only while the picker searches; the
     // popover has its own search, so the base entries stand here
@@ -167,6 +168,7 @@ export function dropCandidates(
         node: entry.node,
         landing: best.port.id,
         tier: best.tier,
+        named: best.port.id === drag.port && !best.port.param,
         order,
       });
     } else {
@@ -203,7 +205,9 @@ export function dropCandidates(
       });
     }
   });
-  found.sort((a, b) => a.tier - b.tier || a.order - b.order);
+  found.sort(
+    (a, b) => a.tier - b.tier || Number(!!b.named) - Number(!!a.named) || a.order - b.order
+  );
   return found;
 }
 
