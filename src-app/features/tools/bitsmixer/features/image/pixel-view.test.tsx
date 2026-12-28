@@ -1,21 +1,31 @@
 /**
  * The pixels of an `image` value in its view: the one under the pointer said in the bar, and one
  * selected with a click or by a byte clicked in a Hex view, its bytes marked in the values that have
- * them at that offset
+ * them at that offset. Laid out by the test: jsdom has no widths
  */
 import '@i18n';
-import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { selectOnPress } from '@features/node-canvas/canvas/selection';
 import { fitScale, placement } from '@shared/tools/bitsmixer/image-model';
 import { IMAGE_TRAILER } from '@shared/tools/bitsmixer/image-value';
 import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { HINT_DELAY_MS } from '@ui/controls/hint-tooltip';
 import { ImageMonitorNode, ImageMonitorView } from './image-monitor-node';
+import { useImageData } from './use-image-data';
 
 const mockRequest = jest.fn();
+/** What each Hex view draws was given, by the size of its value */
+const mockHex = new Map<number, HexProps>();
+interface HexProps {
+  bytes: number;
+  highlight?: { start: number; end: number } | null;
+  onPick?: (offset: number) => void;
+}
 
 jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
   BmNodeFrame: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -29,6 +39,16 @@ jest.mock('@features/node-canvas/engine/engine-context', () => ({
   useNodeLayout: () => null,
 }));
 jest.mock('@/bitsmixer/features/document/links', () => ({}));
+jest.mock('@/bitsmixer/features/hex/hex-view', () => ({
+  ...jest.requireActual<object>('@/bitsmixer/features/hex/hex-view'),
+  HexView: (props: HexProps) => {
+    mockHex.set(props.bytes, props);
+    return null;
+  },
+}));
+jest.mock('@ui/edit-popper', () => ({
+  useEditPopper: () => ({ openEditPopper: jest.fn(), closeEditPopper: jest.fn() }),
+}));
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: new Proxy(
     {},
@@ -65,17 +85,34 @@ let values: Record<string, Uint8Array>;
 let size: { width: number; height: number };
 const CANVAS = { width: 358, height: 330 };
 
-function give(width: number, height: number) {
+function give(width: number, height: number, node = make, value = image(width, height)) {
   size = { width, height };
-  values[make] = values[imageOpId('pixels', make, 'image')] = image(width, height);
+  values[node] = values[imageOpId('pixels', node, 'image')] = value;
   const fit = new Uint8Array(4 + IMAGE_TRAILER);
   fit.set(image(1, 1).subarray(-IMAGE_TRAILER), 4);
-  values[imageOpId('fit', make, 'image')] = fit;
+  values[imageOpId('fit', node, 'image')] = fit;
   const store = useEngineStore.getState();
-  act(() => store.setKeys({ ...store.keys, [make]: `${width} ${height}` }));
+  act(() => store.setKeys({ ...store.keys, [node]: `${width} ${height}` }));
+}
+
+/** The bar's width, and that of the tools at its end */
+let bar = { width: 900, tools: 150 };
+const GLYPH = 6;
+
+function layOut() {
+  const size = (name: 'offsetWidth' | 'offsetLeft', of: (e: HTMLElement) => number) =>
+    jest.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(function (this: HTMLElement) {
+      return of(this);
+    });
+  size('offsetWidth', e => (e.style.width.endsWith('ch') ? parseInt(e.style.width) * GLYPH : 0));
+  size('offsetLeft', e => (e.matches('[data-monitor-tools]') ? bar.width - bar.tools : 0));
+  jest.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => bar.width);
 }
 
 beforeEach(() => {
+  bar = { width: 900, tools: 150 };
+  layOut();
+  mockHex.clear();
   jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   jest
     .spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect')
@@ -139,6 +176,8 @@ const line = () =>
 const numbers = () => waitFor(() => expect(line()).toMatch(/B +\d/));
 const header = () => document.querySelector('[data-bm-image-header]')?.textContent ?? '';
 const range = () => useHighlight.getState().range;
+const anotherMark = () =>
+  act(() => useHighlight.getState().setRange({ values: [], offset: 0, length: 1, tree: 'other' }));
 const canvas = () => {
   const found = document.querySelector('canvas');
   if (!found) throw new Error('nothing drawn');
@@ -297,9 +336,16 @@ it('takes the mark back with a click on its pixel, after another view marked som
   await drawn();
   press(at(3, 2));
   await numbers();
-  act(() => useHighlight.getState().setRange({ values: [], offset: 0, length: 1, tree: 'other' }));
+  anotherMark();
   press(at(3, 2));
   expect(range()).toMatchObject({ offset: 83, tree: view });
+
+  // And with a byte of it, which reads nothing again
+  anotherMark();
+  mockRequest.mockClear();
+  pick(make, 84, 'image');
+  expect(range()).toMatchObject({ offset: 83, tree: view });
+  expect(mockRequest).not.toHaveBeenCalled();
 });
 
 it('selects the pixel it says, wherever in a px the pointer is', async () => {
@@ -400,4 +446,240 @@ it('says the pixels in a Report’s slot, and selects none', async () => {
   press(at(3, 2));
   pick(make, 0, 'image');
   expect(range()).toBeNull();
+});
+
+/** A picture of 1,200 × 900 at 1:1, its line 40 glyphs with the widest pixel; the pointer is in the middle */
+async function wide(width: number, tools: number) {
+  bar = { width, tools };
+  give(1200, 900);
+  render(<View />);
+  await waitFor(() => expect(header()).toContain('1,200'));
+  act(() => useSheetStore.getState().setImageZoom(view, 1));
+}
+
+it.each([
+  [417, 'numbers offset', 'numbers offset'],
+  [416, 'numbers offset', 'offset'],
+  [297, 'numbers offset', 'offset'],
+  [296, 'numbers offset', ''],
+  [261, 'numbers offset', ''],
+  [260, 'numbers', ''],
+  [195, 'numbers', ''],
+  [194, '', ''],
+])('says whole parts in a bar of %i px', async (width, hovered, selected) => {
+  await wide(width, 150);
+  const parts = () => {
+    const [place, ...rest] = line()?.split(' · ') ?? [];
+    expect(place.trim()).toMatch(/^\d+, \d+$/);
+    return rest.map(part => {
+      if (!/^(R [\d ]{4}G [\d ]{4}B [\d ]{3}|0x[0-9A-F]+)$/.test(part)) throw new Error(part);
+      return part.startsWith('0x') ? 'offset' : 'numbers';
+    });
+  };
+  // The first pixels' offsets are short, the last ones' long: the same parts
+  for (const offset of [0, 899 * 3601 + 1199 * 3]) {
+    pick(make, offset, 'image');
+    expect(parts().join(' ')).toBe(selected);
+    fireEvent.pointerMove(canvas(), { clientX: 179, clientY: 165 });
+    await waitFor(() => expect(parts().join(' ')).toBe(hovered));
+    fireEvent.pointerLeave(canvas());
+  }
+});
+
+it('says the whole line on hover where parts of it are left out', async () => {
+  await wide(300, 150);
+  pick(make, 3601, 'image');
+  await waitFor(() => expect(line()).toBe('0, 1      · 0xE11'));
+  jest.useFakeTimers();
+  try {
+    const shown = document.querySelector('[data-bm-image-pixel]');
+    if (!shown) throw new Error('no line');
+    fireEvent.mouseEnter(shown);
+    act(() => void jest.advanceTimersByTime(HINT_DELAY_MS));
+    const all = document.body.textContent?.replace(/\u00a0/g, ' ');
+    expect(all).toContain('0, 1      · R 100 G 1   B 0   · 0xE11');
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('marks a pixel in the Hex views of the image and of Make image’s bytes, and takes a byte of theirs', async () => {
+  give(12, 10);
+  values[source] = values[make].slice(0, 370);
+  const store = useEngineStore.getState();
+  const pixels = imageOpId('pixels', make, 'image');
+  store.setKeys({ ...store.keys, [source]: 's', [pixels]: 'p' });
+  for (const node of [source, pixels]) {
+    const size = values[node].length;
+    store.setResult(node, { head: values[node].slice(0, 64), size, known: size, state: 'done' });
+  }
+  const sheet = useSheetStore.getState();
+  const hex = [
+    { node: make, port: 'image' },
+    { node: source, port: 'out' },
+  ].map(from => {
+    const id = sheet.addNode({ kind: 'monitor.hex' }, { x: 0, y: 0 });
+    expect(sheet.connect(from, { node: id, port: 'in' })).toBe(true);
+    return useSheetStore.getState().nodes.find(n => n.id === id);
+  });
+  sheet.select(view, false);
+  const Hex = HexMonitorNode as unknown as ComponentType<{ node: unknown }>;
+  render(
+    <>
+      <View />
+      {hex.map(node => (
+        <Hex key={node?.id} node={node} />
+      ))}
+    </>
+  );
+  await drawn();
+  const shown = [values[make].length, 370];
+  await waitFor(() => expect([...mockHex.keys()]).toEqual(expect.arrayContaining(shown)));
+  const marks = () => shown.map(bytes => mockHex.get(bytes)?.highlight);
+
+  press(at(3, 2));
+  expect(marks()).toEqual([
+    { start: 83, end: 86 },
+    { start: 83, end: 86 },
+  ]);
+  await numbers();
+  fireEvent.pointerLeave(canvas());
+  act(() => mockHex.get(shown[0])?.onPick?.(38));
+  expect(marks()).toEqual([
+    { start: 37, end: 40 },
+    { start: 37, end: 40 },
+  ]);
+  await waitFor(() => expect(line()).toMatch(/^0, 1/));
+  act(() => mockHex.get(shown[1])?.onPick?.(6));
+  expect(range()).toMatchObject({ offset: 6, tree: view });
+  await waitFor(() => expect(line()).toMatch(/^2, 0/));
+});
+
+it('ends with another picture wired into the view', async () => {
+  give(12, 10);
+  const other = useSheetStore
+    .getState()
+    .addNode({ kind: 'op', op: 'image.raw.make' }, { x: 0, y: 0 });
+  useSheetStore.getState().connect({ node: source, port: 'out' }, { node: other, port: 'in' });
+  give(13, 11, other);
+  size = { width: 12, height: 10 };
+  render(<View />);
+  await drawn();
+  press(at(3, 2));
+  await numbers();
+  act(() => {
+    useSheetStore.getState().connect({ node: other, port: 'image' }, { node: view, port: 'in' });
+  });
+  await waitFor(() => expect(header()).toContain('13 × 11'));
+  expect([line(), range()]).toEqual([null, null]);
+});
+
+it('brings a pixel into sight that a byte or a key selects', async () => {
+  give(300, 300);
+  render(<View />);
+  await drawn();
+  act(() => useSheetStore.getState().setImageZoom(view, 16));
+  const said = (clientX: number) => {
+    fireEvent.pointerMove(canvas(), { clientX, clientY: 165 });
+    return line()?.split(' · ')[0].trim();
+  };
+  expect(said(179)).toBe('150, 150');
+  pick(make, 20 * 901 + 250 * 3, 'image');
+  expect(said(179)).toBe('250, 20');
+
+  press({ clientX: 179, clientY: 165 });
+  for (let i = 0; i < 30; i++) fireEvent.keyDown(canvas(), { key: 'ArrowRight' });
+  expect(range()).toMatchObject({ offset: 20 * 901 + 280 * 3 });
+  // At the view's right edge, where the key took it
+  expect(said(350)).toBe('280, 20');
+  await numbers();
+});
+
+it('leaves the keys with Ctrl, Shift, Alt or Cmd to the sheet', async () => {
+  give(12, 10);
+  render(<View />);
+  await drawn();
+  press(at(3, 2));
+  const first = range();
+  for (const key of ['ArrowRight', 'Escape'])
+    for (const held of ['ctrlKey', 'shiftKey', 'altKey', 'metaKey'])
+      expect(fireEvent.keyDown(canvas(), { key, [held]: true })).toBe(true);
+  expect(range()).toBe(first);
+  expect(fireEvent.keyDown(canvas(), { key: 'ArrowRight' })).toBe(false);
+  await numbers();
+});
+
+it('shows a file at 16× at most, whatever zoom an image had', () => {
+  const sheet = useSheetStore.getState();
+  sheet.setImageZoom(view, 64);
+  const zoom = () => document.querySelector('[data-bm-image-zoom]')?.textContent;
+  const { unmount } = render(<View />);
+  expect(zoom()).toBe('64×');
+  unmount();
+  expect(sheet.connect({ node: source, port: 'out' }, { node: view, port: 'in' })).toBe(true);
+  render(<View />);
+  expect(zoom()).toBe('16×');
+});
+
+it('says no numbers of a palette’s picture until its colours are here', async () => {
+  // 4 × 2, an index a pixel; its colours after the rows
+  const value = new Uint8Array(8 + 4 * 4 + IMAGE_TRAILER);
+  value.set([0, 1, 2, 3, 3, 2, 1, 0]);
+  for (let i = 0; i < 4; i++) value.set([10 * i, 20 * i, 30 * i, 255], 8 + i * 4);
+  value.set(image(4, 2).subarray(-IMAGE_TRAILER), 24);
+  value[24 + 6] = 6;
+  const v = new DataView(value.buffer, 24);
+  v.setBigUint64(16, 4n, true);
+  v.setBigUint64(32, 8n, true);
+  v.setUint32(40, 4, true);
+  const answer = mockRequest.getMockImplementation();
+  let colours: (() => void) | undefined;
+  const waits = new Promise<void>(resolve => (colours = resolve));
+  mockRequest.mockImplementation((node: string, port: string, at: number, length: number) => {
+    const read = answer?.(node, port, at, length);
+    return at === 8 && length === 16 ? { ...read, result: waits.then(() => read.result) } : read;
+  });
+  give(4, 2, make, value);
+  render(<View />);
+  await drawn();
+  fireEvent.pointerMove(canvas(), at(2, 1));
+  await waitFor(() => expect(mockRequest.mock.calls.some(([, , at]) => at === 8)).toBe(true));
+  expect(line()).toMatch(/^2, 1 · [^\d]* · 0x6$/);
+  colours?.();
+  await waitFor(() => expect(line()).toMatch(/^2, 1 · .*1 .*R 10 +G 20 +B 30 +· 0x6$/));
+});
+
+it('reads no pixel of a picture whose node gives another one now', async () => {
+  give(100, 100);
+  render(<View />);
+  await drawn();
+  fireEvent.pointerMove(canvas(), at(3, 2));
+  await numbers();
+  mockRequest.mockReset();
+  mockRequest.mockImplementation(() => ({
+    result: new Promise(() => undefined),
+    cancel: jest.fn(),
+  }));
+  give(100, 101);
+  size = { width: 100, height: 100 };
+  fireEvent.pointerMove(canvas(), at(3, 90));
+  expect(line()).toMatch(/^3, 90 +· R +G +B +· 0x/);
+  const rows = imageOpId('pixels', make, 'image');
+  expect(mockRequest.mock.calls.filter(([node]) => node === rows)).toEqual([]);
+});
+
+it('stops the read of a pixel with its picture', async () => {
+  give(12, 10);
+  const { result, unmount } = renderHook(() =>
+    useImageData(make, undefined, '12 10', undefined, null, 'image')
+  );
+  await waitFor(() => expect(result.current.state).toBe('ready'));
+  const data = result.current;
+  if (data.state !== 'ready' || !data.info) throw new Error('no picture');
+  const cancel = jest.fn();
+  mockRequest.mockImplementation(() => ({ result: new Promise(() => undefined), cancel }));
+  data.numbers.want({}, { offset: 0, length: 3 });
+  expect(cancel).not.toHaveBeenCalled();
+  unmount();
+  expect(cancel).toHaveBeenCalledTimes(1);
 });
