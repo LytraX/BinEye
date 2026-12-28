@@ -115,8 +115,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   shows a view that was saved above 16× in Fit.
 - BitsMixer: Decode image picks any frame of an animated PNG, GIF or WebP, as it's drawn or as it's stored, and
   gives how many there are, how long each is shown and the palette.
-- BitsMixer: Decode image reads JPEGs, progressive ones too. It names a colour profile and a rotation, and
-  counts the other pictures in the file.
+- BitsMixer: Decode image reads JPEGs, progressive ones too. It names a colour profile and a rotation, gives a
+  photo's orientation as a number, and counts the other pictures in the file.
 - BitsMixer: Decode image reads BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded ones and
   ones with OS/2's headers.
 - BitsMixer: Decode image reads WebPs, lossy and lossless, with the colours under transparent pixels.
@@ -126,8 +126,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: seven operations work inside a picture. **Bit plane** shows one bit of one channel in black and
   white, for an Image view or Read QR, and **Lowest bits** gives the lowest bits of the channels as bytes.
   **Split channels** and **Join channels** take a picture apart into grey ones and put it together again,
-  **Set palette** gives it other colours, **Crop** takes a part of it, and **Turn** turns and mirrors it, such as a
-  photo that lies on its side.
+  **Set palette** gives it other colours, **Crop** takes a part of it, and **Turn** turns and mirrors it. A wire from
+  Decode image's *Orientation* to Turn sets any photo upright.
 - BitsMixer: Decode image says where a damaged file is damaged, and can keep the whole rows that are sure
   to be right. It also says how many bytes come after the picture.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a

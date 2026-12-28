@@ -1523,7 +1523,8 @@ op whose list output follows its input (a bare spec `list`) is offered to list p
 direction last, for whole lists. The **Reroute leads the list**, pinned. The search finds by title
 or alias; Enter takes the first row, or the best match once something is typed (nothing when there is none); Escape or a click outside leaves nothing.
 An entry that takes the value as it is and has what is typed as an alias comes before a title that needs a
-converter: "rotate" on a picture gives Turn, then Rotate bits.
+converter: "rotate" on a picture gives Turn, then Rotate bits. Among those that take the wire equally well, an op with
+an input of the output's own name leads, so a wire from Decode image's _Orientation_ offers Turn first.
 
 **The chosen node lands on the point**: it is added near the drop and, the moment it is measured,
 moved so its chosen socket sits exactly on the drop point (`engine.placeNodeWithPortAt`). The rules
@@ -4758,7 +4759,8 @@ value wired into it as a picture.
   in the animation" for frame 0, with the palette's colours, and "own palette" where a GIF's frame has its own;
   then the frame's size and place. They stay, empty, for a frame that's refused. Its outputs _Frames_ and
   _Delay_ show too. A file with one picture has none of these rows (`param-rows.ts`), unless one is set or
-  wired; a chain's definition shows them while it has no file. Under them, quietly, "Not applied: Display P3,
+  wired; a chain's definition shows them while it has no file. _Orientation_ is there with a file that states one, 1
+  included, by the same rule. Under them, quietly, "Not applied: Display P3,
   turned right by 90°" (not sRGB, whose colours are shown as they are), which byte of a BMP's pixels isn't used,
   how many pixels a run-length encoded one leaves out, that a progressive JPEG stops before its finest details,
   that a JPEG's end mark is missing, that a WebP's end is empty, how many more pictures a JPEG has, and in amber
@@ -4768,6 +4770,9 @@ value wired into it as a picture.
   is, and a converter's error, on every node. While the next frame is made, or when it's refused, the last picture's rows and the count stay. What a
   value gave is remembered by its key and its file's, never by the node, so a sheet shown again draws its nodes
   at their height from the start (the keys come from the graph on its way to the engine, `runtime.keysToCome`).
+- **Turn with a wire on _Orientation_** (`turn-orientation.ts`): _Mirror_ and _Turn_ show what the number comes to,
+  disabled, with the hover "Orientation sets it; remove the wire first", or "no value" for a number that is refused.
+  The document keeps the node's own settings, and they are back when the wire goes.
 - **An SVG** (`svg-notes.tsx`): Decode image, on its node and in its chip's popover, says "An SVG, drawn 1,000 × 1,000 on
   white". It and Draw SVG say in amber what isn't drawn and how often, "Not drawn: text (3), masks (1)", and that
   the picture is all white, all black or empty when nothing shows on its ground, with the ground to choose. When something
