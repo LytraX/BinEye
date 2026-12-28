@@ -77,8 +77,8 @@
             "op": "image.area.turn",
             "opVersion": 1,
             "params": {
-              "turn": "left",
-              "mirror": true
+              "mirror": true,
+              "turn": "left"
             }
           }
         },

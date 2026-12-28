@@ -34,17 +34,17 @@
   ],
   "params": [
     {
+      "id": "mirror",
+      "type": "bool",
+      "default": false,
+      "control": "toggle"
+    },
+    {
       "id": "turn",
       "type": "enum",
       "values": ["none", "right", "half", "left"],
       "default": "right",
       "control": "choice"
-    },
-    {
-      "id": "mirror",
-      "type": "bool",
-      "default": false,
-      "control": "toggle"
     }
   ],
   "shape": "whole",

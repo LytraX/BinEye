@@ -1,6 +1,6 @@
 {
   "title": "Turn",
-  "description": "Turn a picture by quarters and mirror it. Every pixel is moved and none is changed. To set a photo upright by its Exif orientation: 1 needs nothing, 2 Mirror, 3 180°, 4 180° and Mirror, 5 90° left and Mirror, 6 90° right, 7 90° right and Mirror, 8 90° left.",
+  "description": "Mirror a picture and turn it by quarters. Every pixel is moved and none is changed. To set a photo upright by its Exif orientation: 1 needs nothing, 2 Mirror, 3 180°, 4 180° and Mirror, 5 90° left and Mirror, 6 90° right, 7 90° right and Mirror, 8 90° left.",
   "ports": {
     "in": {
       "label": "Image",
@@ -12,6 +12,10 @@
     }
   },
   "params": {
+    "mirror": {
+      "label": "Mirror",
+      "tooltip": "Swaps left and right, before the turn"
+    },
     "turn": {
       "label": "Turn",
       "tooltip": "Right is with the clock, left against it",
@@ -21,10 +25,6 @@
         "half": "180°",
         "left": "90° left"
       }
-    },
-    "mirror": {
-      "label": "Mirror",
-      "tooltip": "Swaps left and right, before the turn"
     }
   },
   "errors": {},

@@ -714,7 +714,7 @@ def examples():
                [("file.out", "decode.in"), ("decode.image", "turn.in")], "turn", "out",
                v.Image(RGBA8, stored.height, stored.width, up).value),
             ex("mirrored", {"data": node(swapped.hex()), "image": op(make, format="grey8", width=4),
-                            "turn": op("image.area.turn", turn="left", mirror=True)},
+                            "turn": op("image.area.turn", mirror=True, turn="left")},
                [("data.out", "image.in"), ("image.image", "turn.in")], "turn", "out",
                v.Image(GREY8, 3, 4, upright).value),
         ],
