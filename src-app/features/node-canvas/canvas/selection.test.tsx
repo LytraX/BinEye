@@ -7,6 +7,7 @@ import {
   selectionAfterStep,
   selectionLeft,
   selectionWith,
+  selectedByPress,
   selectOnPress,
   takeFocus,
 } from './selection';
@@ -217,4 +218,15 @@ it('nodes brought to the front keep their order among themselves, and so do the 
   const order = ['a', 'b', 'c', 'd'];
   expect(broughtToFront(order, ['c', 'a'])).toEqual(['b', 'd', 'a', 'c']);
   expect(broughtToFront(order, ['d', 'c'])).toBe(order);
+});
+
+it('tells the node that a press selected from one that was selected before', () => {
+  press(node('a'));
+  expect([selectedByPress('a'), selectedByPress('b')]).toEqual([true, false]);
+  press(node('a'));
+  expect(selectedByPress('a')).toBe(false);
+  press(node('b'), { shiftKey: true });
+  expect(selectedByPress('b')).toBe(true);
+  press(screen.getByTestId('canvas'));
+  expect(selectedByPress('b')).toBe(false);
 });

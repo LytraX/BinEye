@@ -1,0 +1,35 @@
+{
+  "title": "Set palette",
+  "description": "Give a picture other colours: its pixels are numbers, and each number is a place in the palette, from 0. It takes a picture with a palette, or one in Grey 8, whose values are then the numbers. A palette is 1 to 256 colours, one after the other. A pixel whose number the palette doesn't have is an error that says where it is.",
+  "ports": {
+    "in": {
+      "label": "Image",
+      "tooltip": "A picture with a palette, or one in Grey 8"
+    },
+    "palette": {
+      "label": "Palette",
+      "tooltip": "The colours' bytes. The Palette of Decode image can be wired here"
+    },
+    "image": {
+      "label": "Image",
+      "tooltip": "The same pixels with the new colours"
+    }
+  },
+  "params": {
+    "colours": {
+      "label": "Colours",
+      "tooltip": "RGBA: 4 bytes a colour, the last its alpha. RGB: 3 bytes a colour",
+      "values": {
+        "rgba": "RGBA",
+        "rgb": "RGB"
+      }
+    }
+  },
+  "errors": {
+    "notIndex": "It takes a picture with a palette or a Grey 8 one, not {{format}}",
+    "paletteSize": "A palette is 1 to 256 colours of {{bytes}} bytes each, not {{size}} bytes"
+  },
+  "examples": {
+    "grey-to-colours": "A small sprite's numbers and its four colours"
+  }
+}

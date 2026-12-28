@@ -353,6 +353,8 @@ describe('BitsMixer ops', () => {
       'record.tree.merge': 'a → out',
       // Line ends: Found beside the text; bypassed, the text goes on as it came
       'text.lines.ends': 'in → text',
+      // The palette's bytes are its second port
+      'image.palette.set': 'in → image',
     };
     const NONE: Record<string, string> = {
       'image.raw.make': 'bytes in, image out',
@@ -362,6 +364,9 @@ describe('BitsMixer ops', () => {
       'image.svg.draw': 'bytes in, image out',
       'image.raw.to-bytes': 'image in, bytes out',
       'image.file.encode': 'image in, bytes out',
+      'image.bits.lowest': 'image in, bytes out',
+      'image.channels.split': 'several ports, no passThrough',
+      'image.channels.join': 'several ports, no passThrough',
       'image.view.tiles': 'image in, bytes out',
       'image.view.fit': 'several ports, no passThrough',
       // The Tree node's rows: slots of any type in, a tree out
@@ -577,6 +582,10 @@ describe('BitsMixer ops', () => {
       // A line that isn't an IPv4 address, a bad MIME encoded word
       'text.ip.convert',
       'encode.mime.decode',
+      // A part outside the picture, a channel or a bit it doesn't have, an index past the palette
+      'image.area.crop',
+      'image.bits.plane',
+      'image.palette.set',
       'record.path.record',
       // An item that By doesn't take: a float in a running AND
       'list.accumulate.numbers',

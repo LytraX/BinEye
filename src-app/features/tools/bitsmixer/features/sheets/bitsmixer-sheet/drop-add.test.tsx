@@ -6,6 +6,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
+import { searchEntries as searchPopover } from '@features/node-canvas/picker/search';
 import { CATEGORY_ORDER } from '@shared/tools/bitsmixer/op-spec';
 import { allOps, registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { opSignature } from '@/bitsmixer/features/nodes/port-hover';
@@ -182,6 +183,35 @@ function pickerEntries() {
 }
 /** An empty bytes input (XOR's Key) a drag was pulled from */
 const keyPort = { id: 'key', direction: 'in' as const, type: 'bytes', param: true };
+
+describe('the search on a wire', () => {
+  const found = (carried: string, query: string) => {
+    const all = dropCandidates(pickerEntries(), { direction: 'output', carried }, tr);
+    return searchPopover(
+      all.map(c => c.entry),
+      query
+    ).map(e => e.key);
+  };
+
+  it('puts what takes the value as it is, by an alias, before a title that needs a converter', () => {
+    expect(found('image', 'rotate').slice(0, 2)).toEqual(['image.area.turn', 'bits.rotate.bits']);
+    // On bytes the title is the better match, for it takes them as they are
+    expect(found('bytes', 'rotate')[0]).toBe('bits.rotate.bits');
+  });
+
+  it('puts the whole title first, converter or not', () => {
+    expect(found('image', 'entropy')[0]).toBe('analyse.bytes.entropy');
+  });
+
+  it('finds the ops inside a picture by what they are looked for', () => {
+    expect(found('image', 'hidden')).toEqual(
+      expect.arrayContaining(['image.bits.plane', 'image.bits.lowest'])
+    );
+    expect(found('image', 'swap')).toEqual(
+      expect.arrayContaining(['image.channels.split', 'image.channels.join'])
+    );
+  });
+});
 
 describe('Quick add offers what the picker lists', () => {
   beforeEach(aTabWithAChain);

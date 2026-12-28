@@ -35,7 +35,7 @@ import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { useHighlight } from '@/bitsmixer/stores/highlight';
+import { useRangeIn } from '@/bitsmixer/stores/highlight';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 import { HEX_FONT } from '@/bitsmixer/features/hex/hex-render';
 import { parseOffset, ROWS_PER_WINDOW } from '@/bitsmixer/features/hex/hex-windows';
@@ -438,10 +438,8 @@ function TextMonitorViewImpl({
 
   const selectAll = useCallback(() => setSelection({ from: 0, to: extent }), [extent]);
 
-  // A Tree monitor's selected row on this value: selected here, and jumped to
-  const range = useHighlight(s =>
-    !input && engineSource && s.range?.values.includes(engineSource) ? s.range : null
-  );
+  // A Tree monitor's selected row or an Image view's pixel on this value: selected here, and jumped to
+  const range = useRangeIn(input || type === 'image' ? null : engineSource, inputPort);
   useEffect(() => {
     if (!range) return;
     setSelection({ from: range.offset, to: range.offset + range.length });

@@ -7,8 +7,8 @@
  *   8..11 width   12..15 height   16..23 bytes a row   24..31 the first stored row's offset
  *   32..39 the palette's offset   40..43 its colours   48..55 bytes left out after the last row
  *
- * The page reads what the trailer says of the picture, never a pixel: the rows it draws come from
- * the hidden ops on the value (projection/hidden-ids.ts, `imageOpId`).
+ * The page reads what the trailer says of the picture and its palette: the pixels it draws and says
+ * the numbers of come from the hidden ops on the value (projection/hidden-ids.ts, `imageOpId`).
  */
 import type { Dimensions } from './image-model';
 
@@ -41,6 +41,8 @@ export interface ImageInfo extends Dimensions {
   rowBytes: number;
   /** The palette's colours, 0 without one */
   colours: number;
+  /** Where the palette is in the value */
+  paletteAt: number;
   /** Bytes after the last row that the picture doesn't have */
   leftOut: number;
 }
@@ -63,6 +65,7 @@ export function readImageTrailer(t: Uint8Array): ImageInfo | null {
     clear: (t[7] & 4) !== 0,
     rowBytes: Number(v.getBigUint64(16, true)),
     colours: v.getUint32(40, true),
+    paletteAt: Number(v.getBigUint64(32, true)),
     leftOut: Number(v.getBigUint64(48, true)),
   };
 }

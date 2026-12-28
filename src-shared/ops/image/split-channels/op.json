@@ -1,0 +1,65 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.channels.split",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "red",
+    "green",
+    "blue",
+    "alpha",
+    "rgb",
+    "rgba",
+    "separate channels",
+    "extract channel",
+    "swap channels",
+    "alpha mask",
+    "planes",
+    "planar",
+    "grey",
+    "gray",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "image"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "red",
+      "type": "image"
+    },
+    {
+      "id": "green",
+      "type": "image"
+    },
+    {
+      "id": "blue",
+      "type": "image"
+    },
+    {
+      "id": "alpha",
+      "type": "image"
+    }
+  ],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

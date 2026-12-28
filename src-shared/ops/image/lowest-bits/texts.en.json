@@ -1,0 +1,74 @@
+{
+  "title": "Lowest bits",
+  "description": "Take the lowest bits of a picture's channels and put them together as bytes, one pixel after the other. Each pixel gives the bits of its channels in order, alpha last. A picture with a palette gives the bits of its colours. A grey picture has one value a pixel, and gives its bits once. RGB565 and RGB555 are widened to 8 bits a colour first, so the lowest bit of their red is the fourth, and the three below it come from the widening. Bits at the end that don't fill a byte are left out.",
+  "ports": {
+    "in": {
+      "label": "Image",
+      "tooltip": "The picture"
+    },
+    "out": {
+      "label": "Bytes",
+      "tooltip": "The bits, eight in a byte"
+    }
+  },
+  "params": {
+    "channels": {
+      "label": "Channels",
+      "tooltip": "The channels whose bits are taken. For a grey picture, any of red, green and blue is its grey",
+      "values": {
+        "rgba": "All",
+        "rgb": "R, G, B",
+        "rga": "R, G, A",
+        "rba": "R, B, A",
+        "gba": "G, B, A",
+        "rg": "R, G",
+        "rb": "R, B",
+        "ra": "R, A",
+        "gb": "G, B",
+        "ga": "G, A",
+        "ba": "B, A",
+        "r": "R",
+        "g": "G",
+        "b": "B",
+        "a": "A",
+        "none": "None"
+      }
+    },
+    "bits": {
+      "label": "Bits",
+      "tooltip": "How many of each channel, the lowest ones"
+    },
+    "order": {
+      "label": "Order",
+      "tooltip": "Rows: from left to right, then the next row down. Columns: from top to bottom, then the next column to the right",
+      "values": {
+        "rows": "Rows",
+        "columns": "Columns"
+      }
+    },
+    "colours": {
+      "label": "Channel order",
+      "tooltip": "Which colour of a pixel comes first",
+      "values": {
+        "rgb": "RGB",
+        "bgr": "BGR"
+      }
+    },
+    "firstBit": {
+      "label": "First bit is",
+      "tooltip": "Where the first bit goes in a byte. Highest: from its highest bit down, and each channel's highest taken bit first. Lowest: from its lowest bit up, and each channel's lowest bit first",
+      "values": {
+        "highest": "Highest",
+        "lowest": "Lowest"
+      }
+    }
+  },
+  "errors": {
+    "noChannels": "Every channel is off",
+    "noAlpha": "This picture has no alpha: switch A off"
+  },
+  "examples": {
+    "text-in-picture": "The lowest bits of 16 pixels are a word",
+    "two-bits": "Two bits of each channel, blue first, from a byte's lowest bit"
+  }
+}

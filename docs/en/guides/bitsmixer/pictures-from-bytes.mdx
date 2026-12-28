@@ -2,7 +2,7 @@
 title: Pictures from raw bytes
 description: See a frame buffer or a bitmap from memory as a picture, and save it as a PNG.
 order: 14
-words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
+words: JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, frame, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, bit plane, LSB, lowest bits, split, join, crop, cut out, turn, rotate, mirror, flip, Exif, upright, frame buffer, framebuffer, bitmap, raw pixels, pixel value, offset, zoom, grid, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
 ---
 
 A picture in memory is only numbers: there's no name, no size and no format in it. When you know those, or can guess
@@ -49,6 +49,27 @@ stand upright. The Image view stays where you are in the picture while you try.
 | It's upside down | **Bottom row first** |
 | Noise in the first rows, or everything moved to one side | a header before the pixels: take it off with <Op id="bytes.range.slice" /> |
 
+## One pixel and its bytes
+
+An Image view can say what each pixel holds and where its bytes are.
+
+1. Wire a <Node id="bitsmixer/monitor.hex" /> to the **Image** of your <Op id="image.raw.make" /> too.
+2. The heart is small, so a grid stands between its pixels. In a larger picture press **Zoom in** in the view's bar: the
+   grid comes at 8×, and the zoom goes on to 64×.
+3. Move the pointer over the heart. The bar says the pixel's place, its values and its offset:
+   *3, 4 · R 31 G 12 B 6 · 0x46*.
+4. Click the view to select it, then click a pixel. Its bytes are marked in the Hex view, and in one that shows the
+   bytes you pasted. Click a byte there, and the view shows its pixel. The arrow keys go to the next pixel, and
+   Escape ends it.
+
+<Picture src="one-pixel.png" caption="A pixel of the heart, and its two bytes" />
+
+The numbers are the ones in the picture's bytes, not the colours on your screen: a 16-bit channel goes to 65,535, and
+RGB565 has 5 bits of red, 6 of green and 5 of blue. A picture with a palette says the index too.
+
+This works for the pixels of Make image, Decode image, Channels and Draw SVG. For a picture file, press **Show pixels** in the
+view's bar first.
+
 ## The pixels of a picture file
 
 An Image view draws a picture file as a browser does. <Op id="image.file.decode" /> gives you what the file holds: a grey
@@ -81,7 +102,7 @@ A wire into an Image view gets none: the view shows the file itself.
   says that the byte is there. To read those bytes, wire the file to <Op id="bytes.range.stride" /> and set
   **Stride (n)** to `4` and **Offset** to `57`: the usual header has 54 bytes, and 3 come before the first of them.
 - **A colour profile, a gamma or a rotation** in the file is named on the node, and not applied. A phone's photo
-  taken upright often lies on its side here.
+  taken upright often lies on its side here: <Op id="image.area.turn" /> puts it upright.
 
 The grid button in the bar of an Image view, **Show pixels**, puts <Op id="image.file.decode" /> between the file and the view for you.
 
@@ -122,6 +143,45 @@ To take a number out of a picture, paint over it.
 
 The switches change what the view shows, not the picture. Double-click one to see that channel alone, as grey; double-click it again
 for all of them. To go on with the changed picture in the sheet, use <Op id="image.channels.select" />, which has the same switches.
+
+## Inside a picture
+
+The lowest bit of a colour changes so little that nobody sees it, so a second picture or a text fits in there.
+<Op id="image.bits.plane" /> shows one bit of one channel as a picture in black and white.
+
+1. Paste this PNG into an <Node id="bitsmixer/input" /> in **Hex**. An <Node id="bitsmixer/monitor.image" /> shows
+   only blue, a little lighter towards the bottom:
+
+```
+89504e470d0a1a0a0000000d494844520000003a0000003a08020000006ed9dd
+7f0000011c4944415478daed93310ec2300c457b120ec64dd8e8061b6c652b1b
+1db9215217ac5adff921116a1c4b6fb012c77e519ce1703c35c410baa11bbaa1
+eb4077049c6964be8e4b6a6ef1a63b9a6845bb716ecd3e749901b04f95d40c5d
+e6a3f4a87b055c56642cd1393ab356cd2f3e754b726ad6f4a6cb801e9a1900bb
+a65fdd5cd2cdca694ff70eb8adc818adc8757dd65eb7bb6cf1a35bde98c9e43b
+7ad4b59fded64267ed11ea49d7fe64fce33243e551f70198047a1de530315a49
+e34737971239fbac47dd89c61e9edcb1a930bbcde8fe3600ccf5986bb4affb04
+cc2b3296e81c744aefa21cbdbba55f5dab0ddee52b846ebe4a7a00fcebf23933
+8097abf0d576a4bb005e344c3ed36549e247778f846ee886eebf74df0dd198ee
+07ba72a628f6e3c7540000000049454e44ae426082
+```
+
+2. Wire it to <Op id="image.bits.plane" /> and set **Channel** to **Blue**. **Bit** stays at `0`, the lowest.
+3. Wire an <Node id="bitsmixer/monitor.image" /> after it: a QR code. <Op id="image.qr.read" /> reads it: `BinEye`.
+
+<Picture src="inside-a-picture.png" caption="Bit 0 of blue is a QR code" />
+
+Noise in bit 0 is normal in a photo. These take a picture apart, or change it, in the same way: exactly the values that are
+there, 16 bits too.
+
+- <Op id="image.bits.lowest" /> puts the lowest bits of the channels you choose one after another and gives them as bytes:
+  a text or a file, if one was put there. Try **Order**, **Channel order** and **First bit is** when you don't know how.
+- <Op id="image.channels.split" /> gives red, green, blue and alpha as four grey pictures, and <Op id="image.channels.join" />
+  makes one picture of them again.
+- <Op id="image.palette.set" /> gives a picture other colours: the ones of another file's **Palette**, or a list of your own.
+- <Op id="image.area.crop" /> takes a part of a picture.
+- <Op id="image.area.turn" /> turns and mirrors it. When Decode image says *Not applied: turned right by 90°*, set **90° right**
+  and the photo is upright. Its page has the setting for each rotation a camera writes.
 
 ## From the picture to its bytes
 

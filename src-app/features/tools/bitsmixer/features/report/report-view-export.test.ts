@@ -95,6 +95,43 @@ it('draws the Entropy picture in the page’s own colours on its background, wha
   expect(drawn[0]).toContain(`fillStyle=${reportPalette.link}`);
 });
 
+it('shows the pixels of an image at the slot’s zoom, and a file’s picture at 16× at most', async () => {
+  const png = new Uint8Array(33);
+  png.set([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 2, 0, 0, 0, 1]);
+  const file = {
+    request: () => ({
+      result: Promise.resolve({ bytes: png, size: png.length, state: 'done' }),
+      cancel: jest.fn(),
+    }),
+  } as unknown as Parameters<typeof readReportViewExport>[0];
+  const zooms: unknown[] = [];
+  for (const type of ['bytes', 'image'])
+    await readReportViewExport(
+      file,
+      'report',
+      'in:picture',
+      'view',
+      { resultId: 'source', port: 'out', type } as Parameters<typeof readReportViewExport>[4],
+      {
+        view: 'image',
+        height: 240,
+        mode: 'entropy',
+        blockSize: 4096,
+        encoding: 'auto',
+        zoom: 40,
+      },
+      {
+        ...canvasPictures,
+        image: ({ settings }) => {
+          zooms.push(settings.zoom);
+          return Promise.resolve({ kind: 'image', data: '' });
+        },
+      },
+      new AbortController().signal
+    );
+  expect(zooms).toEqual([16, 40]);
+});
+
 /**
  * A Fields record of one byte, 8, read as `u8 method` with an enum whose 8 is `deflate`: its names,
  * its one table, its two items (the field, the struct), the trailer

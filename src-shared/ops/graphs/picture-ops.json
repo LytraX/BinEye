@@ -1,0 +1,274 @@
+{
+  "source": "made: a picture split and joined again; the palette of a PNG on another picture; Crop's left from a wire; a channel's wire taken away; no wire at all. The values are scripts/bitsmixer/picture-ops-oracle.py's",
+  "graph": {
+    "nodes": {
+      "data": {
+        "type": "input",
+        "value": {
+          "hex": "ec1afd4abafabcfa485ff92456eaf25b5fdeb485b63eef4beffd6e75dff1b399e38e1b024ade696ff13bd79c1f0f39ef799c8b68071d6b8f6f218ca5",
+          "valueType": "bytes"
+        }
+      },
+      "make": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "format": "rgba",
+          "width": 5
+        }
+      },
+      "split": {
+        "type": "op",
+        "op": "image.channels.split",
+        "opVersion": 1
+      },
+      "join": {
+        "type": "op",
+        "op": "image.channels.join",
+        "opVersion": 1
+      },
+      "left": {
+        "type": "input",
+        "value": {
+          "hex": "000040000200000000000000",
+          "valueType": "number"
+        }
+      },
+      "crop": {
+        "type": "op",
+        "op": "image.area.crop",
+        "opVersion": 1,
+        "params": {
+          "left": 4,
+          "width": 1,
+          "height": 1
+        }
+      },
+      "file": {
+        "type": "input",
+        "value": {
+          "hex": "89504e470d0a1a0a0000000d49484452000000030000000108030000002c3ee48600000009504c5445ff000000ff000000ff2d4acd8a0000000c4944415478da636062600400000b00046a681d200000000049454e44ae426082",
+          "valueType": "bytes"
+        }
+      },
+      "decode": {
+        "type": "op",
+        "op": "image.file.decode",
+        "opVersion": 1
+      },
+      "rows": {
+        "type": "op",
+        "op": "image.raw.to-bytes",
+        "opVersion": 1
+      },
+      "greys": {
+        "type": "input",
+        "value": {
+          "hex": "010102",
+          "valueType": "bytes"
+        }
+      },
+      "grey": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "format": "grey8",
+          "width": 3
+        }
+      },
+      "set": {
+        "type": "op",
+        "op": "image.palette.set",
+        "opVersion": 1
+      },
+      "low": {
+        "type": "op",
+        "op": "image.bits.lowest",
+        "opVersion": 1,
+        "params": {
+          "channels": "rgba",
+          "bits": 8
+        }
+      },
+      "turn": {
+        "type": "op",
+        "op": "image.area.turn",
+        "opVersion": 1
+      },
+      "back": {
+        "type": "op",
+        "op": "image.area.turn",
+        "opVersion": 1,
+        "params": {
+          "turn": "left"
+        }
+      },
+      "alone": {
+        "type": "op",
+        "op": "image.channels.join",
+        "opVersion": 1
+      }
+    },
+    "wires": [
+      {
+        "from": "data.out",
+        "to": "make.in"
+      },
+      {
+        "from": "make.image",
+        "to": "split.in"
+      },
+      {
+        "from": "split.red",
+        "to": "join.red"
+      },
+      {
+        "from": "split.green",
+        "to": "join.green"
+      },
+      {
+        "from": "split.blue",
+        "to": "join.blue"
+      },
+      {
+        "from": "split.alpha",
+        "to": "join.alpha"
+      },
+      {
+        "from": "join.out",
+        "to": "crop.in"
+      },
+      {
+        "from": "left.out",
+        "to": "crop.left"
+      },
+      {
+        "from": "file.out",
+        "to": "decode.in"
+      },
+      {
+        "from": "greys.out",
+        "to": "grey.in"
+      },
+      {
+        "from": "grey.image",
+        "to": "set.in"
+      },
+      {
+        "from": "decode.palette",
+        "to": "rows.in"
+      },
+      {
+        "from": "rows.out",
+        "to": "set.palette"
+      },
+      {
+        "from": "make.image",
+        "to": "low.in"
+      },
+      {
+        "from": "make.image",
+        "to": "turn.in"
+      },
+      {
+        "from": "turn.out",
+        "to": "back.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "split and joined again",
+      "request": {
+        "node": "join"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "ec1afd4abafabcfa485ff92456eaf25b5fdeb485b63eef4beffd6e75dff1b399e38e1b024ade696ff13bd79c1f0f39ef799c8b68071d6b8f6f218ca5424d4931010004000500000003000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "the left from the wire wins over the field",
+      "request": {
+        "node": "crop"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "485ff924424d4931010004000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a PNG's palette on a grey picture",
+      "request": {
+        "node": "set"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "010102ff0000ff00ff00ff0000ffff424d4931010006000300000001000000030000000000000000000000000000000300000000000000030000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "eight bits of all four are the bytes",
+      "request": {
+        "node": "low"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "ec1afd4abafabcfa485ff92456eaf25b5fdeb485b63eef4beffd6e75dff1b399e38e1b024ade696ff13bd79c1f0f39ef799c8b68071d6b8f6f218ca5"
+        }
+      }
+    },
+    {
+      "name": "turned and turned back",
+      "request": {
+        "node": "back"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "ec1afd4abafabcfa485ff92456eaf25b5fdeb485b63eef4beffd6e75dff1b399e38e1b024ade696ff13bd79c1f0f39ef799c8b68071d6b8f6f218ca5424d4931010004000500000003000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "blue's wire taken away",
+      "edit": {
+        "disconnect": {
+          "to": "join.blue"
+        }
+      }
+    },
+    {
+      "name": "blue is 0",
+      "request": {
+        "node": "join"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "ec1a004abafa00fa485f002456ea005b5fde0085b63e004beffd0075dff10099e38e00024ade006ff13b009c1f0f00ef799c0068071d008f6f2100a5424d4931010004000500000003000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "nothing wired",
+      "request": {
+        "node": "alone"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "image.channels.join.errors.noPicture",
+        "errorNode": "alone"
+      }
+    }
+  ]
+}

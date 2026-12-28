@@ -60,10 +60,19 @@ import { promotionOf } from '@/bitsmixer/stores/chain-actions';
 import styles from '../bm-node.module.scss';
 import { InputType } from './input-type';
 import { PassLine } from './pass-line';
+import { PIXELS_NOTE_OPS, PixelsNote } from './pixels-note';
 import { MatchesStrip, QueryExpression, QueryStrips } from './query-strips';
 import { TemplateSlots, TemplateWiresNotice } from './template-rows';
 
 const ARCHIVE_NOTE_OPS = new Set(['compress.archive.list', 'compress.archive.extract']);
+// Their errors say what the picture has, or how large it is, beside what was asked for
+const LONG_ERROR_OPS: ReadonlySet<string> = new Set([
+  DECODE_IMAGE,
+  'image.bits.plane',
+  'image.palette.set',
+  'image.channels.join',
+  'image.area.crop',
+]);
 
 function OpBody({
   node,
@@ -335,6 +344,9 @@ function OpBody({
           <SvgNotes facts={decoded.facts.svg} on={shownParams.on} />
         )}
         {spec.id === CHANNELS_OP && <ChannelsNote nodeId={node.id} params={shownParams} />}
+        {PIXELS_NOTE_OPS.has(spec.id) && !bypassed && (
+          <PixelsNote nodeId={node.id} op={spec.id} params={shownParams} />
+        )}
       </div>
       {isQuery ? (
         <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} bypassed={pair !== null} />
@@ -380,7 +392,7 @@ function OpBody({
               // its own window (Find all's Values and Count, Find bytes' Matches)
               {...(p.id !== spec.outputs[0].id ? { port: p.id } : {})}
               {...(p.previewSummary ? { previewSummary: p.previewSummary } : {})}
-              {...(isDecode ? { errorOnTwoLines: true } : {})}
+              {...(LONG_ERROR_OPS.has(spec.id) ? { errorOnTwoLines: true } : {})}
               {...(pair && p.id !== pair.to
                 ? { idleText: t('tools.bitsmixer.bypass.noValue') }
                 : {})}

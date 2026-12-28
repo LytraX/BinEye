@@ -1,0 +1,136 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "text-in-picture",
+      "source": "scripts/bitsmixer/picture-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "c87928c4782cc17830bd7934b97838b5783db17841ad7944a87948a4784da079509d795599785895785d9178608d7865",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgb",
+              "width": 8
+            }
+          },
+          "bits": {
+            "type": "op",
+            "op": "image.bits.lowest",
+            "opVersion": 1
+          },
+          "text": {
+            "type": "op",
+            "op": "text.encoding.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "bits.in"
+          },
+          {
+            "from": "bits.out",
+            "to": "text.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "text",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "BinEye"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-bits",
+      "source": "scripts/bitsmixer/picture-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "ca7b28c77b2dc37932bd7b35ba7838b47a3cb17942ad7a46ab7948a47b4da07953",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgb",
+              "width": 11
+            }
+          },
+          "bits": {
+            "type": "op",
+            "op": "image.bits.lowest",
+            "opVersion": 1,
+            "params": {
+              "bits": 2,
+              "colours": "bgr",
+              "firstBit": "lowest"
+            }
+          },
+          "text": {
+            "type": "op",
+            "op": "text.encoding.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "bits.in"
+          },
+          {
+            "from": "bits.out",
+            "to": "text.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "text",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "low bits"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

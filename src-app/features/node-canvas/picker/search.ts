@@ -1,6 +1,6 @@
 /**
- * The drop popover's search: entries are found by words in their title or aliases, every word of the query must be present, and better matches come first —
- * those whose title starts with it, then by how early it is found. `hasAll` and `wordsOf` sit
+ * The drop popover's search: entries are found by words in their title or aliases, every word of
+ * the query must be present, and better matches come first (`rank`). `hasAll` and `wordsOf` sit
  * under the tools' own filtering (BitsMixer's port search); `searchEntries` is what a list type
  * into there. The operations sidebar has its own (`src-shared/typescript/utils/sidebar-search.ts`).
  */
@@ -11,6 +11,8 @@ export interface PickerEntry {
   title: string;
   /** Words it can also be found by, in the language the list is shown in */
   aliases?: readonly string[];
+  /** On a wire: whether it takes the value only through a converter */
+  converted?: boolean;
 }
 
 /** Every word of the query is somewhere in `haystack` (a search's whole test) */
@@ -34,21 +36,29 @@ function titleHit(title: string, first: string): number {
 
 /**
  * Order found entries: titles that start with the query first, then by where its first word is
- * found. The order entries were given decides the rest.
+ * found. The order entries were given decides the rest. A title that starts with it but needs a
+ * converter on the wire comes after the entries that take the value as it is and have the query as
+ * an alias: "rotate" on a picture is Turn before Rotate bits, which reads the picture's bytes.
  */
 export function rank<T extends PickerEntry>(entries: T[], query: string): T[] {
   const words = wordsOf(query);
   const first = words[0] ?? '';
+  const typed = words.join(' ');
+  const starts = (entry: T) => first !== '' && entry.title.toLowerCase().startsWith(first);
+  const converts = (entry: T) =>
+    !!entry.converted && starts(entry) && entry.title.toLowerCase() !== typed;
+  const anyConverts = entries.some(converts);
+  const place = (entry: T): number => {
+    if (starts(entry)) return converts(entry) ? 2 : 0;
+    const named = entry.aliases?.some(alias => alias.toLowerCase() === typed);
+    return anyConverts && !entry.converted && named ? 1 : 3;
+  };
   return entries
-    .map((entry, order) => ({ entry, order }))
+    .map((entry, order) => ({ entry, order, place: place(entry) }))
     .sort((a, b) => {
-      const aTitle = a.entry.title.toLowerCase();
-      const bTitle = b.entry.title.toLowerCase();
-      const aStarts = first !== '' && aTitle.startsWith(first) ? 0 : 1;
-      const bStarts = first !== '' && bTitle.startsWith(first) ? 0 : 1;
-      if (aStarts !== bStarts) return aStarts - bStarts;
-      const aHit = titleHit(aTitle, first);
-      const bHit = titleHit(bTitle, first);
+      if (a.place !== b.place) return a.place - b.place;
+      const aHit = titleHit(a.entry.title, first);
+      const bHit = titleHit(b.entry.title, first);
       if (aHit !== bHit) return aHit - bHit;
       return a.order - b.order;
     })

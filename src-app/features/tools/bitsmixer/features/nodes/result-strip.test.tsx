@@ -191,6 +191,17 @@ describe('the strip of one output of several', () => {
     );
   });
 
+  it('gives a converter’s error two lines, on any node', () => {
+    cleanup();
+    const id = useSheetStore.getState().addNode({ kind: 'op', op: LEB }, { x: 0, y: 0 });
+    const at = converterId({ node: id, port: 'in' });
+    useEngineStore.getState().setResult(id, failed('image.file.decode.errors.notPicture', at));
+    const { container } = render(<ResultStrip nodeId={id} opId={LEB} />);
+    expect(container.querySelector('[data-bm-strip-converter-error]')).toHaveAttribute(
+      'data-bm-two-lines'
+    );
+  });
+
   it('gives a chain’s error two lines, as it starts with where in the chain it is', () => {
     cleanup();
     const id = 'n1';
