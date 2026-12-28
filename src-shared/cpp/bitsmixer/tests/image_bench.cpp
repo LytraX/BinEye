@@ -341,9 +341,11 @@ void runImageBench(const std::string& path, const std::string& folder) {
                      {"image.area.turn", {{"turn", RawParam::ofString("right")}}}})
                 inSteps(label + ", " + op, op, {{"in", made}}, params);
             // Another picture of its size, so every row is worked on and every row differs
-            const Rope other = runOp(store, *findOp("image.area.turn"),
-                                     {{"mirror", RawParam::ofBool(true)}}, {{"in", made}})
-                                   .outputs.at(0);
+            const Rope other =
+                runOp(store, *findOp("image.area.turn"),
+                      {{"turn", RawParam::ofString("none")}, {"mirror", RawParam::ofBool(true)}},
+                      {{"in", made}})
+                    .outputs.at(0);
             for (const char* code : {"srcand", "byNumber"})
                 inSteps(label + ", image.combine.raster, " + code, "image.combine.raster",
                         {{"source", other}, {"destination", made}, {"pattern", other}},

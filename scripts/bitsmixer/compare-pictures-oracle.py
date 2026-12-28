@@ -527,10 +527,12 @@ def compare_cases(op):
 
 
 def histogram_cases(op):
+    why = {"alpha": "noAlpha", "grey": "notGrey", "index": "noPalette"}
+
     def one(name, image):
         got = histogram(image)
         out = {c: {"list": {"type": "number", "items": [{"int": str(k) } for k in n]}} if n else
-               {"error": {"key": f"{op}.errors.noChannel", "values": {"channel": c.capitalize()}}}
+               {"error": {"key": f"{op}.errors.{why[c]}", "values": {}}}
                for c, n in got.items()}
         return {"name": name, "params": {}, **v.image_in(image), "out": out}
     out = [one("by hand: the upper byte of 16 bits", hand(GREY16, 3, 1, "FF00 0001 01FF")),

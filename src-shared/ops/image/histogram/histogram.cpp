@@ -61,11 +61,13 @@ class Histogram : public picture::RowsOp {
         const bool grey = kind == RowKind::Grey8 || kind == RowKind::Grey16;
         const bool index = kind == RowKind::Index8;
         const bool alpha = index || image::hasAlpha(reader_->info());
-        const auto refuse = [&](size_t output, const char* channel) {
-            ctx.failOutput(output, InputError(spec::errors::noChannel, {{"channel", channel}}));
+        const auto refuse = [&](size_t output, const ErrorId& why) {
+            ctx.failOutput(output, InputError(why));
         };
-        grey ? write(ctx, spec::outputs::grey, all[0]) : refuse(spec::outputs::grey, "Grey");
-        index ? write(ctx, spec::outputs::index, all[0]) : refuse(spec::outputs::index, "Index");
+        grey ? write(ctx, spec::outputs::grey, all[0])
+             : refuse(spec::outputs::grey, spec::errors::notGrey);
+        index ? write(ctx, spec::outputs::index, all[0])
+              : refuse(spec::outputs::index, spec::errors::noPalette);
         if (index) {
             const std::vector<uint8_t>& palette = reader_->palette();
             uint64_t ofIndex[256];
@@ -77,7 +79,8 @@ class Histogram : public picture::RowsOp {
                       spec::outputs::blue == 2 && spec::outputs::alpha == 3);
         // A grey picture is its red, its green and its blue
         for (size_t c = 0; c < 3; ++c) write(ctx, c, all[grey ? 0 : c]);
-        alpha ? write(ctx, spec::outputs::alpha, all[3]) : refuse(spec::outputs::alpha, "Alpha");
+        alpha ? write(ctx, spec::outputs::alpha, all[3])
+              : refuse(spec::outputs::alpha, spec::errors::noAlpha);
     }
 
     static void write(OpContext& ctx, size_t output, const uint64_t* counts) {

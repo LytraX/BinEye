@@ -78,7 +78,7 @@ const LONG_ERROR_OPS: ReadonlySet<string> = new Set([
 ]);
 // An output that this picture just doesn't have: said quietly, not as an error
 const ABSENT_ERRORS: ReadonlySet<string> = new Set([
-  `${HISTOGRAM}.errors.noChannel`,
+  ...['noAlpha', 'notGrey', 'noPalette'].map(why => `${HISTOGRAM}.errors.${why}`),
   `${COMPARE_IMAGES}.errors.nothingDiffers`,
 ]);
 

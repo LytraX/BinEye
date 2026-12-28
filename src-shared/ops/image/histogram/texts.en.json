@@ -33,7 +33,9 @@
   },
   "params": {},
   "errors": {
-    "noChannel": "This picture has no {{channel}}"
+    "noAlpha": "This picture has no alpha",
+    "notGrey": "This picture isn't grey",
+    "noPalette": "This picture has no palette"
   },
   "examples": {
     "grey-values": "Of eight grey pixels, three are 128",

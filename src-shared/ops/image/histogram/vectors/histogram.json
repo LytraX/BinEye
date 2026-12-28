@@ -2341,10 +2341,8 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
@@ -3124,10 +3122,8 @@
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -6246,10 +6242,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -10143,18 +10137,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -13273,18 +13263,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -15628,26 +15614,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -17991,26 +17971,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -20354,10 +20328,8 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
@@ -21137,10 +21109,8 @@
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -23484,10 +23454,8 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
@@ -24267,10 +24235,8 @@
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -26614,10 +26580,8 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
@@ -27397,10 +27361,8 @@
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -30519,18 +30481,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -33649,18 +33607,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -36779,10 +36733,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -40676,10 +40628,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -43798,26 +43748,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -46161,26 +46105,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -49299,18 +49237,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -52429,18 +52363,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -55559,18 +55489,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -58689,18 +58615,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -61819,18 +61741,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -64174,26 +64092,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -66537,26 +66449,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -68900,26 +68806,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -71263,26 +71163,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -73626,26 +73520,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -75989,26 +75877,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -78352,26 +78234,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -80715,26 +80591,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -83078,10 +82948,8 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
@@ -83861,10 +83729,8 @@
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -86208,10 +86074,8 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
@@ -86991,10 +86855,8 @@
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -89338,10 +89200,8 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
@@ -90121,10 +89981,8 @@
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -92468,10 +92326,8 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
@@ -93251,10 +93107,8 @@
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -95598,10 +95452,8 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
@@ -96381,10 +96233,8 @@
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -98728,10 +98578,8 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
@@ -99511,10 +99359,8 @@
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -101858,10 +101704,8 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
@@ -102641,10 +102485,8 @@
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -104988,10 +104830,8 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
@@ -105771,10 +105611,8 @@
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -108893,18 +108731,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -112023,18 +111857,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -115153,18 +114983,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -118283,18 +118109,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -121413,18 +121235,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -124543,18 +124361,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -126898,26 +126712,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -130036,10 +129844,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -133933,10 +133739,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -137830,10 +137634,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -141727,10 +141529,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -145624,10 +145424,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -149521,10 +149319,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -152643,26 +152439,20 @@
         },
         "alpha": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Alpha"
-            }
+            "key": "image.analyse.histogram.errors.noAlpha",
+            "values": {}
           }
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       }
@@ -155781,10 +155571,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -159678,10 +159466,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -163575,10 +163361,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -167472,10 +167256,8 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
@@ -171380,18 +171162,14 @@
         },
         "grey": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Grey"
-            }
+            "key": "image.analyse.histogram.errors.notGrey",
+            "values": {}
           }
         },
         "index": {
           "error": {
-            "key": "image.analyse.histogram.errors.noChannel",
-            "values": {
-              "channel": "Index"
-            }
+            "key": "image.analyse.histogram.errors.noPalette",
+            "values": {}
           }
         }
       },
