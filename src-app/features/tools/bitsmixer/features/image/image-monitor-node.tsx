@@ -88,6 +88,7 @@ import {
 } from '@shared/tools/bitsmixer/image-model';
 import { useImageData, type ImageData } from './use-image-data';
 import { hasPixel } from '@shared/tools/bitsmixer/image-pixel';
+import { MAKE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
 import { imageText } from '@shared/tools/bitsmixer/image-text';
 import { useBarFold } from './use-bar-fold';
 
@@ -133,7 +134,7 @@ function ImageMonitorViewImpl({
     engineSource ? s.cancelled[engineSource] === true : false
   );
   const made = useSheetStore(s =>
-    s.nodes.some(n => n.id === engineSource && n.kind === 'op' && n.op === 'image.raw.make')
+    s.nodes.some(n => n.id === engineSource && n.kind === 'op' && n.op === MAKE_IMAGE)
   );
   const valueKey = useValueKey(engineSource, sourcePort);
   const active = !!engineSource && !noInput && !sourceCancelled && !wired?.error;

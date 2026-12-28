@@ -9,16 +9,14 @@ import type { Point } from '@shared/domain/geometry';
 import { hasPixel, pixelAt, pixelRange } from '@shared/tools/bitsmixer/image-pixel';
 import type { ImageInfo } from '@shared/tools/bitsmixer/image-value';
 import { onEmptyCanvas } from '@features/node-canvas/canvas/empty-canvas';
+import { MAKE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
 import { edgeTo } from '@shared/tools/bitsmixer/projection/lookup';
 import { wireSource } from '@/bitsmixer/engine/graph-glue';
 import { outputValue, useHighlight, type HighlightRange } from '@/bitsmixer/stores/highlight';
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
 import type { Source } from './pixel-reader';
 
-/** The op whose picture has the bytes it was given, at the same offsets */
-const MAKE_IMAGE = 'image.raw.make';
-
-/** The outputs whose bytes an image's offsets are in: its own, and what Make image made it of */
+/** The outputs whose bytes an image's offsets are in: its own, and what Make image made it of, at the same offsets */
 function valuesOf(sheet: SheetState, { node, port }: Source): string {
   const values = [outputValue(node, port)];
   const made = sheet.nodes.find(n => n.id === node);
@@ -117,9 +115,10 @@ export function useSelectedPixel(
     if (!values.split('|').includes(outputValue(pick.value, pick.port))) return;
     const pixel = pixelAt(info, pick.offset);
     if (!pixel) return;
-    // Of several in one byte, the one that is selected stays
+    // Of several in one byte, the one that is selected stays. As a new object, so that the mark is
+    // set again when another view has marked something since
     const holds = offset <= pick.offset && pick.offset < offset + length;
-    const shown = holds && selected ? selected : pixel;
+    const shown = holds && selected ? { ...selected } : pixel;
     select(shown);
     onPicked(shown);
     // A new pick only
