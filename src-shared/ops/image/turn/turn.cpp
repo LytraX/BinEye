@@ -2,6 +2,7 @@
 // orientation on the wire takes the place of both settings.
 #include "bm_ops_gen.h"
 #include "core/number.h"
+#include "core/numeric_op.h"
 #include "engine/op.h"
 #include "image/pixels.h"
 
@@ -10,7 +11,6 @@
 
 #include <optional>
 #include <string>
-#include <vector>
 
 namespace bineye::bitsmixer {
 namespace {
@@ -18,13 +18,7 @@ namespace spec = ops::image_area_turn;
 
 // Exif's orientation says where the picture's first row and column are: what sets it upright
 void setUpright(const Value& in, spec::Params& p) {
-    std::vector<uint8_t> bytes(static_cast<size_t>(in.size()));
-    if (!bytes.empty()) in.read(0, bytes.size(), bytes.data());
-    const number::ReadResult r = number::read(bytes);
-    if (r.why == "numberKind")
-        throw InputError(engine_errors::numberKind, {{"kind", std::to_string(r.kind)}});
-    if (!r.why.empty()) throw InputError(engine_errors::numberInvalid, {});
-    const std::string n = number::text(bytes);
+    const std::string n = number::text(numeric::write(numeric::readInput(in)));
     if (n.size() != 1 || n[0] < '1' || n[0] > '8')
         throw InputError(spec::errors::notOrientation, {{"value", n}});
     using enum spec::Turn;

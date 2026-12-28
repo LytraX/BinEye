@@ -568,7 +568,7 @@ def orientation_cases(op):
     """A number on Orientation: it wins over the settings, or is refused"""
     out, settings = [], {"turn": "half", "mirror": True}
     pictures = [v.picture(RGB8, 5, 3, seed=21), v.picture(GREY8, 4, 6, seed=22), v.picture(RGBA16, 3, 2, seed=23),
-                v.Image(INDEX8, 3, 2, bytes([2, 0, 1, 1, 0, 2]), palette=v.COLOURS[:3])]
+                v.Image(INDEX8, 3, 2, bytes([2, 0, 1, 1, 0, 0]), palette=v.COLOURS[:3])]
 
     def with_number(name, image, value, work):
         out.append(said(name, image, settings, work, op, "out", {"orientation": {"hex": value}}, {"orientation": "number"}))
