@@ -503,7 +503,7 @@
       "error": {
         "key": "image.palette.set.errors.notIndex",
         "values": {
-          "format": "Grey 16"
+          "format": "Grey 16 BE"
         }
       }
     },
