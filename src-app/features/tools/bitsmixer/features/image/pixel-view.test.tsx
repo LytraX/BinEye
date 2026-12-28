@@ -166,11 +166,11 @@ it('says the pixel under the pointer: its place, the numbers it stores and its o
   await drawn();
   expect(line()).toBeNull();
   fireEvent.pointerMove(canvas(), at(3, 2));
-  expect(line()).toBe(' 3, 2 · R     G     B     · 0x53');
-  await waitFor(() => expect(line()).toBe(' 3, 2 · R 103 G   2 B   3 · 0x53'));
+  expect(line()).toBe('3, 2  · R     G     B     · 0x53');
+  await waitFor(() => expect(line()).toBe('3, 2  · R 103 G 2   B 3   · 0x53'));
   // The numbers of the pixel before never stand beside another place
   fireEvent.pointerMove(canvas(), at(11, 9));
-  expect(line()).toBe('11, 9 · R 111 G   9 B  11 · 0x16E');
+  expect(line()).toBe('11, 9 · R 111 G 9   B 11  · 0x16E');
   fireEvent.pointerMove(canvas(), { clientX: 1, clientY: 1 });
   expect(line()).toBeNull();
   fireEvent.pointerMove(canvas(), at(3, 2));
@@ -195,12 +195,13 @@ it('marks the bytes of the pixel clicked, in the image and in what Make image re
   press(at(3, 2));
   const values = [`${make}:image`, `${source}:out`];
   expect(range()).toEqual({ values, offset: 2 * 37 + 9, length: 3, tree: view });
-  await waitFor(() => expect(line()).toBe(' 3, 2 · R 103 G   2 B   3 · 0x53'));
+  await waitFor(() => expect(line()).toBe('3, 2  · R 103 G 2   B 3   · 0x53'));
   expect(document.activeElement).toBe(canvas());
 
   fireEvent.keyDown(canvas(), { key: 'ArrowDown' });
   fireEvent.keyDown(canvas(), { key: 'ArrowRight' });
   expect(range()).toMatchObject({ offset: 3 * 37 + 12 });
+  expect(line()).toBe('4, 3  · R 104 G 3   B 4   · 0x7B');
   for (let i = 0; i < 20; i++) fireEvent.keyDown(canvas(), { key: 'ArrowRight' });
   expect(range()).toMatchObject({ offset: 3 * 37 + 33 });
   fireEvent.keyDown(canvas(), { key: 'Escape' });
@@ -247,6 +248,7 @@ it('selects nothing at the end of a drag, nor with a key that changes the nodes�
   press(at(3, 2), at(4, 2));
   press(at(3, 2), at(3, 2), { ctrlKey: true });
   expect(range()).toBeNull();
+  await numbers();
 });
 
 it('selects the pixel of a byte picked in a Hex view of the image or of Make image’s bytes', async () => {
@@ -263,6 +265,31 @@ it('selects the pixel of a byte picked in a Hex view of the image or of Make ima
   expect(range()).toMatchObject({ offset: 37 });
   pick(make, 0, 'palette');
   expect(range()).toMatchObject({ offset: 37 });
+});
+
+it('takes the mark back with a click on its pixel, after another view marked something', async () => {
+  give(12, 10);
+  render(<View />);
+  await drawn();
+  press(at(3, 2));
+  await numbers();
+  act(() => useHighlight.getState().setRange({ values: [], offset: 0, length: 1, tree: 'other' }));
+  press(at(3, 2));
+  expect(range()).toMatchObject({ offset: 83, tree: view });
+});
+
+it('selects the pixel it says, wherever in a px the pointer is', async () => {
+  give(300, 300);
+  render(<View />);
+  await drawn();
+  const between = { clientX: 100.6, clientY: 100.6 };
+  fireEvent.pointerDown(canvas(), { ...between, button: 0 });
+  const said = line()?.split(' · ')[0];
+  fireEvent.mouseDown(canvas(), { clientX: 100, clientY: 100, button: 0 });
+  fireEvent.mouseUp(window);
+  fireEvent.pointerLeave(canvas());
+  expect(line()?.split(' · ')[0]).toBe(said);
+  await numbers();
 });
 
 it('keeps the pixel while the picture has it, at its new offset', async () => {
@@ -293,7 +320,7 @@ it('says the pixels in a Report’s slot, and selects none', async () => {
   );
   await drawn();
   fireEvent.pointerMove(canvas(), at(3, 2));
-  await waitFor(() => expect(line()).toBe(' 3, 2 · R 103 G   2 B   3 · 0x53'));
+  await waitFor(() => expect(line()).toBe('3, 2  · R 103 G 2   B 3   · 0x53'));
   press(at(3, 2));
   pick(make, 0, 'image');
   expect(range()).toBeNull();

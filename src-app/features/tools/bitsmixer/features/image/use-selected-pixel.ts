@@ -72,7 +72,8 @@ export function useSelectedPixel(
       const h = useHighlight.getState();
       if (h.range === range) h.setRange(null);
     };
-  }, [offset, length, values, view]);
+    // The same pixel selected again takes the mark back from another view
+  }, [selected, offset, length, values, view]);
   useMarksGoWith(view);
 
   const pick = useHighlight(s => s.pick);

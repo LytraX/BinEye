@@ -40,9 +40,9 @@ export class HoveredPixel {
   };
 }
 
-/** A number as wide as the largest one it can be; without one, the room for it */
-const wide = (value: number | undefined, digits: number) =>
-  (value === undefined ? '' : String(value)).padStart(digits, '\u00a0');
+/** A text as wide as the widest that can be in its place; without one, the room for it */
+const wide = (text: number | string | undefined, columns: number) =>
+  String(text ?? '').padEnd(columns, '\u00a0');
 
 const P = 'tools.bitsmixer.nodes.image.pixel';
 
@@ -54,10 +54,8 @@ export function pixelText(
   numbers: PixelNumbers | null
 ): string {
   const digits = pixelDigits(info.format);
-  const place = t(`${P}.place`, {
-    x: wide(x, String(info.width - 1).length),
-    y: wide(y, String(info.height - 1).length),
-  });
+  const last = { x: info.width - 1, y: info.height - 1 };
+  const place = wide(t(`${P}.place`, { x, y }), t(`${P}.place`, last).length);
   const { index, grey, colour } = numbers ?? {};
   const [r, g, b, a] = (colour ?? []).map(value => wide(value, digits));
   const none = wide(undefined, digits);
@@ -72,10 +70,10 @@ export function pixelText(
   return parts.join(' · ');
 }
 
-/** The bar's gap and its side paddings (monitor-bar.scss), in CSS px */
+/** The bar's gap and its padding (monitor-bar.scss), and the least room after the line, in CSS px */
 const GAP = 10;
 const LEFT = 16;
-const RIGHT = 8;
+const RIGHT = 4;
 
 interface Room {
   left: number;

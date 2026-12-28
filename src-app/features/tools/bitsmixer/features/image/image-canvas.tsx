@@ -319,10 +319,15 @@ function ImageCanvasComponent({
     };
     return hasPixel(dims, pixel) ? pixel : null;
   };
-  // The picture can move under a pointer at rest: by the wheel, a key, its next value
+  // The picture can move under a pointer at rest: by the wheel, a key, its next value. A click is at
+  // the pointer's place too, as a mouse event's has no fractions of a px
   const pointer = useRef<Pick<MouseEvent, 'clientX' | 'clientY'> | null>(null);
   const hoverNow = () => pixels?.hover(pointer.current && pixelUnder(pointer.current));
   useLayoutEffect(hoverNow);
+  const pointAt = ({ clientX, clientY }: React.PointerEvent) => {
+    pointer.current = { clientX, clientY };
+    hoverNow();
+  };
   const hover = pixels?.hover;
   useEffect(() => () => hover?.(null), [hover]);
 
@@ -337,8 +342,12 @@ function ImageCanvasComponent({
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!selected || !pixels?.selecting || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     const step = ARROWS[e.key];
-    if (step) pixels.selecting.step(...step);
-    else if (e.key === 'Escape') pixels.selecting.clear();
+    if (step) {
+      // The bar follows the keys, until the pointer moves again
+      pointer.current = null;
+      hoverNow();
+      pixels.selecting.step(...step);
+    } else if (e.key === 'Escape') pixels.selecting.clear();
     else return;
     e.preventDefault();
     e.stopPropagation();
@@ -353,7 +362,7 @@ function ImageCanvasComponent({
     e.stopPropagation();
     const click = e.shiftKey || e.ctrlKey || e.metaKey ? undefined : pixels?.selecting?.click;
     if ((!pannable && !click) || e.button !== 0) return;
-    const pressed = click && pixelUnder(e);
+    const pressed = click && pixelUnder(pointer.current ?? e);
     const px = scale * sheetZoom(e.currentTarget);
     drag.current = { clientX: e.clientX, clientY: e.clientY, pan: place.pan, moved: !click };
     const move = (m: MouseEvent) => {
@@ -407,10 +416,8 @@ function ImageCanvasComponent({
       tabIndex={selected && pixels?.selecting ? 0 : undefined}
       onKeyDown={onKeyDown}
       onMouseDown={onMouseDown}
-      onPointerMove={e => {
-        pointer.current = { clientX: e.clientX, clientY: e.clientY };
-        hoverNow();
-      }}
+      onPointerDown={pointAt}
+      onPointerMove={pointAt}
       onPointerLeave={() => {
         pointer.current = null;
         hoverNow();
