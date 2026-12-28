@@ -355,7 +355,9 @@ function OpBody({
         {PIXELS_NOTE_OPS.has(spec.id) && !bypassed && (
           <PixelsNote nodeId={node.id} op={spec.id} params={shownParams} />
         )}
-        {spec.id === RASTER_OPERATION && !bypassed && <RasterNote nodeId={node.id} />}
+        {spec.id === RASTER_OPERATION && !bypassed && (
+          <RasterNote nodeId={node.id} params={shownParams} />
+        )}
         {spec.id === COMPARE_IMAGES && <CompareNote nodeId={node.id} />}
       </div>
       {isQuery ? (

@@ -6,6 +6,7 @@
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { ImageInfo, PixelFormat } from '@shared/tools/bitsmixer/image-value';
+import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { opText } from '@shared/tools/bitsmixer/ops';
 import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
@@ -29,11 +30,38 @@ export function coloursFrom(format: PixelFormat, others: readonly PixelFormat[])
 
 /** What Compare images did to each of its two pictures before it compared them */
 export function comparedAs(a: PixelFormat, b: PixelFormat): [PictureChange[], PictureChange[]] {
-  const changes = (one: PixelFormat, other: PixelFormat): PictureChange[] => [
-    ...coloursFrom(one, [other]),
-    ...(isWide(other) && !isWide(one) ? (['widened'] as const) : []),
-  ];
+  const changes = (one: PixelFormat, other: PixelFormat): PictureChange[] => {
+    const found = coloursFrom(one, [other]);
+    return isWide(other) && !isWide(one) ? [...found, 'widened'] : found;
+  };
   return [changes(a, b), changes(b, a)];
+}
+
+/** The codes of the named operations (raster_operation.cpp, codeOf) */
+export const RASTER_CODES: Readonly<Record<string, number>> = {
+  srccopy: 0xcc,
+  srcpaint: 0xee,
+  srcand: 0x88,
+  srcinvert: 0x66,
+  srcerase: 0x44,
+  notsrccopy: 0x33,
+  notsrcerase: 0x11,
+  mergecopy: 0xc0,
+  mergepaint: 0xbb,
+  patcopy: 0xf0,
+  patpaint: 0xfb,
+  patinvert: 0x5a,
+  dstinvert: 0x55,
+  blackness: 0x00,
+  whiteness: 0xff,
+};
+
+/** Whether an operation's result depends on its source and on its pattern: the engine reads no other */
+export function rasterReads(code: number): { source: boolean; pattern: boolean } {
+  return {
+    source: ((code ^ (code >> 2)) & 0x33) !== 0,
+    pattern: ((code ^ (code >> 4)) & 0x0f) !== 0,
+  };
 }
 
 function useWiredPicture(nodeId: string, port: string): ImageInfo | null {
@@ -70,10 +98,22 @@ function PictureLine({
   );
 }
 
-export function RasterNote({ nodeId }: { nodeId: string }) {
-  const source = useWiredPicture(nodeId, 'source');
+export function RasterNote({ nodeId, params }: { nodeId: string; params: OpNode['params'] }) {
+  const wiredSource = useWiredPicture(nodeId, 'source');
   const destination = useWiredPicture(nodeId, 'destination');
-  const pattern = useWiredPicture(nodeId, 'pattern');
+  const wiredPattern = useWiredPicture(nodeId, 'pattern');
+  const wiredCode = useWiredSource(nodeId, 'code');
+  const byWire = wiredCode.value && readNumber(wiredCode.value.head);
+  const byNumber = wiredCode.source
+    ? byWire?.kind === 'integer'
+      ? Number(byWire.value)
+      : null
+    : Number(params.code);
+  const { operation } = params;
+  const code = (typeof operation === 'string' ? RASTER_CODES[operation] : undefined) ?? byNumber;
+  const reads = code === null ? { source: false, pattern: false } : rasterReads(code);
+  const source = reads.source ? wiredSource : null;
+  const pattern = reads.pattern ? wiredPattern : null;
   const formats = [source, destination, pattern].flatMap(picture => picture?.format ?? []);
   return Object.entries({ source, destination, pattern }).map(
     ([port, picture]) =>
