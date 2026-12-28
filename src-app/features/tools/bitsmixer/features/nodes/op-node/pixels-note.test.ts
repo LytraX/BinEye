@@ -17,7 +17,6 @@ describe('pixelsNotes', () => {
     expect(pixelsNotes(plane, picture('index8'), { channel: 'index' }).taken).toBeNull();
     expect(pixelsNotes('image.channels.split', picture('index8'), {}).taken).toBe('palette');
     expect(pixelsNotes('image.channels.split', picture('rgba8'), {}).taken).toBeNull();
-    expect(pixelsNotes('image.analyse.histogram', picture('index8'), {}).taken).toBe('palette');
   });
 
   it('says that Bit plane took the grey for a colour, and nothing where it refuses', () => {
@@ -29,6 +28,15 @@ describe('pixelsNotes', () => {
     expect(taken('grey8', 'alpha')).toBeNull();
     expect(taken('grey8', 'index')).toBeNull();
     expect(taken('rgb8', 'red')).toBeNull();
+  });
+
+  it('says what Histogram counted for the colours', () => {
+    const taken = (format: PixelFormat) =>
+      pixelsNotes('image.analyse.histogram', picture(format), {}).taken;
+    expect(taken('index8')).toBe('palette');
+    expect(taken('grey8')).toBe('grey');
+    expect(taken('grey1')).toBe('grey');
+    expect(taken('rgba16')).toBeNull();
   });
 
   it('counts the bits that fill no byte', () => {

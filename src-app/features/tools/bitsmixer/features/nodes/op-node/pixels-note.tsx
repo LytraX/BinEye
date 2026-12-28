@@ -38,6 +38,7 @@ export function pixelsNotes(
 ): PixelsNotes {
   const index = format === 'index8';
   const grey = format.startsWith('grey');
+  if (op === HISTOGRAM) return { taken: index ? 'palette' : grey ? 'grey' : null, bitsLeft: 0 };
   if (op === SPLIT_CHANNELS) return { taken: index ? 'palette' : null, bitsLeft: 0 };
   if (op === BIT_PLANE) {
     const { channel } = params;

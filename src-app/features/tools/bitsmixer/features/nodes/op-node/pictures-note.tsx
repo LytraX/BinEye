@@ -1,6 +1,7 @@
 /**
  * What Raster operation and Compare images say under their rows: which of their pictures gave the
- * colours of its palette, which was compared at 16 bits and has 8, and how many pixels differ.
+ * colours of its palette, which is grey beside one in colour, which was compared at 16 bits and has
+ * 8, and how many pixels differ.
  */
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -16,12 +17,20 @@ export const COMPARE_IMAGES = 'image.compare.images';
 
 const isWide = (format: PixelFormat): boolean => format.startsWith('grey16') || format === 'rgba16';
 
-export type PictureChange = 'palette' | 'widened';
+const isGrey = (format: PixelFormat): boolean => format.startsWith('grey');
+
+export type PictureChange = 'palette' | 'grey' | 'widened';
+
+/** Where a picture's colours come from, when its format has none; `others` are those beside it */
+export function coloursFrom(format: PixelFormat, others: readonly PixelFormat[]): PictureChange[] {
+  if (format === 'index8') return ['palette'];
+  return isGrey(format) && !others.every(isGrey) ? ['grey'] : [];
+}
 
 /** What Compare images did to each of its two pictures before it compared them */
 export function comparedAs(a: PixelFormat, b: PixelFormat): [PictureChange[], PictureChange[]] {
   const changes = (one: PixelFormat, other: PixelFormat): PictureChange[] => [
-    ...(one === 'index8' ? (['palette'] as const) : []),
+    ...coloursFrom(one, [other]),
     ...(isWide(other) && !isWide(one) ? (['widened'] as const) : []),
   ];
   return [changes(a, b), changes(b, a)];
@@ -65,15 +74,16 @@ export function RasterNote({ nodeId }: { nodeId: string }) {
   const source = useWiredPicture(nodeId, 'source');
   const destination = useWiredPicture(nodeId, 'destination');
   const pattern = useWiredPicture(nodeId, 'pattern');
+  const formats = [source, destination, pattern].flatMap(picture => picture?.format ?? []);
   return Object.entries({ source, destination, pattern }).map(
     ([port, picture]) =>
-      picture?.format === 'index8' && (
+      picture && (
         <PictureLine
           key={port}
           op={RASTER_OPERATION}
           port={port}
           format={picture.format}
-          changes={['palette']}
+          changes={coloursFrom(picture.format, formats)}
         />
       )
   );

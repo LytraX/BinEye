@@ -4762,7 +4762,12 @@ value wired into it as a picture.
   another kind: "Index 8, through its palette: RGBA 8", "Grey 8, with a colour off: RGBA 8" (`channels-note.tsx`).
 - **Bit plane, Lowest bits and Split channels** say under their rows, quietly, what they took of the picture when
   its format doesn't say it (`op-node/pixels-note.tsx`): "Index 8, through its palette", "Grey 8: one value a pixel"
-  (Lowest bits, and Bit plane on Red, Green or Blue), and on Lowest bits "5 bits left over".
+  (Lowest bits, and Bit plane on Red, Green or Blue), and on Lowest bits "5 bits left over". **Histogram** says
+  the first two. **Raster operation and Compare images** say it of each of their pictures (`op-node/pictures-note.tsx`):
+  "Source: Index 8, through its palette", "Source: Grey 8, one value a pixel" when it's grey beside one in
+  colour, "B: Grey 8, as 16 bits (v × 257)"; and Compare images "1,099 of 64,000 pixels differ". An output that a
+  picture just doesn't have (Histogram's _Alpha_, Compare images' _Where_ with nothing different) says so quietly,
+  not as an error.
 - **_Show pixels_** in the bar of a JPEG, a PNG, a GIF, a BMP or a WebP file (`showPixels` in `insert-parse.ts`)
   puts Decode image between the file and the view, to the view's left, in one step of undo. A Decode image that
   has the same file is used instead, the one with the fewest settings of its own first.

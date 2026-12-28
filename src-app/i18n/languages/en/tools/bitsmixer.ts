@@ -799,6 +799,7 @@ export default {
     pictures: {
       one: '{{name}}: {{what}}',
       palette: 'through its palette',
+      grey: 'one value a pixel',
       widened: 'as 16 bits (v × 257)',
       differ_one: '{{different}} of {{total}} pixels differs',
       differ_other: '{{different}} of {{total}} pixels differ',
