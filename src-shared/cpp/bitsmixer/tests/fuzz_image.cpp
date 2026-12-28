@@ -10,6 +10,9 @@
 //   layout the picture has; with all of them on it gives the value itself;
 // - turned and turned back, and split into channels and joined again, a picture has the pixels it
 // had;
+// - Raster operation gives the same with its inputs in pieces, and twice XOR gives the picture
+// back,
+//   which Compare images then finds the same;
 // - Pixels to bytes gives a part of the value;
 // - Make image's value is one this reads, over the bytes it was given;
 // - Decode image gives an image, or an error, the same in steps and pieces, and what it keeps of a
@@ -220,13 +223,14 @@ void checkInside(const Bytes& value, size_t cut, const uint8_t* c) {
                                                                   {"image.bits.lowest", bits},
                                                                   {"image.bits.plane", plane},
                                                                   {"image.area.crop", part},
+                                                                  {"image.analyse.histogram", {}},
                                                                   {"image.channels.split", {}}}) {
         const Out a = run(id, params, whole, 0);
         if (!(a == run(id, params, pieces, step))) fail("in steps and pieces, another result");
         if (isImage == (a.error.rfind("imageInvalid", 0) == 0))
             fail("an op and the reader don't agree on what an image is");
         if (a.error.empty() && std::strcmp(id, "image.bits.lowest") &&
-            !image::readInfo(ropeOf(a.value, 0)))
+            std::strcmp(id, "image.analyse.histogram") && !image::readInfo(ropeOf(a.value, 0)))
             fail("an op made something else than an image");
     }
     if (!isImage) return;
@@ -253,6 +257,47 @@ void checkInside(const Bytes& value, size_t cut, const uint8_t* c) {
         runWith("image.palette.set", {}, {{"in", pieces}, {"palette", ropeOf(colours, 0)}}, step);
     if (set.error.empty() && !image::readInfo(ropeOf(set.value, 0)))
         fail("Set palette made something else");
+}
+
+// Two and three pictures at once: all of them the fuzzer's own
+void checkCombined(const Bytes& value, size_t cut, const uint8_t* c) {
+    const Rope whole = ropeOf(value, 0), pieces = ropeOf(value, cut);
+    const uint64_t step = 1 + cut * 7;
+    const bool isImage = image::readInfo(whole).has_value();
+    const RawParams operation{{"operation", RawParam::ofString("byNumber")},
+                              {"code", RawParam::ofInt(c[16])},
+                              {"left", RawParam::ofInt(c[19] >> 5 == 7 ? 1 : 0)},
+                              {"alpha", RawParam::ofBool(c[19] & 8)}};
+    const RawParams compared{{"tolerance", RawParam::ofInt(c[17])},
+                             {"alpha", RawParam::ofBool(c[19] & 4)},
+                             {"shows", RawParam::ofString(c[19] & 16 ? "mask" : "difference")}};
+    const auto both = [&](const char* id, const RawParams& params, const RunInputs& a,
+                          const RunInputs& b) {
+        const Out made = runWith(id, params, a, 0);
+        if (!(made == runWith(id, params, b, step))) fail("in steps and pieces, another result");
+        if (isImage == (made.error.rfind("imageInvalid", 0) == 0))
+            fail("an op and the reader don't agree on what an image is");
+        return made;
+    };
+    const Out put = both("image.combine.raster", operation,
+                         {{"source", whole}, {"destination", whole}, {"pattern", whole}},
+                         {{"source", pieces}, {"destination", pieces}, {"pattern", pieces}});
+    if (put.error.empty() && !image::readInfo(ropeOf(put.value, 0)))
+        fail("Raster operation made something else than an image");
+    const Out same = both("image.compare.images", compared, {{"a", whole}, {"b", whole}},
+                          {{"a", pieces}, {"b", pieces}});
+    if (!same.error.empty()) return;
+    if (same.value != Bytes{1}) fail("a picture isn't the same as itself");
+    const RawParams invert{{"operation", RawParam::ofString("srcinvert")}};
+    Rope now = whole;
+    for (int i = 0; i < 2; ++i) {
+        const Out made =
+            runWith("image.combine.raster", invert, {{"source", whole}, {"destination", now}}, 0);
+        if (!made.error.empty()) fail("a picture isn't taken onto itself");
+        now = ropeOf(made.value, cut);
+    }
+    if (runWith("image.compare.images", {}, {{"a", whole}, {"b", now}}, 0).value != Bytes{1})
+        fail("XOR twice, another picture");
 }
 
 void checkMake(const uint8_t* c, const Bytes& body, size_t cut) {
@@ -673,5 +718,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     checkReaders(body, cut);
     checkChannels(body, cut, c[23] & 15, c[23] & 16);
     checkInside(body, cut, c);
+    checkCombined(body, cut, c);
     return 0;
 }
