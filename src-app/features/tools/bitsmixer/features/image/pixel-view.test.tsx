@@ -151,9 +151,9 @@ function at(x: number, y: number) {
   const place = placement(size, CANVAS, scale, null);
   return { clientX: place.x + (x + 0.5) * scale, clientY: place.y + (y + 0.5) * scale };
 }
-function press(from: { clientX: number; clientY: number }, to = from, more = {}) {
-  fireEvent.pointerDown(canvas(), { ...from, button: 0, ...more });
-  fireEvent.mouseDown(canvas(), { ...from, button: 0, ...more });
+function press(from: { clientX: number; clientY: number }, to = from, more = {}, on = canvas()) {
+  fireEvent.pointerDown(on, { ...from, button: 0, ...more });
+  fireEvent.mouseDown(on, { ...from, button: 0, ...more });
   if (to !== from) fireEvent.mouseMove(window, to);
   fireEvent.mouseUp(window, to);
 }
@@ -304,6 +304,51 @@ it('keeps the pixel while the picture has it, at its new offset', async () => {
   give(13, 10);
   await waitFor(() => expect(canvas()).not.toBeNull());
   expect(range()).toBeNull();
+});
+
+it('has one selected pixel in the node and in its sidebar tab', async () => {
+  give(12, 10);
+  const node = useSheetStore.getState().nodes.find(n => n.id === view);
+  if (node?.kind !== 'monitor.image') throw new Error('no view');
+  const views = (tab: boolean) => (
+    <>
+      <View />
+      {tab && (
+        <div data-testid="tab">
+          <ImageMonitorView
+            node={node}
+            place="sidebar"
+            size={{ width: 360, height: 360, resizing: false }}
+          />
+        </div>
+      )}
+    </>
+  );
+  const { rerender, getByTestId } = render(views(false));
+  await drawn();
+  press(at(3, 2));
+  const first = range();
+  expect(first).toMatchObject({ offset: 83, tree: view });
+  rerender(views(true));
+  const said = () =>
+    [...document.querySelectorAll('[data-bm-image-pixel]')].map(e =>
+      e.textContent?.split(' · ')[0].trimEnd()
+    );
+  await waitFor(() => expect(said()).toEqual(['3, 2', '3, 2']));
+  expect(range()).toBe(first);
+
+  const inTab = getByTestId('tab').querySelector('canvas') ?? undefined;
+  press(at(5, 1), at(5, 1), {}, inTab);
+  fireEvent.pointerLeave(canvas());
+  expect(said()).toEqual(['5, 1', '5, 1']);
+  expect(range()).toMatchObject({ offset: 37 + 15 });
+  await waitFor(() => expect(document.body.textContent?.match(/R 105/g)).toHaveLength(2));
+
+  rerender(views(false));
+  expect(said()).toEqual(['5, 1']);
+  expect(range()).toMatchObject({ offset: 37 + 15 });
+  act(() => useSheetStore.getState().clearSelection());
+  expect([said(), range()]).toEqual([[], null]);
 });
 
 it('says the pixels in a Report’s slot, and selects none', async () => {
