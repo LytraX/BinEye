@@ -247,6 +247,27 @@ it('goes on with the rest once the node is cancelled, and ends again with its Ru
   expect(notice()).toContain(SAYS);
 });
 
+it('keeps an old result dimmed when everything is asked again before the engine takes the change', async () => {
+  const command = mockTransport.command.bind(mockTransport);
+  let take: () => void = () => undefined;
+  mockTransport.command = async cmd => {
+    if (cmd.cmd === 'edit') await new Promise<void>(resolve => (take = resolve));
+    return command(cmd);
+  };
+  const isOld = () =>
+    document.querySelector('[data-bm-result-node="a0"]')?.hasAttribute('data-bm-old');
+  act(() => useSheetStore.getState().setParam('a0', 'key', { hex: '77' }));
+  await pass(500);
+  expect(isOld()).toBe(true);
+  act(() => runtime.refreshAll());
+  await pass(200);
+  expect([isThere('a0'), isOld()]).toEqual([true, true]);
+  mockTransport.command = command;
+  take();
+  await pass(1500);
+  expect([isThere('a0'), isOld()]).toEqual([true, false]);
+});
+
 it('is over with the node, and on another sheet', async () => {
   await key('a0', DEADLY_KEY);
   act(() => useSheetsStore.getState().select('sheet-2'));

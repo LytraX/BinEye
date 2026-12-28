@@ -1056,6 +1056,9 @@ class Runtime {
       return;
     }
     this.setKeys(keys);
+    // The engine still doesn't have the change that made them old
+    const toCome = this.keysToCome();
+    store.ageOld(Object.keys(store.aged).filter(id => store.results[id]?.key !== toCome[id]));
     if (this.client) useEngineStore.getState().setSynced(this.client.generation);
     this.detectTreeBytes();
     this.sizeAsked.clear();
