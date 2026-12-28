@@ -49,6 +49,7 @@ import {
   resetDesktopHost,
 } from './desktop-host-test-utils';
 import * as documentModule from './document';
+import { BUSY_PAUSE_MS } from './entry-checks';
 import { BM_SESSION_KEY } from './session-record';
 
 jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
@@ -137,6 +138,8 @@ async function open(...damaged: string[]): Promise<void> {
 afterEach(() => {
   cleanup();
   doc.retire();
+  // Those of a test that failed, too: the next ones would fail for them
+  jest.restoreAllMocks();
   Reflect.deleteProperty(window, 'showSaveDialog');
 });
 
@@ -330,16 +333,23 @@ it('a check that failed is made again as the engine answers, and not without an 
   await open(A);
   const check = jest.spyOn(engine, 'docCheck').mockRejectedValue(new Error('the disk'));
   const calls = () => check.mock.calls.filter(([, entry]) => entry === A).length;
-  const answers = async () => {
+  const answers = () => {
     const store = useEngineStore.getState();
     store.setSynced(store.synced + 1);
-    await settled();
   };
+  /** Longer than a check waits before it begins */
+  const later = () => new Promise(done => setTimeout(done, 2 * BUSY_PAUSE_MS));
   await isKnown();
-  const first = calls();
-  await settled();
-  expect(calls()).toBe(first);
-  for (let i = 0; i < 20; i++) await answers();
+  expect(calls()).toBe(1);
+  await later();
+  expect(calls()).toBe(1);
+  for (let tries = 2; tries <= 6; tries++) {
+    answers();
+    await waitFor(() => expect(calls()).toBe(tries));
+    await settled();
+  }
+  answers();
+  await later();
   expect(calls()).toBe(6);
   check.mockRestore();
 
@@ -347,7 +357,7 @@ it('a check that failed is made again as the engine answers, and not without an 
   const again = jest.spyOn(engine, 'docCheck').mockRejectedValueOnce(new Error('the disk'));
   await isKnown();
   expect(warningOf('key')).toBeNull();
-  await answers();
+  answers();
   await waitFor(() => expect(isDamaged(useSourceStore.getState().sources.a)).toBe(true));
   again.mockRestore();
 });

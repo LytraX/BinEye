@@ -30,7 +30,7 @@ import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-st
 /** Small, since a disk can take long for it and other commands wait for its end */
 const STEP_BYTES = 1 << 20;
 /** Between two steps while a value is being calculated or read */
-const BUSY_PAUSE_MS = 250;
+export const BUSY_PAUSE_MS = 250;
 /** An engine that stopped starts again, but not for one entry without an end */
 const ENGINE_TRIES = 3;
 /** A check that failed is made again on its own up to here, and after that only for who asks */
