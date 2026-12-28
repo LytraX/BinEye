@@ -80,6 +80,7 @@ const LONG_ERROR_OPS: ReadonlySet<string> = new Set([
   TURN_OP,
   RASTER_OPERATION,
   COMPARE_IMAGES,
+  ENCODE_ANIMATION,
 ]);
 // An output that this picture just doesn't have: said quietly, not as an error
 const ABSENT_ERRORS: ReadonlySet<string> = new Set([
