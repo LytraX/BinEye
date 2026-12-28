@@ -351,9 +351,9 @@ describe('BmClient', () => {
     t.emit({ event: 'engine', state: 'gone', reason: 'crash', exitCode: 1, pid: 1 });
     await expect(lost).rejects.toMatchObject({ code: 'engine-gone' });
     await read();
-    const calls = timers.flatMap(timer => timer.mock.calls);
+    const calls = timers.map(timer => timer.mock.calls.length);
     timers.forEach(timer => timer.mockRestore());
-    expect(calls).toEqual([]);
+    expect(calls).toEqual([0, 0]);
   });
 
   it('keeps no input value past a checkpoint: a new engine gets the checkpoint graph alone', async () => {
