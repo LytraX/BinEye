@@ -587,6 +587,10 @@ def examples():
     even = raster(tones, hand(GREY8, 4, 2, "FE" * 8), operation="srcand")
     assert even.pixels.hex() == "1010121214141616"
     differ = compare(dots, other)
+    # The sun stands still from the third frame to the fourth
+    animation, frames = p.sunrise([2, 3, 4, 4, 6, 7])
+    changed = [compare(a, b)["different"] for a, b in zip(frames, frames[1:])]
+    assert [n == 0 for n in changed] == [False, False, True, False, False]
 
     def grey(width):
         return op(make, format="grey8", width=width)
@@ -612,6 +616,11 @@ def examples():
             ex("tolerance", {"a": node(dots.pixels.hex()), "b": node(lighter.pixels.hex()), "first": grey(4),
                              "second": grey(4), "compare": op("image.compare.images", tolerance=2)}, pair,
                "compare", "same", bytes([compare(dots, lighter, 2)["same"]])),
+            ex("frames", {"file": node(animation.hex()), "decode": op("image.file.decode"),
+                          "before": op("list.shape.slice", toEnd=False, end=-1), "after": op("list.shape.slice", start=1),
+                          "compare": op("image.compare.images")},
+               [("file.out", "decode.in"), ("decode.all", "before.in"), ("decode.all", "after.in"),
+                ("before.out", "compare.a"), ("after.out", "compare.b")], "compare", "different", changed),
         ],
         "histogram": [
             ex("grey-values", {"data": node(eight.pixels.hex()), "image": grey(4), "counts": op("image.analyse.histogram"),

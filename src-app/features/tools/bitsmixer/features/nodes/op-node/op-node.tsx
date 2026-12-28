@@ -41,6 +41,7 @@ import { useQrFacts } from '@/bitsmixer/features/image/qr-facts';
 import {
   CHANNELS_OP,
   DECODE_IMAGE,
+  DECODE_LACKS,
   DRAW_SVG,
   READ_QR,
 } from '@shared/tools/bitsmixer/projection/converters';
@@ -83,6 +84,7 @@ const LONG_ERROR_OPS: ReadonlySet<string> = new Set([
 const ABSENT_ERRORS: ReadonlySet<string> = new Set([
   ...['noAlpha', 'notGrey', 'noPalette'].map(why => `${HISTOGRAM}.errors.${why}`),
   `${COMPARE_IMAGES}.errors.nothingDiffers`,
+  ...DECODE_LACKS,
 ]);
 
 function OpBody({
@@ -120,11 +122,13 @@ function OpBody({
   const decoded = useDecodeFacts((isDecode || isDrawing) && !perItem ? node.id : null);
   // A list of files has no facts of its own: the settings are for each file
   const anyFile = (definition !== null || perItem) && !decoded.facts;
-  const many = isDecode && (hasFrames(decoded.pick) || anyFile);
+  const isQr = spec.id === READ_QR;
+  const many =
+    (isDecode && (hasFrames(decoded.pick) || anyFile)) ||
+    (isQr && (perItem || definition !== null));
   // Its Orientation, the same way, with a file that states one
   const oriented = isDecode && (decoded.file?.orientation !== undefined || anyFile);
   const turned = useTurnedBy(spec.id === TURN_OP ? node.id : null);
-  const isQr = spec.id === READ_QR;
   const qr = useQrFacts(isQr && !perItem ? node.id : null);
   // Read QR's Code is one of those the picture has, while that is known
   const codes = useMemo(() => ({ first: 1, last: qr?.count ?? null }), [qr?.count]);

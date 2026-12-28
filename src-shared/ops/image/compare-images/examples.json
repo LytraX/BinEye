@@ -168,6 +168,102 @@
           }
         }
       ]
+    },
+    {
+      "id": "frames",
+      "source": "scripts/bitsmixer/compare-pictures-oracle.py",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "47494638396110000a00f10000182048fac8461e503ce26e5a21f90400140000002c0000000010000a00000219848fa9cbed0f55986dd889adde17070e06c2488e5b89a642010021f90400140000002c0000000010000a0000021a848fa9cbed6f8284b2b281abc4bc67ed858340966467a6aa50000021f90400140000002c0000000010000a0000021b848fa9cbbd019d8154d2b886be41fbef51e0a809e6697ee8ca0a050021f90400140000002c0000000010000a0000021b848fa9cbbd019d8154d2b886be41fbef51e0a809e6697ee8ca0a050021f90400140000002c0000000010000a0000021b848f99c1aa0c1d824d1a1aec8972f80f86e2480ae66982e8ca0a050021f90400140000002c0000000010000a0000021b841179cbe90c9d824b06da26de70f80f86e2480ae66982e8ca0a05003b",
+              "valueType": "bytes"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "image.file.decode",
+            "opVersion": 1
+          },
+          "before": {
+            "type": "op",
+            "op": "list.shape.slice",
+            "opVersion": 1,
+            "params": {
+              "toEnd": false,
+              "end": -1
+            }
+          },
+          "after": {
+            "type": "op",
+            "op": "list.shape.slice",
+            "opVersion": 1,
+            "params": {
+              "start": 1
+            }
+          },
+          "compare": {
+            "type": "op",
+            "op": "image.compare.images",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "decode.in"
+          },
+          {
+            "from": "decode.all",
+            "to": "before.in"
+          },
+          {
+            "from": "decode.all",
+            "to": "after.in"
+          },
+          {
+            "from": "before.out",
+            "to": "compare.a"
+          },
+          {
+            "from": "after.out",
+            "to": "compare.b"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "compare",
+            "port": "different"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080006"
+                },
+                {
+                  "hex": "0000080007"
+                },
+                {
+                  "hex": "0000080000"
+                },
+                {
+                  "hex": "0000080014"
+                },
+                {
+                  "hex": "000008000a"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

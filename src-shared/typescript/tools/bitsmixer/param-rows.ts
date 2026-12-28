@@ -19,11 +19,12 @@ export interface Wired {
 }
 
 /**
- * The rows and the outputs that say something only of a file with more than one picture. They show
- * while the op found one (`many`), and always once set or wired
+ * The rows and the outputs that say something only of more than one picture: a file's, or a list's.
+ * They show while there are more (`many`), and always once set or wired
  */
 const OF_MANY: Readonly<Record<string, readonly string[]>> = {
   'image.file.decode': ['frame', 'take', 'all', 'frames', 'delay', 'delays'],
+  'image.qr.read': ['misfit'],
 };
 
 /** The output that shows while the file says it (`oriented`), and always once wired */

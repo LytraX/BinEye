@@ -55,6 +55,7 @@
   },
   "examples": {
     "one-pixel": "Two pictures with one pixel different, and where it is",
-    "tolerance": "The same picture a little brighter: with Tolerance 2 nothing differs"
+    "tolerance": "The same picture a little brighter: with Tolerance 2 nothing differs",
+    "frames": "Each frame of an animation beside the next one: how many pixels changed"
   }
 }
