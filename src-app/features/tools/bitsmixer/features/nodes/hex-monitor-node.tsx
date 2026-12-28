@@ -39,7 +39,7 @@ import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { firstOutputPort, outputTypeOf, portOf } from '@shared/tools/bitsmixer/edit/wires';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
-import { useHighlight } from '@/bitsmixer/stores/highlight';
+import { useHighlight, useRangeIn } from '@/bitsmixer/stores/highlight';
 import { HEX_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import {
   MONITOR_IN,
@@ -209,11 +209,9 @@ function HexMonitorViewImpl({
     [rows, windows.shownExtent, rowBytes, setFirstRow]
   );
 
-  // A Tree monitor's selected row on this value: marked, and scrolled to when it's
-  // off screen. On a list's item, in the item's own offsets
-  const range = useHighlight(s =>
-    !input && engineSource && s.range?.values.includes(engineSource) ? s.range : null
-  );
+  // A Tree monitor's selected row or an Image view's pixel on this value: marked, and scrolled to when
+  // it's off screen. On a list's item, in the item's own offsets
+  const range = useRangeIn(input ? null : engineSource, endPort);
   const sliceOffset = isListValue ? (listView.slice?.offset ?? 0) : 0;
   const treeHighlight = useMemo(
     () =>
@@ -251,9 +249,9 @@ function HexMonitorViewImpl({
   }, [range]);
   const onPick = useCallback(
     (offset: number) => {
-      if (!input && engineSource) useHighlight.getState().pickByte(engineSource, offset);
+      if (!input && engineSource) useHighlight.getState().pickByte(engineSource, offset, endPort);
     },
-    [engineSource, input]
+    [engineSource, endPort, input]
   );
 
   // Go to offset: the edit popper, opened from its icon button, so the bar has no field in it

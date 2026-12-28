@@ -5,7 +5,8 @@
  * (image-canvas.tsx). Other bytes show in words, with their first bytes in hex.
  *
  * The bar: what the picture is (`PNG · 296 × 296 · 1.2 KiB`), then the zoom: Fit (the default),
- * 1:1, and a step out and in by whole numbers of screen pixels per image pixel. The zoom is saved
+ * 1:1, and a step out and in by whole numbers of screen pixels per image pixel, to 16, for an
+ * `image` value to 64. The zoom is saved
  * with the node; resized by its corner like the other views. When the bar can't hold everything,
  * Zoom out and Zoom in fold away first, so the picture's words keep their room (use-bar-fold.ts):
  * the zoom's label then opens a menu of them. While they fit, it's a plain label.
@@ -15,6 +16,9 @@
  * channels are drawn, one alone as grey: they change what the view shows, never the value, nor what
  * Copy and Save give. They're outlined while one is off, and never fold away. *Show pixels* on a
  * file Decode image reads puts that op before the view.
+ *
+ * From 1:1 the bar says the pixel under the pointer (pixel-line.tsx), and a click selects one, marked
+ * in the Hex views of the value (use-selected-pixel.ts). Up close a grid lies between the pixels.
  *
  * A list shows one item at a time, as the Hex view does: the stepper in the bar, the item's range
  * read as the value. The node and its sidebar tab show the same item; Copy and Save act on it.
@@ -45,9 +49,10 @@ import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { IMAGE_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import {
-  IMAGE_ZOOM_MAX,
   MONITOR_IN,
   type ImageMonitorNode as ImageMonitorModel,
+  FILE_ZOOMS,
+  PIXEL_ZOOMS,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize } from '@shared/utils/format-size';
 import { hexPairs } from '@shared/utils/hex';
@@ -61,21 +66,29 @@ import {
 } from '@/bitsmixer/features/nodes/monitor-view';
 import type { ImageCopyActions } from '@/bitsmixer/features/nodes/node-menu';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
-import { ImageCanvas, type Point } from './image-canvas';
+import type { Point } from '@shared/domain/geometry';
+import { selectedByPress } from '@features/node-canvas/canvas/selection';
+import { ImageCanvas, type CanvasPixels } from './image-canvas';
+import { HoveredPixel, PixelLine } from './pixel-line';
+import { useSelectedPixel } from './use-selected-pixel';
 import { canWriteImage, imageCopyBlock, svgText, writeImage } from './image-copy';
 import { canWriteClipboard, clipboardStatus, useClipboardRefusal } from '@ui/clipboard';
 import { CopyIndicator, useCopyFeedback, useCopyText } from '@ui/copy-feedback';
 import {
+  fileZoom,
   fitScale,
   IMAGE_LABEL,
   imageHeader,
   MAX_IMAGE_BYTES,
   MAX_IMAGE_PIXELS,
+  panShowing,
   scaleOf,
   zoomIn,
   zoomOut,
 } from '@shared/tools/bitsmixer/image-model';
 import { useImageData, type ImageData } from './use-image-data';
+import { hasPixel } from '@shared/tools/bitsmixer/image-pixel';
+import { MAKE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
 import { imageText } from '@shared/tools/bitsmixer/image-text';
 import { useBarFold } from './use-bar-fold';
 
@@ -94,6 +107,7 @@ function ImageMonitorViewImpl({
   barRef: nodeBar,
   corner: cornerHandle,
   copyActions,
+  place: drawnIn,
 }: MonitorViewProps<ImageMonitorModel, Pick<ImageMonitorModel, 'zoom'>> & {
   /** The node's menu's Copy image: the view's actions, as it has them now */
   copyActions?: React.MutableRefObject<ImageCopyActions | null>;
@@ -120,7 +134,7 @@ function ImageMonitorViewImpl({
     engineSource ? s.cancelled[engineSource] === true : false
   );
   const made = useSheetStore(s =>
-    s.nodes.some(n => n.id === engineSource && n.kind === 'op' && n.op === 'image.raw.make')
+    s.nodes.some(n => n.id === engineSource && n.kind === 'op' && n.op === MAKE_IMAGE)
   );
   const valueKey = useValueKey(engineSource, sourcePort);
   const active = !!engineSource && !noInput && !sourceCancelled && !wired?.error;
@@ -165,7 +179,10 @@ function ImageMonitorViewImpl({
   const viewHeight = corner.height - BAR_HEIGHT;
   const fit =
     data.state === 'ready' ? fitScale(data.dims, { width: viewWidth, height: viewHeight }) : 1;
-  const zoom = settings?.value.zoom ?? node.zoom;
+  const steps = pixels ? PIXEL_ZOOMS : FILE_ZOOMS;
+  const closest = steps[steps.length - 1];
+  const saved = settings?.value.zoom ?? node.zoom;
+  const zoom = pixels ? saved : fileZoom(saved);
   const scale = scaleOf(zoom, fit);
   // Where the view is stays when the picture changes, also through a value that failed, and is
   // kept as it was asked for: the canvas moves it inside a smaller picture's edges
@@ -173,6 +190,42 @@ function ImageMonitorViewImpl({
   const [at, setAt] = useState<{ view: string; pan: Point } | null>(null);
   if (data.state === 'ready' && at?.view !== view)
     setAt({ view, pan: { x: data.dims.width / 2, y: data.dims.height / 2 } });
+
+  const info = (data.state === 'ready' && data.info) || null;
+  const selectable = pixels && !settings && !input && endPort !== undefined;
+  const hovered = useRef<HoveredPixel>(null);
+  hovered.current ??= new HoveredPixel();
+  const showPixel = (pixel: Point) => {
+    if (!info || !at) return;
+    const pan = panShowing(info, { width: viewWidth, height: viewHeight }, scale, at.pan, pixel);
+    if (pan.x !== at.pan.x || pan.y !== at.pan.y) setAt({ view, pan });
+  };
+  const { selected, select } = useSelectedPixel(
+    selectable ? node.id : null,
+    selectable && engineSource ? { node: engineSource, port: endPort } : null,
+    info,
+    showPixel
+  );
+  const canvasPixels: CanvasPixels | undefined = info
+    ? {
+        selected,
+        hover: hovered.current.set,
+        selecting: selectable
+          ? {
+              click: pixel => {
+                if (drawnIn !== 'node' || !selectedByPress(node.id)) select(pixel);
+              },
+              step: (dx, dy) => {
+                const next = selected && { x: selected.x + dx, y: selected.y + dy };
+                if (!next || !hasPixel(info, next)) return;
+                select(next);
+                showPixel(next);
+              },
+              clear: () => select(null),
+            }
+          : undefined,
+      }
+    : undefined;
 
   const empty = ((): string | null => {
     if (!source) return t('tools.bitsmixer.nodes.image.noInput');
@@ -268,7 +321,7 @@ function ImageMonitorViewImpl({
   const fitOff = !ready || !!settings?.readOnly || zoom === 'fit';
   const actualOff = !ready || !!settings?.readOnly || zoom === 1;
   const zoomOutOff = !ready || !!settings?.readOnly || zoom === 'fit';
-  const zoomInOff = !ready || !!settings?.readOnly || zoom === IMAGE_ZOOM_MAX;
+  const zoomInOff = !ready || !!settings?.readOnly || zoom === closest;
   const setZoom = (zoom: ImageModelZoom) =>
     settings ? settings.set({ zoom }) : useSheetStore.getState().setImageZoom(node.id, zoom);
 
@@ -417,7 +470,7 @@ function ImageMonitorViewImpl({
                 data-bm-image-zoom-out
                 data-bm-bar-fold="1"
                 onMouseDown={e => e.stopPropagation()}
-                onClick={() => setZoom(zoomOut(zoom))}
+                onClick={() => setZoom(zoomOut(zoom, steps))}
               >
                 <LuZoomOut />
                 <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomOut')} />
@@ -430,7 +483,7 @@ function ImageMonitorViewImpl({
                 data-bm-image-zoom-in
                 data-bm-bar-fold="1"
                 onMouseDown={e => e.stopPropagation()}
-                onClick={() => setZoom(zoomIn(zoom, fit))}
+                onClick={() => setZoom(zoomIn(zoom, fit, steps))}
               >
                 <LuZoomIn />
                 <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomIn')} />
@@ -461,6 +514,15 @@ function ImageMonitorViewImpl({
           />
         </span>
       </div>
+      {info && data.state === 'ready' && data.info && empty === null && (
+        <PixelLine
+          bar={barRef}
+          info={info}
+          reader={data.numbers}
+          hovered={hovered.current}
+          selected={selected}
+        />
+      )}
       {zoomMenu && folded > 0 && (
         <ContextMenu
           anchorEl={zoomMenu}
@@ -494,7 +556,7 @@ function ImageMonitorViewImpl({
             disabled={zoomOutOff}
             onAction={() => {
               setZoomMenu(null);
-              setZoom(zoomOut(zoom));
+              setZoom(zoomOut(zoom, steps));
             }}
           />
           <ContextMenu.Item
@@ -502,7 +564,7 @@ function ImageMonitorViewImpl({
             disabled={zoomInOff}
             onAction={() => {
               setZoomMenu(null);
-              setZoom(zoomIn(zoom, fit));
+              setZoom(zoomIn(zoom, fit, steps));
             }}
           />
         </ContextMenu>
@@ -531,6 +593,7 @@ function ImageMonitorViewImpl({
             scale={scale}
             pan={at.pan}
             onPan={pan => setAt({ view, pan })}
+            pixels={canvasPixels}
           />
           {data.info && data.clear && channelOn(channels, 'a') && channels !== 'a' && (
             <div className={styles.imageNote} data-bm-image-note>

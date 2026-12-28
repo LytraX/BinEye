@@ -3293,6 +3293,10 @@ path's end, on hover only, says it's editable.
   ranges are in the input's order, as a structure list's, else looked through a page at a time),
   and the row taken is the smallest that holds the byte; of rows as small, the deeper; of those,
   the first. A click on Orientation's value selects its EXIF entry, not the IFD0 node around it.
+- **A pixel and its bytes** ("The Image view"): the pixel selected in an Image view of an `image` marks its
+  bytes, the value being the output that gives the image and, for Make image, also the bytes it lays pixels
+  over. The offsets of that output's other values (Decode image's palette) are their own, so a node that
+  gives an image is named with its port (`outputValue`).
 - **Proved in Chrome Beta** at 100 % and 200 %: "Brian" marked at Node's offset in the hex view and
   selected in the text view; a click inside "Paris" in the hex view selects
   `$['users'][2]['profile']['city']`; on the 101 MiB file a byte in the middle selects
@@ -4593,7 +4597,7 @@ in a `width` or `height` assignment ends with `%` before a comma or the closing 
 **View** offers the monitors that accept the wired value. Choose Hex, Text, Tree, Entropy or
 Image to use the monitor's bar and body in the slot. The default height is 240 px, and **Height**
 accepts 80 to 1200 px. The Text view takes `encoding`, Entropy takes `block` and `mode`, and Image
-takes `zoom`. Bar changes write options into that occurrence with one undo step. Choose **none**
+takes `zoom`, up to 64, and draws a file's picture at 16 at most. Bar changes write options into that occurrence with one undo step. Choose **none**
 to clear the view and its options. While a view is set, the slot ignores `as`. A slot's scroll,
 stepper, folds and selection are local to its view. Tree slots have no pins. Live monitor reads
 run while the slot is visible. A Text view scrolled out keeps what it detected and counted, and
@@ -4777,7 +4781,31 @@ value wired into it as a picture.
   with Ctrl).
 - **The bar:** what the picture is, "PNG · 296 × 296 · 1.2 KiB", then the zoom: its scale ("Fit",
   "3×"), Fit, 1:1, Zoom out and Zoom in. Zoom in steps from Fit to the next whole number above
-  Fit's scale, then by one to 16×; Zoom out steps back by one, and from 1:1 to Fit.
+  Fit's scale, then by one to 16×; Zoom out steps back by one, and from 1:1 to Fit. With an `image` it goes
+  on to 64×: 20, 24, 28, 32, 40, 48, 56, 64 (`PIXEL_ZOOMS`). A file's picture with a larger zoom saved is drawn
+  at 16×, and the saved one stays for the next `image`.
+- **Pixels** (`image-pixel.ts`, `pixel-reader.ts`, `pixel-line.tsx`), of an `image` only: a file's picture is
+  the browser's, whose values aren't known to be the file's.
+  - **A grid** from 8× (`drawPixelGrid`): dashes one point of the screen wide, light and dark in turn, so that
+    it shows on any picture. None on a sheet zoomed so far out that a pixel is less than 6 points wide.
+  - **The pixel under the pointer**, from 1:1 on, is said over the bar: "12, 40 · R 200 G 100 B 50 A 255 ·
+    0x13EC30", its place, its values and its offset in the image's rows. They're read from the value (4 KiB at
+    a time, one read at a time, the last wanted next), never from what is drawn: 16 bits a channel are said
+    whole, RGB565 and RGB555 as their 5 and 6 bits, a palette's with its index, and channels that are switched off
+    too. A is said when the picture has one. Until a read is back only the place and the offset are there. The
+    words stand after the bar's own, or in their place where there's no room, and over the tools
+    only while the pointer is on the picture: nothing in the bar moves. Where they don't all fit, whole parts give
+    way, the offset with the pointer on the picture, else the values, by the widest line the picture can have:
+    "814, 449 · 0x2BE5B8"; the place always stays, and the hover text is the whole line.
+  - **The offset** is the Hex view's, which shows the same rows (`pixels`), and for Make image also the one in the
+    bytes wired into it. A pixel of 1 bit has the byte that holds it.
+  - **A click** selects a pixel (`use-selected-pixel.ts`), with a frame round it, and marks its bytes ("Highlighting"); a click on a byte
+    in a Hex view selects its pixel and pans to it. A press on a node that isn't selected selects the node alone,
+    and a drag of 4 pixels or more pans. The arrow keys move the selected pixel. Escape, a click
+    beside the picture or on the empty sheet, and a cleared selection end it. It stays with a picture that
+    changes, as long as that has the place. The node and its sidebar tab have the same one. It isn't saved, and has no step of undo.
+  - Copy, Save and the sheet's exports show no grid, no frame and no line. A Report's slot says the pixel under the
+    pointer, and selects none.
 - **A list** (Parse media's Pictures: an Exif thumbnail, a JPEG's MPF images) shows one item at a
   time, as the Hex view: the stepper in the bar after the picture's words, built from
   `useListView`, and the item's range read as the value (`useImageData`'s `range`), never the
@@ -4818,7 +4846,9 @@ value wired into it as a picture.
   that fails in words, an SVG sized by its viewBox, one drawn smaller than its viewBox, a value
   over 64 MiB). `image-list.test.tsx`: the view on a list of pictures over a source (the item's
   range read, not the list's, its size in the bar; a step reads the next; an item that isn't a
-  picture; an empty list, its Save greyed; Save given the item shown).
+  picture; an empty list, its Save greyed; Save given the item shown). `image-pixel.test.ts`: every pixel
+  format's place, bytes and values against ones worked out by hand. `pixel-reader.test.ts`: the reads and their
+  order. `pixel-view.test.tsx`: the line, the selection, both ways of the marking, the keys and what ends it.
 
 ### Copying the Image view
 
