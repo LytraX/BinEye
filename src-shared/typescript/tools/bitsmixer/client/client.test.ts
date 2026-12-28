@@ -514,11 +514,13 @@ describe('BmClient: what ends each engine', () => {
    * `in` and `other` have their values, `long` its own after 30 s; an engine ends 1 ms after it's asked for
    * `b64`, while it does
    */
-  async function deadly(waitsAfterStops = true) {
-    const t = new FakeTransport();
+  async function deadly(waitsAfterStops = true, maxPiece?: number) {
+    const t = new FakeTransport(maxPiece);
     for (const id of ['in', 'b64', 'other', 'long']) t.values[id] = bytesOf(id);
     const reasons: { reason: BmGoneReason } = { reason: 'crash' };
-    const engine = { ...reasons, ends: true, stops: 0, ms: 1 };
+    const delay = (node: string, offset: number): number =>
+      node === 'long' && !offset ? 30_000 : 0;
+    const engine = { ...reasons, ends: true, stops: 0, ms: 1, delay };
     const cancelled = new Map<number, () => void>();
     t.cancel = rid => {
       t.cancels.push(rid);
@@ -527,7 +529,7 @@ describe('BmClient: what ends each engine', () => {
     t.hold = async ({ node, rid, offset }) => {
       const isDone = await new Promise(resolve => {
         cancelled.set(rid, () => resolve(false));
-        setTimeout(() => resolve(true), node === 'long' && !offset ? 30_000 : 0);
+        setTimeout(() => resolve(true), engine.delay(node, offset));
       });
       if (!isDone) return { ok: true, outcome: 'cancelled', state: 'cancelled' };
       await new Promise(resolve => setTimeout(resolve, node === 'b64' ? engine.ms : 0));
@@ -626,6 +628,21 @@ describe('BmClient: what ends each engine', () => {
     await tick(3000);
     expect([said, c.failing]).toEqual([['b64'], true]);
     expect(new Set(t.cancels).size).toBe(1);
+  });
+
+  it('gives up its next piece, when the one before was answered in spite of the cancel', async () => {
+    const { t, ask, engine } = await deadly(true, 2);
+    engine.delay = (node, offset) => {
+      if (node === 'long') return offset ? 30_000 : 900;
+      return node === 'in' && !engine.stops ? 50 : 0;
+    };
+    const cancel = t.cancel.bind(t);
+    t.cancel = rid => (rid === (t.cancels[0] ?? rid) ? t.cancels.push(rid) : cancel(rid));
+    const all = ['long', 'in', 'b64'].map(node => ask(node));
+    await tick(3000);
+    expect(all.map(a => a.got.says)).toEqual(['', 'in', '']);
+    await tick(60_000);
+    expect(all.map(a => a.got.says)).toEqual(['long', 'in', '']);
   });
 
   it('cancels again until the engine answers', async () => {

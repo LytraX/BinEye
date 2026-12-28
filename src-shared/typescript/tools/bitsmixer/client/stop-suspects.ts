@@ -212,6 +212,7 @@ export class StopSuspects {
   /** The engine has it from now on */
   sent(call: OpenCall): void {
     call.sent = true;
+    call.isGivenUp = false;
     const suspect = this.suspects.get(call.key);
     if (suspect?.doubt !== 'again') return;
     setTimeout(() => {
