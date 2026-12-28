@@ -4474,8 +4474,8 @@ corner (at least 400 × 200).
   gets a hidden Detect encoding (`<id>~a~detect`), and both diffs run gated by the detections, the
   one not chosen reading nothing (an empty verdict is not text: Bytes runs). The chip shows the
   one chosen (the view reads the detections' `found`). While the next answer is read (an edit, the
-  detections read again) the last one stays on screen with its mode, so the rows never blink; a
-  failure, a side unwired or with no value, or a cancel drops it. A detection that can't be read
+  detections read again) the last one stays on screen with its mode for 300 ms at most, so the rows
+  never blink; a failure, a side unwired or with no value, or a cancel drops it at once. A detection that can't be read
   shows its failure, and the chip shows "…", never a mode guessed. With a side unwired the chip
   shows the node's own mode (Lines until one is picked). A mode picked shows at once; the diff Auto
   had gated off isn't read under its gated key (its key changes only once the engine has the new
@@ -4569,7 +4569,7 @@ corner (at least 400 × 200).
   `diff-monitor-node.test.tsx` (its size and options, the sides and outputs, the plain arrows, the ⋯
   menu, Cancelled and Run for its own cancel only, a refusal as its outputs' values, the save's
   text kept when the sidebar's view closes, reads asked again only while a status says running,
-  a side with no value read once, the engine's problem, the last answer kept while the next is
+  a side with no value read once, the engine's problem, the last answer kept for a moment while the next is
   read, never a read under the gated key once a mode is picked, the chip's own mode with a side
   unwired); `engine/diff-status.test.ts` (its status from its diffs, each cleared when it leaves the
   graph, inside an instance too, a late status of one that left dropped); `chain-projection.test.ts` (a Diff in Auto in a
