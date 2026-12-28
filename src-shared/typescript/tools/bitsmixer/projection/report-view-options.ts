@@ -4,6 +4,7 @@ import { portTakes } from '../op-spec';
 import { portRules } from './ports';
 import { reportMarkdown } from './report-markdown';
 import {
+  COUNTS_TYPE,
   ENTROPY_BLOCK_DEFAULT,
   ENTROPY_BLOCK_MAX,
   ENTROPY_BLOCK_MIN,
@@ -82,7 +83,7 @@ export function reportViews(type?: string): ReportView[] {
       !!port &&
       (port.type === 'any' ||
         portTakes(port.type, carried) ||
-        !!port.accepts?.includes(isList(carried) ? 'list' : carried))
+        !!port.accepts?.some(taken => taken === carried || (taken === 'list' && isList(carried))))
     );
   });
   viewByType.set(carried, supported);
@@ -117,8 +118,10 @@ export function reportViewField(type?: string): ReportOption {
   return reportChoices('view', reportViews(type));
 }
 
-export function reportViewFields(view: ReportView): readonly ReportOption[] {
-  return [reportHeight, ...viewFields[view]];
+/** The options of a view on a value of `type`: a histogram's counts have no blocks and no modes */
+export function reportViewFields(view: ReportView, type?: string): readonly ReportOption[] {
+  const counts = view === 'entropy' && type === COUNTS_TYPE;
+  return [reportHeight, ...(counts ? [] : viewFields[view])];
 }
 
 export function parseReportOptions(raw: string | undefined, fields: readonly ReportOption[]) {

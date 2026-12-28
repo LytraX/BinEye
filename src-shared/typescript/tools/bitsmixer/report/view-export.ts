@@ -13,7 +13,7 @@ import {
   reportTextViewId,
   type ReportViewSettings,
 } from '@shared/tools/bitsmixer/projection/report-view-options';
-import { TEXT_AUTO } from '@shared/tools/bitsmixer/projection/sheet';
+import { COUNTS_TYPE, TEXT_AUTO } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   recordItemOf,
   decodeTrailer,
@@ -42,6 +42,8 @@ import {
   type Dimensions,
   type ImageType,
 } from '../image-model';
+import { readCounts } from '@shared/tools/bitsmixer/entropy/counts';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import { readListInfo, readListItem } from '@shared/tools/bitsmixer/list-read';
 import { itemPreview } from '../list-preview';
 import { recordFactsOf } from '@shared/tools/bitsmixer/record/record-facts';
@@ -77,6 +79,8 @@ export interface ReportEntropy {
   values: number[];
   /** Each byte value's count (the frequency mode) */
   counts: number[] | null;
+  /** A histogram's own counts, in place of the bytes' */
+  list: readonly bigint[] | null;
   /** The last offset, as the axis writes it */
   axisEnd: string;
 }
@@ -262,7 +266,28 @@ async function entropyPicture(
     const size = source.size ?? values.length * settings.blockSize;
     axisEnd = '0x' + hexOffset(size, Math.max(4, size.toString(16).length)).toUpperCase();
   }
-  return pictures.entropy({ settings, values, counts, axisEnd });
+  return pictures.entropy({ settings, values, counts, list: null, axisEnd });
+}
+
+/** A histogram's counts, which no op of the view's own gives */
+async function countsPicture(
+  client: BmClient,
+  source: ReportSlotSource,
+  settings: ReportViewSettings,
+  pictures: ReportPictures,
+  signal: AbortSignal
+): Promise<ReportValue> {
+  const read = await readCounts(client, source.resultId, source.port, 2, signal);
+  if (!read) throw reportError('list');
+  const { counts: list, problem } = read;
+  if (problem) return { kind: 'paragraph', text: asTr(i18n.t)(problem.key, problem.values) };
+  return pictures.entropy({
+    settings: { ...settings, mode: 'frequency' },
+    values: [],
+    counts: null,
+    list,
+    axisEnd: '',
+  });
 }
 
 async function imagePicture(
@@ -314,6 +339,8 @@ export async function readReportViewExport(
   const item = itemOf(source.type);
   if (settings.view === 'tree')
     return item ? listOutline(client, source, signal) : treeOutline(read);
+  if (settings.view === 'entropy' && source.type === COUNTS_TYPE)
+    return countsPicture(client, source, settings, pictures, signal);
   if (settings.view === 'entropy') return entropyPicture(read, id, settings, pictures);
   if (settings.view === 'image') return imagePicture(read, settings, pictures);
   let type = item ?? source.type;

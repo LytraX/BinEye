@@ -39,6 +39,7 @@ import {
   readEntropies,
   shareText,
 } from '../../tools/bitsmixer/entropy/entropy-model';
+import { countText, readCounts } from '../../tools/bitsmixer/entropy/counts';
 import { LIST_TRAILER } from '../../tools/bitsmixer/list-value';
 import { readNumber } from '../../tools/bitsmixer/number-value';
 import type { CheckGraph } from '../../tools/bitsmixer/projection/check';
@@ -63,7 +64,7 @@ import type { Tr } from '../../tools/bitsmixer/tr';
 import { hexPairs } from '../../utils/hex';
 import { nodeFields } from '../host';
 import { localeNumber } from '../intl';
-import type { CheckRowOutcome, RunError, RunOutput } from '../output';
+import { jsonInteger, type CheckRowOutcome, type RunError, type RunOutput } from '../output';
 import { checkRowText } from '../output-text';
 import { say } from '../texts';
 import { headlessClient } from './client';
@@ -509,9 +510,29 @@ export function blockLines(blocks: readonly number[], blockSize: number, cut: bo
   ];
 }
 
-export function entropyAnswer(view: EntropyMonitorNode): Promise<ViewAnswer> {
+/** The same of a histogram's counts, whose values are no bytes with a character */
+export function countsText(counts: readonly bigint[]): string {
+  const lines = counts.flatMap((count, value) => (count ? [countText(counts, value, t)] : []));
+  return `${lines.join('\n')}\n`;
+}
+
+/** `list`: where the counts are that the view has in place of bytes */
+export function entropyAnswer(
+  view: EntropyMonitorNode,
+  list: { node: string; port: string } | null
+): Promise<ViewAnswer> {
   return orError(async () => {
     const client = headlessClient();
+    if (list) {
+      const read = await readCounts(client, list.node, list.port);
+      if (!read) return { error: { key: 'engine.errors.listInvalid', node: view.id } };
+      const { counts, problem } = read;
+      if (problem) return { error: { ...problem, node: view.id } };
+      return {
+        entropy: { mode: 'frequency', counts: counts.map(jsonInteger) },
+        shown: countsText(counts),
+      };
+    }
     if (view.mode === 'frequency') {
       const window = await client.request(
         frequencyId(view.id),

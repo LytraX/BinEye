@@ -247,8 +247,11 @@ const texts: BitsmixerDocsTexts = {
       about: [
         'Entropy says how evenly a block’s bytes are spread over the 256 values. Text has about 4 to 5 bits per byte. Compressed and encrypted data are close to 8, and a run of one byte is 0, so a file’s parts stand out.',
         'Click a block to mark its bytes in a Hex view of the same value.',
+        'It also draws a histogram: wire one of Histogram’s outputs into it, or Byte frequency’s Counts. The view is then a Histogram view, with a bar for each value from 0x00 to 0xFF, and has no Block and no choice between the two graphs. Any list of 256 whole numbers, 0 or more, works.',
       ],
-      inputs: [{ id: 'in', name: 'Bytes', text: 'The bytes to measure.' }],
+      inputs: [
+        { id: 'in', name: 'Bytes', text: 'The bytes to measure, or a list of 256 counts to draw.' },
+      ],
       outputs: [],
       controls: {
         entropy: 'A bar for each block, from 0 to 8 bits per byte.',
@@ -261,6 +264,7 @@ const texts: BitsmixerDocsTexts = {
       limits: [
         'A block has 16 bytes to 16 MiB.',
         'A block of 16 bytes can show at most 4 bits per byte: it has no room for more than 16 different values.',
+        'It draws one list of counts. For red, green and blue side by side, use three views.',
       ],
       captions: {
         blocks:

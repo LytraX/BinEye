@@ -13,6 +13,7 @@ import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
 import type { CheckGraph } from '../../tools/bitsmixer/projection/check';
 import type { ValueFacts } from '../../tools/bitsmixer/projection/ports';
 import {
+  COUNTS_TYPE,
   MONITOR_IN,
   type BmEdge,
   type BmUiNode,
@@ -305,7 +306,10 @@ export class SheetRun {
           : view.kind === 'monitor.diff'
             ? await diffAnswer(sheet, view)
             : view.kind === 'monitor.entropy'
-              ? await entropyAnswer(view)
+              ? await entropyAnswer(
+                  view,
+                  wired.some(edge => wireType(sheet, edge) === COUNTS_TYPE) ? froms[0] : null
+                )
               : await reportAnswer(sheet, view, sources, edge =>
                   wireEmpty(sheet, edge, this.facts)
                 );

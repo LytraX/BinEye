@@ -154,8 +154,8 @@ export type EntropyOutcome =
     }
   | {
       mode: 'frequency';
-      /** How many bytes of each value, 0x00 to 0xFF */
-      counts: number[];
+      /** How many bytes of each value, 0x00 to 0xFF; or a histogram's counts, as they came */
+      counts: (number | string)[];
     };
 
 /** A Report's page as Markdown */

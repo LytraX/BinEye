@@ -1,10 +1,16 @@
+import '@i18n';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { nodeSchemaOf } from '@shared/format/bitsmixer';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
 import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { projectGraph as project } from '@/bitsmixer/engine/graph-glue';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
-import type { BmSheet, EntropyMonitorNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { viewTitle } from '@/bitsmixer/features/nodes/node-look';
+import type {
+  BmSheet,
+  BmUiNode,
+  EntropyMonitorNode,
+} from '@shared/tools/bitsmixer/projection/sheet';
 import {
   blockAt,
   blockRange,
@@ -167,10 +173,31 @@ describe('the Entropy view in the engine’s graph', () => {
     expect(projectGraph(sheet('entropy')).nodes['v~item']).toBeUndefined();
   });
 
-  it('takes bytes on its one port', () => {
+  it('takes bytes on its one port, or a list of counts', () => {
     expect(portsOf(sheet('entropy').nodes[1])).toEqual([
-      { id: 'in', direction: 'in', type: 'bytes' },
+      { id: 'in', direction: 'in', type: 'bytes', accepts: ['list<number>'] },
     ]);
+  });
+
+  it('runs nothing for a list of counts, and keeps its mode for bytes', () => {
+    const s = sheet('entropy', 1024);
+    const bytes = projectGraph(s).nodes;
+    const counted: BmSheet = {
+      nodes: [
+        ...s.nodes,
+        { id: 'q', x: 0, y: 0, kind: 'op', op: 'analyse.bytes.frequency', params: {} },
+      ],
+      edges: [
+        { from: { node: 'f', port: 'out' }, to: { node: 'q', port: 'in' } },
+        { from: { node: 'q', port: 'counts' }, to: { node: 'v', port: 'in' } },
+      ],
+    };
+    expect(Object.keys(projectGraph(counted).nodes).sort()).toEqual(['f', 'q']);
+    expect(viewTitle(counted.nodes[1], 'list<number>')).toBe('Histogram view');
+    expect(viewTitle(counted.nodes[1], 'list<bytes>')).toBe('Entropy view');
+    expect(viewTitle({ ...counted.nodes[1], name: 'Red' } as BmUiNode, 'list<number>')).toBe('Red');
+    // The wire goes back to the file: as before
+    expect(projectGraph({ nodes: counted.nodes, edges: s.edges }).nodes).toMatchObject(bytes);
   });
 });
 

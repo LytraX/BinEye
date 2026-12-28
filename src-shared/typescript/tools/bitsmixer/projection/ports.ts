@@ -18,6 +18,7 @@ import {
   DIFF_PATCH,
   DIFF_SAME,
   FILE_OUT,
+  COUNTS_TYPE,
   MONITOR_IN,
   type BmUiNode,
   type BmSheet,
@@ -162,9 +163,9 @@ export function portRules(specOf: OpLookup) {
         return [{ id: MONITOR_IN, direction: 'in', type: 'any' }];
       case 'monitor.text':
         return [{ id: MONITOR_IN, direction: 'in', type: 'any', refuses: NO_PIXELS }];
-      // The Entropy view and the Image view: bytes in (a text as its UTF-8 bytes)
+      // Bytes in (a text as its UTF-8 bytes), or the counts of a histogram
       case 'monitor.entropy':
-        return [{ id: MONITOR_IN, direction: 'in', type: 'bytes' }];
+        return [{ id: MONITOR_IN, direction: 'in', type: 'bytes', accepts: [COUNTS_TYPE] }];
       // An image as it is: shown, and saved as a PNG
       case 'monitor.image':
       case 'monitor.save':

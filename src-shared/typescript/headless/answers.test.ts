@@ -14,6 +14,7 @@ import {
   bitsMixerSheet,
   dataSource,
   inputNode,
+  opNode,
   runDocument,
   runProgram,
   utf8,
@@ -504,6 +505,47 @@ describe('an Entropy view', () => {
       '0x01: 1 (3.1 %)',
       '0x02: 1 (3.1 %)',
     ]);
+  });
+
+  describe('with a list of counts', () => {
+    const manifest = bitsMixerDocument(
+      [
+        bitsMixerSheet(
+          's',
+          'Sheet',
+          [
+            inputNode('input', 'src'),
+            opNode('count', 'analyse.bytes.frequency'),
+            { ...viewNode('node', 'entropy', 'Map'), blockSize: 16 },
+          ],
+          [
+            wire('input', 'count'),
+            { ...wire('count', 'node'), from: { node: 'count', port: 'counts' } },
+          ]
+        ),
+      ],
+      [dataSource('src', '4142', { form: 'hex' })]
+    );
+    const counts = (items: Uint8Array[]) => ({ 'count:counts': numberList(items) });
+
+    it('gives them, whatever its mode', async () => {
+      const values = counts(
+        Array.from({ length: 256 }, (_, b) => byteNumber(b === 0x41 ? 3 : b === 0x42 ? 1 : 0))
+      );
+      const { stdout } = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
+      expect(stdout).toBe('0x41: 3 (75.0 %)\n0x42: 1 (25.0 %)\n');
+      const { result } = await runDocument({ manifest, values });
+      expect(result.outputs[0].entropy).toMatchObject({ mode: 'frequency' });
+    });
+
+    it('says why there is no graph', async () => {
+      const { result, exitCode } = await runDocument({
+        manifest,
+        values: counts([byteNumber(1), byteNumber(2)]),
+      });
+      expect(exitCode).toBe(1);
+      expect(result.outputs[0].error?.text).toMatch(/^The graph takes a list of 256 counts/);
+    });
   });
 });
 

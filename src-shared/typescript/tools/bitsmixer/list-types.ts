@@ -8,6 +8,8 @@
  *   once per item, and each output gives a list;
  * - a port of type `list` (Join's, Count's) takes a list of its items whole, and a port that
  *   accepts `list` (Format JSON's) any list besides its own type;
+ * - a view's port that accepts one kind of list (`list<number>`, the Entropy view's) takes that one
+ *   whole, and the others per item: no op has such a port;
  * - an output's type can follow an input's (`typeOf`: Split's list of texts from a text, Join's text
  *   from a list of texts) or an enum parameter (`itemParam`: Query's Values);
  * - a lifted op whose one run would give a list, a record or an image is refused: `listOfLists`
@@ -70,6 +72,7 @@ export function listPortName(port: PortLike): string {
 /** How an input of this port takes a value of `type`: as it is, per item, whole, or not at all */
 export function howTaken(port: PortLike, type: string): 'single' | 'each' | 'whole' | null {
   const item = itemOf(type);
+  if (item !== null && port.accepts?.includes(type)) return 'whole';
   if (takesListWhole(port)) {
     if (item !== null) return port.type === 'list' && !takesItems(port, item) ? null : 'whole';
     return port.type === 'list' || !takesSingle(port, type) ? null : 'single';

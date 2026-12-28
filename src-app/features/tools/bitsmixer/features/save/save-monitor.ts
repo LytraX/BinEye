@@ -258,7 +258,7 @@ export function saveMonitorDataFromMenu(
   input?: BmEdge['to'],
   item?: SaveItem
 ): void {
-  const text = input ? undefined : useMonitorTexts.getState().texts[monitor];
+  const text = useMonitorTexts.getState().texts[monitor];
   if (text) {
     if (text.pieces) settleSave(saveMonitorText(text));
     return;
@@ -340,7 +340,7 @@ function blockedValue(monitor: string, input?: BmEdge['to']): MonitorValue | nul
  * isn't known here (`useMonitorSaveBlocked` asks for it): its save fails with its error
  */
 export function monitorSaveBlocked(monitor: string, input?: BmEdge['to']): SaveBlocked {
-  const text = input ? undefined : useMonitorTexts.getState().texts[monitor];
+  const text = useMonitorTexts.getState().texts[monitor];
   if (text) return text.pieces ? null : 'noValue';
   const v = blockedValue(monitor, input);
   const engine = useEngineStore.getState();
@@ -361,7 +361,7 @@ function stripFailed({ node, port }: MonitorValue): boolean {
 
 /** The output the monitor's save writes, as [its node, its port] in JSON; '' when it writes none */
 export function savedOutput(monitor: string, input?: BmEdge['to']): string {
-  if (!input && useMonitorTexts.getState().texts[monitor]) return '';
+  if (useMonitorTexts.getState().texts[monitor]) return '';
   const v = blockedValue(monitor, input);
   return v ? JSON.stringify([v.node, v.port]) : '';
 }

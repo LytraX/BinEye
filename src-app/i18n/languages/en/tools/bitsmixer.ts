@@ -516,7 +516,7 @@ export default {
       title: 'Entropy view',
       description:
         'A graph of the entropy of each block of the value wired into it, or of its byte frequency: where packed, compressed or encrypted data is',
-      input: 'The bytes to graph',
+      input: 'The bytes to graph, or a histogram’s 256 counts',
       viewOnly: 'A view of the value wired into it: it measures the bytes, it doesn’t change them',
       modes: {
         entropy: 'Entropy',
@@ -544,6 +544,15 @@ export default {
       empty: 'The value is empty: no blocks',
       resize: 'Drag to resize',
       loading: 'Measuring…',
+      // A list of 256 numbers wired into it
+      counts: {
+        title: 'Histogram view',
+        viewOnly: 'A view of the counts wired into it',
+        loading: 'Reading…',
+        size: 'The graph takes a list of 256 counts, one for each value from 0x00 to 0xFF. This list’s length is {{length}}',
+        notCount: '{{byte}} has {{value}}, which isn’t a count: a whole number, 0 or more',
+        none: 'All 256 counts are 0',
+      },
     },
     // The Diff monitor
     report: {

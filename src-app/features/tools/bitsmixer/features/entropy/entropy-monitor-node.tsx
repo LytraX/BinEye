@@ -14,6 +14,10 @@
  * A list is measured one item at a time: the stepper in the bar, as the Hex view's, and a hidden
  * Item at on the list (`<id>~item`) at the stepper's index, which the ops measure. The node and its
  * sidebar tab show the same item; Save writes it.
+ *
+ * A list of numbers is a histogram's 256 counts (Byte frequency's, Histogram's): drawn as they are,
+ * as the Frequency graph. It has no blocks to measure, so the bar has neither the mode nor Block;
+ * both stay as they were set for when bytes come again.
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -41,6 +45,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import { ENTROPY_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import {
+  COUNTS_TYPE,
   MONITOR_IN,
   type EntropyMode,
   type EntropyMonitorNode as EntropyMonitorModel,
@@ -66,7 +71,13 @@ import {
   byteName,
   parseBlockSize,
 } from '@shared/tools/bitsmixer/entropy/entropy-model';
-import { useByteCounts, useEntropyBlocks } from './use-entropy-data';
+import { asTr } from '@shared/tools/bitsmixer/tr';
+import { barsOf, countText } from '@shared/tools/bitsmixer/entropy/counts';
+import { suggestedName } from '@shared/tools/bitsmixer/save-name';
+import { useCountsSave } from './use-counts-save';
+import { nodeTitle, outputLabel } from '@/bitsmixer/features/nodes/node-look';
+import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
+import { useByteCounts, useEntropyBlocks, useListCounts } from './use-entropy-data';
 
 /** The bar over the graph, in CSS px */
 const BAR_HEIGHT = 30;
@@ -101,14 +112,16 @@ function EntropyMonitorViewImpl({
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
-  const { mode, blockSize } = settings?.value ?? node;
+  const { mode: setMode, blockSize } = settings?.value ?? node;
+  const isCounts = wiredType === COUNTS_TYPE;
+  const mode = isCounts ? 'frequency' : setMode;
   const entropyMode = mode === 'entropy';
   const hidden = entropyMode ? entropyId(node.id) : frequencyId(node.id);
   // The hidden op's value key: a new value reads again
   const epoch = useEngineStore(s => s.keys[hidden]);
   // A list: one item, the stepper's; the engine measures it through the hidden Item at, whose
   // index follows the stepper
-  const isListValue = wiredType !== undefined && isList(wiredType);
+  const isListValue = wiredType !== undefined && isList(wiredType) && !isCounts;
   const listView = useListView(
     engineSource,
     sourcePort,
@@ -124,9 +137,27 @@ function EntropyMonitorViewImpl({
     isListValue ? (s.results[entropyItemId(node.id)]?.size ?? null) : null
   );
   const listEmpty = isListValue && listView.info?.count === 0;
-  const active = !!source && !noInput && !sourceCancelled && epoch !== undefined && !listEmpty;
+  const canRead = !!source && !noInput && !sourceCancelled;
+  const active = canRead && !isCounts && epoch !== undefined && !listEmpty;
   const blocks = useEntropyBlocks(node.id, active && entropyMode, epoch);
   const freq = useByteCounts(node.id, active && !entropyMode, epoch);
+  const list = useListCounts(
+    isCounts && canRead && !wired?.error ? engineSource : null,
+    sourcePort
+  );
+  const listCounts = list.value?.counts ?? null;
+  const problem = list.value?.problem;
+  const countsName = useSheetStore(s => {
+    const from = isCounts && edge ? s.nodes.find(n => n.id === edge.from.node) : undefined;
+    if (!edge || !from) return '';
+    const output = `${nodeTitle(from)} - ${outputLabel(from, edge.from.port)}`;
+    return suggestedName(givenName(node), output, '.csv');
+  });
+  useCountsSave(node.id, countsName, isCounts ? listCounts : undefined);
+  const bars = useMemo(
+    () => (isCounts ? listCounts && barsOf(listCounts) : freq.value),
+    [isCounts, listCounts, freq.value]
+  );
 
   // The value's size, once its node has it: the blocks across, the last one's end
   const isImage = wiredType === 'image' && !!engineSource && !!endPort;
@@ -225,9 +256,10 @@ function EntropyMonitorViewImpl({
         blocks: number(last - a + 1),
       });
     }
-    if (!freq.counts) return null;
-    const all = freq.counts.reduce((x, y) => x + y, 0);
-    const c = freq.counts[hover.index] ?? 0;
+    if (listCounts) return countText(listCounts, hover.index, asTr(t));
+    if (!freq.value) return null;
+    const all = freq.value.reduce((x, y) => x + y, 0);
+    const c = freq.value[hover.index] ?? 0;
     const name = byteName(hover.index);
     return t('tools.bitsmixer.nodes.entropy.byteAt', {
       byte: name.hex,
@@ -246,14 +278,14 @@ function EntropyMonitorViewImpl({
       fact = t('tools.bitsmixer.nodes.entropy.counting', {
         done: t('tools.bitsmixer.nodes.entropy.blocks', { count: blocks.count }),
       });
-  } else if (active && freq.counts) {
+  } else if (bars) {
     fact = t('tools.bitsmixer.nodes.entropy.distinct', {
-      count: freq.counts.filter(c => c > 0).length,
+      count: bars.filter(c => c > 0).length,
     });
   }
 
   let empty: string | null = null;
-  const error = entropyMode ? blocks.error : freq.error;
+  const error = isCounts ? list.error : entropyMode ? blocks.error : freq.error;
   if (!source) empty = t('tools.bitsmixer.nodes.entropy.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
@@ -263,8 +295,9 @@ function EntropyMonitorViewImpl({
   else if (error) empty = errorText(error);
   else if (entropyMode && blocks.complete && blocks.count === 0)
     empty = t('tools.bitsmixer.nodes.entropy.empty');
-  else if (entropyMode ? blocks.count === 0 : !freq.counts)
-    empty = t('tools.bitsmixer.nodes.entropy.loading');
+  else if (problem) empty = asTr(t)(problem.key, problem.values);
+  else if (entropyMode ? blocks.count === 0 : !bars)
+    empty = t(`tools.bitsmixer.nodes.entropy.${isCounts ? 'counts.loading' : 'loading'}`);
 
   const openBlockSize = () => {
     if (!blockRef.current) return;
@@ -316,23 +349,25 @@ function EntropyMonitorViewImpl({
         )}
         {isListValue && <ListStepper view={listView} />}
         <span className={styles.monitorTools} data-monitor-tools>
-          <span className={styles.entropyMode} onMouseDown={e => e.stopPropagation()}>
-            <Segmented<EntropyMode>
-              options={(['entropy', 'frequency'] as const).map(m => ({
-                value: m,
-                label: t(`tools.bitsmixer.nodes.entropy.modes.${m}`),
-                hint: t('tools.bitsmixer.nodes.entropy.modeHint'),
-              }))}
-              value={mode}
-              disabled={settings?.readOnly}
-              label={t('tools.bitsmixer.nodes.entropy.title')}
-              onChange={mode =>
-                settings
-                  ? settings.set({ mode })
-                  : useSheetStore.getState().setEntropyView(node.id, { mode })
-              }
-            />
-          </span>
+          {!isCounts && (
+            <span className={styles.entropyMode} onMouseDown={e => e.stopPropagation()}>
+              <Segmented<EntropyMode>
+                options={(['entropy', 'frequency'] as const).map(m => ({
+                  value: m,
+                  label: t(`tools.bitsmixer.nodes.entropy.modes.${m}`),
+                  hint: t('tools.bitsmixer.nodes.entropy.modeHint'),
+                }))}
+                value={mode}
+                disabled={settings?.readOnly}
+                label={t('tools.bitsmixer.nodes.entropy.title')}
+                onChange={mode =>
+                  settings
+                    ? settings.set({ mode })
+                    : useSheetStore.getState().setEntropyView(node.id, { mode })
+                }
+              />
+            </span>
+          )}
           {entropyMode && (
             <button
               ref={blockRef}
@@ -373,7 +408,7 @@ function EntropyMonitorViewImpl({
             values={blocks.values}
             count={blocks.count}
             total={total}
-            counts={freq.counts}
+            counts={bars}
             selected={selected}
             version={blocks.version}
             onHover={setHover}
@@ -392,6 +427,8 @@ export const EntropyMonitorView = memo(EntropyMonitorViewImpl);
 function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
   const { node } = props;
   const { t } = useTranslation();
+  const { type } = useMonitorInput(node.id);
+  const hint = `tools.bitsmixer.nodes.entropy.${type === COUNTS_TYPE ? 'counts.viewOnly' : 'viewOnly'}`;
   // The corner handle: the chart is drawn again at the drag's size, once a frame
   const corner = useCornerResize(
     node.id,
@@ -423,7 +460,7 @@ function EntropyMonitorComponent(props: BmNodeProps<EntropyMonitorModel>) {
   return (
     <BmNodeFrame
       {...props}
-      {...monitorHeader(node, t('tools.bitsmixer.nodes.entropy.viewOnly'))}
+      {...monitorHeader(node, t(hint), type)}
       width={corner.width}
       connectionDefinitions={connectionDefinitions}
       anchorRefs={anchorRefs}
