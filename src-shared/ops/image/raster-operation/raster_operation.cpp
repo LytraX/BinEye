@@ -63,10 +63,6 @@ constexpr bool usesSource(uint8_t code) {
     return ((code >> 2 ^ code) & 0x33) != 0;
 }
 
-bool isGrey(const RowReader& r) {
-    return r.kind() == RowKind::Grey8 || r.kind() == RowKind::Grey16;
-}
-
 class RasterOperation : public picture::RowsOp {
     bool begin(OpContext& ctx) override {
         const auto p = spec::readParams(ctx.params);
@@ -100,7 +96,7 @@ class RasterOperation : public picture::RowsOp {
         }
         if (usesPattern(code)) pattern_.emplace(pattern.rope());
 
-        grey_ = isGrey(to);
+        grey_ = picture::isGrey(to);
         takeIn(source_, "Source");
         takeIn(pattern_, "Pattern");
 
@@ -128,7 +124,7 @@ class RasterOperation : public picture::RowsOp {
     // One colour picture among them makes the result one, and all have the destination's bits
     void takeIn(const std::optional<RowReader>& reader, const char* name) {
         if (!reader) return;
-        grey_ = grey_ && isGrey(*reader);
+        grey_ = grey_ && picture::isGrey(*reader);
         if (reader->wide() != destination_->wide())
             throw InputError(spec::errors::otherDepth,
                              {{"first", name},

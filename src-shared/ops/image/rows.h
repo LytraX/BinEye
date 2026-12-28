@@ -42,6 +42,11 @@ inline const char* nameOf(image::PixelFormat f) {
     return "";
 }
 
+// One value a pixel, which is its red, its green and its blue
+inline bool isGrey(const image::RowReader& r) {
+    return r.kind() == image::RowKind::Grey8 || r.kind() == image::RowKind::Grey16;
+}
+
 // A picture of `width` × `height` whose rows are of this kind, one right after the other
 inline image::Info packedAs(image::RowKind kind, uint32_t width, uint32_t height) {
     image::Info i;

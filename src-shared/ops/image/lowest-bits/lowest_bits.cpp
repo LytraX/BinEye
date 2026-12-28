@@ -28,7 +28,7 @@ class LowestBits : public picture::PiecesOp {
         if (!on) throw InputError(spec::errors::noChannels);
         if ((on & picture::kA) && kind != RowKind::Index8 && !image::hasAlpha(info))
             throw InputError(spec::errors::noAlpha);
-        if (kind == RowKind::Grey8 || kind == RowKind::Grey16) {
+        if (picture::isGrey(*reader_)) {
             // Its red, green and blue are one value
             channels_[count_++] = 0;
         } else {

@@ -28,7 +28,7 @@ class CompareImages : public picture::RowsOp {
                                                        {"heightA", std::to_string(sizeA.height)},
                                                        {"widthB", std::to_string(sizeB.width)},
                                                        {"heightB", std::to_string(sizeB.height)}});
-        grey_ = isGrey(a) && isGrey(b);
+        grey_ = picture::isGrey(a) && picture::isGrey(b);
         wide_ = a.wide() || b.wide();
         alpha_ = p.alpha;
         mask_ = p.shows == spec::Shows::mask;
@@ -49,10 +49,6 @@ class CompareImages : public picture::RowsOp {
                  at += 4 * channel)
                 std::memset(same_.data() + at, 255, channel);
         return true;
-    }
-
-    static bool isGrey(const RowReader& r) {
-        return r.kind() == RowKind::Grey8 || r.kind() == RowKind::Grey16;
     }
 
     void read(RowReader& from, uint32_t y, OpVector<uint8_t>& to) {

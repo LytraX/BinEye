@@ -36,7 +36,7 @@ class BitPlane : public picture::RowsOp {
         const image::Info& info = reader_->info();
         const auto p = spec::readParams(ctx.params);
         const RowKind kind = reader_->kind();
-        const bool grey = kind == RowKind::Grey8 || kind == RowKind::Grey16;
+        const bool grey = picture::isGrey(*reader_);
         const bool index = kind == RowKind::Index8;
         const bool alpha = index || image::hasAlpha(info);
         // A grey picture is its red, its green and its blue

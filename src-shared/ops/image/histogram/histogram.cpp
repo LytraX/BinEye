@@ -58,7 +58,7 @@ class Histogram : public picture::RowsOp {
             for (size_t v = 0; v < 256; ++v)
                 all[c][v] = uint64_t{counts_[0][c][v]} + counts_[1][c][v];
         const RowKind kind = reader_->kind();
-        const bool grey = kind == RowKind::Grey8 || kind == RowKind::Grey16;
+        const bool grey = picture::isGrey(*reader_);
         const bool index = kind == RowKind::Index8;
         const bool alpha = index || image::hasAlpha(reader_->info());
         const auto refuse = [&](size_t output, const ErrorId& why) {

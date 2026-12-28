@@ -18,7 +18,7 @@ class SplitChannels : public picture::RowsOp {
         reader_.emplace(in);
         const image::Info& info = reader_->info();
         // A grey picture is its red, its green and its blue
-        if (reader_->kind() == RowKind::Grey8 || reader_->kind() == RowKind::Grey16) {
+        if (picture::isGrey(*reader_)) {
             for (; first_ < 3; ++first_) picture::appendOwn(ctx.out(first_), in, info);
         }
         made_ = picture::packedAs(reader_->wide() ? RowKind::Grey16 : RowKind::Grey8, info.width,
