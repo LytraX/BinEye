@@ -196,7 +196,7 @@ export function ListTree({
   }, [node, port, info]);
   const read: ReadRecord = async (offset, length) => {
     if (!length) return new Uint8Array(0);
-    const client = await runtime.ensureClient();
+    const client = await runtime.ensureClient({ now: true });
     const { bytes } = await client.request(node, port, offset, length, { priority: 10 }).result;
     if (bytes.length !== length) throw new Error('Incomplete value');
     return bytes;

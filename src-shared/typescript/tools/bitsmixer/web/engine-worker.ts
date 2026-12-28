@@ -264,6 +264,8 @@ function fatal(reason: 'crash' | 'protocol', error: unknown): void {
   if (ending) return;
   ending = true;
   post({ t: 'fatal', reason, message: describe(error) });
+  // Nothing more of a state that can't be trusted: a shutdown closes the documents' files
+  mod = null;
   // The lock goes with the worker; the folder is the next worker's sweep's
   void close();
 }
@@ -328,7 +330,7 @@ async function close(): Promise<void> {
   try {
     if (mod) mod._bm_shutdown();
   } catch {
-    // a crashed engine: its state is gone with the worker
+    // its state is gone with the worker
   }
   mod = null;
   for (const e of io.handles.values()) {
@@ -387,7 +389,10 @@ async function hello(m: Extract<ToWorker, { t: 'hello' }>): Promise<void> {
       imports: WebAssembly.Imports,
       receive: (i: WebAssembly.Instance, m: WebAssembly.Module) => void
     ) => {
-      void WebAssembly.instantiate(wasm, imports).then(r => receive(r.instance, r.module));
+      // The glue waits for `receive` alone: it hears nothing of a failure
+      WebAssembly.instantiate(wasm, imports)
+        .then(r => receive(r.instance, r.module))
+        .catch((error: unknown) => fatal('crash', error));
       return {};
     },
     print: (s: string) => console.warn(`bm engine: ${s}`),
@@ -719,6 +724,15 @@ async function handle(m: ToWorker): Promise<void> {
   }
 }
 
+/**
+ * Whether the engine ended with this: a trap, an abort, a full stack (a RangeError), an exception that
+ * nothing in it caught. A file that can't be opened is thrown by the browser, and the engine goes on
+ */
+function endsEngine(m: ToWorker, error: unknown): boolean {
+  if (m.t === 'command' || m.t === 'request' || m.t === 'write' || m.t === 'cancel') return true;
+  return error instanceof WebAssembly.RuntimeError || /Aborted/.test(describe(error));
+}
+
 self.onmessage = (ev: MessageEvent) => {
   if (ending) return;
   const m = ev.data as unknown;
@@ -729,11 +743,8 @@ self.onmessage = (ev: MessageEvent) => {
     return;
   }
   handle(m as ToWorker).catch((error: unknown) => {
-    if (error instanceof WebAssembly.RuntimeError || /Aborted/.test(describe(error))) {
-      fatal('crash', error);
-      return;
-    }
-    reply(idOf(m), errorReply('failed', describe(error)));
+    if (endsEngine(m as ToWorker, error)) fatal('crash', error);
+    else reply(idOf(m), errorReply('failed', describe(error)));
   });
 };
 

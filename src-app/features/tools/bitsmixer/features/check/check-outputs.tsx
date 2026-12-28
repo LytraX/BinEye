@@ -2,11 +2,14 @@
  * The Check monitor's two outputs, with the values they give: *passed*, and how many rows failed.
  */
 import React from 'react';
+import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { CHECK_FAILURES, CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
 import { asTr } from '@shared/tools/bitsmixer/tr';
+import { useIsAged } from '@/bitsmixer/features/nodes/use-wired-source';
+import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import styles from './check.module.scss';
 import { useFailuresCount } from './use-failures-count';
 
@@ -25,6 +28,8 @@ export function OutputsSection({
   const t = asTr(tr);
   const sum = useEngineStore(s => s.results[summaryId(check)]);
   const cancelled = useEngineStore(s => s.cancelled[summaryId(check)] === true);
+  const isAged = useIsAged(summaryId(check));
+  const value = cc([styles.outputValue, isAged && nodeStyles.old]);
   const none = cancelled ? t('tools.bitsmixer.strip.cancelled') : '…';
   const failures = useFailuresCount(check) ?? none;
   const passed = cancelled || !sum || sum.error ? none : sum.head[0] === 1 ? 'true' : 'false';
@@ -40,7 +45,7 @@ export function OutputsSection({
           {t(`${K}.outputs.passed`)}
           <HoverHint hint={() => t(`${K}.outputs.passedHint`)} />
         </span>
-        <span className={styles.outputValue} data-bm-check-passed={passed}>
+        <span className={value} data-bm-check-passed={passed}>
           {passed}
         </span>
       </div>
@@ -54,7 +59,7 @@ export function OutputsSection({
           {t(`${K}.outputs.failures`)}
           <HoverHint hint={() => t(`${K}.outputs.failuresHint`)} />
         </span>
-        <span className={styles.outputValue} data-bm-check-failures={failures}>
+        <span className={value} data-bm-check-failures={failures}>
           {failures}
         </span>
       </div>

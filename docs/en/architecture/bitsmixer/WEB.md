@@ -132,10 +132,18 @@ runs over it as over the desktop's routes. `maxPiece` is 4 MiB.
   from the client's request ids (`rid`, from 1): with one count, a command and a window request
   could share an id, and so a waiter, and one of them would never be answered. A second call under
   an id that's under way is refused.
-- **The worker is gone** after a `fatal` message, an `error` event, or a `terminate()` of the
-  transport's. As on the desktop, the `gone` event comes first, then every pending call ends with
+- **The worker is gone** after a `fatal` message, an `error` event, a `terminate()` of the
+  transport's, or once its lock is free ("Spill to OPFS"): a browser that ends a worker, for its
+  memory or as its `self.close()` does, tells the page nothing, and a call would wait for ever. The
+  transport asks for the lock after the hello, so there is no time limit: a worker that works for an
+  hour keeps its lock. `fatal` is any throw out of the engine: a trap, an abort, a full stack
+  (a `RangeError`) or a C++ exception that nothing caught; the worker calls nothing of that engine
+  again, not even its shutdown. As on the desktop, the `gone` event comes first, then every pending call ends with
   `engine-gone` (`crash`, or `killed` for a terminate). The next call starts a new worker, and the
-  client sends it the graph and the edits again (HOST.md, "A restart").
+  client sends it the graph and the edits again (HOST.md, "A restart"). A worker that can't start is
+  the same once an engine has run; a first one's refusal is `unavailable`. Each page has a worker of
+  its own, so another page's engine goes on. When the page's own JavaScript memory is full, the browser
+  ends the whole page, and says so itself.
 - **A cancel** is a message, taken up between slices: 3–9 ms end to end in the self-test. If the
   user stopped the work (`enforceCancels`: a node's Cancel, a chain's checks out of time) and a
   cancelled request isn't answered in `cancelDeadlineMs` (1 s), the transport terminates the
@@ -145,8 +153,9 @@ runs over it as over the desktop's routes. `maxPiece` is 4 MiB.
   handle: it retries for up to 10 s, whatever the error's name (Chrome says
   `NoModificationAllowedError`, Safari another). The self-test measures it with a slice stalled
   for 5 s: 1.0 s to `engine-gone`, and the next request 10–14 ms later. A document's write that
-  waited behind the cancelled work is lost with the worker: the page makes it again, once
-  (`Documents.writeAgain`).
+  waited behind the cancelled work is lost with the worker, as with one that stopped by itself: the
+  page makes it again, twice at most (`Documents.writeAgain`), and the client opens the documents in a
+  new engine without the graph, so a sheet that stops each engine is still saved.
 - **A file a new worker can't take** (its handle stays locked past the 10 s) fails the worker's
   start, with the reason; the next call tries again. Without it, the graph names a file the worker
   doesn't have.

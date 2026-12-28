@@ -316,6 +316,8 @@ export default {
     treeHint: 'A list: an item a row. Pick one to see it in the Hex or Text view of its source',
   },
   nodes: {
+    // In a strip, as its error
+    stopsEngine: 'The engine stops at this node',
     // A parameter wired from a Tree view's pin that has no value: the pin's state
     wired: {
       noValue: 'no value',
@@ -1974,6 +1976,8 @@ export default {
     unavailable: 'BitsMixer’s engine isn’t in this build of the app, so nothing runs',
     offline: 'BitsMixer needs to be opened once while online before it works offline',
     failing: 'The engine stopped twice in a row. Results come back once it runs again',
+    failingAtNode_one: 'The engine stopped twice at the same node',
+    failingAtNode_other: 'The engine stopped twice at the same nodes',
     retry: 'Try again',
   },
   // A source's states (bitsmixer-sources.md 3.2): the popover's line and its actions

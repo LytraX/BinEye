@@ -4,7 +4,8 @@
  * it. kind: "worker".
  *
  * - The worker starts lazily, at the first call, and again after it's gone: a trap or an abort
- *   (its 'fatal' message), an error event, or a terminate() of ours. Every pending call then ends
+ *   (its 'fatal' message), an error event, a terminate() of ours, or the browser's end of it, which
+ *   only the worker's lock tells (watchEnd). Every pending call then ends
  *   with engine-gone, the 'gone' event comes first, and the files the page opened are given to the
  *   next worker before anything else; the client sends it the graph again (HOST.md, "A restart").
  * - Windows come back as transferred buffers (14.5.3): no shared memory, no cross-origin isolation.
@@ -17,7 +18,7 @@
  * handle; the worker reads it in place, never as a whole copy.
  */
 import { isBlob } from '../../../utils/is-file';
-import { BmError } from '../client/errors';
+import { BmError, errorOfReply } from '../client/errors';
 import type {
   BmEngineEvent,
   BmFileRef,
@@ -133,6 +134,8 @@ export class WorkerTransport implements BmTransport {
   private nextId = OWN_IDS;
   private nextFile = 1;
   private starts = 0;
+  /** An engine has run here: one that doesn't start now isn't missing from the build */
+  private hasRun = false;
   private disposed = false;
   /** The last worker's start reply (its folder, its sweep, its times) */
   lastHello: Json = {};
@@ -181,7 +184,8 @@ export class WorkerTransport implements BmTransport {
     if (!w || !this.waiters.has(rid)) return;
     const id = this.nextId++;
     w.postMessage({ t: 'cancel', id, rid });
-    this.cancels.set(rid, performance.now());
+    // Sent again while it waits: its age is the first one's
+    if (!this.cancels.has(rid)) this.cancels.set(rid, performance.now());
   }
 
   enforceCancels(): void {
@@ -224,6 +228,8 @@ export class WorkerTransport implements BmTransport {
     const m = await this.call(id => ({ t: 'file', id, file, ...form, writable, saveTarget }));
     const r = m.reply;
     if (r.ok !== true) {
+      const error = errorOfReply(r);
+      if (error?.code === 'engine-gone') throw error;
       throw new BmError(
         'refused',
         text((r.error as Json | undefined)?.message, 'the file was refused')
@@ -401,19 +407,19 @@ export class WorkerTransport implements BmTransport {
       throw error;
     }
     if (r.reply.ok !== true) {
+      const e = (r.reply.error ?? {}) as Json;
+      const message = text(e.message, 'refused');
+      if (e.code === 'engine-gone') throw this.startError(message);
       this.worker = null;
       worker.terminate();
-      const e = (r.reply.error ?? {}) as Json;
-      this.emit({ event: 'engine', state: 'refused', message: text(e.message, '') });
-      throw new BmError(
-        e.code === 'protocol' ? 'engine-gone' : 'unavailable',
-        text(e.message, 'refused'),
-        {
-          reason: e.code === 'protocol' ? 'protocol' : 'start',
-        }
-      );
+      this.emit({ event: 'engine', state: 'refused', message });
+      if (e.code === 'protocol') throw new BmError('engine-gone', message, { reason: 'protocol' });
+      throw this.hasRun
+        ? this.startError(message)
+        : new BmError('unavailable', message, { reason: 'start' });
     }
     this.lastHello = r.reply;
+    this.watchEnd(worker, text(r.reply.folder, ''));
     // The files the page opened, given to this worker under the same ids
     for (const [file, f] of this.files) {
       const id = this.nextId++;
@@ -429,23 +435,19 @@ export class WorkerTransport implements BmTransport {
         saveTarget: f.saveTarget,
       });
       const fr = await again;
+      if (this.worker !== worker) break;
       if (fr.reply.ok !== true) {
         // The graph names it: without it the new worker can't take the graph. The start fails,
         // with the reason, and the next call tries again
         const why = text((fr.reply.error as Json | undefined)?.message, 'refused');
-        if (this.worker === worker) {
-          this.worker = null;
-          worker.terminate();
-        }
+        this.worker = null;
+        worker.terminate();
         this.emit({ event: 'engine', state: 'failed', message: `${file}: ${why}` });
-        throw new BmError(
-          'unavailable',
-          `the file ${file} could not be given to the new worker: ${why}`
-        );
+        throw this.startError(`the file ${file} could not be given to the new worker: ${why}`);
       }
     }
-    if (this.worker !== worker)
-      throw new BmError('engine-gone', 'the worker ended as it started', { reason: 'crash' });
+    if (this.worker !== worker) throw this.startError('the worker ended as it started');
+    this.hasRun = true;
     this.emit({
       event: 'engine',
       state: 'started',
@@ -454,6 +456,25 @@ export class WorkerTransport implements BmTransport {
       starts: n,
     });
     return worker;
+  }
+
+  private startError(message: string): BmError {
+    return new BmError('engine-gone', message, { reason: 'start' });
+  }
+
+  /**
+   * A worker that the browser ends sends nothing, and neither does its Worker object: a call would
+   * wait for ever. But the lock it holds for its life (engine-worker.ts, `makeFolder`) is free then,
+   * and one that only works for long keeps it
+   */
+  private watchEnd(worker: Worker, lock: string): void {
+    const { locks } = navigator;
+    if (!lock || !locks) return;
+    locks
+      .request(lock, () => {
+        if (this.worker === worker) this.gone('crash', 'the worker ended without a word');
+      })
+      .catch((error: unknown) => console.warn('bitsmixer: the worker is not watched', error));
   }
 
   private onMessage(worker: Worker, m: FromWorker): void {

@@ -22,14 +22,13 @@ import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { useOutputRead } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
+import { STALE_MS } from '@/bitsmixer/stores/old-results';
 import { MAX_OFFSET, planWindows, ShownWindows, WINDOW_BYTES, type HexView } from './hex-windows';
 
 /** A visible window outranks a strip (1) and what's around it (4.4: what's on screen first) */
 export const VISIBLE_PRIORITY = 10;
 export const AROUND_PRIORITY = 5;
 const KEEP_WINDOWS = 64;
-/** The longest a stale layer is drawn, when the engine is slow to give the new windows */
-export const STALE_MS = 1000;
 
 export interface HexWindows {
   /**

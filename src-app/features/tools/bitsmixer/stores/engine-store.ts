@@ -7,6 +7,7 @@
  */
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { create } from 'zustand';
+import { OLD_RESULT_MS, OldResults, STALE_MS } from './old-results';
 import type { FormatDetection } from '@shared/format/detection/types';
 import type {
   BmErrorInfo,
@@ -43,12 +44,23 @@ export type EngineProblem =
   | { kind: 'load'; message: string }
   /** No engine in this build or host; `offline`: the web, offline with no .wasm kept yet */
   | { kind: 'unavailable'; message: string; offline?: boolean }
-  /** The engine stopped twice in a row without a result between: restarts aren't helping */
-  | { kind: 'failing'; reason: string };
+  /**
+   * Each engine ends at the same work, which waits: at these nodes by their engine ids, or at the graph
+   * as it's sent (`graph`)
+   */
+  | { kind: 'failing'; reason: string; nodes: readonly string[]; graph: boolean };
+
+/** Whether the rest of the sheet still has its results: one or more of its nodes end the engine */
+export const isAboutNodes = (problem: EngineProblem): boolean =>
+  problem.kind === 'failing' && !problem.graph;
 
 export interface EngineState {
   status: Record<string, BmNodeStatus>;
   results: Record<string, StripResult>;
+  /** The nodes whose result is of older inputs and shown as old, until it goes or they have another one */
+  aged: Record<string, true>;
+  /** The nodes whose result went as it was of older inputs, until they have another one */
+  late: Record<string, true>;
   /** Nodes the user cancelled (and those waiting on them): no new requests until Run */
   cancelled: Record<string, true>;
   /** When each node's current run started (performance.now()), for the 300 ms rule (4.5) */
@@ -91,6 +103,13 @@ export interface EngineState {
     working?: ReadonlySet<string>
   ): void;
   setResult(id: string, result: StripResult | null): void;
+  /**
+   * These nodes' results are of older inputs: they're shown as old, and go later. A result does both by itself
+   * after its node has another key (old-results.ts)
+   */
+  ageOld(ids: readonly string[]): void;
+  /** They go, and an error that the engine said of them */
+  dropOld(ids: readonly string[]): void;
   /** What `changes` does to the store, as one change of it: subscribers hear of it once */
   atOnce(changes: () => void): void;
   /** A node's result, also one an `atOnce` under way has set: `results` doesn't have it yet */
@@ -120,6 +139,8 @@ export interface EngineState {
 const EMPTY = {
   status: {},
   results: {},
+  aged: {},
+  late: {},
   cancelled: {},
   runningSince: {},
   runningSeen: {},
@@ -206,6 +227,24 @@ export const useEngineStore = create<EngineState>()((write, read) => {
     if (held) Object.assign(held, typeof change === 'function' ? change(get()) : change);
     else write(change);
   };
+  const aging = new OldResults(OLD_RESULT_MS, ids => get().ageOld(ids));
+  const going = new OldResults(STALE_MS, ids => get().dropOld(ids));
+  const keepOld = (ids: ReadonlySet<string>) => {
+    aging.keep(ids);
+    going.keep(ids);
+  };
+  const noteOld = (ids: readonly string[]) => {
+    const { results, keys, aged } = get();
+    const next = { ...aged };
+    for (const id of ids) {
+      const key = results[id]?.key;
+      const isOld = key !== undefined && keys[id] !== undefined && key !== keys[id];
+      aging.note(id, isOld && !aged[id]);
+      going.note(id, isOld);
+      if (!isOld) delete next[id];
+    }
+    if (ids.some(id => aged[id] && !next[id])) set({ aged: next });
+  };
   return {
     ...EMPTY,
 
@@ -239,8 +278,11 @@ export const useEngineStore = create<EngineState>()((write, read) => {
     setKeys(keys) {
       const prev = get().keys;
       const ids = Object.keys(keys);
-      if (ids.length === Object.keys(prev).length && ids.every(id => prev[id] === keys[id])) return;
-      set({ keys: { ...keys } });
+      const isSame =
+        ids.length === Object.keys(prev).length && ids.every(id => prev[id] === keys[id]);
+      if (!isSame) set({ keys: { ...keys } });
+      // Also with the same keys: a change that was on its way to the engine may have been taken back
+      noteOld(Object.keys(get().results));
     },
 
     mergeStatus(nodes, generation, working) {
@@ -293,10 +335,35 @@ export const useEngineStore = create<EngineState>()((write, read) => {
 
     setResult(id, result) {
       if (result && sameResult(get().results[id], result)) return;
+      const { [id]: wasLate, ...late } = get().late;
       const results = { ...get().results };
       if (result) results[id] = result;
       else delete results[id];
-      set({ results });
+      set(wasLate ? { results, late } : { results });
+      noteOld([id]);
+    },
+
+    ageOld(ids) {
+      const { results } = get();
+      const old = ids.filter(id => results[id]);
+      if (!old.length) return;
+      const since = performance.now() - OLD_RESULT_MS;
+      for (const id of old) going.note(id, true, since);
+      set({ aged: { ...get().aged, ...Object.fromEntries(old.map(id => [id, true as const])) } });
+    },
+
+    dropOld(ids) {
+      const results = { ...get().results };
+      const status = { ...get().status };
+      const aged = { ...get().aged };
+      const late = { ...get().late };
+      for (const id of ids) {
+        late[id] = true;
+        delete aged[id];
+        delete results[id];
+        if (status[id]?.state === 'error') delete status[id];
+      }
+      set({ results, status, aged, late });
     },
 
     setCancelled(ids, cancelled) {
@@ -355,12 +422,15 @@ export const useEngineStore = create<EngineState>()((write, read) => {
 
     prune(ids) {
       const s = get();
-      const of = [s.status, s.results, s.cancelled, s.runningSince, s.runningSeen];
+      const of = [s.status, s.results, s.aged, s.late, s.cancelled, s.runningSince, s.runningSeen];
       // Every change of the sheet comes here, and each change of the store asks all the nodes
       if (of.every(r => Object.keys(r).every(id => ids.has(id)))) return;
+      keepOld(ids);
       set({
         status: pick(s.status, ids),
         results: pick(s.results, ids),
+        aged: pick(s.aged, ids),
+        late: pick(s.late, ids),
         cancelled: pick(s.cancelled, ids),
         runningSince: pick(s.runningSince, ids),
         runningSeen: pick(s.runningSeen, ids),
@@ -384,10 +454,13 @@ export const useEngineStore = create<EngineState>()((write, read) => {
     },
 
     forgetNodes() {
-      set({ status: {}, results: {}, cancelled: {}, runningSince: {}, runningSeen: {}, keys: {} });
+      keepOld(new Set());
+      const none = { status: {}, results: {}, aged: {}, late: {}, cancelled: {}, keys: {} };
+      set({ ...none, runningSince: {}, runningSeen: {} });
     },
 
     reset() {
+      keepOld(new Set());
       set({ ...EMPTY });
     },
   };

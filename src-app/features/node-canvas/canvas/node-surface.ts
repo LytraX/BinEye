@@ -34,6 +34,12 @@ export const CONTROL = [
 /** The selected nodes' bar: a press on it is about the selection, wherever the user was */
 export const SELECTION_BAR = '[data-selection-bar]';
 
+/**
+ * A notice over the canvas with a button in it. A press on it leaves the selection: without the
+ * selection's bar the notice moves, and the button would be gone from under the pointer at the release
+ */
+export const CANVAS_NOTICE = '[data-canvas-notice]';
+
 /** On a view while a part of its value is selected in it: that part is what the user would copy */
 export const PART_SELECTED = '[data-part-selected]';
 

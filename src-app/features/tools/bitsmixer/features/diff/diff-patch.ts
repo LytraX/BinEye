@@ -45,7 +45,7 @@ export async function* patchPieces(monitor: string, names: PatchNames): AsyncGen
   usePinDrafts.getState().setPatch(key, names);
   const until = Date.now() + READY_MS;
   try {
-    const client = await runtime.ensureClient();
+    const client = await runtime.ensureClient({ now: true });
     const ready = () => {
       const params = runtime.engineParams(node);
       return params?.nameA === names.a && params.nameB === names.b;
@@ -93,7 +93,7 @@ export async function* rangesPieces(
   names: PatchNames,
   words: DiffTextWords
 ): AsyncGenerator<Uint8Array> {
-  const client = await runtime.ensureClient();
+  const client = await runtime.ensureClient({ now: true });
   const read = clientReads(client);
   const steady = steadyReads(client, () => useEngineStore.getState().keys[diffBytesId(monitor)], {
     key,

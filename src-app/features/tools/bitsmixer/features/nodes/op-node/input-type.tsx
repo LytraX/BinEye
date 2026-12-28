@@ -82,6 +82,7 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
 export function InputType({ nodeId, port, type }: { nodeId: string; port: string; type: string }) {
   const { t } = useTranslation();
   const { source, result } = useWiredSource(nodeId, port);
+  const old = result?.isOld ? styles.old : undefined;
   const wiredList = !!source && isList(source.type) && !!result && !result.error;
   const list = useListFacts(
     source?.resultId ?? '',
@@ -91,7 +92,7 @@ export function InputType({ nodeId, port, type }: { nodeId: string; port: string
   if (wiredList && list.state === 'value') {
     const { info } = list.facts;
     return (
-      <span data-bm-input-list={info.count}>
+      <span data-bm-input-list={info.count} className={old}>
         {t('tools.bitsmixer.list.summary', { items: itemsWord(t, info.item, info.count) })}
       </span>
     );
@@ -99,7 +100,11 @@ export function InputType({ nodeId, port, type }: { nodeId: string; port: string
   return (
     <>
       {typeWords(t as never, type)}
-      {!isList(type) && <InputSize nodeId={nodeId} port={port} />}
+      {!isList(type) && (
+        <span className={old}>
+          <InputSize nodeId={nodeId} port={port} />
+        </span>
+      )}
     </>
   );
 }
