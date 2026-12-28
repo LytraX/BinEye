@@ -25,6 +25,7 @@ import { takesListWhole } from '@shared/tools/bitsmixer/list-types';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { passingPair } from '@shared/tools/bitsmixer/edit/bypass';
 import { useParseErrorHighlight } from '@/bitsmixer/features/tree/parse-error-highlight';
+import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import { useItemErrorHighlight } from '@/bitsmixer/features/lists/list-sources';
 import { COMMENTS_PORT, CommentsStrip } from '../comments-strip';
 import { DetectedNote } from '../detected-note';
@@ -40,6 +41,7 @@ import { useQrFacts } from '@/bitsmixer/features/image/qr-facts';
 import {
   CHANNELS_OP,
   DECODE_IMAGE,
+  DECODE_LACKS,
   DRAW_SVG,
   READ_QR,
 } from '@shared/tools/bitsmixer/projection/converters';
@@ -82,6 +84,7 @@ const LONG_ERROR_OPS: ReadonlySet<string> = new Set([
 const ABSENT_ERRORS: ReadonlySet<string> = new Set([
   ...['noAlpha', 'notGrey', 'noPalette'].map(why => `${HISTOGRAM}.errors.${why}`),
   `${COMPARE_IMAGES}.errors.nothingDiffers`,
+  ...DECODE_LACKS,
 ]);
 
 function OpBody({
@@ -98,7 +101,7 @@ function OpBody({
   useParseErrorHighlight(node.id, node.op);
   // An item's error in a run per item: its bytes marked in the views of its list's source
   useItemErrorHighlight(node.id);
-  const { wired, wiredOuts, types } = useNodePortWiring(node.id);
+  const { wired, wiredOuts, types, perItem, leftOut } = useNodePortWiring(node.id);
 
   // The outputs drawn: one with visibleWhen while its parameter has the value (AES
   // encrypt's Tag, for GCM), and always while it's wired; an internal one never
@@ -116,19 +119,25 @@ function OpBody({
   // file yet, where they are wired and shown on the chain
   const isDecode = spec.id === DECODE_IMAGE;
   const isDrawing = spec.id === DRAW_SVG;
-  const decoded = useDecodeFacts(isDecode || isDrawing ? node.id : null);
-  const anyFile = definition !== null && !decoded.facts;
-  const many = isDecode && (hasFrames(decoded.pick) || anyFile);
+  const decoded = useDecodeFacts((isDecode || isDrawing) && !perItem ? node.id : null);
+  // A list of files has no facts of its own: the settings are for each file
+  const anyFile = (definition !== null || perItem) && !decoded.facts;
+  const isQr = spec.id === READ_QR;
+  const many =
+    (isDecode && (hasFrames(decoded.pick) || anyFile)) ||
+    (isQr && (perItem || definition !== null));
   // Its Orientation, the same way, with a file that states one
   const oriented = isDecode && (decoded.file?.orientation !== undefined || anyFile);
   const turned = useTurnedBy(spec.id === TURN_OP ? node.id : null);
-  const isQr = spec.id === READ_QR;
-  const qr = useQrFacts(isQr ? node.id : null);
+  const qr = useQrFacts(isQr && !perItem ? node.id : null);
   // Read QR's Code is one of those the picture has, while that is known
   const codes = useMemo(() => ({ first: 1, last: qr?.count ?? null }), [qr?.count]);
   const outputsShown = useMemo(
-    () => outputsShownOf(spec, shownParams, wiredOuts, many, oriented),
-    [spec, shownParams, wiredOuts, many, oriented]
+    () =>
+      outputsShownOf(spec, shownParams, wiredOuts, many, oriented).filter(
+        p => !isDecode || !leftOut.has(p.id) || wiredOuts.has(p.id)
+      ),
+    [spec, shownParams, wiredOuts, many, oriented, isDecode, leftOut]
   );
 
   const { locks, rows, drawnIds } = useVisiblePortRows(spec, shownParams, wired, wiredOuts, {
@@ -204,14 +213,25 @@ function OpBody({
     ];
   }, [spec, inputs, isTemplate, syntax, types, drawnIds, outputsShown]);
 
-  // What the picture just doesn't have is said quietly, not as an error
+  // Bypassed: the pair the value goes through, drawn across; the other outputs give
+  // no value
+  const pair = passingPair(node);
+  // What there is no value for is said quietly, not as an error. All frames says how many there
+  // are: reading it for its row would decode every one of them
   const noValue = (port: string): string | undefined => {
+    if (leftOut.has(port)) return t('tools.bitsmixer.list.noList');
+    if (isDecode && port === 'all' && !wiredOuts.has(port))
+      return decoded.pick ? itemsWord(t, 'image', decoded.pick.last) : '';
     if (!decoded.facts) return undefined;
     if (port === 'palette' && decoded.facts.colours === undefined)
       return opText(spec.id, 'errors.noPalette');
     if (port === 'delay' && decoded.facts.delay === undefined)
       return opText(spec.id, 'errors.noDelay');
     return undefined;
+  };
+  const idle = (port: string) => {
+    const text = pair && port !== pair.to ? t('tools.bitsmixer.bypass.noValue') : noValue(port);
+    return text === undefined ? {} : { idleText: text };
   };
 
   const isQuery = spec.id === QUERY_OP;
@@ -267,9 +287,6 @@ function OpBody({
       />
     );
 
-  // Bypassed: the pair the value goes through, drawn across; the other outputs give
-  // no value
-  const pair = passingPair(node);
   const bypassed = node.bypass === true;
 
   return (
@@ -378,7 +395,7 @@ function OpBody({
               ref={anchorRefs.get(p.id) as React.Ref<HTMLDivElement>}
               nodeId={node.id}
               opId={spec.id}
-              {...(pair ? { idleText: t('tools.bitsmixer.bypass.noValue') } : {})}
+              {...idle(p.id)}
             />
           ) : p.type === 'record' &&
             // The first record output is the matches the Count counts: List archive's Archive
@@ -396,9 +413,7 @@ function OpBody({
               first={p.id === spec.outputs[0].id}
               // List archive on Detect: the format found, on its first strip
               {...(p.id === spec.outputs[0].id && archiveNote ? { note: archiveNote } : {})}
-              {...(pair && p.id !== pair.to
-                ? { idleText: t('tools.bitsmixer.bypass.noValue') }
-                : {})}
+              {...idle(p.id)}
             />
           ) : (
             <ResultStrip
@@ -413,10 +428,7 @@ function OpBody({
               {...(p.previewSummary ? { previewSummary: p.previewSummary } : {})}
               {...(LONG_ERROR_OPS.has(spec.id) ? { errorOnTwoLines: true } : {})}
               absentErrors={ABSENT_ERRORS}
-              {...(pair && p.id !== pair.to
-                ? { idleText: t('tools.bitsmixer.bypass.noValue') }
-                : {})}
-              {...(noValue(p.id) !== undefined ? { idleText: noValue(p.id) } : {})}
+              {...idle(p.id)}
               // Decode text on Detect: the encoding it picked
               {...(spec.id === 'text.encoding.decode' && node.params.encoding === 'detect'
                 ? { note: <DetectedNote nodeId={node.id} /> }

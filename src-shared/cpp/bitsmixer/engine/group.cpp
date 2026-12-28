@@ -333,18 +333,44 @@ struct Compiler {
             failAll(failureOf(std::string("engine.errors.") + ty.error->name, ty.values, path));
             return;
         }
+        opStep(id, n, ty, -1);
+        for (size_t o = 0; o < s.outputs.size() && !ty.lifted; ++o)
+            if (s.outputs[o].apart) opStep(id, n, ty, static_cast<int>(o));
+    }
+
+    // The step that runs the op, or the one that makes its output `part` apart
+    void opStep(const NodeId& id, const Node& n, const Typing& ty, int part) {
+        const OpSpec& s = *n.spec;
+        const std::string path = pathOf(id);
         Step st;
         st.kind = Step::Kind::Op;
         st.path = path;
         st.spec = &s;
+        st.part = part;
         st.params = n.params;
         st.limits = effectiveLimits(s, n.limits);
         st.mainIndex = mainInputOf(s);
         for (auto& in : s.inputs) st.ins.emplace_back(in.id, wired(id, in.id));
-        for (auto& pp : s.params) {
-            if (pp.wirable) st.ins.emplace_back(pp.id, wired(id, pp.id));
+        const std::vector<int> none;
+        const auto& unread = part < 0 ? none : s.outputs[static_cast<size_t>(part)].without;
+        for (size_t k = 0; k < s.params.size(); ++k) {
+            const ParamSpec& pp = s.params[k];
+            if (std::find(unread.begin(), unread.end(), static_cast<int>(k)) != unread.end())
+                st.params.erase(pp.id);
+            else if (pp.wirable)
+                st.ins.emplace_back(pp.id, wired(id, pp.id));
         }
-        for (auto& t : ty.outputs) st.outTypes.push_back(ty.lifted ? VType(t.base) : t);
+        bool all = true;
+        for (size_t o = 0; o < s.outputs.size(); ++o) {
+            const bool made =
+                !ty.leftOutAt(o) && (part < 0 ? !s.outputs[o].apart : static_cast<int>(o) == part);
+            st.absent.push_back(!made);
+            all = all && made;
+        }
+        if (all) st.absent.clear();
+        for (size_t o = 0; o < ty.outputs.size(); ++o)
+            st.outTypes.push_back(ty.lifted && !ty.leftOutAt(o) ? VType(ty.outputs[o].base)
+                                                                : ty.outputs[o]);
         st.inTypes = ty.inputs;
         st.listParams = ty.listParams;
         st.lifted = ty.lifted;
@@ -374,7 +400,11 @@ struct Compiler {
             sl.out = o;
             int k = add(std::move(sl));
             st.outs.push_back(k);
-            slotOf[{id, s.outputs[o].id}] = k;
+            if (st.makes(o))
+                slotOf[{id, s.outputs[o].id}] = k;
+            else if (const ErrorId* why = ty.leftOutAt(o))
+                slotOf[{id, s.outputs[o].id}] = empty(failureOf(
+                    std::string("engine.errors.") + why->name, Graph::leftOutValues(n), path));
         }
         p.steps.push_back(std::move(st));
     }
@@ -683,8 +713,12 @@ std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const Node
             }
             if (!from.node.empty()) slot = sourceSlot(from);
         }
+        const ErrorId* left = p.liftedPorts.empty() ? nullptr : ty.leftOutAt(p.outputs.size());
         if (!noItems.empty())
             slot = cc.missing(noItems, path);
+        else if (left && !g.bypass)
+            slot = cc.empty(failureOf(std::string("engine.errors.") + left->name,
+                                      Graph::leftOutValues(g), path));
         else if (slot < 0)
             slot = cc.missing(o.port, path);
         p.outputs.emplace_back(o.port, slot);
@@ -700,7 +734,7 @@ std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const Node
     // The step whose outputs are the definition's, in their order, read by nothing else: a run
     // per item writes them straight into its lists
     for (Step& st : p.steps) {
-        if (st.kind != Step::Kind::Op || st.lifted || st.repeat ||
+        if (st.kind != Step::Kind::Op || st.lifted || st.repeat || !st.absent.empty() ||
             st.outs.size() != p.outputs.size())
             continue;
         bool same = true;
@@ -771,7 +805,7 @@ static std::vector<std::optional<ValueKey>> recipeSlots(
             }
             KeyHasher h;
             h.add(opRunKey(*st.spec, algo, st.params, inputs, st.limits,
-                           {st.inTypes, st.outTypes, st.liftedPorts, st.listParams}));
+                           {st.inTypes, st.outTypes, st.liftedPorts, st.listParams, st.part}));
             modeKey(h, st.repeat);
             run = h.finish();
         } else {
@@ -1000,6 +1034,7 @@ struct OpRun : Work {
                 ctx = std::make_unique<OpContext>(*st.spec, pr->params, pr->inputs, outs(),
                                                   progress, st.limits.timeMs >= 0 ? timed : cancel,
                                                   pr->limits, &store, st.outTypes, st.inTypes);
+                if (!lists) ctx->setAbsent(st.absent);
                 op = st.spec->make();
                 begun = true;
                 if (st.spec->shape == Shape::Streaming)
@@ -1058,6 +1093,7 @@ struct OpRun : Work {
         for (size_t p = 0; p < n; ++p) {
             if (auto* f = ctx->outputFailure(p)) {
                 failed[p] = failureOf(f->key, f->values, st.path);
+                own = f->key.rfind(st.spec->id + ".", 0) == 0;
                 continue;
             }
             if (!lists) out[p] = sinks[p].finish();
@@ -1100,11 +1136,13 @@ struct ListRun : Work {
     std::vector<ValueType> outItems;
     std::function<std::unique_ptr<Work>(uint64_t i)> make;
     bool skip = false;
-    NodeId node; // for listLengths
+    std::vector<bool> absent; // Step::absent
+    NodeId node;              // for listLengths
     uint64_t count = 0, next = 0, skipped = 0, firstSkipped = 0;
     std::vector<ChunkSink> sinks;
     std::vector<std::unique_ptr<list::Builder>> builders;
     std::unique_ptr<Work> cur;
+    std::vector<Failed> alone; // why an output has no value where the others do
     bool begun = false;
     SourceChunkWalk inputChunks;
 
@@ -1135,8 +1173,12 @@ struct ListRun : Work {
             sinks.reserve(outItems.size());
             for (size_t p = 0; p < outItems.size(); ++p)
                 sinks.emplace_back(store, UINT64_MAX, kItemChunk);
-            for (size_t p = 0; p < outItems.size(); ++p)
-                builders.push_back(std::make_unique<list::Builder>(store, sinks[p], outItems[p]));
+            for (size_t p = 0; p < outItems.size(); ++p) {
+                auto& builder = builders.emplace_back();
+                if (p >= absent.size() || !absent[p])
+                    builder = std::make_unique<list::Builder>(store, sinks[p], outItems[p]);
+            }
+            alone.resize(outItems.size());
         }
         try {
             while (next < count) {
@@ -1145,25 +1187,30 @@ struct ListRun : Work {
                 if (next == 0) kept = cur->takeKept();
                 bool bad = false;
                 for (auto& f : cur->failed) bad = bad || f;
-                if (bad) {
-                    if (skip && cur->own) {
-                        ++skipped;
-                        if (!firstSkipped) firstSkipped = next + 1;
-                    } else {
-                        Failed f;
-                        for (auto& g : cur->failed) {
-                            if (g && !f) f = g;
-                        }
-                        failed.assign(outItems.size(), withItem(f, next, count));
-                        out.assign(outItems.size(), Rope());
-                        inputChunks.clear();
-                        return true;
-                    }
+                if (bad && skip && cur->own) {
+                    ++skipped;
+                    if (!firstSkipped) firstSkipped = next + 1;
                 } else {
+                    // An output that failed alone has no value, and the others go on
+                    bool some = false;
                     for (size_t p = 0; p < sinks.size(); ++p) {
+                        if (!builders[p]) continue;
+                        if (cur->failed[p]) {
+                            alone[p] = withItem(cur->failed[p], next, count);
+                            builders[p].reset();
+                            sinks[p].finish();
+                            continue;
+                        }
+                        some = true;
                         uint64_t at = sinks[p].written();
                         appendItemImpl(sinks[p], cur->out[p]);
                         builders[p]->add(at, sinks[p].written() - at);
+                    }
+                    if (!some) {
+                        failed = alone;
+                        out.assign(outItems.size(), Rope());
+                        inputChunks.clear();
+                        return true;
                     }
                 }
                 cur.reset();
@@ -1172,11 +1219,13 @@ struct ListRun : Work {
             }
             out.clear();
             for (size_t p = 0; p < sinks.size(); ++p) {
+                out.emplace_back();
+                if (!builders[p]) continue;
                 builders[p]->setSkipped(skipped, firstSkipped);
                 builders[p]->finish();
-                out.push_back(sinks[p].finish());
+                out.back() = sinks[p].finish();
             }
-            failed.assign(out.size(), nullptr);
+            failed = alone;
         } catch (const OpError& e) {
             if (e.kind() == OpError::Kind::Cancelled || e.id().name == std::string("limitTime"))
                 throw;
@@ -1383,11 +1432,12 @@ struct GroupRunner::State {
 };
 
 GroupRunner::GroupRunner(Store& store, std::shared_ptr<const GroupProgram> program,
-                         std::map<std::string, Rope> ports, const CancelToken& cancel, bool keep)
+                         std::map<std::string, Rope> ports, const CancelToken& cancel,
+                         std::shared_ptr<const GroupProbe> keep)
     : store_(store),
       program_(std::move(program)),
       cancel_(&cancel),
-      keep_(keep),
+      keep_(std::move(keep)),
       state_(std::make_unique<State>()) {
     const GroupProgram& p = *program_;
     State& s = *state_;
@@ -1416,20 +1466,26 @@ GroupRunner::GroupRunner(Store& store, std::shared_ptr<const GroupProgram> progr
             break;
         }
     }
-    // The steps the outputs need, upstream through the wires (with `keep`: every step)
-    s.needed.assign(p.steps.size(), keep ? 1 : 0);
-    if (!keep) {
-        std::vector<int> stack;
-        for (auto& [port, slot] : p.outputs) stack.push_back(slot);
-        while (!stack.empty()) {
-            int k = stack.back();
-            stack.pop_back();
-            if (k < 0 || p.slots[static_cast<size_t>(k)].kind != Slot::Kind::Out) continue;
-            size_t st = p.slots[static_cast<size_t>(k)].step;
-            if (s.needed[st]) continue;
-            s.needed[st] = 1;
-            for (auto& [port, slot] : p.steps[st].ins) stack.push_back(slot);
-        }
+    // The steps the outputs need, upstream through the wires. With `keep`: every step, but one that
+    // makes an output apart only when the outputs or the request need it
+    s.needed.assign(p.steps.size(), 0);
+    std::vector<int> stack;
+    for (auto& [port, slot] : p.outputs) stack.push_back(slot);
+    if (keep_) {
+        if (auto it = p.probeOutputs.find(keep_->node);
+            it != p.probeOutputs.end() && keep_->port < it->second.size())
+            stack.push_back(it->second[keep_->port].second);
+        for (const Step& st : p.steps)
+            if (st.part < 0) stack.insert(stack.end(), st.outs.begin(), st.outs.end());
+    }
+    while (!stack.empty()) {
+        int k = stack.back();
+        stack.pop_back();
+        if (k < 0 || p.slots[static_cast<size_t>(k)].kind != Slot::Kind::Out) continue;
+        size_t st = p.slots[static_cast<size_t>(k)].step;
+        if (s.needed[st]) continue;
+        s.needed[st] = 1;
+        for (auto& [port, slot] : p.steps[st].ins) stack.push_back(slot);
     }
 }
 
@@ -1598,7 +1654,7 @@ std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Ste
     Store* store = &store_;
     const CancelToken* parent = cancel_;
     const GroupProgram::Step* sp = &st;
-    bool keep = keep_;
+    std::shared_ptr<const GroupProbe> keep = keep_;
     // One run of the step on these inputs (an item's, a pass's)
     std::string pairPort = st.pairIn >= 0 && static_cast<size_t>(st.pairIn) < st.ins.size()
                                ? st.ins[static_cast<size_t>(st.pairIn)].first
@@ -1616,6 +1672,7 @@ std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Ste
             lr->ports = liftedPorts;
             lr->outItems = st.outItems;
             lr->skip = st.skip;
+            lr->absent = st.absent;
             lr->node = st.path;
             try {
                 for (auto& port : liftedPorts) {
@@ -1660,6 +1717,8 @@ std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Ste
         auto lr = std::make_unique<ListRun>(*store);
         lr->ports = liftedPorts;
         lr->outItems = st.outItems;
+        for (size_t o = 0; o < st.outItems.size(); ++o)
+            lr->absent.push_back(st.sub->emptyOutput(o) != nullptr);
         lr->node = st.path;
         for (auto& port : liftedPorts) {
             try {
@@ -1683,7 +1742,7 @@ std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Ste
                 one[raw->ports[k]] = raw->lists[k].itemRope(i);
             auto sr = std::make_unique<SubRun>();
             sr->runner = std::make_unique<GroupRunner>(*store, sp->sub, std::move(one), *cancel,
-                                                       keep && i == 0);
+                                                       i == 0 ? keep : nullptr);
             return std::unique_ptr<Work>(std::move(sr));
         };
         return wrap(std::move(lr));

@@ -490,7 +490,7 @@ function listValue(type: ListItemType, entries: readonly Uint8Array[]) {
   });
   bytes.set(new TextEncoder().encode('BML1'), end);
   view.setUint16(end + 4, 1, true);
-  bytes[end + 6] = { bytes: 1, text: 2, number: 3, bool: 4 }[type];
+  bytes[end + 6] = { bytes: 1, text: 2, number: 3, bool: 4, image: 5 }[type];
   view.setBigUint64(end + 8, BigInt(entries.length), true);
   view.setBigUint64(end + 16, BigInt(total), true);
   return bytes;

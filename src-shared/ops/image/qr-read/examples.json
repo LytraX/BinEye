@@ -160,6 +160,71 @@
           }
         }
       ]
+    },
+    {
+      "id": "in-parts",
+      "source": "scripts/bitsmixer/qr-read-oracle.py",
+      "graph": {
+        "nodes": {
+          "file": {
+            "type": "input",
+            "value": {
+              "hex": "47494638396136003600f00000ffffff00000021f90400320000002c00000000360036000002ff848fa9cbed0fa39cb4da8bb3debca70086a2e880c68886509a96c1c98eebdb98008bd88c5ed33b8d3bf014c3850d0523fa8440d96df983919ecaea735ab422a91f28779bed4a55dc9cf7e80c9bc7e8f1fa9bf66ae36e66f24a56db7bae7bf4a117d8d4071883350867a8c71673d78667e861b6255911e4f1f868b55956e888c8f9e65788c603863855e752ba74fa694a2651c4fac64a1931db04fbda828b0a0a279a9109acd9a911d949bc6bd9a8fccb5c697bd62ab731cdb9c8a4585dc7adfddd8dc778c9671eda21f827ad9bf73bea6d3d77f8093f7e6ceebac72d4ca8cf5b4e1bc077c12011f447a720b68284d6ed9963cf21ba30c4647d8b976b92bc6d128a3052d35829a4c891244b9a3c89326582020021f90400320000002c00000000360036000002ff848fa9cbed0fa39cb4da8bb3debca70086a2a890c78886509a96eac98e6be080086bd88d5ed3bb9f6b01780b2243870a2a61485f7208fc054dcddbab498d1e9d32e8945b856667df70d6dc3516c157b675f954bbcadcefdb2b6e93a578d372bb07d8f7f2b73613a3374887f38038a69887e8513899215739c838c7242481d5f9112579f16815b6583751ca59c878e94234da2a4a18e117d9356baaf5b31a9bf84b1147bb0b475c7196966a5c6cdb36ac8b6737791a8a5659dd9cbde6c84bb7f56aed085edb1c6898b7f9197e2778cb8cebc98646bf9cde389ffae85b8e0e2d1dea1bb27cf0d4e5524510d23458def8fcfb75e91dbe1eda1a4aa4c8675ac47e193dba2dcc548b1da751b7d61dc38432a5ca952c5bba7cb9b2000021f90400320000002c0000000036003600000238848fa9cbed0fa39cb4da8bb3debcfb0f86e24896e689a6eacab6ee0bc7f24cd7f68de7facef7fe0f0c0a87c4a2f1884c2a97cca6f3692c000021f90400320000002c00000000360036000002ff848fa9cbed0fa39cb4da8bb3debca70086a28890df8882509a96a1c2a26be0a88b6de037fde830ff73d5800d9b0c60249a924b2283f942f274cddcc83ab356a5d89336eadb7d93dd3094dc9b5eb96c21fb180e4ab766f5d89e1e7ebb7c71bea886d627371403867716336388d6c8189761e2a12139e96678a9a43891582938d7c279d8e4c9e85618381a757734285a86b84678e1085b799a567b42e574d00aa8ebc2fb240b7cd8f799bc6a1cfca689bccc01f9fb29dd7b97b968eafbdcc60df9f3885b0d2a01eecc1a7b0ba8e70c977a9e4957bcb77bed05eab8be1fedf75eafaf5f967cea6261ab90c85628581612ba5b880ee13d6807595038378c60ba8b198fe019f416efdbb67f115d593a8932a5ca952c5bba7c09a000003b"
+            }
+          },
+          "decode": {
+            "type": "op",
+            "op": "image.file.decode",
+            "opVersion": 1
+          },
+          "read": {
+            "type": "op",
+            "op": "image.qr.read",
+            "opVersion": 1,
+            "params": {
+              "misfit": "skip"
+            }
+          },
+          "join": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {
+              "separator": {
+                "hex": ""
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "file.out",
+            "to": "decode.in"
+          },
+          {
+            "from": "decode.all",
+            "to": "read.in"
+          },
+          {
+            "from": "read.text",
+            "to": "join.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The parts, joined",
+          "request": {
+            "node": "join"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Meet at the old mill at noon on Monday."
+            }
+          }
+        }
+      ]
     }
   ]
 }

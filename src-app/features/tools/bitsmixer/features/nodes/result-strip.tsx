@@ -35,7 +35,7 @@ import { ScalarSummary } from './scalar-value';
 import { useIsLate, useIsOld } from './use-is-late';
 import { ownOutputsAsked, useFirstResult, useIsAged, usePortHeadResult } from './use-wired-source';
 import { useErrorNodeTitle } from './error-node-title';
-import { searchLine } from './status/state-line';
+import { framesLine, searchLine } from './status/state-line';
 import { RUNNING_DELAY_MS, useRunClock } from './status/use-run-clock';
 import { asTr } from '@shared/tools/bitsmixer/tr';
 import type { BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
@@ -128,15 +128,18 @@ function textLine(head: Uint8Array, size: number | null, facts: RecordFacts | nu
   return line.more ? `${line.text} …` : line.text;
 }
 
-/** The status of a search that has run as long as the status icon's ring waits; null for any other run */
-function useLastingSearch(nodeId: string): BmNodeStatus | null {
-  const search = useEngineStore(s => {
+/**
+ * The status of a run that says how far it is on the strips (a search, an animation's frames), once
+ * it has lasted as long as the status icon's ring waits; null for any other run
+ */
+function useLastingRun(nodeId: string): BmNodeStatus | null {
+  const run = useEngineStore(s => {
     const status = s.status[nodeId];
-    return status?.state === 'running' && status.search ? status : null;
+    return status?.state === 'running' && (status.search || status.frames) ? status : null;
   });
-  const since = useEngineStore(s => (search ? s.runningSince[nodeId] : undefined));
+  const since = useEngineStore(s => (run ? s.runningSince[nodeId] : undefined));
   const now = useRunClock(since);
-  return since !== undefined && now - since >= RUNNING_DELAY_MS ? search : null;
+  return since !== undefined && now - since >= RUNNING_DELAY_MS ? run : null;
 }
 
 export const ResultStrip = memo(function ResultStrip({
@@ -171,7 +174,8 @@ export const ResultStrip = memo(function ResultStrip({
   const listOut = isList(type ?? listType);
   const otherPort = port !== undefined && port !== firstPort;
   const status = useEngineStore(s => s.status[nodeId]);
-  const searching = useLastingSearch(nodeId);
+  const lasting = useLastingRun(nodeId);
+  const searching = lasting?.search ? lasting : null;
   const cancelled = useEngineStore(s => s.cancelled[nodeId] === true);
   // Not while it works for a node behind it
   const saysCancelled = cancelled && !isWorking(status);
@@ -369,7 +373,7 @@ export const ResultStrip = memo(function ResultStrip({
     const text = errorText({ ...error, node: nodeId }, opId);
     content = (
       <span
-        className={absentErrors?.has(error.key) ? styles.stripQuiet : styles.stripError}
+        className={cc([styles.stripError, absentErrors?.has(error.key) && styles.stripAbsent])}
         data-bm-two-lines={errorOnTwoLines || undefined}
         title={text}
       >
@@ -428,7 +432,14 @@ export const ResultStrip = memo(function ResultStrip({
     // Another output's record while its JSON is on its way: never its own bytes
     content = <StripWorking />;
   } else if (listOut && (result || otherPort)) {
-    content = <ListStripContent list={list} lift={result?.lift} opId={opId} />;
+    content = (
+      <ListStripContent
+        list={list}
+        lift={result?.lift}
+        opId={opId}
+        {...(lasting?.frames ? { working: framesLine(asTr(t), lasting) } : {})}
+      />
+    );
   } else if (shown && isScalar(outType) && shown.head.length > 0) {
     // A number or a bool: its value, never its internal bytes
     content = (

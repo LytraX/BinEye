@@ -33,14 +33,19 @@ import { numbersKey, useLinkedValues } from '@/bitsmixer/stores/linked-values';
 import { ReportRuntime } from './report-runtime';
 import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
 import { isAboutNodes, useEngineStore } from '@/bitsmixer/stores/engine-store';
-import { DIFF_PATCH, type BmEdge, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
+import {
+  DIFF_PATCH,
+  type BmEdge,
+  type BmSheet,
+  type BmUiNode,
+} from '@shared/tools/bitsmixer/projection/sheet';
 import {
   TEMPLATE_OP,
   templatePortId,
   templateRules,
 } from '@shared/tools/bitsmixer/projection/template';
 import { missingInput, setInstanceFacts, wireIsEmpty } from '@/bitsmixer/stores/ports';
-import { firstOutputPort, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
+import { firstOutputPort, outputTypeOf, shownOutputPort } from '@shared/tools/bitsmixer/edit/wires';
 import { engineClient, isEngineOffline } from './engine-client';
 import { isVSCode } from '@utils/system';
 import { FramePace } from './frame-pace';
@@ -107,6 +112,13 @@ setWireEndOfDiagnostic((end, node, definition) => {
 // What a Chain input feeds inside an instance says "no input" when its port has neither a wire
 // nor a default
 setInstanceFacts({ boundary: chainInputHasValue, promoted: chainPromotedEmpty });
+
+/** The port a node's strip asks for: undefined for an op's own first output */
+function stripPort(sheet: BmSheet, node: BmUiNode | undefined): string | undefined {
+  if (node?.kind !== 'op' && node?.kind !== 'chain') return undefined;
+  const shown = shownOutputPort(sheet, node);
+  return node.kind === 'op' && shown === firstOutputPort(node) ? undefined : shown;
+}
 
 /** Whether this hidden op is a Diff's patch with a wire from it */
 function patchWired(sheet: BmSheet, id: string): boolean {
@@ -1250,11 +1262,11 @@ class Runtime {
     clearTimeout(this.retryTimers.get(id));
     const node = sheetNow.nodes.find(n => n.id === id);
     const chain = node?.kind === 'chain';
-    const first = node?.kind === 'op' || chain ? firstOutputPort(node) : 'out';
+    const first = node?.kind === 'op' || chain ? shownOutputPort(sheetNow, node) : 'out';
     if (chain && !first) return;
     const format =
       !!node && !!first && outputTypeOf(sheetNow, { node: id, port: first }) === 'bytes';
-    const end = engineEnd(this.scope.prefix, id, chain ? first : undefined);
+    const end = engineEnd(this.scope.prefix, id, stripPort(sheetNow, node));
     const r = this.asks.ask(id, end.node, end.port, value =>
       client.request(end.node, end.port, 0, STRIP_WINDOW, {
         priority: STRIP_PRIORITY,
@@ -1333,9 +1345,9 @@ class Runtime {
    */
   stopOf(id: string, port?: string, isAll = false): BmErrorInfo | null {
     if (!this.client?.failing || this.trying) return null;
-    const node = currentSheet().nodes.find(n => n.id === id);
-    const asked = port ?? (node?.kind === 'chain' ? firstOutputPort(node) : undefined);
-    const end = engineEnd(this.scope.prefix, id, asked);
+    const sheet = currentSheet();
+    const node = sheet.nodes.find(n => n.id === id);
+    const end = engineEnd(this.scope.prefix, id, port ?? stripPort(sheet, node));
     const culprit = this.client.culpritOf(end.node, end.port, isAll);
     if (!culprit) return null;
     return { key: STOPS_ENGINE, values: {}, node: shownErrorNode(this.scope.prefix, culprit) };

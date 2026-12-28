@@ -43,7 +43,6 @@ inline constexpr ErrorId listInvalid{"listInvalid", true};
 inline constexpr ErrorId listLengths{"listLengths", true};
 inline constexpr ErrorId listOfLists{"listOfLists", true};
 inline constexpr ErrorId listOfRecords{"listOfRecords", true};
-inline constexpr ErrorId listOfImages{"listOfImages", true};
 // Chains (engine/chain.h): an instance whose definition contains itself by id, is nested past
 // the depth limit, would pass the expanded graph's size limit, or isn't in the graph; repeat or
 // bypass on an instance whose definition has no pair; an item or a pass a request names that the
@@ -61,64 +60,19 @@ inline constexpr ErrorId chainNoPass{"chainNoPass", true};
 inline constexpr ErrorId reportGrouped{"reportGrouped", true};
 
 // Every engine error, for the check that each has its text
-inline constexpr ErrorId all[] = {limitMemory,
-                                  limitSpill,
-                                  limitSpillOff,
-                                  limitOutput,
-                                  limitInput,
-                                  outOfMemory,
-                                  limitNoMemory,
-                                  ioError,
-                                  cancelled,
-                                  constraintLen,
-                                  constraintMultipleOf,
-                                  paramUnknown,
-                                  paramType,
-                                  paramValue,
-                                  paramRange,
-                                  inputMissing,
-                                  limitTime,
-                                  graphCycle,
-                                  graphTypeMismatch,
-                                  graphUnknownNode,
-                                  graphDuplicateNode,
-                                  graphUnknownPort,
-                                  graphPortTaken,
-                                  bypassNoPair,
-                                  bypassChip,
-                                  bypassNoValue,
-                                  opUnknown,
-                                  limitUnknown,
-                                  repeatNoPair,
-                                  repeatChip,
-                                  repeatNeverFails,
-                                  limitVisits,
-                                  listInvalid,
-                                  limitItems,
-                                  listLengths,
-                                  listOfLists,
-                                  listOfRecords,
-                                  listOfImages,
-                                  imageInvalid,
-                                  imageIndex,
-                                  numberKind,
-                                  numberInvalid,
-                                  wiredFloat,
-                                  wiredRange,
-                                  chainCycle,
-                                  chainTooDeep,
-                                  chainTooLarge,
-                                  chainUnknown,
-                                  chainRepeat,
-                                  chainBypass,
-                                  chainInvalid,
-                                  chainDefaultInvalid,
-                                  chainNoItem,
-                                  chainNoPass,
-                                  reportGrouped,
-                                  integerResultTooWide,
-                                  chooseIntegerWidth,
-                                  integerWidthRange};
+inline constexpr ErrorId all[] = {
+    limitMemory,          limitSpill,       limitSpillOff,  limitOutput,       limitInput,
+    outOfMemory,          limitNoMemory,    ioError,        cancelled,         constraintLen,
+    constraintMultipleOf, paramUnknown,     paramType,      paramValue,        paramRange,
+    inputMissing,         limitTime,        graphCycle,     graphTypeMismatch, graphUnknownNode,
+    graphDuplicateNode,   graphUnknownPort, graphPortTaken, bypassNoPair,      bypassChip,
+    bypassNoValue,        opUnknown,        limitUnknown,   repeatNoPair,      repeatChip,
+    repeatNeverFails,     limitVisits,      listInvalid,    limitItems,        listLengths,
+    listOfLists,          listOfRecords,    imageInvalid,   imageIndex,        numberKind,
+    numberInvalid,        wiredFloat,       wiredRange,     chainCycle,        chainTooDeep,
+    chainTooLarge,        chainUnknown,     chainRepeat,    chainBypass,       chainInvalid,
+    chainDefaultInvalid,  chainNoItem,      chainNoPass,    reportGrouped,     integerResultTooWide,
+    chooseIntegerWidth,   integerWidthRange};
 } // namespace engine_errors
 
 } // namespace bineye::bitsmixer

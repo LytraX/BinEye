@@ -1,0 +1,392 @@
+{
+  "source": "made: a GIF, as Pillow reads it, one frame and all of them asked for in turn, and a list of files (scripts/bitsmixer/frames-oracle.py)",
+  "graph": {
+    "nodes": {
+      "file": {
+        "type": "input",
+        "value": {
+          "hex": "4749463839610b000800850000aa00aa5500ff00aaaa55ffaa00aaff00555500aa005500aaff5555aaaaaaaaffaaaaff00ff55000055ff0055aaaaaa00ffaaaaaa55aa5555005555aaffff55ffffff55ffff00ff0055ff5555aaaa5555ffaa00ff555555aa5555aa55ffaaaa5500ffff00ffaaaaaaffaaffffff00aa00aa55ff00ffff55ffffaa55ffffaa0055000000ff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000021f90400040000002c000000000b000800000863001f30107042c5000c0d241498d0410300040000081060e1008110260a34484062838308000c386070c1008515040c0c08e0c182821101563e0020a24480041012a080c04181000205100490700003880513082c90f82105020a072e44a830a04286800021f9040100003d002c010000000a000800855500ff5500aaaa00aa55aaffaaaaaa00555555aa5555ffaa55aaaaaaffaaaaff000055ff00aaaaaaaa55aaaa0000aaffaa55aaaa555500ff00ffaaaa55550055ffffff550055ff555555aaff555555aa000055aaaaffff5555ff55ff00555555ffffaaff00ffffff5500ffff00ffaa00ff55aa00ffaa55ffff00aaaaaaffffaa55ffffff0055000000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082b007b0418d0c3408f83080f12ec9120a143850d0e223018c1c34387047a684868a0c4848b0f171edc7830200021f90401070039002c010000000900080085aaaaaaaaaa555500ffaa00aa55ffaaaaaaffaaaa00ffaaaa5500aaff555500555555aaaaaaffaa0055aa0055ff00aaffffff55aa55aaaa55555555005555aaffffff55ffff55ff55ff55ff55ff00ffffaa5555ffff5500aa00ffffaa55aa55ff00ffff00ffaa00ff5500ff00ff00ff00aaaaff00aaaaffffaaff000055000000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082b0003e4c09083408e8308730cc82130a1c31c0520e680f03021008407101a6878d0c0c188091324ac7030200021f90401640038002c000000000a00080085aa00aaaaaaaa5500ffffaaaaaaaa5555ffaaff5555ffaaff5500aaaaaa00ffaa55aaaaff005555aaffaa00aaff0055ffffaa005555aaaa55aaaa5555ffffff0055aa55ff5555550055ffffffffaa55ff0055aaaa5555ffaa55ffaaff00aaffffff00aa00ffff00ffaa00ff00ff00ff00aaaaff55ffffff55aa00ff0000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000081e007108c40161a0c183380e2034a8700041050b232e1ca050220e881103020021f90401020039002c000000000a00080085aaaaaa00aaaa55ffaa5500ffaaaa55aaaaff00aa00ff555500aaffaa00aa005555ffaaaa0055aa0055ffffff55aaffaa555500aa55aaaa55555555aa5500aaffffff55ffffaaaa0055ff5555ff0055aaaa5555ffaa00ffaa55ffaaff00aaffff00ffff00ffaa00ff55ff00aaff00ff00aa55ff5500ff55ffffaa55ffffaa005500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082a0073e408904385c083081118106801a1c31c057298c861c001c187181d2e14b16060c61c25105e1418100021f90401030038002c000000000b000800855500ffaaaaaaaa00aaaaaa5555aaffaaaaff55aaaa55ffaa0055555500aaff555500aaffaa55aaaa55555555aaaaaa000055ff55aa000055aaffaaaa55ff55aaffaaffffff55ffff55aa55ffff555555ffaa00ff555500aaff00ff00aa00ffff00ffaa00ff5500ff00ff00ff00aaaaff5500ffaa5555ff000055000000ff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008280071e0484040a0c18302050840c8b0210e0318521c2410e1a1c3890f1002a0e87080018322100604003b",
+          "valueType": "bytes"
+        }
+      },
+      "files": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "4749463839610b000800850000aa00aa5500ff00aaaa55ffaa00aaff00555500aa005500aaff5555aaaaaaaaffaaaaff00ff55000055ff0055aaaaaa00ffaaaaaa55aa5555005555aaffff55ffffff55ffff00ff0055ff5555aaaa5555ffaa00ff555555aa5555aa55ffaaaa5500ffff00ffaaaaaaffaaffffff00aa00aa55ff00ffff55ffffaa55ffffaa0055000000ff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000021f90400040000002c000000000b000800000863001f30107042c5000c0d241498d0410300040000081060e1008110260a34484062838308000c386070c1008515040c0c08e0c182821101563e0020a24480041012a080c04181000205100490700003880513082c90f82105020a072e44a830a04286800021f9040100003d002c010000000a000800855500ff5500aaaa00aa55aaffaaaaaa00555555aa5555ffaa55aaaaaaffaaaaff000055ff00aaaaaaaa55aaaa0000aaffaa55aaaa555500ff00ffaaaa55550055ffffff550055ff555555aaff555555aa000055aaaaffff5555ff55ff00555555ffffaaff00ffffff5500ffff00ffaa00ff55aa00ffaa55ffff00aaaaaaffffaa55ffffff0055000000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082b007b0418d0c3408f83080f12ec9120a143850d0e223018c1c34387047a684868a0c4848b0f171edc7830200021f90401070039002c010000000900080085aaaaaaaaaa555500ffaa00aa55ffaaaaaaffaaaa00ffaaaa5500aaff555500555555aaaaaaffaa0055aa0055ff00aaffffff55aa55aaaa55555555005555aaffffff55ffff55ff55ff55ff55ff00ffffaa5555ffff5500aa00ffffaa55aa55ff00ffff00ffaa00ff5500ff00ff00ff00aaaaff00aaaaffffaaff000055000000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082b0003e4c09083408e8308730cc82130a1c31c0520e680f03021008407101a6878d0c0c188091324ac7030200021f90401640038002c000000000a00080085aa00aaaaaaaa5500ffffaaaaaaaa5555ffaaff5555ffaaff5500aaaaaa00ffaa55aaaaff005555aaffaa00aaff0055ffffaa005555aaaa55aaaa5555ffffff0055aa55ff5555550055ffffffffaa55ff0055aaaa5555ffaa55ffaaff00aaffffff00aa00ffff00ffaa00ff00ff00ff00aaaaff55ffffff55aa00ff0000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000081e007108c40161a0c183380e2034a8700041050b232e1ca050220e881103020021f90401020039002c000000000a00080085aaaaaa00aaaa55ffaa5500ffaaaa55aaaaff00aa00ff555500aaffaa00aa005555ffaaaa0055aa0055ffffff55aaffaa555500aa55aaaa55555555aa5500aaffffff55ffffaaaa0055ff5555ff0055aaaa5555ffaa00ffaa55ffaaff00aaffff00ffff00ffaa00ff55ff00aaff00ff00aa55ff5500ff55ffffaa55ffffaa005500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082a0073e408904385c083081118106801a1c31c057298c861c001c187181d2e14b16060c61c25105e1418100021f90401030038002c000000000b000800855500ffaaaaaaaa00aaaaaa5555aaffaaaaff55aaaa55ffaa0055555500aaff555500aaffaa55aaaa55555555aaaaaa000055ff55aa000055aaffaaaa55ff55aaffaaffffff55ffff55aa55ffff555555ffaa00ff555500aaff00ff00aa00ffff00ffaa00ff5500ff00ff00ff00aaaaff5500ffaa5555ff000055000000ff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008280071e0484040a0c18302050840c8b0210e0318521c2410e1a1c3890f1002a0e87080018322100604003b"
+              },
+              {
+                "hex": "4749463839610b000800850000aa00aa5500ff00aaaa55ffaa00aaff00555500aa005500aaff5555aaaaaaaaffaaaaff00ff55000055ff0055aaaaaa00ffaaaaaa55aa5555005555aaffff55ffffff55ffff00ff0055ff5555aaaa5555ffaa00ff555555aa5555aa55ffaaaa5500ffff00ffaaaaaaffaaffffff00aa00aa55ff00ffff55ffffaa55ffffaa0055000000ff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000021f90400040000002c000000000b000800000863001f30107042c5000c0d241498d0410300040000081060e1008110260a34484062838308000c386070c1008515040c0c08e0c182821101563e0020a24480041012a080c04181000205100490700003880513082c90f82105020a072e44a830a04286800021f9040100003d002c010000000a000800855500ff5500aaaa00aa55aaffaaaaaa00555555aa5555ffaa55aaaaaaffaaaaff000055ff00aaaaaaaa55aaaa0000aaffaa55aaaa555500ff00ffaaaa55550055ffffff550055ff555555aaff555555aa000055aaaaffff5555ff55ff00555555ffffaaff00ffffff5500ffff00ffaa00ff55aa00ffaa55ffff00aaaaaaffffaa55ffffff0055000000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082b007b0418d0c3408f83080f12ec9120a143850d0e223018c1c34387047a684868a0c4848b0f171edc7830200021f90401070039002c010000000900080085aaaaaaaaaa555500ffaa00aa55ffaaaaaaffaaaa00ffaaaa5500aaff555500555555aaaaaaffaa0055aa0055ff00aaffffff55aa55aaaa55555555005555aaffffff55ffff55ff55ff55ff55ff00ffffaa5555ffff5500aa00ffffaa55aa55ff00ffff00ffaa00ff5500ff00ff00ff00aaaaff00aaaaffffaaff000055000000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082b0003e4c09083408e8308730cc82130a1c31c0520e680f03021008407101a6878d0c0c188091324ac7030200021f90401640038002c000000000a00080085aa00aaaaaaaa5500ffffaaaaaaaa5555ffaaff5555ffaaff5500aaaaaa00ffaa55aaaaff005555aaffaa00aaff0055ffffaa005555aaaa55aaaa5555ffffff0055aa55ff5555550055ffffffffaa55ff0055aaaa5555ffaa55ffaaff00aaffffff00aa00ffff00ffaa00ff00ff00ff00aaaaff55ffffff55aa00ff0000ff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000081e007108c40161a0c183380e2034a8700041050b232e1ca050220e881103020021f90401020039002c000000000a00080085aaaaaa00aaaa55ffaa5500ffaaaa55aaaaff00aa00ff555500aaffaa00aa005555ffaaaa0055aa0055ffffff55aaffaa555500aa55aaaa55555555aa5500aaffffff55ffffaaaa0055ff5555ff0055aaaa5555ffaa00ffaa55ffaaff00aaffff00ffff00ffaa00ff55ff00aaff00ff00aa55ff5500ff55ffffaa55ffffaa005500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082a0073e408904385c083081118106801a1c31c057298c861c001c187181d2e14b16060c61c25105e1418100021f90401030038002c000000000b000800855500ffaaaaaaaa00aaaaaa5555aaffaaaaff55aaaa55ffaa0055555500aaff555500aaffaa55aaaa55555555aaaaaa000055ff55aa000055aaffaaaa55ff55aaffaaffffff55ffff55aa55ffff555555ffaa00ff555500aaff00ff00aa00ffff00ffaa00ff5500ff00ff00ff00aaaaff5500ffaa5555ff000055000000ff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008280071e0484040a0c18302050840c8b0210e0318521c2410e1a1c3890f1002a0e87080018322100604003b"
+              }
+            ]
+          }
+        }
+      },
+      "decode": {
+        "type": "op",
+        "op": "image.file.decode",
+        "opVersion": 1
+      },
+      "each": {
+        "type": "op",
+        "op": "image.file.decode",
+        "opVersion": 1,
+        "params": {
+          "frame": 2
+        }
+      },
+      "at": {
+        "type": "op",
+        "op": "list.shape.item-at",
+        "opVersion": 1,
+        "params": {
+          "index": 2
+        }
+      },
+      "count": {
+        "type": "op",
+        "op": "list.shape.count",
+        "opVersion": 1
+      }
+    },
+    "wires": [
+      {
+        "from": "file.out",
+        "to": "decode.in"
+      },
+      {
+        "from": "files.out",
+        "to": "each.in"
+      },
+      {
+        "from": "decode.all",
+        "to": "at.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "one frame makes no other",
+      "request": {
+        "node": "decode",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "aaaa00ffff5500ff00aaaaffff55ffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaff00aaaaff00aaaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaa00aaff00aa00ff0055aaffff5500ff00ff00ff00aa00ffffff55ff0000ffff00aaffff00aa00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaa00ffaa00aaffaaaaffff00aa55ff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaff555555ffaaffaaff00aaaaff00aaffff005555ffff5555ff5500ffff555500ff5500aaff55ff55ff00ffffffaaff00ff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ffffffaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "runs": {
+          "decode": 1
+        },
+        "totalRuns": 1
+      }
+    },
+    {
+      "name": "how long each is shown comes with it",
+      "request": {
+        "node": "decode",
+        "port": "delays"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "number",
+          "items": [
+            {
+              "hex": "0000080028"
+            },
+            {
+              "hex": "0000080000"
+            },
+            {
+              "hex": "0000080046"
+            },
+            {
+              "hex": "00001000e803"
+            },
+            {
+              "hex": "0000080014"
+            },
+            {
+              "hex": "000008001e"
+            }
+          ]
+        },
+        "runs": {
+          "decode": 0
+        },
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "all frames are a run of their own",
+      "request": {
+        "node": "decode",
+        "port": "all"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "aaaa00ffff5500ff00aaaaffff55ffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaff00aaaaff00aaaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaa00aaff00aa00ff0055aaffff5500ff00ff00ff00aa00ffffff55ff0000ffff00aaffff00aa00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaa00ffaa00aaffaaaaffff00aa55ff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaff555555ffaaffaaff00aaaaff00aaffff005555ffff5555ff5500ffff555500ff5500aaff55ff55ff00ffffffaaff00ff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ffffffaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffff5500ff5500aaff55aaffff005500ff55aa55ff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ff55aaffffaa00aaff00aaaaffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaff55aaffffaaaa55ff0055aaffff5500ff00ff00ff55aaaaff55aa55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaa00ffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaff55aa00ffaaaaaaffffaa55ffffaaaaff555555ff55aa55ff00ff55ffffaaaaff005555ffff5555ff5500ffff555500ff5500aaff55ff55ff00ffffffaaff00ff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ffffffaaff55aaffffffff55ff5500aaff00ff00ffaa55aaff55aa00ff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffaaaa55ff5500aaffff55ffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaffaaaa55ffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaaaaffffaaaa55ff0055aaffff5500ffaaaaffff55aaaaffffff55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaffaaaa00ffaaaa55ff00ff55ffffaaaaff005555ffff5555ff5500ffff555500ffaaaa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ffffffaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffaaaa55ff5500aaffff55ffffffaa00ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaffaaaa55ffaaffaaffffaaffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffffaaffffaaaa55ff0055aaffffaaaaffaaaaffffffaa00ffffaa55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaffaaaa00ffaaaa55ffffaaaaffffaaffff005555ffff5555ff5500ffff555500ffaaaa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaffffaa55ffffffaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffaaaa55ff00aaaaffff55ffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ff00aaffff00aa00ffaaaa55ffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaaaaffffaaaa55ff0055aaffff5500ffaaaaffff00aa00ffffff55ff00aaaaffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaff00aa00ffaaaa55ff00ff55ffffaaaaff005555ffff5555ff00aaaaff555500ffaaaa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaff00aa55ffffffaaffff5555ffffff55ff5500aaff00aaaaffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffaaaa55ff5500aaff55aaffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaffaaaa55ffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaaaaffffaaaa55ff0055aaffff5500ffaaaaffff55aaaaff55aa55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffff55aaffff55aa00ffaaffaaff55aaaaff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ff55aaffffaaaa00ffaaaa55ff00ff55ffffaaaaff005555ffff5555ff5500ffff55aaffff55aa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ff55aaaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        },
+        "runs": {
+          "decode": 1
+        },
+        "totalRuns": 1
+      }
+    },
+    {
+      "name": "to frame 4",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "frame",
+          "value": 4
+        }
+      }
+    },
+    {
+      "name": "another frame leaves them as they are",
+      "request": {
+        "node": "decode",
+        "port": "all"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "aaaa00ffff5500ff00aaaaffff55ffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaff00aaaaff00aaaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaa00aaff00aa00ff0055aaffff5500ff00ff00ff00aa00ffffff55ff0000ffff00aaffff00aa00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaa00ffaa00aaffaaaaffff00aa55ff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaff555555ffaaffaaff00aaaaff00aaffff005555ffff5555ff5500ffff555500ff5500aaff55ff55ff00ffffffaaff00ff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ffffffaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffff5500ff5500aaff55aaffff005500ff55aa55ff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ff55aaffffaa00aaff00aaaaffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaff55aaffffaaaa55ff0055aaffff5500ff00ff00ff55aaaaff55aa55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaa00ffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaff55aa00ffaaaaaaffffaa55ffffaaaaff555555ff55aa55ff00ff55ffffaaaaff005555ffff5555ff5500ffff555500ff5500aaff55ff55ff00ffffffaaff00ff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ffffffaaff55aaffffffff55ff5500aaff00ff00ffaa55aaff55aa00ff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffaaaa55ff5500aaffff55ffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaffaaaa55ffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaaaaffffaaaa55ff0055aaffff5500ffaaaaffff55aaaaffffff55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaffaaaa00ffaaaa55ff00ff55ffffaaaaff005555ffff5555ff5500ffff555500ffaaaa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ffffffaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffaaaa55ff5500aaffff55ffffffaa00ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaffaaaa55ffaaffaaffffaaffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffffaaffffaaaa55ff0055aaffffaaaaffaaaaffffffaa00ffffaa55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaffaaaa00ffaaaa55ffffaaaaffffaaffff005555ffff5555ff5500ffff555500ffaaaa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaffffaa55ffffffaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffaaaa55ff00aaaaffff55ffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ff00aaffff00aa00ffaaaa55ffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaaaaffffaaaa55ff0055aaffff5500ffaaaaffff00aa00ffffff55ff00aaaaffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaff00aa00ffaaaa55ff00ff55ffffaaaaff005555ffff5555ff00aaaaff555500ffaaaa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaff00aa55ffffffaaffff5555ffffff55ff5500aaff00aaaaffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffaaaa55ff5500aaff55aaffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaffaaaa55ffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaaaaffffaaaa55ff0055aaffff5500ffaaaaffff55aaaaff55aa55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffff55aaffff55aa00ffaaffaaff55aaaaff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ff55aaffffaaaa00ffaaaa55ff00ff55ffffaaaaff005555ffff5555ff5500ffff55aaffff55aa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ff55aaaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        },
+        "runs": {
+          "decode": 0
+        },
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "and is made",
+      "request": {
+        "node": "decode",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "aaaa00ffaaaa55ff5500aaffff55ffffffaa00ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaffaaaa55ffaaffaaffffaaffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffffaaffffaaaa55ff0055aaffffaaaaffaaaaffffffaa00ffffaa55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaffaaaa00ffaaaa55ffffaaaaffffaaffff005555ffff5555ff5500ffff555500ffaaaa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaffffaa55ffffffaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "runs": {
+          "decode": 1
+        },
+        "totalRuns": 1
+      }
+    },
+    {
+      "name": "to frame 99",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "frame",
+          "value": 99
+        }
+      }
+    },
+    {
+      "name": "as does a frame there isn't",
+      "request": {
+        "node": "decode",
+        "port": "all"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "aaaa00ffff5500ff00aaaaffff55ffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaff00aaaaff00aaaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaa00aaff00aa00ff0055aaffff5500ff00ff00ff00aa00ffffff55ff0000ffff00aaffff00aa00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaa00ffaa00aaffaaaaffff00aa55ff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaff555555ffaaffaaff00aaaaff00aaffff005555ffff5555ff5500ffff555500ff5500aaff55ff55ff00ffffffaaff00ff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ffffffaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffff5500ff5500aaff55aaffff005500ff55aa55ff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ff55aaffffaa00aaff00aaaaffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaff55aaffffaaaa55ff0055aaffff5500ff00ff00ff55aaaaff55aa55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaa00ffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaff55aa00ffaaaaaaffffaa55ffffaaaaff555555ff55aa55ff00ff55ffffaaaaff005555ffff5555ff5500ffff555500ff5500aaff55ff55ff00ffffffaaff00ff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ffffffaaff55aaffffffff55ff5500aaff00ff00ffaa55aaff55aa00ff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffaaaa55ff5500aaffff55ffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaffaaaa55ffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaaaaffffaaaa55ff0055aaffff5500ffaaaaffff55aaaaffffff55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaffaaaa00ffaaaa55ff00ff55ffffaaaaff005555ffff5555ff5500ffff555500ffaaaa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ffffffaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffaaaa55ff5500aaffff55ffffffaa00ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaffaaaa55ffaaffaaffffaaffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffffaaffffaaaa55ff0055aaffffaaaaffaaaaffffffaa00ffffaa55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaffaaaa00ffaaaa55ffffaaaaffffaaffff005555ffff5555ff5500ffff555500ffaaaa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaffffaa55ffffffaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffaaaa55ff00aaaaffff55ffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ff00aaffff00aa00ffaaaa55ffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaaaaffffaaaa55ff0055aaffff5500ffaaaaffff00aa00ffffff55ff00aaaaffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ffffaaaaff00aa00ffaaaa55ff00ff55ffffaaaaff005555ffff5555ff00aaaaff555500ffaaaa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaff00aa55ffffffaaffff5555ffffff55ff5500aaff00aaaaffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffaaaa55ff5500aaff55aaffff005500ff55ffaaff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ffaa00aaffaa00aaffaaaa55ffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaffaaaaffffaaaa55ff0055aaffff5500ffaaaaffff55aaaaff55aa55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffff55aaffff55aa00ffaaffaaff55aaaaff5500ffff55ffaaff5500ffffaaaaaaffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaffffaaaaffaaaaaaffffaa55ff55aaffffaaaa00ffaaaa55ff00ff55ffffaaaaff005555ffff5555ff5500ffff55aaffff55aa00ff55ff55ff00ffffffaaaaffff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ff55aaaaffff5555ffffff55ff5500aaff00ff00ffaa55aaffffffffff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        },
+        "runs": {
+          "decode": 0
+        },
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "which is refused",
+      "request": {
+        "node": "decode",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "image.file.decode.errors.noFrame"
+      }
+    },
+    {
+      "name": "to take stored",
+      "edit": {
+        "setParam": {
+          "node": "decode",
+          "param": "take",
+          "value": "stored"
+        }
+      }
+    },
+    {
+      "name": "another way to take them makes them again",
+      "request": {
+        "node": "decode",
+        "port": "all"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "0f0c02272a03180d1205131d1a0008000002021607042126050d09241b0e1100060e0c1706142b040603011e160a230103010f0022250109100928101c0a0204050801120718200b13040b00021f29081407171115031519aa00aaff5500ffff00aaaaff55ffaaff00aaffff005555ff00aa00ff5500aaffff5555ffaaaaaaffaaffaaffaaff00ffff5500ff0055ffff0055aaffaaaa00ffffaaaaffaa55aaff555500ff5555aaffffff55ffffffffff55ffffff00ff00ff55ff55ff55aaaaff5555ffffaa00ffff555555ffaa5555ffaa55ffffaaaa55ff00ffffff00ffaaffaaaaffffaaffffffff00aaff00aa55ffff00ffffff55ffffffaa55ffffffaaff005500ff0000ffff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff424d4931010006000b000000080000000b0000000000000000000000000000005800000000000000400000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "3d01033d063d3d3d3d3d3d3d3d033d3d093d3d3d3d3d3d3d3d3d3d3d030d3d3d08063d111e3d3d3d3d3d3d3d3d3d3d3d043d1a3d3d3d3d0625133d3d3d3d3d3d3d3d3d3d3d3d3d033d3d3d3d1a3d3d3d5500ffff5500aaffaa00aaff55aaffffaaaaaaff005555ff55aa55ff55ffaaff55aaaaffaaffaaffaaff00ff0055ffff00aaaaffaaaa55ffaaaa00ff00aaffffaa55aaffaa5555ff00ff00ffffaaaaff555500ff55ffffffff5500ff55ff55ff5555aaffff5555ff55aa00ff0055aaffaaffffff5555ffff55ff00ff555555ffffffaaffff00ffffffff55ff00ffffff00ffaaff00ff55ffaa00ffffaa55ffffff00aaffaaaaffffffaa55ffffffffff005500ff0000ffff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff00000000000000ff000000ff424d4931010006000a000000080000000a0000000000000000000000000000005000000000000000400000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "013918390439393939393939033901393939393939393939393905390539103939393939393939393900393939073939390601393939390639390539393939390939393939153939aaaaaaffaaaa55ff5500ffffaa00aaff55ffaaffaaaaffffaaaa00ffffaaaaff5500aaffff5555ff005555ff55aaaaffaaffaaff0055aaff0055ffff00aaffffffff55ffaa55aaffaa5555ff555500ff5555aaffffffffff55ffffff55ff55ffff55ffff55ff00ffffffaaff5555ffffff5500ffaa00ffffffaa55ffaa55ffff00ffffff00ffaaff00ff55ff00ff00ffff00ffff00aaaaffff00aaffaaffffffaaff00ff005500ff0000ffff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff00000000000000ff000000ff000000ff000000ff000000ff000000ff424d4931010006000900000008000000090000000000000000000000000000004800000000000000400000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "383838381038383838383838383838383838073838383838383838383807380338100a38383838383838383838383838383838383838383838030738383838383838383838380a383838383838383838aa00aaffaaaaaaff5500ffffffaaaaffaaaa55ff55ffaaffff5555ffffaaffff5500aaffaaaa00ffffaa55ffaaaaffff005555ffaaffaaff00aaffff0055ffffffaa00ff5555aaffaa55aaffaa5555ffffffffff0055aaff55ff55ff555500ff55ffffffffffaaff55ff00ff55aaaaff5555ffffaa55ffffaaff00ffaaffffffff00aaff00ffffff00ffaaff00ff00ffff00ffff00aaaaffff55ffffffff55ffaa00ffff0000ffff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff00000000000000ff000000ff000000ff000000ff000000ff000000ff000000ff424d4931010006000a000000080000000a0000000000000000000000000000005000000000000000400000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "393901392a39393939393939393908063939163939393939393939393905392639060e01393939393939393939393939393939393939390639220b390139393939393939393925393939390139393939aaaaaaff00aaaaff55ffaaff5500ffffaaaa55ffaaaaffff00aa00ffff5555ff00aaffffaa00aaff005555ffffaaaaff0055aaff0055ffffffff55ffaaffaaff555500ffaa55aaffaa5555ff5555aaff5500aaffffffffff55ffffffaaaa00ff55ff55ff55ff00ff55aaaaff5555ffffaa00ffffaa55ffffaaff00ffaaffffff00ffffff00ffaaff00ff55ffff00aaffff00ffff00aa55ffff5500ffff55ffffffaa55ffffffaaff005500ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff00000000000000ff000000ff000000ff000000ff000000ff000000ff424d4931010006000a000000080000000a0000000000000000000000000000005000000000000000400000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "3838090438383838383838383838380202383838383838383838383838383838383838380618293838383804113806383838383838383838383838040f3838383838000411383838383838383803063838382238383838385500ffffaaaaaaffaa00aaffaaaa55ff55aaffffaaaaffff55aaaaff55ffaaff005555ff5500aaffff5555ff00aaffffaa55aaffaa5555ff5555aaffaaaa00ff0055ffff55aa00ff0055aaffffaaaaff55ff55ffaaffaaffffffffff55ffffff55aa55ffffff55ff5555ffffaa00ffff555500ffaaff00ffff00aaff00ffffff00ffaaff00ff55ff00ff00ffff00ffff00aaaaffff5500ffffaa55ff55ff00ff005500ff0000ffff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff00000000000000ff000000ff000000ff000000ff000000ff000000ff000000ff424d4931010006000b000000080000000b0000000000000000000000000000005800000000000000400000000000000000000000000000000000000000000000"
+            }
+          ]
+        },
+        "runs": {
+          "decode": 1
+        },
+        "totalRuns": 1
+      }
+    },
+    {
+      "name": "one of them",
+      "request": {
+        "node": "at",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "013918390439393939393939033901393939393939393939393905390539103939393939393939393900393939073939390601393939390639390539393939390939393939153939aaaaaaffaaaa55ff5500ffffaa00aaff55ffaaffaaaaffffaaaa00ffffaaaaff5500aaffff5555ff005555ff55aaaaffaaffaaff0055aaff0055ffff00aaffffffff55ffaa55aaffaa5555ff555500ff5555aaffffffffff55ffffff55ff55ffff55ffff55ff00ffffffaaff5555ffffff5500ffaa00ffffffaa55ffaa55ffff00ffffff00ffaaff00ff55ff00ff00ffff00ffff00aaaaffff00aaffaaffffffaaff00ff005500ff0000ffff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff000000ff00000000000000ff000000ff000000ff000000ff000000ff000000ff424d4931010006000900000008000000090000000000000000000000000000004800000000000000400000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a frame of each file",
+      "request": {
+        "node": "each",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "aaaa00ffff5500ff5500aaff55aaffff005500ff55aa55ff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ff55aaffffaa00aaff00aaaaffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaff55aaffffaaaa55ff0055aaffff5500ff00ff00ff55aaaaff55aa55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaa00ffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaff55aa00ffaaaaaaffffaa55ffffaaaaff555555ff55aa55ff00ff55ffffaaaaff005555ffff5555ff5500ffff555500ff5500aaff55ff55ff00ffffffaaff00ff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ffffffaaff55aaffffffff55ff5500aaff00ff00ffaa55aaff55aa00ff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "aaaa00ffff5500ff5500aaff55aaffff005500ff55aa55ff55ff55ff0055ffff555500ff005555ff5555aaffaa5555ff5555ffffaa00aaffff5555ff55aaffffaa00aaff00aaaaffaaffaaff55ffffff5500aaff00aaffff00ffaaffff00ffff005555ff0055ffffaaaaaaffff00aaffaa00ffff0055aaffaa55aaff55aaffffaaaa55ff0055aaffff5500ff00ff00ff55aaaaff55aa55ff0000ffffaa5555ff55ff00ff55ffaaff5500ffffaa55ffff55ffffffaaffaaffaaffffff5500ffff55ffaaff5500ffffaaaa00ffaa00aaffaaaaffffaaaaaaff5500ffffaaaaaaff55aa00ffaaaaaaffffaa55ffffaaaaff555555ff55aa55ff00ff55ffffaaaaff005555ffff5555ff5500ffff555500ff5500aaff55ff55ff00ffffffaaff00ff5555aaff00aaffffaaff00ffaa00aaff00aaaaffaaaa55ffffffaaff55aaffffffff55ff5500aaff00ff00ffaa55aaff55aa00ff55ffaaffffffffff55aaaaff424d4931010004000b000000080000002c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        },
+        "lift": {
+          "items": 2
+        }
+      }
+    },
+    {
+      "name": "but not all of each",
+      "request": {
+        "node": "each",
+        "port": "all"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.listOfLists"
+      }
+    },
+    {
+      "name": "nor does a wire bring them",
+      "edit": {
+        "connect": {
+          "from": "each.all",
+          "to": "count.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.listOfLists"
+      }
+    }
+  ]
+}

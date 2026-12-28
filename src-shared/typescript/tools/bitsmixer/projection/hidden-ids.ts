@@ -50,16 +50,11 @@ export interface PinDraft {
   language?: 'jsonpath' | 'xpath' | 'css';
 }
 
-/** A Text view's item of a list: a hidden Item at on the list wired into it */
-export function textItemId(monitor: string): string {
-  return `${monitor}~item`;
-}
-
 /**
- * An Entropy view's item of a list: a hidden Item at on the list wired into it, which its ops
- * measure (the Text view's form: a monitor has one or the other)
+ * A view's item of a list: a hidden Item at on the list wired into it, for a view whose ops are on
+ * the item (a Text view's, an Entropy view's, and every view's of a list of images)
  */
-export function entropyItemId(monitor: string): string {
+export function viewItemId(monitor: string): string {
   return `${monitor}~item`;
 }
 

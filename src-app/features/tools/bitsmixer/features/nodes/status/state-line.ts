@@ -64,6 +64,17 @@ export function searchLine(
       });
 }
 
+/** How many of an animation's frames are made: "Frame 37 of 300" */
+export function framesLine(
+  t: Tr,
+  { done = 0, total = 0 }: Pick<StatusState, 'done' | 'total'>
+): string {
+  return t('tools.bitsmixer.status.frames', {
+    done: done.toLocaleString('en-US'),
+    total: total.toLocaleString('en-US'),
+  });
+}
+
 /** One state's line in the popover (and the running ring's hover text) */
 export function stateLine(
   t: (key: TranslationKey, v?: Record<string, unknown>) => string,
@@ -132,6 +143,7 @@ export function stateLine(
         })}`;
       }
       if (state.search) return `${title}: ${searchLine(tr, state)}`;
+      if (state.frames) return `${title}: ${framesLine(tr, state)}`;
       const left = secondsLeft(done, total, elapsedMs);
       const values = { node: title, done: formatSize(done), total: formatSize(total) };
       return left === null

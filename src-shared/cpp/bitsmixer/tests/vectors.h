@@ -25,6 +25,7 @@ struct VectorValue {
     bool list = false;
     ValueType itemType = ValueType::Bytes;
     std::vector<std::vector<uint8_t>> items;
+    std::map<size_t, std::string> itemSha256; // an expected large item's, by index
     // A record, { "json": <a JSON value> }: an expected record output is written as
     // minified JSON (record/format.h) and compared with this value as JSON values, field by field
     bool record = false;

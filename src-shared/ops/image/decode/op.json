@@ -44,9 +44,11 @@
   "inputs": [{ "id": "in", "type": "bytes" }],
   "outputs": [
     { "id": "image", "type": "image" },
+    { "id": "all", "type": "list", "items": ["image"], "apart": { "without": ["frame"] } },
     { "id": "palette", "type": "image" },
     { "id": "frames", "type": "number" },
     { "id": "delay", "type": "number" },
+    { "id": "delays", "type": "list", "items": ["number"] },
     { "id": "orientation", "type": "number" },
     { "id": "facts", "type": "text", "internal": true }
   ],

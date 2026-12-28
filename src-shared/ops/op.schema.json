@@ -325,11 +325,22 @@
           "items": {
             "minItems": 1,
             "type": "array",
-            "items": { "type": "string", "enum": ["bytes", "text", "number", "bool"] }
+            "items": { "type": "string", "enum": ["bytes", "text", "number", "bool", "image"] }
           },
           "typeOf": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
           "itemParam": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
           "internal": { "type": "boolean" },
+          "apart": {
+            "type": "object",
+            "properties": {
+              "without": {
+                "minItems": 1,
+                "type": "array",
+                "items": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
+              }
+            },
+            "additionalProperties": false
+          },
           "absentWhenFailed": { "type": "boolean" },
           "visibleWhen": {
             "anyOf": [
@@ -438,11 +449,22 @@
           "items": {
             "minItems": 1,
             "type": "array",
-            "items": { "type": "string", "enum": ["bytes", "text", "number", "bool"] }
+            "items": { "type": "string", "enum": ["bytes", "text", "number", "bool", "image"] }
           },
           "typeOf": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
           "itemParam": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
           "internal": { "type": "boolean" },
+          "apart": {
+            "type": "object",
+            "properties": {
+              "without": {
+                "minItems": 1,
+                "type": "array",
+                "items": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" }
+              }
+            },
+            "additionalProperties": false
+          },
           "absentWhenFailed": { "type": "boolean" },
           "visibleWhen": {
             "anyOf": [

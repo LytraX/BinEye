@@ -20,6 +20,7 @@ function listItemText(type: ListItemType, bytes: Uint8Array): string {
     case 'bool':
       return bytes[0] === 1 ? 'true' : 'false';
     case 'bytes':
+    case 'image':
       return hexPairs(bytes);
   }
 }

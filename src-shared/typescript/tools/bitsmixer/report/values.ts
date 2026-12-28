@@ -16,6 +16,8 @@ import {
 import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { readListInfo, readListItem } from '@shared/tools/bitsmixer/list-read';
 import { detectImageType } from '../image-model';
+import { imageText } from '../image-text';
+import { readImageTrailer } from '../image-value';
 import { reportError, reportErrorText } from './errors';
 import { REPORT_IMAGE_MAX, reportImageData } from './images';
 import { REPORT_TEXT_MAX, reportHex, type ReportValue } from './render';
@@ -175,8 +177,10 @@ export async function readReportSlot(
       );
       if (!item) break;
       const { head } = item;
-      const value =
-        info.item === 'number'
+      const image = info.item === 'image' ? readImageTrailer(head) : null;
+      const value = image
+        ? imageText(image)
+        : info.item === 'number'
           ? numberValueShown(head)
           : info.item === 'bool'
             ? boolShown(head)

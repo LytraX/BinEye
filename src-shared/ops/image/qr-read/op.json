@@ -40,6 +40,13 @@
       "max": 9007199254740991,
       "control": "stepper",
       "port": { "type": "number" }
+    },
+    {
+      "id": "misfit",
+      "type": "enum",
+      "values": ["stop", "skip"],
+      "default": "stop",
+      "control": "segmented"
     }
   ],
   "shape": "whole",
@@ -48,6 +55,7 @@
   "limits": { "maxInput": null },
   "engines": { "native": true, "wasm": true },
   "failsOnInput": true,
+  "skipItems": { "param": "misfit", "equals": "skip" },
   "purity": "pure",
   "notes": [],
   "library": {

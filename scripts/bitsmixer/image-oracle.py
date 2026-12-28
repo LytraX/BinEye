@@ -918,6 +918,8 @@ def scenario(hashes):
         return {"name": name, "edit": {"connect": wire(a, b)},
                 "expect": {"refused": f"engine.errors.{key}"}}
     port = {"type": "chainInput", "port": "i1"}
+    pictures = {"type": "image", "items": [
+        out_of(Image(GREY8, 1, 1, bytes([v])).value) for v in (0, 1)]}
     return {
         "source": "made: an image from Make image to Pixels to bytes, through a chain and with its width "
                   "wired; bytes, text and a list where an image goes, and an image where they go, "
@@ -946,7 +948,8 @@ def scenario(hashes):
                 "chain": {"type": "chain", "chain": "reads"},
                 "list": {"type": "input", "value": {"list": {"type": "bytes", "items": [
                     {"hex": "00"}, {"hex": "01"}]}}},
-                "eachOp": op_node("image.raw.make", width=1),
+                "eachOp": op_node("image.raw.make", format="grey8", width=1),
+                "eachRows": op_node("image.raw.to-bytes"),
                 "eachChain": {"type": "chain", "chain": "makes"},
                 "reverse": op_node("bytes.order.reverse"),
                 "encode": op_node("text.encoding.encode"),
@@ -977,8 +980,17 @@ def scenario(hashes):
             refused("an image isn't text", "make.image", "encode.in", "graphTypeMismatch"),
             refused("bytes aren't an image", "data.out", "png.in", "graphTypeMismatch"),
             refused("a list isn't an image", "list.out", "png.in", "graphTypeMismatch"),
-            refused("a picture for each item", "list.out", "eachOp.in", "listOfImages"),
-            refused("a chain's picture for each item", "list.out", "eachChain.i1", "listOfImages"),
+            {"name": "a picture for each item", "edit": {"connect": wire("list.out", "eachOp.in")}},
+            {"name": "the list of them", "request": {"node": "eachOp", "port": "image"},
+             "expect": {"outcome": "value", "list": pictures}},
+            {"name": "a chain's picture for each item",
+             "edit": {"connect": wire("list.out", "eachChain.i1")}},
+            {"name": "the list of a chain's", "request": {"node": "eachChain", "port": "o1"},
+             "expect": {"outcome": "value", "list": pictures}},
+            {"name": "the rows of each", "edit": {"connect": wire("eachOp.image", "eachRows.in")}},
+            {"name": "a list of bytes again", "request": {"node": "eachRows"},
+             "expect": {"outcome": "value", "list": {"type": "bytes", "items": [
+                 {"hex": "00"}, {"hex": "01"}]}}},
             {"name": "the large picture's PNG", "request": {"node": "largePng"},
              "expect": {"outcome": "value", "out": {"sha256": hashes.get(SPILLED, "0" * 64)}}},
             {"name": "its tiles", "request": {"node": "largeTiles"},
@@ -989,6 +1001,77 @@ def scenario(hashes):
              "expect": {"outcome": "value", "out": out_of(channels(large, "rgb"))}},
             {"name": "its rows", "request": {"node": "largeRows"},
              "expect": {"outcome": "value", "out": out_of(large.pixels)}},
+        ],
+    }
+
+
+def list_scenario():
+    """Lists of images: made per item, taken whole by the ops that name them, and what has no value"""
+    def wire(a, b):
+        return {"from": a, "to": b}
+
+    def refused(name, a, b, key):
+        return {"name": name, "edit": {"connect": wire(a, b)}, "expect": {"refused": f"engine.errors.{key}"}}
+
+    def pictures(*greys):
+        return {"type": "image", "items": [out_of(Image(GREY8, 1, 1, bytes([v])).value) for v in greys]}
+
+    def gives(name, node, port="out", **expect):
+        return {"name": name, "request": {"node": node, "port": port}, "expect": {"outcome": "value", **expect}}
+
+    def one(grey):
+        return {"out": out_of(Image(GREY8, 1, 1, bytes([grey])).value)}
+    greys = (7, 9, 7, 200)
+    ops = {"at": ("list.shape.item-at", {"index": -2}), "first": ("list.shape.first", {}),
+           "last": ("list.shape.last", {}), "slice": ("list.shape.slice", {"start": 1}),
+           "reverse": ("list.shape.reverse", {}), "count": ("list.shape.count", {}),
+           "unique": ("list.choose.unique", {})}
+    return {
+        "source": "made: four pictures of one pixel, from a list of bytes; the ops that take such a list and "
+                  "what they give, by hand, and those that don't take it, refused. The values are "
+                  + SOURCE + "'s",
+        "graph": {
+            "nodes": {
+                "list": {"type": "input", "value": {"list": {"type": "bytes", "items": [
+                    {"hex": f"{v:02x}"} for v in greys]}}},
+                "keep": {"type": "input", "value": {"list": {"type": "bool", "items": [
+                    {"hex": v} for v in ("01", "00", "00", "01")]}}},
+                "make": op_node("image.raw.make", format="grey8", width=1),
+                **{name: op_node(op, **params) for name, (op, params) in ops.items()},
+                "filter": op_node("list.choose.filter"),
+                "compare": op_node("image.compare.images"),
+                "sort": op_node("list.choose.sort"),
+                "join": op_node("list.join.join"),
+                "json": op_node("format.json.format"),
+                "leb": op_node("bridge.leb128.encode"),
+            },
+            "wires": [wire("list.out", "make.in"), wire("keep.out", "filter.keep"),
+                      *(wire("make.image", f"{name}.in") for name in (*ops, "filter")),
+                      wire("make.image", "compare.a"), wire("reverse.out", "compare.b")],
+        },
+        "steps": [
+            gives("each picture", "make", "image", list=pictures(*greys), lift={"items": 4}),
+            gives("the one before the last", "at", **one(7)),
+            gives("the first", "first", **one(7)),
+            gives("the last", "last", **one(200)),
+            gives("all but the first", "slice", list=pictures(9, 7, 200)),
+            gives("the other way round", "reverse", list=pictures(200, 7, 9, 7)),
+            gives("how many", "count", out={"hex": "0000080004"}),
+            gives("each once", "unique", list=pictures(7, 9, 200)),
+            gives("the ones a list of bools keeps", "filter", list=pictures(7, 200)),
+            gives("how many pixels differ in each pair", "compare", "different",
+                  list={"type": "number", "items": [{"hex": "0000080001"}] * 4}),
+            {"name": "where they differ, of each", "request": {"node": "compare", "port": "where"},
+             "expect": {"outcome": "error", "error": "engine.errors.listOfRecords"}},
+            refused("nor does a wire bring it", "compare.where", "json.in", "listOfRecords"),
+            *(refused(f"{name} takes none", "make.image", f"{name}.in", "graphTypeMismatch")
+              for name in ("sort", "join", "json", "leb")),
+            {"name": "one picture becomes another", "edit": {"setInput": {"node": "list", "value": {"list": {
+                "type": "bytes", "items": [{"hex": f"{v:02x}"} for v in (7, 80, 7, 200)]}}}}},
+            gives("only that one is made", "make", "image", list=pictures(7, 80, 7, 200),
+                  lift={"items": 4, "reused": 3}),
+            gives("only its pair is compared, and the one it's in the other way round", "compare", "different",
+                  list={"type": "number", "items": [{"hex": "0000080001"}] * 4}, lift={"items": 4, "reused": 2}),
         ],
     }
 
@@ -1017,6 +1100,7 @@ def files(hashes):
     for name, items in examples().items():
         out[name] = {"$schema": "../../examples.schema.json", "examples": items}
     out["graphs/image.json"] = scenario(hashes)
+    out["graphs/image-lists.json"] = list_scenario()
     return out
 
 

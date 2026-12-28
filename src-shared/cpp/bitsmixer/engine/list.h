@@ -1,7 +1,7 @@
 #pragma once
 // The `list` value (bitsmixer-lists.md 1, bitsmixer-nodes.md 1.3): an ordered sequence
-// of items of one type (bytes, text, number or bool), as an item index. Laid out as a record is,
-// so the page reads any part of it through ordinary windows:
+// of items of one type (bytes, text, number, bool or image), as an item index. Laid out as a record
+// is, so the page reads any part of it through ordinary windows:
 //
 //   [ the payload: the items' bytes ]
 //   [ the index: 16 bytes an item, the item's offset and length in the value (none: a stride) ]
@@ -15,11 +15,13 @@
 // - Items of one length side by side (numbers of one width, bools, Chunk's chunks) need no index:
 //   item i is at base + i * stride, the last one `lastLength` long. A list of numbers or bools is
 //   then a packed array.
-// - A number item is a number value (ENGINE.md, "The number value"), a bool item one byte, 1 or 0.
+// - A number item is a number value (ENGINE.md, "The number value"), a bool item one byte, 1 or 0,
+//   an image item a whole image value with its own trailer (image/pixels.h).
 //
 // Trailer (little-endian):
 //   0..3   "BML1"           4..5  the layout's version (1)   6  the item type (1 bytes, 2 text,
-//                                                               3 number, 4 bool)  7 flags
+//                                                               3 number, 4 bool, 5 image)
+//   7      flags
 //   8..15  the item count   16..23 the index's offset (the payload's length)
 //   24..31 the stride (0: indexed)   32..39 the stride's base   40..47 the last item's length
 //   48..55 items skipped (Items that don't fit: Skip)   56..63 the first skipped (from 1; 0: none)

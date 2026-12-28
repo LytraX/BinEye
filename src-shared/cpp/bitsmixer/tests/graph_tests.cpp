@@ -243,7 +243,10 @@ private:
                 got = std::to_string(rd.count()) + " items";
                 for (uint64_t k = 0; ok && k < rd.count(); ++k) {
                     std::vector<uint8_t> b = rd.itemBytes(k);
-                    ok = b == valueBytes(l["items"][static_cast<size_t>(k)]);
+                    const json& want = l["items"][static_cast<size_t>(k)];
+                    ok = want.contains("sha256")
+                             ? sha256Hex(b.data(), b.size()) == want["sha256"].get<std::string>()
+                             : b == valueBytes(want);
                     if (!ok) got = "item " + std::to_string(k) + " " + hexOf(b.data(), b.size());
                 }
                 if (ok && l.contains("skipped")) {

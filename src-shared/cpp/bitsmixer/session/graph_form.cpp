@@ -117,7 +117,7 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
                 graphError(engine_errors::chainDefaultInvalid,
                            {{"port", node.port}, {"type", typeName(node.valueType)}});
             };
-            if (node.valueType.list || !listItemType(node.valueType.base)) invalid();
+            if (node.valueType.list || !plainItemType(node.valueType.base)) invalid();
             const json& value = n["default"];
             if (!value.is_object()) invalid();
             try {

@@ -9,8 +9,11 @@ import type { BmLiftFacts } from '@shared/tools/bitsmixer/client/types';
 import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { itemPreview } from '@shared/tools/bitsmixer/list-preview';
+import { DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
 import type { ListState } from './use-list';
+import { ImageFacts } from '@/bitsmixer/features/image/image-facts';
 import { StripWorking } from '@/bitsmixer/features/nodes/strip-working';
+import cc from 'classcat';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 
 type T = ReturnType<typeof useTranslation>['t'];
@@ -59,8 +62,11 @@ export function ListStripContent({
   list,
   lift,
   opId,
+  working,
 }: {
   list: ListState;
+  /** How far it is, where that is known */
+  working?: string;
   lift?: BmLiftFacts;
   opId?: string;
 }) {
@@ -73,27 +79,41 @@ export function ListStripContent({
       </span>
     );
   }
-  if (list.state !== 'value') return <StripWorking />;
+  if (list.state !== 'value') return <StripWorking line={working} />;
   const { info, first } = list.facts;
+  const damaged = opId === DECODE_IMAGE && !lift && info.skipped > 0;
+  const isImage = info.item === 'image';
+  const firstText = first ? itemPreview(t, info.item, first) : '';
   return (
     <>
       <span className={styles.stripSize} data-bm-list-count={info.count}>
         {t('tools.bitsmixer.list.summary', { items: itemsWord(t, info.item, info.count) })}
       </span>
-      {first ? (
-        <span className={info.item === 'bytes' ? styles.stripHex : styles.stripText}>
-          {itemPreview(t, info.item, first)}
+      {first && isImage && !damaged && (
+        <span className={cc([styles.stripText, styles.stripFacts])} title={firstText}>
+          <ImageFacts text={firstText} />
         </span>
-      ) : (
-        <span className={styles.stripQuiet}>{t('tools.bitsmixer.list.empty')}</span>
       )}
+      {first && !isImage && (
+        <span className={info.item === 'bytes' ? styles.stripHex : styles.stripText}>
+          {firstText}
+        </span>
+      )}
+      {!first && <span className={styles.stripQuiet}>{t('tools.bitsmixer.list.empty')}</span>}
       {info.skipped > 0 && (
         <span
           className={styles.stripQuiet}
-          title={skippedHint(t, info, lift, opId)}
+          title={
+            damaged
+              ? t('tools.bitsmixer.list.damagedHint', {
+                  count: info.skipped,
+                  item: info.firstSkipped,
+                })
+              : skippedHint(t, info, lift, opId)
+          }
           data-bm-list-skipped={info.skipped}
         >
-          {t('tools.bitsmixer.list.skipped', { count: info.skipped })}
+          {t(`tools.bitsmixer.list.${damaged ? 'damaged' : 'skipped'}`, { count: info.skipped })}
         </span>
       )}
     </>

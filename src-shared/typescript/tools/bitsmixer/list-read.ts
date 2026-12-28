@@ -4,6 +4,7 @@
  * bytes, or none for a stride) and a window of its range.
  */
 import type { BmClient } from './client/client';
+import { IMAGE_TRAILER } from './image-value';
 import {
   entryOffset,
   itemRange,
@@ -22,7 +23,7 @@ export interface ListItem {
   /** Its range in the list value (in its source's, too, when the list's `source` is set) */
   offset: number;
   length: number;
-  /** Its first bytes (up to the length asked) */
+  /** Its first bytes (up to the length asked); an image's trailer, which says what it is */
   head: Uint8Array;
 }
 
@@ -70,10 +71,10 @@ export async function readListItem(
     range = itemRange(info, i, e.bytes);
   }
   if (!range) return null;
-  const n = Math.min(length, range.length);
+  const isImage = info.item === 'image';
+  const n = Math.min(length, range.length, isImage ? IMAGE_TRAILER : range.length);
+  const from = range.offset + (isImage ? range.length - n : 0);
   const head =
-    n > 0
-      ? (await req(client, node, port, range.offset, n, priority, signal)).bytes
-      : new Uint8Array(0);
+    n > 0 ? (await req(client, node, port, from, n, priority, signal)).bytes : new Uint8Array(0);
   return { index: i, offset: range.offset, length: range.length, head };
 }

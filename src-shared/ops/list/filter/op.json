@@ -7,7 +7,7 @@
   "aliases": ["filter", "where", "keep", "select", "grep", "only", "remove items", "drop items"],
   "since": "4.3.0",
   "inputs": [
-    { "id": "in", "type": "list" },
+    { "id": "in", "type": "list", "items": ["bytes", "text", "number", "bool", "image"] },
     { "id": "keep", "type": "list", "items": ["bool"] }
   ],
   "outputs": [{ "id": "out", "type": "list", "typeOf": "in" }],

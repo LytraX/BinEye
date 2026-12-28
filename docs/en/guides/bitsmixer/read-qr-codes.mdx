@@ -61,6 +61,15 @@ Wire **Details** to a <Node id="bitsmixer/monitor.tree" />. For each code it has
 | `gs1` | `true` for a GS1 code, as on goods and medicine |
 | `sequence` | its place, when a longer text is split over several codes. Join their data in that order |
 
+## A code in every frame
+
+A text that is too long for one code can come as an animation, with a part in every frame. Wire **All frames** of
+<Op id="image.file.decode" /> to <Op id="image.qr.read" />: **Text** is a list with the text of each frame. Put
+<Op id="list.join.join" /> after it, with an empty **Separator**, for the whole.
+
+When a frame has no code, the node stops and names it. Set **Pictures it can't read** to **Skip** to go on with the
+others.
+
 ## When no code is found
 
 *No QR code found* gives the picture's size with it. Try these:

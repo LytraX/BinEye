@@ -656,6 +656,24 @@ def transposed(blob):
     return [v.Image(RGBA8, *p.size, p.tobytes()) for p in pictures]
 
 
+def sunrise(heights):
+    """An animation of 16 × 10 pixels, a sun at each of these heights over a hill, and its frames"""
+    gif = load("gif-oracle")
+    colours = [(24, 32, 72, 255), (250, 200, 70, 255), (30, 80, 60, 255), (226, 110, 90, 255)]
+    frames = []
+    for height in heights:
+        rows = [[3 if y > 5 else 0] * 16 for y in range(10)]
+        for y in range(10):
+            for x in range(16):
+                if (x - 5) ** 2 + (y - 9 + height) ** 2 < 6:
+                    rows[y][x] = 1
+                if y >= 9 - min(x, 15 - x) // 4:
+                    rows[y][x] = 2
+        frames.append(rows)
+    file = gif.gif(16, 10, *(gif.control(delay=20) + gif.frame(rows) for rows in frames), palette=colours)
+    return file, [v.Image(RGBA8, 16, 10, bytes(c for row in rows for n in row for c in colours[n])) for rows in frames]
+
+
 def examples():
     make, decode = "image.raw.make", "image.file.decode"
 
@@ -702,6 +720,7 @@ def examples():
     four = hand(BGRA8, 2, 2, "0000FFFF 00FF00FF FF0000FF FFFFFFFF")
     assert split_channels(four)["green"].pixels.hex() == "00ff00ff"
     photo, _, up = held_photo(6)
+    animation, frames = sunrise(range(2, 8))
     # Its red corner is at the top left when it's upright: L, then its column as a row
     letter = [[1, 0, 0], [1, 0, 0], [1, 1, 0], [0, 0, 0]]
     swapped = bytes(255 * c for column in zip(*letter) for c in column)
@@ -759,6 +778,10 @@ def examples():
                             "turn": op("image.area.turn", mirror=True, turn="left")},
                [("data.out", "image.in"), ("image.image", "turn.in")], "turn", "out",
                v.Image(GREY8, 3, 4, upright).value),
+            ex("every-frame", {"file": node(animation.hex()), "decode": op(decode), "turn": op("image.area.turn"),
+                               "last": op("list.shape.last")},
+               [("file.out", "decode.in"), ("decode.all", "turn.in"), ("turn.out", "last.in")], "last", "out",
+               turn(frames[-1], "right").value),
         ],
     }
 

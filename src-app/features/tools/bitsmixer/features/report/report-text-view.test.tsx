@@ -4,7 +4,7 @@ import {
   lineIndexId,
   recordJsonId,
   textDetectId,
-  textItemId,
+  viewItemId,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -134,7 +134,7 @@ it.each([
     // A new value: its key and its result, as the engine gives them
     const edit = (value: string) =>
       useEngineStore.setState({
-        keys: { [from]: value, [json]: value, [textItemId(id)]: value },
+        keys: { [from]: value, [json]: value, [viewItemId(id)]: value },
         results: { [from]: { size: SIZE, known: SIZE, state: 'done', head: new Uint8Array() } },
       });
     if (refused) refusedJson.add(json);

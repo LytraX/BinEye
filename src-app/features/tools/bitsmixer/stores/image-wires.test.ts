@@ -16,7 +16,14 @@ import {
   FORMAT_JSON,
   PIXELS_TO_BYTES,
 } from '@shared/tools/bitsmixer/projection/converters';
-import { IMAGE_OPS, imageOpId, type ImageOp } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import {
+  entropyId,
+  IMAGE_OPS,
+  imageOpId,
+  viewItemId,
+  type ImageOp,
+} from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { reportViews } from '@shared/tools/bitsmixer/projection/report-view-options';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { sidebarViews } from '@/bitsmixer/features/sidebar/show-in-sidebar';
 import { useBmSettings } from './bm-settings';
@@ -55,10 +62,6 @@ it('goes into an Image view, a Save to file and a Hex view as it is', () => {
     expect(wire && converterOf(sheet(), wire)).toBeNull();
     expect(wiredSource(sheet(), to(view))?.type).toBe('image');
   }
-  expect(sidebarViews('image')).toEqual({
-    view: 'monitor.image',
-    others: ['monitor.hex', 'monitor.entropy'],
-  });
 });
 
 it('gets a Pixels to bytes chip into a port that takes bytes', () => {
@@ -125,14 +128,36 @@ it('says so where the converters on wires are off', () => {
   expect(dropRefusal(sheet(), image(make), to(digest))).toEqual({ kind: 'pixels' });
 });
 
-it('refuses a list that would give a picture for each item', () => {
-  const lines = add({ kind: 'input.list' });
+it('gives a list of pictures for a list, which only an Image view and a Hex view show', () => {
   const split = op('list.split.chunk');
-  expect(sheet().connect({ node: lines, port: 'out' }, to(make))).toBe(false);
-  expect(dropRefusal(sheet(), { node: split, port: 'out' }, to(make))).toMatchObject({
-    kind: 'listOfImages',
-  });
-  expect(words({ node: split, port: 'out' }, to(make))).toContain('a list of pictures');
+  expect(sheet().connect({ node: split, port: 'out' }, to(make))).toBe(true);
+  for (const kind of ['monitor.image', 'monitor.hex'] as const)
+    expect(sheet().connect(image(make), to(add({ kind })))).toBe(true);
+  for (const kind of ['monitor.text', 'monitor.tree'] as const) {
+    const view = add({ kind });
+    expect(dropRefusal(sheet(), image(make), to(view))).toEqual({ kind: 'pixels' });
+  }
+  const digest = op('hash.sha2.digest');
+  expect(sheet().connect(image(make), to(digest))).toBe(true);
+  const wire = sheet().edges.find(e => e.to.node === digest);
+  expect(wire && converterOf(sheet(), wire)).toMatchObject({ op: PIXELS_TO_BYTES });
+  const sort = op('list.choose.sort');
+  expect(words(image(make), to(sort))).toBe(
+    'This takes a list of bytes, texts, numbers or bools; this wire carries a list of images'
+  );
+  expect(words(image(make), to(op('list.join.join')))).toBe(
+    'This takes a list of bytes or texts; this wire carries a list of images'
+  );
+});
+
+it('is shown in an Image view first, a list of them too', () => {
+  for (const type of ['image', 'list<image>']) {
+    expect(sidebarViews(type)).toEqual({
+      view: 'monitor.image',
+      others: ['monitor.hex', 'monitor.entropy'],
+    });
+  }
+  expect(reportViews('list<image>')).toEqual(['hex']);
 });
 
 it('puts the hidden ops its views read on each image, once', () => {
@@ -147,6 +172,41 @@ it('puts the hidden ops its views read on each image, once', () => {
     ]);
   }
   expect(Object.keys(nodes)).toHaveLength(1 + Object.keys(IMAGE_OPS).length);
+});
+
+it.each([
+  ['an Image view', 'monitor.image'],
+  ['a Hex view', 'monitor.hex'],
+  ['an Entropy view', 'monitor.entropy'],
+] as const)('gives %s one picture of a list, by an Item at of its own', (_name, kind) => {
+  sheet().connect({ node: op('list.split.chunk'), port: 'out' }, to(make));
+  const view = add({ kind });
+  expect(sheet().connect(image(make), to(view))).toBe(true);
+  const { nodes, wires } = projectGraph(
+    sheet(),
+    id => (id ? VALUE : null),
+    {},
+    {},
+    {},
+    {},
+    { [view]: 2 }
+  );
+  const item = viewItemId(view);
+  expect(nodes[item]).toMatchObject({ op: 'list.shape.item-at', params: { index: 2 } });
+  expect(wires).toContainEqual({ from: `${make}.image`, to: `${item}.in` });
+  const kinds = Object.keys(IMAGE_OPS) as ImageOp[];
+  for (const id of kinds)
+    expect(wires).toContainEqual({
+      from: `${item}.out`,
+      to: `${imageOpId(id, item, 'out')}.in`,
+    });
+  if (kind === 'monitor.entropy')
+    expect(wires).toContainEqual({
+      from: `${imageOpId('pixels', item, 'out')}.out`,
+      to: `${entropyId(view)}.in`,
+    });
+  // None on the list itself
+  expect(nodes[imageOpId('fit', make, 'image')]).toBeUndefined();
 });
 
 it('is a chain’s port, with no value typed in', () => {

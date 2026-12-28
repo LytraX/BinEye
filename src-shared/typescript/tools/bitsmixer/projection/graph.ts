@@ -1,7 +1,7 @@
 import type { PortRef } from '../../../format/words';
 import type { BmChain, BmGraph, BmInputValue, BmNode, BmRefused, BmWire } from '../client/types';
 import { encodingOf } from '../encodings/encodings';
-import { isList, itemOf, type Typing } from '../list-types';
+import { isList, itemOf, type NoListOf, type Typing } from '../list-types';
 import { chainPorts } from './chain-interface';
 import { portRules, type FlowSheet, type OpLookup } from './ports';
 import { engineRepeat } from './repeat-form';
@@ -22,7 +22,6 @@ import {
   detectId,
   detectJsonId,
   entropyId,
-  entropyItemId,
   frequencyId,
   IMAGE_OPS,
   imageOpId,
@@ -36,7 +35,7 @@ import {
   copyNodeId,
   pinNodeId,
   queryProbeId,
-  textItemId,
+  viewItemId,
   type CopyProbe,
   type ImageOp,
   type PinDraft,
@@ -88,6 +87,14 @@ export const FREQUENCY_OP = 'analyse.bytes.frequency';
 const DECODE_OP = 'text.encoding.decode';
 const DETECT_OP = 'text.encoding.detect';
 const FORMAT_JSON_OP = 'format.json.format';
+
+const IMAGE_LIST = 'list<image>';
+/** The monitors that show one item of a list of images, or save it */
+const ITEM_VIEWS: ReadonlySet<string> = new Set([
+  'monitor.image',
+  'monitor.hex',
+  'monitor.entropy',
+]);
 
 export const ARCHIVE_DETECT_OP = 'compress.archive.detect';
 const ARCHIVE_OPS = new Set(['compress.archive.list', 'compress.archive.extract']);
@@ -145,8 +152,16 @@ function usedDefinitions(
 export type ValueOf = (source: string | null) => BmInputValue | UnreadText | null;
 
 export function graphProjection(specOf: OpLookup) {
-  const { flowOf, portOf, outputTypeOf, typeKnown, wireEmpty, converterOf, passingPair } =
-    portRules(specOf);
+  const {
+    flowOf,
+    portOf,
+    outputTypeOf,
+    leftOutAt,
+    typeKnown,
+    wireEmpty,
+    converterOf,
+    passingPair,
+  } = portRules(specOf);
   /**
    * The engine's graph of a sheet; `valueOf` gives a source's engine value (the source store's)
    *
@@ -528,13 +543,16 @@ export function graphProjection(specOf: OpLookup) {
             toType: ty.takes ?? '',
           },
         };
-      const { node } = edge.to;
-      const reader = nodeIn(sheet.nodes, node);
-      if (reader?.kind === 'chain') {
-        const { hash } = reader.definition;
-        return { error: ty.error, values: { node, op: hash, chain: hash } };
+      return noItemsRefusal(ty.error, edge.to.node);
+    };
+    /** The engine's error for a node that would give a list or a record for each item */
+    const noItemsRefusal = (error: NoListOf, id: string): BmRefused => {
+      const node = nodeIn(sheet.nodes, id);
+      if (node?.kind === 'chain') {
+        const { hash } = node.definition;
+        return { error, values: { node: id, op: hash, chain: hash } };
       }
-      return { error: ty.error, values: { node, op: reader?.kind === 'op' ? reader.op : '' } };
+      return { error, values: { node: id, op: node?.kind === 'op' ? node.op : '' } };
     };
     const reportViews: (ReportViewSettings & { id: string; from: string; type: string })[] = [];
     const treeWires = new Map<string, Map<string, BmEdge>>();
@@ -569,9 +587,11 @@ export function graphProjection(specOf: OpLookup) {
       const template = target?.kind === 'op' && target.op === TEMPLATE_OP ? target : null;
       const start = engineStart(e);
       const drifted = drifts(e.from);
+      const leftOut = leftOutAt(sheet, e.from);
       if (
         !start ||
         !left.has(e) ||
+        leftOut ||
         ((target?.kind === 'chain' || drifted || refused(e)) && wireEmpty(sheet, e, asked)) ||
         (drifted && !takesOther(e))
       ) {
@@ -583,6 +603,9 @@ export function graphProjection(specOf: OpLookup) {
         stop(e);
         const broken = start && !wireEmpty(sheet, e, asked) ? brokenBy(e) : null;
         if (broken) refuse(e, broken);
+        const reader = nodes[e.to.node];
+        if (leftOut && reader.type !== 'input')
+          reader.refused = noItemsRefusal(leftOut, e.from.node);
         continue;
       }
       if (target?.kind === 'monitor.report') {
@@ -772,6 +795,29 @@ export function graphProjection(specOf: OpLookup) {
     }
     // An image's picture, tiles, PNG and rows: hidden ops on each image output, which run only when
     // a view, a save or an agent asks for them
+    const imageOps = (from: string) => {
+      const dot = from.lastIndexOf('.');
+      for (const [kind, op] of Object.entries(IMAGE_OPS)) {
+        const id = imageOpId(kind as ImageOp, from.slice(0, dot), from.slice(dot + 1));
+        if (nodes[id]) continue;
+        const spec = specOf(op);
+        nodes[id] = { type: 'op', op, ...(spec ? { opVersion: spec.version } : {}), params: {} };
+        wires.push({ from, to: `${id}.in` });
+      }
+    };
+    // A list: a view shows one item, from a hidden Item at on the list. Gives where the item is
+    const itemFor = (view: string, from: string, index = steps[view] ?? 0): string => {
+      const id = viewItemId(view);
+      const spec = specOf(ITEM_AT_OP);
+      nodes[id] = {
+        type: 'op',
+        op: ITEM_AT_OP,
+        ...(spec ? { opVersion: spec.version } : {}),
+        params: { index },
+      };
+      wires.push({ from, to: `${id}.in` });
+      return `${id}.out`;
+    };
     for (const n of sheet.nodes) {
       const ports =
         n.kind === 'op'
@@ -785,17 +831,18 @@ export function graphProjection(specOf: OpLookup) {
         if (outputTypeOf(sheet, { node: n.id, port }) !== 'image') continue;
         if (drifts({ node: n.id, port })) continue;
         const from = endOf({ node: n.id, port });
-        if (!from) continue;
-        const dot = from.lastIndexOf('.');
-        for (const [kind, op] of Object.entries(IMAGE_OPS)) {
-          const id = imageOpId(kind as ImageOp, from.slice(0, dot), from.slice(dot + 1));
-          if (nodes[id]) continue;
-          const spec = specOf(op);
-          nodes[id] = { type: 'op', op, ...(spec ? { opVersion: spec.version } : {}), params: {} };
-          wires.push({ from, to: `${id}.in` });
-        }
+        if (from) imageOps(from);
       }
     }
+    // Every view of a list of images shows, or saves, one of them
+    const itemViews = reportViews.filter(view => view.type === IMAGE_LIST);
+    for (const n of sheet.nodes) {
+      if (!ITEM_VIEWS.has(n.kind)) continue;
+      const e = edgeTo(sheet.edges, { node: n.id, port: MONITOR_IN });
+      const from = startOf(e);
+      if (e && from && outputTypeOf(sheet, e.from) === IMAGE_LIST) imageOps(itemFor(n.id, from));
+    }
+    for (const view of itemViews) imageOps(itemFor(view.id, view.from));
     // Both monitors can read the JSON of a record pin. Text also indexes the value it shows.
     const textInputs: {
       id: string;
@@ -829,7 +876,7 @@ export function graphProjection(specOf: OpLookup) {
     for (const n of textInputs) {
       const { from } = n;
       let { type } = n;
-      if (type === 'image') continue;
+      if (type === 'image' || type === IMAGE_LIST) continue;
       let indexed = from;
       // A record isn't text: the view shows its JSON, and indexes that
       if (type === 'record') {
@@ -838,16 +885,7 @@ export function graphProjection(specOf: OpLookup) {
       }
       const item = itemOf(type);
       if (item) {
-        // A list: the view shows one item, a hidden Item at on the list, and indexes it
-        const spec = specOf(ITEM_AT_OP);
-        nodes[textItemId(n.id)] = {
-          type: 'op',
-          op: ITEM_AT_OP,
-          ...(spec ? { opVersion: spec.version } : {}),
-          params: { index: n.forExport ? 0 : (steps[n.id] ?? 0) },
-        };
-        wires.push({ from, to: `${textItemId(n.id)}.in` });
-        indexed = `${textItemId(n.id)}.out`;
+        indexed = itemFor(n.id, from, n.forExport ? 0 : undefined);
         type = item;
       }
       // Scalar values occupy one line and do not feed a byte-based line index.
@@ -903,18 +941,9 @@ export function graphProjection(specOf: OpLookup) {
       // Counts are drawn as they are
       if (n.type === COUNTS_TYPE) continue;
       let { from } = n;
-      // A list: the view measures one item, a hidden Item at on the list
-      if (itemOf(n.type)) {
-        const spec = specOf(ITEM_AT_OP);
-        nodes[entropyItemId(n.id)] = {
-          type: 'op',
-          op: ITEM_AT_OP,
-          ...(spec ? { opVersion: spec.version } : {}),
-          params: { index: steps[n.id] ?? 0 },
-        };
-        wires.push({ from, to: `${entropyItemId(n.id)}.in` });
-        from = `${entropyItemId(n.id)}.out`;
-      }
+      // An image is measured by its pixels, of a list by the one item's
+      if (n.type === IMAGE_LIST) from = `${imageOpId('pixels', viewItemId(n.id), 'out')}.out`;
+      else if (itemOf(n.type)) from = itemFor(n.id, from);
       const entropy = n.mode === 'entropy';
       const op = entropy ? ENTROPY_OP : FREQUENCY_OP;
       const spec = specOf(op);

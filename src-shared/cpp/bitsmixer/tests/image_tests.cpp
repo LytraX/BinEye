@@ -7,6 +7,7 @@
 #include "core/op_memory.h"
 #include "core/store.h"
 #include "engine/graph.h"
+#include "engine/list.h"
 #include "engine/run.h"
 #include "image/picture.h"
 #include "image/pixels.h"
@@ -91,6 +92,70 @@ void anyOrder(Tally& t, Store& store, const std::string& name, const Bytes& file
                                       "\n    a fresh run: " + want.substr(0, 400)))
             return;
         before = now;
+    }
+}
+
+// All frames against each frame alone: the same pictures, or an error that one of them has too.
+// With what's damaged kept, the ones before the first damaged one
+void allFrames(Tally& t, Store& store, const std::string& name, const Bytes& file, bool stored,
+               bool keep, std::mt19937& random, int& lists, int& shorter) {
+    const Rope in = ropeFromBytes(store, file.data(), file.size());
+    const int all = decode().outputIndex("all");
+    std::vector<Bytes> each;
+    std::set<std::string> errors;
+    bool cut = false;
+    auto frame = [&](uint64_t n, bool kept) {
+        return runOp(store, decode(), asked(static_cast<int64_t>(n), stored, kept), {{"in", in}});
+    };
+    auto factsOf = [](const RunResult& r) {
+        const Bytes facts = readRope(r.outputs.back());
+        return std::string(facts.begin(), facts.end());
+    };
+    // A damaged file says how many it has only when what's damaged is kept
+    uint64_t count = 1;
+    try {
+        const std::string said = factsOf(frame(1, true));
+        count = std::stoull(said.substr(said.find(':') + 1));
+    } catch (const OpError&) {
+    }
+    for (uint64_t n = 1; n <= count; ++n) {
+        try {
+            const RunResult r = frame(n, keep);
+            const std::string said = factsOf(r);
+            if (!cut) each.push_back(readRope(r.outputs[0]));
+            // The damage itself may be anywhere in the file: the list says where it ends
+            if (keep && said.find("\"damage\"") != std::string::npos) errors.insert("");
+        } catch (const OpError& e) {
+            errors.insert(e.id().name);
+            cut = true;
+        }
+    }
+    const std::string label =
+        name + ", all frames" + (stored ? " stored" : "") + (keep ? " keep" : "");
+    for (const uint64_t step : {uint64_t{0}, uint64_t{1 + random() % 3000}}) {
+        RunOptions o;
+        o.stepBytes = step;
+        o.part = all;
+        RawParams params = asked(1, stored, keep);
+        params.erase("frame");
+        try {
+            const RunResult r = runOp(store, decode(), params, {{"in", in}}, o);
+            const list::Reader list(r.outputs[static_cast<size_t>(all)]);
+            bool same = list.count() <= each.size();
+            for (uint64_t k = 0; same && k < list.count(); ++k)
+                same = list.itemBytes(k) == each[static_cast<size_t>(k)];
+            t.check(same, label + ": a frame isn't the one the Image output gives");
+            const bool whole = list.count() == count;
+            t.check(whole
+                        ? !list.info().skipped
+                        : keep && !errors.empty() && list.info().skipped == count - list.count() &&
+                              list.info().firstSkipped == list.count() + 1,
+                    label + ": " + std::to_string(list.count()) + " of " + std::to_string(count));
+            ++(whole ? lists : shorter);
+        } catch (const OpError& e) {
+            t.check(errors.count(e.id().name) != 0,
+                    label + ": " + e.id().name + ", which no frame alone says");
+        }
     }
 }
 
@@ -760,13 +825,27 @@ void runImageTests(Tally& t, const std::string& opsDir) {
     uint32_t seed = 1;
     const auto vectors = loadVectors(opsDir, "image/decode");
     for (const auto& v : vectors) {
-        std::set<Bytes> done;
+        std::set<Bytes> done, every;
         for (const auto& one : v.cases) {
             if (one.file.find("animation.json") == std::string::npos) continue;
             const Bytes& file = one.inputs.at("in").bytes;
             if (done.insert(file).second) anyOrder(t, store, one.name, file, seed++);
         }
         t.check(done.size() > 30, "the animations' vectors are there");
+        std::mt19937 random(7);
+        int lists = 0, shorter = 0;
+        for (const auto& one : v.cases) {
+            const Bytes& file = one.inputs.at("in").bytes;
+            // One that is refused for its size would take that room here, a frame at a time
+            if (one.outputErrors.count("all") || file.size() > 20000 || !every.insert(file).second)
+                continue;
+            for (const bool stored : {false, true})
+                for (const bool keep : {false, true})
+                    allFrames(t, store, one.name, file, stored, keep, random, lists, shorter);
+        }
+        t.check(lists > 1000 && shorter > 50, "All frames gave " + std::to_string(lists) +
+                                                  " lists and " + std::to_string(shorter) +
+                                                  " that end early");
     }
     constexpr uint32_t kSide = 120, kFrames = 40;
     stepReads(t, store, kChunk, recording(kSide, kFrames), kFrames);

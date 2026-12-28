@@ -67,6 +67,11 @@ struct GroupProgram {
         // -1 when nothing is wired
         std::vector<std::pair<std::string, int>> ins;
         std::vector<int> outs; // the slot of each output
+        // The outputs it doesn't make: an op's that is made apart (PortSpec::apart), or `part`'s
+        // others, and those that a run per item leaves out. Empty: it makes them all
+        std::vector<bool> absent;
+        int part = -1; // the output it makes apart
+        bool makes(size_t o) const { return o >= absent.size() || !absent[o]; }
         // An op
         const OpSpec* spec = nullptr;
         RawParams params;
@@ -163,15 +168,23 @@ bool samePass(const Rope& before, const Rope& after, bool list, bool oneInput);
 // input, which then has the list that the pass before gave
 void pairList(std::vector<std::string>& lists, const std::string& pairPort);
 
+// The inner node's output that a request reads
+struct GroupProbe {
+    NodeId node;
+    size_t port = 0;
+};
+
 // One run of a program on its ports' values (an item's, or a pass's), in steps of about a slice's
 // bytes. Throws Cancelled on a cancel, LimitError at the time limit; an inner node's failure is
 // its result, not thrown.
 class GroupRunner {
 public:
-    // `keep`: every step runs and its values are kept (a request on an inner node), not only the
-    // ones the outputs need
+    // `keep`: every step runs and its values are kept (a request on an inner node, this one), not
+    // only the ones the outputs need. A step that makes an output apart still runs only for who
+    // reads it
     GroupRunner(Store& store, std::shared_ptr<const GroupProgram> program,
-                std::map<std::string, Rope> ports, const CancelToken& cancel, bool keep = false);
+                std::map<std::string, Rope> ports, const CancelToken& cancel,
+                std::shared_ptr<const GroupProbe> keep = nullptr);
     ~GroupRunner();
     GroupRunner(const GroupRunner&) = delete;
     GroupRunner& operator=(const GroupRunner&) = delete;
@@ -210,7 +223,7 @@ private:
     Store& store_;
     std::shared_ptr<const GroupProgram> program_;
     const CancelToken* cancel_;
-    bool keep_;
+    std::shared_ptr<const GroupProbe> keep_;
     std::unique_ptr<State> state_;
     std::vector<Rope> outputs_;
     std::shared_ptr<const GroupFailure> failure_;

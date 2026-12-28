@@ -59,8 +59,8 @@ const CONVERTER_FIELDS = new Set(['op', 'opVersion', 'params']);
 
 /**
  * The converter a wire needs between what it carries and the type its port takes, or null: Decode
- * text for bytes into a `text` port, Encode text for text into a `bytes` port (a list of either,
- * per item)
+ * text for bytes into a `text` port, Encode text for text into a `bytes` port, Pixels to bytes and
+ * Decode image between an image and bytes (a list of any, per item)
  */
 export function converterOpFor(
   carried: string,
@@ -77,11 +77,10 @@ export function converterOpFor(
     (takesText(portType) || accepts?.includes('text'))
   )
     return FORMAT_JSON;
-  if (carried === 'image')
-    return portType === 'bytes' && !accepts?.includes('image') ? PIXELS_TO_BYTES : null;
-  // A list of files would give a list of pictures, which doesn't exist
-  if (portType === 'image') return carried === 'bytes' ? DECODE_IMAGE : null;
   const item = itemOf(carried) ?? carried;
+  if (item === 'image')
+    return portType === 'bytes' && !accepts?.includes('image') ? PIXELS_TO_BYTES : null;
+  if (portType === 'image') return item === 'bytes' ? DECODE_IMAGE : null;
   if (item === 'bytes' && portType === 'text') return DECODE_TEXT;
   if (item === 'text' && portType === 'bytes') return ENCODE_TEXT;
   return null;

@@ -30,14 +30,17 @@ import type { TranslationKey } from '@i18n';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import {
   entropyId,
-  entropyItemId,
+  viewItemId,
   frequencyId,
   imageOpId,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { isList } from '@shared/tools/bitsmixer/list-types';
-import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
-import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
-import { pageStateKey } from '@/bitsmixer/stores/open-chain';
+import {
+  ListStepper,
+  sharedListKey,
+  useItemStep,
+  useListView,
+} from '@/bitsmixer/features/lists/list-stepper';
 import { useOutputState, usePortHead, useStop } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useFailedTitle } from '@/bitsmixer/features/nodes/error-node-title';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -130,13 +133,9 @@ function EntropyMonitorViewImpl({
     isListValue && !!source && !noInput && !sourceCancelled && !wired?.error,
     sharedListKey(node.id, input)
   );
-  const stateKey = pageStateKey(node.id);
-  const listIndex = listView.index;
-  useEffect(() => {
-    if (isListValue) usePinDrafts.getState().setStep(stateKey, listIndex);
-  }, [isListValue, stateKey, listIndex]);
+  useItemStep(node.id, isListValue, listView.index);
   const itemSize = useEngineStore(s =>
-    isListValue ? (s.results[entropyItemId(node.id)]?.size ?? null) : null
+    isListValue ? (s.results[viewItemId(node.id)]?.size ?? null) : null
   );
   const listEmpty = isListValue && listView.info?.count === 0;
   const canRead = !!source && !noInput && !sourceCancelled;
@@ -165,7 +164,8 @@ function EntropyMonitorViewImpl({
   const isImage = wiredType === 'image' && !!engineSource && !!endPort;
   const pixels = usePortHead(isImage ? imageOpId('pixels', engineSource, endPort) : null, 'out');
   const measured = isImage ? pixels : wired?.value;
-  const size = isListValue ? itemSize : (measured?.size ?? null);
+  const ofList = listView.slice?.image ? listView.slice.length : itemSize;
+  const size = isListValue ? ofList : (measured?.size ?? null);
   const total = entropyMode ? (size !== null ? blocksOfSize(size, blockSize) : blocks.count) : 256;
   const [hover, setHover] = useState<{ x: number; index: number } | null>(null);
   const [selected, setSelected] = useState<number | null>(null);

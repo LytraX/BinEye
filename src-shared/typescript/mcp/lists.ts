@@ -2,7 +2,7 @@
  * A list read as its items, a piece at a time, through the windows of the value that ran last: the
  * engine keeps a list as its items' bytes, an index and a trailer, which are no reader's business
  */
-import { itemValue } from '../headless/bitsmixer/engine-value';
+import { itemValue, printedPart } from '../headless/bitsmixer/engine-value';
 import type { OpenDocument } from '../headless/document';
 import {
   entryOffset,
@@ -44,12 +44,13 @@ export function listPiece(
   for (let i = from; i < info.count; i++) {
     const at = entryOffset(info, i);
     const entry = at === null ? undefined : (read(at, LIST_ENTRY) ?? undefined);
-    const range = itemRange(info, i, entry);
-    if (!range) break;
+    const item = itemRange(info, i, entry);
+    if (!item) break;
+    const range = printedPart(info.item, item);
     const whole = range.length <= ITEM_MOST;
     const bytes = range.length ? read(range.offset, whole ? range.length : ITEM_MOST) : null;
     const value = bytes ?? new Uint8Array();
-    const item: unknown = whole
+    const shown: unknown = whole
       ? itemValue(info.item, value)
       : ({
           start: itemValue(
@@ -59,8 +60,8 @@ export function listPiece(
           size: range.length,
           cut: true,
         } satisfies ItemStart);
-    if (items.length && !fits([...items, item])) break;
-    items.push(item);
+    if (items.length && !fits([...items, shown])) break;
+    items.push(shown);
   }
   return { count: info.count, items };
 }

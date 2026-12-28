@@ -32,6 +32,8 @@ function add(node: Parameters<ReturnType<typeof useSheetStore.getState>['addNode
 
 const out = (node: string, port = 'out') => ({ node, port });
 const sheet = () => useSheetStore.getState();
+const typedOutputs = (op: string) =>
+  Object.fromEntries(specOf(op)?.outputs.map(({ id, type }) => [id, type]) ?? []);
 
 describe('the typing rule (the engine’s Graph::computeTyping)', () => {
   it('takes a list of what a single-value port takes per item, and a list port whole', () => {
@@ -61,6 +63,33 @@ describe('the typing rule (the engine’s Graph::computeTyping)', () => {
     });
     expect(typing(split, { in: 'list<text>' }, {})).toEqual({ ok: false, error: 'listOfLists' });
     expect(typing(json, { in: 'list<text>' }, {})).toEqual({ ok: false, error: 'listOfRecords' });
+  });
+
+  it('runs an op per item when any output can be in a list, and leaves the others out', () => {
+    const qr = specOf('image.qr.read');
+    const set = specOf('record.path.set');
+    if (!qr || !set) throw new Error('specs');
+    const each = typing(qr, { in: 'list<image>' }, {});
+    expect(each).toMatchObject({ ok: true, lifted: true, outputs: { text: 'list<text>' } });
+    expect(each).toMatchObject({ leftOut: { all: 'listOfLists', details: 'listOfRecords' } });
+    expect(typing(qr, { in: 'image' }, {})).not.toHaveProperty('leftOut');
+    // Each pass gives the next one its record
+    const paths = { in: 'record', path: 'list<text>' };
+    expect(typing(set, paths, {})).toMatchObject({ leftOut: { out: 'listOfRecords' } });
+    expect(typing(set, paths, {}, false, true)).toEqual({ ok: false, error: 'listOfRecords' });
+  });
+
+  it('takes a list of images only where the port names them', () => {
+    const images = 'list<image>';
+    const taken = ['item-at', 'first', 'last', 'slice', 'reverse', 'count'].map(
+      name => `list.shape.${name}`
+    );
+    for (const id of [...taken, 'list.choose.filter', 'list.choose.unique'])
+      expect(howTaken(specOf(id)?.inputs[0] ?? { type: '' }, images)).toBe('whole');
+    for (const id of ['list.choose.sort', 'list.join.join', 'format.json.format'])
+      expect(howTaken(specOf(id)?.inputs[0] ?? { type: '' }, images)).toBeNull();
+    expect(howTaken({ type: 'image' }, images)).toBe('each');
+    expect(howTaken({ type: 'bytes' }, images)).toBeNull();
   });
 
   it('follows an input (Join, Item at) and a parameter (Query’s Values)', () => {
@@ -213,6 +242,26 @@ describe('lists on the sheet', () => {
     expect(dropRefusal(sheet(), out(split), { node: dec, port: 'in' })).toMatchObject({
       kind: 'listOfLists',
     });
+  });
+
+  it('makes no wire from an output that a run per item leaves out', () => {
+    const files = add({ kind: 'input.list' });
+    const text = add({ kind: 'input' });
+    const find = add({ kind: 'op', op: 'extract.strings.find' });
+    const tree = add({ kind: 'monitor.tree' });
+    const into = { node: find, port: 'in' };
+    const found = Object.keys(typedOutputs('extract.strings.find')).find(
+      id => typedOutputs('extract.strings.find')[id] === 'record'
+    );
+    if (!found) throw new Error('a record');
+    const words = { kind: 'listOfRecords', op: 'extract.strings.find' };
+    expect(sheet().connect(out(files), into)).toBe(true);
+    expect(dropRefusal(sheet(), out(find, found), { node: tree, port: 'in' })).toEqual(words);
+    // And no list where such a wire is
+    expect(sheet().connect(out(text), into)).toBe(true);
+    expect(sheet().connect(out(find, found), { node: tree, port: 'in' })).toBe(true);
+    expect(dropRefusal(sheet(), out(files), into)).toEqual(words);
+    expect(sheet().connect(out(files), into)).toBe(false);
   });
 
   it('formats a record for a text port and offers Text to number on a number port', () => {

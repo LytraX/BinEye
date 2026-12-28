@@ -39,7 +39,6 @@ export function dropHintText(t: Say, refusal: DropRefusal, target: string): stri
       return t(`${base}.${refusal.bools ? 'perItemBool' : 'perItem'}`, { target });
     case 'listOfLists':
     case 'listOfRecords':
-    case 'listOfImages':
       return t(
         `${base}.${refusal.kind}${refusal.kind === 'listOfRecords' && refusal.name ? 'Chain' : ''}`,
         {
@@ -52,6 +51,12 @@ export function dropHintText(t: Say, refusal: DropRefusal, target: string): stri
       return t('tools.bitsmixer.nodes.treeBuilder.wireKeyType');
     case 'loop':
       return t(`${base}.loop`);
+    case 'items': {
+      const items = refusal.takes.map(item => t(`tools.bitsmixer.types.plural.${item}`));
+      const last = items.pop();
+      const takes = items.length ? t(`${base}.or`, { a: items.join(', '), b: last }) : last;
+      return t(`${base}.items`, { items: takes, carries: carried(t, refusal.carries) });
+    }
     case 'types': {
       const takes = refusal.takes
         .map(type => carried(t, type))

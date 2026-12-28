@@ -36,6 +36,7 @@
   },
   "examples": {
     "photo-upright": "A picture lying on its side, as a phone saves it with Exif orientation 6: the wire sets it upright",
-    "mirrored": "A picture whose columns are its rows, Exif orientation 5"
+    "mirrored": "A picture whose columns are its rows, Exif orientation 5",
+    "every-frame": "Every frame of an animation, turned: the last one shown"
   }
 }

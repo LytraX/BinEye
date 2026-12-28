@@ -23,7 +23,7 @@ const char* valueTypeName(ValueType t);
 const char* paramTypeName(ParamType t);
 
 // A value's type as it flows on a wire: a single value, or a `list<T>` of items of one
-// type T: bytes, text, number or bool (bitsmixer-lists.md 1). A list has no list, record or image
+// type T: bytes, text, number, bool or image (bitsmixer-lists.md 1). A list has no list or record
 // items.
 struct VType {
     ValueType base = ValueType::Bytes; // the value's type, or a list's item type
@@ -35,10 +35,14 @@ struct VType {
 };
 // "bytes", "list<text>"
 std::string typeName(VType t);
-// A list's item type can be one of these
-inline bool listItemType(ValueType t) {
+// The items that can be typed, sorted and joined: those of a list port that doesn't name its own
+inline bool plainItemType(ValueType t) {
     return t == ValueType::Bytes || t == ValueType::Text || t == ValueType::Number ||
            t == ValueType::Bool;
+}
+// A list's item type can be one of these
+inline bool listItemType(ValueType t) {
+    return plainItemType(t) || t == ValueType::Image;
 }
 
 // A port or parameter constraint (bitsmixer-nodes.md 1.4)
@@ -67,7 +71,7 @@ struct PortSpec {
     // Other types the input takes as they are ("accepts"), besides the rule for every port
     // (portTakes)
     std::vector<ValueType> accepts;
-    // A port of type list: the item types it takes (empty: any of a list's four)
+    // A port of type list: the item types it takes (empty: any but images, which an op has to name)
     std::vector<ValueType> items;
     // An output's type from an input ("typeOf"): its index, -1 for none. For an output
     // of type list, a list of that input's (item) type; else that input's item type, or the
@@ -81,6 +85,11 @@ struct PortSpec {
     bool absentWhenFailed = false;
     // An output that the node doesn't show ("internal")
     bool internal = false;
+    // An output made by a run of its own, only when something asks for it ("apart"): the op's other
+    // outputs don't wait for it, nor it for them (OpContext::wants)
+    bool apart = false;
+    // The parameters that run doesn't read, by index: another value of one is no other run
+    std::vector<int> without{};
     bool takes(ValueType t) const {
         if (portTakes(type, t)) return true;
         for (ValueType a : accepts) {
@@ -96,9 +105,9 @@ struct PortSpec {
         }
         return false;
     }
-    // A list port takes a list of these items
+    // A port that takes a list whole takes one of these items
     bool takesItems(ValueType t) const {
-        if (items.empty()) return listItemType(t);
+        if (items.empty()) return plainItemType(t);
         for (ValueType i : items) {
             if (portTakes(i, t)) return true;
         }

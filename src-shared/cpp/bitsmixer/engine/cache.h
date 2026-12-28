@@ -47,6 +47,7 @@ struct RunTypes {
     std::vector<ValueType> inputs;
     std::vector<VType> outputs;
     std::vector<std::string> lifted, listParams;
+    int part = -1; // the output it makes apart (PortSpec::apart), -1 for a run of the others
 };
 
 // The key of an op's run (all its outputs); the parameters normalised as above. Wired parameters

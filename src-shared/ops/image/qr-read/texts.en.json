@@ -35,6 +35,14 @@
     "code": {
       "label": "Code",
       "tooltip": "Which code Data and Text have: 1 is the topmost in the picture"
+    },
+    "misfit": {
+      "label": "Pictures it can't read",
+      "tooltip": "On a list of pictures: Stop at the first one without such a code, naming it; or Skip it, leaving it out of every list (the strip says how many). On one picture it's always an error",
+      "values": {
+        "stop": "Stop",
+        "skip": "Skip"
+      }
     }
   },
   "errors": {
@@ -51,6 +59,7 @@
   "examples": {
     "link": "A small code with a link",
     "second": "Two codes in one picture: the second one from the top",
-    "from-qr": "The code that Generate QR makes, read back"
+    "from-qr": "The code that Generate QR makes, read back",
+    "in-parts": "An animation whose frames each hold a part of a message, one of them empty: read, and joined"
   }
 }

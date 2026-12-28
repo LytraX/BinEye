@@ -45,6 +45,7 @@ OPS = values.OPS
 SOURCE = "scripts/bitsmixer/qr-read-oracle.py"
 OP = "image.qr.read"
 FOLDER = "image/qr-read"
+MESSAGE = "Meet at the old mill at noon on Monday."
 TICKET = "https://example.com/ticket?id=4821&seat=12C"
 
 # ---- modules that other programs drew --------------------------------------------------------------
@@ -907,6 +908,53 @@ def png(picture):
             + chunk(b"IDAT", zlib.compress(lines, 9)) + chunk(b"IEND", b""))
 
 
+def in_parts(message):
+    """An animation whose frames hold 13 letters of a message each, its third empty"""
+    gif = load("gif-oracle")
+    texts = [message[i:i + 13] for i in range(0, len(message), 13)]
+    parts = [ink(Code(text, version=1), quiet=3) for text in texts]
+    side = len(parts[0])
+    parts.insert(2, blank(side, side))
+    pages = [gif.control(delay=50) + gif.frame([[int(v < 128) for v in row] for row in part]) for part in parts]
+    return gif.gif(side, side, *pages, palette=[(255, 255, 255), (0, 0, 0)]), texts
+
+
+def scenario():
+    """A list of pictures, one of them without a code: it stops the node, or is left out of every output"""
+    file, texts = in_parts(MESSAGE)
+
+    def numbers(*n):
+        return {"type": "number", "items": [{"hex": struct.pack("<BBHB", 0, 0, 8, k).hex()} for k in n]}
+
+    def asks(name, port, want, skipped=0):
+        return {"name": name, "request": {"node": "read", "port": port},
+                "expect": {"outcome": "value", "list": {**want, "skipped": skipped}, "lift": {"items": 4}}}
+
+    def fails(name, port, **more):
+        return {"name": name, "request": {"node": "read", "port": port},
+                "expect": {"outcome": "error", "error": f"{OP}.errors.allWhite", "errorNode": "read", **more}}
+    said = {"type": "text", "items": [{"text": t} for t in texts]}
+    return {
+        "source": "made: an animation of codes with an empty frame, its message chosen before (" + SOURCE + ")",
+        "graph": {"nodes": {"file": {"type": "input", "value": {"hex": file.hex()}},
+                            "decode": {"type": "op", "op": "image.file.decode", "opVersion": 1},
+                            "read": {"type": "op", "op": OP, "opVersion": 1}},
+                  "wires": [{"from": "file.out", "to": "decode.in"}, {"from": "decode.all", "to": "read.in"}]},
+        "steps": [
+            asks("how many codes each has", "count", numbers(1, 1, 0, 1)),
+            fails("the empty one has no text", "text", errorValues={"item": "3", "items": "4"}),
+            fails("and no bytes", "data"),
+            {"name": "skip", "edit": {"setParam": {"node": "read", "param": "misfit", "value": "skip"}}},
+            asks("the others' texts", "text", said, 1),
+            asks("it's in no list", "count", numbers(1, 1, 1), 1),
+            {"name": "alone", "edits": [{"disconnect": {"to": "read.in"}},
+                                        {"setParam": {"node": "decode", "param": "frame", "value": 3}},
+                                        {"connect": {"from": "decode.image", "to": "read.in"}}]},
+            fails("one picture is an error with Skip too", "text"),
+        ],
+    }
+
+
 def examples():
     link = Code("https://example.com")
     sender = Code("From: 12 Mill Lane")
@@ -937,6 +985,11 @@ def examples():
     made["graph"]["nodes"]["make"] = {"type": "op", "op": "generate.qr.make", "opVersion": 1}
     made["graph"]["wires"] = [{"from": "file.out", "to": "make.in"}, {"from": "make.image", "to": "decode.in"},
                               {"from": "decode.image", "to": "read.in"}]
+    many = reads(in_parts(MESSAGE)[0],
+                 [{**step("The parts, joined", "text", {"text": MESSAGE}), "request": {"node": "join"}}], misfit="skip")
+    many["graph"]["nodes"]["join"] = {"type": "op", "op": "list.join.join", "opVersion": 1, "params": {"separator": {"hex": ""}}}
+    many["graph"]["wires"] = [{"from": "file.out", "to": "decode.in"}, {"from": "decode.all", "to": "read.in"},
+                              {"from": "read.text", "to": "join.in"}]
     return {
         "$schema": "../../examples.schema.json",
         "examples": [
@@ -945,6 +998,7 @@ def examples():
             {"id": "second", **reads(png(label), [
                 step("The second code from the top", "text", {"text": parcel.text})], code=2)},
             {"id": "from-qr", **made},
+            {"id": "in-parts", **many},
         ],
     }
 
@@ -969,6 +1023,7 @@ def files():
             "(Apache-2.0, MQRDecoderTest.cpp and RMQRDecoderTest.cpp) with the text those tests name",
             "made": made, "cases": other_cases()},
         f"{FOLDER}/examples.json": examples(),
+        "graphs/image-codes-of-frames.json": scenario(),
     }
 
 

@@ -10,7 +10,12 @@
 import cc from 'classcat';
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { isScalar } from '@shared/tools/bitsmixer/value-text';
-import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
+import {
+  ListStepper,
+  sharedListKey,
+  useItemStep,
+  useListView,
+} from '@/bitsmixer/features/lists/list-stepper';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -184,6 +189,8 @@ function HexMonitorViewImpl({
     // The node and its sidebar tab show the same item
     sharedListKey(node.id, input)
   );
+  // An image of a list is saved from the view's own Item at
+  useItemStep(node.id, !!listView.slice?.image, listView.index);
   // Another output than its node's first: its own port's windows
   const shownPort = isListValue || isImage ? undefined : sourcePort;
   const windows = useHexWindows(
@@ -243,13 +250,16 @@ function HexMonitorViewImpl({
     format: hexPairs,
   });
   useEffect(() => {
-    if (!range) return;
+    if (!treeHighlight) return;
     setPicked(null);
-    const row = Math.floor(range.offset / rowBytes);
-    if (row < shownFirst || row >= shownFirst + rows) jump(range.offset);
-    // Only a new range moves the view
+    const { start } = treeHighlight;
+    // In another item of the list
+    if (listView.slice && (start < 0 || start >= listView.slice.length)) return;
+    const row = Math.floor(start / rowBytes);
+    if (row < shownFirst || row >= shownFirst + rows) jump(start);
+    // Only a new range, or the step to its item, moves the view
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range]);
+  }, [treeHighlight]);
   const onPick = useCallback(
     (offset: number) => {
       if (!input && engineSource) useHighlight.getState().pickByte(engineSource, offset, endPort);
@@ -291,7 +301,8 @@ function HexMonitorViewImpl({
     sizeText = t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(bytes) });
   }
 
-  if (image) sizeText = imageText(image);
+  const shownImage = image ?? listView.slice?.image;
+  if (shownImage) sizeText = imageText(shownImage);
 
   const isOld = useIsOld(!windows.stale);
   let empty: string | null = null;

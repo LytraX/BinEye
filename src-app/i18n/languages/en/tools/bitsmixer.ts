@@ -200,6 +200,7 @@ export default {
       text: 'texts',
       number: 'numbers',
       bool: 'bools',
+      image: 'images',
     },
   },
   // A port's hover in words ( UI.md, "Ports"): its type, then wired or not
@@ -274,6 +275,8 @@ export default {
       number_other: '{{formatted}} numbers',
       bool_one: '{{formatted}} bool',
       bool_other: '{{formatted}} bools',
+      image_one: '{{formatted}} image',
+      image_other: '{{formatted}} images',
       // A bytes item has no word of its own: "4 items (bytes)"
       bytes_one: '{{formatted}} item (bytes)',
       bytes_other: '{{formatted}} items (bytes)',
@@ -283,6 +286,13 @@ export default {
     unknownNumber: 'a number kind this BinEye doesn’t know',
     skipped_one: '{{count}} skipped',
     skipped_other: '{{count}} skipped',
+    // Decode image's All frames: the frames after the damage
+    damaged: '{{count}} damaged',
+    damagedHint_one: 'The last frame is damaged and was left out (Keep damaged)',
+    damagedHint_other:
+      '{{count}} frames, from frame {{item}} on, were left out: the file is damaged there (Keep damaged)',
+    // An output of a node run per item that no list can hold
+    noList: 'no value for a list',
     skippedHint_one: '{{count}} item didn’t fit and was left out (Items that don’t fit: Skip)',
     skippedHint_other: '{{count}} items didn’t fit and were left out (Items that don’t fit: Skip)',
     skippedLine: 'Item {{item}}: {{why}}',
@@ -1950,6 +1960,7 @@ export default {
     runningUnknown: '{{node}}: working',
     searching: 'Searching: {{percent}}%',
     trying: 'Trying possible code {{at}} of {{of}}',
+    frames: 'Frame {{done}} of {{total}}',
     cancel: 'Cancel',
     cancelHint: 'Click to cancel',
     inputError: '{{message}}',
@@ -2524,6 +2535,7 @@ export default {
         '{{target}} takes parsed data: drop here to add a parser between them (Parse JSON, or Parse YAML or Parse TOML when the data is one)',
       tree: '{{target}} takes parsed data (a parser’s output, such as Parse JSON’s); this wire carries {{carries}}',
       types: 'This takes {{takes}}; this wire carries {{carries}}',
+      items: 'This takes a list of {{items}}; this wire carries {{carries}}',
       // a record refused on a parameter that says what to wire instead
       instead: '{{why}}. {{instead}}',
       formatJson: 'Add Format JSON or turn on converter chips to write this record as text',
@@ -2536,12 +2548,9 @@ export default {
         'This takes a number; this wire carries text. Drop here to put Text to number between them, with its decimal mark and group separator',
       listOfLists:
         '{{op}} gives a list for each item, so it can’t take a list: lists of lists come later',
-      listOfRecords:
-        '{{op}} gives a record for each item, and a list of records doesn’t exist yet: parsers don’t take lists',
+      listOfRecords: '{{op}} gives a record for each item, and a list of records doesn’t exist yet',
       listOfRecordsChain:
         '{{op}} gives a record for each item, so it can’t take a list: lists of records come later',
-      listOfImages:
-        '{{op}} gives a picture for each item, and a list of pictures doesn’t exist yet',
       loop: 'This wire would make a loop: this node already feeds the wire’s start',
       // one value on a list port that takes one per item
       perItemBool:
@@ -2563,6 +2572,7 @@ export default {
       'list<text>': 'a list of texts',
       'list<number>': 'a list of numbers',
       'list<bool>': 'a list of bools',
+      'list<image>': 'a list of images',
       image: 'an image',
       any: 'any value',
     },

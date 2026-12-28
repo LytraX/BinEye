@@ -53,6 +53,12 @@ public:
         return {search_.load(std::memory_order_relaxed), static_cast<uint32_t>(tries >> 32),
                 static_cast<uint32_t>(tries)};
     }
+    // An op that makes the frames of an animation: its total is their number, not a number of bytes
+    void setFrames(uint64_t done, uint64_t total) {
+        set(done, total);
+        frames_.store(true, std::memory_order_relaxed);
+    }
+    bool frames() const { return frames_.load(std::memory_order_relaxed); }
     // From a whole op's step that returns false: the next step is one long call that nothing can
     // stop, so a host with one thread shows that the node runs before it goes on (ENGINE.md,
     // "Slices")
@@ -61,7 +67,7 @@ public:
 
 private:
     std::atomic<uint64_t> done_{0}, total_{0}, tries_{0};
-    std::atomic<bool> long_{false}, search_{false};
+    std::atomic<bool> long_{false}, search_{false}, frames_{false};
 };
 
 // Set from another thread; an op checks it per chunk (1 MiB: a cancel lands within milliseconds).
@@ -158,6 +164,7 @@ public:
         std::vector<ErrorValue> values;
     };
     void failOutput(size_t index, const OpError& e) {
+        if (!wants(index)) return;
         if (outputFailures_.size() <= index) outputFailures_.resize(index + 1);
         outputFailures_[index] = {true, e.key(spec.id), e.values()};
     }
@@ -167,6 +174,15 @@ public:
                    : nullptr;
     }
     bool hasOutputFailure() const { return !outputFailures_.empty(); }
+    // Whether this run makes the output: not one that a run per item leaves out, and of an output
+    // made apart (PortSpec::apart) and the others only one or the others. What's written to
+    // one it doesn't make goes nowhere, so an op asks only to spare itself the work
+    bool wants(size_t index) const { return index >= absent_.size() || !absent_[index]; }
+    void setAbsent(std::vector<bool> absent) {
+        absent_ = std::move(absent);
+        for (size_t i = 0; i < absent_.size() && i < outputs_.size(); ++i)
+            if (absent_[i]) outputs_[i].setWholeBudget(0, true);
+    }
     // An output's type in this run: a list's item type follows the graph
     VType outputType(size_t index) const;
     // An input's type in this run: text or bytes into a port that takes both
@@ -179,6 +195,7 @@ private:
     std::vector<VType> outputTypes_;
     std::vector<ValueType> inputTypes_;
     std::vector<OutputFailure> outputFailures_;
+    std::vector<bool> absent_;
 };
 
 // Where a seekable streaming op starts, for a window at an output offset: the input offset to feed

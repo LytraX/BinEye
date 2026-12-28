@@ -38,6 +38,8 @@ struct RunOptions {
     uint64_t memoryLimit = 0;
     // What a whole op keeps for its later runs on this input; none: nothing is kept
     KeptValues* kept = nullptr;
+    // The output made apart (PortSpec::apart) that this run makes; -1: the others
+    int part = -1;
 };
 
 // An output's type for inputs of these types (typeOf) and these parameters (itemParam), when the

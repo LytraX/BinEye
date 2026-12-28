@@ -2457,7 +2457,7 @@ from records.
 
 ### The list value (`engine/list.h`)
 
-A `list<T>` is an ordered sequence of items of one type T: `bytes`, `text`, `number` or `bool`.
+A `list<T>` is an ordered sequence of items of one type T: `bytes`, `text`, `number`, `bool` or `image`.
 There's no list of lists and no list of records yet. An empty list keeps its type. The value is laid
 out as a record is, so the page reads it through ordinary windows, never whole:
 
@@ -2467,7 +2467,7 @@ out as a record is, so the page reads it through ordinary windows, never whole:
 
 - **An index entry** is the item's offset and length in the value (8 bytes each, little-endian).
 - **The trailer:** `BML1`, the layout's version (1), the item type (1 bytes, 2 text, 3 number,
-  4 bool), flags, the count, the index's offset (the payload's length), the stride, the stride's
+  4 bool, 5 image), flags, the count, the index's offset (the payload's length), the stride, the stride's
   base, the last item's length, the items skipped, and the first skipped (from 1; 0: none). A
   reader refuses another version or item type (`engine.errors.listInvalid`), so it never misreads
   a later layout.
@@ -2480,7 +2480,11 @@ out as a record is, so the page reads it through ordinary windows, never whole:
   payload and write a new index. A list made per item (below) holds its items' bytes back to back.
 - **The count limit** is 16 M items (`list::kMaxItems`, `engine.errors.limitItems`).
 - **Items:** a number item is a number value (below), a bool item one byte, 1 or 0, a text item
-  valid UTF-8.
+  valid UTF-8, an image item a whole image value with its own trailer ("Images"), so whatever reads one
+  image reads an item in place.
+- **A port of a list takes images only when it names them** in its `items`: an op that joins, sorts or types
+  items knows nothing of a picture. The list ops that only pick or move items name them: Count, First, Last,
+  Item at, Slice list, Reverse list, Filter list, Unique.
 
 ### The number value's kind
 
@@ -2499,22 +2503,25 @@ parameter and the page's strips all refuse kind 2; the tests say so (`lift_tests
 - **A port that takes a single value**, given a `list<T>` of a type it takes, is *lifted*: the op
   runs once per item, and **every output gives a list**. This holds for inputs and for wired
   parameters (a wired key from a list counts as one of the lists).
+- **An output that no list can hold is left out:** one that gives a list or a record for one item. It has no
+  value, its row says so, and the others are lists as ever.
 - **Single values apply to every item.** Two lists (inputs or wired parameters) pair by position,
   and different lengths are the node's error, naming both (`engine.errors.listLengths`: "The lists
   don't pair: Data has 12 items and Key has 10 items").
 - **Refused, on a wire** (graph errors, so the edit is refused with the graph unchanged):
-  `listOfLists` (an op whose one run gives a list, as Split on a list: "Split gives a list for each
-  item; lists of lists come later") and `listOfRecords` (an op whose one run gives a record, a
-  parser on a list). A wire that would make a list reach such an op through other nodes is refused
+  `listOfLists` (Split on a list: "Split gives a list for each item; lists of lists come later") and
+  `listOfRecords` (a parser on a list), when every output of the op is left out, when the wire starts
+  at one that is, or when Repeat gives the next pass one that is. A wire that would make a list reach such an op through other nodes is refused
   too: connecting checks every node after the wire (`Graph::checkTypesFrom`).
 - **An item's failure stops the node and names the item:** the op's own error key and values, with
   `item` and `items` added ("Item 7 of 12: …", the page's prefix), and `itemPort`, `itemOffset`,
   `itemLength` when the item is a range of a source, so the page marks it in a Hex view of that
   source.
 - **Skip** is the one exception: an op's spec can say `"skipItems": { "param", "equals" }` (Text to
-  number's *Items that don't fit: Skip*). An item whose run gives one of the op's own errors is then
-  left out of the list, counted in the trailer and in the facts (below), the first 16 listed with
-  their errors. On one value Skip changes nothing: the error stands.
+  number's *Items that don't fit: Skip*, Read QR's *Pictures it can't read: Skip*). An item whose run gives
+  one of the op's own errors, or fails an output that something reads, is then left out of every output,
+  counted in the trailer and in the facts (below), the first 16 listed with their errors. On one value Skip
+  changes nothing: the error stands.
 
 **Where it lives:** once, in the engine, for every op. No op knows it runs per item.
 
@@ -2566,7 +2573,18 @@ parameter and the page's strips all refuse kind 2; the tests say so (`lift_tests
   nothing of it, and a port constraint (a key's length) is checked per item.
 - **One output's own error** (`OpContext::failOutput`): an op can fail one output and keep the
   others; Query's Values uses it, so a match that doesn't fit fails Values alone. In a run per item
-  it's the item's error.
+  that output alone has the item's error, and the others go on.
+- **The left-out outputs** are `Typing::leftOut`. An op may ask `ctx.wants(output)` to spare itself their work;
+  what it writes to one goes nowhere. A node's strip, status and views take the first output that has a value
+  (`shownOutputPort` on the page).
+
+### An output made apart
+
+An output's `"apart": { "without": [parameters] }` in `op.json` says that it's made by a run of its own, and only
+when something asks for it: neither waits for the other. `without` names the parameters that run
+doesn't read, so another value of one isn't another run. Decode image's _All frames_ has it: a node that shows
+one frame never makes them all, and another _Frame_ leaves the list as it is. The op sees which run it's in by
+`ctx.wants`.
 
 ### The list ops
 
@@ -2634,9 +2652,9 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
 - **The rule, on every op** (`tests/lift_tests.cpp`, the runner's `--lift`, report lines
   `lift-rule` and `lift-rule-count`): from each op's own vectors, three cases with the same
   parameters and other inputs make a list in the op's main input; the run per item must give, on
-  each output, a list of the three separate runs' outputs (`runOp`), in order, with its facts. 34
-  ops run per item, 445 lists of three (1,335 items); Split, Chunk and the
-  five parsers are refused with `listOfLists` and `listOfRecords`; the others take a list whole,
+  each output, a list of the three separate runs' outputs (`runOp`), in order, with its facts. 189
+  ops run per item, 9,517 lists of three; Split, Chunk and the
+  parsers are refused with `listOfLists` and `listOfRecords`; the others take a list whole,
   a record, or no input. The edges: two lists paired and their length error, a single value with
   a list, a wired parameter from a list (XOR's key), an item failing in the middle (named, with its
   range), an empty list, Skip and Stop, bypass, repeat, the refusals (also downstream), the cache
@@ -2698,7 +2716,8 @@ and a record are, so any part of it is read through an ordinary window:
   one down, as Grey 8 or 16, RGBA 8 or 16 or Index 8 (`row`), as RGBA 8 (`rgba8`), or as RGBA at the bits it has (`rgba`: 16 where `wide`, else 8). A channel of 5
   or 6 bits becomes the nearest value of v × 255 / 31 or v × 255 / 63, and 16 bits the nearest of 8.
   An index the palette doesn't have is an error (`imageIndex`), never a colour.
-- **There's no list of images.** An op that gives an image isn't run per item (`lift`).
+- **In a list** an image is an item with its own trailer ("Lists"), so its size and format are its own, and the
+  ops on an image run per item.
 
 ### The image ops
 
@@ -2755,6 +2774,10 @@ and a record are, so any part of it is read through an ordinary window:
 
 - **Read QR** (`image.qr.read`) finds the QR codes in a picture and reads them (["Read QR"](#read-qr)).
 
+- **On a list of images** every op that takes one runs per picture ("the lifting rule"), and those on two pictures take
+  them in pairs. Compare images' _Different_ is then a number for each pair; its _Where_ of a pair without a difference
+  fails that output alone.
+
 **Proofs.** `scripts/bitsmixer/image-oracle.py` (Python's standard library) has a model of each
 format, checked first against rows worked out by hand; it writes the vectors, and reads the PNGs the
 runner keeps (`BM_COMPRESS_OUT`) with its own reader, and with Pillow (`--pillow`). `scripts/bitsmixer/picture-ops-oracle.py` writes the
@@ -2762,7 +2785,8 @@ vectors of the ops inside a picture from rows worked out by hand and from a mode
 its SHA-256, which the script writes only once it has read the right pixels out of it (`--outputs <dir> --write`).
 `scripts/bitsmixer/compare-pictures-oracle.py` does so for the ops on two pictures and Histogram, and with `--windows` it compares its
 model of all 256 codes with what BitBlt and PatBlt draw.
-`src-shared/ops/graphs/image.json` runs the ops together, under a small memory budget too. The fuzz
+`src-shared/ops/graphs/image.json` runs the ops together, under a small memory budget too, and `image-lists.json`
+runs them on lists of images, its values worked out in `image-oracle.py`. The fuzz
 target is `image` (`tests/fuzz_image.cpp`), and `--bench-image <out.json>` in the runner times 12 and
 50 megapixels (`tests/image_bench.cpp`), never in CI; with `--bench-pictures <dir>` it times Decode image
 on that folder's files.
@@ -2817,6 +2841,17 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
   stored* is the frame's own rectangle in the file's format. A file with one picture gives its own format,
   whatever *Take* says, but for a GIF or a WebP whose one frame isn't all of its canvas. An APNG's sequence numbers
   out of order, a wrong count of frames and a frame outside the picture are refused.
+- **_All frames_** is the list of what _Image_ gives for each _Frame_, by _Take_, in one run over the file
+  ("An output made apart"): each frame is drawn on the canvas that the one before it left, so 300 frames cost
+  300 and not 45,000.
+  - A drawn list is RGBA throughout. As stored, each picture has its own size and format.
+  - Its size is known before a pixel is read: a list with no room in the store is refused with what it needs
+    (`allTooLarge`).
+  - _Keep damaged_ ends the list before the first damaged frame, which never comes as a part of itself. The
+    frames left out are the trailer's skipped ones. Without it one damaged frame fails the output.
+  - A file with one picture gives a list of one.
+  - The status counts in frames (`setFrames`), and the node says "Frame 37 of 300".
+- **_Delays_** is a number for each frame, in milliseconds, 0 as it is; a file with one picture has none (`noDelay`).
 - **A GIF** starts from a transparent canvas, and "back to the background" makes a frame's rectangle
   transparent, as browsers draw it: the background colour the file names isn't used. A frame outside the
   canvas is cut to it. A graphic control speaks of the next picture or plain text, so one before a plain
@@ -2915,7 +2950,8 @@ libwebp; a lossless one's pixels are those it was made from, a lossy one's what 
 by a model of its own; `--pillow` says how far libwebp's compositor is from it. Their files lie beside
 `webp-animation.json`, each once. `--random <dir>` makes thousands for
 `bm-engine-tests --vectors`. In `src-shared/ops/graphs/`, `image-frames.json`, `image-frames-gif.json` and
-`image-frames-webp.json` step through the frames of animations, forward, back and by a wire. `tests/image_tests.cpp` compares any order of
+`image-frames-webp.json` step through the frames of animations, forward, back and by a wire. `frames-oracle.py` writes the vectors of
+_All frames_ and _Delays_ and `image-all-frames.json`, from the models of the three formats above. `tests/image_tests.cpp` compares any order of
 frames, *Take* and *Keep damaged* on one node with runs that find nothing kept, counts the bytes a step
 reads, and compares the rows kept of GIFs, BMPs, JPEGs and WebPs with a bit changed or their end cut
 off, and of the last two with zeros for their end, with the sound file's.
@@ -3012,6 +3048,10 @@ background it can tell them from, turned, mirrored, light on dark and seen from 
   say why they have nothing (`none`, `oneCode`, `noCode`). For a picture that is all white and opaque they
   say so (`allWhite`), as an SVG with a white code looks when it's drawn on white.
 
+- **On a list of pictures** _Pictures it can't read_ says whether one without such a code stops the node or is left out
+  (`skipItems`). Only _Data_ and _Text_ can fail so. _All_ and _Details_ give a list and a record for one picture, so
+  they are left out there.
+
 **Not read:** a QR code of Model 1, other barcodes, and what no reader can: a code with too little left
 of it, a module of less than about 2 pixels in a photo.
 
@@ -3020,14 +3060,15 @@ encoder and by its own for Micro QR, both checked against the standard's worked 
 that seven other generators drew, and rMQR's from the library's tests with their texts; drawn straight,
 turned, seen from an angle, blurred, with noise and in bad light by a transform written there.
 `tests/qr_tests.cpp` compares steps of any size with one run, stops a search in its middle, asks for one
-code after another, and gives too little memory. The fuzz target is `image`.
+code after another, and gives too little memory. `src-shared/ops/graphs/image-codes-of-frames.json` reads the frames of an
+animation, with Stop and with Skip. The fuzz target is `image`.
 
 ## The text ops
 
 Batch 2b's second part: Trim, Pad text, Change case, Replace, the regex ops (RE2) and their
 templates, and Find bytes. Each is a single-value op, so each runs on a list item by item by the
 lifting rule ("Lists"), with no list code of its own; Find all and Find bytes give a list and a
-record for each value, so the rule refuses them on a list (`listOfLists`, `listOfRecords`).
+record for each value, so on a list only their *Count* has a value.
 
 ### The rules they share (`text/unicode.h`)
 
@@ -3420,8 +3461,7 @@ input's line ends before the conversion: `crlf`, `lf` and `cr` (counts) and `kin
   aren't UTF-8; it isn't for UTF-16 or UTF-32, whose line ends are two or four bytes.
 - **Keep** writes nothing new: *Text* is the input, shared (`unicode::emitRange`).
 - **Large values:** a whole op in steps, reading 4 KiB blocks; a CR that ends a block waits for
-  the next block's first byte. Never refuses. *Found* is a record, so the lifting rule refuses a
-  list (`listOfRecords`), as for Find all.
+  the next block's first byte. Never refuses. *Found* is a record, so it's left out on a list.
 - **Bypassed**, the text goes on unchanged (`passThrough` in → text).
 - **Why:** files made on Windows come with CRLF, and ops that write text, PEM encode by default
   among them, write LF, so a Check of a written text against
@@ -5980,8 +6020,8 @@ list of texts) and **Count**. Each entry's members, in this order:
 | `start`, `end` | the data's first byte and the byte past its last (a ZIP's after its local header) | |
 
 A whole op in steps (an entry at a time, 256 bytes of the budget each and the bytes read). *Most
-entries* is a `LimitError` (`limitEntries`), as the parsers' *Most values*. List archive isn't run
-per item: a record per item is refused by the lifting rule (`listOfRecords`), as Strings' is.
+entries* is a `LimitError` (`limitEntries`), as the parsers' *Most values*. On a list of archives only
+*Count* has a value.
 
 ### ZIP
 
@@ -6627,8 +6667,7 @@ are in `bineye/media/`, the op in `ops/parse/media-parse/`.
     of MP3");
   - *Most entries* (advanced): default 1,000,000, at most 16,777,216.
 - **Run:** a whole op in one step. It reads kilobytes (below), so it stays short.
-- **Lists:** it isn't run per item. The lifting rule refuses a record per item (`listOfRecords`),
-  as for List archive and Strings.
+- **Lists:** on a list of files only *Format* has a value.
 
 ### It reads the structure, never the payload
 
@@ -9480,10 +9519,10 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   added instance is kept): Repeat on an instance whose definition has no
   pair (`chainRepeat`), Bypass the same (`chainBypass`), and Repeat *until it fails* on a chain
   with no op inside, at any depth, that fails on its input (`repeatNeverFails`,
-  `chainFailsOnInput`). A list into a single-value Chain input runs the chain per item; one whose
-  outputs would give a list or a record per item is refused on the wire (`listOfLists`,
+  `chainFailsOnInput`). A list into a single-value Chain input runs the chain per item, an output that
+  would give a list or a record per item left out; one with no other output is refused on the wire (`listOfLists`,
   `listOfRecords`, with the chain's hash in `op` and `chain`), as for an op. A bypassed one runs
-  nothing per item, so its other outputs refuse no list.
+  nothing per item, so its outputs refuse no list.
 - **An instance that can't be expanded gives no value**, with its reason, and the rest of the graph
   runs (it stays in the expanded graph as a node that fails what reads it). Checked on load and on
   every edit, for the instance on the sheet, over its whole tree:

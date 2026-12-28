@@ -195,7 +195,8 @@ describe('the rows of a file with one picture', () => {
     expect(rowsShown(spec, defaultParams(spec), new Set(['frame']))).toEqual(['frame', 'keepRows']);
     expect(outputs(false)).toEqual(['image', 'palette']);
     expect(outputs(false, new Set(['delay']))).toEqual(['image', 'palette', 'delay']);
-    expect(outputs(true)).toEqual(['image', 'palette', 'frames', 'delay']);
+    expect(outputs(true)).toEqual(['image', 'all', 'palette', 'frames', 'delay', 'delays']);
+    expect(outputs(false, new Set(['all']))).toEqual(['image', 'all', 'palette']);
     expect(outputs(false, none, true)).toEqual(['image', 'palette', 'orientation']);
     expect(outputs(false, new Set(['orientation']))).toEqual(['image', 'palette', 'orientation']);
   });

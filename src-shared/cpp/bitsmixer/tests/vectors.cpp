@@ -273,7 +273,9 @@ static VectorValue readValue(const json& v, const fs::path& dir) {
             } else if (item.contains("bool")) {
                 out.items.push_back({static_cast<uint8_t>(item["bool"].get<bool>() ? 1 : 0)});
             } else {
-                out.items.push_back(readValue(item, dir).bytes);
+                VectorValue one = readValue(item, dir);
+                if (!one.sha256.empty()) out.itemSha256[out.items.size()] = one.sha256;
+                out.items.push_back(std::move(one.bytes));
             }
         }
         out.bytes = listBytes(out.itemType, out.items);
@@ -585,6 +587,13 @@ bool sameList(const Rope& got, const VectorValue& want, std::string& detail) {
         }
         for (uint64_t k = 0; k < r.count(); ++k) {
             auto b = r.itemBytes(k);
+            if (auto hash = want.itemSha256.find(static_cast<size_t>(k));
+                hash != want.itemSha256.end()) {
+                std::string h = sha256Hex(b.data(), b.size());
+                if (h == hash->second) continue;
+                detail = "item " + std::to_string(k) + "'s sha256 is " + h;
+                return false;
+            }
             if (b != want.items[static_cast<size_t>(k)]) {
                 detail = "item " + std::to_string(k) + " is " + hexOf(b.data(), b.size());
                 return false;

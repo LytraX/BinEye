@@ -8,7 +8,7 @@ import {
   readListTrailer,
   type ListItemType,
 } from '../../tools/bitsmixer/list-value';
-import { IMAGE_TRAILER, readImageTrailer } from '../../tools/bitsmixer/image-value';
+import { IMAGE_TRAILER, readImageTrailer, type ImageInfo } from '../../tools/bitsmixer/image-value';
 import { isList } from '../../tools/bitsmixer/list-types';
 import { readNumber } from '../../tools/bitsmixer/number-value';
 import { FACTS_TAIL, formatName, recordFactsOf } from '../../tools/bitsmixer/record/record-facts';
@@ -22,6 +22,7 @@ import {
   jsonInteger,
   JsonText,
   type OutputValue,
+  type PictureFacts,
   type RecordSummary,
   type RunError,
 } from '../output';
@@ -116,7 +117,21 @@ function numberFields(
   return { hex: bytesToHex(bytes) };
 }
 
+/** The part of an item that is printed: all of it, or an image's trailer */
+export function printedPart(
+  type: ListItemType,
+  { offset, length }: { offset: number; length: number }
+): { offset: number; length: number } {
+  if (type !== 'image' || length < IMAGE_TRAILER) return { offset, length };
+  return { offset: offset + length - IMAGE_TRAILER, length: IMAGE_TRAILER };
+}
+
+/** An item as JSON, from its `printedPart` */
 export function itemValue(type: ListItemType, bytes: Uint8Array): unknown {
+  if (type === 'image') {
+    const info = readImageTrailer(bytes);
+    return info && pictureFacts(info);
+  }
   if (type === 'text') return decoder.decode(bytes);
   if (type === 'bool') return bytes[0] === 1;
   if (type === 'bytes') return bytesToHex(bytes);
@@ -139,7 +154,8 @@ function listItems(type: string, value: OpenValue): OutputValue {
   let room = VALUE_MAX;
   for (let i = 0; i < info.count; i++) {
     const at = entryOffset(info, i);
-    const range = itemRange(info, i, at === null ? undefined : value.read(at, LIST_ENTRY));
+    const whole = itemRange(info, i, at === null ? undefined : value.read(at, LIST_ENTRY));
+    const range = whole && printedPart(info.item, whole);
     if (!range || range.length > room) break;
     // An empty window is none
     const bytes = range.length ? value.read(range.offset, range.length) : new Uint8Array();
@@ -172,6 +188,10 @@ function recordJson(type: string, port: Port): OutputValue | null {
     : { type, size, record: new JsonText(text) };
 }
 
+function pictureFacts({ width, height, format, alpha, leftOut }: ImageInfo): PictureFacts {
+  return { width, height, format, alpha, ...(leftOut ? { leftOver: leftOut } : {}) };
+}
+
 /** An image's size and pixel format, from its trailer. No `size`: it would count the trailer too */
 function imageFacts(type: string, port: Port): OutputValue {
   const value = openValue(port, 1);
@@ -179,9 +199,7 @@ function imageFacts(type: string, port: Port): OutputValue {
   const info =
     size < IMAGE_TRAILER ? null : readImageTrailer(value.read(size - IMAGE_TRAILER, IMAGE_TRAILER));
   if (!info) throw new ValueError({ key: 'engine.errors.ioError', values: {} });
-  const { width, height, format, alpha, leftOut } = info;
-  const picture = { width, height, format, alpha, ...(leftOut ? { leftOver: leftOut } : {}) };
-  return { type, picture };
+  return { type, picture: pictureFacts(info) };
 }
 
 /** What the app's views say of a record they can't show as text */

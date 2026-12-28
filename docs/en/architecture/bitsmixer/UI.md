@@ -519,7 +519,7 @@ group node".
 **A list into a chain.** A Chain input of a single type takes a list of what it takes, as an op's
 port does (`inputTakes`, `canConnect`; a list Chain input still takes its list exactly): the chain
 runs per item. The instance's flow (`chainFlow`, the shared projection's port rules) gives each
-output a list of its type, with the `each` badge, and a chain whose outputs would give a list or a
+output a list of its type, with the `each` badge, and a chain with no output but ones that would give a list or a
 record per item is refused on the wire with the drop's words ("‹chain› gives a list for each
 item…", the chain's name). Text items into a bytes Chain input get the wire's UTF-8 chip, as into
 an op.
@@ -3541,9 +3541,10 @@ its input's type. Memoised per sheet.
 - a list into a port that takes a list whole (Join, Count, Item at, Format JSON, a Tree view, a Hex
   or Text view) connects;
 - a mismatch is refused as before, the hint saying what the port takes and what the wire carries
-  ("a list of texts"); a wire that would make an op give a list or a record per item, there or
+  ("a list of texts"); a wire that would make an op give nothing but lists or records per item, there or
   after it, is refused with the design's words ("Split gives a list for each item, so it can't take
-  a list: lists of lists come later"; a parser: "a list of records doesn't exist yet");
+  a list: lists of lists come later"; a parser: "a list of records doesn't exist yet"), and so is a wire
+  from an output that is left out;
 - **text or a list of texts dropped on a number port** says "This takes a number; this wire
   carries text. Drop here to put Text to number between them", and the drop does: _Text to
   number_ is added left of the target and wired in between, its mark and separator to be chosen
@@ -3552,6 +3553,10 @@ its input's type. Memoised per sheet.
 - a list of texts into a bytes port shows the `UTF-8` chip, as text does;
 - a list wire whose type no longer holds (an item type changed upstream) isn't sent to the engine;
   what it feeds waits as for an unplugged input.
+
+**An output that has no value on a list** (ENGINE.md, "the lifting rule") keeps its row and its port, so that
+nothing moves when a list comes or goes. The row says "no value for a list" in quiet italics, never as an error.
+What stands for its node, the strip's value and the status, is then the first output that has one (`shownOutputPort`).
 
 **The port glyph**: a list's port is its item type's own glyph, unchanged at the
 anchor's centre, with a thin outline of the same shape around it, centred on the same point: a ring
@@ -3578,14 +3583,16 @@ chain that can't be changed the badge only has its hover.
 **A list's summary**, the same words everywhere a list is summed up (its strip, an
 input row it's wired into, a wired number parameter, the Tree view's bar, a list pin's row): its
 count, never bytes. "list · 12 numbers", "list · 4 texts", "list · 3 bools", and for bytes, which
-have no noun of their own, "list · 4 items (bytes)"; an empty list "list · 0 texts". The items'
+have no noun of their own, "list · 4 items (bytes)"; an empty list "list · 0 texts". A list of images says the first
+one's size and format too, "list · 48 images · 240 × 180 · RGBA 8", and the format gives way whole where there's
+no room (`image-facts.tsx`). The items'
 total size isn't said: a list made by Split points into its source, so the value's bytes aren't
 its items', and their sum would need every index entry read.
 
 **The strip** of a list output: the summary, then the first item as its type reads (a text's first
 line in quotes, a number, true or false, a bytes item's first bytes as hex), and "3 skipped" when
 Skip left items out, its hover listing the first 16 with why (a run per item's facts) or the first
-one's position (Values). Query's _Values_ has its own strip, between Count and the matches.
+one's position (Values). Decode image's _All frames_ says "3 damaged" for the frames that _Keep damaged_ left out. Query's _Values_ has its own strip, between Count and the matches.
 
 **An input row with a list wired in** reads the summary in place of the port's type words ("list ·
 12 numbers"). A wire's value is read from its own output (`useWiredSource`'s `value`,
@@ -3612,6 +3619,8 @@ byte (`useItemErrorHighlight`, `listSources`).
   hidden Item at on the list (`<monitor>~item`, its index the stepper's, `usePinDrafts.steps`, not
   saved), so its line index counts that item's lines. A list of numbers or bools shows its item as
   one line (below). The Image view does the same (below, "The Image view").
+- **On a list of images** every view that steps has the hidden Item at (`viewItemId`), as what it reads is made from
+  the item: the Hex view its rows, the Entropy view their bytes, the Image view what it draws, Save a PNG.
 - **A view's node and its sidebar tab show the same item:** a step in either moves both. The Hex
   and Image views share it through `useListView`'s `shared` key (`sharedListKey`: the monitor,
   and a Report slot's input), kept while either is shown; the Text view's item is its node's step
@@ -4117,7 +4126,7 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
 - **`bytes` into an `image` port:** an **Image** chip runs Decode image. Its popover has _Keep damaged_ and,
   for a file with frames, _Frame_ and _Take_, with what the file says that isn't applied. For an SVG it says
   what was drawn, and has _Turn into Draw SVG_ over _Turn into a node_. An Image view
-  takes a file's bytes itself, so its wire has no chip. A list of bytes is refused: there's no list of images.
+  takes a file's bytes itself, so its wire has no chip. Both chips take a list too, per item.
 - **The chip** is the wire's label (the canvas's `edgeLabel`, at the wire's middle): the encoding's
   short name (`UTF-8`, `WIN-1252`, `UTF-16LE +BOM`), quiet, a button. Its hover says what it does
   ("Decode text: the bytes read as UTF-8. Click to choose the encoding"); red with its error, the
@@ -4815,6 +4824,14 @@ value wired into it as a picture.
   is, and a converter's error, on every node. While the next frame is made, or when it's refused, the last picture's rows and the count stay. What a
   value gave is remembered by its key and its file's, never by the node, so a sheet shown again draws its nodes
   at their height from the start (the keys come from the graph on its way to the engine, `runtime.keysToCome`).
+- **Decode image's _All frames_ and _Delays_** have their rows with the other rows of an animation. _All frames_ is made
+  only when something is wired to it. Until then its row says how many there are, "48 images", from `facts`, as
+  reading the list would decode every frame. While it's made the row says "Frame 37 of 300" (`framesLine`).
+  Another _Frame_ doesn't make it again.
+- **Decode image on a list of files** has the settings of an animation, as one may be among them, but no small picture and
+  no facts, and the rows of outputs left out show only while they have a wire.
+- **Read QR's _Pictures it can't read_** shows only with a list wired in, or in a chain's definition (`OF_MANY` in
+  `param-rows.ts`).
 - **Turn with a wire on _Orientation_** (`turn-orientation.ts`): _Mirror_ and _Turn_ show what the number comes to,
   disabled, with the hover "Orientation sets it; remove the wire first", or "no value" for a number that is refused.
   The document keeps the node's own settings, and they are back when the wire goes.
@@ -4874,6 +4891,9 @@ value wired into it as a picture.
   (`useListView`'s `shared` key: the monitor, and a Report slot's input), kept while either is
   shown. Copy image copies the item's picture; Save, from the bar or the node's menu, writes the
   item's bytes alone (`saveMonitorDataFromMenu`'s `item`), greyed while the list has no item.
+- **A list of images** (Decode image's _All frames_) steps alike, and the picture before stays until the next one can
+  be drawn, so nothing blinks. The zoom, the part shown, the channels and the selected pixel stay from one to the next. The
+  pixel's bytes are marked where the image lies in the list (`use-selected-pixel.ts`).
 - **A narrow bar folds its zoom buttons** (`use-bar-fold.ts`): when the bar can't hold every tool
   with the picture's words at their full width, Zoom out and Zoom in leave the bar first, and their
   actions move to a menu the zoom label opens (folded, the label is a button, "Fit ⌄", the app's

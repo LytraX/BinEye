@@ -4,9 +4,13 @@
 // Rows that come from the top one down go to the output as they are read. Those that don't, as an
 // interlaced picture's, and a frame drawn over what the ones before it left, need all of the
 // picture at once: the board. An SVG is drawn, as Draw SVG draws it when nothing is changed there.
+//
+// All frames is made by a run of its own, over the file once: each frame goes on the board that
+// the ones before it left, and out as the Image output gives that frame.
 #include "bm_ops_gen.h"
 #include "core/number.h"
 #include "detect/detect.h"
+#include "engine/list.h"
 #include "engine/op.h"
 #include "image/picture.h"
 #include "image/svg.h"
@@ -79,7 +83,19 @@ public:
     }
 
 private:
-    enum class Phase : uint8_t { Start, Walk, Base, Rows, Keep, Write, Draw, Done };
+    enum class Phase : uint8_t {
+        Start,
+        Walk,
+        Base,
+        Rows,
+        Keep,
+        Write,
+        Draw,
+        Each,
+        EachRows,
+        EachWrite,
+        Done
+    };
 
     // A part of the work, at most about `bytes` of it: how much it was. The small frames of an
     // animation share a step, so that a late one doesn't take a step for each before it
@@ -99,18 +115,22 @@ private:
         case Phase::Rows:
             return rows(ctx, bytes);
         case Phase::Keep:
-            if (writeBoard(ctx, bytes)) {
+            if (writeBoard(ctx, *sink_, bytes)) {
                 before_ = sink_->finish();
                 sink_.reset();
                 beginRows();
             }
             return bytes;
         case Phase::Write:
-            if (writeBoard(ctx, bytes)) finish(ctx);
+            if (writeBoard(ctx, *sink_, bytes)) finish(ctx);
             return bytes;
         case Phase::Draw:
             draw(ctx, bytes);
             return bytes;
+        case Phase::Each:
+        case Phase::EachRows:
+        case Phase::EachWrite:
+            return each(ctx, bytes);
         case Phase::Done:
             break;
         }
@@ -119,6 +139,8 @@ private:
 
     void start(OpContext& ctx) {
         p_ = spec::readParams(ctx.params);
+        all_ = ctx.wants(spec::outputs::all);
+        if (all_) p_.frame = 1;
         const Rope& in = ctx.input().rope();
         file_ = image::openPicture(in, p_.keepRows);
         if (!file_) {
@@ -151,7 +173,7 @@ private:
     std::string chunksName() const { return p_.keepRows ? "chunks, damaged too" : "chunks"; }
 
     void draw(OpContext& ctx, uint64_t bytes) {
-        ChunkSink& out = ctx.out(spec::outputs::image);
+        ChunkSink& out = pictureOut(ctx);
         const bool ended = drawing_->step(bytes, out);
         ctx.progress.set(drawing_->done(), drawing_->total());
         if (!ended) return;
@@ -160,9 +182,11 @@ private:
         info.height = drawing_->height();
         info.rowBytes = uint64_t{info.width} * 4;
         trailer(out, info);
+        listOfOne(ctx);
         ctx.failOutput(spec::outputs::palette, InputError(spec::errors::noPalette));
         writeNumber(ctx.out(spec::outputs::frames), 1);
         ctx.failOutput(spec::outputs::delay, InputError(spec::errors::noDelay));
+        ctx.failOutput(spec::outputs::delays, InputError(spec::errors::noDelay));
         writeNumber(ctx.out(spec::outputs::orientation), 1);
         write(ctx.out(spec::outputs::facts),
               "{\"frames\":1,\"first\":1,\"svg\":{" + drawing_->facts() + "}}");
@@ -194,6 +218,7 @@ private:
         const auto& frames = file_->frames();
         const auto& still = file_->still();
         single_ = frames.size() + (still ? 1 : 0) <= 1 && (frames.empty() || alone(frames[0]));
+        if (all_ && !single_ && !frames.empty()) return planAll(ctx);
         const auto n = static_cast<uint64_t>(p_.frame);
         const uint64_t count = frames.empty() ? 1 : frames.size();
         const auto& damage = file_->damage();
@@ -229,10 +254,7 @@ private:
             }
         }
         for (size_t j = base_ ? first_ - 1 : first_; drawn_ && j < last_; ++j)
-            if (frames[j].dispose == image::kDisposeUnknown)
-                throw Fault{"frameRules",
-                            {{"frame", std::to_string(j + 1)},
-                             {"offset", image::offsetText(frames[j].at)}}};
+            if (frames[j].dispose == image::kDisposeUnknown) throw unknownRules(j);
         direct_ = file_->inOrder(target) &&
                   (!drawn_ || (first_ == last_ && !base_ && covers(target) &&
                                target.width == width_ && target.height == height_));
@@ -253,6 +275,12 @@ private:
         }
         phase_ = base_ ? Phase::Base : Phase::Rows;
         if (!base_) nextFrame(ctx);
+    }
+
+    Fault unknownRules(size_t j) const {
+        return {"frameRules",
+                {{"frame", std::to_string(j + 1)},
+                 {"offset", image::offsetText(file_->frames()[j].at)}}};
     }
 
     // Picture n as the parameter counts them
@@ -349,9 +377,13 @@ private:
 
     void beginRows() {
         phase_ = Phase::Rows;
-        frame_ = &picture(next_);
-        rows_ = file_->rows(*frame_, drawn_);
-        over_ = drawn_ && frame_->blend == image::kBlendOver && !file_->opaque(*frame_);
+        readFrame(picture(next_));
+    }
+
+    void readFrame(const Picture& frame) {
+        frame_ = &frame;
+        rows_ = file_->rows(frame, drawn_);
+        over_ = drawn_ && frame.blend == image::kBlendOver && !file_->opaque(frame);
     }
 
     uint64_t rows(OpContext& ctx, uint64_t bytes) {
@@ -402,7 +434,7 @@ private:
     void take(const image::Run& run) override {
         if (!direct_) return place(run);
         if (over_) clearHidden(run);
-        sink_->write(run.pixels, run.count * pixel_);
+        (sink_ ? *sink_ : ctx_->out(spec::outputs::all)).write(run.pixels, run.count * pixel_);
     }
 
     // Under nothing, a pixel that doesn't show leaves nothing
@@ -432,17 +464,170 @@ private:
         }
     }
 
+    // ---- all the frames
+    // -----------------------------------------------------------------------------
+
+    void planAll(OpContext& ctx) {
+        const auto& frames = file_->frames();
+        const auto& damage = file_->damage();
+        // A frame the file ends in says more of where
+        if (damage && !p_.keepRows &&
+            std::none_of(frames.begin(), frames.end(),
+                         [&](const Picture& f) { return file_->endsIn(f); }))
+            throw *damage;
+        drawn_ = p_.take == spec::Take::drawn;
+        uint64_t size = 0;
+        for (const Picture& f : frames) {
+            const uint32_t width = drawn_ ? file_->width() : f.width;
+            const uint32_t height = drawn_ ? file_->height() : f.height;
+            image::checkSize(width, height);
+            size += uint64_t{width} * height *
+                        image::kindBytes(image::rowKind(file_->format(f, drawn_))) +
+                    image::kTrailer;
+        }
+        if (const uint64_t room = ctx.store().roomForValue(); size > room)
+            throw LimitError(spec::errors::allTooLarge, {{"count", std::to_string(frames.size())},
+                                                         {"needed", byteCount(size)},
+                                                         {"limit", byteCount(room)}});
+        if (drawn_) {
+            width_ = file_->width();
+            height_ = whole_ = file_->height();
+            if (!width_ || !height_)
+                throw Fault{
+                    "badSize",
+                    {{"width", std::to_string(width_)}, {"height", std::to_string(height_)}}};
+        }
+        list_.emplace(ctx.store(), ctx.out(spec::outputs::all), ValueType::Image);
+        ctx.progress.setFrames(0, frames.size());
+        phase_ = Phase::Each;
+    }
+
+    // A part of a frame. A damaged one ends the list, when what's before the damage is kept
+    uint64_t each(OpContext& ctx, uint64_t bytes) {
+        try {
+            if (phase_ == Phase::Each) return beginFrame(ctx);
+            if (phase_ == Phase::EachRows) return frameRows(bytes);
+        } catch (const Fault&) {
+            if (!p_.keepRows || !next_) throw;
+            endList(ctx);
+            return 1;
+        }
+        ChunkSink& out = ctx.out(spec::outputs::all);
+        if (!direct_ && !writeBoard(ctx, out, bytes)) return bytes;
+        writePicture(out, frameInfo());
+        list_->add(from_, out.written() - from_);
+        ctx.progress.setFrames(++next_, file_->frames().size());
+        if (next_ == file_->frames().size())
+            endList(ctx);
+        else
+            phase_ = Phase::Each;
+        return uint64_t{height_} * width_ * pixel_ + kFrameCost;
+    }
+
+    uint64_t beginFrame(OpContext& ctx) {
+        const Picture& f = file_->frames()[next_];
+        format_ = file_->format(f, drawn_);
+        pixel_ = image::kindBytes(image::rowKind(format_));
+        if (!drawn_) {
+            width_ = f.width;
+            height_ = whole_ = f.height;
+        }
+        direct_ = !drawn_ && file_->inOrder(f);
+        const bool goesBack = drawn_ && next_ && f.dispose == image::kDisposePrevious;
+        const uint64_t size = direct_ ? 0 : uint64_t{height_} * width_ * pixel_;
+        needed_ = file_->rowMemory(f) + uint64_t{f.width} * pixel_ + (goesBack ? 2 : 1) * size;
+        const uint64_t held = board_.size() + under_.size();
+        if (size > SIZE_MAX / 2 || needed_ - std::min(needed_, held) > ctx.memoryAvailable())
+            throw noMemory();
+        if (drawn_ && next_) undo(next_ - 1);
+        board_.resize(static_cast<size_t>(size));
+        if (goesBack) under_ = board_;
+        readFrame(f);
+        from_ = ctx.out(spec::outputs::all).written();
+        phase_ = Phase::EachRows;
+        return kFrameCost;
+    }
+
+    // The canvas as frame j leaves it to the next
+    void undo(size_t j) {
+        const Picture& f = file_->frames()[j];
+        if (f.dispose == image::kDisposeUnknown) throw unknownRules(j);
+        if (clears(j))
+            clear(j);
+        else if (f.dispose == image::kDisposePrevious)
+            board_.swap(under_);
+    }
+
+    uint64_t frameRows(uint64_t bytes) {
+        if (!rows_->step(bytes, *this)) return bytes;
+        if (const auto& fault = rows_->fault();
+            fault && (!p_.keepRows || rows_->wholeRows() < frame_->height))
+            throw Fault{*fault};
+        if (next_ + 1 == file_->frames().size() && !p_.keepRows && file_->damage())
+            throw Fault{*file_->damage()};
+        said_ = file_->said();
+        rows_->say(said_);
+        extra_ = rows_->extra();
+        rows_.reset();
+        palette_ = file_->palette(*frame_);
+        y_ = 0;
+        phase_ = Phase::EachWrite;
+        return uint64_t{frame_->height} * frame_->width * pixel_;
+    }
+
+    void endList(OpContext& ctx) {
+        const size_t left = file_->frames().size() - next_;
+        list_->setSkipped(left, left ? next_ + 1 : 0);
+        list_->finish();
+        ctx.progress.setFrames(file_->frames().size(), file_->frames().size());
+        phase_ = Phase::Done;
+    }
+
     // ---- the outputs
     // -------------------------------------------------------------------------------
 
+    // Where a run that makes one picture writes it: All frames of a file that has one is a list of
+    // it
+    ChunkSink& pictureOut(OpContext& ctx) const {
+        return ctx.out(all_ ? spec::outputs::all : spec::outputs::image);
+    }
+
+    void listOfOne(OpContext& ctx) const {
+        if (!all_) return;
+        ChunkSink& out = pictureOut(ctx);
+        list::Builder list(ctx.store(), out, ValueType::Image);
+        list.add(0, out.written());
+        list.finish();
+    }
+
+    image::Info frameInfo() const {
+        image::Info info;
+        info.width = width_;
+        info.height = whole_;
+        info.format = format_;
+        info.rowBytes = uint64_t{width_} * pixel_;
+        info.leftOut = extra_ + said_.afterEnd;
+        return info;
+    }
+
+    // What comes after a picture's pixels: its palette and what it is
+    void writePicture(ChunkSink& out, image::Info info) const {
+        if (info.format == image::PixelFormat::Index8) {
+            info.palette = info.rowBytes * info.height;
+            info.colours = static_cast<uint32_t>(palette_.size() / 4);
+            out.write(palette_.data(), palette_.size());
+        }
+        trailer(out, info);
+    }
+
     // True once all of the board is written
-    bool writeBoard(OpContext& ctx, uint64_t bytes) {
+    bool writeBoard(OpContext& ctx, ChunkSink& out, uint64_t bytes) {
         constexpr size_t kPiece = 1 << 20;
         for (uint64_t done = 0; y_ < board_.size() && done < bytes;) {
             ctx.checkCancel();
             const size_t n = std::min({kPiece, board_.size() - y_,
                                        static_cast<size_t>(std::min<uint64_t>(bytes, kPiece))});
-            sink_->write(board_.data() + y_, n);
+            out.write(board_.data() + y_, n);
             y_ += n;
             done += n;
         }
@@ -464,22 +649,12 @@ private:
         const uint64_t from = direct_ ? 0 : uint64_t{top_} * width_ * px;
         if (made.size() > size) made = made.slice(from, from + size);
 
-        image::Info info;
-        info.width = width_;
-        info.height = whole_;
-        info.format = format_;
-        info.rowBytes = uint64_t{width_} * px;
-        info.leftOut = extra_ + said_.afterEnd;
         palette_ = file_->palette(*frame_);
         const auto& palette = palette_;
-        ChunkSink& out = ctx.out(spec::outputs::image);
+        ChunkSink& out = pictureOut(ctx);
         out.appendShared(made);
-        if (info.format == image::PixelFormat::Index8) {
-            info.palette = size;
-            info.colours = static_cast<uint32_t>(palette.size() / 4);
-            out.write(palette.data(), palette.size());
-        }
-        trailer(out, info);
+        writePicture(out, frameInfo());
+        listOfOne(ctx);
 
         if (palette.empty()) {
             ctx.failOutput(spec::outputs::palette, InputError(spec::errors::noPalette));
@@ -493,20 +668,21 @@ private:
             trailer(colours, row);
         }
         writeNumber(ctx.out(spec::outputs::frames), std::max<uint64_t>(1, file_->frames().size()));
-        if (single_ || !p_.frame) {
+        if (single_ || !p_.frame)
             ctx.failOutput(spec::outputs::delay, InputError(spec::errors::noDelay));
-        } else {
-            // A second is 100 parts when the file says 0 of them
-            const uint64_t ms = uint64_t{frame_->delay} * 1000;
-            const uint64_t of = frame_->delayOf ? frame_->delayOf : 100;
-            ChunkSink& delay = ctx.out(spec::outputs::delay);
-            if (ms % of == 0) {
-                writeNumber(delay, ms / of);
-            } else {
-                const auto v =
-                    number::writeFloat(static_cast<double>(ms) / static_cast<double>(of));
-                delay.write(v.data(), v.size());
+        else
+            writeDelay(ctx.out(spec::outputs::delay), *frame_);
+        if (single_) {
+            ctx.failOutput(spec::outputs::delays, InputError(spec::errors::noDelay));
+        } else if (ctx.wants(spec::outputs::delays)) {
+            ChunkSink& delays = ctx.out(spec::outputs::delays);
+            list::Builder list(ctx.store(), delays, ValueType::Number);
+            for (const Picture& f : file_->frames()) {
+                const uint64_t start = delays.written();
+                writeDelay(delays, f);
+                list.add(start, delays.written() - start);
             }
+            list.finish();
         }
         // A file that states none is as it's stored, Exif's 1
         writeNumber(ctx.out(spec::outputs::orientation),
@@ -523,6 +699,14 @@ private:
         uint8_t t[image::kTrailer];
         image::writeTrailer(t, info);
         out.write(t, sizeof t);
+    }
+
+    // In milliseconds. A second is 100 parts when the file says 0 of them
+    static void writeDelay(ChunkSink& out, const Picture& f) {
+        const uint64_t ms = uint64_t{f.delay} * 1000, of = f.delayOf ? f.delayOf : 100;
+        if (ms % of == 0) return writeNumber(out, ms / of);
+        const auto v = number::writeFloat(static_cast<double>(ms) / static_cast<double>(of));
+        out.write(v.data(), v.size());
     }
 
     static void writeNumber(ChunkSink& out, uint64_t v) {
@@ -609,6 +793,7 @@ private:
     size_t pixel_ = 0; // its bytes
 
     bool single_ = false, drawn_ = false, direct_ = false;
+    bool all_ = false;  // this run makes All frames, and nothing else
     bool over_ = false; // the frame's pixels go over what's there
     bool step_ = false; // on to the next frame at the next step
     uint32_t width_ = 0, height_ = 0;
@@ -619,8 +804,10 @@ private:
     uint64_t work_ = 0, read_ = 0, extra_ = 0;
     // The canvas a run before left; and what's under the last frame, when it's in the store
     std::optional<Rope> base_, before_;
-    OpVector<uint8_t> board_;
-    size_t y_ = 0; // how much of the board is read or written
+    OpVector<uint8_t> board_, under_; // the canvas, and what it was before the frame on it
+    std::optional<list::Builder> list_;
+    uint64_t from_ = 0; // where the frame that's made begins in the list
+    size_t y_ = 0;      // how much of the board is read or written
     std::optional<ChunkSink> sink_;
     std::optional<Fault> damage_;
     image::Said said_;

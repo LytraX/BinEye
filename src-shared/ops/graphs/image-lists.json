@@ -1,0 +1,548 @@
+{
+  "source": "made: four pictures of one pixel, from a list of bytes; the ops that take such a list and what they give, by hand, and those that don't take it, refused. The values are scripts/bitsmixer/image-oracle.py's",
+  "graph": {
+    "nodes": {
+      "list": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "07"
+              },
+              {
+                "hex": "09"
+              },
+              {
+                "hex": "07"
+              },
+              {
+                "hex": "c8"
+              }
+            ]
+          }
+        }
+      },
+      "keep": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bool",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "make": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "format": "grey8",
+          "width": 1
+        }
+      },
+      "at": {
+        "type": "op",
+        "op": "list.shape.item-at",
+        "opVersion": 1,
+        "params": {
+          "index": -2
+        }
+      },
+      "first": {
+        "type": "op",
+        "op": "list.shape.first",
+        "opVersion": 1
+      },
+      "last": {
+        "type": "op",
+        "op": "list.shape.last",
+        "opVersion": 1
+      },
+      "slice": {
+        "type": "op",
+        "op": "list.shape.slice",
+        "opVersion": 1,
+        "params": {
+          "start": 1
+        }
+      },
+      "reverse": {
+        "type": "op",
+        "op": "list.shape.reverse",
+        "opVersion": 1
+      },
+      "count": {
+        "type": "op",
+        "op": "list.shape.count",
+        "opVersion": 1
+      },
+      "unique": {
+        "type": "op",
+        "op": "list.choose.unique",
+        "opVersion": 1
+      },
+      "filter": {
+        "type": "op",
+        "op": "list.choose.filter",
+        "opVersion": 1
+      },
+      "compare": {
+        "type": "op",
+        "op": "image.compare.images",
+        "opVersion": 1
+      },
+      "sort": {
+        "type": "op",
+        "op": "list.choose.sort",
+        "opVersion": 1
+      },
+      "join": {
+        "type": "op",
+        "op": "list.join.join",
+        "opVersion": 1
+      },
+      "json": {
+        "type": "op",
+        "op": "format.json.format",
+        "opVersion": 1
+      },
+      "leb": {
+        "type": "op",
+        "op": "bridge.leb128.encode",
+        "opVersion": 1
+      }
+    },
+    "wires": [
+      {
+        "from": "list.out",
+        "to": "make.in"
+      },
+      {
+        "from": "keep.out",
+        "to": "filter.keep"
+      },
+      {
+        "from": "make.image",
+        "to": "at.in"
+      },
+      {
+        "from": "make.image",
+        "to": "first.in"
+      },
+      {
+        "from": "make.image",
+        "to": "last.in"
+      },
+      {
+        "from": "make.image",
+        "to": "slice.in"
+      },
+      {
+        "from": "make.image",
+        "to": "reverse.in"
+      },
+      {
+        "from": "make.image",
+        "to": "count.in"
+      },
+      {
+        "from": "make.image",
+        "to": "unique.in"
+      },
+      {
+        "from": "make.image",
+        "to": "filter.in"
+      },
+      {
+        "from": "make.image",
+        "to": "compare.a"
+      },
+      {
+        "from": "reverse.out",
+        "to": "compare.b"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "each picture",
+      "request": {
+        "node": "make",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "07424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "09424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "07424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "c8424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        },
+        "lift": {
+          "items": 4
+        }
+      }
+    },
+    {
+      "name": "the one before the last",
+      "request": {
+        "node": "at",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "07424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "the first",
+      "request": {
+        "node": "first",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "07424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "the last",
+      "request": {
+        "node": "last",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "c8424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "all but the first",
+      "request": {
+        "node": "slice",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "09424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "07424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "c8424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the other way round",
+      "request": {
+        "node": "reverse",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "c8424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "07424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "09424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "07424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "how many",
+      "request": {
+        "node": "count",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000080004"
+        }
+      }
+    },
+    {
+      "name": "each once",
+      "request": {
+        "node": "unique",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "07424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "09424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "c8424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the ones a list of bools keeps",
+      "request": {
+        "node": "filter",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "07424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "c8424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "how many pixels differ in each pair",
+      "request": {
+        "node": "compare",
+        "port": "different"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "number",
+          "items": [
+            {
+              "hex": "0000080001"
+            },
+            {
+              "hex": "0000080001"
+            },
+            {
+              "hex": "0000080001"
+            },
+            {
+              "hex": "0000080001"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "where they differ, of each",
+      "request": {
+        "node": "compare",
+        "port": "where"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.listOfRecords"
+      }
+    },
+    {
+      "name": "nor does a wire bring it",
+      "edit": {
+        "connect": {
+          "from": "compare.where",
+          "to": "json.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.listOfRecords"
+      }
+    },
+    {
+      "name": "sort takes none",
+      "edit": {
+        "connect": {
+          "from": "make.image",
+          "to": "sort.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "join takes none",
+      "edit": {
+        "connect": {
+          "from": "make.image",
+          "to": "join.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "json takes none",
+      "edit": {
+        "connect": {
+          "from": "make.image",
+          "to": "json.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "leb takes none",
+      "edit": {
+        "connect": {
+          "from": "make.image",
+          "to": "leb.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "one picture becomes another",
+      "edit": {
+        "setInput": {
+          "node": "list",
+          "value": {
+            "list": {
+              "type": "bytes",
+              "items": [
+                {
+                  "hex": "07"
+                },
+                {
+                  "hex": "50"
+                },
+                {
+                  "hex": "07"
+                },
+                {
+                  "hex": "c8"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "only that one is made",
+      "request": {
+        "node": "make",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "07424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "50424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "07424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "c8424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        },
+        "lift": {
+          "items": 4,
+          "reused": 3
+        }
+      }
+    },
+    {
+      "name": "only its pair is compared, and the one it's in the other way round",
+      "request": {
+        "node": "compare",
+        "port": "different"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "number",
+          "items": [
+            {
+              "hex": "0000080001"
+            },
+            {
+              "hex": "0000080001"
+            },
+            {
+              "hex": "0000080001"
+            },
+            {
+              "hex": "0000080001"
+            }
+          ]
+        },
+        "lift": {
+          "items": 4,
+          "reused": 2
+        }
+      }
+    }
+  ]
+}

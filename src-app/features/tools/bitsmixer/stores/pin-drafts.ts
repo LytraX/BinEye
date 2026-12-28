@@ -43,8 +43,8 @@ interface PinDraftsState {
   completes: Record<string, string>;
   setComplete(node: string, expression: string | null): void;
   /**
-   * The item a Text view shows of a list, by the monitor's id: its hidden Item at
-   * (`textItemId`) gives it, so the view and its line index read one item. Not saved
+   * The item a view shows of a list, by the monitor's id: its hidden Item at (`viewItemId`) gives
+   * it, so the view and its ops read one item. Not saved
    */
   steps: Record<string, number>;
   setStep(monitor: string, index: number): void;

@@ -456,6 +456,12 @@
   color: var(--joy-colour-app-status-error);
 }
 
+// What this value just doesn't have: an error's place, a quiet row's look
+.stripAbsent {
+  color: var(--joy-palette-text-tertiary);
+  font-style: italic;
+}
+
 .stripError,
 .stripStopped {
   overflow: hidden;
@@ -805,6 +811,28 @@
   font-variant-numeric: tabular-nums;
   color: var(--joy-palette-text-tertiary);
   white-space: nowrap;
+}
+
+// The stepper beside the channels and the zoom: its arrows' own room is the gap, so the image's
+// size fits a view of the width it starts with
+.imageListBar .listStepper {
+  margin: 0 -5px;
+}
+
+// The format falls to a second line, which isn't shown, where the whole of it doesn't fit
+.imageFacts {
+  display: flex;
+  flex-wrap: wrap;
+  height: 1.4em;
+  line-height: 1.4;
+  overflow: hidden;
+
+  > span {
+    white-space: pre;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 // The zoom's label on a folded bar opens the zoom's menu (Zoom out, Zoom in): a quiet control, its
