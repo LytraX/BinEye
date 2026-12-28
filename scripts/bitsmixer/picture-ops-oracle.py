@@ -146,7 +146,9 @@ def split_channels(image):
     out = {}
     for i, name in enumerate(CHANNELS):
         if image.fmt in GREYS and i < 3:
-            out[name] = image
+            # Its own bytes, whichever way they lie, without a word on what was left over when it was made
+            out[name] = v.Image(image.fmt, image.width, image.height, image.pixels, image.row_bytes, image.flags,
+                                before=image.before)
             continue
         flat = [px[i] for row in rows for px in row]
         out[name] = v.Image(GREY8 if most == 255 else GREY16, image.width, image.height,
@@ -489,6 +491,13 @@ def split_cases(op):
     assert all(split_channels(two)[c].value == hand(GREY8, 2, 1, h).value for c, h in want.items())
     out.insert(0, {"name": "by hand: two pixels", "params": {}, **v.image_in(two),
                    "out": {c: v.out_of(hand(GREY8, 2, 1, h).value) for c, h in want.items()}})
+    # A grey picture that says that four bytes were left over: its red, green and blue don't
+    left = v.Image(GREY8, 3, 2, bytes.fromhex("010203040506"), left_out=4)
+    own_value = hand(GREY8, 3, 2, "01 02 03 04 05 06").value
+    assert left.value != own_value
+    out.append({"name": "by hand: grey, with bytes left over when it was made", "params": {}, **v.image_in(left),
+                "out": {**{c: v.out_of(own_value) for c in CHANNELS[:3]},
+                        "alpha": v.out_of(hand(GREY8, 3, 2, "FF FF FF FF FF FF").value)}})
     return out + [{**v.index_error(), "params": {}}] + lying(op)
 
 

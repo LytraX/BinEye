@@ -90,6 +90,17 @@ inline void finish(ChunkSink& out, image::Info info, const std::vector<uint8_t>&
     out.write(trailer, sizeof trailer);
 }
 
+// The picture as a value of its own: its bytes shared, without what was left over of the input it
+// was made from
+inline void appendOwn(ChunkSink& out, const Rope& in, image::Info info) {
+    if (!info.leftOut) return out.appendShared(in);
+    info.leftOut = 0;
+    out.appendShared(in.slice(0, in.size() - image::kTrailer));
+    uint8_t trailer[image::kTrailer];
+    image::writeTrailer(trailer, info);
+    out.write(trailer, sizeof trailer);
+}
+
 // A run of small pieces
 class PiecesOp : public WholeOp {
 public:
