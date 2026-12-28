@@ -135,6 +135,20 @@ struct CaseRun {
     const VectorCase& vc;
     Tally& t;
     std::string label;
+
+    // The output made apart that the case expects, and nothing else then; -1: the others
+    int part() const {
+        int found = -1;
+        auto look = [&](const auto& expected) {
+            for (const auto& [port, want] : expected)
+                if (const int i = spec.outputIndex(port);
+                    i >= 0 && spec.outputs[static_cast<size_t>(i)].apart)
+                    found = i;
+        };
+        look(vc.outputs);
+        look(vc.outputErrors);
+        return found;
+    }
 };
 
 Outcome runWith(const CaseRun& cr, Store& store, const FeedPlan& feed,
@@ -150,6 +164,7 @@ Outcome runWith(const CaseRun& cr, Store& store, const FeedPlan& feed,
         }
         RunOptions opt;
         opt.feed = feed;
+        opt.part = cr.part();
         opt.inputTypes = cr.vc.types;
         RunResult r = runOp(store, cr.spec, cr.vc.params, inputs, opt);
         cr.t.check(store.opUsed() == 0, cr.label + ": the op's memory is given back");
@@ -170,6 +185,13 @@ Outcome runWith(const CaseRun& cr, Store& store, const FeedPlan& feed,
                                                   e.id().name) != cr.spec.errors.end();
         cr.t.check(declared, cr.label + ": an undeclared error " + o.errorKey);
         cr.t.check(store.opUsed() == 0, cr.label + ": the op's memory is given back on an error");
+        // An error of a run that makes one output is that output's
+        if (const int part = cr.part(); part >= 0) {
+            o.errorKey.clear();
+            o.errorValues.clear();
+            o.failures[static_cast<size_t>(part)] = {e.key(cr.spec.id), e.values()};
+            o.sha.assign(cr.spec.outputs.size(), "error " + e.key(cr.spec.id));
+        }
     } catch (const std::exception& e) {
         o.crashed = true;
         o.crash = e.what();
@@ -196,6 +218,7 @@ struct CancellingInput : ChunkSource {
 bool cancelledHolding(const CaseRun& cr, Store& store) {
     CancelToken cancel;
     RunOptions opt;
+    opt.part = cr.part();
     opt.inputTypes = cr.vc.types;
     opt.cancel = &cancel;
     if (cr.spec.shape == Shape::Whole) {

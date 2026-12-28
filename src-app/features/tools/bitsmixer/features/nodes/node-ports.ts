@@ -26,15 +26,22 @@ export function useNodePortWiring(nodeId: string) {
     const outs = Object.entries(
       node?.kind === 'opaque' ? (node.chainOutputs ?? {}) : flow.outputs
     ).map(([k, v]) => `${k}=${v}`);
-    return `${ins.join(',')}|${outs.join(',')}`;
+    const { typing } = flow;
+    const each = typing?.ok && typing.lifted ? 'each' : '';
+    const leftOut = typing?.ok ? Object.keys(typing.leftOut ?? {}) : [];
+    return [ins.join(','), outs.join(','), each, leftOut.join(',')].join('|');
   });
-  const types = useMemo(() => {
-    const [ins, outs] = typesKey.split('|');
+  const { types, perItem, leftOut } = useMemo(() => {
+    const [ins, outs, each, left] = typesKey.split('|');
     const parse = (x: string) =>
       new Map(x ? x.split(',').map(p => p.split('=') as [string, string]) : []);
-    return { ins: parse(ins), outs: parse(outs) };
+    return {
+      types: { ins: parse(ins), outs: parse(outs) },
+      perItem: each !== '',
+      leftOut: new Set(left ? left.split(',') : []),
+    };
   }, [typesKey]);
-  return { wired, wiredOuts, types };
+  return { wired, wiredOuts, types, perItem, leftOut };
 }
 
 export function useVisiblePortRows(

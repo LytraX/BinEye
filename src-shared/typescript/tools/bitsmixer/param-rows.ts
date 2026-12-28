@@ -23,7 +23,7 @@ export interface Wired {
  * while the op found one (`many`), and always once set or wired
  */
 const OF_MANY: Readonly<Record<string, readonly string[]>> = {
-  'image.file.decode': ['frame', 'take', 'frames', 'delay'],
+  'image.file.decode': ['frame', 'take', 'all', 'frames', 'delay', 'delays'],
 };
 
 /** The output that shows while the file says it (`oriented`), and always once wired */

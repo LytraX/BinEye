@@ -286,6 +286,13 @@ export default {
     unknownNumber: 'a number kind this BinEye doesn’t know',
     skipped_one: '{{count}} skipped',
     skipped_other: '{{count}} skipped',
+    // Decode image's All frames: the frames after the damage
+    damaged: '{{count}} damaged',
+    damagedHint_one: 'The last frame is damaged and was left out (Keep damaged)',
+    damagedHint_other:
+      '{{count}} frames, from frame {{item}} on, were left out: the file is damaged there (Keep damaged)',
+    // An output of a node run per item that no list can hold
+    noList: 'no value for a list',
     skippedHint_one: '{{count}} item didn’t fit and was left out (Items that don’t fit: Skip)',
     skippedHint_other: '{{count}} items didn’t fit and were left out (Items that don’t fit: Skip)',
     skippedLine: 'Item {{item}}: {{why}}',

@@ -306,6 +306,11 @@ public:
     uint64_t opUsed() const { return opUsed_.load(); }
     // The most takeForOp() would give now
     uint64_t roomForOp();
+    // The most one value can take: what's over the budget goes to the disk, up to its cap
+    uint64_t roomForValue() const {
+        return config_.spill ? std::max(config_.spillLimit, config_.memoryBudget)
+                             : config_.memoryBudget;
+    }
 
 private:
     friend class Chunk;

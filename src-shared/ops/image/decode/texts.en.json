@@ -10,6 +10,10 @@
       "label": "Image",
       "tooltip": "The picture, or the frame of an animation. It says how many bytes after its last row weren't used"
     },
+    "all": {
+      "label": "All frames",
+      "tooltip": "A list with every frame of the animation, as Take says. It doesn't follow Frame. With Keep damaged it ends before the first damaged frame"
+    },
     "palette": {
       "label": "Palette",
       "tooltip": "The palette of an indexed picture or of this frame, as a picture of one row: a pixel for each colour"
@@ -21,6 +25,10 @@
     "delay": {
       "label": "Delay",
       "tooltip": "How long this frame is shown, in milliseconds"
+    },
+    "delays": {
+      "label": "Delays",
+      "tooltip": "How long each frame is shown, in milliseconds"
     },
     "orientation": {
       "label": "Orientation",
@@ -54,6 +62,7 @@
     "notPicture": "This isn't a JPEG, a PNG, a GIF, a BMP, a WebP or an SVG",
     "memory": "There isn't enough memory for this picture: it needs {{needed}} at once",
     "memoryAtAll": "There isn't enough memory for this picture",
+    "allTooLarge": "All {{count}} frames need {{needed}}, and there is room for {{limit}}",
     "tooLarge": "{{width}} × {{height}} is over {{max}} megapixels",
     "endsInRow": "The data ends in row {{row}} of {{rows}}, at offset {{offset}}",
     "damagedRow": "The data is damaged in row {{row}} of {{rows}}, before offset {{offset}}",
