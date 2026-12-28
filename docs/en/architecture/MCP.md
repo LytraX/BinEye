@@ -325,8 +325,10 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
 - **A value that is damaged in the document's file** is given as any other, and said beside it in
   `warnings`, each with its node, `key` and `text`, in the reply of `describe_document`,
   `run_document` and `read_value`. The last two name only the values that what they give comes from.
-  The field is there only when it has something, so a reply without it says that nothing is
-  damaged. `save_chain` refuses such a value.
+  The field is there only when it has something. A reply without it says that no damage was found in
+  the values it's about, not that there is none: a linked file isn't checked, an edited value isn't
+  the one that was stored, and one that can't be checked (such as an entry that another program
+  compressed) isn't named. `save_chain` refuses a damaged value.
 - **A node or output that isn't there** is refused with the nearest nodes of the sheet it names, by
   their ids, names and titles (`sheet/id (name)`); where the sheet isn't there either, with the
   document's sheets.

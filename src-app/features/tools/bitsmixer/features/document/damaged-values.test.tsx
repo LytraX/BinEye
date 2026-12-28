@@ -54,7 +54,7 @@ jest.mock('@shared/ui/snack', () => ({
 const FILE = 'C:\\Cases\\A.bitsmixer.bineye';
 const OTHER = 'C:\\Cases\\B.bitsmixer.bineye';
 const VALUE = 'This value is damaged in the file';
-const REFUSED = 'The data of Key can’t be read, so it can’t go in a chain';
+const REFUSED = 'Key is damaged in the file, so it can’t go in a chain';
 const sheet = useSheetStore.getState;
 let doc: documentModule.Documents;
 

@@ -205,9 +205,11 @@ function tryCollapse(
   );
   if ('refusal' in result) return { refused: wordsOf(result.refusal) };
   const { sources } = useSourceStore.getState();
-  for (const node of sheet.nodes)
-    if (result.moved.includes(node.id) && nodeSources(node).some(id => !isReadable(sources[id])))
-      return { refused: unreadableWords(node) };
+  for (const node of sheet.nodes) {
+    const held = result.moved.includes(node.id) ? nodeSources(node).map(id => sources[id]) : [];
+    if (held.some(isGone)) return { refused: unreadableWords(node) };
+    if (held.some(source => isDamaged(source))) return { refused: damagedWords(node) };
+  }
   const own = chainRefusal(result.definition, useChainsStore.getState().versions, {
     isEffectOp,
     sizeOf: 'sizeOf' in values ? values.sizeOf : undefined,
@@ -220,12 +222,15 @@ function tryCollapse(
   return { ...result, nextId: nextId + 1 };
 }
 
-/** Not a value of the document that isn't in it any more, or that is damaged there */
-const isReadable = (source: SourceRuntime | undefined) =>
-  !source || !isEmbedded(source.ref) || (!!source.value && !isDamaged(source));
+/** A value of the document that isn't in it any more */
+const isGone = (source: SourceRuntime | undefined) =>
+  !!source && isEmbedded(source.ref) && !source.value;
 
 export const unreadableWords = (node: BmUiNode): string =>
   i18n.t('tools.bitsmixer.collapse.refused.unreadable', { node: nodeTitle(node) });
+
+export const damagedWords = (node: BmUiNode): string =>
+  i18n.t('tools.bitsmixer.collapse.refused.damaged', { node: nodeTitle(node) });
 
 /** Why no chain can be made of them, but for a value that can't be read; null: one can */
 export function chainRefused(plan: ChainPlan): string | null {

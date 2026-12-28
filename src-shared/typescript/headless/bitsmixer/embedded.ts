@@ -62,21 +62,25 @@ function openContainer(file: string, doc: string): Container {
   }
 }
 
+/** A value whole, for a chain; null when it can't be read */
+export type ValueBytes = Uint8Array | 'damaged' | null;
+
 /**
- * An embedded source's bytes, whole, from the container open under `doc`; null when they can't be
- * read. The engine reads an entry whatever its CRC says, so that a run shows what is there: here a
- * damaged one is told, for its bytes go where no CRC tells it any more
+ * An embedded source's bytes, whole, from the container open under `doc`. The engine reads an entry
+ * whatever its CRC says, so that a run shows what is there: here a damaged one is told, for its
+ * bytes go where no CRC tells it any more. An edited value isn't the one that was stored
  */
 export async function entryBytes(
   ref: EmbeddedSourceDoc,
   doc: string,
   entry: StoredEntry | undefined
-): Promise<Uint8Array | null> {
+): Promise<ValueBytes> {
   if (!entry) return null;
   const { name, size, crc } = entry;
-  if (size <= REPORT_IMAGE_MAX) {
+  if (size <= REPORT_IMAGE_MAX && !patchOfRef(ref).length) {
     const stored = await valueBytes({ entry: { doc, name, mask: null } }, size);
-    if (!stored || crc32(stored) !== crc) return null;
+    if (!stored) return null;
+    if (crc32(stored) !== crc) return 'damaged';
   }
   return valueBytes(embeddedValue(ref, doc), ref.size);
 }
@@ -258,8 +262,7 @@ export class CopyEmbedded implements Embedded {
     return !!container && this.checks.isDamaged(container.doc, entry);
   }
 
-  /** A value's bytes, whole; null when they can't be read */
-  bytes(ref: EmbeddedSourceDoc): Promise<Uint8Array | null> {
+  bytes(ref: EmbeddedSourceDoc): Promise<ValueBytes> {
     const value = this.value(ref);
     if (!value || 'key' in value) return Promise.resolve(null);
     const place = this.places.get(ref.entry);
