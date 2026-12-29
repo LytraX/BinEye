@@ -20,6 +20,8 @@
 namespace bineye::fake {
 namespace {
 
+using namespace std::string_view_literals;
+
 struct Names {
     std::string_view first, last;
 };

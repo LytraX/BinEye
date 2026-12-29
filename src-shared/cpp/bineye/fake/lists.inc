@@ -7,7 +7,7 @@
 // names), its cities, their endings (Brazil), its streets, the words before and after a street,
 // how a number is written, and its addresses.
 
-constexpr char k_us_first1[] =
+constexpr std::string_view k_us_first1 =
     "James\nJohn\nRobert\nMichael\nWilliam\nDavid\nRichard\nCharles\nJoseph\nThomas\n"
     "Christopher\nDaniel\nPaul\nMark\nDonald\nGeorge\nKenneth\nSteven\nEdward\nBrian\nRonald\n"
     "Anthony\nKevin\nJason\nMatthew\nGary\nTimothy\nJose\nLarry\nJeffrey\nFrank\nScott\nEric\n"
@@ -92,9 +92,9 @@ constexpr char k_us_first1[] =
     "Kelley\nGwen\nJenna\nTricia\nLaverne\nOlive\nAlexis\nTasha\nSilvia\nElvira\nDelia\nSophie\n"
     "Kate\nPatti\nLorena\nKellie\nSonja\nLila\nLana\nDarla\nMay\nMindy\nEssie\nMandy\nLorene\n"
     "Elsa\nJosefina\nJeannie\nMiranda\nDixie\nLucia\nMarta\nFaith\nLela\nJohanna\nShari\n"
-    "Camille\nTami\nShawna\nElisa\nEbony\nMelba\nOra\nNettie\nTabitha\nOllie\nWinifred\nKristie";
+    "Camille\nTami\nShawna\nElisa\nEbony\nMelba\nOra\nNettie\nTabitha\nOllie\nWinifred\nKristie"sv;
 
-constexpr char k_us_last1[] =
+constexpr std::string_view k_us_last1 =
     "Abbott\nAbernathy\nAbshire\nAdams\nAltenwerth\nAnderson\nAnkunding\nArmstrong\nAuer\n"
     "Aufderhar\nBahringer\nBailey\nBalistreri\nBarrows\nBartell\nBartoletti\nBarton\nBashirian\n"
     "Batz\nBauch\nBaumbach\nBeahan\nBeatty\nBechtelar\nBecker\nBednar\nBeer\nBeier\nBerge\n"
@@ -139,9 +139,9 @@ constexpr char k_us_last1[] =
     "VonRueden\nWaelchi\nWalker\nWalsh\nWalter\nWard\nWaters\nWatsica\nWeber\nWehner\nWeimann\n"
     "Weissnat\nWelch\nWest\nWhite\nWiegand\nWilderman\nWilkinson\nWill\nWilliamson\nWillms\n"
     "Windler\nWintheiser\nWisoky\nWisozk\nWitting\nWiza\nWolf\nWolff\nWuckert\nWunsch\nWyman\n"
-    "Yost\nYundt\nZboncak\nZemlak\nZiemann\nZieme\nZulauf";
+    "Yost\nYundt\nZboncak\nZemlak\nZiemann\nZieme\nZulauf"sv;
 
-constexpr char k_us_cities[] =
+constexpr std::string_view k_us_cities =
     "Abilene\nAkron\nAlafaya\nAlameda\nAlbany\nAlbuquerque\nAlexandria\nAlhambra\nAliso Viejo\n"
     "Allen\nAllentown\nAloha\nAlpharetta\nAltadena\nAltamonte Springs\nAltoona\nAmarillo\nAmes\n"
     "Anaheim\nAnchorage\nAnderson\nBlue Springs\nBoca Raton\nBoise City\nBolingbrook\n"
@@ -202,9 +202,9 @@ constexpr char k_us_cities[] =
     "Waukegan\nWaukesha\nWauwatosa\nWellington\nWesley Chapel\nWest Allis\nWest Babylon\n"
     "West Covina\nWest Des Moines\nWest Hartford\nWheaton\nWhite Plains\nWhittier\nWichita\n"
     "Wichita Falls\nWilmington\nWilson\nWinston-Salem\nWoodbury\nWoodland\nWorcester\nWylie\n"
-    "Wyoming\nYakima\nYonkers\nYorba Linda\nYork\nYoungstown\nYuba City";
+    "Wyoming\nYakima\nYonkers\nYorba Linda\nYork\nYoungstown\nYuba City"sv;
 
-constexpr char k_us_suffixes[] =
+constexpr std::string_view k_us_suffixes =
     "Alley\nAvenue\nBranch\nBridge\nBrook\nBrooks\nBurg\nBurgs\nBypass\nCamp\nCanyon\nCape\n"
     "Causeway\nCenter\nCenters\nCircle\nCircles\nCliff\nCliffs\nClub\nCommon\nCorner\nCorners\n"
     "Course\nCourt\nCourts\nCove\nCoves\nCreek\nCrescent\nCrest\nCrossing\nCrossroad\nCurve\n"
@@ -221,15 +221,15 @@ constexpr char k_us_suffixes[] =
     "Skyway\nSpring\nSprings\nSpur\nSpurs\nSquare\nSquares\nStation\nStravenue\nStream\nStreet\n"
     "Streets\nSummit\nTerrace\nThroughway\nTrace\nTrack\nTrafficway\nTrail\nTunnel\nTurnpike\n"
     "Underpass\nUnion\nUnions\nValley\nValleys\nVia\nViaduct\nView\nViews\nVillage\nVillages\n"
-    "Ville\nVista\nWalk\nWalks\nWall\nWay\nWays\nWell\nWells";
+    "Ville\nVista\nWalk\nWalks\nWall\nWay\nWays\nWell\nWells"sv;
 
-constexpr char k_us_numbers[] =
-    "###\n####\n#####";
+constexpr std::string_view k_us_numbers =
+    "###\n####\n#####"sv;
 
-constexpr char k_us_formats[] =
-    "# $l $s\n# $f $s";
+constexpr std::string_view k_us_formats =
+    "# $l $s\n# $f $s"sv;
 
-constexpr char k_al_first1[] =
+constexpr std::string_view k_al_first1 =
     "Adriatik\nAfrim\nAgim\nAgron\nAlban\nAltin\nAndi\nArtion\nAsim\nArbnor\nArber\nArdian\n"
     "Ardit\nArmend\nArlind\nAstrit\nAvni\nBamir\nBardh\nBardhyl\nBashkim\nBesart\nBesim\nBesmir\n"
     "Besnik\nNiko\nBekim\nBetim\nBledar\nBledian\nBlendi\nBlerim\nBujar\nBukurosh\nBurim\n"
@@ -255,9 +255,9 @@ constexpr char k_al_first1[] =
     "Lisjana\nLiza\nLorenta\nLuljeta\nMajlinda\nManjola\nMargarita\nMariola\nMerita\nMigena\n"
     "Mimoza\nMiranda\nMonika\nNada\nNaima\nNertila\nNjomza\nOltita\nOlsa\nOriana\nRina\nRita\n"
     "Romina\nRovena\nSara\nShpresa\nSidita\nSilva\nSimona\nSonila\nTea\nTeuta\nValbona\n"
-    "Valentina\nVanessa\nVera\nVerona\nVesa\nVeselina\nViona\nVjollca\nXhensila\nZamira\nZana";
+    "Valentina\nVanessa\nVera\nVerona\nVesa\nVeselina\nViona\nVjollca\nXhensila\nZamira\nZana"sv;
 
-constexpr char k_al_last1[] =
+constexpr std::string_view k_al_last1 =
     "Agolli\nAhmeti\nAliaj\nAliu\nArifi\nAvdullahu\nBajrami\nBalaj\nBasha\nBegolli\nBerisha\n"
     "Bilalli\nBrahimi\nBytyqi\nCakuli\nCela\nCenaj\nDedvukaj\nDervishi\nDomgjonaj\nDreshaj\n"
     "Driza\nDuka\nDuraku\nDushku\nElezi\nFazliu\nFerizi\nGashi\nGega\nGjinaj\nGjokaj\nGjoka\n"
@@ -270,9 +270,9 @@ constexpr char k_al_last1[] =
     "Sopi\nSpahiu\nStatovci\nSula\nSylaj\nThaçi\nThaqi\nTopalli\nTopi\nTushi\nUjkani\nUlqini\n"
     "Useni\nVehapi\nVejseli\nVeliaj\nVocaj\nVokshi\nVula\nVukaj\nXhaferi\nXhemajli\nXhemalaj\n"
     "Xhemshiti\nXhokli\nXhufi\nYlli\nZeka\nZeqiri\nZhubi\nZogaj\nZogu\nZefi\nZekaj\nZhuta\nZiu\n"
-    "Zogiani";
+    "Zogiani"sv;
 
-constexpr char k_al_cities[] =
+constexpr std::string_view k_al_cities =
     "Tirana\nDurrës\nVlorë\nKamëz\nFier\nShkodër\nElbasan\nKorçë\nSarandë\nBerat\nLushnjë\n"
     "Kavajë\nGjirokastër\nPogradec\nFushë-Krujë\nLaç\nKukës\nSukth\nBuçimas\nLezhë\nPatos\n"
     "Peshkopi\nLibrazhd-Qendër\nKuçovë\nKrujë\nBurrel\nPerondi\nLibonik\nRrëshen\nBelsh\n"
@@ -284,18 +284,18 @@ constexpr char k_al_cities[] =
     "Krastë\nLeskovik\nKurbnesh\nKonispol\nFiniq\nUlëz\nBoboshticë\nSinaballaj\nLiqenas\nAliaj\n"
     "Burgajet\nPlasë\nRapshë\nVukpalaj-Bajzë\nGuri i Bardhë\nDobër\nKastrat\nBogiç-Palvar\n"
     "Stërbeq\nShtanë\nVernicë\nGoricë e Madhe\nDardhë\nVuno\nLajthizë\nGjinovec\nVërnik\nKlenjë\n"
-    "Rripë";
+    "Rripë"sv;
 
-constexpr char k_al_suffixes[] =
-    "Rruga\nBulevardi\nSheshi";
+constexpr std::string_view k_al_suffixes =
+    "Rruga\nBulevardi\nSheshi"sv;
 
-constexpr char k_al_numbers[] =
-    "#\n##\n###";
+constexpr std::string_view k_al_numbers =
+    "#\n##\n###"sv;
 
-constexpr char k_al_formats[] =
-    "$s $f $l #\n$s $l #";
+constexpr std::string_view k_al_formats =
+    "$s $f $l #\n$s $l #"sv;
 
-constexpr char k_ar_first1[] =
+constexpr std::string_view k_ar_first1 =
     "Jose\nCarlos\nJorge\nLuis\nMiguel\nHector\nRamon\nRoberto\nOscar\nDaniel\nMario\nPedro\n"
     "Ricardo\nRaul\nPablo\nEduardo\nSergio\nMarcelo\nJulio\nHugo\nAlberto\nRuben\nGustavo\n"
     "Antonio\nVictor\nFrancisco\nDiego\nAngel\nAlejandro\nClaudio\nWalter\nFernando\nNestor\n"
@@ -364,9 +364,9 @@ constexpr char k_ar_first1[] =
     "Alexis\nMarcia\nVictorina\nAgueda\nJessica\nAnahi\nElisabeth\nLelia\nEstefania\nSixta\n"
     "Inocencia\nDamiana\nEthel\nEulogia\nSimona\nRenee\nCarlota\nEleonora\nElma\nBernarda\n"
     "Lourdes\nJaquelina\nMafalda\nAnabel\nCirila\nEmilse\nMiryam\nBetina\nHerminda\nElia\n"
-    "Tamara\nFeliciana";
+    "Tamara\nFeliciana"sv;
 
-constexpr char k_ar_last1[] =
+constexpr std::string_view k_ar_last1 =
     "Gonzalez\nRodriguez\nGomez\nFernandez\nLopez\nDiaz\nMartinez\nPerez\nGarcia\nSanchez\n"
     "Romero\nSosa\nTorres\nAlvarez\nRuiz\nRamirez\nFlores\nBenitez\nAcosta\nMedina\nHerrera\n"
     "Suarez\nAguirre\nGimenez\nGutierrez\nPereyra\nRojas\nMolina\nCastro\nOrtiz\nSilva\nNuñez\n"
@@ -400,23 +400,23 @@ constexpr char k_ar_last1[] =
     "Ludueña\nBritez\nBritos\nCortes\nBecerra\nPrado\nMerlo\nBarboza\nHidalgo\nOlguin\nTaborda\n"
     "Tolaba\nVilla\nLeon\nSarmiento\nCañete\nGaitan\nSanabria\nOvejero\nDa'Pavon\nRey\nMora\n"
     "Vasquez\nCardenas\nCornejo\nOrellano\nDos'Alaniz\nAraya\nVallejo\nEnriquez\nBianchi\n"
-    "Barroso\nCalvo\nLemos\nCasco\nTrejo\nAndrade\nBalmaceda";
+    "Barroso\nCalvo\nLemos\nCasco\nTrejo\nAndrade\nBalmaceda"sv;
 
-constexpr char k_ar_cities[] =
+constexpr std::string_view k_ar_cities =
     "Buenos Aires\nCordoba\nRosario\nMendoza\nLa Plata\nSan Miguel de Tucuman\nMar del Plata\n"
-    "Salta\nSanta Fe\nSan Juan";
+    "Salta\nSanta Fe\nSan Juan"sv;
 
-constexpr char k_ar_streets[] =
+constexpr std::string_view k_ar_streets =
     "Avenida 9 de Julio\nAvenida Corrientes\nCalle Florida\nAvenida de Mayo\nAvenida Santa Fe\n"
-    "Avenida Rivadavia\nAvenida Callao\nAvenida Cabildo\nCalle Defensa\nAvenida Belgrano";
+    "Avenida Rivadavia\nAvenida Callao\nAvenida Cabildo\nCalle Defensa\nAvenida Belgrano"sv;
 
-constexpr char k_ar_numbers[] =
-    "#\n##\n###\n####";
+constexpr std::string_view k_ar_numbers =
+    "#\n##\n###\n####"sv;
 
-constexpr char k_ar_formats[] =
-    "$n #";
+constexpr std::string_view k_ar_formats =
+    "$n #"sv;
 
-constexpr char k_au_first1[] =
+constexpr std::string_view k_au_first1 =
     "William\nJack\nOliver\nJoshua\nThomas\nLachlan\nCooper\nNoah\nEthan\nLucas\nJames\nSamuel\n"
     "Jacob\nLiam\nAlexander\nBenjamin\nMax\nIsaac\nDaniel\nRiley\nRyan\nCharlie\nTyler\nJake\n"
     "Matthew\nXavier\nHarry\nJayden\nNicholas\nHarrison\nLevi\nLuke\nAdam\nHenry\nAiden\nDylan\n"
@@ -434,9 +434,9 @@ constexpr char k_au_first1[] =
     "Willow\nAlexandra\nPoppy\nSamantha\nStella\nAmy\nAmelie\nAnna\nPiper\nGemma\nIsabel\n"
     "Victoria\nStephanie\nCaitlin\nHeidi\nPaige\nRose\nAmber\nAudrey\nClaudia\nTaylor\nMadeline\n"
     "Angelina\nNatalie\nCharli\nLauren\nAshley\nViolet\nMackenzie\nAbby\nSkye\nLillian\nAlana\n"
-    "Lola\nLeah\nEve\nKiara";
+    "Lola\nLeah\nEve\nKiara"sv;
 
-constexpr char k_au_last1[] =
+constexpr std::string_view k_au_last1 =
     "Smith\nJones\nWilliams\nBrown\nWilson\nTaylor\nJohnson\nWhite\nMartin\nAnderson\nThompson\n"
     "Nguyen\nThomas\nWalker\nHarris\nLee\nRyan\nRobinson\nKelly\nKing\nDavis\nWright\nEvans\n"
     "Roberts\nGreen\nHall\nWood\nJackson\nClarke\nPatel\nKhan\nLewis\nJames\nPhillips\nMason\n"
@@ -463,9 +463,9 @@ constexpr char k_au_last1[] =
     "Ritchie\nRohan\nRolfson\nRowe\nRussel\nRutherford\nSanford\nSauer\nSchmidt\nSchmitt\n"
     "Schneider\nSchroeder\nSchultz\nShields\nSmitham\nSpencer\nStanton\nStark\nStokes\nSwift\n"
     "Tillman\nTowne\nTremblay\nTromp\nTurcotte\nTurner\nWalsh\nWalter\nWard\nWaters\nWeber\n"
-    "Welch\nWest\nWilderman\nWilkinson\nWilliamson\nWindler\nWolf";
+    "Welch\nWest\nWilderman\nWilkinson\nWilliamson\nWindler\nWolf"sv;
 
-constexpr char k_au_cities[] =
+constexpr std::string_view k_au_cities =
     "Sydney\nAberdare\nAdelaide\nAlbury\nAldgate\nAlstonville\nAndergrove\nAnna Bay\nArarat\n"
     "Armidale\nAustralind\nBallarat\nBallina\nBangalow\nBanora Point\nBargara\nBarmera\n"
     "Barwon Heads\nBatehaven\nBathurst\nBaxter\nBay View\nBeaconsfield Upper\nBeechworth\n"
@@ -505,20 +505,20 @@ constexpr char k_au_cities[] =
     "Warragul\nWarrnambool\nWaterford\nWattleglen\nWauchope\nWellington\nWest Wyalong\nWestbury\n"
     "Weston\nWhittlesea\nWhyalla\nWilliamstown\nWillunga\nWilton\nWindsor\nWingham\nWollongong\n"
     "Woodside\nWoolgoolga\nWoori Yallock\nWorragee\nWynyard\nWyong\nYallourn North\nYamba\n"
-    "Yanchep\nYaroomba\nYarra Glen\nYarragon\nYarram\nYass\nYoung";
+    "Yanchep\nYaroomba\nYarra Glen\nYarragon\nYarram\nYass\nYoung"sv;
 
-constexpr char k_au_suffixes[] =
+constexpr std::string_view k_au_suffixes =
     "Avenue\nBoulevard\nCircle\nCircuit\nCourt\nCrescent\nCrest\nDrive\nGrove\nHill\nIsland\n"
     "Junction\nKnoll\nLane\nLoop\nMall\nManor\nMeadow\nMews\nParade\nParkway\nPass\nPlace\n"
-    "Plaza\nRidge\nRoad\nRun\nSquare\nStreet\nSummit\nTerrace\nTrack\nTrail\nWay";
+    "Plaza\nRidge\nRoad\nRun\nSquare\nStreet\nSummit\nTerrace\nTrack\nTrail\nWay"sv;
 
-constexpr char k_au_numbers[] =
-    "##\n###\n####";
+constexpr std::string_view k_au_numbers =
+    "##\n###\n####"sv;
 
-constexpr char k_au_formats[] =
-    "# $f $s\n# $l $s";
+constexpr std::string_view k_au_formats =
+    "# $f $s\n# $l $s"sv;
 
-constexpr char k_at_first1[] =
+constexpr std::string_view k_at_first1 =
     "Aaron\nAbdul\nAbdullah\nAdam\nAdrian\nAdriano\nAhmad\nAhmed\nAhmet\nAlan\nAlbert\n"
     "Alessandro\nAlessio\nAlex\nAlexander\nAlfred\nAli\nAmar\nAmir\nAmon\nAndre\nAndreas\n"
     "Andrew\nAngelo\nAnsgar\nAnthony\nAnton\nAntonio\nArda\nArian\nArmin\nArne\nArno\nArthur\n"
@@ -615,9 +615,9 @@ constexpr char k_at_first1[] =
     "Svenja\nSydney\nTabea\nTalea\nTalia\nTamara\nTamia\nTamina\nTanja\nTara\nTarja\nTeresa\n"
     "Tessa\nThalea\nThalia\nThea\nTheresa\nTia\nTina\nTomke\nTuana\nValentina\nValeria\nValerie\n"
     "Vanessa\nVera\nVeronika\nVictoria\nViktoria\nViola\nVivian\nVivien\nVivienne\nWibke\n"
-    "Wiebke\nXenia\nYara\nYaren\nYasmin\nYlvi\nYlvie\nYvonne\nZara\nZehra\nZeynep\nZoe\nZoey\nZoé";
+    "Wiebke\nXenia\nYara\nYaren\nYasmin\nYlvi\nYlvie\nYvonne\nZara\nZehra\nZeynep\nZoe\nZoey\nZoé"sv;
 
-constexpr char k_at_last1[] =
+constexpr std::string_view k_at_last1 =
     "Abel\nAbicht\nAbraham\nAbramovic\nAbt\nAchilles\nAchkinadze\nAckermann\nAdam\nAdams\nAde\n"
     "Agostini\nAhlke\nAhrenberg\nAhrens\nAigner\nAlbert\nAlbrecht\nAlexa\nAlexander\nAlizadeh\n"
     "Allgeyer\nAmann\nAmberg\nAnding\nAnggreny\nApitz\nArendt\nArens\nArndt\nAryee\n"
@@ -785,14 +785,14 @@ constexpr char k_at_last1[] =
     "Wujak\nWurm\nWyludda\nWölpert\nWöschler\nWühn\nWünsche\nZach\nZaczkiewicz\nZahn\nZaituc\n"
     "Zandt\nZanner\nZapletal\nZauber\nZeidler\nZekl\nZender\nZeuch\nZeyen\nZeyhle\nZiegler\n"
     "Zimanyi\nZimmer\nZimmermann\nZinser\nZintl\nZipp\nZipse\nZschunke\nZuber\nZwiener\n"
-    "Zümsande\nÖstringer\nÜberacker";
+    "Zümsande\nÖstringer\nÜberacker"sv;
 
-constexpr char k_at_cities[] =
+constexpr std::string_view k_at_cities =
     "Vienna\nGraz\nLinz\nSalzburg\nInnsbruck\nKlagenfurt\nVillach\nWels\nSankt Pölten\nDornbirn\n"
     "Wiener Neustadt\nSteyr\nFeldkirch\nBregenz\nLeoben\nLeonding\nTraun\nLustenau\nHohenems\n"
-    "Kapfenberg\nLienz\nHallein\nBad Hofgastein\nTelfs\nEnns\nKufstein\nGmunden\nEferding";
+    "Kapfenberg\nLienz\nHallein\nBad Hofgastein\nTelfs\nEnns\nKufstein\nGmunden\nEferding"sv;
 
-constexpr char k_at_streets[] =
+constexpr std::string_view k_at_streets =
     "Hauptstraße\nBahnhofstraße\nMarktstraße\nSchulstraße\nDorfstraße\nBergstraße\nKaiserstraße\n"
     "Ringstraße\nKarlstraße\nBeethovenstraße\nMozartstraße\nStraußstraße\nBrahmsstraße\n"
     "Sebastianplatz\nStephansplatz\nHeldenplatz\nBurgring\nSchönbrunner Straße\n"
@@ -801,9 +801,9 @@ constexpr char k_at_streets[] =
     "Biberstraße\nSingerstraße\nDomgasse\nBlutgasse\nJasomirgottstraße\nBankgasse\n"
     "Stallburggasse\nMinoritenplatz\nMinoritenstraße\nNeutorgasse\nBallgasse\nSchreyvogelgasse\n"
     "Judenplatz\nHallauerstraße\nUniversitätsstraße\nSalzgries\nFleischmarkt\nBörsegasse\n"
-    "Kurrentgasse\nStubenring\nBeatrixgasse";
+    "Kurrentgasse\nStubenring\nBeatrixgasse"sv;
 
-constexpr char k_by_first1[] =
+constexpr std::string_view k_by_first1 =
     "Sergey\nAndrey\nAleksandr\nDmitriy\nVladimir\nAlexander\nPavel\nAleksey\nEvgeniy\nDmitry\n"
     "Igor\nNikolay\nMaksim\nIvan\nArtyom\nMikhail\nAlexey\nIlya\nOleg\nViktor\nRoman\nAnton\n"
     "Vadim\nKirill\nYuriy\nMaxim\nEvgeny\nVitaliy\nEgor\nVladislav\nKonstantin\nArtem\nVitaly\n"
@@ -834,9 +834,9 @@ constexpr char k_by_first1[] =
     "Mohamad\nVakhtang\nSuren\nVazgen\nAnis\nLuis\nKosta\nValerii\nPatrick\nElvis\nRashad\n"
     "Dzhamal\nDzianis\nMikhaylo\nVardan\nNarek\nPedro\nMigel\nIrakli\nAlexy\nMohammed\nEdgard\n"
     "Levan\nPawel\nParviz\nAbdul\nAndranik\nAsel\nSvetoslav\nDante\nYunus\nGospodin\nArseni\n"
-    "Wladimir";
+    "Wladimir"sv;
 
-constexpr char k_by_last1[] =
+constexpr std::string_view k_by_last1 =
     "Ivanov\nNovik\nZhuk\nMoroz\nPetrov\nNovikov\nKravchenko\nKovalenko\nMakarevich\nKovalchuk\n"
     "Karpovich\nPashkevich\nKozlov\nVolkov\nShevchenko\nKotov\nKlimovich\nMorozov\nSmirnov\n"
     "Bondarenko\nStankevich\nTarasevich\nMarchenko\nZaytsev\nLukashevich\nKot\nSavchenko\n"
@@ -867,9 +867,9 @@ constexpr char k_by_last1[] =
     "Osipenko\nSenkevich\nAntonenko\nKorsak\nTereshko\nLevchuk\nBorisov\nPanasyuk\nGritskevich\n"
     "Sidorov\nVoytovich\nFedorenko\nDudko\nIvashkevich\nKolesnikova\nNazarenko\nMoiseenko\n"
     "Tarasov\nRudko\nSolovyov\nLavrinovich\nSavitskiy\nParkhomenko\nMikhalevich\nPetrenko\n"
-    "Korolyov";
+    "Korolyov"sv;
 
-constexpr char k_by_first2[] =
+constexpr std::string_view k_by_first2 =
     "Olga\nTatyana\nEkaterina\nNatalya\nElena\nAnastasiya\nIrina\nSvetlana\nAnna\nMarina\nDarya\n"
     "Denis\nViktoriya\nMariya\nYuliya\nKristina\nAnastasia\nNikita\nAlina\nVeronika\nLyudmila\n"
     "Yulia\nNadezhda\nViktoria\nAnya\nAlyona\nAleksandra\nElizaveta\nYana\nDiana\nValentina\n"
@@ -900,9 +900,9 @@ constexpr char k_by_first2[] =
     "Ya\nIslam\nRadmila\nAyna\nNila\nTamila\nRoksana\nKatja\nPetra\nDennis\nMika\nBeronika\n"
     "Arianna\nAngela\nHelga\nVerona\nZara\nViktoryia\nElis\nVictoriya\nJana\nAlexandrina\n"
     "Mariam\nLiudmila\nTinka\nJuli\nLyubka\nDunya\nEmili\nAmira\nDara\nRoxana\nTana\nAnastacia\n"
-    "Barbara\nMaryna\nLady\nAliona\nHalina\nNelly";
+    "Barbara\nMaryna\nLady\nAliona\nHalina\nNelly"sv;
 
-constexpr char k_by_last2[] =
+constexpr std::string_view k_by_last2 =
     "Ivanova\nNovikova\nKotova\nVolkova\nPetrova\nMorozova\nSmirnova\nKozlova\nRomanova\n"
     "Mironova\nZaytseva\nKovalyova\nSavitskaya\nMelnikova\nKuznetsova\nAndreeva\nKovaleva\n"
     "Vasilevskaya\nSokolova\nSergeeva\nGoncharova\nOrlova\nPavlova\nMikhaylova\nKozlovskaya\n"
@@ -913,15 +913,15 @@ constexpr char k_by_last2[] =
     "Aleksandrova\nSadovskaya\nMatveeva\nErmakova\nStarovoytova\nPavlovskaya\nDrozdova\n"
     "Semyonova\nAntonova\nLyubimova\nPetrovskaya\nSergeevna\nVasilyeva\nTkachenko\nSolovyova\n"
     "Shevtsova\nFyodorova\nStarovoytov\nKorolyova\nAlexandrova\nZakharova\nTarasova\nKoleda\n"
-    "Egorova\nRudenko\nBelskaya\nBorisova\nBondareva\nEmelyanova\nKazakova\nMarkova\nLitvinova";
+    "Egorova\nRudenko\nBelskaya\nBorisova\nBondareva\nEmelyanova\nKazakova\nMarkova\nLitvinova"sv;
 
-constexpr char k_by_cities[] =
-    "Minsk\nBrest\nVitebsk\nGomel\nGrodno\nMogilev\nBobruisk\nBaranovichi\nBorisov\nPinsk";
+constexpr std::string_view k_by_cities =
+    "Minsk\nBrest\nVitebsk\nGomel\nGrodno\nMogilev\nBobruisk\nBaranovichi\nBorisov\nPinsk"sv;
 
-constexpr char k_by_streets[] =
-    "vulica Niamiha\nvulica Savieckaja\npraspiekt Niezaliežnasci\nvulica Lienina\nvulica Kirova";
+constexpr std::string_view k_by_streets =
+    "vulica Niamiha\nvulica Savieckaja\npraspiekt Niezaliežnasci\nvulica Lienina\nvulica Kirova"sv;
 
-constexpr char k_be_first1[] =
+constexpr std::string_view k_be_first1 =
     "Lucas\nLiam\nLouis\nNoah\nLars\nArthur\nMathis\nKobe\nWout\nMilan\nAlexander\nDaan\nAdam\n"
     "Vince\nJules\nVictor\nFinn\nStan\nLeon\nSeppe\nSenne\nThomas\nMats\nRobbe\nMatteo\nFerre\n"
     "Nathan\nWarre\nJasper\nVic\nElias\nTuur\nLowie\nMauro\nMaxim\nRuben\nRune\nMohamed\nSimon\n"
@@ -937,33 +937,33 @@ constexpr char k_be_first1[] =
     "Leonie\nLinde\nJolien\nFran\nPauline\nLaure\nMerel\nMarthe\nYana\nRenée\nPaulien\nMargot\n"
     "Yasmine\nInes\nElisa\nEmily\nMaya\nFloor\nAmy\nLize\nAmina\nLucie\nJulia\nLise\nHailey\n"
     "Hannah\nAlicia\nNorah\nMargaux\nLieze\nSien\nZoë\nInaya\nAline\nAmira\nVictoria\nFlore\n"
-    "Lana\nSterre\nMaud\nChloe";
+    "Lana\nSterre\nMaud\nChloe"sv;
 
-constexpr char k_be_last1[] =
+constexpr std::string_view k_be_last1 =
     "Claes\nClaeys\nDeclerck\nDeclercq\nDecock\nDecoster\nDesmet\nDevos\nDewilde\nGielen\n"
     "Goossens\nHermans\nJacobs\nJanssen\nJanssens\nLemmens\nMaes\nMartens\nMertens\nMichiels\n"
     "Peeters\nSmet\nSmets\nThijs\nVandamme\nVandenberghe\nVandenbroeck\nVandevelde\nVerhaeghe\n"
-    "Verstraete\nWillems\nWouters";
+    "Verstraete\nWillems\nWouters"sv;
 
-constexpr char k_be_cities[] =
-    "Brussels\nAntwerp\nGhent\nLiege\nCharleroi\nBruges\nNamur\nLeuven\nMons\nMechelen";
+constexpr std::string_view k_be_cities =
+    "Brussels\nAntwerp\nGhent\nLiege\nCharleroi\nBruges\nNamur\nLeuven\nMons\nMechelen"sv;
 
-constexpr char k_be_streets[] =
+constexpr std::string_view k_be_streets =
     "Meirstraat\nGrote Markt\nKerkstraat\nNieuwstraat\nStationsstraat\nLange Steenstraat\n"
     "Vlaamsekaai\nDiamantstraat\nSteenweg\nMolenstraat\nRue Neuve\nRue de Namur\nAvenue Louise\n"
     "Rue de la Loi\nBoulevard Anspach\nRue du Midi\nChaussee de Charleroi\nRue Haute\n"
-    "Avenue de Tervueren\nRue de la Station";
+    "Avenue de Tervueren\nRue de la Station"sv;
 
-constexpr char k_ba_first1[] =
+constexpr std::string_view k_ba_first1 =
     "Adin\nAlem\nAmar\nBenjamin\nDino\nEdin\nElvir\nEmir\nFaruk\nHaris\nIbrahim\nJasmin\nKenan\n"
     "Lejla\nMehmed\nNedim\nOsman\nSafet\nTarik\nVedad\nZlatan\nEmin\nNikola\nEldar\nSenad\n"
     "Aldin\nDavor\nAdnan\nAlen\nNihad\nDamir\nAmir\nAmer\nArmin\nMirza\nMuhamed\nEldin\nDenis\n"
     "Elmedin\nSelmir\nMiralem\nMiran\nAnel\nSemir\nAzra\nSara\nAmna\nHana\nEmina\nNermina\n"
     "Belma\nAdna\nAmina\nAjla\nAldina\nErna\nMerjem\nLamija\nAida\nSabina\nEdna\nDina\nMaja\n"
     "Vesna\nAmela\nMirela\nEla\nDajana\nIrma\nEna\nMelisa\nNina\nLana\nUna\nTara\nAriana\n"
-    "Adrijana\nMaida\nEnisa\nLina\nZerina\nMirnesa\nAyla\nDijana\nAmila";
+    "Adrijana\nMaida\nEnisa\nLina\nZerina\nMirnesa\nAyla\nDijana\nAmila"sv;
 
-constexpr char k_ba_last1[] =
+constexpr std::string_view k_ba_last1 =
     "Hodzi\nMujagic\nHadzi\nAhmetovic\nAli\nDelic\nOsmanagic\nHrnjici\nOmeragic\nSuljic\n"
     "Kovacevic\nBrkic\nKurtic\nMehic\nZukic\nHasic\nZimic\nSalihovic\nDedic\nKolic\nDzafi\n"
     "Salkic\nOmerhodzi\nAlagic\nSijercic\nSuljagic\nDautovic\nHabibovic\nCauzevic\n"
@@ -974,16 +974,16 @@ constexpr char k_ba_last1[] =
     "Spahic\nZaimovic\nIbrahimovic\nKapic\nBeglija\nMahmic\nOsman\nZukan\nTiro\nFazlic\nSmajic\n"
     "Hatic\nMuhamedagic\nDervisevic\nMujezinovic\nHusagic\nZeki\nNadarevic\nOmanovic\nHuski\n"
     "Aljic\nBegic\nKaracic\nBegirbajic\nSmajlovic\nMahmutovic\nKapetanovic\nIbrahimagic\n"
-    "Hadibegic\nBecirovic\nJusic\nCozic";
+    "Hadibegic\nBecirovic\nJusic\nCozic"sv;
 
-constexpr char k_ba_cities[] =
-    "Sarajevo\nBanja Luka\nTuzla\nZenica\nMostar\nBijeljina\nBrcko\nPrijedor\nTrebinje\nDoboj";
+constexpr std::string_view k_ba_cities =
+    "Sarajevo\nBanja Luka\nTuzla\nZenica\nMostar\nBijeljina\nBrcko\nPrijedor\nTrebinje\nDoboj"sv;
 
-constexpr char k_ba_streets[] =
+constexpr std::string_view k_ba_streets =
     "Ferhadija\nMarsala Tita\nZmaja od Bosne\nAlipasina\nKralja Tvrtka\nBulevar Mira\nNjegoseva\n"
-    "Kulina Bana\nMusale\nBrace Fejic";
+    "Kulina Bana\nMusale\nBrace Fejic"sv;
 
-constexpr char k_br_first1[] =
+constexpr std::string_view k_br_first1 =
     "Alessandro\nAlexandre\nAnthony\nAntônio\nArthur\nBenjamin\nBenício\nBernardo\nBreno\nBryan\n"
     "Caio\nCalebe\nCarlos\nCauã\nCésar\nDaniel\nDanilo\nDavi\nDavi Lucca\nDeneval\nEduardo\n"
     "Elísio\nEmanuel\nEnzo\nEnzo Gabriel\nFabiano\nFabrício\nFeliciano\nFelipe\nFrederico\n"
@@ -1000,46 +1000,46 @@ constexpr char k_br_first1[] =
     "Marcela\nMargarida\nMaria\nMaria Alice\nMaria Cecília\nMaria Clara\nMaria Eduarda\n"
     "Maria Helena\nMaria Júlia\nMaria Luiza\nMariana\nMarina\nMarli\nMeire\nMelissa\nMorgana\n"
     "Márcia\nMércia\nNatália\nNúbia\nOfélia\nPaula\nRafaela\nRebeca\nRoberta\nSara\nSarah\n"
-    "Sophia\nSuélen\nSílvia\nTalita\nValentina\nVitória\nYasmin";
+    "Sophia\nSuélen\nSílvia\nTalita\nValentina\nVitória\nYasmin"sv;
 
-constexpr char k_br_last1[] =
+constexpr std::string_view k_br_last1 =
     "Silva\nSouza\nCarvalho\nSantos\nReis\nXavier\nFranco\nBraga\nMacedo\nBatista\nBarros\n"
-    "Moraes\nCosta\nPereira\nMelo\nSaraiva\nNogueira\nOliveira\nMartins\nMoreira\nAlbuquerque";
+    "Moraes\nCosta\nPereira\nMelo\nSaraiva\nNogueira\nOliveira\nMartins\nMoreira\nAlbuquerque"sv;
 
-constexpr char k_br_cityEndings[] =
-    "de Nossa Senhora\ndo Descoberto\ndo Norte\ndo Sul";
+constexpr std::string_view k_br_cityEndings =
+    "de Nossa Senhora\ndo Descoberto\ndo Norte\ndo Sul"sv;
 
-constexpr char k_br_suffixes[] =
-    "Alameda\nAvenida\nMarginal\nRodovia\nRua\nTravessa";
+constexpr std::string_view k_br_suffixes =
+    "Alameda\nAvenida\nMarginal\nRodovia\nRua\nTravessa"sv;
 
-constexpr char k_br_formats[] =
-    "$s $f $l, #\n$s $l, #";
+constexpr std::string_view k_br_formats =
+    "$s $f $l, #\n$s $l, #"sv;
 
-constexpr char k_bg_first1[] =
+constexpr std::string_view k_bg_first1 =
     "Aleksandar\nAngel\nAnton\nBoris\nBoyan\nDimitar\nEmil\nGeorgi\nHristo\nIliya\nIvan\n"
     "Kaloyan\nKiril\nLubomir\nLyubomir\nMihail\nNikolay\nOgnian\nPetar\nPlamen\nRadoslav\n"
     "Stefan\nStoyan\nTodor\nValentin\nVasil\nViktor\nVladimir\nYordan\nZahari\nAleksandra\n"
     "Anastasiya\nAnna\nBorislava\nDaniela\nDiana\nEkaterina\nElitsa\nGabriela\nGergana\nIliana\n"
     "Ivanka\nKalina\nKaterina\nLidiya\nMaria\nMargarita\nNadezhda\nNataliya\nNevena\nOlya\n"
-    "Petya\nRadostina\nRumyana\nSilvia\nSofiya\nSvetlana\nTsvetanka\nVanya\nVesela\nYana\nZoya";
+    "Petya\nRadostina\nRumyana\nSilvia\nSofiya\nSvetlana\nTsvetanka\nVanya\nVesela\nYana\nZoya"sv;
 
-constexpr char k_bg_last1[] =
+constexpr std::string_view k_bg_last1 =
     "Angelov\nAtanasov\nBozhilov\nDimitrov\nDraganov\nGeorgiev\nHristov\nIliev\nIvanov\nKolev\n"
     "Kovachev\nLazarov\nMihaylov\nNikolov\nPetrov\nPopov\nRadev\nSimeonov\nStefanov\nStoyanov\n"
-    "Todorov\nVasilev\nVladimirov\nYankov\nZahariev";
+    "Todorov\nVasilev\nVladimirov\nYankov\nZahariev"sv;
 
-constexpr char k_bg_cities[] =
-    "Sofia\nPlovdiv\nVarna\nBurgas\nRuse\nStara Zagora\nPleven\nSliven\nDobrich\nShumen";
+constexpr std::string_view k_bg_cities =
+    "Sofia\nPlovdiv\nVarna\nBurgas\nRuse\nStara Zagora\nPleven\nSliven\nDobrich\nShumen"sv;
 
-constexpr char k_bg_streets[] =
+constexpr std::string_view k_bg_streets =
     "Vitosha Boulevard\nGraf Ignatiev Street\nRakovski Street\nTsar Osvoboditel Boulevard\n"
     "Slivnitsa Boulevard\nMaria Luiza Boulevard\nAlexander Stamboliyski Boulevard\n"
-    "Dondukov Boulevard";
+    "Dondukov Boulevard"sv;
 
-constexpr char k_bg_formats[] =
-    "# $n";
+constexpr std::string_view k_bg_formats =
+    "# $n"sv;
 
-constexpr char k_ca_first1[] =
+constexpr std::string_view k_ca_first1 =
     "John\nDavid\nRobert\nMichael\nPaul\nRichard\nJames\nPeter\nWilliam\nBrian\nDaniel\nMark\n"
     "Chris\nMichel\nKevin\nGeorge\nKen\nSteven\nJim\nAndrew\nEric\nPierre\nRon\nAndre\nGary\n"
     "Thomas\nFrank\nJason\nJeff\nScott\nDonald\nRoger\nPatrick\nWayne\nMartin\nJoe\nJacques\n"
@@ -1100,9 +1100,9 @@ constexpr char k_ca_first1[] =
     "Janine\nJenna\nLoretta\nLily\nKayla\nCandice\nIsabel\nMarcia\nLeigh\nAline\nJeannette\n"
     "Paulette\nJosephine\nChelsea\nVeronique\nFiona\nIda\nLena\nLi\nJuan\nBernadette\nSheryl\n"
     "Maxine\nHilda\nNikki\nLou\nKari\nYan\nJosie\nSonya\nHelena\nIris\nMing\nCassandra\n"
-    "Geraldine\nLine\nRachelle\nMarguerite\nVirginia\nClara\nPierrette\nKarin\nKatrina";
+    "Geraldine\nLine\nRachelle\nMarguerite\nVirginia\nClara\nPierrette\nKarin\nKatrina"sv;
 
-constexpr char k_ca_last1[] =
+constexpr std::string_view k_ca_last1 =
     "Smith\nBrown\nTremblay\nMartin\nRoy\nGagnon\nLee\nWilson\nJohnson\nMacdonald\nTaylor\n"
     "Campbell\nAnderson\nJones\nLeblanc\nCote\nWilliams\nMiller\nThompson\nGauthier\nWhite\n"
     "Morin\nWong\nYoung\nBouchard\nScott\nStewart\nPelletier\nLavoie\nRobinson\nMoore\nBelanger\n"
@@ -1135,36 +1135,36 @@ constexpr char k_ca_last1[] =
     "Penner\nRobitaille\nPearson\nRioux\nLapierre\nHansen\nFrancis\nDumont\nCharron\nFord\n"
     "Douglas\nFox\nGingras\nWoods\nWarren\nDixon\nBarnes\nLau\nChow\nSpencer\nGendron\nLin\n"
     "Reynolds\nAudet\nMarchand\nJensen\nLavigne\nCunningham\nMcintyre\nBourque\nLavallee\n"
-    "Bradley\nDeschenes";
+    "Bradley\nDeschenes"sv;
 
-constexpr char k_ca_cities[] =
+constexpr std::string_view k_ca_cities =
     "Toronto\nOttawa\nMississauga\nHamilton\nLondon\nWindsor\nVancouver\nSurrey\nBurnaby\n"
     "Victoria\nKelowna\nCalgary\nEdmonton\nRed Deer\nLethbridge\nWinnipeg\nBrandon\nSaskatoon\n"
     "Regina\nMoose Jaw\nHalifax\nSaint John\nMoncton\nFredericton\nSt. John's\nMount Pearl\n"
     "Charlottetown\nSummerside\nWhitehorse\nYellowknife\nIqaluit\nMontreal\nQuebec\nLaval\n"
     "Gatineau\nLongueuil\nSherbrooke\nSaguenay\nLevis\nTrois-Rivieres\nTerrebonne\n"
-    "Saint-Jean-sur-Richelieu\nDrummondville\nGranby\nSaint-Jerome\nRimouski";
+    "Saint-Jean-sur-Richelieu\nDrummondville\nGranby\nSaint-Jerome\nRimouski"sv;
 
-constexpr char k_ca_streets[] =
+constexpr std::string_view k_ca_streets =
     "Main\nKing\nQueen\nWellington\nBay\nYonge\nFront\nCollege\nJarvis\nGranville\nRobson\n"
-    "Henderson\nJasper\nWhyte\nMacLeod\nRideau\nElgin\nBank\nSussex\nSherbrooke";
+    "Henderson\nJasper\nWhyte\nMacLeod\nRideau\nElgin\nBank\nSussex\nSherbrooke"sv;
 
-constexpr char k_ca_suffixes[] =
-    "Street\nAvenue\nRoad\nBoulevard\nDrive\nCourt\nLane\nPlace\nTrail";
+constexpr std::string_view k_ca_suffixes =
+    "Street\nAvenue\nRoad\nBoulevard\nDrive\nCourt\nLane\nPlace\nTrail"sv;
 
-constexpr char k_ca_formats[] =
-    "# $n $s\n# $l $s";
+constexpr std::string_view k_ca_formats =
+    "# $n $s\n# $l $s"sv;
 
-constexpr char k_cn_first1[] =
+constexpr std::string_view k_cn_first1 =
     "建华\n建国\n建军\n国强\n国平\n国良\n国栋\n国辉\n志国\n志明\n勇\n军\n伟\n强\n刚\n涛\n斌\n波\n辉\n磊\n超\n鹏\n杰\n浩\n鑫\n帅\n宇\n"
     "晨\n诚\n成\n民\n明\n阳\n瑜\n熙成\n熙瑶\n家豪\n家明\n俊杰\n俊熙\n沐宸\n浩宇\n浩然\n浩轩\n浩晨\n沐辰\n茗泽\n奕辰\n奕泽\n宇泽\n宇轩\n"
     "宇航\n沐阳\n梓诚\n梓豪\n梓睿\n梓浩\n浩辰\n癸霖\n一全\n三锋\n义轩\n俊凯\n子豪\n振东\n智杰\n哲新\n文昊\n中海\n超栋\n治涛\n治文\n文韬\n敬彪\n"
     "敬阳\n政君\n立伟\n呈轩\n秀英\n秀兰\n秀珍\n桂英\n桂兰\n玉兰\n玉珍\n玉英\n玉梅\n凤英\n兰英\n婷婷\n国英\n国珍\n国华\n国芳\n国兰\n国秀\n国琴\n"
     "国荣\n国香\n英\n萍\n蒙\n红\n丽\n敏\n芳\n静\n霞\n燕\n娟\n艳\n娜\n丹\n玲\n婷\n珈\n雪\n倩\n悦\n颖\n洁\n慧\n开慧\n丽芬\n丽芳\n"
     "丽萍\n若汐\n一诺\n艺涵\n依诺\n梓涵\n梓晨\n梓馨\n梓萱\n梓妍\n梓玥\n苡沫\n雨桐\n欣怡\n语桐\n语汐\n雨涵\n雨欣\n诗雨\n婷方\n美方\n雅婷\n紫林\n"
-    "天娇\n万佳\n子欣\n海燕\n乙萍\n安琪\n馨羽\n馥君\n思佳\n雅鑫\n静怡\n晨阳\n佳琪\n雯静\n榕融";
+    "天娇\n万佳\n子欣\n海燕\n乙萍\n安琪\n馨羽\n馥君\n思佳\n雅鑫\n静怡\n晨阳\n佳琪\n雯静\n榕融"sv;
 
-constexpr char k_cn_last1[] =
+constexpr std::string_view k_cn_last1 =
     "赵\n钱\n孙\n李\n周\n吴\n郑\n王\n冯\n陈\n褚\n卫\n蒋\n沈\n韩\n杨\n朱\n秦\n尤\n许\n何\n吕\n施\n张\n孔\n曹\n严\n华\n金\n魏\n"
     "陶\n姜\n戚\n谢\n邹\n喻\n柏\n水\n窦\n章\n云\n苏\n潘\n葛\n奚\n范\n彭\n郎\n鲁\n韦\n昌\n马\n苗\n凤\n花\n方\n俞\n任\n袁\n柳\n"
     "酆\n鲍\n史\n唐\n费\n廉\n岑\n薛\n雷\n贺\n倪\n汤\n滕\n殷\n罗\n毕\n郝\n邬\n安\n常\n乐\n于\n时\n傅\n皮\n卞\n齐\n康\n伍\n余\n"
@@ -1198,16 +1198,16 @@ constexpr char k_cn_last1[] =
     "相\n查\n后\n荆\n红\n游\n特\n察\n竺\n冠\n宾\n香\n赏\n伯\n佴\n佘\n佟\n爱\n年\n笪\n谯\n哈\n墨\n牟\n商\n海\n归\n钦\n鄢\n汝\n"
     "法\n闫\n楚\n晋\n督\n仉\n盖\n逯\n库\n郏\n逢\n阴\n薄\n厉\n稽\n开\n光\n操\n瑞\n眭\n泥\n运\n摩\n伟\n铁\n迮\n果\n权\n逮\n盍\n"
     "益\n桓\n公\n万俟\n司马\n上官\n欧阳\n夏侯\n诸葛\n闻人\n东方\n赫连\n皇甫\n尉迟\n公羊\n澹台\n公冶\n宗政\n濮阳\n淳于\n单于\n太叔\n申屠\n"
-    "公孙\n仲孙\n轩辕\n令狐\n钟离\n宇文\n长孙\n慕容\n司徒\n司空\n章佳\n那拉\n觉罗\n纳喇\n乌雅\n范姜\n碧鲁";
+    "公孙\n仲孙\n轩辕\n令狐\n钟离\n宇文\n长孙\n慕容\n司徒\n司空\n章佳\n那拉\n觉罗\n纳喇\n乌雅\n范姜\n碧鲁"sv;
 
-constexpr char k_cn_cities[] =
-    "Beijing\nShanghai\nGuangzhou\nShenzhen\nChengdu\nChongqing\nWuhan\nXian\nHangzhou\nNanjing";
+constexpr std::string_view k_cn_cities =
+    "Beijing\nShanghai\nGuangzhou\nShenzhen\nChengdu\nChongqing\nWuhan\nXian\nHangzhou\nNanjing"sv;
 
-constexpr char k_cn_streets[] =
+constexpr std::string_view k_cn_streets =
     "Nanjing Road\nZhongshan Road\nRenmin Road\nJianguo Road\nChangan Avenue\nHuaihai Road\n"
-    "Xinhua Road\nJiefang Road\nBeijing Road\nZhongshan Avenue";
+    "Xinhua Road\nJiefang Road\nBeijing Road\nZhongshan Avenue"sv;
 
-constexpr char k_hr_first1[] =
+constexpr std::string_view k_hr_first1 =
     "Adi\nAdo\nAndel\nAndelin\nAndelko\nAndelo\nAndi\nAndras\nAndrej\nAndrija\nAndro\nAnko\n"
     "Ante\nAntek\nAntonin\nAntonio\nAntun\nBela\nBelimir\nBerti\nBoris\nBorko\nBorna\nBožidar\n"
     "Branimir\nBruno\nČaslav\nDado\nDamil\nDamir\nDanijel\nDario\nDarko\nDavid\nDavor\nDavorin\n"
@@ -1242,9 +1242,9 @@ constexpr char k_hr_first1[] =
     "Lucija\nMagdalena\nMarija\nMarijana\nMarina\nMartina\nMiranda\nMirna\nMonika\nNada\n"
     "Nadalina\nNedjeljka\nNevena\nNora\nPaula\nPetra\nRenata\nRomana\nRosana\nRuža\nSanja\n"
     "Silvija\nSlavica\nSnježana\nTereza\nTomislava\nValentina\nValerija\nVedrana\nVelimira\n"
-    "Veronika\nVesna\nVladimira\nZdenka\nZdeslava\nZlata";
+    "Veronika\nVesna\nVladimira\nZdenka\nZdeslava\nZlata"sv;
 
-constexpr char k_hr_last1[] =
+constexpr std::string_view k_hr_last1 =
     "Abadžić\nAbadžija\nAbazi\nAlija\nAlikavazović\nAlili\nAlilović\nDardalić\nDardić\nDarić\n"
     "Darojković\nDaskalov\nDaskalova\nDasović\nDašić\nGulam\nGulam Kramarić\nGulaš\nGuldan\n"
     "Gulija\nGuljaš\nGuljašević\nGumbarević\nGumbas\nGuncinam\nGunjača\nGusak\nGushani\nGušani\n"
@@ -1266,16 +1266,16 @@ constexpr char k_hr_last1[] =
     "ŽarkovićMaršal\nŽdrale\nŽeđa\nŽegarac\nŽegura Schonberger\nŽelka\nŽeljeznak\nŽeljeznjak\n"
     "Žemla\nŽerav\nŽeravica\nŽeravica Lang\nŽerjav\nŽganec\nŽganjar\nŽganjer\nŽgela\nŽgrabljić\n"
     "Žibrat\nŽidar\nŽido Lazarević\nŽigman\nŽiha\nŽilavec\nŽiljak\nŽindarec\nŽipac\nŽiraj\n"
-    "ŽirošTatalović\nŽiška\nŽitnjak\nŽivadinović\nŽivaković\nŽivakovićKerže\nŽivalj\nŽivaljić";
+    "ŽirošTatalović\nŽiška\nŽitnjak\nŽivadinović\nŽivaković\nŽivakovićKerže\nŽivalj\nŽivaljić"sv;
 
-constexpr char k_hr_cities[] =
-    "Zagreb\nSplit\nRijeka\nOsijek\nZadar\nSlavonski Brod\nPula\nKarlovac\nSisak\nVarazdin";
+constexpr std::string_view k_hr_cities =
+    "Zagreb\nSplit\nRijeka\nOsijek\nZadar\nSlavonski Brod\nPula\nKarlovac\nSisak\nVarazdin"sv;
 
-constexpr char k_hr_streets[] =
+constexpr std::string_view k_hr_streets =
     "Ilica\nVlaska ulica\nZrinjevac\nRadiceva ulica\nTkalciceva ulica\nPetrinjska ulica\n"
-    "Maksimirska cesta\nSavska cesta\nDraskoviceva ulica";
+    "Maksimirska cesta\nSavska cesta\nDraskoviceva ulica"sv;
 
-constexpr char k_cz_first1[] =
+constexpr std::string_view k_cz_first1 =
     "Abadon\nAbdon\nÁbel\nAbelard\nAbraham\nAbrahám\nAbsolon\nAbsolón\nAdalbert\nAdam\nAdin\n"
     "Adolf\nAdrian\nAdrián\nAgaton\nAchil\nAchiles\nAlan\nAlban\nAlbert\nAlbín\nAlbrecht\nAldo\n"
     "Alen\nAleš\nAlexandr\nAlexej\nAlfons\nAlfréd\nAlois\nAlojz\nAlva\nAlvar\nAlvin\nAmadeus\n"
@@ -1350,9 +1350,9 @@ constexpr char k_cz_first1[] =
     "Všebor\nVšerad\nVšeslav\nXaver\nXaverius\nZáboj\nZachar\nZachariáš\nZáviš\nZbislav\n"
     "Zbyhněv\nZbyněk\nZbyslav\nZbyšek\nZdeněk\nZderad\nZdeslav\nZdík\nZdirad\nZdislav\nZeno\n"
     "Zenon\nZikmund\nZlatan\nZlatko\nZlatomír\nZoltán\nZoran\nZoroslav\nZosim\nZvonimír\nŽarko\n"
-    "Ždan\nŽelibor\nŽelimír\nŽelislav\nŽelmír\nŽitomír\nŽitoslav\nŽivan";
+    "Ždan\nŽelibor\nŽelimír\nŽelislav\nŽelmír\nŽitomír\nŽitoslav\nŽivan"sv;
 
-constexpr char k_cz_last1[] =
+constexpr std::string_view k_cz_last1 =
     "Adam\nAdamec\nAdámek\nAlbrecht\nAmbrož\nAnděl\nAndrle\nAntoš\nBajer\nBaláž\nBalcar\nBalog\n"
     "Baloun\nBarák\nBaran\nBareš\nBárta\nBarták\nBartoň\nBartoš\nBartošek\nBartůněk\nBašta\n"
     "Bauer\nBažant\nBečka\nBečvář\nBednář\nBednařík\nBělohlávek\nBenda\nBeneš\nBeran\nBeránek\n"
@@ -1442,9 +1442,9 @@ constexpr char k_cz_last1[] =
     "Walter\nWeber\nWeiss\nWinkler\nWolf\nZábranský\nŽáček\nZach\nZahrádka\nZahradník\nZajíc\n"
     "Zajíček\nŽák\nZálešák\nZámečník\nZapletal\nZáruba\nZatloukal\nZavadil\nZavřel\nZbořil\n"
     "Žďárský\nZdražil\nZedník\nZelenka\nZelený\nZelinka\nZeman\nZemánek\nŽemlička\nZezula\n"
-    "Žídek\nŽiga\nZíka\nZikmund\nZima\nŽižka\nZlámal\nZoubek\nZouhar\nŽůrek\nZvěřina";
+    "Žídek\nŽiga\nZíka\nZikmund\nZima\nŽižka\nZlámal\nZoubek\nZouhar\nŽůrek\nZvěřina"sv;
 
-constexpr char k_cz_first2[] =
+constexpr std::string_view k_cz_first2 =
     "Abigail\nAda\nAdalberta\nAdéla\nAdelaida\nAdina\nAdolfa\nAdolfína\nAdriana\nAdriána\n"
     "Adriena\nAfra\nAgáta\nAglaja\nAida\nAlana\nAlbena\nAlberta\nAlbertina\nAlbertýna\nAlbína\n"
     "Alena\nAleška\nAlexandra\nAlfréda\nAlice\nAlida\nAlina\nAlma\nAloisie\nAlojzije\nAlžběta\n"
@@ -1521,9 +1521,9 @@ constexpr char k_cz_first2[] =
     "Zaida\nZaira\nZbyhněva\nZbyňka\nZbyslava\nZbyška\nZdena\nZdenka\nZdeňka\nZdeslava\n"
     "Zdislava\nZenobie\nZina\nZinaida\nZita\nZlata\nZlatomíra\nZlatuše\nZoe\nZoja\nZora\n"
     "Zoroslava\nZuzana\nZvonimíra\nŽakelina\nŽakelína\nŽaneta\nŽdana\nŽelimíra\nŽelislava\n"
-    "Želmíra\nŽitomíra\nŽitoslava\nŽiva\nŽivana\nŽofie";
+    "Želmíra\nŽitomíra\nŽitoslava\nŽiva\nŽivana\nŽofie"sv;
 
-constexpr char k_cz_last2[] =
+constexpr std::string_view k_cz_last2 =
     "Adamová\nAdamcová\nAdámková\nAlbrechtová\nAmbrožová\nAndělová\nAndrlová\nAntošová\n"
     "Bajerová\nBalážová\nBalcarová\nBalogová\nBalounová\nBaráková\nBaranová\nBarešová\nBártová\n"
     "Bartáková\nBartoňová\nBartošová\nBartošková\nBartůňková\nBaštová\nBauerová\nBažantová\n"
@@ -1640,9 +1640,9 @@ constexpr char k_cz_last2[] =
     "Zálešáková\nZámečníková\nZapletalová\nZárubová\nZatloukalová\nZavadilová\nZavřelová\n"
     "Zbořilová\nŽďárská\nZdražilová\nZedníková\nZelenková\nZelená\nZelinková\nZemanová\n"
     "Zemánková\nŽemličková\nZezulová\nŽídková\nŽigová\nZíková\nZikmundová\nZimová\nŽižková\n"
-    "Zlámalová\nZoubková\nZouharová\nŽůrková\nZvěřinová";
+    "Zlámalová\nZoubková\nZouharová\nŽůrková\nZvěřinová"sv;
 
-constexpr char k_cz_cities[] =
+constexpr std::string_view k_cz_cities =
     "Abertamy\nAdamov\nAndělská Hora\nAš\nBakov nad Jizerou\nBavorov\nBechyně\nBeroun\n"
     "Bezdružice\nBlansko\nBlatná\nBlovice\nBrno\nBroumov\nBrtnice\nBrumov-Bylnice\nBruntál\n"
     "Bzenec\nBílina\nBílovec\nChabařovice\nCheb\nChlumec\nChlumec nad Cidlinou\nChoceň\nChodov\n"
@@ -1685,9 +1685,9 @@ constexpr char k_cz_cities[] =
     "Slušovice\nSmečno\nSmiřice\nSmržovka\nSázava\nČelákovice\nČernovice\nČernošice\nČernošín\n"
     "Červená Řečice\nČervený Kostelec\nČeská Kamenice\nČeská Lípa\nČeská Skalice\nČeská Třebová\n"
     "České Budějovice\nČeské Velenice\nČeský Brod\nČeský Dub\nČeský Krumlov\nČeský Těšín\n"
-    "Čáslav\nŘevnice\nŘíčany";
+    "Čáslav\nŘevnice\nŘíčany"sv;
 
-constexpr char k_cz_streets[] =
+constexpr std::string_view k_cz_streets =
     "Akademická\nAksamitova\nAkátová\nAlabastrová\nAlbertov\nAlbrechtická\nAlbánská\n"
     "Albíny Hochové\nAldašínská\nAlej Českých Exulantů\nAmforová\nAmortova\nAmpérova\nAmurská\n"
     "Anastázova\nAnderleho\nChládkova\nChmelařská\nChmelická\nChmelová\nChmelířova\nChoceradská\n"
@@ -1732,9 +1732,9 @@ constexpr char k_cz_streets[] =
     "Pasteurova\nPastevců\nPatočkova\nPavelkova\nPavla Beneše\nPavla Švandy Ze Semčic\nPavlická\n"
     "Pavlišovská\nPavlovická\nRackova Zahrada\nRadbuzská\nRadechovská\nRadešovská\nSadařská\n"
     "Sadová\nSadská\nSady Bratří Čapků\nSafírová\nSalabova\nSalačova\nSalmovská\nSalvátorská\n"
-    "Samcova\nSamohelova\nSamota U Podleského Rybníka\nSarajevská\nSaratovská\nSartoriova";
+    "Samcova\nSamohelova\nSamota U Podleského Rybníka\nSarajevská\nSaratovská\nSartoriova"sv;
 
-constexpr char k_dk_first1[] =
+constexpr std::string_view k_dk_first1 =
     "Adam\nAdrian\nAhmad\nAksel\nAlbert\nAlexander\nAlfred\nAli\nAnders\nAndreas\nAnton\nArthur\n"
     "Arunthavanathan\nAugust\nBenjamin\nBjørn\nBrian\nCarl\nChristian\nChristopher\nClaus\n"
     "Daniel\nDavid\nElias\nElliot\nEmil\nErik\nEsben\nFelix\nFrank\nFrederik\nGeorg\nHakim\n"
@@ -1754,9 +1754,9 @@ constexpr char k_dk_first1[] =
     "Lykke\nMaja\nMalene\nMaren\nMaria\nMarianne\nMathilde\nMerete\nMette\nMia\nMille\nMona\n"
     "Nadia\nNanna\nNicoline\nNina\nPia\nRebecca\nRegitze\nRikke\nRosa-Maria\nRuth\nSabrina\n"
     "Sandra\nSanne\nSara\nSarah\nSigne\nSilje\nSimone\nSofie\nStine\nSusanne\nTherese\nTina\n"
-    "Tine\nTrine\nVibeke\nViktoria\nYasmin\nZara";
+    "Tine\nTrine\nVibeke\nViktoria\nYasmin\nZara"sv;
 
-constexpr char k_dk_last1[] =
+constexpr std::string_view k_dk_last1 =
     "Abbas\nAbdi\nAndersen\nAndresen\nBak\nBang\nBech\nBeckmann\nBerg\nBertelsen\nBisgaard\n"
     "Bjerregaard\nBlom\nBonde\nBrandt\nBrix\nBruun\nBuch\nBuhl\nBundgaard\nCarlsen\nChristensen\n"
     "Christiansen\nClausen\nDahl\nDalgaard\nDam\nDamm\nDavidsen\nDupont\nEsbensen\nFischer\n"
@@ -1767,9 +1767,9 @@ constexpr char k_dk_last1[] =
     "Magnussen\nMarcussen\nMortensen\nMunch\nMunk\nMøller\nNguyen\nNielsen\nNissen\nNygaard\n"
     "Olsen\nPallesen\nPedersen\nPetersen\nPham\nPoulsen\nRasmussen\nRavn\nRichter\nSchmidt\n"
     "Schrøder\nSimonsen\nSkov\nSteffensen\nStorm\nSvendsen\nSvensson\nSørensen\nThomsen\nToft\n"
-    "Vestergaard\nVilladsen\nVinther\nWinther";
+    "Vestergaard\nVilladsen\nVinther\nWinther"sv;
 
-constexpr char k_dk_cities[] =
+constexpr std::string_view k_dk_cities =
     "Albertslund\nAabenraa\nAalborg\nAalestrup\nAarhus\nAars\nAarup\nArden\nAsnæs\nAssentoft\n"
     "Augustenborg\nAulum\nAuning\nBallerup\nBeder-Malling\nBellinge\nBirkerød\nBjæverskov\n"
     "Bogense\nBorup\nBrejning\nBroager\nBrovst\nBrædstrup\nBrøndby\nBrønderslev\nBrørup\n"
@@ -1794,9 +1794,9 @@ constexpr char k_dk_cities[] =
     "Taastrup\nTarm\nTaulov\nThisted\nThurø By\nTinglev\nTjæreborg\nToftlund\nTrige\nTune\n"
     "Tårnby\nTølløse\nTørring\nUllerslev\nVallensbæk\nVamdrup\nVarde\nVejen\nVejle\nVestbjerg\n"
     "Vester Hassing\nViborg\nViby S\nVidebæk\nVildbjerg\nVinderup\nVirklund\nVissenbjerg\n"
-    "Vodskov\nVordingborg\nVærløse\nÅrslev\nØlgod\nØlstykke";
+    "Vodskov\nVordingborg\nVærløse\nÅrslev\nØlgod\nØlstykke"sv;
 
-constexpr char k_dk_streets[] =
+constexpr std::string_view k_dk_streets =
     "Agervej\nAskevej\nBakkedraget\nBakkegårdsvej\nBakkevej\nBanevænget\nBirkealle\nBirkeparken\n"
     "Birkevej\nBjergvej\nBredgade\nCarlsmindevej\nCedervej\nChr. Winthersvej\nClematisvej\n"
     "Cypresvej\nCypresvænget\nDalevej\nDalgas Boulevard\nDalsvinget\nDamvej\nDronningensgade\n"
@@ -1817,12 +1817,12 @@ constexpr char k_dk_streets[] =
     "Tværgade\nUdsigten\nUdsigtsbakken\nUdsigtsvej\nUllevej\nUlstrupvej\nUlvevej\nUplandsvej\n"
     "Valmuevej\nValnøddevej\nVandtårnsvej\nVed Stranden\nVestergade\nVestergårdsvej\nVibevej\n"
     "Viborgvej\nÅbjergvej\nÅboulevarden\nÅdalsvej\nÅgade\nÅstrupvej\nÅvænget\nØrnevej\n"
-    "Østerbrogade\nØstergade\nØstervang\nØstre Alle\nØstre Stationsvej";
+    "Østerbrogade\nØstergade\nØstervang\nØstre Alle\nØstre Stationsvej"sv;
 
-constexpr char k_dk_numbers[] =
-    "#\n##\n###\n##A\n##B";
+constexpr std::string_view k_dk_numbers =
+    "#\n##\n###\n##A\n##B"sv;
 
-constexpr char k_ee_first1[] =
+constexpr std::string_view k_ee_first1 =
     "Aleksandr\nAndres\nSergei\nVladimir\nAndrei\nIgor\nMartin\nMarko\nEne\nDmitri\nAleksei\n"
     "Oleg\nViktor\nJuri\nRoman\nMarek\nRaul\nMalle\nNikolai\nHeli\nAleksander\nAlexander\nSven\n"
     "Terje\nPavel\nEduard\nKai\nSergey\nAnton\nArtur\nVadim\nMaksim\nTimo\nIvar\nAllan\nErik\n"
@@ -1882,9 +1882,9 @@ constexpr char k_ee_first1[] =
     "Nadja\nLivia\nIna\nAna\nKatya\nLisa\nKsenija\nJanina\nLada\nMaryna\nMerlyn\nLana\nVeronica\n"
     "Alissa\nElga\nDennis\nSanna\nMaren\nBrit\nLaila\nEnna\nEmilia\nNatasha\nNika\nInger\n"
     "Olesya\nRena\nSusanne\nDasha\nNora\nKateryna\nMae\nDea\nHeidy\nLarysa\nAnastasiia\nJoanna\n"
-    "Anett\nMagda\nNatalie\nNataly\nIda\nFaina\nRoza\nMilana\nLili\nAmanda";
+    "Anett\nMagda\nNatalie\nNataly\nIda\nFaina\nRoza\nMilana\nLili\nAmanda"sv;
 
-constexpr char k_ee_last1[] =
+constexpr std::string_view k_ee_last1 =
     "Tamm\nSaar\nSepp\nKask\nMägi\nKukk\nRebane\nKoppel\nKaru\nIlves\nLepik\nOja\nIvanov\nKuusk\n"
     "Kaasik\nCuca\nLuik\nRaudsepp\nVaher\nKallas\nLepp\nLaur\nPärn\nKuusik\nKivi\nOts\nLiiv\n"
     "Peterson\nTeder\nMets\nPõder\nKull\nKütt\nPuusepp\nKangur\nJakobson\nRand\nToom\nSaks\n"
@@ -1914,49 +1914,49 @@ constexpr char k_ee_last1[] =
     "Aleksandrova\nKaldma\nSommer\nVilu\nMustonen\nMelnikov\nJaakson\nKorhonen\nNieminen\n"
     "Borissova\nRinne\nMakarova\nOtsa\nHurt\nSorokin\nValdmann\nKanter\nKipper\nTint\nHint\n"
     "Sein\nNael\nBachmann\nLaar\nSuviste\nRaig\nGrigorjeva\nSergejev\nKlaas\nNikitina\nHaas\n"
-    "Lebedeva\nMargus\nSaag\nKirt";
+    "Lebedeva\nMargus\nSaag\nKirt"sv;
 
-constexpr char k_ee_cities[] =
-    "Kohtla-Järve\nNarva\nPärnu\nTallinn\nTartu";
+constexpr std::string_view k_ee_cities =
+    "Kohtla-Järve\nNarva\nPärnu\nTallinn\nTartu"sv;
 
-constexpr char k_ee_streets[] =
+constexpr std::string_view k_ee_streets =
     "Aleksandri\nBetooni\nEra\nJuhan Liivi\nK. A. Hermanni\nKalevi\nKoore\nKuubi\nKülmallika\n"
     "Laagna\nLina\nMustamäe\nOkka\nPae\nPaepargi\nPeterburi\nPunane\nSõpruse\nTammi\nTiigi\n"
-    "Tuisu\nTuru\nTähe\nVaba\nValukoja\nVanemuise\nVeski\nÕnne";
+    "Tuisu\nTuru\nTähe\nVaba\nValukoja\nVanemuise\nVeski\nÕnne"sv;
 
-constexpr char k_ee_suffixes[] =
-    "allee\nplats\npõik\ntee\ntänav";
+constexpr std::string_view k_ee_suffixes =
+    "allee\nplats\npõik\ntee\ntänav"sv;
 
-constexpr char k_ee_formats[] =
-    "$n $s #";
+constexpr std::string_view k_ee_formats =
+    "$n $s #"sv;
 
-constexpr char k_fi_first1[] =
+constexpr std::string_view k_fi_first1 =
     "Leo\nElias\nEino\nVäinö\nOnni\nLeevi\nNiilo\nOliver\nEetu\nNoel\nEeli\nVeeti\nMikael\nJoel\n"
     "Daniel\nAndreas\nEdvin\nElia\nEliel\nFelix\nNiila\nNikolas\nOskar\nOula\nPetja\nPetrus\n"
     "Rene\nTeo\nVenni\nViktor\nAarre\nAarni\nAhti\nAarne\nKuura\nKuutti\nOras\nOtso\nPyry\n"
     "Tammi\nTerho\nTouko\nUkko\nVesa\nVisa\nAino\nEevi\nEmma\nSofia\nAada\nElla\nLilja\nHelmi\n"
     "Elli\nEnni\nVenla\nOlivia\nPihla\nIsla\nAdele\nAida\nBertta\nCecilia\nDaniela\nElle\nErin\n"
     "Fiona\nIita\nInna\nJasmiina\nLila\nLuna\nMalla\nMeea\nMinka\nMinni\nNeela\nSelina\nUnna\n"
-    "Aamu\nAava\nAura\nHeini\nHilla\nHilja\nIlma\nIlta\nIiris\nJasmin\nKaisla\nKaneli";
+    "Aamu\nAava\nAura\nHeini\nHilla\nHilja\nIlma\nIlta\nIiris\nJasmin\nKaisla\nKaneli"sv;
 
-constexpr char k_fi_last1[] =
+constexpr std::string_view k_fi_last1 =
     "Mäkinen\nVirtanen\nNieminen\nKorhonen\nLaine\nKoskinen\nHämäläinen\nLehtonen\nHeikkinen\n"
     "Järvinen\nLahtinen\nMäkelä\nHuttunen\nAalto\nKoivisto\nSalo\nKallio\nRinne\nLindholm\n"
     "Karjalainen\nKoskela\nTurunen\nRantanen\nLaitinen\nJokinen\nHarju\nVartiainen\nHakala\n"
     "Kosonen\nLampinen\nRautio\nPeltola\nMiettinen\nSavolainen\nNurmi\nNiemelä\nHakkarainen\n"
-    "Laakso\nKinnunen\nMattila\nSalmi\nPekkanen\nLeinonen\nOjala\nKankaanpää\nHeikkilä";
+    "Laakso\nKinnunen\nMattila\nSalmi\nPekkanen\nLeinonen\nOjala\nKankaanpää\nHeikkilä"sv;
 
-constexpr char k_fi_cities[] =
+constexpr std::string_view k_fi_cities =
     "Espoo\nHelsinki\nHyvinkää\nIisalmi\nJoensuu\nJyväskylä\nKokkola\nKuopio\nLahti\nOulu\nPori\n"
-    "Porvoo\nRaisio\nRovaniemi\nSastamala\nTampere\nTurku\nVaasa\nValkeakoski\nVantaa";
+    "Porvoo\nRaisio\nRovaniemi\nSastamala\nTampere\nTurku\nVaasa\nValkeakoski\nVantaa"sv;
 
-constexpr char k_fi_suffixes[] =
-    "kaari\nkatu\nkuja\nlinja\npenger\npolku\nraitti\nranta\nrinne\ntie\nväylä";
+constexpr std::string_view k_fi_suffixes =
+    "kaari\nkatu\nkuja\nlinja\npenger\npolku\nraitti\nranta\nrinne\ntie\nväylä"sv;
 
-constexpr char k_fi_formats[] =
-    "$f$s #\n$l$s #";
+constexpr std::string_view k_fi_formats =
+    "$f$s #\n$l$s #"sv;
 
-constexpr char k_fr_first1[] =
+constexpr std::string_view k_fr_first1 =
     "Aaron\nAbdon\nAbel\nAbélard\nAbelin\nAbondance\nAbraham\nAbsalon\nAcace\nAchaire\nAchille\n"
     "Adalard\nAdalbald\nAdalbéron\nAdalbert\nAdalric\nAdam\nAdegrin\nAdel\nAdelin\nAdelphe\n"
     "Adenet\nAdéodat\nAdhémar\nAdjutor\nAdolphe\nAdonis\nAdrien\nAgapet\nAgathange\nAgathon\n"
@@ -2050,9 +2050,9 @@ constexpr char k_fr_first1[] =
     "Ségolène\nSéverine\nSibylle\nSimone\nSixtine\nSolange\nSoline\nSophie\nStéphanie\nSuzanne\n"
     "Suzon\nSylviane\nSylvie\nSwassane\nTatiana\nThaïs\nThéodora\nThérèse\nTiphaine\nUrsule\n"
     "Valentine\nValérie\nVéronique\nVictoire\nVinciane\nViolette\nVirginie\nViviane\nXavière\n"
-    "Yolande\nYsaline\nYseult\nYvette\nYvonne\nZoé\nZoéva";
+    "Yolande\nYsaline\nYseult\nYvette\nYvonne\nZoé\nZoéva"sv;
 
-constexpr char k_fr_last1[] =
+constexpr std::string_view k_fr_last1 =
     "Martin\nBernard\nDubois\nThomas\nRobert\nRichard\nPetit\nDurand\nLeroy\nMoreau\nSimon\n"
     "Laurent\nLefebvre\nMichel\nGarcia\nDavid\nBertrand\nRoux\nVincent\nFournier\nMorel\nGirard\n"
     "Andre\nLefevre\nMercier\nDupont\nLambert\nBonnet\nFrancois\nMartinez\nLegrand\nGarnier\n"
@@ -2066,9 +2066,9 @@ constexpr char k_fr_last1[] =
     "Le gall\nGuillaume\nAdam\nRey\nMoulin\nGonzalez\nBerger\nLecomte\nMenard\nFleury\n"
     "Deschamps\nCarpentier\nJulien\nBenoit\nParis\nMaillard\nMarchal\nAubry\nVasseur\nLe roux\n"
     "Renault\nJacquet\nCollet\nPrevost\nPoirier\nCharpentier\nRoyer\nHuet\nBaron\nDupuy\nPons\n"
-    "Paul\nLaine\nCarre\nBreton\nRemy\nSchneider\nPerrot\nGuyot\nBarre\nMarty\nCousin";
+    "Paul\nLaine\nCarre\nBreton\nRemy\nSchneider\nPerrot\nGuyot\nBarre\nMarty\nCousin"sv;
 
-constexpr char k_fr_cities[] =
+constexpr std::string_view k_fr_cities =
     "Abbeville\nAchères\nAgde\nAgen\nAix-en-Provence\nAix-les-Bains\nAjaccio\nAlbertville\nAlbi\n"
     "Alençon\nAlfortville\nAlès\nAsnières-sur-Seine\nAthis-Mons\nAubagne\nAubenas\nBron\n"
     "Bruay-la-Buissière\nBruay-sur-l'Escaut\nBruges\nBrunoy\nBruz\nBry-sur-Marne\n"
@@ -2113,12 +2113,12 @@ constexpr char k_fr_cities[] =
     "Villiers-le-Bel\nVilliers-sur-Marne\nVincennes\nVire Normandie\nViroflay\nViry-Châtillon\n"
     "Vitrolles\nVitry-le-François\nVitry-sur-Seine\nVitré\nVoiron\nVoisins-le-Bretonneux\n"
     "Vélizy-Villacoublay\nWambrechies\nWasquehal\nWattignies\nWattrelos\nWittelsheim\n"
-    "Wittenheim\nWoippy\nYerres\nYutz\nYvetot";
+    "Wittenheim\nWoippy\nYerres\nYutz\nYvetot"sv;
 
-constexpr char k_fr_prefixes[] =
-    "allée\nvoie\nrue\navenue\nboulevard\nquai\npassage\nimpasse\nplace\nchemin\nlotissement";
+constexpr std::string_view k_fr_prefixes =
+    "allée\nvoie\nrue\navenue\nboulevard\nquai\npassage\nimpasse\nplace\nchemin\nlotissement"sv;
 
-constexpr char k_fr_suffixes[] =
+constexpr std::string_view k_fr_suffixes =
     "du Faubourg Saint-Honoré\nde Montmorency\nde Solférino\nde la Pompe\nde Rivoli\nde Paris\n"
     "du Faubourg-Saint-Denis\nde la Huchette\nSaint-Honoré\nPastourelle\nOberkampf\nd'Alésia\n"
     "de la Chaussée-d'Antin\nde la Bûcherie\nde Richelieu\nMontorgueil\nDelesseux\nZadkine\n"
@@ -2129,12 +2129,12 @@ constexpr char k_fr_suffixes[] =
     "du Chat-qui-Pêche\ndes Panoramas\nSaint-Denis\nde la Paix\nMarcadet\nVaneau\n"
     "Saint-Dominique\nAdolphe Mille\nd'Abbeville\nde l'Odéon\nLaffitte\nRoyale\nde la Victoire\n"
     "de Vaugirard\ndes Rosiers\nMouffetard\ndu Havre\ndu Bac\nPierre Charron\nDu Sommerard\n"
-    "de Provence\ndu Dahomey\nDauphine\nLepic";
+    "de Provence\ndu Dahomey\nDauphine\nLepic"sv;
 
-constexpr char k_fr_formats[] =
-    "# $p $s";
+constexpr std::string_view k_fr_formats =
+    "# $p $s"sv;
 
-constexpr char k_de_last1[] =
+constexpr std::string_view k_de_last1 =
     "Abel\nAbicht\nAbraham\nAbramovic\nAbt\nAchilles\nAchkinadze\nAckermann\nAdam\nAdams\nAde\n"
     "Agostini\nAhlke\nAhrenberg\nAhrens\nAigner\nAlbert\nAlbrecht\nAlexa\nAlexander\nAlizadeh\n"
     "Allgeyer\nAmann\nAmberg\nAnding\nAnggreny\nApitz\nArendt\nArens\nArndt\nAryee\n"
@@ -2164,9 +2164,9 @@ constexpr char k_de_last1[] =
     "Doskoczynski\nDragu\nDrechsler\nDrees\nDreher\nDreier\nDreissigacker\nDressler\nDrews\n"
     "Duma\nDutkiewicz\nDyett\nDylus\nDächert\nDöbel\nDöring\nDörner\nDörre\nDück\nEberhard\n"
     "Eberhardt\nEcker\nEckhardt\nEdorh\nEffler\nEggenmueller\nEhm\nEhmann\nEhrig\nEich\nEifert\n"
-    "Einert\nEisenlauer\nEkpo\nElbe\nEleyth\nElss\nEmert";
+    "Einert\nEisenlauer\nEkpo\nElbe\nEleyth\nElss\nEmert"sv;
 
-constexpr char k_de_cities[] =
+constexpr std::string_view k_de_cities =
     "Aachen\nAalen\nAhlen\nArnsberg\nAschaffenburg\nAugsburg\nBad Homburg vor der Höhe\n"
     "Bad Kreuznach\nBad Oeynhausen\nBad Salzuflen\nBaden-Baden\nBamberg\nBayreuth\nBergheim\n"
     "Bergisch Gladbach\nBerlin\nBielefeld\nBocholt\nBochum\nBonn\nBottrop\n"
@@ -2193,9 +2193,9 @@ constexpr char k_de_cities[] =
     "Schwäbisch Gmünd\nSiegen\nSindelfingen\nSolingen\nSpeyer\nStolberg (Rheinland)\nStralsund\n"
     "Stuttgart\nTrier\nTroisdorf\nTübingen\nUlm\nUnna\nVelbert\nViersen\nVillingen-Schwenningen\n"
     "Waiblingen\nWeimar\nWesel\nWetzlar\nWiesbaden\nWilhelmshaven\nWillich\nWitten\n"
-    "Wolfenbüttel\nWolfsburg\nWorms\nWuppertal\nWürzburg\nZwickau";
+    "Wolfenbüttel\nWolfsburg\nWorms\nWuppertal\nWürzburg\nZwickau"sv;
 
-constexpr char k_de_streets[] =
+constexpr std::string_view k_de_streets =
     "Ackerweg\nAdalbert-Stifter-Str.\nBrandenburger Str.\nBreidenbachstr.\nBreslauer Str.\n"
     "Bruchhauser Str.\nBrucknerstr.\nBrückenstr.\nBrüder-Bonhoeffer-Str.\nBuchenweg\nBurgloch\n"
     "Burgplatz\nBurgstr.\nBurgweg\nBurscheider Str.\nBuschkämpchen\nButterheider Str.\n"
@@ -2243,12 +2243,12 @@ constexpr char k_de_streets[] =
     "Werftstr.\nWerkstättenstr.\nWerner-Heisenberg-Str.\nWerrastr.\nWeyerweg\nWiddauener Str.\n"
     "Wiebertshof\nWiehbachtal\nWiembachallee\nWiesdorfer Platz\nWiesenstr.\nWilhelm-Busch-Str.\n"
     "Zauberkuhle\nZedernweg\nZehlendorfer Str.\nZehntenweg\nZeisigweg\nZeppelinstr.\n"
-    "Zschopaustr.\nZum Claashäuschen\nZur Alten Brauerei\nZur alten Fabrik\nZündhütchenweg";
+    "Zschopaustr.\nZum Claashäuschen\nZur Alten Brauerei\nZur alten Fabrik\nZündhütchenweg"sv;
 
-constexpr char k_de_numbers[] =
-    "#\n##\n###\n##a\n##b\n##c";
+constexpr std::string_view k_de_numbers =
+    "#\n##\n###\n##a\n##b\n##c"sv;
 
-constexpr char k_gr_first1[] =
+constexpr std::string_view k_gr_first1 =
     "Georgios\nDimitrios\nIoannis\nNikolaos\nKonstantin\nChristos\nPanagiotis\nVasileios\n"
     "Konstantinos\nAthanasios\nMichail\nEvangelos\nAntonios\nEmmanouil\nTheodoros\nSpyridon\n"
     "Anastasios\nIlias\nCharalampos\nAlexandros\nStavros\nApostolos\nPetros\nStylianos\n"
@@ -2312,9 +2312,9 @@ constexpr char k_gr_first1[] =
     "Tatyana\nDaphne\nEmma\nMelania\nAneliya\nKatherine\nCarmen\nAnisa\nConstantina\nAsteria\n"
     "Stoyanka\nAntoaneta\nValeria\nDiamantina\nKarine\nAndreea\nManuela\nAtanaska\nAnnie\nAni\n"
     "Petrina\nViktoriya\nLilian\nOrnela\nSvetla\nPeggy\nFlori\nFay\nErika\nTatjana\nKate\nInga\n"
-    "Karina\nMarta\nRaisa\nNatalya\nRamona\nMilka\nLarysa\nRina";
+    "Karina\nMarta\nRaisa\nNatalya\nRamona\nMilka\nLarysa\nRina"sv;
 
-constexpr char k_gr_last1[] =
+constexpr std::string_view k_gr_last1 =
     "Papadopoulos\nPapadopoulou\nPapageorgiou\nOikonomou\nPapadimitriou\nGeorgiou\nPapaioannou\n"
     "Pappas\nVasileiou\nNikolaou\nKaragiannis\nVlachos\nAntoniou\nMakris\nPapanikolaou\n"
     "Dimitriou\nIoannidis\nGeorgiadis\nTriantafyllou\nPapadakis\nAthanasiou\nKonstantinidis\n"
@@ -2362,16 +2362,16 @@ constexpr char k_gr_last1[] =
     "Tsolakis\nMoschos\nGiannakis\nGiannakos\nChatzidimitriou\nIosifidis\nPapamichail\n"
     "Kanellopoulou\nDimas\nZografos\nKalogeropoulou\nChatzinikolaou\nVoulgari\nMarkakis\n"
     "Karagiannidis\nStamos\nZafeiris\nZachos\nGkika\nChatziioannou\nSymeonidou\nStefanidou\n"
-    "Triantafyllidou\nKritikou\nStavridis";
+    "Triantafyllidou\nKritikou\nStavridis"sv;
 
-constexpr char k_gr_cities[] =
-    "Athens\nThessaloniki\nPatras\nHeraklion\nLarissa\nVolos\nIoannina\nKavala\nRhodes\nChania";
+constexpr std::string_view k_gr_cities =
+    "Athens\nThessaloniki\nPatras\nHeraklion\nLarissa\nVolos\nIoannina\nKavala\nRhodes\nChania"sv;
 
-constexpr char k_gr_streets[] =
+constexpr std::string_view k_gr_streets =
     "Ermou\nPanepistimiou\nAkadimias\nStadiou\nEgnatia\nTsimiski\nMitropoleos\nKolokotroni\n"
-    "Vasilissis Sofias\nPatission";
+    "Vasilissis Sofias\nPatission"sv;
 
-constexpr char k_hu_first1[] =
+constexpr std::string_view k_hu_first1 =
     "Bence\nMáté\nDominik\nLevente\nNoel\nDániel\nZalán\nMarcell\nOlivér\nÁdám\nMilán\nDávid\n"
     "Botond\nBenett\nÁron\nZsombor\nBalázs\nMárk\nPéter\nKristóf\nZétény\nNimród\nLászló\n"
     "Benedek\nTamás\nGergő\nPatrik\nZente\nBálint\nAndrás\nZoltán\nAttila\nBarnabás\nMárton\n"
@@ -2389,9 +2389,9 @@ constexpr char k_hu_first1[] =
     "Eliza\nPanka\nMilla\nZorka\nHanga\nNara\nNorina\nFruzsina\nMirella\nDorottya\nBoróka\n"
     "Emili\nRegina\nJohanna\nAlexandra\nDiána\nElena\nKinga\nHédi\nBorbála\nEmese\nBíborka\n"
     "Barbara\nLetícia\nLujza\nZita\nKincső\nNina\nVanda\nVeronika\nZara\nLana\nLora\nKiara\n"
-    "Lívia\nRozina\nZejnep\nVirág";
+    "Lívia\nRozina\nZejnep\nVirág"sv;
 
-constexpr char k_hu_last1[] =
+constexpr std::string_view k_hu_last1 =
     "Nagy\nKovács\nTóth\nSzabó\nHorváth\nVarga\nKiss\nMolnár\nNémeth\nFarkas\nBalogh\nPapp\n"
     "Takács\nJuhász\nLakatos\nMészáros\nOláh\nSimon\nRácz\nFekete\nSzilágyi\nTörök\nFehér\n"
     "Balázs\nGál\nKis\nSzűcs\nKocsis\nOrsós\nPintér\nFodor\nSzalai\nSipos\nMagyar\nLukács\n"
@@ -2400,25 +2400,25 @@ constexpr char k_hu_last1[] =
     "Bálint\nPál\nIllés\nVass\nSzőke\nVörös\nBognár\nFábián\nLengyel\nBodnár\nSzücs\nHajdu\n"
     "Halász\nJónás\nMáté\nSzékely\nKozma\nGáspár\nPásztor\nBakos\nDudás\nMajor\nOrbán\nHegedüs\n"
     "Virág\nBarna\nNovák\nSoós\nTamás\nNemes\nPataki\nBalla\nFaragó\nKerekes\nBorbély\nBarta\n"
-    "Péter\nSzekeres\nCsonka\nMezei\nMárton\nSárközi";
+    "Péter\nSzekeres\nCsonka\nMezei\nMárton\nSárközi"sv;
 
-constexpr char k_hu_cities[] =
+constexpr std::string_view k_hu_cities =
     "Budapest\nDebrecen\nSzeged\nMiskolc\nPécs\nGyőr\nNyíregyháza\nKecskemét\nSzékesfehérvár\n"
-    "Szombathely\nSzolnok\nTatabánya\nÉrd\nVeszprém\nZalaegerszeg";
+    "Szombathely\nSzolnok\nTatabánya\nÉrd\nVeszprém\nZalaegerszeg"sv;
 
-constexpr char k_hu_streets[] =
+constexpr std::string_view k_hu_streets =
     "Ady Endre\nAndrássy\nArany János\nBartók Béla\nBáthory\nBéke\nBercsényi Miklós\n"
     "Bocskai István\nCsokonai Vitéz Mihály\nDózsa György\nErzsébet királyné\nFő\nHunyadi János\n"
     "Kossuth Lajos\nKölcsey Ferenc\nPetőfi Sándor\nRákóczi Ferenc\nSzabadság\nSzéchenyi István\n"
-    "Váci";
+    "Váci"sv;
 
-constexpr char k_hu_suffixes[] =
-    "utca\ntér\nsétány\nkörút\nút\nsugárút";
+constexpr std::string_view k_hu_suffixes =
+    "utca\ntér\nsétány\nkörút\nút\nsugárút"sv;
 
-constexpr char k_hu_numbers[] =
-    "#\n##\n##/A\n##/B";
+constexpr std::string_view k_hu_numbers =
+    "#\n##\n##/A\n##/B"sv;
 
-constexpr char k_is_first1[] =
+constexpr std::string_view k_is_first1 =
     "Gunnar\nEinar\nRagnar\nKarl\nAron\nBenedikt\nJon\nJakob\nSteinar\nAri\nViktor\nAxel\n"
     "Alexander\nAnton\nHannes\nHermann\nEmil\nJens\nHans\nGeir\nDaniel\nDavid\nMagnus\nAdam\n"
     "Stefan\nRobert\nJohn\nPiotr\nElmar\nGeorg\nAlbert\nJohann\nKrzysztof\nErling\nTomasz\n"
@@ -2432,9 +2432,9 @@ constexpr char k_is_first1[] =
     "Clement\nArkadiusz\nPetrea\nDario\nChinedu\nDawid\nNuno\nDamian\nMohamed\nIvan\nNicolas\n"
     "Mateusz\nGodfrey\nCarl\nZbigniew\nPhilippe\nHector\nUche\nKonrad\nGabriel\nMario\nNorbert\n"
     "Manuel\nIsmail\nStephen\nOlivier\nFelix\nFred\nKristofer\nKevin\nSamuel\nHugo\nPatryk\n"
-    "Ashok\nAdrian\nJulio\nBent\nIkechukwu\nCesar\nJerzy\nFritz\nHaruna\nJonathan";
+    "Ashok\nAdrian\nJulio\nBent\nIkechukwu\nCesar\nJerzy\nFritz\nHaruna\nJonathan"sv;
 
-constexpr char k_is_last1[] =
+constexpr std::string_view k_is_last1 =
     "Jónsson\nGuðmundsson\nSigurðsson\nGunnarsson\nÓlafsson\nMagnússon\nEinarsson\nKristjánsson\n"
     "Stefánsson\nJóhannsson\nBjörnsson\nBjarnason\nÁrnason\nHalldórsson\nHelgason\nSveinsson\n"
     "Kristinsson\nPálsson\nKarlsson\nGuðjónsson\nPétursson\nÞorsteinsson\nRagnarsson\n"
@@ -2444,9 +2444,9 @@ constexpr char k_is_last1[] =
     "Jonsson\nSigurðarson\nValdimarsson\nÞórisson\nSnorrason\nÞórarinsson\nHermannsson\n"
     "Tryggvason\nSævarsson\nRúnarsson\nBragason\nÞorvaldsson\nVilhjálmsson\nBjörgvinsson\n"
     "Egilsson\nGylfason\nSkúlason\nHjartarson\nIngvarsson\nHannesson\nÓmarsson\nGarðarsson\n"
-    "Guðlaugsson\nGrétarsson\nAðalsteinsson\nLárusson\nTómasson";
+    "Guðlaugsson\nGrétarsson\nAðalsteinsson\nLárusson\nTómasson"sv;
 
-constexpr char k_is_first2[] =
+constexpr std::string_view k_is_first2 =
     "Anna\nHelga\nInga\nEva\nLinda\nHanna\nEdda\nErna\nSandra\nSara\nKaren\nRakel\nElsa\nHelena\n"
     "Andrea\nMarta\nElva\nThelma\nAgnes\nAlda\nOlga\nUna\nSonja\nRebekka\nGudrun\nEllen\nEster\n"
     "Alexandra\nSelma\nAlma\nStella\nAna\nKristin\nBirgitta\nTelma\nDagmar\nKlara\nMargret\n"
@@ -2458,9 +2458,9 @@ constexpr char k_is_first2[] =
     "Dora\nJolanta\nAnn\nIrena\nRenata\nMarzena\nMarie\nIwona\nPrecious\nJustyna\nPatricia\n"
     "Cristina\nRita\nSylwia\nJennifer\nJenny\nClaudia\nDiana\nIngrid\nMiriam\nAstrid\nStefania\n"
     "Emilia\nHilma\nIrma\nEdyta\nAlice\nElena\nGift\nDana\nIda\nVanessa\nFanny\nJosephine\n"
-    "Paulina\nDennis\nAlina\nBozena\nAngela\nNancy\nLara\nJessica";
+    "Paulina\nDennis\nAlina\nBozena\nAngela\nNancy\nLara\nJessica"sv;
 
-constexpr char k_is_last2[] =
+constexpr std::string_view k_is_last2 =
     "Jónsdóttir\nSigurðardóttir\nGuðmundsdóttir\nGunnarsdóttir\nÓlafsdóttir\nMagnúsdóttir\n"
     "Einarsdóttir\nKristjánsdóttir\nBjörnsdóttir\nJóhannsdóttir\nStefánsdóttir\nÁrnadóttir\n"
     "Bjarnadóttir\nHalldórsdóttir\nHelgadóttir\nRagnarsdóttir\nPétursdóttir\nGuðjónsdóttir\n"
@@ -2472,17 +2472,17 @@ constexpr char k_is_last2[] =
     "Reynisdóttir\nAðalsteinsdóttir\nÞórisdóttir\nSkúladóttir\nHafsteinsdóttir\nÓmarsdóttir\n"
     "Sævarsdóttir\nRúnarsdóttir\nVilhjálmsdóttir\nSvavarsdóttir\nGarðarsdóttir\nÞorvaldsdóttir\n"
     "Hannesdóttir\nBragadóttir\nIngvarsdóttir\nHjartardóttir\nGuðlaugsdóttir\nLárusdóttir\n"
-    "Gylfadóttir\nSnorradóttir\nTryggvadóttir\nJakobsdóttir";
+    "Gylfadóttir\nSnorradóttir\nTryggvadóttir\nJakobsdóttir"sv;
 
-constexpr char k_is_cities[] =
+constexpr std::string_view k_is_cities =
     "Reykjavík\nKópavogur\nHafnarfjörður\nAkureyri\nReykjanesbær\nGarðabær\nMosfellsbær\nÁrborg\n"
-    "Akranes\nSelfoss";
+    "Akranes\nSelfoss"sv;
 
-constexpr char k_is_streets[] =
+constexpr std::string_view k_is_streets =
     "Laugavegur\nSkólavörðustígur\nHverfisgata\nBankastræti\nKringlan\nSæbraut\nHagamelur\n"
-    "Suðurlandsbraut\nHáaleitisbraut\nBorgartún";
+    "Suðurlandsbraut\nHáaleitisbraut\nBorgartún"sv;
 
-constexpr char k_in_first1[] =
+constexpr std::string_view k_in_first1 =
     "Aadi\nAadil\nAahan\nAarav\nAarit\nAarush\nAaryan\nAaryav\nAayush\nAbeer\nAbhay\nAbhinav\n"
     "Abhishek\nAbhiyay\nAdarsh\nAdhvait\nAditya\nAdvait\nAdvay\nAhaan\nAkash\nAkhil\nAkhilesh\n"
     "Akshant\nAkshat\nAkshay\nAkshaya\nAlok\nAman\nAmar\nAmardeep\nAmit\nAmitabh\nAnand\nAniket\n"
@@ -2534,9 +2534,9 @@ constexpr char k_in_first1[] =
     "Savita\nShanaya\nSimran\nSita\nSiya\nSneha\nSonam\nTamanna\nTanishi\nTanvi\nTishira\n"
     "Tithira\nTrisha\nUjjwala\nUrisha\nUrvashi\nUrvi\nUtkarsha\nVaishnavi\nVanshika\nVanya\n"
     "Vasundhara\nVidhi\nVidulika\nVinita\nWansika\nWisha\nWynona\nXandra\nXara\nYashi\nYashika\n"
-    "Yashvi\nYukta\nYukthi\nZaina\nZaira\nZara\nZarika\nZarna\nZoya";
+    "Yashvi\nYukta\nYukthi\nZaina\nZaira\nZara\nZarika\nZarna\nZoya"sv;
 
-constexpr char k_in_last1[] =
+constexpr std::string_view k_in_last1 =
     "Acharya\nAgarwal\nAggarwal\nAhluwalia\nAhuja\nAmin\nAnand\nArora\nArvind\nBabu\nBajaj\n"
     "Bajwa\nBanerjee\nBansal\nBatra\nBhagat\nBhardwaj\nBhargava\nBhasin\nBhat\nBhatia\n"
     "Bhatnagar\nBhatt\nBhattacharya\nBiswas\nBose\nChabra\nChadha\nChakrabarti\nChakrabarty\n"
@@ -2553,9 +2553,9 @@ constexpr char k_in_last1[] =
     "Reddy\nSabharwal\nSardar\nSarin\nSaxena\nSen\nSengupta\nSeth\nSethi\nShah\nSharma\nShukla\n"
     "Singh\nSinghal\nSinha\nSoni\nSood\nSuri\nTalreja\nTalwar\nThakkar\nThakur\nTiwari\nTrivedi\n"
     "Tyagi\nUpadhyay\nUpadhyaya\nUppal\nVaid\nVaidya\nVarghese\nVarma\nVerma\nVij\nVora\nVyas\n"
-    "Wadhwa\nWagh\nWaghmare\nWagle\nWalia\nXavier\nYadav\nZakaria\nZaveri";
+    "Wadhwa\nWagh\nWaghmare\nWagle\nWalia\nXavier\nYadav\nZakaria\nZaveri"sv;
 
-constexpr char k_in_cities[] =
+constexpr std::string_view k_in_cities =
     "Achalpur\nAchhnera\nAdalaj\nAdilabad\nAdityapur\nAdoni\nAdoor\nAdra\nAdyar\nAnkleshwar\n"
     "Arakkonam\nArambagh\nAraria\nArrah\nArsikere\nAruppukkottai\nArvi\nArwal\nAsansol\n"
     "Asarganj\nAshok Nagar\nAthni\nDalli-Rajhara\nDarbhanga\nDarjiling\nImphal\nIndore\nItarsi\n"
@@ -2581,15 +2581,15 @@ constexpr char k_in_cities[] =
     "Tarn Taran\nTasgaon\nTehri\nTekkalakote\nTenali\nTenkasi\nTenu dam-cum-Kathhara\nTerdal\n"
     "Tezpur\nThakurdwara\nThammampatti\nThana Bhawan\nThrissur\nThuraiyur\nTikamgarh\n"
     "Tilda Newra\nTilhar\nTindivanam\nTinsukia\nTiptur\nTirora\nTiruchendur\nTiruchengode\n"
-    "Tiruchirappalli\nWarisaliganj\nWarora\nWarud\nZunheboto";
+    "Tiruchirappalli\nWarisaliganj\nWarora\nWarud\nZunheboto"sv;
 
-constexpr char k_in_suffixes[] =
-    "Crossing\nGaon\nJunction\nNagar\nNagara\nPark\nPuram\nRoad\nStreet\nTheru\nWadi";
+constexpr std::string_view k_in_suffixes =
+    "Crossing\nGaon\nJunction\nNagar\nNagara\nPark\nPuram\nRoad\nStreet\nTheru\nWadi"sv;
 
-constexpr char k_in_formats[] =
-    "#, $l $s\n#, $f $s";
+constexpr std::string_view k_in_formats =
+    "#, $l $s\n#, $f $s"sv;
 
-constexpr char k_ir_first1[] =
+constexpr std::string_view k_ir_first1 =
     "آرمان\nبهروز\nکیان\nفریدون\nسپهر\nمیلاد\nآرشام\nپوریا\nبهراد\nسیاوش\nاحسان\nشایان\nشهریار\n"
     "آرتین\nامیدوار\nپارسا\nکاوه\nپیام\nآرین\nمانی\nنیما\nفرهاد\nکسری\nکیوان\nرهام\nفرشاد\n"
     "آرمین\nفرزاد\nساماندار\nامینوار\nامیرعلی\nرضوان\nحسینیان\nناصر\nمحمدرضا\nصادق\nعلی\nعباس\n"
@@ -2599,9 +2599,9 @@ constexpr char k_ir_first1[] =
     "پرنیا\nمریم\nپگاه\nسلما\nملیسا\nنسترن\nمینا\nپرشین\nمهتا\nلیلا\nمهرانگیز\nزینب\nآزیتا\n"
     "پرستو\nرها\nشهناز\nسوگند\nفرانکا\nلیانا\nسمیرا\nفاطمه\nسهراب\nهلنا\nدلارا\nپارمیس\nآوا\n"
     "پانیذ\nآناهیتا\nسحر\nناهید\nآتوسا\nبهناز\nراحله\nشبنم\nفریبا\nنرگس\nسهیلا\nشیدا\nمحیا\n"
-    "زهره\nزیبا\nرقیه\nمهتاب\nالهه\nریما\nمهدیس";
+    "زهره\nزیبا\nرقیه\nمهتاب\nالهه\nریما\nمهدیس"sv;
 
-constexpr char k_ir_last1[] =
+constexpr std::string_view k_ir_last1 =
     "خانی\nرحمانی\nاحمدی\nزاده\nنژاد\nصفری\nجعفری\nمحمدی\nاکبری\nمیرزایی\nفرهادی\nرستمی\nنوری\n"
     "جلالی\nحسینی\nرسولی\nموسوی\nیوسفی\nمقدم\nپورمحمد\nبهرامی\nقربانی\nفیاض\nفرجی\nبخشی\nبهشتی\n"
     "سلطانی\nقاسمی\nجوادی\nجهانگیری\nنصیری\nعبداللهی\nعلیزاده\nمجد\nمظاهری\nهاشمی\nپارسا\nپیروز\n"
@@ -2611,9 +2611,9 @@ constexpr char k_ir_last1[] =
     "خزایی\nرفیعی\nحقی\nهاشمیان\nسجادی\nتوکلی\nیزدانی\nشهیدی\nپورفرج\nآقاجانی\nپارسایی\nنادری\n"
     "آهنگری\nاکتایی\nزند\nتقی‌زاده\nجوانمرد\nمحمدیان\nخلج\nزندی\nسلیمی\nسلطانپور\nکمالی\nباقری\n"
     "فرج‌اللهی\nزنجانی\nمهدی‌زاده\nفرجامی\nقنبرزاده\nرهنما\nخسروجاه\nتهرانی\nاسدی\nمعتمدی\n"
-    "حسینی‌نژاد\nنظری";
+    "حسینی‌نژاد\nنظری"sv;
 
-constexpr char k_ir_cities[] =
+constexpr std::string_view k_ir_cities =
     "آب بر\nآبادان\nآباده\nآباده طشک\nآبدان\nآبدانان\nآبسرد\nآبش احمد\nآبعلی\nآبپخش\nآبگرم\n"
     "آبی بیگلو\nآبیک\nآذرشهر\nآرادان\nآران وبیدگل\nآرمرده\nآرین شهر\nآزادشهر\nآسارا\nآستارا\n"
     "آستانه\nآستانه اشرفیه\nآسمان آباد\nآشتیان\nآشخانه\nآغاجاری\nآق قلا\nآقکند\nآلاشت\nآلونی\n"
@@ -2716,9 +2716,9 @@ constexpr char k_ir_cities[] =
     "گرمه\nگرمی\nگرگاب\nگرگان\nگزبرخوار\nگزنک\nگزیک\nگشت\nگل تپه\nگلباف\nگلدشت\nگلزار\nگلستان\n"
     "گلشن\nگلشهر\nگلمورتی\nگلمکان\nگله دار\nگلوگاه\nگلپایگان\nگمیش تپه\nگناباد\nگنبد کاووس\n"
     "گندمان\nگهرو\nگهواره\nگوراب زرمیخ\nگوریه\nگوهران\nگوگان\nگوگد\nگیان\nگیلانغرب\nگیوی\nیاسوج\n"
-    "یاسوکند\nیامچی\nیزد\nیزدان شهر\nیونسی";
+    "یاسوکند\nیامچی\nیزد\nیزدان شهر\nیونسی"sv;
 
-constexpr char k_ir_streets[] =
+constexpr std::string_view k_ir_streets =
     "ولیعصر\nانقلاب\nآزادی\nشریعتی\nمطهری\nسعدی\nفردوسی\nحافظ\nخیام\nمولوی\nبهار\nفلسطین\n"
     "کشاورز\nفاطمی\nسهروردی\nمفتح\nامیرکبیر\nمدرس\nپاسداران\nپیروزی\nاتحاد\nرسالت\nشهید مدنی\n"
     "امام خمینی\nامام رضا\nامام حسین\nامام علی\nشهدا\nفرهنگ\nمعلم\nکارگر\nگاندی\nطالقانی\nباهنر\n"
@@ -2729,18 +2729,18 @@ constexpr char k_ir_streets[] =
     "پانزده خرداد\nبیست‌ودو بهمن\nتعاون\nشیخ بهایی\nحکیم نظامی\nعطار\nصبا\nاباذر\nامین‌حضور\nری\n"
     "خاوران\nخرمشهر\nبهارستان\nنوفل‌لوشاتو\nاندرزگو\nلاله\nیاس\nگلستان\nگل‌ها\nرودکی\nهاشمی\n"
     "هاشمی‌نژاد\nکارگر شمالی\nکارگر جنوبی\nپیروزی شرقی\nپیروزی غربی\nکوهسار\nنیایش\nصدر\nحقانی\n"
-    "کردستان\nیافت‌آباد\nنواب صفوی\nآیت‌الله سعیدی\nطالقانی غربی\nطالقانی شرقی";
+    "کردستان\nیافت‌آباد\nنواب صفوی\nآیت‌الله سعیدی\nطالقانی غربی\nطالقانی شرقی"sv;
 
-constexpr char k_ir_prefixes[] =
-    "خیابان\nبلوار";
+constexpr std::string_view k_ir_prefixes =
+    "خیابان\nبلوار"sv;
 
-constexpr char k_ir_numbers[] =
-    "پلاک #\nپلاک ##\nپلاک ###\nپلاک ####";
+constexpr std::string_view k_ir_numbers =
+    "پلاک #\nپلاک ##\nپلاک ###\nپلاک ####"sv;
 
-constexpr char k_ir_formats[] =
-    "$p $n، #";
+constexpr std::string_view k_ir_formats =
+    "$p $n، #"sv;
 
-constexpr char k_ie_first1[] =
+constexpr std::string_view k_ie_first1 =
     "John\nMichael\nPatrick\nThomas\nJames\nDavid\nJoseph\nPaul\nSean\nWilliam\nMartin\nPeter\n"
     "Gerard\nBrian\nKevin\nBrendan\nLiam\nAnthony\nRichard\nRobert\nFrank\nDaniel\nStephen\n"
     "Edward\nMark\nAlan\nTony\nTimothy\nAndrew\nDeclan\nPhilip\nConor\nVincent\nChristopher\n"
@@ -2802,9 +2802,9 @@ constexpr char k_ie_first1[] =
     "Kristina\nSusanne\nIsobel\nBelinda\nDebra\nIwona\nLynne\nDoris\nErika\nCharlene\nLauren\n"
     "Lilian\nSimone\nMolly\nNadine\nRena\nAdele\nRenata\nJanette\nLilly\nIna\nLeah\nIrina\n"
     "Svetlana\nVirginia\nAssumpta\nSilvia\nSylwia\nElla\nCheryl\nKarolina\nMaggie\nStacey\nRasa\n"
-    "Agata\nDorota\nArlene\nMaud\nCynthia";
+    "Agata\nDorota\nArlene\nMaud\nCynthia"sv;
 
-constexpr char k_ie_last1[] =
+constexpr std::string_view k_ie_last1 =
     "Murphy\nKelly\nByrne\nWalsh\nRyan\nDoyle\nLynch\nMccarthy\nBrennan\nDunne\nMurray\nBurke\n"
     "Smith\nDaly\nNolan\nKennedy\nFitzgerald\nGallagher\nFlynn\nCollins\nPower\nQuinn\nFarrell\n"
     "Carroll\nKavanagh\nConnolly\nHealy\nClarke\nDuffy\nDoherty\nBrady\nWhelan\nKenny\n"
@@ -2838,16 +2838,16 @@ constexpr char k_ie_last1[] =
     "O'reilly\nO'connell\nO'donnell\nO'shea\nO'leary\nO'keeffe\nO'donovan\nO'mahony\n"
     "O'callaghan\nO'donoghue\nO'rourke\nO'toole\nO'dwyer\nO'driscoll\nO'grady\nO'regan\n"
     "O'malley\nO'riordan\nO'gorman\nO'halloran\nO'hara\nO'meara\nO'loughlin\nO'flynn\nO'hanlon\n"
-    "O'dowd\nO'flaherty\nO'byrne\nO'carroll\nO'farrell";
+    "O'dowd\nO'flaherty\nO'byrne\nO'carroll\nO'farrell"sv;
 
-constexpr char k_ie_cities[] =
-    "Dublin\nCork\nLimerick\nGalway\nWaterford\nDrogheda\nKilkenny\nSligo\nWexford\nAthlone";
+constexpr std::string_view k_ie_cities =
+    "Dublin\nCork\nLimerick\nGalway\nWaterford\nDrogheda\nKilkenny\nSligo\nWexford\nAthlone"sv;
 
-constexpr char k_ie_streets[] =
+constexpr std::string_view k_ie_streets =
     "Grafton Street\nO'Connell Street\nPatrick Street\nShop Street\nMain Street\nHigh Street\n"
-    "Church Street\nMary Street";
+    "Church Street\nMary Street"sv;
 
-constexpr char k_il_first1[] =
+constexpr std::string_view k_il_first1 =
     "דוד\nלביא\nאריאל\nיוסף\nנועם\nאורי\nרפאל\nארי\nמשה\nיהודה\nאברהם\nאיתן\nדניאל\nישראל\nאיתי\n"
     "שמואל\nאליה\nיהונתן\nיצחק\nשמעון\nיעקב\nמיכאל\nעומר\nיונתן\nאהרון\nחיים\nאימרי\nאדם\nשלמה\n"
     "איתמר\nעידו\nיאיר\nינאי\nמאיר\nישי\nמרדכי\nהראל\nבניה\nניתאי\nבנימין\nאליהו\nמנחם\nליאם\n"
@@ -2882,9 +2882,9 @@ constexpr char k_il_first1[] =
     "תמרה\nחן\nלילי\nאהובה\nרעות\nאמלי\nרייזל\nתגל\nמישל\nאווה\nמילי\nנסיה\nדוריה\nבילא\nסתיו\n"
     "קים\nחושן\nספיר\nאילת\nיפה\nאלינור\nמיי\nשלי\nמיתר\nנילי\nהיילי\nיסמין\nלירון\nאיטה\nליהיא\n"
     "מרגלית\nמייה\nגיטי\nאופל\nאיידל\nחגית\nמנוחה\nניקול\nסימה\nדר\nנאוה\nתהלה\nאסנת\nטויבא\n"
-    "רוחמה\nשירי\nהניה\nפריידא\nבל\nאליאנה\nקמה\nלי\nמטר\nסימא\nעליזה\nאוליביה\nאשירה\nהענא";
+    "רוחמה\nשירי\nהניה\nפריידא\nבל\nאליאנה\nקמה\nלי\nמטר\nסימא\nעליזה\nאוליביה\nאשירה\nהענא"sv;
 
-constexpr char k_il_last1[] =
+constexpr std::string_view k_il_last1 =
     "כהן\nלוי\nמזרחי\nפרץ\nביטון\nדהן\nאברהם\nפרידמן\nאזולאי\nמלכה\nכץ\nדוד\nאוחיון\nחדד\nעמר\n"
     "גבאי\nיוסף\nבן דוד\nאדרי\nקליין\nחן\nטל\nלוין\nשפירא\nחזן\nמחאמיד\nזועבי\nמנשה\nאוחנה\n"
     "סועאד\nגולן\nסגל\nאשכנזי\nיצחק\nבר\nיעקב\nמור\nשלום\nאליהו\nדיין\nסויסה\nלביא\nאלבז\nשמש\n"
@@ -2904,9 +2904,9 @@ constexpr char k_il_last1[] =
     "מלמד\nיונה\nכחלון\nחביב\nטויטו\nחביבאללה\nסבן\nחמו\nפנחס\nבן עמי\nסעדי\nבוזגלו\nדנינו\nפז\n"
     "חמדאן\nבן סימון\nרוזנטל\nבן משה\nסעד\nגדיר\nיוסופוב\nבוסקילה\nבדארנה\nארביב\nאמארה\nדביר\n"
     "אבו אל היג'א\nאביב\nעליאן\nשלמה\nפורת\nפריד\nגוטליב\nחיימוב\nקאופמן\nרביבו\nאשר\nאבו סאלח\n"
-    "מרקוביץ\nאביטבול\nאברמוביץ\nיעקבי\nשניידר\nאבו רמילה\nאלקיים\nרגב\nנחמני\nזהבי\nפינטו";
+    "מרקוביץ\nאביטבול\nאברמוביץ\nיעקבי\nשניידר\nאבו רמילה\nאלקיים\nרגב\nנחמני\nזהבי\nפינטו"sv;
 
-constexpr char k_il_cities[] =
+constexpr std::string_view k_il_cities =
     "אבו גוש\nאבו סנאן\nאבו קרינאת\nאבו תלול\nאבטין\nאבטליון\nאביאל\nאביבים\nאביגדור\nאביחיל\n"
     "אביטל\nאביעזר\nאבירים\nאבן יהודה\nאבן מנחם\nאבן ספיר\nאבן שמואל\nאבני איתן\nאבני חפץ\nאבנת\n"
     "אבשלום\nאדורה\nאדירים\nאדמית\nאדרת\nאודים\nאודם\nאוהד\nאום אל-פחם\nאום אל-קוטוף\nאום בטין\n"
@@ -3027,9 +3027,9 @@ constexpr char k_il_cities[] =
     "שפיר\nשפר\nשפרעם\nשקד\nשקף\nשרונה\nשריגים\nשריד\nשרשרת\nשתולה\nשתולים\nתאשור\nתדהר\nתובל\n"
     "תומר\nתושיה\nתימורים\nתירוש\nתל אביב - יפו\nתל יוסף\nתל יצחק\nתל מונד\nתל עדשים\nתל קציר\n"
     "תל שבע\nתל תאומים\nתלם\nתלמי אליהו\nתלמי אלעזר\nתלמי ביל'ו\nתלמי יוסף\nתלמי יחיאל\n"
-    "תלמי יפה\nתלמים\nתמרת\nתנובות\nתעוז\nתפרח\nתקומה\nתקוע\nתראבין א-צאנע\nתרום";
+    "תלמי יפה\nתלמים\nתמרת\nתנובות\nתעוז\nתפרח\nתקומה\nתקוע\nתראבין א-צאנע\nתרום"sv;
 
-constexpr char k_il_streets[] =
+constexpr std::string_view k_il_streets =
     "אבות ישורון\nאביי\nאגדיר\nאגס\nאגת-שבו\nאדוננו ברוך\nאדיסון\nאדמו'ר מפיטסבורג\nאהוד מנור\n"
     "אהרונסון שרה\nאוניון\nאוסישקין מנחם\nאופל\nאור לציון\nאורט\nאוריה החיתי\nאזור בקמה\n"
     "אזור המרינה\nאזור יא\nאזורים\nאחוזת בית\nאחימאיר אבא\nאחלמה\nאטלי\nאידלסון בבה\nאל הציפור\n"
@@ -3281,18 +3281,18 @@ constexpr char k_il_streets[] =
     "שלזינגר\nשם הגדולים\nשמואל בן עדיה\nשמואל ירחינאי\nשמי יחיאל\nשמעון בן זומא\nשמעון בן עזאי\n"
     "שניצלר\nשניצר שמואל\nשערי ניקנור\nשפיר קליין\nשפע טל\nשפתי ישנים\nשץ גגה גרשון\nשרון אריה\n"
     "שרים אליהו הרב\nשרמן משה\nשרשים\nששון\nשתי האחיות\nתג'ר ציונה\nתוספתא\nתל גבורים\nתמריר\n"
-    "תעוז\nתרדיון\nתרפ'א\nתרפט\nתשבי";
+    "תעוז\nתרדיון\nתרפ'א\nתרפט\nתשבי"sv;
 
-constexpr char k_il_prefixes[] =
-    "רחוב\nשדרות\nמשעול\nדרך\nסמטת";
+constexpr std::string_view k_il_prefixes =
+    "רחוב\nשדרות\nמשעול\nדרך\nסמטת"sv;
 
-constexpr char k_il_numbers[] =
-    "###\n##\n#\n##ב\n##א\n#א\n#ב";
+constexpr std::string_view k_il_numbers =
+    "###\n##\n#\n##ב\n##א\n#א\n#ב"sv;
 
-constexpr char k_il_formats[] =
-    "$p $n #";
+constexpr std::string_view k_il_formats =
+    "$p $n #"sv;
 
-constexpr char k_it_first1[] =
+constexpr std::string_view k_it_first1 =
     "Abaco\nAbbondanzio\nAbbondio\nAbdone\nAbelardo\nAbele\nAbenzio\nAbibo\nAbramio\nAbramo\n"
     "Acacio\nAcario\nAccursio\nAchille\nAcilio\nAciscolo\nAcrisio\nAdalardo\nAdalberto\n"
     "Adalfredo\nAdalgiso\nAdalrico\nAdamo\nAddo\nAdelardo\nAdelberto\nAdelchi\nAdelfo\n"
@@ -3416,9 +3416,9 @@ constexpr char k_it_first1[] =
     "Valentina\nValeria\nValeriana\nVanda\nVanessa\nVanna\nVenera\nVeneranda\nVenere\nVenusta\n"
     "Vera\nVerdiana\nVerena\nVeriana\nVeridiana\nVeronica\nViliana\nVilma\nVincenza\nViola\n"
     "Violante\nVirginia\nVissia\nVittoria\nViviana\nWanda\nZabina\nZaira\nZama\nZanita\nZarina\n"
-    "Zelinda\nZenobia\nZita\nZoe\nZosima";
+    "Zelinda\nZenobia\nZita\nZoe\nZosima"sv;
 
-constexpr char k_it_last1[] =
+constexpr std::string_view k_it_last1 =
     "Abate\nAbbate\nAbbondanza\nAbbrescia\nAccardi\nAccardo\nAccurso\nAceto\nAcquadro\n"
     "Acquaviva\nAcquistapace\nAdami\nAdamo\nAddari\nAddis\nAdragna\nAffinito\nAgnello\n"
     "Agostinelli\nAgostini\nAgresta\nAiello\nAlaimo\nAlbanese\nAlbano\nAlberti\nAlcamo\n"
@@ -3482,9 +3482,9 @@ constexpr char k_it_last1[] =
     "Furno\nFusaro\nFusco\nGabriele\nGabrielli\nGaddini\nGagliano\nGagliardi\nGalante\nGalasso\n"
     "Galati\nGaleazzi\nGalli\nGallo\nGalluzzo\nGamba\nGamberini\nGambino\nGamper\nGandolfo\n"
     "Gangemi\nGarau\nGaravaglia\nGargiulo\nGarifo\nGarofalo\nGaspari\nGasparini\nGasser\nGatta\n"
-    "Gatti\nGatto\nGaudiano";
+    "Gatti\nGatto\nGaudiano"sv;
 
-constexpr char k_it_cities[] =
+constexpr std::string_view k_it_cities =
     "Agliè\nAcquafredda\nAgliana\nAirole\nAlbino\nAlbugnano\nAllein\nAltissimo\nAlto\nAndalo\n"
     "Andezeno\nArdesio\nArgelato\nArnasco\nArtogne\nAvise\nAzzanello\nBaceno\nBajardo\nBalocco\n"
     "Balzola\nBarbania\nBarbata\nBarge\nBarlassina\nBarni\nBarzago\nBenevello\nBerlingo\n"
@@ -3532,15 +3532,15 @@ constexpr char k_it_cities[] =
     "Uzzano\nValbondione\nValbrenta\nValduggia\nValmadrera\nValsamoggia\nValtorta\nVandoies\n"
     "Varisella\nVarmo\nVarsi\nVedelago\nVenasca\nVendone\nVerrone\nVessalico\nViadana\n"
     "Viadanica\nViale\nVicopisano\nVidigulfo\nVidracco\nVignate\nVignolo\nVillalvernia\n"
-    "Villaverla\nVinovo\nVinzaglio\nVipiteno\nVocca\nVoltido\nVolvera\nZerbo\nZeri\nZogno";
+    "Villaverla\nVinovo\nVinzaglio\nVipiteno\nVocca\nVoltido\nVolvera\nZerbo\nZeri\nZogno"sv;
 
-constexpr char k_it_prefixes[] =
-    "Borgo\nContrada\nPiazza\nStrada\nVia";
+constexpr std::string_view k_it_prefixes =
+    "Borgo\nContrada\nPiazza\nStrada\nVia"sv;
 
-constexpr char k_it_formats[] =
-    "$p $f $l, #\n$p $l, #";
+constexpr std::string_view k_it_formats =
+    "$p $f $l, #\n$p $l, #"sv;
 
-constexpr char k_jp_first1[] =
+constexpr std::string_view k_jp_first1 =
     "正一\n正二\n正三\n清\n辰雄\n三郎\n昭二\n昭三\n茂\n勇\n明\n弘\n勝\n稔\n博\n隆\n誠\n浩\n健一\n大輔\n達也\n翔太\n拓也\n健太\n大輝\n翔\n"
     "駿\n蓮\n大翔\n陸\n悠真\n蒼\n昭\n実\n進\n和夫\n修\n浩一\n哲也\n剛\n大介\n海斗\n拓海\n颯太\n悠斗\n陽翔\n湊\n新\n樹\n正雄\n勝利\n豊\n"
     "和彦\n学\n直樹\n健太郎\n大和\n陽向\n瑛太\n陽太\n正\n一郎\n勲\n徹\n浩二\n亮\n大樹\n翼\n義雄\n昭一\n功\n武\n淳\n和也\n大地\n匠\n悠人\n"
@@ -3552,26 +3552,26 @@ constexpr char k_jp_first1[] =
     "美穂\n彩\n沙織\n愛美\n絵美\n舞\n恵美\n陽子\n成美\nあゆみ\n美香\n理恵\n友美\n智美\n明日香\n由佳\n瞳\n麻衣子\n彩香\n真由美\n純子\n直美\n"
     "優子\n裕美\n由美\n直子\nめぐみ\n美紀\n浩子\nゆかり\nさくら\n美咲\n陽菜\n七海\n美羽\n結衣\n美月\n凛\n美優\n未来\n優奈\n萌\n優花\n美桜\n"
     "莉子\n菜月\n結愛\n結菜\n花音\n心優\n真央\n玲奈\nひなた\n彩乃\n彩花\n優衣\n琴音\n百花\n遥\n里奈\n茜\n千尋\n楓\n亜美\n佳奈\n真由\n桃子\n"
-    "菜々子\n千夏\n菜摘\n奈々\n早紀\n杏\n陽葵\n芽依\n結月\n咲良\n凜\n紬\n心愛\n花\n心春\n愛莉\n愛菜\n桜\n心結\n美結";
+    "菜々子\n千夏\n菜摘\n奈々\n早紀\n杏\n陽葵\n芽依\n結月\n咲良\n凜\n紬\n心愛\n花\n心春\n愛莉\n愛菜\n桜\n心結\n美結"sv;
 
-constexpr char k_jp_last1[] =
-    "佐藤\n鈴木\n高橋\n田中\n渡辺\n伊藤\n山本\n中村\n小林\n加藤\n吉田\n山田\n佐々木\n山口\n斎藤\n松本\n井上\n木村\n林\n清水";
+constexpr std::string_view k_jp_last1 =
+    "佐藤\n鈴木\n高橋\n田中\n渡辺\n伊藤\n山本\n中村\n小林\n加藤\n吉田\n山田\n佐々木\n山口\n斎藤\n松本\n井上\n木村\n林\n清水"sv;
 
-constexpr char k_jp_cities[] =
+constexpr std::string_view k_jp_cities =
     "Tokyo\nOsaka\nYokohama\nNagoya\nSapporo\nFukuoka\nKobe\nKawasaki\nSaitama\nHiroshima\n"
-    "Sendai\nChiba\nShizuoka\nNiigata\nKochi\nOkinawa\nShiga\nIbaraki\nTochigi";
+    "Sendai\nChiba\nShizuoka\nNiigata\nKochi\nOkinawa\nShiga\nIbaraki\nTochigi"sv;
 
-constexpr char k_jp_streets[] =
+constexpr std::string_view k_jp_streets =
     "Shibuya\nAkihabara\nGinza\nRoppongi\nOmotesando\nShinjuku\nHarajuku\nUeno\nShinagawa\n"
-    "Asakusa\nAkasaka\nNihonbashi\nTamagawa\nOchanomizu\nKichijoji\nMeiji Jingu";
+    "Asakusa\nAkasaka\nNihonbashi\nTamagawa\nOchanomizu\nKichijoji\nMeiji Jingu"sv;
 
-constexpr char k_jp_numbers[] =
-    "#\n##";
+constexpr std::string_view k_jp_numbers =
+    "#\n##"sv;
 
-constexpr char k_jp_formats[] =
-    "$n #-#-#";
+constexpr std::string_view k_jp_formats =
+    "$n #-#-#"sv;
 
-constexpr char k_lv_first1[] =
+constexpr std::string_view k_lv_first1 =
     "Ainārs\nAlfrēds\nAloīzs\nAļģirds\nAļģis\nAndris\nAndžejs\nAndžs\nAnrijs\nAnšlavs\nArkādijs\n"
     "Armīns\nArtūrs\nArvīds\nĀdams\nĀdolfs\nĀrijs\nĀris\nBoļeslavs\nBroņislavs\nDāgs\nDāvids\n"
     "Dāvis\nEdgars\nEdvīns\nEduards\nEdžus\nEgīls\nEinārs\nEižens\nElmārs\nEmīls\nErmīns\n"
@@ -3580,9 +3580,9 @@ constexpr char k_lv_first1[] =
     "Kristiāns\nKrišjānis\nKrišs\nLeonīds\nMarģers\nMatīss\nMārcis\nMāris\nMārtiņš\nMiķelis\n"
     "Monvīds\nNiklāvs\nOjārs\nOļegs\nOļģerts\nPāvils\nPēteris\nRegnārs\nRenārs\nRičards\nRomāns\n"
     "Rūdis\nRūdolfs\nRūsiņš\nTālis\nTālivaldis\nTālrīts\nUģis\nValdemārs\nValentīns\nValērijs\n"
-    "Vilmārs\nVitālijs\nVoldemārs\nZigfrīds\nZigmārs\nŽanis";
+    "Vilmārs\nVitālijs\nVoldemārs\nZigfrīds\nZigmārs\nŽanis"sv;
 
-constexpr char k_lv_last1[] =
+constexpr std::string_view k_lv_last1 =
     "Aigars\nAlksnis\nAndersons\nAspers\nAuziņš\nĀbele\nĀboliņš\nĀboltiņš\nBalodis\nBeļavskis\n"
     "Bergmanis\nBērziņš\nBērzīts\nBirziņš\nBirznieks\nBīriņš\nBlaus\nBlekte\nBreņķis\nBriedis\n"
     "Brunkevičs\nBuilis\nBušs\nCaune\nCālītis\nCīrulis\nČudars\nDanielsons\nDīriķis\n"
@@ -3604,9 +3604,9 @@ constexpr char k_lv_last1[] =
     "Zviedrs\nVācietis\nLejiņš\nVanags\nCelms\nLiepa\nKalns\nCelmiņš\nLejnieks\nBisenieks\n"
     "Kurzemnieks\nSaulietis\nPakalnietis\nPridāns\nGrodums\nKalnājs\nPorgants\nSukuts\nMeškūns\n"
     "Rožkalns\nMazjānis\nLatkovskis\nJankovskis\nŠileiko\nBudreiko\nIvanovs\nMorozovs\nLogins\n"
-    "Gasjūns\nPauļuks\nSosārs";
+    "Gasjūns\nPauļuks\nSosārs"sv;
 
-constexpr char k_lv_first2[] =
+constexpr std::string_view k_lv_first2 =
     "Aīda\nAkvelīna\nAlbertīne\nAlvīne\nAmālija\nAstrīda\nAurēlija\nĀrija\nBaņuta\nBārbala\n"
     "Beāte\nDagmāra\nDainuvīte\nDārta\nDiāna\nDzirkstīte\nDzīle\nEdīte\nElfrīda\nElīna\nElīza\n"
     "Elmīra\nElvīra\nEmīlija\nErnestīne\nEvelīna\nĒrika\nFrīda\nGabriela\nGudrīte\nĢertrūde\n"
@@ -3617,9 +3617,9 @@ constexpr char k_lv_first2[] =
     "Paulīne\nPārsla\nRegīna\nRenāte\nRudīte\nRūta\nSabīne\nSarmīte\nSaulcerīte\nSkaidrīte\n"
     "Spīdola\nTamāra\nTerēze\nTīna\nTrīne\nUndīne\nValentīna\nValērija\nVēsma\nVijolīte\n"
     "Vilhelmīne\nVizbulīte\nZeltīte\nZiedīte\nZigfrīda\nZigrīda\nZīle\nŽanete\nŽanna\nŽenija\n"
-    "Žubīte";
+    "Žubīte"sv;
 
-constexpr char k_lv_last2[] =
+constexpr std::string_view k_lv_last2 =
     "Aigare\nAlksne\nAndersone\nAspere\nAuziņa\nĀbele\nĀboliņa\nĀboltiņa\nBalode\nBeļavske\n"
     "Bergmane\nBērziņa\nBērzīte\nBirziņa\nBirzniece\nBīriņa\nBlaua\nBlekte\nBreņķe\nBriede\n"
     "Brunkeviča\nBuile\nBuša\nCauna\nCālīte\nCīrule\nČudara\nDanielsone\nDīriķe\nDombrovska\n"
@@ -3640,16 +3640,16 @@ constexpr char k_lv_last2[] =
     "Ķēniņa\nĶeizare\nBarone\nVaivade\nZviedre\nVāciete\nLejiņa\nVanaga\nCelma\nLiepa\nKalna\n"
     "Celmiņa\nLejniece\nBiseniece\nKurzemniece\nSauliete\nPakalniete\nPridāne\nGroduma\nKalnāja\n"
     "Porgante\nSukute\nMeškūna\nRožkalne\nMazjāne\nLatkovska\nJankovska\nŠileiko\nBudreiko\n"
-    "Ivanova\nMorozova\nLogina\nGasjūne\nPauļuka\nSosāre\nMeškūne";
+    "Ivanova\nMorozova\nLogina\nGasjūne\nPauļuka\nSosāre\nMeškūne"sv;
 
-constexpr char k_lv_cities[] =
-    "Riga\nDaugavpils\nLiepaja\nJelgava\nJurmala\nVentspils\nRezekne\nValmiera\nOgre\nJekabpils";
+constexpr std::string_view k_lv_cities =
+    "Riga\nDaugavpils\nLiepaja\nJelgava\nJurmala\nVentspils\nRezekne\nValmiera\nOgre\nJekabpils"sv;
 
-constexpr char k_lv_streets[] =
+constexpr std::string_view k_lv_streets =
     "Brivibas iela\nKrisjana Barona iela\nElizabetes iela\nDzirnavu iela\nTerbatas iela\n"
-    "Marijas iela\nLacplesa iela";
+    "Marijas iela\nLacplesa iela"sv;
 
-constexpr char k_lb_first1[] =
+constexpr std::string_view k_lb_first1 =
     "Mohamed\nAli\nAhmed\nHassan\nHussein\nGeorge\nElias\nYousef\nJoseph\nMahmoud\nIbrahim\n"
     "Khaled\nAntoine\nFadi\nMostafa\nMichel\nJan\nRabie\nSamir\nWaleed\nAbbas\nOmar\nNabil\n"
     "Khalil\nBilal\nEmad\nGhassan\nJamal\nZiad\nSamih\nBassam\nSami\nKhader\nSalim\nTarek\n"
@@ -3708,9 +3708,9 @@ constexpr char k_lb_first1[] =
     "Shahnaz\nNatasha\nRosy\nDonna\nIsabelle\nNatalya\nMaram\nNasra\nAmani\nAmelia\nMargaret\n"
     "Tina\nTamar\nAva\nMilada\nGloria\nAzza\nAngela\nBeatrice\nAmalia\nElsa\nNahida\nBayan\n"
     "Valery\nRabia\nRokaya\nHawa\nEliza\nTheresa\nEliana\nSalima\nMonica\nSima\nNargis\n"
-    "Brigitte\nKamila\nSamiha\nDaniella\nDolly";
+    "Brigitte\nKamila\nSamiha\nDaniella\nDolly"sv;
 
-constexpr char k_lb_last1[] =
+constexpr std::string_view k_lb_last1 =
     "El khoury\nKhalil\nSaad\nEl hajj\nAli\nIbrahim\nEl masry\nHassan\nHaidar\nHamoud\nSaleh\n"
     "Ahmed\nSuleiman\nMousa\nYounis\nYousef\nKaram\nEisaa\nMansour\nFarhat\nAboud\nHaddad\nHarb\n"
     "Deeb\nHussein\nAyoub\nEid\nSaliba\nHanna\nShaheen\nDahir\nMatar\nMurad\nEl haddad\nAwad\n"
@@ -3742,16 +3742,16 @@ constexpr char k_lb_last1[] =
     "El badawy\nMassad\nKhatar\nAmin\nMitry\nSafa\nAl-khader\nNajjar\nSalami\nSarhan\nAllam\n"
     "Hatem\nOrabi\nFakhoury\nJabbara\nAl mostafa\nAntar\nSabbagh\nMuslim\nAldbs\nEmad\nRadwan\n"
     "Al atrash\nSayegh\nMakhlouf\nMikhael\nRustom\nHajjar\nJibril\nSalhab\nLatif\nEl banna\n"
-    "Qablan\nDia\nQadour\nSalibi\nBadawi\nAl hamwi\nAl saleh\nBaalbaki\nHeikal";
+    "Qablan\nDia\nQadour\nSalibi\nBadawi\nAl hamwi\nAl saleh\nBaalbaki\nHeikal"sv;
 
-constexpr char k_lb_cities[] =
-    "Beirut\nTripoli\nSidon\nTyre\nByblos\nZahle\nBaalbek\nJounieh\nNabatieh\nBatroun";
+constexpr std::string_view k_lb_cities =
+    "Beirut\nTripoli\nSidon\nTyre\nByblos\nZahle\nBaalbek\nJounieh\nNabatieh\nBatroun"sv;
 
-constexpr char k_lb_streets[] =
+constexpr std::string_view k_lb_streets =
     "Hamra Street\nRue Verdun\nCorniche Beirut\nRue Monot\nRue Gouraud\nBliss Street\n"
-    "Rue Weygand\nRue Damas\nFoch Street\nRue Clemenceau";
+    "Rue Weygand\nRue Damas\nFoch Street\nRue Clemenceau"sv;
 
-constexpr char k_lt_first1[] =
+constexpr std::string_view k_lt_first1 =
     "Jonas\nVytautas\nAntanas\nJuozas\nPetras\nAlgirdas\nStasys\nSaulius\nRimantas\nAlgimantas\n"
     "Mindaugas\nDarius\nTomas\nAndrius\nGintaras\nRomualdas\nGintautas\nArvydas\nGediminas\n"
     "Egidijus\nAlvydas\nSigitas\nValdas\nVidmantas\nAudrius\nRolandas\nMarius\nViktoras\nVladas\n"
@@ -3816,9 +3816,9 @@ constexpr char k_lt_first1[] =
     "Snezana\nAlberta\nNatali\nElia\nNela\nRamona\nJohana\nKrystyna\nAina\nFedora\nAngelika\n"
     "Anelia\nRufina\nNeonila\nZenia\nAnastasiya\nBogumila\nEmma\nJaroslava\nMarja\nDasha\nMila\n"
     "Ramute\nSonia\nAksana\nElla\nElizaveta\nKamila\nNastia\nRimma\nValera\nAsia\nHilda\nAdolfa\n"
-    "Angele\nElmira\nNatalya";
+    "Angele\nElmira\nNatalya"sv;
 
-constexpr char k_lt_last1[] =
+constexpr std::string_view k_lt_last1 =
     "Petrauskas\nJankauskas\nKazlauskas\nStankevičius\nVasiliauskas\nButkus\nUrbonas\n"
     "Kavaliauskas\nŽukauskas\nRamanauskas\nPaulauskas\nNavickas\nRimkus\nŠimkus\nPocius\n"
     "Savickas\nŽilinskas\nSakalauskas\nAdomaitis\nPetraitis\nMikalauskas\nKaminskas\n"
@@ -3857,9 +3857,9 @@ constexpr char k_lt_last1[] =
     "Latvys\nKuras\nRadvilas\nJefimova\nBogdanovic\nStropus\nSemeniuk\nDanilova\nKutka\nDobilas\n"
     "Tatjana\nPopovas\nKim\nKalinina\nSaulis\nServa\nSaveljeva\nSilko\nRukas\nKraujalis\nKod\n"
     "Karpova\nLi\nGerman\nSavicka\nTitova\nMarkova\nRomanov\nZubkov\nNazarova\nKropa\nNera\n"
-    "Drozdova\nKozlov\nMilaknis\nJan\nKalenda";
+    "Drozdova\nKozlov\nMilaknis\nJan\nKalenda"sv;
 
-constexpr char k_lt_cities[] =
+constexpr std::string_view k_lt_cities =
     "Vilnius\nKaunas\nKlaipėda\nŠiauliai\nPanevėžys\nAlytus\nMarijampolė\nMažeikiai\nUtena\n"
     "Jonava\nKėdainiai\nTelšiai\nTauragė\nUkmergė\nVisaginas\nPalanga\nPlungė\nKretinga\nŠilutė\n"
     "Radviliškis\nGargždai\nDruskininkai\nElektrėnai\nJurbarkas\nRokiškis\nKuršėnai\nBiržai\n"
@@ -3871,20 +3871,20 @@ constexpr char k_lt_cities[] =
     "Tytuvėnai\nVilkija\nEžerėlis\nPagėgiai\nGelgaudiškis\nSkaudvilė\nKudirkos Naumiestis\n"
     "Žagarė\nPriekulė\nLinkuva\nSalantai\nRamygala\nSimnas\nVeisiejai\nJieznas\nSubačius\n"
     "Obeliai\nVabalninkas\nPandėlys\nJoniškėlis\nDūkštas\nKavarskas\nDusetos\nTroškūnai\n"
-    "Varniai\nSeda\nSmalininkai\nPanemunė\nVirbalis\nUžventis\nBaltoji Vokė\nDaugai";
+    "Varniai\nSeda\nSmalininkai\nPanemunė\nVirbalis\nUžventis\nBaltoji Vokė\nDaugai"sv;
 
-constexpr char k_lt_streets[] =
+constexpr std::string_view k_lt_streets =
     "Pilies\nVilniaus\nDidžioji\nAušros Vartų\nTrakų\nVokiečių\nLiteratų\nPylimo\nUžupio\n"
     "J. Basanavičiaus\nMindaugo\nJogailos\nŽygimantų\nSubačiaus\nKalvarijų\nAntakalnio\nŽirmūnų\n"
-    "Liepų\nMaironio\nKlaipėdos\nKauno\nŠv. Jono\nK. Donelaičio\nJonavos\nTilto";
+    "Liepų\nMaironio\nKlaipėdos\nKauno\nŠv. Jono\nK. Donelaičio\nJonavos\nTilto"sv;
 
-constexpr char k_lt_suffixes[] =
-    "g.\npr.\nal.";
+constexpr std::string_view k_lt_suffixes =
+    "g.\npr.\nal."sv;
 
-constexpr char k_lt_numbers[] =
-    "#\n##\n###\n#A\n##A";
+constexpr std::string_view k_lt_numbers =
+    "#\n##\n###\n#A\n##A"sv;
 
-constexpr char k_mt_first1[] =
+constexpr std::string_view k_mt_first1 =
     "Joseph\nJohn\nMark\nMario\nDavid\nPaul\nMichael\nAnthony\nJoe\nCharles\nMatthew\nRobert\n"
     "Daniel\nChris\nGeorge\nAndrew\nPeter\nKevin\nAdrian\nStephen\nJonathan\nJames\nMartin\n"
     "Simon\nRay\nSteven\nAlfred\nVictor\nRaymond\nKarl\nBrian\nAlex\nIvan\nPatrick\nTony\n"
@@ -3903,9 +3903,9 @@ constexpr char k_mt_first1[] =
     "Antoinette\nNadia\nEmma\nAnne\nJennifer\nAngela\nNathalie\nMarlene\nGrace\nTania\nNatasha\n"
     "Laura\nClaudia\nJacqueline\nDennis\nNicole\nJoan\nAnn\nAlexandra\nIsabelle\nAntonella\n"
     "Helen\nJanice\nJoyce\nNadine\nNatalie\nSue\nMarica\nTiziana\nChristina\nMarion\nTherese\n"
-    "Elena\nAbigail\nCynthia\nSusan";
+    "Elena\nAbigail\nCynthia\nSusan"sv;
 
-constexpr char k_mt_last1[] =
+constexpr std::string_view k_mt_last1 =
     "Borg\nVella\nCamilleri\nFarrugia\nZammit\nGalea\nMicallef\nGrech\nAttard\nCassar\nSpiteri\n"
     "Azzopardi\nMifsud\nCaruana\nMuscat\nAgius\nPace\nFenech\nSchembri\nAbela\nSammut\nGatt\n"
     "Gauci\nDebono\nBugeja\nVassallo\nBonnici\nAquilina\nPortelli\nCalleja\nScicluna\nCutajar\n"
@@ -3915,16 +3915,16 @@ constexpr char k_mt_last1[] =
     "Psaila\nCilia\nCini\nDebattista\nTanti\nSant\nMamo\nZerafa\nCiantar\nMagro\nSaid\nChircop\n"
     "Zarb\nBarbara\nDalli\nCurmi\nFrendo\nTonna\nCuschieri\nAbdilla\nDeguara\nMagri\nHili\n"
     "Cremona\nCardona\nXerri\nBalzan\nDegiorgio\nGrixti\nBajada\nCatania\nPullicino\nCordina\n"
-    "Callus\nMeli\nEbejer\nAnastasi\nTheuma";
+    "Callus\nMeli\nEbejer\nAnastasi\nTheuma"sv;
 
-constexpr char k_mt_cities[] =
-    "Valletta\nBirkirkara\nMosta\nQormi\nSliema\nZabbar\nSan Gwann\nFgura\nZejtun\nRabat";
+constexpr std::string_view k_mt_cities =
+    "Valletta\nBirkirkara\nMosta\nQormi\nSliema\nZabbar\nSan Gwann\nFgura\nZejtun\nRabat"sv;
 
-constexpr char k_mt_streets[] =
+constexpr std::string_view k_mt_streets =
     "Republic Street\nMerchants Street\nOld Bakery Street\nTriq il-Kbira\nSt. Paul's Street\n"
-    "Tower Road\nRue D'Argens\nTriq Santa Lucija\nConstitution Street\nTriq San Pawl";
+    "Tower Road\nRue D'Argens\nTriq Santa Lucija\nConstitution Street\nTriq San Pawl"sv;
 
-constexpr char k_mx_first1[] =
+constexpr std::string_view k_mx_first1 =
     "Aarón\nAbraham\nAdán\nAgustín\nAlan\nAlberto\nAlejandro\nAlexander\nAlexis\nAlfonso\n"
     "Alfredo\nAndrés\nÁngel Daniel\nÁngel Gabriel\nAntonio\nArmando\nArturo\nAxel\nBenito\n"
     "Benjamín\nBernardo\nBrandon\nBrayan\nCarlos\nCésar\nClaudio\nClemente\nCristian\nCristobal\n"
@@ -3956,9 +3956,9 @@ constexpr char k_mx_first1[] =
     "Olivia\nPaola\nPatricia\nPaulina\nPilar\nRamona\nRaquel\nRebeca\nRegina\nReina\nRenata\n"
     "Rocio\nRosa María\nRosa\nRosalia\nRosario\nSara\nSilvia\nSofia\nSoledad\nSonia\nSusana\n"
     "Teresa\nValentina\nValeria\nVanessa\nVerónica\nVictoria\nVirginia\nXimena Guadalupe\n"
-    "Ximena\nXochitl\nYamileth\nYaretzi\nYolanda\nZoe";
+    "Ximena\nXochitl\nYamileth\nYaretzi\nYolanda\nZoe"sv;
 
-constexpr char k_mx_last1[] =
+constexpr std::string_view k_mx_last1 =
     "Abeyta\nAbrego\nAbreu\nAcevedo\nAcosta\nAcuña\nAdame\nAdorno\nAgosto\nAguayo\nÁguilar\n"
     "Aguilera\nAguirre\nAlanis\nAlaniz\nAlarcón\nAlba\nAlcala\nAlcántar\nAlcaraz\nAlejandro\n"
     "Alemán\nAlfaro\nAlicea\nAlmanza\nAlmaraz\nAlmonte\nAlonso\nAlonzo\nAltamirano\nAlva\n"
@@ -4026,18 +4026,18 @@ constexpr char k_mx_last1[] =
     "Vergara\nViera\nVigil\nVilla\nVillagómez\nVillalobos\nVillalpando\nVillanueva\nVillareal\n"
     "Villarreal\nVillaseñor\nVillegas\nXacon\nXairo Belmonte\nXana\nXenia\nXiana\nXicoy\nYago\n"
     "Yami\nYanes\nYáñez\nYbarra\nYebra\nYunta\nZabaleta\nZamarreno\nZamarripa\nZambrana\n"
-    "Zambrano\nZamora\nZamudio\nZapata\nZaragoza\nZarate\nZavala\nZayas\nZelaya\nZepeda\nZúñiga";
+    "Zambrano\nZamora\nZamudio\nZapata\nZaragoza\nZarate\nZavala\nZayas\nZelaya\nZepeda\nZúñiga"sv;
 
-constexpr char k_mx_cities[] =
+constexpr std::string_view k_mx_cities =
     "Acapulco\nAguascalientes\nApizaco\nCelaya\nChihuahua\nChilpancingo\nCiudad Juarez\n"
     "Ciudad de Mexico\nColima\nCuernavaca\nCuliacán\nDelicias\nDurango\nGuadalajara\nGuadalupe\n"
     "Gomez Palacio\nHermosillo\nIguala\nIrapuato\nLa Paz\nLos Mochis\nMazatlán\nMérida\n"
     "Mexicali\nMinatitlán\nMonterrey\nMorelia\nNogales\nPachuca\nPuebla\nPuerto Vallarta\n"
     "Querétaro\nReynosa\nRosarito\nSaltillo\nSan Luis Potosí\nSan Nicolás de los Garza\n"
     "San Pedro Garza García\nTapachula\nTepic\nTijuana\nToluca\nTorreón\nTuxla Gutiérrez\n"
-    "Veracruz\nXalapa\nZacatecas\nZihuatanejo";
+    "Veracruz\nXalapa\nZacatecas\nZihuatanejo"sv;
 
-constexpr char k_mx_streets[] =
+constexpr std::string_view k_mx_streets =
     "Avenida Reforma\nAvenida Insurgentes\nCalle 5 de Febrero\nAvenida Juárez\nCalle Morelos\n"
     "Calle Madero\nAvenida de los Insurgentes\nAvenida Zaragoza\nCalle Hidalgo\n"
     "Calle Prolongación Madero\nAvenida Lázaro Cárdenas\nCalle Benito Juárez\n"
@@ -4045,9 +4045,9 @@ constexpr char k_mx_streets[] =
     "Calle 16 de Septiembre\nCalle Juárez\nAvenida 20 de Noviembre\nCalle Reforma\n"
     "Avenida Veracruz\nCalle Guerrero\nCalle Oaxaca\nAvenida 5 de Febrero\nAvenida Constitución\n"
     "Calle Lázaro Cárdenas\nCalle Libertad\nCalle Emiliano Zapata\nAvenida Pino Suárez\n"
-    "Calle Ramon Ramirez\nAvenida Independencia";
+    "Calle Ramon Ramirez\nAvenida Independencia"sv;
 
-constexpr char k_md_first1[] =
+constexpr std::string_view k_md_first1 =
     "Ion\nVasile\nMihail\nIvan\nGheorghe\nVladimir\nVictor\nNicolae\nAndrei\nPetru\nAlexandru\n"
     "Serghei\nValeriu\nConstantin\nNicolai\nSergiu\nIgor\nAnatolie\nDumitru\nGrigore\nIurie\n"
     "Oleg\nPavel\nTudor\nAlexei\nAlexandr\nFiodor\nVeaceslav\nVasili\nVitalie\nValentin\nBoris\n"
@@ -4111,9 +4111,9 @@ constexpr char k_md_first1[] =
     "Elmira\nLada\nFlorica\nMalvina\nConstanta\nUlyana\nLili\nCrina\nLana\nNinel\nOlguta\nMaya\n"
     "Darina\nReghina\nGaby\nFloarea\nAlexa\nAnfisa\nStanislava\nEla\nTamila\nEma\nMira\nVitalia\n"
     "Estera\nIona\nCamelia\nInka\nVanda\nOtilia\nSabrina\nSania\nJaneta\nAlvina\nErica\nRozalia\n"
-    "Erika\nZlata\nAngelika\nGabriella\nAntonela\nSimona";
+    "Erika\nZlata\nAngelika\nGabriella\nAntonela\nSimona"sv;
 
-constexpr char k_md_last1[] =
+constexpr std::string_view k_md_last1 =
     "Rusu\nCeban\nCiobanu\nLungu\nCebotari\nMunteanu\nPopa\nGutu\nRotari\nBalan\nSirbu\n"
     "Cojocari\nGrosu\nMelnic\nRotaru\nCojocaru\nRosca\nTurcan\nMoraru\nMorari\nCazacu\nCretu\n"
     "Muntean\nBotnari\nUrsu\nBivol\nRussu\nIvanov\nPopovici\nLupu\nMocanu\nChiriac\nPlamadeala\n"
@@ -4145,16 +4145,16 @@ constexpr char k_md_last1[] =
     "Besliu\nChiosa\nDemian\nIurcu\nCiornii\nFilip\nPruteanu\nGaidarji\nCovalciuc\nProca\n"
     "Movila\nGritco\nPinzaru\nBulgaru\nBunescu\nBaran\nMindru\nBuzu\nPascaru\nSavciuc\nLesan\n"
     "Scurtu\nHarea\nGrama\nBondarenco\nBuzdugan\nVlas\nGincu\nCujba\nSevciuc\nLoghin\nMorozan\n"
-    "Avram\nSula\nVirlan\nManole\nArseni\nIonita\nChiperi\nPasa\nBabii\nRotar";
+    "Avram\nSula\nVirlan\nManole\nArseni\nIonita\nChiperi\nPasa\nBabii\nRotar"sv;
 
-constexpr char k_md_cities[] =
-    "Chisinau\nTiraspol\nBalti\nBender\nUngheni\nCahul\nSoroca\nOrhei\nComrat\nCauseni";
+constexpr std::string_view k_md_cities =
+    "Chisinau\nTiraspol\nBalti\nBender\nUngheni\nCahul\nSoroca\nOrhei\nComrat\nCauseni"sv;
 
-constexpr char k_md_streets[] =
+constexpr std::string_view k_md_streets =
     "Strada Stefan cel Mare\nBulevardul Dacia\nStrada Ismail\nStrada Bucuresti\n"
-    "Strada Alba Iulia\nBulevardul Renasterii\nStrada Mitropolit Varlaam";
+    "Strada Alba Iulia\nBulevardul Renasterii\nStrada Mitropolit Varlaam"sv;
 
-constexpr char k_mc_first1[] =
+constexpr std::string_view k_mc_first1 =
     "Philippe\nDavid\nRobert\nEric\nPatrick\nChristian\nMichel\nPierre\nMarc\nOlivier\nNicolas\n"
     "Alain\nMichael\nJohn\nChristophe\nDaniel\nPaul\nLaurent\nThierry\nMarco\nThomas\nPeter\n"
     "Alexandre\nJacques\nGeorges\nPaolo\nRichard\nJulien\nFranck\nJoseph\nFrancesco\nMario\n"
@@ -4207,9 +4207,9 @@ constexpr char k_mc_first1[] =
     "Deborah\nMaya\nJesus\nIrene\nGeorgette\nAmina\nJustine\nRosella\nEwa\nHenriette\nSimona\n"
     "Irma\nAgathe\nLucile\nDanny\nChristel\nVeronika\nSally\nRosette\nMargaret\nDany\nAntonia\n"
     "Anouk\nGiorgia\nJoan\nKhadija\nLiliana\nSerena\nDonatella\nGalina\nAnnemarie\nAstrid\n"
-    "Philippa\nLise";
+    "Philippa\nLise"sv;
 
-constexpr char k_mc_last1[] =
+constexpr std::string_view k_mc_last1 =
     "Rossi\nLorenzi\nPastor\nCrovetto\nCellario\nMartin\nSmith\nGarcia\nGastaud\nDiallo\n"
     "Bernard\nGiordano\nCohen\nViale\nLopez\nFissore\nVerrando\nWilliams\nBiancheri\nPalmero\n"
     "Allavena\nMartini\nRoux\nCarpinelli\nTaylor\nPastorelli\nRinaldi\nTesta\nBernardi\nMarsan\n"
@@ -4241,20 +4241,20 @@ constexpr char k_mc_last1[] =
     "Moreno\nHill\nRose\nOlivier\nLechner\nOuedraogo\nMondino\nMoscati\nOliveira\nRobertson\n"
     "Gonzalez\nWeill\nWenden\nSorensen\nMurray\nBrunner\nFalciani\nBourgery\nRiva\nPasseron\n"
     "Robert\nVersace\nRenaud\nPayne\nMarquês\nAllen\nVarley\nFranzini\nStillitano\nGiraldi\n"
-    "Pinto\nCroesi\nCruz\nPeeters\nCastellini\nCorradi\nDessaigne\nOlivieri";
+    "Pinto\nCroesi\nCruz\nPeeters\nCastellini\nCorradi\nDessaigne\nOlivieri"sv;
 
-constexpr char k_mc_cities[] =
+constexpr std::string_view k_mc_cities =
     "Monte Carlo\nLa Condamine\nMonaco-Ville\nFontvieille\nMoneghetti\nLarvotto\nLa Colle\n"
-    "Les Révoires\nSaint-Roman\nRavin Sainte-Dévote";
+    "Les Révoires\nSaint-Roman\nRavin Sainte-Dévote"sv;
 
-constexpr char k_mc_suffixes[] =
+constexpr std::string_view k_mc_suffixes =
     "Avenue\nBoulevard\nRue\nPlace\nAllée\nImpasse\nChemin\nQuai\nPromenade\nEsplanade\nVoie\n"
-    "Passage\nTerrasse\nSquare";
+    "Passage\nTerrasse\nSquare"sv;
 
-constexpr char k_mc_formats[] =
-    "# $s $l\n# $s $f $l";
+constexpr std::string_view k_mc_formats =
+    "# $s $l\n# $s $f $l"sv;
 
-constexpr char k_nl_first1[] =
+constexpr std::string_view k_nl_first1 =
     "Tymon\nSteven\nSemih\nSeff\nSabir\nNico\nNaoufal\nNadir\nMirza\nMiguel\nManoah\nKenji\n"
     "Kenan\nJoseph\nJordy\nJeppe\nDiego\nCoen\nCan\nBentley\nYasin\nTomas\nSjoerd\nSavi\n"
     "Safouane\nRaphaël\nMas\nMaes\nLouie\nKaram\nJohn\nJelmer\nJayvano\nHein\nGiel\nEmin\nDeen\n"
@@ -4341,9 +4341,9 @@ constexpr char k_nl_first1[] =
     "Fien\nIsabella\nLuna\nAmy\nSophia\nHailey\nVera\nJulie\nLisa\nEsmee\nNoa\nElla\nLina\nMia\n"
     "Sofia\nLoïs\nHannah\nRoos\nEmily\nFenna\nElin\nFleur\nLynn\nSarah\nNova\nNina\nMaud\nSofie\n"
     "Milou\nLauren\nLotte\nEva\nNoor\nLiv\nYara\nOlivia\nLieke\nNora\nSaar\nEvi\nAnna\nSara\n"
-    "Tess\nJulia\nZoë\nSophie\nMila\nEmma";
+    "Tess\nJulia\nZoë\nSophie\nMila\nEmma"sv;
 
-constexpr char k_nl_last1[] =
+constexpr std::string_view k_nl_last1 =
     "Aalbers\nBakker\nBijl\nBlom\nBoer\nBos\nBosch\nBosman\nBrouwer\nCornelissen\nCorsten\n"
     "De Boer\nDe Bruijn\nDe Bruyn\nDe Corte\nDe Graaf\nDe Groot\nDe Haan\nDe Jong\nDe Jonge\n"
     "De Koning\nDe Lange\nDe Leeuw\nDe Nijs\nDe Ruiter\nDe Vos\nDe Vries\nDe Wit\nDekker\n"
@@ -4359,17 +4359,17 @@ constexpr char k_nl_last1[] =
     "Van der Velden\nVan der Ven\nVan der Wal\nVan Dijk\nVan Dongen\nVan Doorn\nVan Ginneken\n"
     "Van Iersel\nVan Leeuwen\nVan Loon\nVan Veen\nVan Vliet\nVan Wijk\nVeenstra\nVerbeek\n"
     "Verhoeven\nVermeulen\nVink\nVisser\nVos\nWagenaar\nWillems\nWillemsen\nWolters\nZijlstra\n"
-    "Zuiderveld";
+    "Zuiderveld"sv;
 
-constexpr char k_nl_cities[] =
+constexpr std::string_view k_nl_cities =
     "Amsterdam\nRotterdam\nThe Hague\nUtrecht\nEindhoven\nGroningen\nTilburg\nAlmere\nBreda\n"
-    "Nijmegen";
+    "Nijmegen"sv;
 
-constexpr char k_nl_streets[] =
+constexpr std::string_view k_nl_streets =
     "Damrak\nKalverstraat\nPrinsengracht\nHerengracht\nNieuwendijk\nWilhelminaplein\n"
-    "Vondelstraat\nCoolsingel\nLange Voorhout\nOudegracht";
+    "Vondelstraat\nCoolsingel\nLange Voorhout\nOudegracht"sv;
 
-constexpr char k_mk_first1[] =
+constexpr std::string_view k_mk_first1 =
     "Александар\nАлексо\nАнгел\nАнгеле\nАндон\nАндреј\nАндреја\nАнте\nАнтим\nАнтон\nАнтониј\n"
     "Апостол\nАрсениј\nАсен\nАтанас\nАтанасиј\nАцо\nБлаге\nБлагој\nБлагоја\nБлаже\nБогатин\n"
     "Богдан\nБогоја\nБогослав\nБожидар\nБожин\nБожо\nБојан\nБорис\nБорислав\nБорјан\nБорко\n"
@@ -4394,9 +4394,9 @@ constexpr char k_mk_first1[] =
     "Стево\nСтефан\nСтоилко\nСтојан\nСтојмен\nСтојче\nСтрате\nСтрахил\nТанас\nТашко\nТашо\n"
     "Темелко\nТеодор\nТеодосиј\nТеофан\nТеофил\nТихо\nТихомир\nТоде\nТодор\nТоме\nТомислав\n"
     "Трајан\nТрајко\nТрајче\nТрифун\nТришо\nФилип\nХаралампие\nХристијан\nХристо\nЦветан\n"
-    "Цветко\nЦеко\nЧаслав\nЧедо\nЧедомир\nШишман";
+    "Цветко\nЦеко\nЧаслав\nЧедо\nЧедомир\nШишман"sv;
 
-constexpr char k_mk_last1[] =
+constexpr std::string_view k_mk_last1 =
     "Абаџиев\nАврамов\nАврамовски\nАврамчев\nАјановски\nАлексиев\nАлексов\nАлексовски\n"
     "Ангеловски\nАндов\nАндонов\nАндоновски\nАндреевски\nАнтонов\nАнчевски\nАпостолов\n"
     "Апостолски\nАрсов\nАрсовски\nАтанасов\nАтанасовски\nАтков\nАцев\nАцевски\nАџимитревски\n"
@@ -4453,9 +4453,9 @@ constexpr char k_mk_last1[] =
     "Црвенов\nЧакар\nЧакмаков\nЧаловски\nЧапаровски\nЧаушев\nЧашуле\nЧевревски\nЧејковски\n"
     "Чемерски\nЧемков\nЧипан\nЧокревски\nЧундев\nЧупона\nЧучков\nЧушкаров\nЏамбаз\nЏамбазов\n"
     "Џаџев\nЏеков\nЏинлески\nЏорлев\nЏувалековски\nЏунов\nШаревски\nШијак\nШијаков\nШијаковски\n"
-    "Ширилов\nШишков\nШопов\nШоптрајанов\nШтерјоски\nШулинчевски";
+    "Ширилов\nШишков\nШопов\nШоптрајанов\nШтерјоски\nШулинчевски"sv;
 
-constexpr char k_mk_first2[] =
+constexpr std::string_view k_mk_first2 =
     "Ава\nАлександра\nАна\nАнастасија\nАнѓа\nАнгела\nАнгелина\nАнче\nАтанасија\nБилјана\nБисера\n"
     "Бистра\nБлага\nБлагица\nБлагојка\nБлагородна\nБлагуна\nБлаженка\nБогдана\nБогиња\nБожана\n"
     "Бојана\nБорјана\nБорка\nБосилка\nБранка\nВалентина\nВања\nВарвара\nВасилка\nВасилија\n"
@@ -4478,9 +4478,9 @@ constexpr char k_mk_first2[] =
     "Сончица\nСофија\nСпаса\nСпасена\nСпоменка\nСребра\nСтамена\nСтефанија\nСтефанка\nСтојанка\n"
     "Стојна\nСтојмена\nСузана\nТамара\nТаска\nТатјана\nТемјана\nТеодора\nТеодосија\nТеофилка\n"
     "Тодорка\nТрајанка\nТрена\nТрендафилка\nУбавка\nФана\nФанка\nФилимена\nФлоринка\nФросина\n"
-    "Христина\nЦара\nЦвета\nЦветанка";
+    "Христина\nЦара\nЦвета\nЦветанка"sv;
 
-constexpr char k_mk_last2[] =
+constexpr std::string_view k_mk_last2 =
     "Абаџиева\nАбова\nАврамова\nАврамовска\nАврамчева\nАјановска\nАлексиева\nАлексова\n"
     "Алексовска\nАнгеловска\nАндова\nАндонова\nАндоновска\nАндреевска\nАнтонова\nАнчевска\n"
     "Апостолова\nАпостолска\nАрсова\nАрсовска\nАтанасова\nАтанасовска\nАткова\nАцева\nАцевска\n"
@@ -4540,16 +4540,16 @@ constexpr char k_mk_last2[] =
     "Чакмакова\nЧаловска\nЧапаровска\nЧаушева\nЧашуле\nЧевревска\nЧејковска\nЧемерска\nЧемкова\n"
     "Чипан\nЧокревска\nЧундева\nЧупона\nЧучкова\nЧушкарова\nЏамбаз\nЏамбазова\nЏаџева\nЏекова\n"
     "Џинлеска\nЏорлева\nЏувалековска\nЏунова\nШаревска\nШијак\nШијакова\nШијаковска\nШирилова\n"
-    "Шишкова\nШопова\nШоптрајанова\nШтерјоска\nШулинчевска";
+    "Шишкова\nШопова\nШоптрајанова\nШтерјоска\nШулинчевска"sv;
 
-constexpr char k_mk_cities[] =
-    "Skopje\nBitola\nKumanovo\nPrilep\nTetovo\nVeles\nShtip\nOhrid\nGostivar\nStrumica";
+constexpr std::string_view k_mk_cities =
+    "Skopje\nBitola\nKumanovo\nPrilep\nTetovo\nVeles\nShtip\nOhrid\nGostivar\nStrumica"sv;
 
-constexpr char k_mk_streets[] =
+constexpr std::string_view k_mk_streets =
     "Makedonija\nPartizanska\nIlindenska\nVasil Glavinov\nKrste Misirkov\nMaksim Gorki\n"
-    "Slavej Planina";
+    "Slavej Planina"sv;
 
-constexpr char k_no_first1[] =
+constexpr std::string_view k_no_first1 =
     "Markus\nMathias\nKristian\nJonas\nAndreas\nAlexander\nMartin\nSander\nDaniel\nMagnus\n"
     "Henrik\nTobias\nKristoffer\nEmil\nAdrian\nSebastian\nMarius\nElias\nFredrik\nThomas\n"
     "Sondre\nBenjamin\nJakob\nOliver\nLucas\nOskar\nNikolai\nFilip\nMats\nWilliam\nErik\nSimen\n"
@@ -4558,9 +4558,9 @@ constexpr char k_no_first1[] =
     "Ingrid\nHanna\nMaria\nSofie\nAnna\nMalin\nAmalie\nVilde\nFrida\nAndrea\nTuva\nVictoria\n"
     "Mia\nKaroline\nMathilde\nMartine\nLinnea\nMarte\nHedda\nMarie\nHelene\nSilje\nLeah\nMaja\n"
     "Elise\nOda\nKristine\nAurora\nKaja\nCamilla\nMari\nMaren\nMina\nSelma\nJenny\nCeline\n"
-    "Eline\nSunniva\nNatalie\nTiril\nSynne\nSandra\nMadeleine";
+    "Eline\nSunniva\nNatalie\nTiril\nSynne\nSandra\nMadeleine"sv;
 
-constexpr char k_no_last1[] =
+constexpr std::string_view k_no_last1 =
     "Johansen\nHansen\nAndersen\nKristiansen\nLarsen\nOlsen\nSolberg\nAndresen\nPedersen\n"
     "Nilsen\nBerg\nHalvorsen\nKarlsen\nSvendsen\nJensen\nHaugen\nMartinsen\nEriksen\nSørensen\n"
     "Johnsen\nMyhrer\nJohannessen\nNielsen\nHagen\nPettersen\nBakke\nSkuterud\nLøken\nGundersen\n"
@@ -4570,19 +4570,19 @@ constexpr char k_no_last1[] =
     "Fjeld\nDanielsen\nAasen\nFredriksen\nDahl\nBerntsen\nArnesen\nWold\nThoresen\nSolheim\n"
     "Skoglund\nBakken\nAmundsen\nSolli\nSmogeli\nKristensen\nGlosli\nFossum\nEvensen\nEide\n"
     "Carlsen\nØstby\nVegge\nTangen\nSmedsrud\nOlstad\nLunde\nKleven\nHuseby\nBjørnstad\nRyan\n"
-    "Rasmussen\nNygård\nNordskaug\nNordby\nMathisen\nHopland\nGran\nFinstad\nEdvardsen";
+    "Rasmussen\nNygård\nNordskaug\nNordby\nMathisen\nHopland\nGran\nFinstad\nEdvardsen"sv;
 
-constexpr char k_no_cities[] =
+constexpr std::string_view k_no_cities =
     "Oslo\nBergen\nStavanger\nDrammen\nKristiansand\nTrondheim\nTromsø\nSandnes\nBodø\n"
     "Fredrikstad\nPorsgrunn\nSkien\nLarvik\nHaugesund\nMolde\nGjøvik\nArendal\nKongsberg\n"
-    "Lillestrøm\nHamar\nÅlesund\nHalden\nLillehammer\nSki\nVennesla\nAlta\nSandefjord";
+    "Lillestrøm\nHamar\nÅlesund\nHalden\nLillehammer\nSki\nVennesla\nAlta\nSandefjord"sv;
 
-constexpr char k_no_streets[] =
+constexpr std::string_view k_no_streets =
     "Karl Johans gate\nDronningens gate\nStorgata\nKirkegata\nTorggata\nHavneveien\nStrandgata\n"
     "Peder Ankers gate\nLøkka\nMøllergata\nNygata\nFrognerseteren\nGrensen\nPilestredet\n"
-    "Ekebergveien\nSørkedalsveien\nSt. Olavs plass\nRådhusgata\nBergensgata\nNordre gate";
+    "Ekebergveien\nSørkedalsveien\nSt. Olavs plass\nRådhusgata\nBergensgata\nNordre gate"sv;
 
-constexpr char k_ps_first1[] =
+constexpr std::string_view k_ps_first1 =
     "Mohamed\nAhmed\nMahmoud\nIbrahim\nKhaled\nAli\nYousef\nHassan\nRaed\nEmad\nIyad\nOmar\n"
     "Jamal\nKhalil\nAyman\nRamy\nSamih\nFayez\nIsmail\nAbdullah\nMostafa\nMousa\nAshraf\nZiad\n"
     "Hussein\nOsama\nSaeed\nSamir\nMaher\nSami\nHossam\nYasser\nHani\nFadi\nWaleed\nSaleh\n"
@@ -4636,9 +4636,9 @@ constexpr char k_ps_first1[] =
     "Maida\nNafisa\nElizabeth\nJuliana\nHamida\nJalila\nJoanna\nNirmin\nFrancis\nClaire\nMargo\n"
     "Sabria\nKitty\nRachida\nMariana\nNatalia\nSalima\nKamilia\nDoha\nKarol\nCatherine\nCamille\n"
     "Hakima\nNozha\nPauline\nAndrea\nTatiana\nArlette\nSare\nSakina\nDany\nAmelia\nYelena\n"
-    "Grace\nMarian\nLiane\nSerena\nYana";
+    "Grace\nMarian\nLiane\nSerena\nYana"sv;
 
-constexpr char k_ps_last1[] =
+constexpr std::string_view k_ps_last1 =
     "Awad\nAl najjar\nEl masry\nOdeh\nHamdan\nSaleh\nAl khatib\nShaheen\nMansour\nMousa\nAhmed\n"
     "Yassin\nHamad\nSalama\nEisaa\nDawood\nSalah\nHussein\nHassan\nAbdullah\nHammad\nSuleiman\n"
     "Shehadeh\nEl shaer\nAbed\nTaha\nZaaroub\nAshour\nNassar\nHamouda\nSaad\nAl astal\nJaradat\n"
@@ -4668,29 +4668,29 @@ constexpr char k_ps_last1[] =
     "Hammadah\nDheir\nWahdan\nKhamaisah\nHassanein\nAl khalidi\nHabib\nAl shawwa\nSarhan\nFaraj\n"
     "Labd\nEl sakka\nRehan\nAmmar\nDalloul\nAl buhaisi\nAwadallah\nHamidat\nEl banna\nAl-bazour\n"
     "Sweety\nAbu musa\nAl maslamah\nSamour\nEl zaaneen\nKaabneh\nAslim\nZeidat\nShalaby\n"
-    "Abu shaaban\nKouar\nFaraj allah\nMahamid\nEl sayed\nAbu zahra\nAl shurafa\nGhazal";
+    "Abu shaaban\nKouar\nFaraj allah\nMahamid\nEl sayed\nAbu zahra\nAl shurafa\nGhazal"sv;
 
-constexpr char k_ps_cities[] =
+constexpr std::string_view k_ps_cities =
     "Gaza City\nHebron\nNablus\nJenin\nRamallah\nBethlehem\nJericho\nTulkarm\nQalqilya\nRafah\n"
     "Khan Yunis\nBeit Jala\nBeit Sahour\nAl-Bireh\nSalfit\nTubas\nDura\nYatta\nHalhul\nBeitunia\n"
     "Qabatiya\nAnabta\nBani Na'im\nBani Suheila\nBeit Hanoun\nBeit Lahia\nDeir al-Balah\n"
     "Abasan al-Kabira\nAbu Dis\nAd-Dhahiriya\nArraba\nAs-Samu\nAzzun\nBala\nBani Zeid\nBidya\n"
     "Birzeit\nBruqin\nDeir Istiya\nHajja\nHizma\nIdhna\nJaba\nJifna\nKafr Aqab\nKafr ad-Dik\n"
-    "Kafr al-Labad\nKafr Qaddum\nKharas\nQatanna";
+    "Kafr al-Labad\nKafr Qaddum\nKharas\nQatanna"sv;
 
-constexpr char k_ps_streets[] =
+constexpr std::string_view k_ps_streets =
     "Omar Mukhtar\nAl-Shuhada\nStar\nJamal Abdel Nasser\nAl-Wehda\nAl-Nuzha\nAl-Irsal\n"
     "Al-Manara\nAl-Ma'arif\nAl-Madares\nAl-Quds\nAl-Muntazah\nAl-Ma'arad\nAl-Baladiya\nAl-Sa'a\n"
     "Al-Masjid\nAl-Mahkamah\nAl-Maktaba\nAl-Mahatta\nAl-Masri\nAl-Mujamma'\nAl-Muhafaza\n"
-    "Al-Mu'assasa\nAl-Mu'allimin\nAl-Mu'awiya\nAl-Mu'athafin";
+    "Al-Mu'assasa\nAl-Mu'allimin\nAl-Mu'awiya\nAl-Mu'athafin"sv;
 
-constexpr char k_ps_suffixes[] =
-    "Tariq\nJada\nMidan\nZuqaq\nDarb";
+constexpr std::string_view k_ps_suffixes =
+    "Tariq\nJada\nMidan\nZuqaq\nDarb"sv;
 
-constexpr char k_ps_formats[] =
-    "$s $n #";
+constexpr std::string_view k_ps_formats =
+    "$s $n #"sv;
 
-constexpr char k_pl_first1[] =
+constexpr std::string_view k_pl_first1 =
     "Aaron\nAbraham\nAdam\nAdrian\nAtanazy\nAgaton\nAlan\nAlbert\nAleksander\nAleksy\nAlfred\n"
     "Alwar\nAmbroży\nAnatol\nAndrzej\nAntoni\nApollinary\nApollo\nArkady\nArkadiusz\nArchibald\n"
     "Arystarch\nArnold\nArseniusz\nArtur\nAugust\nBaldwin\nBazyli\nBenedykt\nBeniamin\nBernard\n"
@@ -4729,9 +4729,9 @@ constexpr char k_pl_first1[] =
     "Penelopa\nFilipa\nPaulina\nRachela\nRebeka\nRegina\nRenata\nRozalia\nRóża\nRoksana\nRufina\n"
     "Ruta\nSabina\nSara\nSerafina\nSybilla\nSylwia\nZofia\nStella\nStefania\nZuzanna\nTamara\n"
     "Tacjana\nTekla\nTeodora\nTeresa\nWalentyna\nWaleria\nWanesa\nWiara\nWeronika\nWiktoria\n"
-    "Wirginia\nBibiana\nBibianna\nWanda\nWilhelmina\nKsawera\nKsenia\nZoe";
+    "Wirginia\nBibiana\nBibianna\nWanda\nWilhelmina\nKsawera\nKsenia\nZoe"sv;
 
-constexpr char k_pl_last1[] =
+constexpr std::string_view k_pl_last1 =
     "Adamczak\nAdamczyk\nAdamek\nAdamiak\nAdamiec\nAdamowicz\nAdamski\nAdamus\nAleksandrowicz\n"
     "Andrzejczak\nAndrzejewski\nAntczak\nAugustyn\nAugustyniak\nBagiński\nBalcerzak\nBanach\n"
     "Banasiak\nBanasik\nBanaś\nBaran\nBaranowski\nBarański\nBartczak\nBartkowiak\nBartnik\n"
@@ -4810,9 +4810,9 @@ constexpr char k_pl_last1[] =
     "Zając\nZajączkowski\nZakrzewski\nZalewski\nZaremba\nZarzycki\nZaręba\nZawada\nZawadzki\n"
     "Zdunek\nZieliński\nZielonka\nZiółkowski\nZięba\nZiętek\nZwoliński\nZych\nZygmunt\nŁapiński\n"
     "Łuczak\nŁukasiewicz\nŁukasik\nŁukaszewski\nŚliwa\nŚliwiński\nŚlusarczyk\nŚwiderski\n"
-    "Świerczyński\nŚwiątek\nŻak\nŻebrowski\nŻmuda\nŻuk\nŻukowski\nŻurawski\nŻurek\nŻyła";
+    "Świerczyński\nŚwiątek\nŻak\nŻebrowski\nŻmuda\nŻuk\nŻukowski\nŻurawski\nŻurek\nŻyła"sv;
 
-constexpr char k_pl_cities[] =
+constexpr std::string_view k_pl_cities =
     "Aleksandrów Kujawski\nBierutów\nBieżuń\nBiskupiec\nBisztynek\nBiłgoraj\nBlachownia\n"
     "Bobolice\nBobowa\nBochnia\nBodzanów\nBodzentyn\nBogatynia\nBoguchwała\nBoguszów-Gorce\n"
     "Bojanowo\nBolesławiec\nBolimów\nBychawa\nByczyna\nBydgoszcz\nBystrzyca Kłodzka\nBytom\n"
@@ -4835,9 +4835,9 @@ constexpr char k_pl_cities[] =
     "Tarnowskie Góry\nTychowo\nTychy\nUstrzyki Dolne\nWadowice\nWarka\nWarszawa\nWarta\n"
     "Wałbrzych\nWałcz\nWiskitki\nWisła\nWitkowo\nWitnica\nWiślica\nWleń\nWrocław\nWronki\n"
     "Września\nWłocławek\nZalewo\nZambrów\nZamość\nZator\nŁomża\nŁopuszno\nŁosice\nŁowicz\n"
-    "Łuków\nŁódź\nŚwieradów-Zdrój\nŚwierzawa\nŚwinoujście\nŚwiętochłowice\nŻywiec";
+    "Łuków\nŁódź\nŚwieradów-Zdrój\nŚwierzawa\nŚwinoujście\nŚwiętochłowice\nŻywiec"sv;
 
-constexpr char k_pl_streets[] =
+constexpr std::string_view k_pl_streets =
     "Piękna\n1 Sierpnia\nAdama Branickiego\nAgawy\nAksamitna\nAkurat\nAleksandra Gieysztora\n"
     "Alojzego Pawełka\nAnalityczna\nAndrutowa\nAndrychowska\nAnny Walentynowicz\n"
     "Antka Rozpylacza\nArmatnia\nAstronautów\nAstronomów\nAstrów\nBabiego Lata\nBadylarska\n"
@@ -4898,15 +4898,15 @@ constexpr char k_pl_streets[] =
     "Zodiakalna\nZwrotnicza\nZygmunta Vogla\nZłocienia\nZłota\ngen. Jana Jura-Gorzechowskiego\n"
     "kard. Stefana Wyszyńskiego\nŁacińska\nŁucka\nŁuczek\nŁukasza Drewny\nŁąkowa\nŚliska\n"
     "Śląska\nŚwiatowa\nŚwierszcza\nŚwietlista\nśw. Stanisława\nśw. Urszuli Ledóchowskiej\n"
-    "św. Wojciecha\nŻaluzji\nŻegoty\nŻelazna\nŻniwna\nŻytnia";
+    "św. Wojciecha\nŻaluzji\nŻegoty\nŻelazna\nŻniwna\nŻytnia"sv;
 
-constexpr char k_pl_prefixes[] =
-    "ulica";
+constexpr std::string_view k_pl_prefixes =
+    "ulica"sv;
 
-constexpr char k_pl_formats[] =
-    "$p $n #\n$p $n #/#";
+constexpr std::string_view k_pl_formats =
+    "$p $n #\n$p $n #/#"sv;
 
-constexpr char k_pt_first1[] =
+constexpr std::string_view k_pt_first1 =
     "Afonso\nAlexandre\nAndré\nÂngelo\nAntónio\nArtur\nBenjamim\nBernardo\nBruno\nCarlos\nCésar\n"
     "Cristiano\nDaniel\nDavid\nDinis\nDiogo\nDuarte\nEdgar\nEduardo\nElias\nEmanuel\nFábio\n"
     "Feliciano\nFernando\nFilipe\nFrancisco\nFrederico\nGabriel\nGaspar\nGil\nGonçalo\n"
@@ -4923,9 +4923,9 @@ constexpr char k_pt_first1[] =
     "Juliana\nJulieta\nLara\nLaura\nLeonor\nLetícia\nLia\nLorena\nLuana\nLuena\nLuísa\nLuna\n"
     "Madalena\nMafalda\nMara\nMárcia\nMargarida\nMaria\nMariana\nMarta\nMatilde\nMelissa\nMia\n"
     "Miriam\nNatália\nNicole\nNúria\nOfélia\nOlívia\nPaula\nPilar\nRafaela\nRaquel\nRita\nRosa\n"
-    "Safira\nSara\nSílvia\nSofia\nSoraia\nTatiana\nTeresa\nValentina\nVânia\nVera\nVitória";
+    "Safira\nSara\nSílvia\nSofia\nSoraia\nTatiana\nTeresa\nValentina\nVânia\nVera\nVitória"sv;
 
-constexpr char k_pt_last1[] =
+constexpr std::string_view k_pt_last1 =
     "Abreu\nAlbuquerque\nAlmeida\nAlves\nAmaral\nAmorim\nAndrade\nAnjos\nAntunes\nAraújo\n"
     "Assunção\nAzevedo\nBaptista\nBarbosa\nBarros\nBatista\nBorges\nBraga\nBranco\nBrito\n"
     "Campos\nCardoso\nCarneiro\nCarvalho\nCastro\nCoelho\nCorreia\nCosta\nCruz\nCunha\n"
@@ -4935,9 +4935,9 @@ constexpr char k_pt_last1[] =
     "Miranda\nMonteiro\nMorais\nMoreira\nMota\nMoura\nNascimento\nNeto\nNeves\nNobre\nNogueira\n"
     "Nunes\nOliveira\nPacheco\nPaiva\nPereira\nPinheiro\nPinho\nPinto\nPires\nRamos\nRaposo\n"
     "Reis\nRibeiro\nRocha\nRodrigues\nSantos\nSaraiva\nSilva\nSimões\nSoares\nSousa\nSá\n"
-    "Tavares\nTeixeira\nTorres\nValente\nVaz\nVicente\nVieira";
+    "Tavares\nTeixeira\nTorres\nValente\nVaz\nVicente\nVieira"sv;
 
-constexpr char k_pt_cities[] =
+constexpr std::string_view k_pt_cities =
     "Lisboa\nPorto\nAmadora\nBraga\nCoimbra\nFunchal\nGuimarães\nQueluz\nCacém\nSetúbal\n"
     "Barreiro\nAveiro\nÉvora\nLeiria\nFaro\nViseu\nOdivelas\nPóvoa de Varzim\nVila Nova de Gaia\n"
     "Almada\nSeixal\nCascais\nSintra\nOeiras\nPortimão\nMaia\nMatosinhos\nTorres Vedras\n"
@@ -4956,9 +4956,9 @@ constexpr char k_pt_cities[] =
     "Vouzela\nPeniche\nVila do Bispo\nCastro Verde\nReguengos de Monsaraz\nIdanha-a-Nova\n"
     "Arganil\nOliveira do Hospital\nAlpiarça\nVila Nova de Poiares\nOdemira\n"
     "Carrazeda de Ansiães\nSátão\nBorba\nPortel\nRedondo\nMogadouro\nSabrosa\nMontalegre\n"
-    "Miranda do Douro\nAlandroal\nCastro Marim\nAljezur\nTerras de Bouro";
+    "Miranda do Douro\nAlandroal\nCastro Marim\nAljezur\nTerras de Bouro"sv;
 
-constexpr char k_pt_streets[] =
+constexpr std::string_view k_pt_streets =
     "Rua Augusta\nAvenida da Liberdade\nRua de Santa Catarina\nRua dos Clérigos\nRua do Ouro\n"
     "Avenida da República\nRua de São Bento\nRua 5 de Outubro\nRua do Carmo\nRua Garrett\n"
     "Avenida Almirante Reis\nRua Ferreira Borges\nRua Mouzinho da Silveira\nAvenida de Roma\n"
@@ -5003,12 +5003,12 @@ constexpr char k_pt_streets[] =
     "Rua da Cintura do Porto de Lisboa\nAvenida Infante Dom Pedro\nRua Viriato\n"
     "Rua Damião de Góis\nRua General Silveira\nRua do Forno do Tijolo\nRua dos Remolares\n"
     "Rua Fernandes Tomás\nRua do Sacramento a Alcântara\nRua Professor Abel Salazar\n"
-    "Avenida José Malhoa\nRua Filipe Folque\nRua do Grilo\nAvenida de Ceuta\nAvenida de Paris";
+    "Avenida José Malhoa\nRua Filipe Folque\nRua do Grilo\nAvenida de Ceuta\nAvenida de Paris"sv;
 
-constexpr char k_pt_formats[] =
-    "$n, #";
+constexpr std::string_view k_pt_formats =
+    "$n, #"sv;
 
-constexpr char k_ro_first1[] =
+constexpr std::string_view k_ro_first1 =
     "Ion\nMihai\nAndrei\nAlexandru\nGeorge\nCristian\nFlorin\nRăzvan\nLucian\nAdrian\nVlad\n"
     "Gheorghe\nConstantin\nDaniel\nBogdan\nEduard\nValentin\nGabriel\nDumitru\nRadu\nȘtefan\n"
     "Marin\nMarian\nVictor\nRaul\nValeriu\nCosmin\nMarius\nMihail\nClaudiu\nCiprian\nIonel\n"
@@ -5021,9 +5021,9 @@ constexpr char k_ro_first1[] =
     "Silvia\nAna-Maria\nDoina\nFlorina\nMagdalena\nStefania\nValentina\nIuliana\nRuxandra\n"
     "Georgeta\nMarilena\nLidia\nAnda\nMarinela\nMirela\nFlavia\nClaudia\nViorica\nSorina\n"
     "Ramona\nSorana\nFloriana\nLivia\nTeodora\nMagda\nMarina\nDana\nLavinia\nAnca\nDelia\nDaria\n"
-    "Oana";
+    "Oana"sv;
 
-constexpr char k_ro_last1[] =
+constexpr std::string_view k_ro_last1 =
     "Popescu\nIonescu\nPopa\nDumitru\nGeorgescu\nStan\nStoica\nConstantin\nBarbu\nDobre\nNistor\n"
     "Mihai\nCristea\nOprea\nDinu\nVoicu\nMunteanu\nNeagu\nBadea\nDiaconu\nCostache\nDiaconescu\n"
     "Călinescu\nLuca\nNicolae\nMarinescu\nPetrescu\nBădescu\nTudor\nCătănescu\nFlorescu\n"
@@ -5033,9 +5033,9 @@ constexpr char k_ro_last1[] =
     "Păun\nMoise\nDima\nCovaci\nSimion\nRădulescu\nPascu\nHanganu\nIacob\nComan\nLupu\nPavel\n"
     "Ivan\nVlaicu\nAnghel\nDumitrache\nFrățilă\nDincă\nBrănescu\nAlexandru\nCăruntu\nIancu\n"
     "Pintilie\nTudose\nȘchiopu\nPetrică\nBurcea\nManole\nMănescu\nPanaite\nTrandafir\nMărgărit\n"
-    "Dorin\nPetrache\nBădăluță\nMihu\nChiriac";
+    "Dorin\nPetrache\nBădăluță\nMihu\nChiriac"sv;
 
-constexpr char k_ro_cities[] =
+constexpr std::string_view k_ro_cities =
     "Abrud\nAdjud\nAgnita\nAiud\nAlba Iulia\nAlesd\nAlexandria\nAmara\nAnina\nAninoasa\nArad\n"
     "Ardud\nAvrig\nAzuga\nBabadag\nBabeni\nBacau\nBaia de Arama\nBaia de Aries\nBaia Mare\n"
     "Baia Sprie\nBaicoi\nBaile Govora\nBaile Herculane\nBaile Olanesti\nBailesti\nBaile Tusnad\n"
@@ -5073,9 +5073,9 @@ constexpr char k_ro_cities[] =
     "Toplita\nTopoloveni\nTulcea\nTurceni\nTurda\nTurnu Magurele\nUlmeni\nUngheni\nUricani\n"
     "Urlati\nUrziceni\nValea lui Mihai\nValenii de Munte\nVanju Mare\nVascau\nVaslui\n"
     "Vatra Dornei\nVicovu de sus\nVictoria\nVidele\nViseu de Sus\nVlahita\nVoluntari\nVulcan\n"
-    "Zalau\nZarnesti\nZimnicea\nZlatna\nSimleu Silvaniei";
+    "Zalau\nZarnesti\nZimnicea\nZlatna\nSimleu Silvaniei"sv;
 
-constexpr char k_ro_streets[] =
+constexpr std::string_view k_ro_streets =
     "14 Iulie\n21 Decembrie 1989\nAlbăstrelelor\nAlexandru Lapedatu\nAnemonelor\nArdealului\n"
     "Azaleelor\nAzuga\nAzur\nBaciului\nBăişoara\nBăiţa\nBâlea\nBârsei\nBecaş\nBibliotecii\n"
     "Biró Vencel\nBizuşa\nBoian\nBorhanci\nBorşa\nBorsec\nBrateş\nBreaza\nBroşteni\nBucura\n"
@@ -5101,15 +5101,15 @@ constexpr char k_ro_streets[] =
     "Turnului\nTurturicii\nTurzii\nTyukodi Antal\nUliului\nUlmului\nUnirii\nUniversităţii\n"
     "Uranus\nUrcuşului\nUrsului\nUzinei Electrice\nVăleni\nValeriu Bologa\nVerde\nVeteranilor\n"
     "Veveriţei\nVidraru\nVioletelor\nVlad Mugur\nZaharia Stancu\nZânelor\nZborului\nZefirului\n"
-    "Zizinului\nZmeurişului\nZorilor\nZrinyi Miklos";
+    "Zizinului\nZmeurişului\nZorilor\nZrinyi Miklos"sv;
 
-constexpr char k_ro_prefixes[] =
-    "aleea\nbulevardul\nstrada";
+constexpr std::string_view k_ro_prefixes =
+    "aleea\nbulevardul\nstrada"sv;
 
-constexpr char k_ro_formats[] =
-    "$p $n, #";
+constexpr std::string_view k_ro_formats =
+    "$p $n, #"sv;
 
-constexpr char k_ru_first1[] =
+constexpr std::string_view k_ru_first1 =
     "Авдей\nАвксентий\nАгапит\nАгафон\nАкакий\nАкиндин\nАлександр\nАлексей\nАльберт\nАнатолий\n"
     "Андрей\nАникий\nАникита\nАнтон\nАнтонин\nАнфим\nАристарх\nАркадий\nАрсений\nАртём\nАртемий\n"
     "Артур\nАрхипп\nАфанасий\nБогдан\nБорис\nВавила\nВадим\nВалентин\nВалерий\nВалерьян\nВарлам\n"
@@ -5128,9 +5128,9 @@ constexpr char k_ru_first1[] =
     "Руслан\nСавва\nСавелий\nСамуил\nСвятополк\nСвятослав\nСевастьян\nСемён\nСерафим\nСергей\n"
     "Сила\nСильвестр\nСозон\nСофрон\nСпиридон\nСтанислав\nСтепан\nТарас\nТимофей\nТимур\nТит\n"
     "Тихон\nТрифон\nТрофим\nУрбан\nФаддей\nФёдор\nФедосей\nФедот\nФеликс\nФеоктист\nФилат\n"
-    "Филимон\nФилипп\nФирс\nФока\nФома\nФотий\nФрол\nХаритон\nХрисанф\nХристофор";
+    "Филимон\nФилипп\nФирс\nФока\nФома\nФотий\nФрол\nХаритон\nХрисанф\nХристофор"sv;
 
-constexpr char k_ru_last1[] =
+constexpr std::string_view k_ru_last1 =
     "Авдеев\nАгапов\nАгафонов\nАгеев\nАкимов\nАксёнов\nАлександров\nАлексеев\nАлёхин\nАлешин\n"
     "Алёшин\nАнаньев\nАндреев\nАндрианов\nАникин\nАнисимов\nАнохин\nАнтипов\nАнтонов\nАртамонов\n"
     "Артёмов\nАрхипов\nАстафьев\nАстахов\nАфанасьев\nБабушкин\nБаженов\nБалашов\nБаранов\n"
@@ -5189,9 +5189,9 @@ constexpr char k_ru_last1[] =
     "Царёв\nЦветков\nЧеботарёв\nЧерепанов\nЧеркасов\nЧернов\nЧерной\nЧёрный\nЧерных\nЧернышев\n"
     "Чернышёв\nЧерняев\nЧесноков\nЧижов\nЧистяков\nЧумаков\nШаповалов\nШапошников\nШаров\n"
     "Швецов\nШевелёв\nШевцов\nШестаков\nШилов\nШироков\nШиряев\nШишкин\nШмелёв\nШубин\nШувалов\n"
-    "Шульгин\nЩеглов\nЩербаков\nЩукин\nЮдин\nЯковлев\nЯшин";
+    "Шульгин\nЩеглов\nЩербаков\nЩукин\nЮдин\nЯковлев\nЯшин"sv;
 
-constexpr char k_ru_first2[] =
+constexpr std::string_view k_ru_first2 =
     "Агафья\nАглая\nАгния\nАгриппина\nАза\nАкулина\nАлевтина\nАлександра\nАлина\nАлиса\nАлла\n"
     "Анастасия\nАнгелина\nАнжела\nАнжелика\nАнна\nАнтонина\nАнфиса\nВалентина\nВалерия\nВарвара\n"
     "Василиса\nВера\nВероника\nВиктория\nВладимира\nГалина\nГлафира\nГликерия\nДана\nДарья\n"
@@ -5202,9 +5202,9 @@ constexpr char k_ru_first2[] =
     "Наталья\nНина\nНонна\nОксана\nОктябрина\nОлимпиада\nОльга\nПавлина\nПелагея\nПинна\nПолина\n"
     "Прасковья\nРада\nРаиса\nРегина\nРимма\nРогнеда\nСветлана\nСерафима\nСнежана\nСофия\n"
     "Сусанна\nТаисия\nТамара\nТатьяна\nУлита\nУльяна\nУрсула\nФаина\nФеврония\nФёкла\nФеодора\n"
-    "Целестина\nЭлеонора\nЮлия\nЯна\nЯрослава";
+    "Целестина\nЭлеонора\nЮлия\nЯна\nЯрослава"sv;
 
-constexpr char k_ru_last2[] =
+constexpr std::string_view k_ru_last2 =
     "Авдеева\nАгапова\nАгафонова\nАгеева\nАкимова\nАксёнова\nАлександрова\nАлексеева\nАлёхина\n"
     "Алешина\nАлёшина\nАнаньева\nАндреева\nАндрианова\nАникина\nАнисимова\nАнохина\nАнтипова\n"
     "Антонова\nАртамонова\nАртёмова\nАрхипова\nАстафьева\nАстахова\nАфанасьева\nБабушкина\n"
@@ -5269,9 +5269,9 @@ constexpr char k_ru_last2[] =
     "Чеботарёва\nЧерепанова\nЧеркасова\nЧерная\nЧёрная\nЧернова\nЧерных\nЧернышева\nЧернышёва\n"
     "Черняева\nЧеснокова\nЧижова\nЧистякова\nЧумакова\nШаповалова\nШапошникова\nШарова\nШвецова\n"
     "Шевелёва\nШевцова\nШестакова\nШилова\nШирокова\nШиряева\nШишкина\nШмелёва\nШубина\n"
-    "Шувалова\nШульгина\nЩеглова\nЩербакова\nЩукина\nЮдина\nЯковлева\nЯшина";
+    "Шувалова\nШульгина\nЩеглова\nЩербакова\nЩукина\nЮдина\nЯковлева\nЯшина"sv;
 
-constexpr char k_ru_cities[] =
+constexpr std::string_view k_ru_cities =
     "Абакан\nАзов\nКалининград\nКалуга\nКаменск-Уральский\nКаменск-Шахтинский\nКамышин\nКанск\n"
     "Каспийск\nКемерово\nКерчь\nКинешма\nКириши\nКиров\nКирово-Чепецк\nКиселевск\nКисловодск\n"
     "Клин\nКлинцы\nКовров\nКогалым\nКоломна\nКомсомольск-на-Амуре\nКопейск\nКоролев\nКострома\n"
@@ -5297,9 +5297,9 @@ constexpr char k_ru_cities[] =
     "Ухта\nФеодосия\nФрязино\nХабаровск\nХанты-Мансийск\nХасавюрт\nХимки\nЧайковский\nЧапаевск\n"
     "Чебоксары\nЧелябинск\nЧеремхово\nЧереповец\nЧеркесск\nЧерногорск\nЧехов\nЧистополь\nЧита\n"
     "Шадринск\nШали\nШахты\nШуя\nЩекино\nЩелково\nЭлектросталь\nЭлиста\nЭнгельс\nЮжно-Сахалинск\n"
-    "Юрга\nЯкутск\nЯлта";
+    "Юрга\nЯкутск\nЯлта"sv;
 
-constexpr char k_ru_streets[] =
+constexpr std::string_view k_ru_streets =
     "Советская\nАвиационная\nАзовская\nАлтайская\nАнгарская\nАстраханская\nАэродромная\n"
     "Байкальская\nБалтийская\nБелорусская\nБольшая\nБольшевистская\nБрянская\nВасильковая\n"
     "Владимирская\nВодопроводная\nВолочаевская\nВольная\nВоронежская\nВыгонная\nВысокая\n"
@@ -5316,12 +5316,12 @@ constexpr char k_ru_streets[] =
     "Смоленская\nСнежная\nСоюзная\nСплавная\nСтавропольская\nСтахановская\nТаманская\n"
     "Тамбовская\nТепличная\nТехническая\nТополиная\nТракторная\nТроицкая\nТульская\nТупиковая\n"
     "Угловая\nУдарная\nУльяновская\nФевральская\nФизкультурная\nХарьковская\nХвойная\nХуторская\n"
-    "Черноморская\nЯгодная\nЯрославская\nЯсная";
+    "Черноморская\nЯгодная\nЯрославская\nЯсная"sv;
 
-constexpr char k_ru_prefixes[] =
-    "аллея\nнабережная\nулица";
+constexpr std::string_view k_ru_prefixes =
+    "аллея\nнабережная\nулица"sv;
 
-constexpr char k_sk_first1[] =
+constexpr std::string_view k_sk_first1 =
     "Drahoslav\nSeverín\nAlexej\nErnest\nRastislav\nRadovan\nDobroslav\nDalibor\nVincent\nMiloš\n"
     "Timotej\nGejza\nBohuš\nAlfonz\nGašpar\nEmil\nErik\nBlažej\nZdenko\nDezider\nArpád\n"
     "Valentín\nPravoslav\nJaromír\nRoman\nMatej\nFrederik\nViktor\nAlexander\nRadomír\nAlbín\n"
@@ -5339,9 +5339,9 @@ constexpr char k_sk_first1[] =
     "Levoslav\nFrantišek\nDionýz\nMaximilián\nKoloman\nBoris\nLukáš\nKristián\nVendelín\nSergej\n"
     "Aurel\nDemeter\nDenis\nHubert\nKarol\nImrich\nRené\nBohumír\nTeodor\nTibor\nMaroš\nMartin\n"
     "Svätopluk\nStanislav\nLeopold\nEugen\nFélix\nKlement\nKornel\nMilan\nVratko\nOndrej\n"
-    "Andrej\nEdmund\nOldrich\nOto\nMikuláš\nAmbróz\nRadúz\nBohdan\nAdam\nŠtefan\nDávid\nSilvester";
+    "Andrej\nEdmund\nOldrich\nOto\nMikuláš\nAmbróz\nRadúz\nBohdan\nAdam\nŠtefan\nDávid\nSilvester"sv;
 
-constexpr char k_sk_last1[] =
+constexpr std::string_view k_sk_last1 =
     "Antal\nBabka\nBahna\nBahno\nBaláž\nBaran\nBaranka\nBartovič\nBartoš\nBača\nBernolák\nBeňo\n"
     "Bicek\nBielik\nBlaho\nBondra\nBosák\nBoška\nBrezina\nBukovský\nChalupka\nChudík\nCibula\n"
     "Cibulka\nCibuľa\nCyprich\nCíger\nDanko\nDaňko\nDaňo\nDebnár\nDej\nDekýš\nDoležal\n"
@@ -5365,9 +5365,9 @@ constexpr char k_sk_last1[] =
     "Urblík\nVajcík\nVajda\nValach\nValachovič\nValent\nValuška\nVanek\nVesel\nVicen\nVišňovský\n"
     "Vlach\nVojtek\nVydarený\nZajac\nZima\nZimka\nZáborský\nZúbrik\nČapkovič\nČaplovič\n"
     "Čarnogurský\nČierny\nČobrda\nĎaďo\nĎurica\nĎuriš\nŠidlo\nŠimonovič\nŠkriniar\nŠkultéty\n"
-    "Šmajda\nŠoltés\nŠoltýs\nŠtefan\nŠtefanka\nŠulc\nŠurka\nŠvehla\nŠťastný";
+    "Šmajda\nŠoltés\nŠoltýs\nŠtefan\nŠtefanka\nŠulc\nŠurka\nŠvehla\nŠťastný"sv;
 
-constexpr char k_sk_first2[] =
+constexpr std::string_view k_sk_first2 =
     "Alexandra\nKarina\nDaniela\nAndrea\nAntónia\nBohuslava\nDáša\nMalvína\nKristína\nNataša\n"
     "Bohdana\nDrahomíra\nSára\nZora\nTamara\nEma\nTatiana\nErika\nVeronika\nAgáta\nDorota\n"
     "Vanda\nZoja\nGabriela\nPerla\nIda\nLiana\nMiloslava\nVlasta\nLívia\nEleonóra\nEtela\n"
@@ -5387,9 +5387,9 @@ constexpr char k_sk_first2[] =
     "Renáta\nIrma\nAgnesa\nKlaudia\nAlžbeta\nElvíra\nCecília\nEmília\nKatarína\nHenrieta\n"
     "Bibiána\nBarbora\nMarína\nIzabela\nHilda\nOtília\nLucia\nBranislava\nBronislava\nIvica\n"
     "Albína\nKornélia\nSláva\nSlávka\nJudita\nDagmara\nAdela\nNadežda\nEva\nFiloména\nIvana\n"
-    "Milada";
+    "Milada"sv;
 
-constexpr char k_sk_last2[] =
+constexpr std::string_view k_sk_last2 =
     "Antalová\nBabková\nBahnová\nBalážová\nBaranová\nBaranková\nBartovičová\nBartošová\nBačová\n"
     "Bernoláková\nBeňová\nBiceková\nBieliková\nBlahová\nBondrová\nBosáková\nBošková\nBrezinová\n"
     "Bukovská\nChalupková\nChudíková\nCibulová\nCibulková\nCyprichová\nCígerová\nDanková\n"
@@ -5420,9 +5420,9 @@ constexpr char k_sk_last2[] =
     "Višňovská\nVlachová\nVojteková\nVydarená\nZajacová\nZimová\nZimková\nZáborská\nZúbriková\n"
     "Čapkovičová\nČaplovičová\nČarnogurská\nČierná\nČobrdová\nĎaďová\nĎuricová\nĎurišová\n"
     "Šidlová\nŠimonovičová\nŠkriniarová\nŠkultétyová\nŠmajdová\nŠoltésová\nŠoltýsová\nŠtefanová\n"
-    "Štefanková\nŠulcová\nŠurková\nŠvehlová\nŠťastná";
+    "Štefanková\nŠulcová\nŠurková\nŠvehlová\nŠťastná"sv;
 
-constexpr char k_sk_cities[] =
+constexpr std::string_view k_sk_cities =
     "Bratislava\nKošice\nPetržalka\nŽilina\nPrešov\nNitra\nBanská Bystrica\nTrnava\nTrenčín\n"
     "Martin\nPoprad\nPrievidza\nZvolen\nPovažská Bystrica\nNové Zámky\nMichalovce\n"
     "Spišská Nová Ves\nKomárno\nLevice\nHumenné\nLiptovský Mikuláš\nBardejov\nRužomberok\n"
@@ -5483,9 +5483,9 @@ constexpr char k_sk_cities[] =
     "Malý Slavkov\nMalachov\nPríbovce\nZáhradné\nMachulince\nPodtureň\nHrušovany\nSnežnica\n"
     "Záborské\nRatnovce\nStožok\nNededza\nRokycany\nVeľké Orvište\nMarkovce\nGerlachov\n"
     "Mikušovce\nStreženice\nHrubý Šúr\nMalý Slivník\nDivinka\nDražkovce\nDolná Breznica\n"
-    "Jablonec\nChmiňany\nHradište";
+    "Jablonec\nChmiňany\nHradište"sv;
 
-constexpr char k_sk_streets[] =
+constexpr std::string_view k_sk_streets =
     "Agátová\nAlejová\nAlžbetina\nAndrusovova\nAntolská\nAstronomická\nAzovská\nBajkalská\n"
     "Banícka\nBardejovská\nBayerova\nBazová\nBaštová\nBažantia\nBeblavého\nBelanského\n"
     "Belianska\nBelinského\nBelova\nBencúrova\nBendíkova\nBetliarska\nBiela\nBikoš\n"
@@ -5546,9 +5546,9 @@ constexpr char k_sk_streets[] =
     "Česká\nČierny chodník\nČiližská\nČipkárska\nĎumbierska\nĽubietovská\nĽubotická\nĽubľanská\n"
     "Šachorová\nŠalviová\nŠancová\nŠarišská\nŠebastovská\nŠevčenkova\nŠidlovská\nŠintavská\n"
     "Školská\nŠmeralova\nŠpitálska\nŠportovcov\nŠportová\nŠtefanovičova\nŠtvrtá\nŠutrákova\n"
-    "Švábska\nŠípková\nŽelezničiarska\nŽelezničná\nŽidovská\nŽilinská";
+    "Švábska\nŠípková\nŽelezničiarska\nŽelezničná\nŽidovská\nŽilinská"sv;
 
-constexpr char k_si_first1[] =
+constexpr std::string_view k_si_first1 =
     "Franc\nMarko\nIvan\nAndrej\nAnton\nLuka\nPeter\nMatej\nMilan\nRobert\nBranko\nBojan\n"
     "Gregor\nStanislav\nMartin\nDavid\nIgor\nDejan\nJan\nBoris\nSimon\nDarko\nAleksander\nRoman\n"
     "Jakob\nVladimir\nJanko\nMirko\nAlen\nZoran\nFilip\nMiroslav\nGoran\nStanko\nMihael\nTim\n"
@@ -5607,9 +5607,9 @@ constexpr char k_si_first1[] =
     "Romina\nJovana\nRafaela\nLinda\nDan\nLoredana\nMeri\nAdelina\nEmanuela\nAurora\nFadila\n"
     "Dina\nSava\nKarina\nElza\nLin\nLora\nFatime\nMelanie\nAnastasia\nDana\nMirka\nEvita\nRosa\n"
     "Angelina\nElda\nMarisa\nCarmen\nManda\nDorica\nGaia\nClaudia\nEman\nDenisa\nTatiana\nJanka\n"
-    "Lijana\nDea\nOlena\nErin\nNoemi\nEdisa\nInge\nLeonora\nBela\nVerena\nTrina\nArian";
+    "Lijana\nDea\nOlena\nErin\nNoemi\nEdisa\nInge\nLeonora\nBela\nVerena\nTrina\nArian"sv;
 
-constexpr char k_si_last1[] =
+constexpr std::string_view k_si_last1 =
     "Novak\nHorvat\nKrajnc\nKovač\nKorošec\nMlakar\nKos\nVidmar\nGolob\nŽagar\nHočevar\nKošir\n"
     "Turk\nKralj\nZupan\nBizjak\nHribar\nRozman\nZajc\nKotnik\nOblak\nPetek\nKolar\nKastelic\n"
     "Zupanc\nKoren\nBabič\nKranjc\nMedved\nMajcen\nKnez\nPušnik\nKovačević\nDolenc\nPirc\n"
@@ -5641,36 +5641,36 @@ constexpr char k_si_last1[] =
     "Marić\nPodlesnik\nGrilc\nVodušek\nVogrin\nBašić\nKenda\nKern\nTušek\nBytyqi\nArnuš\nStare\n"
     "Pišek\nPlut\nNagode\nHajdinjak\nZagorc\nKostanjevec\nKlinc\nMulec\nBenko\nLaznik\nŽitnik\n"
     "Janković\nMali\nOman\nFink\nOgrizek\nMihelčič\nBajec\nPivk\nSkubic\nKočar\nVirant\nOražem\n"
-    "Boštjančič\nGrobelnik\nMarkelj\nTomše\nBratuša\nSaje\nMakovec\nKrižan";
+    "Boštjančič\nGrobelnik\nMarkelj\nTomše\nBratuša\nSaje\nMakovec\nKrižan"sv;
 
-constexpr char k_si_cities[] =
-    "Ljubljana\nMaribor\nCelje\nKranj\nKoper\nNovo Mesto\nVelenje\nPtuj\nTrbovlje\nNova Gorica";
+constexpr std::string_view k_si_cities =
+    "Ljubljana\nMaribor\nCelje\nKranj\nKoper\nNovo Mesto\nVelenje\nPtuj\nTrbovlje\nNova Gorica"sv;
 
-constexpr char k_si_streets[] =
+constexpr std::string_view k_si_streets =
     "Slovenska cesta\nCelovska cesta\nDunajska cesta\nTrzaska cesta\nDolenjska cesta\n"
-    "Gosposka ulica\nPresernova ulica\nTitova cesta\nMestni trg\nCankarjeva cesta";
+    "Gosposka ulica\nPresernova ulica\nTitova cesta\nMestni trg\nCankarjeva cesta"sv;
 
-constexpr char k_kr_first1[] =
+constexpr std::string_view k_kr_first1 =
     "서연\n민서\n서현\n지우\n서윤\n지민\n수빈\n하은\n예은\n윤서\n민준\n지후\n지훈\n준서\n현우\n예준\n건우\n현준\n민재\n우진\n은주\n서준\n도윤\n"
     "시우\n주원\n하준\n지호\n준우\n도현\n선우\n서진\n연우\n유준\n정우\n승우\n승현\n시윤\n준혁\n은우\n지환\n승민\n유찬\n윤우\n민성\n준영\n시후\n"
     "진우\n지원\n수현\n재윤\n시현\n동현\n수호\n태윤\n민규\n재원\n한결\n민우\n재민\n은찬\n윤호\n시원\n이준\n민찬\n지안\n시온\n성민\n준호\n승준\n"
     "성현\n이안\n현서\n재현\n하율\n지한\n우빈\n태민\n지성\n예성\n민호\n태현\n지율\n민혁\n서우\n성준\n은호\n규민\n정민\n윤성\n윤재\n하람\n하진\n"
-    "민석\n준수\n은성\n태양\n예찬\n준희\n도훈\n하민";
+    "민석\n준수\n은성\n태양\n예찬\n준희\n도훈\n하민"sv;
 
-constexpr char k_kr_last1[] =
+constexpr std::string_view k_kr_last1 =
     "김\n이\n박\n최\n정\n강\n조\n윤\n장\n임\n오\n한\n신\n서\n권\n황\n안\n송\n류\n홍\n유\n전\n양\n고\n문\n손\n배\n백\n허\n노\n"
     "심\n하\n주\n구\n곽\n성\n차\n우\n진\n민\n나\n지\n엄\n변\n채\n원\n방\n천\n공\n현\n함\n여\n염\n석\n추\n도\n소\n설\n선\n마\n"
     "길\n연\n위\n표\n명\n기\n반\n라\n왕\n금\n옥\n육\n인\n맹\n제\n모\n남\n탁\n국\n어\n경\n은\n편\n용\n예\n봉\n사\n부\n가\n복\n"
-    "태\n목\n형\n피\n두\n감\n호\n음\n빈\n동\n온\n시\n범\n좌\n팽\n승\n간\n상\n갈\n단\n견\n당";
+    "태\n목\n형\n피\n두\n감\n호\n음\n빈\n동\n온\n시\n범\n좌\n팽\n승\n간\n상\n갈\n단\n견\n당"sv;
 
-constexpr char k_kr_cities[] =
-    "Seoul\nBusan\nIncheon\nDaegu\nDaejeon\nGwangju\nSuwon\nUlsan\nChangwon\nGoyang";
+constexpr std::string_view k_kr_cities =
+    "Seoul\nBusan\nIncheon\nDaegu\nDaejeon\nGwangju\nSuwon\nUlsan\nChangwon\nGoyang"sv;
 
-constexpr char k_kr_streets[] =
+constexpr std::string_view k_kr_streets =
     "Teheran-ro\nGangnam-daero\nSejong-daero\nJongno\nYeouidaero\nHaeundae-ro\nDongseong-ro\n"
-    "Sangam-ro";
+    "Sangam-ro"sv;
 
-constexpr char k_es_first1[] =
+constexpr std::string_view k_es_first1 =
     "Agapetus\nAimon\nÁngel\nBeltran\nBerto\nBronco\nCarles\nCipriano\nCisco\nCortez\nCruz\n"
     "Cuba\nDaniel\nDario\nDesiderio\nDiego\nDimos\nFanuco\nFederico\nFraco\nFrancisco\nFrisco\n"
     "Gervasio\nGig\nGonzalo\nGuido\nGuillermo\nHermenegildo\nHernan\nHilario\nIgnado\nIsidro\n"
@@ -5694,9 +5694,9 @@ constexpr char k_es_first1[] =
     "Senalda\nSenona\nSofiel\nSolana\nSoledad\nSonora\nTaina\nTea\nTejana\nTerceiro\nTeresa\n"
     "Texcean\nTia\nTierra\nTina\nTranquilia\nTrella\nTulia\nUrsulina\nVerdad\nVeta\nVina\n"
     "Xalbadora\nXevera\nXiao\nXiomara\nYadra\nYomaris\nZaneta\nZarela\nZarita\nZaviera\n"
-    "Zequinha\nZuriaa\nZurine";
+    "Zequinha\nZuriaa\nZurine"sv;
 
-constexpr char k_es_last1[] =
+constexpr std::string_view k_es_last1 =
     "Abeyta\nAbrego\nAbreu\nAcevedo\nAcosta\nAcuña\nAdame\nAdorno\nAgosto\nAguayo\nAguilar\n"
     "Aguilera\nAguirre\nAlanis\nAlaníz\nAlarcón\nAlba\nAlcalá\nAlcántar\nAlcaraz\nAlejandro\n"
     "Alemán\nAlfaro\nAlicea\nAlmanza\nAlmaráz\nAlmonte\nAlonso\nAlonzo\nAltamirano\nAlva\n"
@@ -5758,9 +5758,9 @@ constexpr char k_es_last1[] =
     "Velasco\nVelásquez\nVelázquez\nVélez\nVéliz\nVenegas\nVera\nVerdugo\nVerduzco\nVergara\n"
     "Viera\nVigil\nVilla\nVillagómez\nVillalobos\nVillalpando\nVillanueva\nVillarreal\n"
     "Villaseñor\nVillegas\nYáñez\nYbarra\nZambrano\nZamora\nZamudio\nZapata\nZaragoza\nZarate\n"
-    "Zavala\nZayas\nZelaya\nZepeda\nZúñiga";
+    "Zavala\nZayas\nZelaya\nZepeda\nZúñiga"sv;
 
-constexpr char k_es_cities[] =
+constexpr std::string_view k_es_cities =
     "Parla\nAlbacete\nAlcalá de Guadaira\nAlcalá de Henares\nAlcobendas\nAlcorcón\nAlcoy\n"
     "Algeciras\nAlicante\nAlmería\nArrecife\nAvilés\nAýna\nBadajoz\nBadalona\nBaracaldo\n"
     "Barcelona\nBenalmádena\nBenidorm\nBilbao\nBurgos\nCalahorra\nCartagena\n"
@@ -5779,13 +5779,13 @@ constexpr char k_es_cities[] =
     "Santa Coloma de Gramanet\nSanta Cruz de Tenerife\nSanta Lucía de Tirajana\nSantander\n"
     "Santiago de Compostela\nSegovia\nSevilla\nTalavera de la Reina\nTarragona\nTarrasa\nTelde\n"
     "Toledo\nTorrejón de Ardoz\nTorrelavega\nTorremolinos\nTorrevieja\nValdemoro\nValencia\n"
-    "Valladolid\nVigo\nViladecans\nVitoria\nZamora\nZaragoza\nÁvila";
+    "Valladolid\nVigo\nViladecans\nVitoria\nZamora\nZaragoza\nÁvila"sv;
 
-constexpr char k_es_suffixes[] =
+constexpr std::string_view k_es_suffixes =
     "Avenida\nCalle\nCamino\nCarretera\nCuesta\nGlorieta\nPasaje\nPaseo\nPlaza\nRambla\nRonda\n"
-    "Senda\nTravesía";
+    "Senda\nTravesía"sv;
 
-constexpr char k_se_first1[] =
+constexpr std::string_view k_se_first1 =
     "Lars\nMikael\nAnders\nJohan\nErik\nPer\nPeter\nKarl\nThomas\nJan\nDaniel\nFredrik\nAndreas\n"
     "Hans\nStefan\nMohamed\nMats\nMarcus\nMattias\nMagnus\nJonas\nOskar\nAlexander\nNiklas\n"
     "Bengt\nMartin\nBo\nNils\nViktor\nPatrik\nBjörn\nDavid\nLeif\nFilip\nHenrik\nJoakim\nEmil\n"
@@ -5803,9 +5803,9 @@ constexpr char k_se_first1[] =
     "Wilma\nLina\nBerit\nPia\nElla\nEllen\nYvonne\nLouise\nAstrid\nMoa\nOlivia\nNathalie\nMona\n"
     "Agnes\nEmilia\nAlexandra\nAlva\nBritt\nErika\nViktoria\nAnn-Christin\nFelicia\nAnn-Marie\n"
     "Sonja\nBritt-Marie\nPernilla\nLovisa\nCharlotte\nLinn\nGunnel\nNina\nMikaela\nKarolina\n"
-    "Lisbeth";
+    "Lisbeth"sv;
 
-constexpr char k_se_last1[] =
+constexpr std::string_view k_se_last1 =
     "Andersson\nJohansson\nKarlsson\nNilsson\nEriksson\nLarsson\nOlsson\nPersson\nSvensson\n"
     "Gustafsson\nPettersson\nJonsson\nJansson\nHansson\nBengtsson\nJönsson\nLindberg\nJakobsson\n"
     "Magnusson\nOlofsson\nLindström\nLindqvist\nLindgren\nBerg\nAxelsson\nBergström\nLundberg\n"
@@ -5816,15 +5816,15 @@ constexpr char k_se_last1[] =
     "Mårtensson\nLundström\nHassan\nViklund\nBjörklund\nEliasson\nPålsson\nBerggren\nSandström\n"
     "Lund\nNordin\nStröm\nÅberg\nFalk\nEkström\nHermansson\nHolmgren\nHellström\nDahlberg\n"
     "Hedlund\nSundberg\nSjögren\nEk\nBlom\nAbrahamsson\nMartinsson\nÖberg\nAndreasson\n"
-    "Strömberg\nMånsson\nHansen\nÅkesson\nDahl\nLindholm\nNorberg\nHolmqvist";
+    "Strömberg\nMånsson\nHansen\nÅkesson\nDahl\nLindholm\nNorberg\nHolmqvist"sv;
 
-constexpr char k_se_cities[] =
+constexpr std::string_view k_se_cities =
     "Stockholm\nGöteborg\nMalmö\nUppsala\nVästerås\nÖrebro\nLinköping\nHelsingborg\nJönköping\n"
     "Norrköping\nLund\nUmeå\nGävle\nSödertälje\nBorås\nVäxjö\nHalmstad\nSundsvall\nEskilstuna\n"
     "Karlstad\nÖstersund\nTrollhättan\nLuleå\nKalmar\nNyköping\nKarlskrona\nTrelleborg\n"
-    "Strängnäs\nKiruna\nBoden\nVisby\nVärnamo\nÅre";
+    "Strängnäs\nKiruna\nBoden\nVisby\nVärnamo\nÅre"sv;
 
-constexpr char k_se_streets[] =
+constexpr std::string_view k_se_streets =
     "Odengatan\nSveavägen\nRingögatan\nStorhöjdsgatan\nDelsjövägen\nDrottninggatan\n"
     "Järnvägsgatan\nKällgatan\nLilla Varvsgatan\nKvalitetsvägen\nAmiralsgatan\nLännaplan\n"
     "Gullmarsplan\nKungsträgårdsgatan\nStrandvägen\nOlaf Palmes gata\nFleminggatan\nHamngatan\n"
@@ -5833,12 +5833,12 @@ constexpr char k_se_streets[] =
     "Stationsgatan\nEkvägen\nKungsgatan\nNorra Industrigatan\nÄlgvägen\nByggmästaregatan\n"
     "Kämpevägen\nSjukhusgatan\nVildvinsbacken\nBlomgatan\nKonstdammsvägen\nTuristvägen\n"
     "Köpmangatan\nRingvägen\nHotellgatan\nBjörnstigen\nHusingeplan\nBiskop Henriks väg\n"
-    "Fabriksgatan";
+    "Fabriksgatan"sv;
 
-constexpr char k_se_numbers[] =
-    "#\n##\n###\n#A\n#B\n##A\n##B";
+constexpr std::string_view k_se_numbers =
+    "#\n##\n###\n#A\n#B\n##A\n##B"sv;
 
-constexpr char k_ch_first1[] =
+constexpr std::string_view k_ch_first1 =
     "Alfons\nAlfred\nAlois\nAndré\nAndreas\nAngelo\nAntoine\nAnton\nAntonio\nArmin\nArnold\n"
     "Arthur\nBeat\nBernard\nBernhard\nBruno\nCarlo\nCharles\nChristian\nChristoph\nChristophe\n"
     "Claude\nClaudio\nDaniel\nDaniele\nDavid\nDenis\nDidier\nDieter\nDominik\nDominique\nEdgar\n"
@@ -5869,9 +5869,9 @@ constexpr char k_ch_first1[] =
     "Myriam\nNadia\nNadja\nNathalie\nNelly\nNicole\nPaola\nPatricia\nPetra\nPia\nPriska\nRegina\n"
     "Regula\nRenata\nRenate\nRuth\nSabine\nSandra\nSilvia\nSimone\nSonia\nSonja\nStéphanie\n"
     "Susanna\nSusanne\nSuzanne\nSylvia\nSylvie\nTherese\nToni\nUrsula\nVerena\nVéronique\nVreni\n"
-    "Yolande\nYvette\nYvonne";
+    "Yolande\nYvette\nYvonne"sv;
 
-constexpr char k_ch_last1[] =
+constexpr std::string_view k_ch_last1 =
     "Ackermann\nAebi\nAlbrecht\nAmmann\nAmrein\nArnold\nBachmann\nBader\nBär\nBättig\nBauer\n"
     "Baumann\nBaumgartner\nBaur\nBeck\nBenz\nBerger\nBernasconi\nBetschart\nBianchi\nBieri\n"
     "Blaser\nBlum\nBolliger\nBosshard\nBraun\nBrun\nBrunner\nBucher\nBühler\nBühlmann\nBurri\n"
@@ -5890,16 +5890,16 @@ constexpr char k_ch_last1[] =
     "Staub\nStauffer\nSteffen\nSteiger\nSteiner\nSteinmann\nStettler\nStocker\nStöckli\nStucki\n"
     "Studer\nStutz\nSuter\nSutter\nTanner\nThommen\nTobler\nVogel\nVogt\nWagner\nWalder\nWalter\n"
     "Weber\nWegmann\nWehrli\nWeibel\nWenger\nWettstein\nWidmer\nWinkler\nWirth\nWirz\nWolf\n"
-    "Wüthrich\nWyss\nZbinden\nZehnder\nZiegler\nZimmermann\nZingg\nZollinger\nZürcher";
+    "Wüthrich\nWyss\nZbinden\nZehnder\nZiegler\nZimmermann\nZingg\nZollinger\nZürcher"sv;
 
-constexpr char k_ch_cities[] =
-    "Zurich\nGeneva\nBasel\nLausanne\nBern\nWinterthur\nLucerne\nSt. Gallen\nLugano\nBiel/Bienne";
+constexpr std::string_view k_ch_cities =
+    "Zurich\nGeneva\nBasel\nLausanne\nBern\nWinterthur\nLucerne\nSt. Gallen\nLugano\nBiel/Bienne"sv;
 
-constexpr char k_ch_streets[] =
+constexpr std::string_view k_ch_streets =
     "Bahnhofstrasse\nRue du Rhone\nMarktgasse\nFreie Strasse\nKramgasse\nLowenstrasse\n"
-    "Niederdorfstrasse\nRue de la Confederation\nSpitalgasse\nLimmatquai";
+    "Niederdorfstrasse\nRue de la Confederation\nSpitalgasse\nLimmatquai"sv;
 
-constexpr char k_sy_first1[] =
+constexpr std::string_view k_sy_first1 =
     "Mohamed\nAhmed\nHassan\nAli\nSaleh\nMahmoud\nAbou\nIbrahim\nHussein\nKhaled\nFayez\nSheikh\n"
     "Mostafa\nAbdo\nAnwar\nHilal\nYousef\nGhazi\nOmar\nHama\nKamel\nZuhair\nKhalil\nSuleiman\n"
     "Zaher\nIsmail\nAdnan\nZain\nYasser\nAmmar\nFarhan\nNabil\nRaed\nYahya\nMousa\nSamer\n"
@@ -5956,9 +5956,9 @@ constexpr char k_sy_first1[] =
     "Nelly\nRahima\nLilian\nIkram\nHakima\nIslam\nHuda\nNoura\nGeorgina\nBarbara\nRachida\n"
     "Samra\nHelena\nAmani\nNargis\nAdila\nJana\nRawan\nSama\nSultana\nTania\nLiza\nLian\nAman\n"
     "Olga\nSoria\nAmra\nNafisa\nZahida\nNajiha\nAmelia\nCaroline\nNirmin\nZina\nSuzan\nMay\n"
-    "Majida\nYana\nMouna\nJocelyn\nMoumna\nEman\nRabha\nThania";
+    "Majida\nYana\nMouna\nJocelyn\nMoumna\nEman\nRabha\nThania"sv;
 
-constexpr char k_sy_last1[] =
+constexpr std::string_view k_sy_last1 =
     "Khaled\nMohamed\nAl numan\nAhmed\nAli\nHussein\nHassan\nIbrahim\nMahmoud\nSamaan\nAlzuhur\n"
     "Saleh\nAlththania\nMostafa\nSuleiman\nYousef\nAldaman\nKhalil\nKhalaf\nIsmail\nEisaa\n"
     "Hamoud\nSaeed\nMousa\nOmar\nJassim\nSheikh\nAwad\nDeeb\nAl-karim\nAzza\nAbdo\nQasim\n"
@@ -5990,47 +5990,47 @@ constexpr char k_sy_last1[] =
     "El fares\nAbdul karim\nEla\nSharqi\nAkram\nFarah\nRahil\nRiad\nAl hayy\nAl assaf\nShehab\n"
     "Hatem\nSakour\nHeloum\nRateb\nGhaleb\nJneid\nNazir\nNemeh\nAl-basset\nBadawi\nHalaboun\n"
     "Moheisen\nHegazy\nAl sbaa\nTamer\nNazzal\nWassouf\nAl-hakim\nEl said\nKhamis\nKabir\n"
-    "Habash\nMaahed\nMadameh\nGerges\nOly\nAbdelkader\nAl awad\nAl safa\nSayah\nTrama";
+    "Habash\nMaahed\nMadameh\nGerges\nOly\nAbdelkader\nAl awad\nAl safa\nSayah\nTrama"sv;
 
-constexpr char k_sy_cities[] =
-    "Damascus\nAleppo\nHoms\nLatakia\nHama\nDeir ez-Zor\nRaqqa\nTartus\nDaraa\nIdlib";
+constexpr std::string_view k_sy_cities =
+    "Damascus\nAleppo\nHoms\nLatakia\nHama\nDeir ez-Zor\nRaqqa\nTartus\nDaraa\nIdlib"sv;
 
-constexpr char k_sy_streets[] =
+constexpr std::string_view k_sy_streets =
     "Straight Street\nAl-Jalaa Street\nBaghdad Street\nAl-Thawra Street\nAl-Malki Street\n"
-    "Al-Mezzeh Street\nAl-Furat Street\nAl-Quwatli Street\nBab Touma Street\nAl-Salihiya Street";
+    "Al-Mezzeh Street\nAl-Furat Street\nAl-Quwatli Street\nBab Touma Street\nAl-Salihiya Street"sv;
 
-constexpr char k_tr_first1[] =
+constexpr std::string_view k_tr_first1 =
     "Ahmet\nMehmet\nMustafa\nAli\nEmre\nBurak\nCan\nCem\nEren\nOnur\nKaan\nSerkan\nHakan\nYusuf\n"
     "Okan\nBarış\nTolga\nKerem\nDeniz\nOğuz\nUmut\nGökhan\nİsmail\nMetin\nOrhan\nİlker\nLevent\n"
     "Selim\nBerk\nUğur\nMurat\nTarık\nCihan\nFatih\nFurkan\nYiğit\nTarkan\nVolkan\nMert\nAlp\n"
     "Taylan\nBurhan\nEge\nKoray\nAyşe\nFatma\nZeynep\nEmine\nMerve\nElif\nMelis\nEsra\nİrem\n"
     "Ebru\nSelma\nLeyla\nSelin\nGamze\nGizem\nCeren\nAslı\nNazlı\nPınar\nİlayda\nDilara\nBüşra\n"
     "Rabia\nYasemin\nGül\nNur\nMelek\nSude\nŞeyma\nBeren\nEylül\nİpek\nHande\nCansu\nÖzge\n"
-    "Hilal\nBilge\nSerra\nİlknur\nCemre\nTuğba\nYelda";
+    "Hilal\nBilge\nSerra\nİlknur\nCemre\nTuğba\nYelda"sv;
 
-constexpr char k_tr_last1[] =
+constexpr std::string_view k_tr_last1 =
     "Yılmaz\nDemir\nKaya\nÇelik\nYıldız\nTürk\nGüneş\nErgin\nArslan\nDoğan\nKurt\nŞahin\nGüler\n"
     "Çetin\nAydın\nYalçın\nKaplan\nAksoy\nTaş\nKoç\nErdoğan\nYılmazer\nBulut\nAcar\nUçar\nKılıç\n"
     "Karahan\nTekin\nSoydan\nÇalışkan\nÖztürk\nYalın\nKara\nÖzkan\nAkın\nAktaş\nBüyükcengiz\n"
     "Okan\nŞimşek\nKeskin\nKayabaş\nKayabaşı\nAtalay\nÜnal\nDemirci\nYaman\nGündoğdu\nÇevik\n"
-    "Durmaz\nAslan\nGüzel\nKahraman";
+    "Durmaz\nAslan\nGüzel\nKahraman"sv;
 
-constexpr char k_tr_cities[] =
+constexpr std::string_view k_tr_cities =
     "Istanbul\nAnkara\nIzmir\nBursa\nAdana\nGaziantep\nKonya\nAntalya\nMersin\nKayseri\n"
     "Eskisehir\nDiyarbakir\nSamsun\nSivas\nTrabzon\nKocaeli\nDenizli\nMalatya\nBalikesir\n"
     "Manisa\nVan\nBolu\nAydin\nKütahya\nTekirdağ\nOrdu\nHatay\nÇorum\nKastamonu\nÇanakkale\n"
-    "Giresun";
+    "Giresun"sv;
 
-constexpr char k_tr_streets[] =
+constexpr std::string_view k_tr_streets =
     "Atatürk Caddesi\nCumhuriyet Caddesi\nİstiklal Caddesi\nGazi Caddesi\nMithatpaşa Caddesi\n"
     "Zafer Caddesi\nKocatepe Caddesi\nİstanbul Caddesi\nAnkara Caddesi\nKonak Caddesi\n"
     "Mevlana Caddesi\nSüleymanpaşa Caddesi\nVatan Caddesi\nFevzipaşa Caddesi\nHürriyet Caddesi\n"
-    "Barbaros Caddesi\nYusufpaşa Caddesi\nSümer Caddesi";
+    "Barbaros Caddesi\nYusufpaşa Caddesi\nSümer Caddesi"sv;
 
-constexpr char k_tr_formats[] =
-    "$n No: #";
+constexpr std::string_view k_tr_formats =
+    "$n No: #"sv;
 
-constexpr char k_ua_first1[] =
+constexpr std::string_view k_ua_first1 =
     "Августин\nАврелій\nАдам\nАдріян\nАзарій\nАлевтин\nАльберт\nАнастас\nАнастасій\nАнатолій\n"
     "Андрій\nАнтін\nАнтон\nАнтоній\nАркадій\nАрсен\nАрсеній\nАртем\nАрхип\nАскольд\nАфанасій\n"
     "Біломир\nБілослав\nБогдан\nБожемир\nБожен\nБолеслав\nБоримир\nБоримисл\nБорис\nБорислав\n"
@@ -6049,9 +6049,9 @@ constexpr char k_ua_first1[] =
     "Родослав\nРоксолан\nРоман\nРостислав\nРуслан\nСвятополк\nСвятослав\nСемибор\nСергій\n"
     "Синьоок\nСлаволюб\nСлавомир\nСлавута\nСніжан\nСологуб\nСтаніслав\nСтепан\nСтефаній\nСтожар\n"
     "Тарас\nТиміш\nТимофій\nТихон\nТур\nУстим\nХвалимир\nХорив\nЧорнота\nЩастислав\nЩек\nЮліан\n"
-    "Юрій\nЮхим\nЯн\nЯрема\nЯровид\nЯромил\nЯромир\nЯрополк\nЯрослав";
+    "Юрій\nЮхим\nЯн\nЯрема\nЯровид\nЯромил\nЯромир\nЯрополк\nЯрослав"sv;
 
-constexpr char k_ua_last1[] =
+constexpr std::string_view k_ua_last1 =
     "Андрухович\nБабух\nБалабан\nБалабух\nБалакун\nБалицький\nБамбула\nБандера\nБарановський\n"
     "Бачей\nБашук\nБердник\nБілич\nБондаренко\nБорецький\nБоровський\nБорочко\nБоярчук\n"
     "Брицький\nБурмило\nБутько\nВасилин\nВасилишин\nВасильківський\nВергун\nВередун\nВерещук\n"
@@ -6077,9 +6077,9 @@ constexpr char k_ua_last1[] =
     "Третяк\nТроян\nТрублаєвський\nТрясило\nТрясун\nУманець\nУнич\nУсич\nФедоришин\nХитрово\n"
     "Цимбалістий\nЦушко\nЧервоній\nШамрило\nШевченко\nШестак\nШиндарей\nШиян\nШкараба\nШудрик\n"
     "Шумило\nШупик\nШухевич\nЩербак\nЮрчишин\nЮхно\nЮщик\nЮщук\nЯворівський\nЯловий\nЯлюк\nЯнюк\n"
-    "Ярмак\nЯцишин\nЯцьків\nЯщук";
+    "Ярмак\nЯцишин\nЯцьків\nЯщук"sv;
 
-constexpr char k_ua_first2[] =
+constexpr std::string_view k_ua_first2 =
     "Аврелія\nАврора\nАгапія\nАгата\nАгафія\nАгнеса\nАгнія\nАгрипина\nАда\nАделаїда\nАделіна\n"
     "Адріана\nАзалія\nАлевтина\nАліна\nАлла\nАльбіна\nАльвіна\nАнастасія\nАнатолія\nАнгеліна\n"
     "Анжела\nАнна\nАнтонида\nАнтоніна\nАнтонія\nАнфіса\nАполлінарія\nАполлонія\nАркадія\n"
@@ -6098,9 +6098,9 @@ constexpr char k_ua_first2[] =
     "Поліна\nПоляна\nПотішана\nРадміла\nРадослава\nРаїна\nРаїса\nРоксолана\nРомена\nРостислава\n"
     "Руслана\nСвітлана\nСвятослава\nСлава\nСміяна\nСніжана\nСоломія\nСоня\nСофія\nСтанислава\n"
     "Сюзана\nТаїсія\nТамара\nТетяна\nУстина\nФаїна\nФевронія\nФедора\nФеодосія\nХаритина\n"
-    "Христина\nХристя\nЮліанна\nЮлія\nЮстина\nЮхима\nЮхимія\nЯна\nЯрина\nЯрослава";
+    "Христина\nХристя\nЮліанна\nЮлія\nЮстина\nЮхима\nЮхимія\nЯна\nЯрина\nЯрослава"sv;
 
-constexpr char k_ua_last2[] =
+constexpr std::string_view k_ua_last2 =
     "Андрухович\nБабух\nБалабан\nБалабуха\nБалакун\nБалицька\nБамбула\nБандера\nБарановська\n"
     "Бачей\nБашук\nБердник\nБілич\nБондаренко\nБорецька\nБоровська\nБорочко\nБоярчук\nБрицька\n"
     "Бурмило\nБутько\nВасилишина\nВасильківська\nВергун\nВередун\nВерещук\nВитребенько\nВітряк\n"
@@ -6125,9 +6125,9 @@ constexpr char k_ua_last2[] =
     "Ткаченко\nТретяк\nТроян\nТрублаєвська\nТрясило\nТрясун\nУманець\nУнич\nУсич\nФедоришина\n"
     "Цушко\nЧервоній\nШамрило\nШевченко\nШестак\nШиндарей\nШиян\nШкараба\nШудрик\nШумило\nШупик\n"
     "Шухевич\nЩербак\nЮрчишина\nЮхно\nЮщик\nЮщук\nЯворівська\nЯлова\nЯлюк\nЯнюк\nЯрмак\nЯцишина\n"
-    "Яцьків\nЯщук";
+    "Яцьків\nЯщук"sv;
 
-constexpr char k_ua_cities[] =
+constexpr std::string_view k_ua_cities =
     "Авдіївка\nЄвпаторія\nЄнакієве\nІвано-Франківськ\nІзмаїл\nІзюм\nІзяслав\nІллінці\nІловайськ\n"
     "Інкерман\nІрміно\nІрпінь\nІршава\nІчня\nАджи-Мушкай\nАлмазна\nАлупка\nАлушта\nАлчевськ\n"
     "Амвросіївка\nАнаньїв\nАндрушівка\nАнтрацит\nАпостолове\nАрмянськ\nАрциз\nБалаклія\nБалта\n"
@@ -6161,9 +6161,9 @@ constexpr char k_ua_cities[] =
     "Червоноград\nЧервоносів\nЧеркаси\nЧернівці\nЧернігів\nЧигирин\nЧистякове\nЧоп\nЧорнобиль\n"
     "Чорноморськ\nЧортків\nЧугуїв\nЧуднів\nШаргород\nШахтарськ\nШепетівка\nШостка\nШпола\n"
     "Шумськ\nЩастя\nЩолкіне\nЮжне\nЮжноукраїнськ\nЯворів\nЯготин\nЯлта\nЯмпіль\nЯни Капу\nЯнів\n"
-    "Яремче";
+    "Яремче"sv;
 
-constexpr char k_ua_streets[] =
+constexpr std::string_view k_ua_streets =
     "Хрещатик\nІнститутська\nАзербайджанська\nАзовська\nАйвазовського\nАкадеміка Амосова\n"
     "Академіка Корольова\nАкадеміка Ромоданова\nАлматинська\nАлчевських\nАлчевської\nАльпійська\n"
     "Амет-Хана Султана\nАртема\nБессарабська\nБогдана Хмельницького\nВалентинівська\nВалківська\n"
@@ -6171,12 +6171,12 @@ constexpr char k_ua_streets[] =
     "Гагаріна\nГенерала Алмазова\nГероїв Майдану\nГорького\nЗолотоворітська\nЛесі Українки\n"
     "Липська\nЛюбченка\nМиколи Амосова\nМиколи Василенка\nМосковська\nНова\nОзерна\n"
     "Петра Могили\nПечерська\nПрорізна\nПушкінська\nСагайдачного\nСаксаганського\n"
-    "Симона Петлюри\nСічових Стрільців\nТичини\nХарківська\nХристини Алчевської\nШевченка";
+    "Симона Петлюри\nСічових Стрільців\nТичини\nХарківська\nХристини Алчевської\nШевченка"sv;
 
-constexpr char k_ua_prefixes[] =
-    "вулиця";
+constexpr std::string_view k_ua_prefixes =
+    "вулиця"sv;
 
-constexpr char k_gb_cities[] =
+constexpr std::string_view k_gb_cities =
     "Aberdeen\nBarnsley\nBirmingham\nBlackburn\nBlackpool\nBournemouth\nBradford\nBristol\n"
     "Brent\nBromley\nBurnley\nCambridge\nChesterfield\nCoventry\nCrawley\nDerby\nDerry\nDudley\n"
     "Dundee\nDover\nEastbourne\nEast Lindsey\nEdinburgh\nErewash\nGlasgow\nGateshead\nHalton\n"
@@ -6184,13 +6184,13 @@ constexpr char k_gb_cities[] =
     "Luton\nMilton Keynes\nMiddlesbrough\nNewcastle upon Tyne\nNewport\nNorwich\nNottingham\n"
     "Oxford\nPeterborough\nPlymouth\nPortsmouth\nReading\nRedcar\nRotherham\nSalford\n"
     "Scunthorpe\nSheffield\nSouthampton\nSouthend-on-Sea\nSouth Tyneside\nStafford\nSunderland\n"
-    "Swansea\nTelford\nWakefield\nWarrington\nWigan\nWestminster\nWolverhampton\nYork";
+    "Swansea\nTelford\nWakefield\nWarrington\nWigan\nWestminster\nWolverhampton\nYork"sv;
 
-constexpr char k_gb_suffixes[] =
+constexpr std::string_view k_gb_suffixes =
     "Avenue\nBank\nBrook\nCircus\nClose\nCrescent\nDrive\nField\nGardens\nGrove\nHill\nLane\n"
-    "Mead\nMews\nPlace\nReach\nRise\nRoad\nRow\nSquare\nStreet\nWay\nWharf\nYard";
+    "Mead\nMews\nPlace\nReach\nRise\nRoad\nRow\nSquare\nStreet\nWay\nWharf\nYard"sv;
 
-constexpr char k_vn_first1[] =
+constexpr std::string_view k_vn_first1 =
     "An Cơ\nAn Khang\nÂn Lai\nAn Nam\nAn Nguyên\nAn Ninh\nAn Tâm\nÂn Thiện\nAn Tường\nAnh Đức\n"
     "Anh Dũng\nAnh Duy\nAnh Hoàng\nAnh Khải\nAnh Khoa\nAnh Khôi\nAnh Minh\nAnh Quân\nAnh Quốc\n"
     "Anh Sơn\nAnh Tài\nAnh Thái\nAnh Tú\nAnh Tuấn\nAnh Tùng\nAnh Việt\nAnh Vũ\nBá Cường\nBá Kỳ\n"
@@ -6237,21 +6237,21 @@ constexpr char k_vn_first1[] =
     "Dạ Nguyệt\nDạ Thi\nDạ Thảo\nDạ Yến\nGia Hân\nGia Khanh\nGia Linh\nGia Nhi\nGia Quỳnh\n"
     "Giang Thanh\nGiang Thiên\nGiao Hưởng\nGiao Kiều\nGiao Linh\nGiáng Ngọc\nGiáng Tiên\n"
     "Giáng Uyên\nHiếu Giang\nHiếu Hạnh\nHiếu Khanh\nHiếu Minh\nHiền Chung\nHiền Hòa\nHiền Mai\n"
-    "Hiền Nhi\nHiền Nương\nHiền Thục\nHiểu Lam\nHiểu Vân\nHoa Liên\nHoa Lý";
+    "Hiền Nhi\nHiền Nương\nHiền Thục\nHiểu Lam\nHiểu Vân\nHoa Liên\nHoa Lý"sv;
 
-constexpr char k_vn_last1[] =
+constexpr std::string_view k_vn_last1 =
     "Phạm\nNguyễn\nTrần\nLê\nLý\nHoàng\nPhan\nVũ\nTăng\nĐặng\nBùi\nĐỗ\nHồ\nNgô\nDương\nĐào\n"
-    "Đoàn\nVương\nTrịnh\nĐinh\nLâm\nPhùng\nMai\nTô\nTrương\nHà\nHuỳnh";
+    "Đoàn\nVương\nTrịnh\nĐinh\nLâm\nPhùng\nMai\nTô\nTrương\nHà\nHuỳnh"sv;
 
-constexpr char k_vn_cities[] =
+constexpr std::string_view k_vn_cities =
     "Hanoi\nHo Chi Minh City\nDa Nang\nHai Phong\nCan Tho\nNha Trang\nHue\nVung Tau\nBien Hoa\n"
-    "Da Lat";
+    "Da Lat"sv;
 
-constexpr char k_vn_streets[] =
+constexpr std::string_view k_vn_streets =
     "Le Loi\nNguyen Hue\nTran Hung Dao\nHai Ba Trung\nDien Bien Phu\nVo Van Tan\nPham Ngu Lao\n"
-    "Ly Thuong Kiet\nNguyen Trai\nBach Dang";
+    "Ly Thuong Kiet\nNguyen Trai\nBach Dang"sv;
 
-constexpr char kCountryNames[] =
+constexpr std::string_view kCountryNames =
     "Afghanistan\nÅland Islands\nAlbania\nAlgeria\nAmerican Samoa\nAndorra\nAngola\nAnguilla\n"
     "Antigua and Barbuda\nArgentina\nArmenia\nAruba\nAustralia\nAustria\nAzerbaijan\nBahamas\n"
     "Bahrain\nBangladesh\nBarbados\nBelarus\nBelgium\nBelize\nBenin\nBermuda\nBhutan\nBolivia\n"
@@ -6282,12 +6282,12 @@ constexpr char kCountryNames[] =
     "Timor-Leste\nTogo\nTokelau\nTonga\nTrinidad and Tobago\nTunisia\nTurkey\nTurkmenistan\n"
     "Turks and Caicos Islands\nTuvalu\nUganda\nUkraine\nUnited Arab Emirates\nUnited Kingdom\n"
     "United States\nUruguay\nUzbekistan\nVanuatu\nVenezuela\nVietnam\nBritish Virgin Islands\n"
-    "U.S. Virgin Islands\nWallis and Futuna\nWestern Sahara\nYemen\nZambia\nZimbabwe";
+    "U.S. Virgin Islands\nWallis and Futuna\nWestern Sahara\nYemen\nZambia\nZimbabwe"sv;
 
-constexpr char kCompanyEndings[] =
-    "Group\nInc\nLLC";
+constexpr std::string_view kCompanyEndings =
+    "Group\nInc\nLLC"sv;
 
-constexpr char kLorem[] =
+constexpr std::string_view kLorem =
     "a\nab\naccusamus\naccusantium\nad\nadipisci\nalias\naliquam\naliquid\namet\nanimi\naperiam\n"
     "architecto\nasperiores\naspernatur\nassumenda\nat\natque\naut\nautem\nbeatae\nblanditiis\n"
     "commodi\nconsectetur\nconsequatur\nconsequuntur\ncorporis\ncorrupti\nculpa\ncumque\n"
@@ -6305,7 +6305,7 @@ constexpr char kLorem[] =
     "reprehenderit\nrepudiandae\nrerum\nsaepe\nsapiente\nsed\nsequi\nsimilique\nsint\nsit\n"
     "soluta\nsunt\nsuscipit\ntempora\ntempore\ntemporibus\ntenetur\ntotam\nullam\nunde\nut\nvel\n"
     "velit\nveniam\nveritatis\nvero\nvitae\nvoluptas\nvoluptate\nvoluptatem\nvoluptates\n"
-    "voluptatibus\nvoluptatum";
+    "voluptatibus\nvoluptatum"sv;
 
 constexpr Country kCountries[] = {
     {"us", "$f $l", {{k_us_first1, k_us_last1}, {"", ""}},
