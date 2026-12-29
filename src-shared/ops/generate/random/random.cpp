@@ -8,6 +8,7 @@
 // bytes are a function of its parameters alone (no clock, no system randomness). Not seekable: the
 // output at offset X needs the generator stepped X / 8 times.
 #include "bm_ops_gen.h"
+#include "core/splitmix.h"
 #include "engine/op.h"
 
 namespace bineye::bitsmixer {
@@ -30,14 +31,8 @@ public:
             auto p = spec::readParams(ctx.params);
             size_ = static_cast<uint64_t>(p.size);
             // SplitMix64 from the seed, four outputs
-            uint64_t x = static_cast<uint64_t>(p.seed);
-            for (auto& word : s_) {
-                x += 0x9e3779b97f4a7c15ull;
-                uint64_t z = x;
-                z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ull;
-                z = (z ^ (z >> 27)) * 0x94d049bb133111ebull;
-                word = z ^ (z >> 31);
-            }
+            SplitMix64 seed(static_cast<uint64_t>(p.seed));
+            for (auto& word : s_) word = seed.next();
             started_ = true;
         }
         SinkWriter w(ctx.out(spec::outputs::out));

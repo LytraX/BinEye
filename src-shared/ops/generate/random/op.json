@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "generate.random.bytes",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "generate",
   "aliases": ["random", "prng", "xoshiro", "noise", "seeded"],
