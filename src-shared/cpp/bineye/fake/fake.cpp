@@ -736,7 +736,8 @@ void Table::value(const Field& f, uint64_t row, std::string& out) const {
             // No group is 0, so there is never a run of them to write as `::` (RFC 5952)
             for (int i = 0; i < 6; ++i) {
                 char group[4];
-                const auto end = std::to_chars(group, group + 4, d.of(65535) + 1, 16).ptr;
+                const auto end =
+                    std::to_chars(group, group + 4, d.of(65535) + 1, 16).ptr; // an integer (floats.h)
                 text += ':';
                 text.append(group, end);
             }
