@@ -53,6 +53,7 @@ import { nodePoint, portDescription, useNodePortWiring } from '../nodes/node-por
 import { ResultStrip } from '../nodes/result-strip';
 import { useCornerResize } from '../nodes/use-corner-resize';
 import nodeStyles from '../nodes/bm-node.module.scss';
+import { RowDropLine } from '../tree/row-parts';
 import { layOutJson } from './json-layout';
 import { TREE_INDENT, TREE_ROW_ATTRIBUTE, TREE_WORDS } from './row-constants';
 import { TreeRowView } from './tree-row';
@@ -403,9 +404,9 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
               );
             })}
             {drag.state?.lineY != null && (
-              <div
-                className={styles.dropLine}
-                style={{ top: drag.state.lineY, left: (drag.state.indent ?? 0) * TREE_INDENT }}
+              <RowDropLine
+                top={drag.state.lineY}
+                left={(drag.state.indent ?? 0) * TREE_INDENT}
                 data-bm-tree-drop
               />
             )}

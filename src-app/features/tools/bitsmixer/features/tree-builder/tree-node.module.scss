@@ -24,18 +24,6 @@
   outline-offset: -2px;
 }
 
-.row:hover {
-  @include outline-row.hover;
-}
-
-.row[data-bm-tree-selected] {
-  @include outline-row.selected;
-}
-
-.row[data-bm-tree-dragging] {
-  opacity: 0.45;
-}
-
 .line {
   display: grid;
   grid-template-columns:
@@ -96,8 +84,7 @@
 }
 
 .outlineTools,
-.rules,
-.rowActions {
+.rules {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -126,19 +113,8 @@
 }
 
 .rowActions {
-  justify-content: flex-end;
   grid-column: 5;
   grid-row: 1;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.row:hover .rowActions,
-.row:focus-within .rowActions,
-.row[data-bm-tree-selected] .rowActions,
-.rowActions[data-open] {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 .name,
@@ -221,63 +197,6 @@
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
-.rowMenu button {
-  display: flex;
-  padding: 5px;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-}
-
-.rowMenu button:hover,
-.rowMenu button:focus-visible {
-  background: color-mix(in srgb, currentColor 12%, transparent);
-}
-
-.rowMenu {
-  display: grid;
-  font-size: 13px;
-}
-
-.rowMenu button:disabled,
-.rowMenu button[aria-disabled='true'] {
-  opacity: 0.5;
-}
-
-.button,
-.spacer {
-  width: 19px;
-  min-width: 19px;
-  height: 22px;
-}
-
-.button {
-  position: relative;
-  padding: 0;
-  border: 0;
-}
-
-.button[aria-pressed='true'] {
-  color: var(--node-accent-color);
-}
-
-.chevron {
-  width: 10px;
-  height: 10px;
-  vertical-align: middle;
-}
-
-.button svg {
-  width: 13px;
-  height: 13px;
-}
-
-.grip {
-  cursor: grab;
-}
-
 .perItem {
   position: relative;
   padding: 3px 6px;
@@ -289,51 +208,8 @@
   white-space: nowrap;
 }
 
-.boolean {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: 0;
-  font-size: 11px;
-}
-
-.boolean::before {
-  content: '';
-  width: 22px;
-  height: 12px;
-  border: 1px solid currentColor;
-  border-radius: 8px;
-  background: radial-gradient(circle at 5px center, currentColor 3px, transparent 3.5px);
-}
-
-.boolean[aria-checked='true']::before {
-  background: radial-gradient(circle at 15px center, currentColor 3px, transparent 3.5px);
-}
 .wireNotice {
   padding: 2px 8px;
   color: var(--joy-colour-app-text-label);
   font-size: 11px;
-}
-
-.problem {
-  display: flex;
-  gap: 5px;
-  align-items: baseline;
-  max-width: 335px;
-  margin: 0 5px 4px 34px;
-  color: var(--joy-colour-app-status-problem);
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-
-.problem svg {
-  flex: none;
-}
-
-.dropLine {
-  position: absolute;
-  right: 3px;
-  height: 2px;
-  background: var(--node-accent-color);
-  pointer-events: none;
 }
