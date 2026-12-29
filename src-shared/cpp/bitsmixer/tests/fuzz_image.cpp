@@ -10,6 +10,8 @@
 //   layout the picture has; with all of them on it gives the value itself;
 // - turned and turned back, and split into channels and joined again, a picture has the pixels it
 // had;
+// - Convolve gives the same in steps and pieces for any kernel, and by one number the picture
+// itself;
 // - Raster operation gives the same with its inputs in pieces, and XOR twice gives a picture that
 //   Compare images finds the same;
 // - Pixels to bytes gives a part of the value, and in a format of its own bytes that Make image
@@ -271,6 +273,50 @@ void checkInside(const Bytes& value, size_t cut, const uint8_t* c) {
         runWith("image.palette.set", {}, {{"in", pieces}, {"palette", ropeOf(colours, 0)}}, step);
     if (set.error.empty() && !image::readInfo(ropeOf(set.value, 0)))
         fail("Set palette made something else");
+}
+
+// Any kernel a few bytes make: by one number it's each value again, and one given with Your own is
+// the one of the list
+void checkConvolve(const Bytes& value, size_t cut, const uint8_t* c) {
+    static const char* const kEdges[] = {"repeat", "mirror", "wrap", "black"};
+    const Rope whole = ropeOf(value, 0), pieces = ropeOf(value, cut);
+    const bool isImage = image::readInfo(whole).has_value();
+    std::string weights;
+    const int across = 1 + c[16] % 9, down = 1 + c[17] % 9;
+    for (int y = 0; y < down; ++y)
+        for (int x = 0; x < across; ++x) {
+            const int one = c[(y * across + x) % 24];
+            weights += std::to_string(c[18] & 1 ? one * 257 - 32768 : one % 7 - 3);
+            weights += x + 1 < across ? " " : "\n";
+        }
+    // The fuzzer's own bytes where they're text
+    if (c[18] & 2) {
+        weights.clear();
+        for (size_t i = 0; i < value.size() && i < 64; ++i)
+            weights += static_cast<char>(value[i] & 0x7F);
+    }
+    const auto convolve = [&](const std::string& numbers, const Rope& in, uint64_t step) {
+        const RawParams params{{"kernel", RawParam::ofString("own")},
+                               {"weights", RawParam::ofString(numbers)},
+                               {"divisor", RawParam::ofString(c[18] & 4 ? "fixed" : "auto")},
+                               {"by", RawParam::ofInt(c[19] - 9)},
+                               {"offset", RawParam::ofInt((c[20] - 128) * 4)},
+                               {"edges", RawParam::ofString(kEdges[c[18] >> 3 & 3])},
+                               {"alpha", RawParam::ofBool(c[18] & 32)}};
+        return run("image.filter.convolve", params, in, step);
+    };
+    const Out made = convolve(weights, whole, 0);
+    if (!(made == convolve(weights, pieces, 1 + cut * 7)))
+        fail("in steps and pieces, another result");
+    if (made.error.empty() && (!isImage || !image::readInfo(ropeOf(made.value, 0))))
+        fail("Convolve made something else than an image");
+    const Out same = run(
+        "image.filter.convolve",
+        {{"kernel", RawParam::ofString("own")}, {"weights", RawParam::ofString("7")}}, pieces, 0);
+    if (isImage == (same.error.rfind("imageInvalid", 0) == 0))
+        fail("an op and the reader don't agree on what an image is");
+    if (same.error.empty() && pixelsOf(ropeOf(same.value, 0)) != pixelsOf(whole))
+        fail("each value by itself, another picture");
 }
 
 // Two and three pictures at once: all of them the fuzzer's own
@@ -777,5 +823,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     checkInside(body, cut, c);
     checkCombined(body, cut, c);
     checkWritten(body, cut, c);
+    checkConvolve(body, cut, c);
     return 0;
 }

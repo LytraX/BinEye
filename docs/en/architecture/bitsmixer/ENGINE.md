@@ -2781,6 +2781,16 @@ and a record are, so any part of it is read through an ordinary window:
   stays an index. Where every pixel is opaque by its format or its palette, the picture passes with its bytes shared.
   An internal output, `facts`, counts the pixels that lost a value, for the node's line: a colour under alpha 0 when
   multiplying, one above its alpha when dividing.
+- **Convolve** (`image.filter.convolve`) sums each value's neighbours by a kernel, divides to the nearest whole number,
+  halves up, adds the offset and cuts. Every number is exact, and a page can work each one out:
+  - The sums are whole numbers held in `float` where none can reach 2^24, else in `double`: at most 225 × 65,535 × 65,535,
+    under 2^53. That is as exact as 64-bit integers and runs on SSE2 and on WebAssembly's SIMD.
+  - A kernel that is a column times a row of whole numbers, as a box, a Gaussian and Sobel are, runs as two passes with
+    the same sums. The division comes once, after both.
+  - It holds as many rows as the kernel is high, in blocks of 65,536 pixels, since a picture can be one row of
+    100 million.
+  - The kernels it names have their numbers twice, in `convolve.cpp` and in `convolve-kernels.ts`, from which _Your
+    own_ starts. The op's vectors give each by its name and by its numbers, and Jest compares them.
 - **`image.view.fit`** and **`image.view.tiles`** (internal) are what the Image view draws: the whole
   picture as RGBA 8 with no side over 2,048 (each pixel the average of those it stands for, weighted
   by their alpha), and the picture at its own size in tiles of 256 × 256, each made when a window

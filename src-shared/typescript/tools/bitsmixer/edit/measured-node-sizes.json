@@ -196,6 +196,7 @@
   "image.compare.images": {"node":{"kind":"op","op":"image.compare.images"},"width":300,"height":416,"ports":{"a":45,"b":73,"tolerance":104,"same":226,"different":268,"largest":310,"picture":352,"where":394}},
   "image.file.decode": {"node":{"kind":"op","op":"image.file.decode"},"width":300,"height":176,"ports":{"in":45,"image":112,"palette":154}},
   "image.file.encode": {"node":{"kind":"op","op":"image.file.encode"},"width":300,"height":134,"ports":{"in":45,"out":112}},
+  "image.filter.convolve": {"node":{"kind":"op","op":"image.filter.convolve"},"width":300,"height":292,"ports":{"in":45,"offset":140,"out":270}},
   "image.palette.set": {"node":{"kind":"op","op":"image.palette.set"},"width":300,"height":162,"ports":{"in":45,"palette":73,"image":140}},
   "image.qr.read": {"node":{"kind":"op","op":"image.qr.read"},"width":300,"height":302,"ports":{"in":45,"code":73,"data":112,"text":154,"all":196,"count":238,"details":280}},
   "image.raw.make": {"node":{"kind":"op","op":"image.raw.make"},"width":300,"height":312,"ports":{"in":45,"width":140,"image":290}},

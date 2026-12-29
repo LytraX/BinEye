@@ -1,0 +1,198 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "sharpen",
+      "source": "scripts/bitsmixer/filter-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "646464648264646464",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 3
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "image.filter.convolve",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "last.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "last",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "64466446fa46644664424d4931010001000300000003000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "own",
+      "source": "scripts/bitsmixer/filter-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "0a142850",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 4
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "image.filter.convolve",
+            "opVersion": 1,
+            "params": {
+              "kernel": "own",
+              "weights": "1 0 -1",
+              "offset": 128
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "last.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "last",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "76624458424d4931010001000400000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "premultiply",
+      "source": "scripts/bitsmixer/filter-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "ff0000ff0000ff00",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgba",
+              "width": 2
+            }
+          },
+          "before": {
+            "type": "op",
+            "op": "image.alpha.premultiply",
+            "opVersion": 1
+          },
+          "last": {
+            "type": "op",
+            "op": "image.filter.convolve",
+            "opVersion": 1,
+            "params": {
+              "kernel": "own",
+              "weights": "1 1 1",
+              "alpha": true
+            }
+          },
+          "after": {
+            "type": "op",
+            "op": "image.alpha.premultiply",
+            "opVersion": 1,
+            "params": {
+              "direction": "divide"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "before.in"
+          },
+          {
+            "from": "before.out",
+            "to": "last.in"
+          },
+          {
+            "from": "last.out",
+            "to": "after.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "after",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ff0000aaff000055424d4931010004000200000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

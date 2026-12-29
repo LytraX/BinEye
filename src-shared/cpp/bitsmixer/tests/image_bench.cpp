@@ -340,6 +340,33 @@ void runImageBench(const std::string& path, const std::string& folder) {
                      {"image.area.turn", {{"turn", RawParam::ofString("half")}}},
                      {"image.area.turn", {{"turn", RawParam::ofString("right")}}}})
                 inSteps(label + ", " + op, op, {{"in", made}}, params);
+            // 5 × 5 is a product of a row and a column; Sharpen and the widest aren't
+            std::string widest;
+            for (int i = 0; i < 225; ++i)
+                widest += std::to_string(i * i % 17 - 3) + (i % 15 == 14 ? "\n" : " ");
+            for (const char* kernel : {"sharpen", "gaussian5", "own"})
+                inSteps(label + ", image.filter.convolve, " + kernel, "image.filter.convolve",
+                        {{"in", made}},
+                        {{"kernel", RawParam::ofString(kernel)},
+                         {"weights", RawParam::ofString(widest)}});
+            // The same picture with an alpha to multiply by
+            RunInputs four;
+            four["in"] = runOp(store, *findOp("image.raw.to-bytes"),
+                               {{"format", RawParam::ofString("rgba")}}, {{"in", made}})
+                             .outputs.at(0);
+            const Rope withAlpha =
+                runOp(store, *findOp("image.raw.make"),
+                      {{"format", RawParam::ofString("rgba")}, {"width", RawParam::ofInt(w)}}, four)
+                    .outputs.at(0);
+            for (const char* direction : {"multiply", "divide"})
+                inSteps(label + ", image.alpha.premultiply, " + direction,
+                        "image.alpha.premultiply", {{"in", withAlpha}},
+                        {{"direction", RawParam::ofString(direction)}});
+            for (const char* format : {"asIs", "rgba", "rgb565"})
+                inSteps(label + ", image.raw.to-bytes, " + format, "image.raw.to-bytes",
+                        {{"in", made}}, {{"format", RawParam::ofString(format)}});
+            inSteps(label + ", image.file.encode, bmp", "image.file.encode", {{"in", made}},
+                    {{"format", RawParam::ofString("bmp")}});
             // Another picture of its size, so every row is worked on and every row differs
             const Rope other =
                 runOp(store, *findOp("image.area.turn"),

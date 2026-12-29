@@ -1,0 +1,80 @@
+{
+  "title": "Convolve",
+  "description": "Sharpen or blur a picture, find its edges, or use any kernel of your own. Each value becomes the sum of its neighbours' values, each times the kernel's number at that place, divided by Divisor to the nearest whole number, halves up, plus Offset, and cut to 0 to 255, or 65,535 with 16 bits a channel. The kernel lies on the picture as it's written, not turned round, as in OpenCV; Pillow takes its rows from the last one up. Red, green and blue change and alpha stays. A clear pixel's colour counts like any other: when it shouldn't, put Premultiply alpha before this with Multiply and after it with Divide, and set Alpha too. Grey stays grey, and a palette's pixels are taken as their colours.",
+  "ports": {
+    "in": {
+      "label": "Image",
+      "tooltip": "The picture"
+    },
+    "out": {
+      "label": "Image",
+      "tooltip": "The picture with its new values, of the same size and bits a channel"
+    }
+  },
+  "params": {
+    "kernel": {
+      "label": "Kernel",
+      "tooltip": "The numbers its neighbours are multiplied by. Your own starts from the ones chosen before",
+      "description": "The rows of each, with a slash between two. Sharpen: 0 -1 0 / -1 5 -1 / 0 -1 0. Box 3 × 3: 1 1 1 / 1 1 1 / 1 1 1. Gaussian 3 × 3: 1 2 1 / 2 4 2 / 1 2 1. Gaussian 5 × 5: 1 4 6 4 1 / 4 16 24 16 4 / 6 24 36 24 6 / 4 16 24 16 4 / 1 4 6 4 1. Edges (Laplacian): 0 1 0 / 1 -4 1 / 0 1 0. Sobel across: -1 0 1 / -2 0 2 / -1 0 1. Sobel down: -1 -2 -1 / 0 0 0 / 1 2 1. Emboss: -2 -1 0 / -1 1 1 / 0 1 2",
+      "values": {
+        "sharpen": "Sharpen",
+        "box": "Box 3 × 3",
+        "gaussian3": "Gaussian 3 × 3",
+        "gaussian5": "Gaussian 5 × 5",
+        "laplacian": "Edges (Laplacian)",
+        "sobelAcross": "Sobel across",
+        "sobelDown": "Sobel down",
+        "emboss": "Emboss",
+        "own": "Your own"
+      }
+    },
+    "weights": {
+      "label": "Numbers",
+      "tooltip": "A line for each row, with spaces or commas between whole numbers. An odd number of rows and columns, 1 to 15 each"
+    },
+    "divisor": {
+      "label": "Divisor",
+      "tooltip": "Auto: the sum of the kernel's numbers, so that even areas keep their brightness, or 1 when the sum is 0. Fixed: your number",
+      "values": {
+        "auto": "Auto",
+        "fixed": "Fixed"
+      }
+    },
+    "by": {
+      "label": "Divide by",
+      "tooltip": "What each sum is divided by: any whole number but 0"
+    },
+    "offset": {
+      "label": "Offset",
+      "tooltip": "Added after the division. 128 shows the negative values of Sobel, Edges or Emboss too, around a middle grey"
+    },
+    "edges": {
+      "label": "Edges",
+      "tooltip": "What lies outside the picture: its outermost pixel again, the picture mirrored, its other side, or black",
+      "description": "The pixels to the left of a row a b c d. Repeat: a a. Mirror: c b, so the outermost pixel isn't there twice. Wrap: c d, as if the picture went on from its other side. Black: 0, and with Alpha too also clear",
+      "values": {
+        "repeat": "Repeat",
+        "mirror": "Mirror",
+        "wrap": "Wrap",
+        "black": "Black"
+      }
+    },
+    "alpha": {
+      "label": "Alpha too",
+      "tooltip": "On: alpha changes as the colours do. Off: it stays as it is"
+    }
+  },
+  "errors": {
+    "noKernel": "The kernel has no numbers",
+    "notNumber": "Row {{row}}, number {{number}}: “{{text}}” isn't a whole number",
+    "tooFar": "Row {{row}}, number {{number}}: {{text}} isn't between -65,535 and 65,535",
+    "uneven": "Row {{row}} has {{count}} numbers, and row 1 has {{first}}",
+    "size": "The kernel is {{width}} × {{height}}. Both must be odd, 1 to 15",
+    "noDivisor": "The divisor can't be 0"
+  },
+  "examples": {
+    "sharpen": "A dot on grey. The middle: 5 × 130 - 4 × 100 = 250. Beside it: 5 × 100 - 3 × 100 - 130 = 70",
+    "own": "One row, 1 0 -1, plus 128: each pixel's left neighbour less its right one",
+    "premultiply": "A red pixel beside a clear blue one, blurred. With Premultiply alpha around it, no blue gets in"
+  }
+}

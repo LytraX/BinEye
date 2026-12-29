@@ -639,6 +639,8 @@ describe('BitsMixer ops', () => {
       'image.palette.set',
       // A source past the edge, pictures of two depths
       'image.combine.raster',
+      // A kernel that isn't numbers in rows
+      'image.filter.convolve',
       'record.path.record',
       // An item that By doesn't take: a float in a running AND
       'list.accumulate.numbers',

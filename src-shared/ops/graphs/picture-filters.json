@@ -1,0 +1,287 @@
+{
+  "source": "made: two pictures through Premultiply alpha, Convolve and back, one written as RGB565 and read again, and Convolve's divisor and offset from wires. The values are scripts/bitsmixer/filter-ops-oracle.py's",
+  "graph": {
+    "nodes": {
+      "list": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "c8643280ff000000010203ff0a141efe"
+              },
+              {
+                "hex": "00000001ffffffff8080808020406080"
+              }
+            ]
+          }
+        }
+      },
+      "make": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "format": "rgba",
+          "width": 2
+        }
+      },
+      "before": {
+        "type": "op",
+        "op": "image.alpha.premultiply",
+        "opVersion": 1
+      },
+      "blur": {
+        "type": "op",
+        "op": "image.filter.convolve",
+        "opVersion": 1,
+        "params": {
+          "kernel": "gaussian3",
+          "alpha": true
+        }
+      },
+      "after": {
+        "type": "op",
+        "op": "image.alpha.premultiply",
+        "opVersion": 1,
+        "params": {
+          "direction": "divide"
+        }
+      },
+      "one": {
+        "type": "op",
+        "op": "list.shape.first",
+        "opVersion": 1
+      },
+      "raw": {
+        "type": "op",
+        "op": "image.raw.to-bytes",
+        "opVersion": 1,
+        "params": {
+          "format": "rgb565",
+          "stride": "four",
+          "bottomUp": true
+        }
+      },
+      "again": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "width": 2,
+          "format": "rgb565",
+          "stride": "four",
+          "bottomUp": true
+        }
+      },
+      "bmp": {
+        "type": "op",
+        "op": "image.file.encode",
+        "opVersion": 1,
+        "params": {
+          "format": "bmp"
+        }
+      },
+      "decoded": {
+        "type": "op",
+        "op": "image.file.decode",
+        "opVersion": 1
+      },
+      "by": {
+        "type": "input",
+        "value": {
+          "hex": "000040000300000000000000",
+          "valueType": "number"
+        }
+      },
+      "more": {
+        "type": "input",
+        "value": {
+          "hex": "000040001400000000000000",
+          "valueType": "number"
+        }
+      },
+      "wired": {
+        "type": "op",
+        "op": "image.filter.convolve",
+        "opVersion": 1,
+        "params": {
+          "kernel": "box",
+          "divisor": "fixed"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "list.out",
+        "to": "make.in"
+      },
+      {
+        "from": "make.image",
+        "to": "before.in"
+      },
+      {
+        "from": "before.out",
+        "to": "blur.in"
+      },
+      {
+        "from": "blur.out",
+        "to": "after.in"
+      },
+      {
+        "from": "make.image",
+        "to": "one.in"
+      },
+      {
+        "from": "one.out",
+        "to": "raw.in"
+      },
+      {
+        "from": "raw.out",
+        "to": "again.in"
+      },
+      {
+        "from": "one.out",
+        "to": "bmp.in"
+      },
+      {
+        "from": "bmp.out",
+        "to": "decoded.in"
+      },
+      {
+        "from": "one.out",
+        "to": "wired.in"
+      },
+      {
+        "from": "by.out",
+        "to": "wired.by"
+      },
+      {
+        "from": "more.out",
+        "to": "wired.offset"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "each picture blurred",
+      "request": {
+        "node": "blur",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "391e1188150d0b58150e0cd70c0f13c7424d4931010004000200000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "3d3e3f5096999cb0373a3d70454e5790424d4931010004000200000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        },
+        "lift": {
+          "items": 2
+        }
+      }
+    },
+    {
+      "name": "and divided by its alpha again",
+      "request": {
+        "node": "after",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "image",
+          "items": [
+            {
+              "hex": "6b3820883d26205819110ed70f1318c7424d4931010004000200000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "hex": "c2c6c950d9dee2b07d848b707a8a9a90424d4931010004000200000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "two rows of a small screen's pixels",
+      "request": {
+        "node": "raw",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000a40826c300f8"
+        }
+      }
+    },
+    {
+      "name": "read with the same settings",
+      "request": {
+        "node": "again",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "0000a40826c300f8424d493101000a010200000002000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a BMP and back: the same pixels",
+      "request": {
+        "node": "decoded",
+        "port": "image"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "c8643280ff000000010203ff0a141efe424d4931010004000200000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a divisor and an offset from wires",
+      "request": {
+        "node": "wired",
+        "port": "out"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "ffa16380ff654a00f6674dffff514ffe424d4931010004000200000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a divisor of 0 comes in",
+      "edit": {
+        "setInput": {
+          "node": "by",
+          "value": {
+            "hex": "000040000000000000000000",
+            "valueType": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "is refused",
+      "request": {
+        "node": "wired"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "image.filter.convolve.errors.noDivisor"
+      }
+    }
+  ]
+}

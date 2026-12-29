@@ -2,7 +2,7 @@
 title: Pictures from raw bytes
 description: See a frame buffer or a bitmap from memory as a picture, and save it as a PNG.
 order: 14
-words: write BMP, save BMP, convert to RGB565, C array, JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, make a GIF, GIF maker, encode, convert GIF, frame, all frames, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, bit plane, LSB, lowest bits, split, join, crop, cut out, turn, rotate, mirror, flip, Exif, upright, BitBlt, raster operation, ROP, SRCAND, SRCPAINT, mask, sprite, compare, difference, screenshot, histogram, frame buffer, framebuffer, bitmap, raw pixels, pixel value, offset, zoom, grid, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
+words: sharpen, blur, Gaussian, Sobel, edge detection, convolution, kernel, filter, premultiplied alpha, layered window, write BMP, save BMP, convert to RGB565, C array, JPEG, JPG, photo, PNG file, GIF, BMP, WebP, SVG, vector, logo, APNG, animated GIF, animated WebP, animation, make a GIF, GIF maker, encode, convert GIF, frame, all frames, palette, decode, channels, red, green, blue, alpha, transparent, redacted, hidden, bit plane, LSB, lowest bits, split, join, crop, cut out, turn, rotate, mirror, flip, Exif, upright, BitBlt, raster operation, ROP, SRCAND, SRCPAINT, mask, sprite, compare, difference, screenshot, histogram, frame buffer, framebuffer, bitmap, raw pixels, pixel value, offset, zoom, grid, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
 ---
 
 A picture in memory is only numbers: there's no name, no size and no format in it. When you know those, or can guess
@@ -297,6 +297,30 @@ b4100000000049454e44ae426082
 
 An operation with a pattern takes one at **Pattern**. For any of the 256 codes, choose **By number**: the tooltip of
 **Code** says how to work one out.
+
+## Sharpen, blur or find edges
+
+<Op id="image.filter.convolve" /> gives each value of a picture a new one, worked out from the values around it. The numbers are small
+enough here to check by hand:
+
+1. Paste `646464 648264 646464` into an <Node id="bitsmixer/input" /> in **Hex**: nine grey pixels of 100, and one of them, in
+   the middle, 130.
+2. Wire it to <Op id="image.raw.make" /> with **Format** at **Grey 8** and **Width** at `3`, and that to <Op id="image.filter.convolve" />.
+3. Leave **Kernel** at **Sharpen**. Its rows are `0 -1 0`, `-1 5 -1` and `0 -1 0`: five times the pixel, less the four beside it.
+4. Wire <Op id="image.raw.to-bytes" /> and a <Node id="bitsmixer/monitor.hex" /> after it: `64 46 64 46 FA 46 64 46 64`.
+
+The first pixel has nothing above it or to its left. **Edges** at **Repeat** takes the outermost pixel again, so the four
+are 100, 100, 100 and 100, and 5 × 100 - 400 = 100, `64`. The second one has the dot under it: 5 × 100 - 100 - 100 - 100 - 130 = 70,
+`46`. The dot becomes 5 × 130 - 400 = 250, `FA`.
+
+- **Your own** starts with the numbers of the kernel chosen before. Write a line for each row.
+- **A blur** divides by the sum of the kernel's numbers, which **Divisor** at **Auto** does by itself.
+- **Sobel** and **Edges** give negative numbers too, which are cut to 0. Set **Offset** to `128` to see them around a middle grey.
+- **Around clear pixels** a blur mixes in colours that nobody sees. Put <Op id="image.alpha.premultiply" /> before it, switch
+  **Alpha too** on, and put a second one after it with **Direction** at **Divide**.
+
+Windows' `AlphaBlend` and `UpdateLayeredWindow` take premultiplied pixels as well. For their bytes, wire
+<Op id="image.alpha.premultiply" /> to <Op id="image.raw.to-bytes" /> with **Format** at **BGRA**.
 
 ## Compare two pictures
 

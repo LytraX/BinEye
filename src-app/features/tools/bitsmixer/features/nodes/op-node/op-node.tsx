@@ -68,6 +68,7 @@ import styles from '../bm-node.module.scss';
 import { InputType } from './input-type';
 import { PassLine } from './pass-line';
 import { COMPARE_IMAGES, CompareNote, RASTER_OPERATION, RasterNote } from './pictures-note';
+import { CONVOLVE } from '@shared/tools/bitsmixer/convolve-kernels';
 import { HISTOGRAM, PIXELS_NOTE_OPS, PixelsNote } from './pixels-note';
 import { MatchesStrip, QueryExpression, QueryStrips } from './query-strips';
 import { TemplateSlots, TemplateWiresNotice } from './template-rows';
@@ -86,6 +87,7 @@ const LONG_ERROR_OPS: ReadonlySet<string> = new Set([
   ENCODE_ANIMATION,
   PIXELS_TO_BYTES,
   'image.file.encode',
+  CONVOLVE,
 ]);
 // An output that this picture just doesn't have: said quietly, not as an error
 const ABSENT_ERRORS: ReadonlySet<string> = new Set([

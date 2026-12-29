@@ -48,6 +48,11 @@ describe('pixelsNotes', () => {
     expect(taken('grey8', 'rgb')).toBeNull();
   });
 
+  it('says that Convolve took a palette’s colours', () => {
+    expect(pixelsNotes('image.filter.convolve', picture('index8'), {}).taken).toBe('palette');
+    expect(pixelsNotes('image.filter.convolve', picture('grey8'), {}).taken).toBeNull();
+  });
+
   it('counts the bits that fill no byte', () => {
     const left = (format: PixelFormat, width: number, channels: string, bits: number) =>
       pixelsNotes(lowest, picture(format, width), { channels, bits }).bitsLeft;
