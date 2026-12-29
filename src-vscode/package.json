@@ -272,6 +272,19 @@
     },
     "configuration": [
       {
+        "id": "bineye.general",
+        "title": "General",
+        "order": 0,
+        "properties": {
+          "bineye.showTooltips": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "markdownDescription": "Show tooltips. Errors and cut-off text are always shown."
+          }
+        }
+      },
+      {
         "id": "bineye.words",
         "title": "Words",
         "order": 1,

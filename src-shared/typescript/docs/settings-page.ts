@@ -38,6 +38,12 @@ const SPECS: Record<SettingId, SettingSpec> = {
     label: 'ui.updates.setting',
     hint: 'ui.updates.settingHint',
   },
+  showTooltips: {
+    section: 'general',
+    group: 'ui.settings.general',
+    label: 'ui.settings.showTooltips',
+    hint: 'ui.settings.showTooltipsHint',
+  },
   'words.calculator.dragLock': {
     section: 'words',
     group: 'tools.words.settings.calculator',

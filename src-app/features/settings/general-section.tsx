@@ -13,6 +13,8 @@ import Box from '@mui/joy/Box';
 import Typography from '@mui/joy/Typography';
 import { markdownLinkRenderer } from '@ui/markdown-links';
 import { RecentGroup } from '@features/recent/recent-setting';
+import { useShowTooltips, useTooltipSettings } from '@utils/store/tooltip-settings';
+import { SettingRow, SettingSwitch } from '@ui/settings-page';
 import { UpdatesGroup } from '@features/updates';
 import { OptionDivider, QuietLine, SectionTitle, SettingGroup } from '@ui/settings-page';
 import { isCppBackend, isLinux, isMacOS, isWindows } from '@utils/system';
@@ -51,10 +53,20 @@ function StorageLine() {
 export function GeneralSection() {
   const { t } = useTranslation();
   const link = markdownLinkRenderer.link;
+  const showTooltips = useShowTooltips();
+  const { setShowTooltips } = useTooltipSettings.getState();
+  const label = t('ui.settings.showTooltips');
   return (
     <>
       <SectionTitle>{t('ui.settings.general')}</SectionTitle>
       <UpdatesGroup />
+      <OptionDivider />
+      <SettingRow
+        id="showTooltips"
+        label={label}
+        hint={t('ui.settings.showTooltipsHint')}
+        control={<SettingSwitch checked={showTooltips} label={label} onChange={setShowTooltips} />}
+      />
       <OptionDivider />
       {isCppBackend && (
         <>

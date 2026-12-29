@@ -78,7 +78,11 @@ describe('the manifest', () => {
   });
 
   it('one category per tool, under the extension', () => {
-    expect(manifest.contributes.configuration.map(c => c.title)).toEqual(['Words', 'BitsMixer']);
+    expect(manifest.contributes.configuration.map(c => c.title)).toEqual([
+      'General',
+      'Words',
+      'BitsMixer',
+    ]);
   });
 
   it('declares BinEye: Settings', () => {
