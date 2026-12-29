@@ -1,6 +1,7 @@
 {
   "title": "Pin as a list",
   "description": "A Tree monitor's pin with a list type (task 131): the array its path finds, as a list of its items, each the item type: text, number, bool or bytes (Query's Values' rules).",
+  "summary": "Turns the array at a Tree pin’s path into a list of text, numbers, bools or bytes",
   "ports": {
     "in": {
       "label": "Tree",

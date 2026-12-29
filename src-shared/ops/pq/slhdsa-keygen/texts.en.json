@@ -1,6 +1,7 @@
 {
   "title": "SLH-DSA key generation",
   "description": "SLH-DSA's key generation (FIPS 205, slh_keygen_internal) from a seed, SK.seed, SK.prf and PK.seed one after another: the public key and the private key, in FIPS 205's encodings. The same seed gives the same keys. Press Generate to store a new seed. SPHINCS+ is its earlier name.",
+  "summary": "Makes an SLH-DSA public and private key from the seed fields",
   "ports": {
     "publicKey": {
       "label": "Public key",

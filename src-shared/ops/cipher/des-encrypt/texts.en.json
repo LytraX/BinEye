@@ -1,6 +1,7 @@
 {
   "title": "DES encrypt",
   "description": "Encrypts with DES (FIPS 46-3) or Triple DES (NIST SP 800-67: encrypt, decrypt, encrypt with two or three keys) in one of FIPS 81's modes: ECB, CBC, CFB (64-bit) or OFB. Broken for new use: DES's 56-bit key is searched in a day, and 3DES's 64-bit block repeats past a few gigabytes under one key (Sweet32). For reading what old systems wrote. ECB gives equal ciphertext for equal plaintext blocks.",
+  "summary": "Encrypts with DES or Triple DES in the chosen mode",
   "ports": {
     "in": {
       "label": "Plaintext",

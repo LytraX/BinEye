@@ -1,6 +1,7 @@
 {
   "title": "Parse CSV",
   "description": "Reads CSV text (RFC 4180) into a tree: with a header, a list of records keyed by the header's names, or a list of lists with the names on the Names output; without one, a list of lists. Every value is text, as written: nothing is guessed, so 01234 stays 01234. Quoted fields may hold the delimiter, line breaks and \"\" for a quote. Detect picks the comma, semicolon, tab or pipe that splits the first rows alike, or the one a first line like sep=; declares, and the node shows which. Blank lines at the end aren't rows. Nothing is copied: every value in the tree is a range of the input's bytes.",
+  "summary": "Reads CSV into a tree of records or rows. A header can name the columns",
   "ports": {
     "in": {
       "label": "CSV",

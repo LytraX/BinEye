@@ -1,6 +1,7 @@
 {
   "title": "Quoted-printable decode",
   "description": "Turns quoted-printable text (RFC 2045, MIME) back into bytes: = and two hex digits become their byte, soft line breaks and the spaces at the ends of lines go, and line breaks stay as they are.",
+  "summary": "Turns quoted-printable text back into bytes and removes soft line breaks",
   "ports": {
     "in": { "label": "Quoted-printable", "tooltip": "The quoted-printable text, as bytes" },
     "out": { "label": "Bytes", "tooltip": "The decoded bytes" }

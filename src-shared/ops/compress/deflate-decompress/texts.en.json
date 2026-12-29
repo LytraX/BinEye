@@ -1,6 +1,7 @@
 {
   "title": "Deflate decompress",
   "description": "Decompresses deflate (RFC 1951): a gzip file (.gz, HTTP's Content-Encoding: RFC 1952), a zlib stream (inside PNG and PDF: RFC 1950) or raw deflate (as inside ZIP), as Format says, never guessed. A gzip file's members are read one after another; bytes after the last one, a truncated stream and a wrong CRC-32, ADLER-32 or length are errors with their offset",
+  "summary": "Decompresses gzip, zlib or raw deflate according to Format",
   "ports": {
     "in": {
       "label": "Compressed",

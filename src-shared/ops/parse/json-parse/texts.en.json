@@ -1,6 +1,7 @@
 {
   "title": "Parse JSON",
   "description": "Reads JSON text into a tree, for a Tree monitor and its pins: strict JSON (RFC 8259), JSONC (comments and trailing commas, as in tsconfig.json and VS Code's settings) or JSON5. Nothing is copied: every value in the tree is a range of the input's bytes. Numbers keep their text; a name an object has twice is kept twice. Comments are kept beside the tree, never in it: the Comments output lists them.",
+  "summary": "Reads strict JSON, JSONC or JSON5 into a tree for the Tree monitor and its pins",
   "ports": {
     "in": {
       "label": "JSON",

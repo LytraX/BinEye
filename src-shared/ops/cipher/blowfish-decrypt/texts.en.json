@@ -1,6 +1,7 @@
 {
   "title": "Blowfish decrypt",
   "description": "Decrypts with Blowfish (Schneier, 1993), a 64-bit block and a key of 1 to 72 bytes (the standard says 4 to 56), in ECB, CBC, CFB (64-bit) or OFB, as OpenSSL's bf-ecb, bf-cbc, bf-cfb and bf-ofb. For reading what old tools wrote: its 64-bit block repeats past a few gigabytes under one key. ECB gives equal plaintext for equal ciphertext blocks.",
+  "summary": "Decrypts with Blowfish using a key of 1 to 72 bytes",
   "ports": {
     "in": {
       "label": "Ciphertext",

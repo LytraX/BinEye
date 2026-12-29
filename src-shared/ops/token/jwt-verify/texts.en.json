@@ -1,6 +1,7 @@
 {
   "title": "JWT Verify",
   "description": "Checks a JSON Web Token's signature with a key (a secret, a PEM, a JWK or a JWK Set) and its claims: exp and nbf against a time, iss, aud, sub and required claims against their values. True only when the signature and every check that ran pass; Reason says why not. The header's alg is used only when it fits the key (no algorithm confusion), alg none never verifies, and keys in the header are never used.",
+  "summary": "Checks a token’s signature and its claims against the supplied key and values",
   "ports": {
     "in": {
       "label": "Token",

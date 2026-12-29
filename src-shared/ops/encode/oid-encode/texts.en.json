@@ -1,6 +1,7 @@
 {
   "title": "OID encode",
   "description": "A dotted object identifier, such as 1.2.840.113549.1.1.11, as its DER bytes (X.690 8.19): the first two arcs as one subidentifier (first × 40 + second), each arc in base 128. Arcs of any size. Without the tag and length by default, as most tools write an OID's hex; With tag adds them. The first arc is 0, 1 or 2, and under 0 and 1 the second is 0 to 39",
+  "summary": "Writes a dotted object identifier as DER bytes",
   "ports": {
     "in": { "label": "OID", "tooltip": "The dotted text: decimal arcs, single dots between them" },
     "out": { "label": "Bytes", "tooltip": "The OID's DER content, or the whole element with tag" }

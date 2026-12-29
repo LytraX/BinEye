@@ -1,6 +1,7 @@
 {
   "title": "Parse ASN.1",
   "description": "BER or DER bytes (X.690) as a tree: each element's class, tag number, type, constructed or primitive, offset, header and content lengths, and its value — an INTEGER in decimal and hex, an OID dotted with OpenSSL's name for it, the string types as text, UTCTime and GeneralizedTime as written and as a date, a BOOLEAN, a NULL, a BIT STRING's unused bits and hex, any other primitive in hex. Definite and indefinite lengths. Each element's row marks its bytes in a Hex view. Bytes after the last whole element are listed as a last item with a note, so a bundle of DER certificates reads as several elements",
+  "summary": "Reads BER or DER into a tree of ASN.1 elements, with their types, byte ranges and values",
   "ports": {
     "in": { "label": "DER", "tooltip": "The BER or DER bytes: PEM decode gives them from a PEM" },
     "out": {

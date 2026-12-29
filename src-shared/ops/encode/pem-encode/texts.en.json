@@ -1,6 +1,7 @@
 {
   "title": "PEM encode",
   "description": "Bytes as a PEM block (RFC 7468): a -----BEGIN <label>----- line, the bytes in Base64 in lines of 64 characters, and the -----END <label>----- line, each line ending with a line feed, or with CR LF as Windows files are written. Bytes is one block, or a list of blocks (PEM decode's Blocks): one text with every block in order. The label is typed, or wired from another node: one label (PEM decode's Label) for every block, or a list of labels (PEM decode's Labels) paired with the blocks in order. PEM decode reads it back",
+  "summary": "Writes bytes as a PEM block with a label and Base64 lines",
   "ports": {
     "in": {
       "label": "Bytes",

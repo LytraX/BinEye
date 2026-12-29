@@ -1,6 +1,7 @@
 {
   "title": "Change case",
   "description": "Changes a text to upper case, lower case or title case, or its first letter alone, by Unicode's full mappings (Unicode 18): ß becomes SS, so a text can get longer. Lowercase Σ at a word's end becomes ς. No locale: Turkish dotted and dotless i and the like follow the default rules, the same on every machine. On a list of texts, changes each one.",
+  "summary": "Changes text to upper, lower or title case, or changes the first letter with the opposite case for the rest",
   "ports": {
     "in": {
       "label": "Text",

@@ -1,6 +1,7 @@
 {
   "title": "LEB128 encode",
   "description": "Writes a number, or a list of numbers one after the other, as LEB128: seven bits in each byte, the lowest first, with the top bit set in every byte but a number's last. It's the varint of Protobuf, WebAssembly and DWARF. Each number takes as few bytes as its form allows.",
+  "summary": "Writes a number or a list of numbers in variable-length LEB128",
   "ports": {
     "in": {
       "label": "Numbers",

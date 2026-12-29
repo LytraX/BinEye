@@ -1,6 +1,7 @@
 {
   "title": "Deflate compress",
   "description": "Compresses with deflate (RFC 1951) in a gzip file (.gz, HTTP's Content-Encoding: RFC 1952), a zlib stream (inside PNG and PDF: RFC 1950) or raw (as inside ZIP), on zlib-ng. The same bytes on every platform for the same input and settings: gzip's header has no name and no time, and its OS byte is 255 (unknown)",
+  "summary": "Compresses bytes as gzip, zlib or raw deflate",
   "ports": {
     "in": {
       "label": "Input",

@@ -73,6 +73,11 @@ export function renderOpTextsModule(tree: TextTree): string {
   ].join('\n');
 }
 
+/** The complete first sentence used in an op's list hover */
+export function opFirstSentence(text: string): string {
+  return text.match(/^.*?[.!?](?=\s|$)/s)?.[0] ?? text;
+}
+
 /** The full text for a port or setting outside a hover */
 export function opFieldDescription({
   description,

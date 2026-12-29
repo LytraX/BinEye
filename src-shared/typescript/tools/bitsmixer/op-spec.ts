@@ -7,6 +7,7 @@
  *
  * Kept free of imports other than zod: the generator runs it under plain Node.
  */
+import { opFirstSentence } from './op-texts';
 import { z } from 'zod';
 import { readInt } from '../../format/common/int-value';
 import { lengthOk } from '../../utils/length-constraint';
@@ -952,39 +953,52 @@ const descriptionText = z
   .optional();
 
 /** The texts of one op (`texts.en.json`) */
-export const opTextsSchema = z.strictObject({
-  title: z.string().min(1),
-  description: z.string().min(1),
-  ports: z.record(
-    z.string(),
-    z.strictObject({
-      label: z.string().min(1),
-      tooltip: tooltipText,
-      description: descriptionText,
-      /** An output's name on its strip, where the label is longer than `OUTPUT_NAME_MAX` */
-      short: z.string().min(1).max(OUTPUT_NAME_MAX).optional(),
-    })
-  ),
-  params: z.record(
-    z.string(),
-    z.strictObject({
-      label: z.string().min(1),
-      tooltip: tooltipText,
-      description: descriptionText,
-      values: z.record(z.string(), z.string().min(1)).optional(),
-      /** What its field says while it's empty ("Wire Random bytes here") */
-      empty: z.string().min(1).optional(),
-      /**
-       * What a wire carrying a record, refused on its port, is told to do instead (Extract file's
-       * Entry, "pin the entry's name"); the drop hint adds it to its words
-       */
-      fromRecord: z.string().min(1).optional(),
-    })
-  ),
-  errors: z.record(z.string().regex(ERROR_KEY), z.string().min(1)),
-  /** Each example's caption (`examples.json`), by the example's id: one sentence, what it shows */
-  examples: z.record(z.string(), z.string().min(1)).optional(),
-});
+export const opTextsSchema = z
+  .strictObject({
+    title: z.string().min(1),
+    description: z.string().min(1),
+    summary: tooltipText.optional(),
+    ports: z.record(
+      z.string(),
+      z.strictObject({
+        label: z.string().min(1),
+        tooltip: tooltipText,
+        description: descriptionText,
+        /** An output's name on its strip, where the label is longer than `OUTPUT_NAME_MAX` */
+        short: z.string().min(1).max(OUTPUT_NAME_MAX).optional(),
+      })
+    ),
+    params: z.record(
+      z.string(),
+      z.strictObject({
+        label: z.string().min(1),
+        tooltip: tooltipText,
+        description: descriptionText,
+        values: z.record(z.string(), z.string().min(1)).optional(),
+        /** What its field says while it's empty ("Wire Random bytes here") */
+        empty: z.string().min(1).optional(),
+        /**
+         * What a wire carrying a record, refused on its port, is told to do instead (Extract file's
+         * Entry, "pin the entry's name"); the drop hint adds it to its words
+         */
+        fromRecord: z.string().min(1).optional(),
+      })
+    ),
+    errors: z.record(z.string().regex(ERROR_KEY), z.string().min(1)),
+    /** Each example's caption (`examples.json`), by the example's id: one sentence, what it shows */
+    examples: z.record(z.string(), z.string().min(1)).optional(),
+  })
+  .superRefine(({ description, summary }, ctx) => {
+    const needsSummary = opFirstSentence(description).length > TOOLTIP_MAX;
+    if (needsSummary === (summary !== undefined)) return;
+    ctx.addIssue({
+      code: 'custom',
+      path: ['summary'],
+      message: needsSummary
+        ? 'required when the first sentence exceeds the tooltip limit'
+        : 'only used when the first sentence exceeds the tooltip limit',
+    });
+  });
 
 export type OpTexts = z.infer<typeof opTextsSchema>;
 

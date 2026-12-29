@@ -5728,7 +5728,9 @@ After Extract, three sections group the structured-data ops in this order:
 Search matches every word in titles, ids and `aliases`, then in descriptions (the shared
 `sidebar-search.ts`, tested): a title that starts with the query first, then a word of a title ("json" finds Parse
 JSON), then an alias, then the rest; while searching the groups come in the order of their best
-match. Each entry shows its title, its category's colour and its signature, the
+match. An op's hover shows the first sentence of its description, or its short summary when that
+sentence takes more than 160 characters. A search-only choice uses its setting's tooltip. Each
+entry shows its title, its category's colour and its signature, the
 input and output ports' glyphs drawn by the canvas's port component ("Ports"). A click
 adds the node in a free spot of the visible area (`findFreePosition`); a drag places it where it's
 dropped on the sheet; Enter in the search adds the first match. The inputs (the File node) and the

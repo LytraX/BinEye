@@ -1,6 +1,7 @@
 {
   "title": "List archive",
   "description": "Lists the entries of a ZIP, a tar, a 7z or a RAR (RAR5, and 1.5 to 4.x): each one's name, kind, sizes, method, time and where its data is in the archive, for a Tree view that highlights an entry's data in a Hex view; and the archive's own facts. ZIP is read from its central directory, as unzip reads it; tar header by header; a 7z from its header (unpacked first when it's packed); a RAR header by header. Nothing is written to a disk, and nothing is guessed: bytes that aren't the format fail, saying what they are. A .tar.gz is Deflate decompress, then List archive (tar). A volume of a split 7z or a RAR set is refused in words",
+  "summary": "Lists entries and archive facts from ZIP, tar, 7z or RAR. An entry can mark its data in a Hex view",
   "ports": {
     "in": {
       "label": "Archive",

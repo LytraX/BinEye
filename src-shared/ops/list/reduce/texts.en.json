@@ -1,6 +1,7 @@
 {
   "title": "Reduce",
   "description": "One number from a list of numbers: its sum, product, smallest, largest, average or median, its variance or standard deviation, how many different numbers it has, or the AND, OR or XOR of all its integers. Takes the list whole.",
+  "summary": "Reduces a list of numbers to one result, such as a sum, median, variance or bitwise result",
   "ports": {
     "in": { "label": "Numbers", "tooltip": "A list of numbers" },
     "out": { "label": "Result", "tooltip": "One number" }

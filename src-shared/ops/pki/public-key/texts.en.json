@@ -1,6 +1,7 @@
 {
   "title": "Public key",
   "description": "The public key of a certificate, a CSR, a private key (PKCS #8, or the traditional RSA PRIVATE KEY and EC PRIVATE KEY forms) or a public key, in PEM or DER, as a SubjectPublicKeyInfo: PEM text and DER bytes, with the key's algorithm, size and curve. RSA, RSA-PSS, EC (P-256, P-384, P-521, secp256k1 and the other named curves), Ed25519, Ed448, X25519 and X448. A private key's own values never leave the op. In a PEM of several blocks, the first block that holds a key or a certificate is read. An encrypted private key is refused: BinEye doesn't take passphrases yet",
+  "summary": "Extracts a public key from PEM or DER and returns it as PEM text and DER bytes",
   "ports": {
     "in": {
       "label": "Key or certificate",

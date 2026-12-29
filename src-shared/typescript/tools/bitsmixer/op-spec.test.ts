@@ -54,6 +54,23 @@ describe('op field texts', () => {
   }
 });
 
+it('requires a short summary exactly when the first sentence is too long', () => {
+  const base = { title: 'Op', ports: {}, params: {}, errors: {} };
+  const short = `${'a'.repeat(159)}. ${'b'.repeat(200)}.`;
+  const long = `${'a'.repeat(160)}. More details.`;
+  expect(opTextsSchema.safeParse({ ...base, description: short }).success).toBe(true);
+  expect(opTextsSchema.safeParse({ ...base, description: short, summary: 'Short' }).success).toBe(
+    false
+  );
+  expect(opTextsSchema.safeParse({ ...base, description: long }).success).toBe(false);
+  expect(
+    opTextsSchema.safeParse({ ...base, description: long, summary: 's'.repeat(160) }).success
+  ).toBe(true);
+  expect(
+    opTextsSchema.safeParse({ ...base, description: long, summary: 's'.repeat(161) }).success
+  ).toBe(false);
+});
+
 describe('BitsMixer ops', () => {
   it('uses the category as the ID prefix in the op table', () => {
     expect(pageSpecs.filter(spec => spec.id.split('.')[0] !== spec.category)).toEqual([]);

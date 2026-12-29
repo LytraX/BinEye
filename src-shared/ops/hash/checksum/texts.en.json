@@ -1,6 +1,7 @@
 {
   "title": "Checksum",
   "description": "The small checksums of protocols and firmware: the sum of all bytes in 8, 16 or 32 bits, the XOR of all bytes, the Internet checksum (RFC 1071), and Fletcher-16, -32 and -64. The value is a number, so it compares in a Check and writes with Write number. CRC and Adler-32 are ops of their own. It finds accidental changes, not deliberate ones.",
+  "summary": "Gives a byte sum, XOR, Internet checksum or Fletcher checksum",
   "ports": {
     "in": {
       "label": "Bytes",

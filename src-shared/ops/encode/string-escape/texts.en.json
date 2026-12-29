@@ -1,6 +1,7 @@
 {
   "title": "Escape string",
   "description": "Writes text as the inside of a string literal in JSON, JavaScript, C or Python, with that language's own escapes: the quote, the backslash and the control characters escaped (a line break as \\n), and with Non-ASCII too every character past ~ as well, so the result is ASCII. No quotes are added around it. The text is read as UTF-8; C works on bytes, so it takes any.",
+  "summary": "Escapes text for use inside a JSON, JavaScript, C or Python string literal",
   "ports": {
     "in": {
       "label": "Text",

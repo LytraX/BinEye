@@ -1,6 +1,7 @@
 {
   "title": "Normalise Unicode",
   "description": "Puts a text in one of Unicode's four normal forms (UAX #15, Unicode 18), so that texts that look the same have the same bytes: é typed as one character and as e with a combining accent both become one form. NFC composes (é as one character), NFD decomposes (e and the accent). NFKC and NFKD also replace compatibility characters with their plain ones: the ligature ﬁ becomes f i, ① becomes 1, full-width Ａ becomes A. The text is read as UTF-8; bytes that aren't UTF-8 are refused at their place.",
+  "summary": "Makes equivalent Unicode text use the same bytes in one of four normal forms",
   "ports": {
     "in": {
       "label": "Text",
