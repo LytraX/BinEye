@@ -1,5 +1,8 @@
-.bar {
+// The bar's line parts it from a view, and this node has none. The class twice, as the bar's own
+// style may come later in the page
+.bar.bar {
   min-height: 28px;
+  border-bottom: 0;
 }
 
 .file {
