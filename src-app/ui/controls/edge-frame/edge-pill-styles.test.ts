@@ -174,6 +174,7 @@ const EDGE_USERS = [
   'src-app/features/tools/bitsmixer/features/nodes/param-row.tsx',
   'src-app/features/tools/bitsmixer/features/nodes/template-editor.tsx',
   'src-app/features/tools/bitsmixer/features/tree-builder/tree-row.tsx',
+  'src-app/features/tools/bitsmixer/features/tree/row-parts.tsx',
   'src-app/ui/controls/bytes-field/bytes-field.tsx',
   'src-app/ui/controls/compact-number/compact-number-input/compact-number-input.tsx',
   'src-app/ui/controls/compact-number/compact-number-view/compact-number-view.tsx',
@@ -182,14 +183,10 @@ const EDGE_USERS = [
   'src-app/ui/controls/text-field/text-field.tsx',
 ];
 // A row's controls drawn as edge chips for their behaviour (a switch, a pressed state, a reason's
-// hover), with a box of their own: the Tree's row buttons, its per-item toggle and its true/false
-// switch. Named one by one: any other item in these files is checked
+// hover), with a box of their own: an edited row's buttons and its switch, the Tree's per-item toggle. Named one by one: any other item in these files is checked
 const BORROWED: Record<string, string[]> = {
-  'src-app/features/tools/bitsmixer/features/tree-builder/tree-row.tsx': [
-    'boolean',
-    'perItem',
-    'button',
-  ],
+  'src-app/features/tools/bitsmixer/features/tree-builder/tree-row.tsx': ['perItem'],
+  'src-app/features/tools/bitsmixer/features/tree/row-parts.tsx': ['button', 'switch'],
 };
 // Controls with looks of their own, never edge items: a choice chip's own button, a check's terms,
 // a slot's rules, a pin's type
