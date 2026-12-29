@@ -1,7 +1,7 @@
 /**
  * What Bit plane, Lowest bits, Split channels, Histogram, Pixels to bytes and Convolve say under
- * their rows: that a picture with a palette gave the colours of its palette, that a grey one has one value a pixel, and how many
- * bits at the end filled no byte.
+ * their rows: that a picture with a palette gave the colours of its palette, that a grey one has
+ * one value a pixel, and how many bits at the end filled no byte.
  */
 import { useTranslation } from 'react-i18next';
 import { ALL_CHANNELS, CHANNELS, channelOn, isChannelSet } from '@shared/domain/channels';
