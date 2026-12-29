@@ -25,7 +25,6 @@ import {
   paramShown,
   resolveSharedParams,
   sizedParam,
-  opFirstSentence,
 } from './op-spec';
 import { formatIds, ops, OPS, readJson, readOpExamples, REPO, shared } from './op-spec-support';
 
@@ -53,14 +52,6 @@ describe('op field texts', () => {
       ]);
     });
   }
-});
-
-it.each([
-  ['Moves it from ! to ~ and back. The rest stays.', 'Moves it from ! to ~ and back.'],
-  ['Is it 1.5? No.', 'Is it 1.5?'],
-  ['One sentence, no end', 'One sentence, no end'],
-])('takes the first sentence of "%s"', (text, sentence) => {
-  expect(opFirstSentence(text)).toBe(sentence);
 });
 
 it('requires a short summary exactly when the first sentence is too long', () => {

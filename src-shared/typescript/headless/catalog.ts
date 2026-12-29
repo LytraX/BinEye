@@ -17,6 +17,7 @@ import {
 } from '../utils/sidebar-search';
 import type { FieldKey } from '../docs/body';
 import type { Tool } from '../domain/tools';
+import { firstSentence } from '../utils/first-sentence';
 import { say } from './texts';
 
 export type CatalogKind = 'op' | 'node' | 'chain';
@@ -54,12 +55,6 @@ export interface ReferencePage {
     }[];
     text?: string;
   }[];
-}
-
-/** The first sentence: up to a full stop that ends a word, before a space */
-export function firstSentence(text: string): string {
-  const end = /[^\s.]\.(\s|$)/.exec(text);
-  return end ? text.slice(0, end.index + 2) : text;
 }
 
 interface Entry extends SidebarSearchEntry {

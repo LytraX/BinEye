@@ -9,6 +9,7 @@
  */
 import { z } from 'zod';
 import { readInt } from '../../format/common/int-value';
+import { firstSentence } from '../../utils/first-sentence';
 import { lengthOk } from '../../utils/length-constraint';
 import { exampleInputProblem, mixesForms } from './example-input';
 
@@ -945,14 +946,6 @@ export const OUTPUT_NAME_MAX = 12;
 
 export const TOOLTIP_MAX = 160;
 
-/**
- * The complete first sentence used in an op's list hover. A mark before a lowercase letter ends
- * nothing: "from ! to ~", "? and / in the query".
- */
-export function opFirstSentence(text: string): string {
-  return text.match(/^.*?[.!?](?=\s+[^\sa-z]|\s*$)/s)?.[0] ?? text;
-}
-
 const tooltipText = z.string().min(1).max(TOOLTIP_MAX);
 const descriptionText = z
   .string()
@@ -996,7 +989,7 @@ export const opTextsSchema = z
     examples: z.record(z.string(), z.string().min(1)).optional(),
   })
   .superRefine(({ description, summary }, ctx) => {
-    const needsSummary = opFirstSentence(description).length > TOOLTIP_MAX;
+    const needsSummary = firstSentence(description).length > TOOLTIP_MAX;
     if (needsSummary === (summary !== undefined)) return;
     ctx.addIssue({
       code: 'custom',
