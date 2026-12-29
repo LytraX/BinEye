@@ -100,7 +100,7 @@ it('uses the full port and setting descriptions when present', () => {
   const tooltip = 'The short hover';
   const description = 'The full text for the reference page. '.repeat(5).trim();
   const of = op('bytes.op.test', {
-    params: [{ id: 'value', type: 'int', default: 0 }],
+    params: [{ id: 'value', type: 'int', control: 'number', default: 0 }],
     paramTexts: { value: { label: 'Value', tooltip, description } },
   });
   of.texts.ports.out = { ...PORT, tooltip, description };
