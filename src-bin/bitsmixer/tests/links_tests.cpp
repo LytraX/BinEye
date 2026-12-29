@@ -45,6 +45,27 @@ int main() {
           "Windows: the file's case doesn't make another owner");
 #endif
 
+    // A file's date: a Windows one is ticks of 100 ns since 1601, a POSIX one nanoseconds since
+    // 1970
+    {
+        using bineye::bitsmixer::links::stampTime;
+        const auto dated = [](const std::string& stamp, const std::string& date) {
+            const std::string said = stampTime(stamp);
+            if (said != date) std::printf("%s: %s\n", stamp.c_str(), said.c_str());
+            return said == date;
+        };
+        check(dated("w:1:133484544001234567:1:2", "2023-12-31T00:00:00.123Z") &&
+                  dated("p:1:1703980800123456789:1:2", "2023-12-31T00:00:00.123Z"),
+              "a file's date, with its milliseconds");
+        check(dated("w:1:116444735999500000:1:2", "1969-12-31T23:59:59.950Z") &&
+                  dated("p:1:-50000000:1:2", "1969-12-31T23:59:59.950Z"),
+              "just before 1970");
+        check(dated("w:1:94354848001230000:1:2", "1900-01-01T00:00:00.123Z") &&
+                  dated("w:1:0:1:2", "1601-01-01T00:00:00.000Z") &&
+                  dated("p:1:-2208988799877000000:1:2", "1900-01-01T00:00:00.123Z"),
+              "long before 1970");
+    }
+
     const fs::path file = fs::temp_directory_path() / "bm-links-tests-approvals.json";
     std::error_code ec;
     fs::remove(file, ec);
