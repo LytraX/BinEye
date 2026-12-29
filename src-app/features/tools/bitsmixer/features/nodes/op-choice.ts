@@ -12,6 +12,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
+import { CONVOLVE, kernelNumbers } from '@shared/tools/bitsmixer/convolve-kernels';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import type { BmErrorInfo, BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { ImageInfo } from '@shared/tools/bitsmixer/image-value';
@@ -153,8 +154,9 @@ function takenKey(node: string, param: string): string {
 
 /**
  * What choosing `value` also sets, so that it starts from the picture on the screen: the number the
- * op worked out. The choice left again, that number goes back to its default: left in the document,
- * it would look typed once this page is gone. Null: nothing, as when a number was typed there
+ * op worked out, or the numbers of Convolve's last kernel. The choice left again, that number goes
+ * back to its default: left in the document, it would look typed once this page is gone. Null:
+ * nothing, as when a number was typed there
  */
 export function useWorkedOut(
   nodeId: string | null,
@@ -165,8 +167,17 @@ export function useWorkedOut(
   const kept = OP_WORKED_OUT[opId]?.[param];
   const image = useImageFacts(nodeId, undefined, !!kept && current !== kept.value, true);
   return value => {
-    if (!kept || value === current) return null;
+    if (value === current) return null;
     const node = useSheetStore.getState().nodes.find(n => n.id === nodeId);
+    if (opId === CONVOLVE && param === 'kernel' && node?.kind === 'op') {
+      const of = (id: string) => {
+        const now = node.params[id] ?? specOf(opId)?.params.find(p => p.id === id)?.default;
+        return typeof now === 'string' ? now : '';
+      };
+      const weights = kernelNumbers(of('kernel'), value, of('weights'));
+      return weights === null ? null : { kernel: value, weights };
+    }
+    if (!kept) return null;
     const own = specOf(opId)?.params.find(p => p.id === kept.param)?.default;
     if (node?.kind !== 'op' || typeof own !== 'number') return null;
     const key = takenKey(node.id, kept.param);

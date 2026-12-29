@@ -22,10 +22,10 @@ set(BINEYE_SHARED_SOURCES
   detect/catalog.cpp detect/detect.cpp
   format/description.cpp format/interp.cpp
   image/animation.cpp image/animation_gif.cpp image/animation_png.cpp image/animation_webp.cpp
-  image/bmp_reader.cpp
+  image/bmp_reader.cpp image/bmp_writer.cpp
   image/colour_table.cpp image/gif_reader.cpp image/gif_writer.cpp image/jpeg_entropy.cpp
   image/jpeg_pixels.cpp image/jpeg_reader.cpp image/picture.cpp image/pixels.cpp image/png.cpp
-  image/png_reader.cpp image/png_writer.cpp image/svg.cpp image/svg_canvas.cpp
+  image/png_reader.cpp image/png_writer.cpp image/row_writer.cpp image/svg.cpp image/svg_canvas.cpp
   image/svg_outline.cpp image/svg_style.cpp image/webp_reader.cpp
   media/aiff.cpp media/asf.cpp media/avi.cpp media/blocks.cpp media/bmp.cpp media/flac.cpp
   media/flv.cpp media/gif.cpp media/heif.cpp media/id3.cpp media/isobmff.cpp media/jpeg.cpp

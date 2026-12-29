@@ -308,6 +308,11 @@ export const ParamRow = memo(function ParamRow({
     [nodeId, paramId, onSet]
   );
   const workedOut = useWorkedOut(onSet ? null : nodeId, opId, param.id, value);
+  const choose = (v: string) => {
+    const kept = workedOut(v);
+    if (kept) useSheetStore.getState().fillParams(nodeId, paramId, kept);
+    else setParam(v);
+  };
 
   const { t } = useTranslation();
   // The sheet this row is drawn for: once another is shown (a tab, an Open), the field's last
@@ -382,7 +387,7 @@ export const ParamRow = memo(function ParamRow({
           value={enumValue}
           disabled={off}
           aria-label={label}
-          onChange={(_e, v) => v !== null && setParam(v)}
+          onChange={(_e, v) => v !== null && choose(v)}
           renderValue={o =>
             chosenText && o?.value === enumValue ? (
               <span
@@ -420,11 +425,7 @@ export const ParamRow = memo(function ParamRow({
           value={enumValue}
           label={label}
           disabled={off}
-          onChange={v => {
-            const kept = workedOut(v);
-            if (kept) useSheetStore.getState().fillParams(nodeId, paramId, kept);
-            else setParam(v);
-          }}
+          onChange={choose}
         />
       );
       break;

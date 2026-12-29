@@ -1,0 +1,190 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "multiply",
+      "source": "scripts/bitsmixer/filter-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "c8643280ff000000",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgba",
+              "width": 2
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "image.alpha.premultiply",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "last.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "last",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "6432198000000000424d4931010004000200000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "divide",
+      "source": "scripts/bitsmixer/filter-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "6432198000000000",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgba",
+              "width": 2
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "image.alpha.premultiply",
+            "opVersion": 1,
+            "params": {
+              "direction": "divide"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "last.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "last",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "c764328000000000424d4931010004000200000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "palette",
+      "source": "scripts/bitsmixer/filter-ops-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "000100",
+              "valueType": "bytes"
+            }
+          },
+          "colours": {
+            "type": "input",
+            "value": {
+              "hex": "c8643280000000ff",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 3
+            }
+          },
+          "set": {
+            "type": "op",
+            "op": "image.palette.set",
+            "opVersion": 1
+          },
+          "last": {
+            "type": "op",
+            "op": "image.alpha.premultiply",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "set.in"
+          },
+          {
+            "from": "colours.out",
+            "to": "set.palette"
+          },
+          {
+            "from": "set.image",
+            "to": "last.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "last",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00010064321980000000ff424d4931010006000300000001000000030000000000000000000000000000000300000000000000020000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

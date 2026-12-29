@@ -831,6 +831,11 @@ SCREEN565 = "00F8 E007 1F00 FFFF"
 # The two pictures written as PNGs repeat nothing, so that every deflate writes them the same way:
 # each byte as itself, by the format's fixed codes
 COLOURS565 = "9F1C 20FD 6A2C A7D8 F0B4 3A6E"
+# The same picture as a BMP: its header, the masks of red, green and blue, and the two rows from the
+# bottom up, each with two zeros after it
+COLOURS565_BMP = ("424D 52000000 00000000 42000000 28000000 03000000 02000000 0100 1000 03000000 10000000"
+                  " 00000000 00000000 00000000 00000000 00F80000 E0070000 1F000000"
+                  " A7D8 F0B4 3A6E 0000 9F1C 20FD 6A2C 0000")
 STAIRS = "80 C0 E0 F0 F8 FC FE FF"
 
 
@@ -855,9 +860,9 @@ def examples():
         return example(name, {"data": input_node(data), "image": op_node("image.raw.make", **params)},
                        [("data.out", "image.in")], "image", "image", image.value)
 
-    def through(name, op, data, value, **params):
+    def through(name, op, data, value, settings=None, **params):
         return example(name, {"data": input_node(data), "image": op_node("image.raw.make", **params),
-                              "last": op_node(op)},
+                              "last": op_node(op, **(settings or {}))},
                        [("data.out", "image.in"), ("image.image", "last.in")], "last", "out", value)
 
     def with_switches(name, data, image, make, shown, fmt, **params):
@@ -875,6 +880,11 @@ def examples():
         ],
         "image/to-bytes/examples.json": [
             through("rows", "image.raw.to-bytes", BITMAP, bitmap.pixels, **bitmap_params),
+            through("rgb565", "image.raw.to-bytes", "C86432 FFFFFF", b("26C3 FFFF"), {"format": "rgb565"},
+                    format="rgb", width=2),
+            through("windows-bitmap", "image.raw.to-bytes", "000000FF 808080FF FFFFFFFF 0000FFFF 00FF00FF FF0000FF",
+                    b("FF0000 00FF00 0000FF 000000 000000 808080 FFFFFF 000000"),
+                    {"format": "bgr", "stride": "four", "bottomUp": True}, format="rgba", width=3),
         ],
         "image/channels/examples.json": [
             with_switches("hidden-colours", HIDDEN, Image(RGBA8, 3, 1, b(HIDDEN)), {"format": "rgba", "width": 3},
@@ -888,6 +898,8 @@ def examples():
             through("colours", "image.file.encode", COLOURS565, write_png(colours), format="rgb565",
                     width=3),
             through("one-bit", "image.file.encode", STAIRS, write_png(stairs), format="grey1", width=8),
+            through("bmp", "image.file.encode", COLOURS565, b(COLOURS565_BMP), {"format": "bmp"},
+                    format="rgb565", width=3),
         ],
     }
 

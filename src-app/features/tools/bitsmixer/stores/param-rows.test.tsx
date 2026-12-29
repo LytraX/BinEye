@@ -53,6 +53,20 @@ describe('the rows a node shows', () => {
     expect(hidingLocks(spec(SLICE), none).size).toBe(0);
   });
 
+  it('hides a row with the setting that shows it, and locks both for its wire', () => {
+    const pixels = spec('image.raw.to-bytes');
+    const fixed = { format: 'rgb565', stride: 'fixed' };
+    expect(rowsShown(pixels, fixed, none)).toEqual(['format', 'stride', 'rowBytes', 'bottomUp']);
+    expect(rowsShown(pixels, { ...fixed, format: 'asIs' }, none)).toEqual(['format']);
+    const size = opText('image.raw.to-bytes', 'params.rowBytes.label');
+    expect(hidingLocks(pixels, new Set(['rowBytes']))).toEqual(
+      new Map([
+        ['stride', size],
+        ['format', size],
+      ])
+    );
+  });
+
   it('locks the setting that would hide a wired output (AES encrypt’s Tag)', () => {
     const aes = spec('cipher.aes.encrypt');
     const tag = opText('cipher.aes.encrypt', 'ports.tag.label');

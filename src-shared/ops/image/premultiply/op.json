@@ -1,0 +1,44 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.alpha.premultiply",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "premultiplied",
+    "premultiplied alpha",
+    "straight alpha",
+    "unmultiply",
+    "unpremultiply",
+    "associated alpha",
+    "AC_SRC_ALPHA",
+    "AlphaBlend",
+    "UpdateLayeredWindow",
+    "layered window",
+    "transparency",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "image" }],
+  "outputs": [
+    { "id": "out", "type": "image" },
+    { "id": "facts", "type": "text", "internal": true }
+  ],
+  "params": [
+    {
+      "id": "direction",
+      "type": "enum",
+      "values": ["multiply", "divide"],
+      "default": "multiply",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

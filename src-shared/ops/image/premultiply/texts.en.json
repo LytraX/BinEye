@@ -1,0 +1,34 @@
+{
+  "title": "Premultiply alpha",
+  "description": "Multiply each colour by its alpha, as Windows' AlphaBlend and UpdateLayeredWindow take a picture and as many image libraries keep it, or divide it again. Multiply gives c × a / 255 and Divide c × 255 / a, at most 255, both the nearest whole number, halves up; with 16 bits a channel it's 65,535 for 255. Alpha stays as it is. Multiplying loses the colour of a pixel with alpha 0, and a little of one with a low alpha, so dividing doesn't always give the same picture back. A palette's colours change in the palette. A picture without alpha passes as it is.",
+  "ports": {
+    "in": {
+      "label": "Image",
+      "tooltip": "The picture"
+    },
+    "out": {
+      "label": "Image",
+      "tooltip": "The picture in the same format, its colours multiplied by their alpha or divided by it"
+    },
+    "facts": {
+      "label": "Facts",
+      "tooltip": "How many pixels lost a value, for the node"
+    }
+  },
+  "params": {
+    "direction": {
+      "label": "Direction",
+      "tooltip": "Multiply: from straight to premultiplied. Divide: back to straight",
+      "values": {
+        "multiply": "Multiply",
+        "divide": "Divide"
+      }
+    }
+  },
+  "errors": {},
+  "examples": {
+    "multiply": "Orange at half alpha: 200 × 128 / 255 = 100.4, so 100. The clear pixel's colour is gone",
+    "divide": "And back: 100 × 255 / 128 = 199.2, so 199, one less than it was",
+    "palette": "In a picture with a palette the colours change, and the pixels' numbers stay"
+  }
+}

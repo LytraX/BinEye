@@ -36,6 +36,7 @@ import { DecodeView, OrientationNote } from '@/bitsmixer/features/image/decode-v
 import { TURN_OP, useTurnedBy } from '@/bitsmixer/features/image/turn-orientation';
 import { SvgNotes } from '@/bitsmixer/features/image/svg-notes';
 import { turnIntoDrawSvg } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
+import { AlphaNote, PREMULTIPLY } from '@/bitsmixer/features/image/alpha-note';
 import { AnimationNote, ENCODE_ANIMATION } from '@/bitsmixer/features/image/animation-note';
 import { ChannelsNote } from '@/bitsmixer/features/image/channels-note';
 import { QrEncodingNote } from '@/bitsmixer/features/image/qr-note';
@@ -45,6 +46,7 @@ import {
   DECODE_IMAGE,
   DECODE_LACKS,
   DRAW_SVG,
+  PIXELS_TO_BYTES,
   READ_QR,
 } from '@shared/tools/bitsmixer/projection/converters';
 import { TemplateField } from '../template-editor';
@@ -66,6 +68,7 @@ import styles from '../bm-node.module.scss';
 import { InputType } from './input-type';
 import { PassLine } from './pass-line';
 import { COMPARE_IMAGES, CompareNote, RASTER_OPERATION, RasterNote } from './pictures-note';
+import { CONVOLVE } from '@shared/tools/bitsmixer/convolve-kernels';
 import { HISTOGRAM, PIXELS_NOTE_OPS, PixelsNote } from './pixels-note';
 import { MatchesStrip, QueryExpression, QueryStrips } from './query-strips';
 import { TemplateSlots, TemplateWiresNotice } from './template-rows';
@@ -82,6 +85,9 @@ const LONG_ERROR_OPS: ReadonlySet<string> = new Set([
   RASTER_OPERATION,
   COMPARE_IMAGES,
   ENCODE_ANIMATION,
+  PIXELS_TO_BYTES,
+  'image.file.encode',
+  CONVOLVE,
 ]);
 // An output that this picture just doesn't have: said quietly, not as an error
 const ABSENT_ERRORS: ReadonlySet<string> = new Set([
@@ -386,6 +392,9 @@ function OpBody({
           <RasterNote nodeId={node.id} params={shownParams} />
         )}
         {spec.id === COMPARE_IMAGES && <CompareNote nodeId={node.id} />}
+        {spec.id === PREMULTIPLY && !perItem && !bypassed && (
+          <AlphaNote nodeId={node.id} back={shownParams.direction === 'divide'} />
+        )}
         {spec.id === ENCODE_ANIMATION && !perItem && !bypassed && (
           <AnimationNote nodeId={node.id} />
         )}

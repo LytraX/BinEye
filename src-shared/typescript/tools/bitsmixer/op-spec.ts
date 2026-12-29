@@ -636,7 +636,9 @@ export function paramShown(
 ): boolean {
   const when = p.visibleWhen;
   if (!when) return true;
-  const value = values[when.param] ?? spec.params.find(q => q.id === when.param)?.default;
+  const on = spec.params.find(q => q.id === when.param);
+  if (on && !paramShown(spec, on, values)) return false;
+  const value = values[when.param] ?? on?.default;
   return visibleValues(when).some(v => v === value);
 }
 

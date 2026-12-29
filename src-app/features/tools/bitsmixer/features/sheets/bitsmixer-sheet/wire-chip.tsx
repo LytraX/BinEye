@@ -7,8 +7,8 @@
  * can't be deleted, moved or bypassed alone.
  *
  * A text wire into a bytes port has this chip too, as Encode text at UTF-8, which passes the
- * text's own bytes on. An image into a bytes port has Pixels to bytes, with nothing to set; bytes
- * into an image port have Decode image.
+ * text's own bytes on. An image into a bytes port has Pixels to bytes, which gives the rows as
+ * they lie until a format is chosen; bytes into an image port have Decode image.
  */
 import cc from 'classcat';
 import i18n from 'i18next';
@@ -19,7 +19,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import { errorText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
+import { errorText, opText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { hasFrames, useDecodeFacts } from '@/bitsmixer/features/image/decode-facts';
 import { DecodeNotes } from '@/bitsmixer/features/image/decode-view';
@@ -49,7 +49,13 @@ export function chipLabel(c: Pick<ActiveConverter, 'op' | 'params'>): string {
     return c.params.style === 'pretty'
       ? 'JSON · ' + (c.params.indent === 'four' ? '4' : c.params.indent === 'tab' ? 'Tab' : '2')
       : 'JSON';
-  if (c.op === PIXELS_TO_BYTES) return i18n.t('tools.bitsmixer.sheet.converter.pixels');
+  if (c.op === PIXELS_TO_BYTES) {
+    const pixels = i18n.t('tools.bitsmixer.sheet.converter.pixels');
+    const { format } = c.params;
+    return typeof format === 'string' && format !== 'asIs'
+      ? `${pixels} · ${opText(c.op, `params.format.values.${format}`)}`
+      : pixels;
+  }
   if (c.op === DECODE_IMAGE) return i18n.t('tools.bitsmixer.sheet.converter.image');
   const id = typeof c.params.encoding === 'string' ? c.params.encoding : 'utf-8';
   const name = encodingOf(id)?.short ?? id;

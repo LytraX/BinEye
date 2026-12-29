@@ -42,6 +42,14 @@ inline const char* nameOf(image::PixelFormat f) {
     return "";
 }
 
+// The formats raw pixels come in, in the order the ops that name them list them
+inline constexpr image::PixelFormat kRawFormats[] = {
+    image::PixelFormat::Bgra8, image::PixelFormat::Rgba8,  image::PixelFormat::Bgr8,
+    image::PixelFormat::Rgb8,  image::PixelFormat::Rgb565, image::PixelFormat::Rgb555,
+    image::PixelFormat::Grey8, image::PixelFormat::Grey16, image::PixelFormat::Grey16Be,
+    image::PixelFormat::Grey1,
+};
+
 // One value a pixel, which is its red, its green and its blue
 inline bool isGrey(const image::RowReader& r) {
     return r.kind() == image::RowKind::Grey8 || r.kind() == image::RowKind::Grey16;

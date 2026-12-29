@@ -10,9 +10,13 @@
 //   layout the picture has; with all of them on it gives the value itself;
 // - turned and turned back, and split into channels and joined again, a picture has the pixels it
 // had;
+// - Convolve gives the same in steps and pieces for any kernel, and by one number the picture
+// itself;
 // - Raster operation gives the same with its inputs in pieces, and XOR twice gives a picture that
 //   Compare images finds the same;
-// - Pixels to bytes gives a part of the value;
+// - Pixels to bytes gives a part of the value, and in a format of its own bytes that Make image
+//   reads back to a picture with the same bytes in that format;
+// - a BMP of a picture is read back to its pixels;
 // - Make image's value is one this reads, over the bytes it was given;
 // - Decode image gives an image, or an error, the same in steps and pieces, and what it keeps of a
 //   sound file is all of it, and what a run keeps for the next changes no result. Its files are the
@@ -213,17 +217,19 @@ void checkInside(const Bytes& value, size_t cut, const uint8_t* c) {
                          {"firstBit", RawParam::ofString(c[19] & 16 ? "lowest" : "highest")}};
     const RawParams plane{{"channel", RawParam::ofString(kChannels[c[21] % 6])},
                           {"bit", RawParam::ofInt(c[21] >> 4)}};
+    const RawParams alpha{{"direction", RawParam::ofString(c[19] & 32 ? "divide" : "multiply")}};
     const RawParams part{{"left", RawParam::ofInt(c[16])},
                          {"top", RawParam::ofInt(c[17])},
                          {"width", RawParam::ofInt(c[18] & 15)},
                          {"height", RawParam::ofInt(c[18] >> 4)}};
-    for (const auto& [id, params] :
-         std::initializer_list<std::pair<const char*, RawParams>>{{"image.area.turn", turn},
-                                                                  {"image.bits.lowest", bits},
-                                                                  {"image.bits.plane", plane},
-                                                                  {"image.area.crop", part},
-                                                                  {"image.analyse.histogram", {}},
-                                                                  {"image.channels.split", {}}}) {
+    for (const auto& [id, params] : std::initializer_list<std::pair<const char*, RawParams>>{
+             {"image.area.turn", turn},
+             {"image.bits.lowest", bits},
+             {"image.bits.plane", plane},
+             {"image.area.crop", part},
+             {"image.alpha.premultiply", alpha},
+             {"image.analyse.histogram", {}},
+             {"image.channels.split", {}}}) {
         const Out a = run(id, params, whole, 0);
         if (!(a == run(id, params, pieces, step))) fail("in steps and pieces, another result");
         if (isImage == (a.error.rfind("imageInvalid", 0) == 0))
@@ -251,11 +257,66 @@ void checkInside(const Bytes& value, size_t cut, const uint8_t* c) {
     const Out joined = runWith("image.channels.join", {}, channels, step);
     if (!joined.error.empty() || pixelsOf(ropeOf(joined.value, 0)) != was)
         fail("split and joined again, another picture");
+    // An alpha that's full changes nothing, and one that isn't stays
+    const Bytes is = pixelsOf(ropeOf(run("image.alpha.premultiply", alpha, whole, 0).value, 0));
+    const size_t channel = image::RowReader(whole).wide() ? 2 : 1;
+    if (is.size() != was.size()) fail("Premultiply alpha changed the picture's size");
+    for (size_t i = 0; i < is.size(); i += 4 * channel) {
+        bool full = true;
+        for (size_t k = 0; k < channel; ++k) full = full && was[i + 3 * channel + k] == 255;
+        if (std::memcmp(&is[i + 3 * channel], &was[i + 3 * channel], channel) ||
+            (full && std::memcmp(&is[i], &was[i], 3 * channel)))
+            fail("Premultiply alpha changed an alpha, or a colour under a full one");
+    }
     const Bytes colours(1 + c[14] * size_t{4} + (c[21] & 1 ? 3 : 0), 7);
     const Out set =
         runWith("image.palette.set", {}, {{"in", pieces}, {"palette", ropeOf(colours, 0)}}, step);
     if (set.error.empty() && !image::readInfo(ropeOf(set.value, 0)))
         fail("Set palette made something else");
+}
+
+// Any kernel a few bytes make: by one number it's each value again, and one given with Your own is
+// the one of the list
+void checkConvolve(const Bytes& value, size_t cut, const uint8_t* c) {
+    static const char* const kEdges[] = {"repeat", "mirror", "wrap", "black"};
+    const Rope whole = ropeOf(value, 0), pieces = ropeOf(value, cut);
+    const bool isImage = image::readInfo(whole).has_value();
+    std::string weights;
+    const int across = 1 + c[16] % 9, down = 1 + c[17] % 9;
+    for (int y = 0; y < down; ++y)
+        for (int x = 0; x < across; ++x) {
+            const int one = c[(y * across + x) % 24];
+            weights += std::to_string(c[18] & 1 ? one * 257 - 32768 : one % 7 - 3);
+            weights += x + 1 < across ? " " : "\n";
+        }
+    // The fuzzer's own bytes where they're text
+    if (c[18] & 2) {
+        weights.clear();
+        for (size_t i = 0; i < value.size() && i < 64; ++i)
+            weights += static_cast<char>(value[i] & 0x7F);
+    }
+    const auto convolve = [&](const std::string& numbers, const Rope& in, uint64_t step) {
+        const RawParams params{{"kernel", RawParam::ofString("own")},
+                               {"weights", RawParam::ofString(numbers)},
+                               {"divisor", RawParam::ofString(c[18] & 4 ? "fixed" : "auto")},
+                               {"by", RawParam::ofInt(c[19] - 9)},
+                               {"offset", RawParam::ofInt((c[20] - 128) * 4)},
+                               {"edges", RawParam::ofString(kEdges[c[18] >> 3 & 3])},
+                               {"alpha", RawParam::ofBool(c[18] & 32)}};
+        return run("image.filter.convolve", params, in, step);
+    };
+    const Out made = convolve(weights, whole, 0);
+    if (!(made == convolve(weights, pieces, 1 + cut * 7)))
+        fail("in steps and pieces, another result");
+    if (made.error.empty() && (!isImage || !image::readInfo(ropeOf(made.value, 0))))
+        fail("Convolve made something else than an image");
+    const Out same = run(
+        "image.filter.convolve",
+        {{"kernel", RawParam::ofString("own")}, {"weights", RawParam::ofString("7")}}, pieces, 0);
+    if (isImage == (same.error.rfind("imageInvalid", 0) == 0))
+        fail("an op and the reader don't agree on what an image is");
+    if (same.error.empty() && pixelsOf(ropeOf(same.value, 0)) != pixelsOf(whole))
+        fail("each value by itself, another picture");
 }
 
 // Two and three pictures at once: all of them the fuzzer's own
@@ -299,10 +360,53 @@ void checkCombined(const Bytes& value, size_t cut, const uint8_t* c) {
         fail("XOR twice, another picture");
 }
 
+const char* const kFormats[] = {"bgra",   "rgba",  "bgr",      "rgb",      "rgb565",
+                                "rgb555", "grey8", "grey16le", "grey16be", "grey1"};
+const char* const kStrides[] = {"auto", "four", "fixed"};
+
+// The picture in another format and as a BMP, and back
+void checkWritten(const Bytes& value, size_t cut, const uint8_t* c) {
+    const Rope whole = ropeOf(value, 0), pieces = ropeOf(value, cut);
+    const uint64_t step = 1 + cut * 7;
+    const auto info = image::readInfo(whole);
+    const auto both = [&](const char* id, const RawParams& params) {
+        const Out made = run(id, params, whole, 0);
+        if (!(made == run(id, params, pieces, step))) fail("in steps and pieces, another result");
+        if (info.has_value() == (made.error.rfind("imageInvalid", 0) == 0))
+            fail("an op and the reader don't agree on what an image is");
+        return made;
+    };
+    RawParams params{{"format", RawParam::ofString(kFormats[c[0] % 10])},
+                     {"stride", RawParam::ofString(kStrides[c[4] % 3])},
+                     {"rowBytes", RawParam::ofInt(1 + c[5] * 4)},
+                     {"bottomUp", RawParam::ofBool(c[1] & 2)}};
+    const Out raw = both("image.raw.to-bytes", params);
+    if (raw.error.empty()) {
+        RawParams make = params;
+        make["width"] = RawParam::ofInt(info->width);
+        const Out made = run("image.raw.make", make, ropeOf(raw.value, cut), 0);
+        if (!made.error.empty()) fail("Make image doesn't read what Pixels to bytes wrote");
+        if (run("image.raw.to-bytes", params, ropeOf(made.value, 0), 0).value != raw.value)
+            fail("written, read and written again, other bytes");
+    }
+    const Out bmp = both("image.file.encode", {{"format", RawParam::ofString("bmp")},
+                                               {"colours", RawParam::ofString("reduce")}});
+    if (!bmp.error.empty()) return;
+    const Out read = run("image.file.decode", {}, ropeOf(bmp.value, cut), 0);
+    if (!read.error.empty()) fail("Decode image doesn't read a BMP of ours");
+    const Rope back = ropeOf(read.value, 0);
+    image::RowReader was(whole), is(back);
+    if (is.info().width != info->width || is.info().height != info->height || is.info().leftOut)
+        fail("a BMP of another size");
+    Bytes p(size_t{info->width} * 4), q(p.size());
+    for (uint32_t y = 0; y < info->height; ++y) {
+        was.rgba8(y, 0, info->width, p.data());
+        is.rgba8(y, 0, info->width, q.data());
+        if (p != q) fail("a BMP's pixels aren't the picture's");
+    }
+}
+
 void checkMake(const uint8_t* c, const Bytes& body, size_t cut) {
-    static const char* const kFormats[] = {"bgra",   "rgba",  "bgr",      "rgb",      "rgb565",
-                                           "rgb555", "grey8", "grey16le", "grey16be", "grey1"};
-    static const char* const kStrides[] = {"auto", "four", "fixed"};
     const RawParams params{{"format", RawParam::ofString(kFormats[c[0] % 10])},
                            {"alpha", RawParam::ofBool(c[1] & 1)},
                            {"bottomUp", RawParam::ofBool(c[1] & 2)},
@@ -718,5 +822,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     checkChannels(body, cut, c[23] & 15, c[23] & 16);
     checkInside(body, cut, c);
     checkCombined(body, cut, c);
+    checkWritten(body, cut, c);
+    checkConvolve(body, cut, c);
     return 0;
 }

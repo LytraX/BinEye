@@ -2724,12 +2724,22 @@ and a record are, so any part of it is read through an ordinary window:
 - **Make image** (`image.raw.make`) shares its input's bytes and appends the trailer, and **Pixels to
   bytes** (`image.raw.to-bytes`) slices the rows back out: neither copies or reads a pixel. The
   second is also the chip on a wire from an image into a `bytes` port (UI.md).
+  - With a _Format_ it writes the rows anew (`image/row_writer.h`), so that Make image with the same settings reads them
+    back. A channel goes to fewer bits as the nearest number, straight from its 16 bits where it has them. Colour
+    becomes grey only where red, green and blue are equal, and 1 bit takes only black and white: how to weigh
+    three colours into one is a choice, so the error names the first pixel that would need it.
 - **Encode image** (`image.file.encode`) writes a PNG (`png_writer.h`): grey at 1, 8 or 16 bits, RGB
   or RGBA at 8 or 16, or a palette with its alpha as `tRNS`. An image that can't have alpha is
   written without it. Each row takes the filter whose bytes have the smallest sum of absolute
   values (a palette and 1 bit: none); zlib-ng's level is 4, which is about 3 % larger than level 6 at less
   than half its time. The same image gives the same bytes on every platform. It goes a few rows at a time, with
   progress.
+  - As a BMP (`image/bmp_writer.h`) it takes the smallest kind that holds the format: 1 bit, 8 with the palette or 256
+    greys, 16 with masks for RGB565 and RGB555, 24, or 32 with an alpha mask. Only the last needs the longer header
+    (`BITMAPV4HEADER`); its colour space is the system's, since a picture here names none. A palette in a BMP has no alpha,
+    so one with a colour that isn't opaque is written as 32 bits. An RGBA picture whose
+    every pixel is opaque is written with 24 bits, unlike in a PNG: *Decode image* gives every colour
+    picture an alpha, a photo's too.
 - **Encode animation** (`image.animation.encode`) writes a list of images as an APNG, a GIF or a WebP (["Writing
   an animation"](#writing-an-animation-bineyeimageanimationh)).
 - **Decode image** (`image.file.decode`) reads a JPEG, a PNG, a GIF, a BMP or a WebP ("Reading a picture
@@ -2767,6 +2777,21 @@ and a record are, so any part of it is read through an ordinary window:
     outputs have their values.
   - Histogram's lists have 256 counts at 16 bits too, by the upper 8. A list for a channel that the picture
     doesn't have is an error of that output alone, which the node shows quietly.
+- **Premultiply alpha** (`image.alpha.premultiply`) multiplies each colour by its alpha or divides it again, each value to
+  the nearest whole number, and keeps the format, BGRA too. An index's colours change in its palette, so the picture
+  stays an index. Where every pixel is opaque by its format or its palette, the picture passes with its bytes shared.
+  An internal output, `facts`, counts the pixels that lost a value, for the node's line: a colour under alpha 0 when
+  multiplying, one above its alpha when dividing.
+- **Convolve** (`image.filter.convolve`) sums each value's neighbours by a kernel, divides to the nearest whole number,
+  halves up, adds the offset and cuts. Every number is exact, and a page can work each one out:
+  - The sums are whole numbers held in `float` where none can reach 2^24, else in `double`: at most 225 × 65,535 × 65,535,
+    under 2^53. That is as exact as 64-bit integers and runs on SSE2 and on WebAssembly's SIMD.
+  - A kernel that is a column times a row of whole numbers, as a box, a Gaussian and Sobel are, runs as two passes with
+    the same sums. The division comes once, after both.
+  - It holds as many rows as the kernel is high, in blocks of 65,536 pixels, since a picture can be one row of
+    100 million.
+  - The kernels it names have their numbers twice, in `convolve.cpp` and in `convolve-kernels.ts`, from which _Your
+    own_ starts. The op's vectors give each by its name and by its numbers, and Jest compares them.
 - **`image.view.fit`** and **`image.view.tiles`** (internal) are what the Image view draws: the whole
   picture as RGBA 8 with no side over 2,048 (each pixel the average of those it stands for, weighted
   by their alpha), and the picture at its own size in tiles of 256 × 256, each made when a window
@@ -2786,7 +2811,8 @@ runner keeps (`BM_COMPRESS_OUT`) with its own reader, and with Pillow (`--pillow
 vectors of the ops inside a picture from rows worked out by hand and from a model that numpy and Pillow must agree with. A PNG's vector holds
 its SHA-256, which the script writes only once it has read the right pixels out of it (`--outputs <dir> --write`).
 `scripts/bitsmixer/compare-pictures-oracle.py` does so for the ops on two pictures and Histogram, and with `--windows` it compares its
-model of all 256 codes with what BitBlt and PatBlt draw.
+model of all 256 codes with what BitBlt and PatBlt draw. `scripts/bitsmixer/filter-ops-oracle.py` has the ops that work out
+new values, in whole numbers and fractions beside numpy and Pillow.
 `src-shared/ops/graphs/image.json` runs the ops together, under a small memory budget too, and `image-lists.json`
 runs them on lists of images, its values worked out in `image-oracle.py`. The fuzz
 target is `image` (`tests/fuzz_image.cpp`), and `--bench-image <out.json>` in the runner times 12 and
@@ -10242,6 +10268,8 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | The post-quantum ops' vectors | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |
 | The ciphers' and the PQ ops' speed (never in CI) | the runner's `--bench-cipher <out.json> [--bench-mib <n>]` |
 | The compression ops' vectors | `python -I scripts/bitsmixer/compress-oracle.py` (checks every decompress case with Python's `zlib`, `gzip`, `bz2`, `lzma` and its own zstd reader; `--write` writes the made cases, `--standards <dir>` the formats' test files; `--outputs <dir>` decompresses the compressors' outputs, written by the runner to `BM_COMPRESS_OUT=<dir>`) |
+| The vectors of Pixels to bytes' formats and of Encode image's BMPs, and those BMPs read by Decode image | `python -I -B scripts/bitsmixer/formats-oracle.py --check` (`--write` writes them; `--others` compares with numpy and Pillow, `--windows` with Windows' own decoder) |
+| The vectors, examples and graph scenario of the ops that work out new values for a picture | `python -B scripts/bitsmixer/filter-ops-oracle.py --check` (`--write` writes them; needs numpy and Pillow) |
 | The vectors, examples and graph scenario of the ops inside a picture | `python -B scripts/bitsmixer/picture-ops-oracle.py --check` (`--write` writes them; needs numpy and Pillow) |
 | The vectors, examples and graph scenario of the ops on two pictures and Histogram | `python -B scripts/bitsmixer/compare-pictures-oracle.py --check` (`--write` writes them; `--windows` compares the model with BitBlt; needs numpy and Pillow) |
 | Entropy's, Byte frequency's and Strings' vectors | `python -I scripts/bitsmixer/analyse-oracle.py` (`--write` writes them) |

@@ -102,8 +102,13 @@ export function hidingLocks(
     labels.set(setting, list);
   };
   for (const p of spec.params) {
-    if (!p.visibleWhen || !p.port || !wired.has(p.id)) continue;
-    add(p.visibleWhen.param, label(`params.${p.id}.label`));
+    if (!p.port || !wired.has(p.id)) continue;
+    // A setting that shows another setting hides what that one shows
+    for (let when = p.visibleWhen; when; ) {
+      const { param } = when;
+      add(param, label(`params.${p.id}.label`));
+      when = spec.params.find(q => q.id === param)?.visibleWhen;
+    }
   }
   for (const p of spec.outputs ?? []) {
     if (!p.visibleWhen || p.internal || !wiredOutputs.has(p.id)) continue;

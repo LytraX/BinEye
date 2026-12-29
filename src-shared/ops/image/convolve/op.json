@@ -1,0 +1,94 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.filter.convolve",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "convolution",
+    "kernel",
+    "filter",
+    "image filter",
+    "matrix",
+    "sharpen",
+    "blur",
+    "box blur",
+    "gaussian blur",
+    "edge detection",
+    "laplacian",
+    "sobel",
+    "emboss",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "image" }],
+  "outputs": [{ "id": "out", "type": "image" }],
+  "params": [
+    {
+      "id": "kernel",
+      "type": "enum",
+      "values": [
+        "sharpen",
+        "box",
+        "gaussian3",
+        "gaussian5",
+        "laplacian",
+        "sobelAcross",
+        "sobelDown",
+        "emboss",
+        "own"
+      ],
+      "default": "sharpen",
+      "control": "choice"
+    },
+    {
+      "id": "weights",
+      "type": "text",
+      "default": "0 -1 0\n-1 5 -1\n0 -1 0",
+      "control": "text",
+      "visibleWhen": { "param": "kernel", "equals": "own" }
+    },
+    {
+      "id": "divisor",
+      "type": "enum",
+      "values": ["auto", "fixed"],
+      "default": "auto",
+      "control": "segmented"
+    },
+    {
+      "id": "by",
+      "type": "int",
+      "default": 1,
+      "min": -2147483648,
+      "max": 2147483647,
+      "control": "number",
+      "visibleWhen": { "param": "divisor", "equals": "fixed" },
+      "port": { "type": "number" }
+    },
+    {
+      "id": "offset",
+      "type": "int",
+      "default": 0,
+      "min": -65535,
+      "max": 65535,
+      "control": "number",
+      "port": { "type": "number" }
+    },
+    {
+      "id": "edges",
+      "type": "enum",
+      "values": ["repeat", "mirror", "wrap", "black"],
+      "default": "repeat",
+      "control": "choice"
+    },
+    { "id": "alpha", "type": "bool", "default": false, "control": "toggle" }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

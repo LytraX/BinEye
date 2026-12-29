@@ -1,0 +1,4694 @@
+{
+  "source": "a picture's pixels in each format, by scripts/bitsmixer/formats-oracle.py, from the rules in the op's texts; the first by hand",
+  "made": "python -I -B scripts/bitsmixer/formats-oracle.py --write",
+  "cases": [
+    {
+      "name": "by hand: 200, 100, 50 in 5, 6 and 5 bits",
+      "params": {
+        "format": "rgb565"
+      },
+      "in": {
+        "in": {
+          "hex": "c86432ffffffff00424d4931010004000200000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "26c3ffff"
+        }
+      }
+    },
+    {
+      "name": "by hand: 200, 100, 50 in 5 bits each",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "c86432ffffffff00424d4931010004000200000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "8661ff7f"
+        }
+      }
+    },
+    {
+      "name": "by hand: blue first, its alpha kept",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "c86432ffffffff00424d4931010004000200000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "3264c8ffffffff00"
+        }
+      }
+    },
+    {
+      "name": "by hand: alpha left out, its colour kept",
+      "params": {
+        "format": "rgb"
+      },
+      "in": {
+        "in": {
+          "hex": "c86432ffffffff00424d4931010004000200000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "c86432ffffff"
+        }
+      }
+    },
+    {
+      "name": "by hand: no alpha is 255",
+      "params": {
+        "format": "rgba"
+      },
+      "in": {
+        "in": {
+          "hex": "0102030a0b0c424d4931010008000100000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "010203ff0a0b0cff"
+        }
+      }
+    },
+    {
+      "name": "by hand: rows padded with zeros to 4 bytes",
+      "params": {
+        "format": "bgr",
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "0102030a0b0c424d4931010008000100000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "030201000c0b0a00"
+        }
+      }
+    },
+    {
+      "name": "by hand: the bottom row first",
+      "params": {
+        "format": "rgb",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "0102030a0b0c424d4931010008000100000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "0a0b0c010203"
+        }
+      }
+    },
+    {
+      "name": "by hand: rows of 5 bytes",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 5
+      },
+      "in": {
+        "in": {
+          "hex": "0102030a0b0c424d4931010008000100000002000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "01020300000a0b0c0000"
+        }
+      }
+    },
+    {
+      "name": "by hand: 8 bits in 16, low byte first",
+      "params": {
+        "format": "grey16le"
+      },
+      "in": {
+        "in": {
+          "hex": "0080ff424d4931010001000300000001000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "00008080ffff"
+        }
+      }
+    },
+    {
+      "name": "by hand: 8 bits in 16, a value that isn't its own mirror",
+      "params": {
+        "format": "grey16be"
+      },
+      "in": {
+        "in": {
+          "hex": "3412424d4931010002000100000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "1234"
+        }
+      }
+    },
+    {
+      "name": "by hand: 16 bits in 8, either side of a half",
+      "params": {
+        "format": "grey8"
+      },
+      "in": {
+        "in": {
+          "hex": "80008100424d4931010002000200000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "0001"
+        }
+      }
+    },
+    {
+      "name": "by hand: nine pixels of 1 bit",
+      "params": {
+        "format": "grey1"
+      },
+      "in": {
+        "in": {
+          "hex": "ff00ff0000000000ff424d4931010001000900000001000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "a080"
+        }
+      }
+    },
+    {
+      "name": "by hand: a palette's colours",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "010009080706010203ff424d4931010006000200000001000000020000000000000000000000000000000200000000000000020000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "030201ff07080906"
+        }
+      }
+    },
+    {
+      "name": "by hand: the fourth byte that isn't alpha",
+      "params": {
+        "format": "rgba"
+      },
+      "in": {
+        "in": {
+          "hex": "03020100424d4931010007020100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "010203ff"
+        }
+      }
+    },
+    {
+      "name": "bgra to bgra, 1 × 1",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c424d4931010007000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "5d6bb49c"
+        }
+      }
+    },
+    {
+      "name": "bgra to rgba, 5 × 1",
+      "params": {
+        "format": "rgba",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f490426e7f41760fce2266bc40d1dd1e2ad76d90424d4931010007010500000001000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "4290f46e76417f0f6622cebcddd1401e6dd72a90"
+        }
+      }
+    },
+    {
+      "name": "bgra to bgr, 1 × 4",
+      "params": {
+        "format": "bgr",
+        "stride": "fixed",
+        "rowBytes": 3
+      },
+      "in": {
+        "in": {
+          "hex": "33852bf5dfc225455867cbe924bd1c91424d4931010007000100000004000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "33852bdfc2255867cb24bd1c"
+        }
+      }
+    },
+    {
+      "name": "bgra to rgb, 7 × 3",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 26,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "22dc5e07adb83a24d6ef8c2fcfa46e8b1a589d201ce6de8a01a54768c4c3405e1c202504c1dd4f1607d9dc582a18fa4e47a356ae9f7c8d29eba51155e18ed57efa80aa206f4ef698c2701899a40a859f689e39d4424d49310100070007000000030000001c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "11a5ebd58ee1aa80faf64e6f1870c2850aa4399e68000000000040c3c425201c4fddc1dcd907fa182a56a3478d7c9f00000000005edc223ab8ad8cefd66ea4cf9d581adee61c47a5010000000000"
+        }
+      }
+    },
+    {
+      "name": "bgra to rgb565, 6 × 2",
+      "params": {
+        "format": "rgb565",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e37037aec2314d4d3c783989b6a31443a3be97e21932da11424d4931010007010600000002000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "b8199b9af3d53e694f2ba7699c3b9849c73b1615f49583d9"
+        }
+      }
+    },
+    {
+      "name": "bgra to rgb555, 8 × 2",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e62bb76c58dc60cd7be6c85a9af8e3a8904bd9500220255e4cee2694648999ccb988ebe781c174fdb7424d4931010007000800000002000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "657f091ef4509e575626cb73c5369b651c2f9e53492b842cbd487166b173d77d"
+        }
+      }
+    },
+    {
+      "name": "bgra to grey8, 9 × 3",
+      "params": {
+        "format": "grey8",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f1f1f1f069696968c3c3c3c2f2f2f2f3a8a8a8a9d0d0d0d152525253bfbfbfbefafafafb08080809e3e3e3e27e7e7e7faeaeaeaf79797978b2b2b2b3e7e7e7e6a2a2a2a350505051818181805b5b5b5a94949495bdbdbdbc66666667bdbdbdbcadadadac565656571a1a1a1b424d4931010007000900000003000000240000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "815b94bd66bdad561a00000008e37eae79b2e7a250000000f169c3f2a8d052bffa000000"
+        }
+      }
+    },
+    {
+      "name": "bgra to grey8, noise",
+      "params": {
+        "format": "grey8",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0f60fa4cba08b4f3b4b16afbe2983eb28212b424d4931010007000500000003000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "bgra to grey16le, 1 × 1",
+      "params": {
+        "format": "grey16le",
+        "stride": "fixed",
+        "rowBytes": 2
+      },
+      "in": {
+        "in": {
+          "hex": "7e7e7e7f424d4931010007010100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "7e7e"
+        }
+      }
+    },
+    {
+      "name": "bgra to grey16le, noise",
+      "params": {
+        "format": "grey16le",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "7e72975babe7ddfa033fb415452d5d8ac063176d9cf498f8659a955cbc845dc38f456bb81aef43241025367795238e53d8fc0495720601a1aaae2a01424d4931010007000500000003000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "bgra to grey16be, 5 × 1",
+      "params": {
+        "format": "grey16be",
+        "stride": "fixed",
+        "rowBytes": 15,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "19191918383838392b2b2b2af5f5f5f4c4c4c4c5424d4931010007000500000001000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "191938382b2bf5f5c4c40000000000"
+        }
+      }
+    },
+    {
+      "name": "bgra to grey16be, noise",
+      "params": {
+        "format": "grey16be",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c7424d4931010007000500000003000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "bgra to grey1, 1 × 4",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "00000001fffffffe00000001fffffffe424d4931010007000100000004000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "80008000"
+        }
+      }
+    },
+    {
+      "name": "bgra to grey1, noise",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "c421127ff6e5a3c2020385b7c54c4e12e68129a862514f64584256040b9c1b1fe687e499cb0ebab51766b02dedf046b880114422fc83af72a1236694424d4931010007000500000003000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgba to bgra, 7 × 3",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "10ceb56401bbe5cdaa80cd2e07e3f3973f806e599737ab5640ba696491a7d07cb400addc34b6b53bc607e33b6f87294c6e1a7cd6909e7bebcd67366cc0ba939131a373a5ac8f94277ac45e8f3dbbe4d3e0274b8c424d49310100040107000000030000001c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "3667cd6c93bac09173a331a5948fac275ec47a8fe4bb3dd34b27e08cd0a7917cad00b4dcb5b6343be307c63b29876f4c7c1a6ed67b9e90ebb5ce1064e5bb01cdcd80aa2ef3e307976e803f59ab37975669ba4064"
+        }
+      }
+    },
+    {
+      "name": "rgba to rgba, 6 × 2",
+      "params": {
+        "format": "rgba",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "a3574020bffa3bee0c1fcc53051bd2f0fb12764537c88f5416e82edba1fe2779dfbe16ad28fe4c7f32ee62bb6b266666424d4931010004000600000002000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "16e82edba1fe2779dfbe16ad28fe4c7f32ee62bb6b266666a3574020bffa3bee0c1fcc53051bd2f0fb12764537c88f54"
+        }
+      }
+    },
+    {
+      "name": "rgba to bgr, 8 × 2",
+      "params": {
+        "format": "bgr",
+        "stride": "fixed",
+        "rowBytes": 24
+      },
+      "in": {
+        "in": {
+          "hex": "dde05364997efcb3e5e9f44b0b6c1b195946ffdeb31f25267916d8eca7b92dd93097fd16f2028723c35527c6c9db60eec79200c8d5ff79dd7aa04c2707335c51424d4931010004000800000002000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "53e0ddfc7e99f4e9e51b6c0bff4659251fb3d816792db9a7fd97308702f22755c360dbc90092c779ffd54ca07a5c3307"
+        }
+      }
+    },
+    {
+      "name": "rgba to rgb, 9 × 3",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 32,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "8b3c405d2729be0368c2de22c6f358ee3aa713d0fca88afdbcb09dfb577fe40cd5e4b7f890a7e8410fcb85280ae64e5474b4c509fa9188dec87aa1b2316a86c944207e55e921204d7d65fdf254692e7cab323863e3157c9ae3efd36da04d05cb8fc3cdc7a0e3cfce1bb922a2424d4931010004010900000003000000240000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "8b3c402729be68c2dec6f3583aa713fca88abcb09d577fe4d5e4b7000000000090a7e80fcb850ae64e74b4c5fa9188c87aa1316a8644207ee9212000000000007d65fd54692eab3238e3157ce3efd3a04d058fc3cda0e3cf1bb9220000000000"
+        }
+      }
+    },
+    {
+      "name": "rgba to rgb565, 1 × 1",
+      "params": {
+        "format": "rgb565",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "c360f00c424d4931010004000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "1dc3"
+        }
+      }
+    },
+    {
+      "name": "rgba to rgb555, 5 × 1",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "537c753196f97f4ee990e2b9295ec5f44beffeab424d4931010004000500000001000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "ee29cf4b5b727815bf27"
+        }
+      }
+    },
+    {
+      "name": "rgba to grey8, 1 × 4",
+      "params": {
+        "format": "grey8",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "90909091454545440f0f0f0e99999998424d4931010004010100000004000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "90000000450000000f00000099000000"
+        }
+      }
+    },
+    {
+      "name": "rgba to grey8, noise",
+      "params": {
+        "format": "grey8",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "90450f99700396f510ed9cc0889ae2b383fe0d0e8a4137b46dadefa74d970f86f6651d4bbdd4a6484827265674f1dcd1215b3c08b8f0dfcd35865ccd424d4931010004000500000003000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgba to grey16le, 7 × 3",
+      "params": {
+        "format": "grey16le",
+        "stride": "fixed",
+        "rowBytes": 14
+      },
+      "in": {
+        "in": {
+          "hex": "6c6c6c6d2a2a2a2b303030311f1f1f1e646464652a2a2a2b262626271a1a1a1be1e1e1e0b4b4b4b5f8f8f8f954545455a6a6a6a7868686875a5a5a5b585858599c9c9c9d95959594fdfdfdfc45454544dadadadb424d49310100040007000000030000001c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "6c6c2a2a30301f1f64642a2a26261a1ae1e1b4b4f8f85454a6a686865a5a58589c9c9595fdfd4545dada"
+        }
+      }
+    },
+    {
+      "name": "rgba to grey16le, noise",
+      "params": {
+        "format": "grey16le",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "6c2a301f642a261ae1b4f854a6865a589c95fd45dae0a991b9fd412394f727baaf0df2be076673bdef065b16d00a8fc3f1e046679223ce3425b058b6424d4931010004000500000003000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgba to grey16be, 6 × 2",
+      "params": {
+        "format": "grey16be",
+        "stride": "fixed",
+        "rowBytes": 17,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "747474757a7a7a7b79797978fcfcfcfdf2f2f2f325252524343434358484848568686869595959585959595835353534424d4931010004000600000002000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "343484846868595959593535000000000074747a7a7979fcfcf2f225250000000000"
+        }
+      }
+    },
+    {
+      "name": "rgba to grey16be, noise",
+      "params": {
+        "format": "grey16be",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "747a79fcf225348468595935fabe16b455d1be0dd71c8532dccc1369e47f976546df3301303cabb4a4c7294223e4800e1dc02bb5f914ffe7983715be424d4931010004000500000003000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgba to grey1, 8 × 2",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "fffffffe000000010000000100000001fffffffefffffffefffffffe00000001000000010000000100000001fffffffefffffffefffffffe0000000100000001424d4931010004010800000002000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "8e1c"
+        }
+      }
+    },
+    {
+      "name": "rgba to grey1, noise",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "dfda6a60155d573a3eb0ca5f534b64f8af0a10f1c0fb29f5b0235921463e8b5d6326df4a91b635b7092863fff4d2b3d650f6891bc8889e5c4189ad2f424d4931010004000500000003000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "bgr to bgra, 9 × 3",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "b0f8779328e74e29e1608bd8b08d8c8798b84949f2e992ac2b0015534a4b847bf57eabf38add201f836013c590c26faa5aeb7e666eb4ebce9011f22677da989e26404a613d816c0a1a212e4867b90b4dc7424d49310100090009000000030000001b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "b0f877ff9328e7ff4e29e1ff608bd8ffb08d8cff8798b8ff4949f2ffe992acff2b0015ff534a4bff847bf5ff7eabf3ff8add20ff1f8360ff13c590ffc26faaff5aeb7eff666eb4ffebce90ff11f226ff77da98ff9e2640ff4a613dff816c0aff1a212eff4867b9ff0b4dc7ff"
+        }
+      }
+    },
+    {
+      "name": "bgr to rgba, 1 × 1",
+      "params": {
+        "format": "rgba",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f5330d424d4931010009000100000001000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "0d33f5ff"
+        }
+      }
+    },
+    {
+      "name": "bgr to bgr, 5 × 1",
+      "params": {
+        "format": "bgr",
+        "stride": "fixed",
+        "rowBytes": 15
+      },
+      "in": {
+        "in": {
+          "hex": "954ce574fc8eb7cf224b5134c1b336424d49310100090105000000010000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "954ce574fc8eb7cf224b5134c1b336"
+        }
+      }
+    },
+    {
+      "name": "bgr to rgb, 1 × 4",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 8,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "0cf5a64f8a99c8f952f0f323424d4931010009000100000004000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "23f3f0000000000052f9c80000000000998a4f0000000000a6f50c0000000000"
+        }
+      }
+    },
+    {
+      "name": "bgr to rgb565, 7 × 3",
+      "params": {
+        "format": "rgb565",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "033f6a6bffd878852548f1e1c63d4e9364104d903bb68f406ba0036ffec506f0c580d28a2a6878708005f0d68ad04638aa92e5f64adba9a322b33f85ee2a76424d4931010009000700000003000000150000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "bd8e393a95e45eda152516825d7176440d05edc761c7908e457b0e0c006aedd72f2489dff8493213893c"
+        }
+      }
+    },
+    {
+      "name": "bgr to rgb555, 6 × 2",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "f47b81db693d5ee50492429b2470cf97ca6d9c4e457d978d43f5f840a95bb0c62bf8e8c6424d4931010009010600000002000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "33214f46c87ba82e15179e63fe41bb1d8b03124dc4653237"
+        }
+      }
+    },
+    {
+      "name": "bgr to grey8, 8 × 2",
+      "params": {
+        "format": "grey8",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffff717171f9f9f9010101979797f7f7f73535355b5b5b1616167a7a7af9f9f9979797d1d1d1b0b0b0292929bbbbbb424d4931010009000800000002000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "167af997d1b029bbff71f90197f7355b"
+        }
+      }
+    },
+    {
+      "name": "bgr to grey8, noise",
+      "params": {
+        "format": "grey8",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "ff71f90197f7355b167af997d1b029bb45ee92e1a9c4ab96e4d84eb8647566201b4590ce7fc51b6b79f8bff16b424d49310100090005000000030000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "bgr to grey16le, 9 × 3",
+      "params": {
+        "format": "grey16le",
+        "stride": "fixed",
+        "rowBytes": 18
+      },
+      "in": {
+        "in": {
+          "hex": "dcdcdcbebebea6a6a66d6d6d9d9d9d7f7f7fdfdfdf707070272727d0d0d0bfbfbf010101f4f4f49e9e9efafafa9797970000001010108f8f8fd5d5d5a9a9a9424242a2a2a22525257272720f0f0fececec424d49310100090009000000030000001b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "dcdcbebea6a66d6d9d9d7f7fdfdf70702727d0d0bfbf0101f4f49e9efafa9797000010108f8fd5d5a9a94242a2a2252572720f0fecec"
+        }
+      }
+    },
+    {
+      "name": "bgr to grey16le, noise",
+      "params": {
+        "format": "grey16le",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "dcbea66d9d7fdf7027d0bf01f49efa9700108fd5a942a225720fec085ff9da9f8ebf0a01c3a10ad0b777ee1b75424d49310100090005000000030000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "bgr to grey16be, 1 × 1",
+      "params": {
+        "format": "grey16be",
+        "stride": "fixed",
+        "rowBytes": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "171717424d4931010009010100000001000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "17170000000000"
+        }
+      }
+    },
+    {
+      "name": "bgr to grey16be, noise",
+      "params": {
+        "format": "grey16be",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "17dbae3b7505cd6219a03f7dc7e14eb550e6c4e948cec03549397346c45402e9e2215063ffae33101fcda91c22424d49310100090005000000030000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "bgr to grey1, 5 × 1",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ffffff424d49310100090005000000010000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "08"
+        }
+      }
+    },
+    {
+      "name": "bgr to grey1, noise",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "2a64c63ec70f5eae5cdf791ee670f13485ca1c6493e303b7d08d9588e9cef7ab32772ab47daffdab49cf84fef2424d49310100090005000000030000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgb to bgra, 1 × 4",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "ec1afd4abafabcfa485ff924424d4931010008000100000004000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "fd1aecfffaba4aff48fabcff24f95fff"
+        }
+      }
+    },
+    {
+      "name": "rgb to rgba, 7 × 3",
+      "params": {
+        "format": "rgba",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "6c3e1150955606dfb5b4cd70a94a0157e8931acfb482384994563e3b8329a0110ad1421d27d1f0bf4782485a2cd7704f4ee2a290616ca414ec811aad560563424d4931010008010700000003000000150000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "6c3e11ff509556ff06dfb5ffb4cd70ffa94a01ff57e893ff1acfb4ff823849ff94563eff3b8329ffa0110affd1421dff27d1f0ffbf4782ff485a2cffd7704fff4ee2a2ff90616cffa414ecff811aadff560563ff"
+        }
+      }
+    },
+    {
+      "name": "rgb to bgr, 6 × 2",
+      "params": {
+        "format": "bgr",
+        "stride": "fixed",
+        "rowBytes": 18
+      },
+      "in": {
+        "in": {
+          "hex": "d378a900c80e673f0d178863771b3477679110093a704afe988bda6b7f8f06d8a5070b3a424d4931010008000600000002000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "a978d30ec8000d3f67638817341b779167773a0910fe4a70da8b988f7f6ba5d8063a0b07"
+        }
+      }
+    },
+    {
+      "name": "rgb to rgb, 8 × 2",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 29,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "ceb9ab304c5f7eb8eb215f148ff952d301d5dad87b3e97478e5df5d9a876e468d61f1e5fc7783ad69e206d1891ab3229424d4931010008000800000002000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "8e5df5d9a876e468d61f1e5fc7783ad69e206d1891ab32290000000000ceb9ab304c5f7eb8eb215f148ff952d301d5dad87b3e97470000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb to rgb565, 9 × 3",
+      "params": {
+        "format": "rgb565",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "a84f0ffce60f6ef03e71bae1b67387895b291f7fb985374673ddfc1c1344d8a8c08ff3332b7492f58139f55c9cc1d57dc6f06674f862473730460d55ed6a1fd1e409a8dd8a78b5f415e768e6885b302883424d49310100080109000000030000001b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "82a222ff686fdb7590b3c58af623c981ff76a81857d5868fb22b07f4f3f2afbe6cc7ac77c6496a4844eb01cff1a6be7d2d1f4be45031"
+        }
+      }
+    },
+    {
+      "name": "rgb to rgb555, 1 × 1",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "120f3a424d4931010008000100000001000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "4708"
+        }
+      }
+    },
+    {
+      "name": "rgb to grey8, 5 × 1",
+      "params": {
+        "format": "grey8",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "9292926b6b6b000000616161090909424d49310100080005000000010000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "926b006109000000"
+        }
+      }
+    },
+    {
+      "name": "rgb to grey8, noise",
+      "params": {
+        "format": "grey8",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "926b006109d67f510d2e60ef58b7ef252809cb508a6c835cabc61660d9069730c187243c23008e99b849309d26424d49310100080005000000030000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgb to grey16le, 1 × 4",
+      "params": {
+        "format": "grey16le",
+        "stride": "fixed",
+        "rowBytes": 2
+      },
+      "in": {
+        "in": {
+          "hex": "5858586a6a6a5c5c5c191919424d4931010008010100000004000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "19195c5c6a6a5858"
+        }
+      }
+    },
+    {
+      "name": "rgb to grey16le, noise",
+      "params": {
+        "format": "grey16le",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "586a5c190db8d36edafae5182be4f356c83059d367259f49d4dd556c38e86a8d62f90e4bc7cf0033ae9ece158e424d49310100080005000000030000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgb to grey16be, 7 × 3",
+      "params": {
+        "format": "grey16be",
+        "stride": "fixed",
+        "rowBytes": 19,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "d6d6d66f6f6f1f1f1f808080e3e3e3313131bdbdbd5454543636365e5e5e7c7c7c4949499797975c5c5c7f7f7fcfcfcf5c5c5cc2c2c29e9e9ea6a6a6b2b2b2424d4931010008000700000003000000150000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "7f7fcfcf5c5cc2c29e9ea6a6b2b20000000000545436365e5e7c7c494997975c5c0000000000d6d66f6f1f1f8080e3e33131bdbd0000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb to grey16be, noise",
+      "params": {
+        "format": "grey16be",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "d66f1f80e331bd54365e7c49975c7fcf5cc29ea6b29a19293f14204020afbfd559af3315efdea5f95defd161fb424d49310100080005000000030000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgb to grey1, 6 × 2",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffff000000000000ffffffffffffffffffffffff000000ffffffffffffffffffffffff424d4931010008000600000002000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "bc9c"
+        }
+      }
+    },
+    {
+      "name": "rgb to grey1, noise",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "a1d868ab539f0772d30f73d50d59c2fb0736f4db1be050f01afa3a892cc099d5a9afee9ab194463773cd63c29c424d49310100080005000000030000000f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to bgra, 8 × 2",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "2a41b336968edbb41755c218cc9552c7e4ef85c2dca3680baead44fb9371e33d424d493101000a010800000002000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "21ffefff2951c5ffe679a5ff426d08ff73b6adff2169ffff9c3173ff19be3aff522442ff9cd731ffb5d28cffde9ab5ffbda252ff101819ff63ba94ff94ebc5ff"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to rgba, 9 × 3",
+      "params": {
+        "format": "rgba",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "2bfde930a73d3d7cfc332b9fd07466bc6f8d28247ecccdc17f4d07384f8b1e32a0880d7fcea6beecb9d15ed7f99aa303e2198f7590d5424d493101000a000900000003000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "a5db73ffef96f7ffd635ceffd6ebf7ff9c5dceff007519ff193d10ff73b27bffd6b284ff218642ffce8ef7ffc5396bff4aaeffff3a003aff8c697bff3141f7ff8c1400ff7be36bffffa65aff311c4aff3ab63aff7b86efff317de6ff9ce75aff739a84ffbd8e31ff8cae7bff"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to bgr, 1 × 1",
+      "params": {
+        "format": "bgr",
+        "stride": "fixed",
+        "rowBytes": 3
+      },
+      "in": {
+        "in": {
+          "hex": "94b5424d493101000a000100000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "a5b2b5"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to rgb, 5 × 1",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 20,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "cd8aad907a8889c552b6424d493101000a0105000000010000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "8c596b94146b8c0cd6c5b24ab5ca940000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to rgb565, 1 × 4",
+      "params": {
+        "format": "rgb565",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "b2608ccb030d967a424d493101000a000100000004000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "967a030d8ccbb260"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to rgb555, 7 × 3",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "86f6e4ac543c4c96b8a2410e631f51dd85e1469586f5dda846d47608f9fb05f2e62c00f2c66057e9dee2424d493101000a0007000000030000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "467b6456341e2c4b58512107a30fb16ec570a64ac67a7d54266a3604f97d0579661600796630b7747e71"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to grey8, 6 × 2",
+      "params": {
+        "format": "grey8",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "41088631821079cebef7863179ce00008631bef786310000424d493101000a0106000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "083110cef7310000ce0031f731000000"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to grey8, noise",
+      "params": {
+        "format": "grey8",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "19b3425c1e5be4b04b16e3c0429f098bc4fd85a790885ebfa88082caebd1424d493101000a0005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to grey16le, 8 × 2",
+      "params": {
+        "format": "grey16le",
+        "stride": "fixed",
+        "rowBytes": 16
+      },
+      "in": {
+        "in": {
+          "hex": "821079ceffff821082100000ffffffffbef7821079ce82108631ffff79ce7def424d493101000a000800000002000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "1010ceceffff101010100000fffffffff7f71010cece10103131ffffceceefef"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to grey16le, noise",
+      "params": {
+        "format": "grey16le",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "52a427cac2680f27de2a4c9a33cf349dadabf859759dc056060fadb45e81424d493101000a0005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to grey16be, 9 × 3",
+      "params": {
+        "format": "grey16be",
+        "stride": "fixed",
+        "rowBytes": 23,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "bef7821041087def79ce4108bef782100000bef74108ffff0000bef77defbef7410800000000bef7bef7ffff7def86318210bef77def424d493101000a000900000003000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "0000f7f7f7f7ffffefef31311010f7f7efef0000000000f7f70808ffff0000f7f7efeff7f7080800000000000000f7f710100808efefcece0808f7f7101000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to grey16be, noise",
+      "params": {
+        "format": "grey16be",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "b6b251957c39f61af88e11fff81e5deed1c8f846b6c7e5bb12e65d9af33c424d493101000a0005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to grey1, 1 × 1",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffff424d493101000a010100000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "80"
+        }
+      }
+    },
+    {
+      "name": "rgb565 to grey1, noise",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "752cb4bd9c9ed195843ac05748b0332afde01576f2cded4028774cc10cac424d493101000a0005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to bgra, 5 × 1",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "35b178a0cffd60314445424d493101000b0005000000010000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "ad4a63ffc51942ff7b73ffff005a63ff21528cff"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to rgba, 1 × 4",
+      "params": {
+        "format": "rgba",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "3f8f49199caf676d424d493101000b000100000004000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "de5a3aff5ae6e6ff31524aff19ceffff"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to bgr, 7 × 3",
+      "params": {
+        "format": "bgr",
+        "stride": "fixed",
+        "rowBytes": 21
+      },
+      "in": {
+        "in": {
+          "hex": "04e77b5bef6b9174ebb5512d7f7a0b37b30b02d4f16dcd7001b123dc3c31e8c2d0fe037fa4df7826abb1424d493101000b0107000000030000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "e64a6342bd8484b5ff19c5ff21efbdc59c4a5a6b635ac56b9cef101000ad8c7bde6b31e60842631908bd21c5cededeb57bffd68c21ef5a7b6b8c525aff9cf7"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to rgb, 6 × 2",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 23,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "33d8f83332fd069d915a9a4b9f7a95b5695ab85870b9765f424d493101000b0006000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "f7a5ff6b63adb59c4ab529c5735a84bddeb50000000000b5089c63ffc5ff4a943a4231b5a58c94e6d60000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to rgb565, 8 × 2",
+      "params": {
+        "format": "rgb565",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "5fa11b1aa07c1cc51c1bc6d1fd0314da16752fd3f9741770112d3a7a80de1586424d493101000b000800000002000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "16ea6fa6d9e917e0115a7af420bd350c9f423b3440f91c8a3c3686a3fd0734b4"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to rgb555, 9 × 3",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "0f159477bd0d09a714ca8f9eec580f3f918fc2dfc528e1014156bd77cd4df917d6804d679f7d9c32ab7055cc59f14d157554a1b7aabb424d493101000b010900000003000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "9f7d9c32ab70554c59714d157554a137aa3bc25fc528e1014156bd77cd4df917d6004d670f159477bd0d0927144a8f1eec580f3f910f"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to grey8, 1 × 1",
+      "params": {
+        "format": "grey8",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "7b6f424d493101000b000100000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "de000000"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to grey8, noise",
+      "params": {
+        "format": "grey8",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "9be73e4487d275f376ba62d7e0dd460c06a8f92b32c6c1058220cd1bbfd9424d493101000b0005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to grey16le, 5 × 1",
+      "params": {
+        "format": "grey16le",
+        "stride": "fixed",
+        "rowBytes": 10
+      },
+      "in": {
+        "in": {
+          "hex": "0000e71c10428c31734e424d493101000b0005000000010000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "00003a3a848463639c9c"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to grey16le, noise",
+      "params": {
+        "format": "grey16le",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "8087d0ecf365853d895b53f831db80e7dff606a1ae5a48b44669dfb9a7af424d493101000b0005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to grey16be, 1 × 4",
+      "params": {
+        "format": "grey16be",
+        "stride": "fixed",
+        "rowBytes": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "8c31de7b8c313967424d493101000b010100000004000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "63630000000000f7f7000000000063630000000000cece0000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to grey16be, noise",
+      "params": {
+        "format": "grey16be",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "8cdeac3907c47d0456d68e87f980cac4dcb4e2e122e5c9d39ef7f5d31779424d493101000b0005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to grey1, 7 × 3",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "ff7fff7fff7fff7f0000ff7f0000ff7f000000000000ff7fff7f0000ff7fff7fff7f0000000000000000424d493101000b0007000000030000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "e08cf4"
+        }
+      }
+    },
+    {
+      "name": "rgb555 to grey1, noise",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "ab5fd33128c7bac5f2dc286d05aac1319bb03e082ac717371a2295b9bcf2424d493101000b0005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "grey8 to bgra, 6 × 2",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "1970d165d86867f647764dd4424d4931010001000600000002000000060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "191919ff707070ffd1d1d1ff656565ffd8d8d8ff686868ff676767fff6f6f6ff474747ff767676ff4d4d4dffd4d4d4ff"
+        }
+      }
+    },
+    {
+      "name": "grey8 to rgba, 8 × 2",
+      "params": {
+        "format": "rgba",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "819eb39d3470124eec53d634537381cd424d4931010001010800000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "818181ff9e9e9effb3b3b3ff9d9d9dff343434ff707070ff121212ff4e4e4effecececff535353ffd6d6d6ff343434ff535353ff737373ff818181ffcdcdcdff"
+        }
+      }
+    },
+    {
+      "name": "grey8 to bgr, 9 × 3",
+      "params": {
+        "format": "bgr",
+        "stride": "fixed",
+        "rowBytes": 27
+      },
+      "in": {
+        "in": {
+          "hex": "a652a89e5b146bfbf6c18c3527f4d1a56c3ff27d8606293760a316424d4931010001000900000003000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "a6a6a6525252a8a8a89e9e9e5b5b5b1414146b6b6bfbfbfbf6f6f6c1c1c18c8c8c353535272727f4f4f4d1d1d1a5a5a56c6c6c3f3f3ff2f2f27d7d7d868686060606292929373737606060a3a3a3161616"
+        }
+      }
+    },
+    {
+      "name": "grey8 to rgb, 1 × 1",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 8,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "2f424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "2f2f2f0000000000"
+        }
+      }
+    },
+    {
+      "name": "grey8 to rgb565, 5 × 1",
+      "params": {
+        "format": "rgb565",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "8b312e49f2424d4931010001010500000001000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "518c86316631494a9def"
+        }
+      }
+    },
+    {
+      "name": "grey8 to rgb555, 1 × 4",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "f8c2c580424d4931010001000100000004000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "de7b186318631042"
+        }
+      }
+    },
+    {
+      "name": "grey8 to grey8, 7 × 3",
+      "params": {
+        "format": "grey8",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "17029dff1bcdb8d7ea5dfcca9dc8f148ed6f8b85ac424d4931010001000700000003000000070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "f148ed6f8b85ac00d7ea5dfcca9dc80017029dff1bcdb800"
+        }
+      }
+    },
+    {
+      "name": "grey8 to grey8, noise",
+      "params": {
+        "format": "grey8",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "17029dff1bcdb8d7ea5dfcca9dc8f1424d4931010001000500000003000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "17029dff1bcdb8d7ea5dfcca9dc8f1"
+        }
+      }
+    },
+    {
+      "name": "grey8 to grey16le, 6 × 2",
+      "params": {
+        "format": "grey16le",
+        "stride": "fixed",
+        "rowBytes": 12
+      },
+      "in": {
+        "in": {
+          "hex": "f30a9ec320ac70389c8d6362424d4931010001010600000002000000060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "707038389c9c8d8d63636262f3f30a0a9e9ec3c32020acac"
+        }
+      }
+    },
+    {
+      "name": "grey8 to grey16le, noise",
+      "params": {
+        "format": "grey16le",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f30a9ec320ac70389c8d63625b4f9f424d4931010001000500000003000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "636362625b5b4f4f9f9facac707038389c9c8d8df3f30a0a9e9ec3c32020"
+        }
+      }
+    },
+    {
+      "name": "grey8 to grey16be, 8 × 2",
+      "params": {
+        "format": "grey16be",
+        "stride": "fixed",
+        "rowBytes": 21,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "56e591bf923a666d7d095999c05da4dd424d4931010001000800000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "7d7d090959599999c0c05d5da4a4dddd00000000005656e5e59191bfbf92923a3a66666d6d0000000000"
+        }
+      }
+    },
+    {
+      "name": "grey8 to grey16be, noise",
+      "params": {
+        "format": "grey16be",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "56e591bf923a666d7d095999c05da4424d4931010001000500000003000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "5656e5e59191bfbf92923a3a66666d6d7d7d090959599999c0c05d5da4a4"
+        }
+      }
+    },
+    {
+      "name": "grey8 to grey1, 9 × 3",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffff00000000ffffff00ffffffffffffffff00ff00ff00ffff00ff424d4931010001000900000003000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "56807f80c380"
+        }
+      }
+    },
+    {
+      "name": "grey8 to grey1, noise",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "4d675ee42a1cafabff040d3f4b4b2f424d4931010001000500000003000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "grey16le to bgra, 1 × 1",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "7f0b424d4931010002010100000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "0b0b0bff"
+        }
+      }
+    },
+    {
+      "name": "grey16le to rgba, 5 × 1",
+      "params": {
+        "format": "rgba",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "7bb5ba121209c6684a15424d49310100020005000000010000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "b5b5b5ff131313ff090909ff686868ff151515ff"
+        }
+      }
+    },
+    {
+      "name": "grey16le to bgr, 1 × 4",
+      "params": {
+        "format": "bgr",
+        "stride": "fixed",
+        "rowBytes": 3
+      },
+      "in": {
+        "in": {
+          "hex": "e00b92cb7eb61d7c424d4931010002000100000004000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "0c0c0ccbcbcbb6b6b67c7c7c"
+        }
+      }
+    },
+    {
+      "name": "grey16le to rgb, 7 × 3",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 26,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "07fa93503ed3331154e24f0760d68a5a72eb54807027e128bfd126bde38c557c12b83563d8d3ae9b7e0d424d49310100020107000000030000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "f9f9f9505050d2d2d2111111e1e1e1070707d6d6d600000000005a5a5aebebeb808080272727292929d1d1d1bcbcbc00000000008c8c8c7c7c7cb7b7b7636363d3d3d39b9b9b0d0d0d0000000000"
+        }
+      }
+    },
+    {
+      "name": "grey16le to rgb565, 6 × 2",
+      "params": {
+        "format": "rgb565",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "e111b06b179ef399c759be6ab955d932b61f4e6efac30e50424d49310100020006000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "aa52a63104216d6b18c68a5282106d6bf39cd39ccb5a4d6b"
+        }
+      }
+    },
+    {
+      "name": "grey16le to rgb555, 8 × 2",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "076cffacf93dd7f5ee33b3343cfadb155b57e379d26f72f422ed42376ec15261424d4931010002000800000002000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "ad35b5560821de7bc618c618de7b630c6b2def3dce39de7bbd77e71cf75e8c31"
+        }
+      }
+    },
+    {
+      "name": "grey16le to grey8, 9 × 3",
+      "params": {
+        "format": "grey8",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "a7443e59292bb773c40cad757b7fad75c8d41793ba0ede3923f5269049898d175eb7857d2e2a3e594bed6152e969f8668ce036bf69e7424d4931010002010900000003000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "44592b730d757f75d4000000930f3af4908917b77d0000002a59ec526967e0bee7000000"
+        }
+      }
+    },
+    {
+      "name": "grey16le to grey8, noise",
+      "params": {
+        "format": "grey8",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "465b2c760d788278d9960f3bfa938c18bb802b5bf2546c69e5c3eca8d30a424d49310100020005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "5b767878963b9318805b5569c3a80b"
+        }
+      }
+    },
+    {
+      "name": "grey16le to grey16le, 1 × 1",
+      "params": {
+        "format": "grey16le",
+        "stride": "fixed",
+        "rowBytes": 2
+      },
+      "in": {
+        "in": {
+          "hex": "e46a424d4931010002000100000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "e46a"
+        }
+      }
+    },
+    {
+      "name": "grey16le to grey16le, noise",
+      "params": {
+        "format": "grey16le",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "6d5f91a4b376033b2d908def3e043b8696e3b07939e77bb14f5467182648424d49310100020005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "39e77bb14f54671826488def3e043b8696e3b0796d5f91a4b376033b2d90"
+        }
+      }
+    },
+    {
+      "name": "grey16le to grey16be, 5 × 1",
+      "params": {
+        "format": "grey16be",
+        "stride": "fixed",
+        "rowBytes": 15,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "e70522c388185aea31c0424d49310100020005000000010000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "05e7c3221888ea5ac0310000000000"
+        }
+      }
+    },
+    {
+      "name": "grey16le to grey16be, noise",
+      "params": {
+        "format": "grey16be",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "06c719efc4b1d2b382645770424e8d0666fe1d762d6f5cebe9f68773fa99424d49310100020005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "c706ef19b1c4b3d2648270574e42068dfe66761d6f2deb5cf6e9738799fa"
+        }
+      }
+    },
+    {
+      "name": "grey16le to grey1, 1 × 4",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffff00000000ffff424d4931010002010100000004000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "80000080"
+        }
+      }
+    },
+    {
+      "name": "grey16le to grey1, noise",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "25d4647b8afd36328992bcd7c7c9e0b17d9e95348c88bf956e5b4a6990c7424d49310100020005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "grey16be to bgra, 7 × 3",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "cdf5e9ab029d64beb13914909876413cf9b3d5f439da9fa1532105a898f3fa1e8da7c3618604a7e3da99424d49310100030007000000030000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "cdcdcdffe9e9e9ff030303ff646464ffb1b1b1ff141414ff989898ff414141fff9f9f9ffd5d5d5ff3a3a3aff9f9f9fff535353ff060606ff989898fff9f9f9ff8d8d8dffc3c3c3ff858585ffa7a7a7ffdadadaff"
+        }
+      }
+    },
+    {
+      "name": "grey16be to rgba, 6 × 2",
+      "params": {
+        "format": "rgba",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "1ac88c2a674ee4ee9de80b35a78de0a4e07e718d69146dcc424d49310100030006000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "a7a7a7ffe0e0e0ffe0e0e0ff717171ff696969ff6d6d6dff1b1b1bff8c8c8cff676767ffe4e4e4ff9d9d9dff0b0b0bff"
+        }
+      }
+    },
+    {
+      "name": "grey16be to bgr, 8 × 2",
+      "params": {
+        "format": "bgr",
+        "stride": "fixed",
+        "rowBytes": 24
+      },
+      "in": {
+        "in": {
+          "hex": "3507ebf685aa9a5a8a1f7cc7009bf7deade7e1181fe63bd74118ade12bf88937424d4931010003010800000002000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "adadade0e0e02020203c3c3c414141adadad2c2c2c898989353535ebebeb8585859a9a9a8a8a8a7c7c7c010101f7f7f7"
+        }
+      }
+    },
+    {
+      "name": "grey16be to rgb, 9 × 3",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 32,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "1c40fa14fd04427432aa3cc5d2442a948787696151f213947e971f26025e9bf0fefe0ad9d537b4740fb2dc0f6373e5bbf709e70835e9424d4931010003000900000003000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "d4d4d4b4b4b4101010dbdbdb636363e5e5e5f6f6f6e6e6e636363600000000006969695252521414147e7e7e1f1f1f0202029b9b9bfefefe0b0b0b00000000001c1c1cf9f9f9fcfcfc4242423232323d3d3dd1d1d12a2a2a8787870000000000"
+        }
+      }
+    },
+    {
+      "name": "grey16be to rgb565, 1 × 1",
+      "params": {
+        "format": "rgb565",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "4ec5424d4931010003000100000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "6a52"
+        }
+      }
+    },
+    {
+      "name": "grey16be to rgb555, 5 × 1",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "1054f84d24a837af66a4424d49310100030105000000010000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "4208de7b8410e71c8c31"
+        }
+      }
+    },
+    {
+      "name": "grey16be to grey8, 1 × 4",
+      "params": {
+        "format": "grey8",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "7a4d103092160ff9424d4931010003000100000004000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "1000000092000000100000007a000000"
+        }
+      }
+    },
+    {
+      "name": "grey16be to grey8, noise",
+      "params": {
+        "format": "grey8",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "4f3117fedb244b49c7ffedacc685dc0f013f40c8e7cb0b00ab54889ad0d0424d49310100030005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "4f18da4bc7edc6db0141e70bab88d0"
+        }
+      }
+    },
+    {
+      "name": "grey16be to grey16le, 7 × 3",
+      "params": {
+        "format": "grey16le",
+        "stride": "fixed",
+        "rowBytes": 14
+      },
+      "in": {
+        "in": {
+          "hex": "255e3e59807e152fe09d4d560afa1c92afd9ab11c67036bf96de0b31a245704fa612ed367a4de837d808424d49310100030007000000030000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "5e25593e7e802f159de0564dfa0a921cd9af11ab70c6bf36de96310b45a24f7012a636ed4d7a37e808d8"
+        }
+      }
+    },
+    {
+      "name": "grey16be to grey16le, noise",
+      "params": {
+        "format": "grey16le",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "605b8130a158ff95de1273c3e332475113384f390951623ca3f57b159541424d49310100030005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "51093c62f5a3157b4195c37332e351473813394f5b60308158a195ff12de"
+        }
+      }
+    },
+    {
+      "name": "grey16be to grey16be, 6 × 2",
+      "params": {
+        "format": "grey16be",
+        "stride": "fixed",
+        "rowBytes": 17,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "242c2cc163b6db9eed360d95844b51239bdd894aee68a4a9424d49310100030106000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "242c2cc163b6db9eed360d950000000000844b51239bdd894aee68a4a90000000000"
+        }
+      }
+    },
+    {
+      "name": "grey16be to grey16be, noise",
+      "params": {
+        "format": "grey16be",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "2dc5baa238984d24e24c6bad92d7ceda25022f07955fc0251c9f3f2678b3424d49310100030005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "2dc5baa238984d24e24c6bad92d7ceda25022f07955fc0251c9f3f2678b3"
+        }
+      }
+    },
+    {
+      "name": "grey16be to grey1, 8 × 2",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "0000ffffffff0000ffff0000ffffffff0000ffff00000000ffffffff00000000424d4931010003000800000002000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "4c6b"
+        }
+      }
+    },
+    {
+      "name": "grey16be to grey1, noise",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "2a073fa6731a11539efd12b291a3f2aaff6bc44ef1e706b0ed273e613473424d49310100030005000000030000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "grey1 to bgra, 9 × 3",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "fd7c06b88680424d493101000c000900000003000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffff000000ffffffffff000000ff000000ff000000ff000000ff000000ff000000ffffffffffffffffff000000ffffffffffffffffff000000ff000000ff000000ff000000ffffffffffffffffff000000ffffffffff"
+        }
+      }
+    },
+    {
+      "name": "grey1 to rgba, 1 × 1",
+      "params": {
+        "format": "rgba",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "63424d493101000c010100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "000000ff"
+        }
+      }
+    },
+    {
+      "name": "grey1 to bgr, 5 × 1",
+      "params": {
+        "format": "bgr",
+        "stride": "fixed",
+        "rowBytes": 15
+      },
+      "in": {
+        "in": {
+          "hex": "50424d493101000c000500000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "000000ffffff000000ffffff000000"
+        }
+      }
+    },
+    {
+      "name": "grey1 to rgb, 1 × 4",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 8,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "dbce3e90424d493101000c000100000004000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "ffffff00000000000000000000000000ffffff0000000000ffffff0000000000"
+        }
+      }
+    },
+    {
+      "name": "grey1 to rgb565, 7 × 3",
+      "params": {
+        "format": "rgb565",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "635c5e424d493101000c010700000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "0000ffffffff000000000000ffff0000ffff0000ffffffffffff00000000ffff0000ffffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "grey1 to rgb555, 6 × 2",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "fbdf424d493101000c000600000002000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "ff7fff7fff7fff7fff7f0000ff7fff7f0000ff7fff7fff7f"
+        }
+      }
+    },
+    {
+      "name": "grey1 to grey8, 8 × 2",
+      "params": {
+        "format": "grey8",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "8efc424d493101000c000800000002000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "ffffffffffff0000ff000000ffffff00"
+        }
+      }
+    },
+    {
+      "name": "grey1 to grey16le, 9 × 3",
+      "params": {
+        "format": "grey16le",
+        "stride": "fixed",
+        "rowBytes": 18
+      },
+      "in": {
+        "in": {
+          "hex": "32abc9f51ef2424d493101000c010900000003000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "000000000000ffffffffffffffff0000ffffffffffff00000000ffff00000000ffffffff00000000ffffffff00000000ffff0000ffff"
+        }
+      }
+    },
+    {
+      "name": "grey1 to grey16be, 1 × 1",
+      "params": {
+        "format": "grey16be",
+        "stride": "fixed",
+        "rowBytes": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "1a424d493101000c000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "00000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey1 to grey1, 5 × 1",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "cd424d493101000c000500000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "c8"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to bgra, 1 × 4",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "9bf65f20b21d9fbf029d01b3a730911dbe3c40891d82dd6d45ee8588d66829a3424d4931010005010100000004000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "6888eda382893d6d30b29c1d1e20f6bf"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to rgba, 7 × 3",
+      "params": {
+        "format": "rgba",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "17caf4b5dd1814030f94e91c579f35d18ecaf41ebd2f672b71815c7b16aeedd1e861ee042822c6fa3301d276139bb7e0c8b65e5625d307f438b60b165d9007501f784ca32e210caae19796a6967bd3eff081fd913e51af143ee39bd912db79375e7c5142473ac4ed4028c845e72ceb2f769ff9db93dde1f1d14c94282484d09beeec78917fd8a2bb196bf2443dcefea4063226c4e45ddae24ba4db3583ccd62aa4613d9d805a6ea2424d4931010005000700000003000000380000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "9fdbddf14d28849bec91d8bb6b45cda432c35ee2a436cc2b619d5aa2b616905078a321a997a67bef81915115e2d9da377c423aed28462d30c9b51903931d9fd0ca1f302b817badd1620522fa01769ae0b656d2f3"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to bgr, 6 × 2",
+      "params": {
+        "format": "bgr",
+        "stride": "fixed",
+        "rowBytes": 18
+      },
+      "in": {
+        "in": {
+          "hex": "29db270346081ed5a503a20cb3af81a488b97dee4a01aaf31b4d8754abf0488f5b3e1b54873437803f0bae9219b972c489da51b81b8b91e23a7b0fd463d36d95fb4cf292ec883343878734748298b01095dd24c64849c96e87969e14a38e5ac4424d4931010005000600000002000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "0803daaf0d0401eeb9f0544d34543eb8920b8bb8dad3d37b88924d98748749c5dd8e1596"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to rgb, 8 × 2",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 29,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "4464b9cd2fac46c5842019933575bff197231c5391ea2c54d82967d5a38a3e200fea372cf45ae2a798f28d32ffb3ed2547b760880995ac2d79d53fa68f6bef88bfb1cc39341675d4344dd52bf83fc6e81bfbaa398da4817c81483f0a11e9945158558cb77c4ea8a95dfafc6948d1c9f2c0dc7456c03a4a059e177f53b8d25220424d4931010005010800000002000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "64cdac2093752353ea2ad58ae92c5bf232b3b78894d5a66b0000000000b13a164d2c40fa39a4480ae855b74ef96ad0dc563b1853d20000000000"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to rgb565, 9 × 3",
+      "params": {
+        "format": "rgb565",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "580e59e7d9e7afc2b80009437a127b636d0ec21dc2b8ad2cd5abb60894cdf515fee8676cdca8ac62a74a12ddd9ff501f5b1285453ac29ac9189e237d0d728233af469d323dfed125a2dbe0605aedba56cdfb776076f16e2d84192db6aa9dc5e97bb71ac96f09289d37cb00ec65ed3a87052d35199db872e44d5d0e94c34689ce31cbe8f5a193b0b1df7e1cb18ceca401b9713415fbef6b5f3a910b84b805f6ecb4e7fe4556a1a70b771a57a72ea82bce3937d322ef151a97ac9c99416846ede7394b23df1f9bd43e10fb3d1f24dc4f582215f3231fbee5a5424d4931010005000900000003000000480000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "bd70019434e2341d2339099af34e1bf137191ddb1df3b31d21b65dcfd628895cb2cf9d7d3c170202f61059a874e3df4e3812ee9b9f49"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to rgb555, 1 × 1",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "d3d9f156ac97de73424d4931010005000100000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "7269"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to grey8, 5 × 1",
+      "params": {
+        "format": "grey8",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "6ee66ee66ee64d006db46db46db44d0095ac95ac95ac4d00651f651f651f4d0055eb55eb55eb4d00424d4931010005010500000001000000280000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "e6b4ac1fea000000"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to grey8, noise",
+      "params": {
+        "format": "grey8",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "ebb8b020f04ae69a4d1a97b42562641c202f53546633e926e6616dc5b7bc3a33462ccb44fd5976f1831c68731fa0e0958ca6b586dde5fcae84873ef56530fd81266f657387647f4633bcc4e417c69021fbd7822a47fc3ac25c8d9869ec3bcf581e591e8460c9f762d28a5b6ba25c3b927ae3805d8642e448424d4931010005000500000003000000280000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to grey16le, 1 × 4",
+      "params": {
+        "format": "grey16le",
+        "stride": "fixed",
+        "rowBytes": 2
+      },
+      "in": {
+        "in": {
+          "hex": "292b292b292b4d0037f137f137f14d009216921692164d00d43bd43bd43b4d00424d4931010005000100000004000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "292b37f19216d43b"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to grey16le, noise",
+      "params": {
+        "format": "grey16le",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "2cf6173db6c4bf34e86ad0b8775f46370c0b2f7512620d0e763e2380a49ca1199b07bb695718c0d7523b020b401a2cb80e4614395c7e600ef856cd7e5aa78be3e92838a60936c9715b874b7da85bda23deefcac10c50a69bd148ad7d761c2b9623ea7b70cb39bfc3464ec1f273d34532cd009a4e5a5d6f95424d4931010005000500000003000000280000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to grey16be, 7 × 3",
+      "params": {
+        "format": "grey16be",
+        "stride": "fixed",
+        "rowBytes": 19,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "3cf03cf03cf04d0036bf36bf36bf4d00e969e969e9694d001030103010304d0090ad90ad90ad4d00cf3ccf3ccf3c4d005d855d855d854d00754e754e754e4d005622562256224d002191219121914d00ea9bea9bea9b4d009348934893484d00741c741c741c4d00f5cbf5cbf5cb4d00ce0ace0ace0a4d007de37de37de34d00f0ccf0ccf0cc4d00a5dba5dba5db4d008ce08ce08ce04d006c826c826c824d00ce0ace0ace0a4d00424d4931010005000700000003000000380000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "0acee37dccf0dba5e08c826c0ace00000000004e75225691219bea48931c74cbf50000000000f03cbf3669e93010ad903ccf855d0000000000"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to grey16be, noise",
+      "params": {
+        "format": "grey16be",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "f5c36c31b13e885023949f4a1dd00be8d1e0e5850ba01ed30715679d9ad355877000d510f4b7dd640f2d9bf6dfd99d8e4628204f1226e62998f2ea70cf5cc8d1c7e45374542e36221797c7ef03da92114e0a116f596beab892ca9379ccdddeea14bf92fdeeb670124ffcaa42554e70da8df437eb3e59f96c424d4931010005000500000003000000280000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to grey1, 6 × 2",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffff4d000000000000004d00ffffffffffff4d00ffffffffffff4d000000000000004d000000000000004d000000000000004d000000000000004d000000000000004d00ffffffffffff4d000000000000004d00ffffffffffff4d00424d4931010005010600000002000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "b014"
+        }
+      }
+    },
+    {
+      "name": "rgba16 to grey1, noise",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "4f945713e832ea0ac4f9be573d55bbf83fe707ea072336cc2edb8d1346092adbbbebd4b389bef9ee3b053e6b6a449ec71c1fe9fee7e6c28a9c606de068ee7710e753c95b1774b27f1593c1ad42a34aacd4a58253c351f1f0172eeef028dcb7592320f4b6cf28f479eaa8f6a56a4500c71c37d14897186055424d4931010005000500000003000000280000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "index8 to bgra, 8 × 2",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "03040201030204000102030400040302ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000800000002000000080000000000000000000000000000001000000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "30201000fcfbfaffff00008000ff00ff30201000ff000080fcfbfaff0000ffff00ff00ffff00008030201000fcfbfaff0000fffffcfbfaff30201000ff000080"
+        }
+      }
+    },
+    {
+      "name": "index8 to rgba, 9 × 3",
+      "params": {
+        "format": "rgba",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "030103000104000303000404030203000104010003030100000002ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000900000003000000090000000000000000000000000000001b00000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "00ff00ffff0000ff102030001020300000ff00ffff0000ffff0000ffff0000ff0000ff80ff0000fffafbfcfffafbfcff102030000000ff8010203000ff0000ff00ff00fffafbfcff1020300000ff00ff10203000ff0000ff00ff00fffafbfcffff0000ff1020300010203000"
+        }
+      }
+    },
+    {
+      "name": "index8 to bgr, 1 × 1",
+      "params": {
+        "format": "bgr",
+        "stride": "fixed",
+        "rowBytes": 3
+      },
+      "in": {
+        "in": {
+          "hex": "03ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006010100000001000000010000000000000000000000000000000100000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "302010"
+        }
+      }
+    },
+    {
+      "name": "index8 to rgb, 5 × 1",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 20,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "0100000300ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000500000001000000050000000000000000000000000000000500000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "00ff00ff0000ff0000102030ff00000000000000"
+        }
+      }
+    },
+    {
+      "name": "index8 to rgb565, 1 × 4",
+      "params": {
+        "format": "rgb565",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "02030003ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000100000004000000010000000000000000000000000000000400000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "061100f806111f00"
+        }
+      }
+    },
+    {
+      "name": "index8 to rgb555, 7 × 3",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "030102030204020100020100000003020301000404ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006010700000003000000070000000000000000000000000000001500000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "86081f008608e003007cff7bff7be003007c1f00e003007c007c007c8608e0031f0086081f00ff7b1f00"
+        }
+      }
+    },
+    {
+      "name": "index8 to grey8, 6 × 2",
+      "params": {
+        "format": "grey8",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "030001010000000102010203000000000707070763636363ffffffff424d4931010006000600000002000000060000000000000000000000000000000c00000000000000040000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "0007630763ff0000ff00070700000000"
+        }
+      }
+    },
+    {
+      "name": "index8 to grey8, noise",
+      "params": {
+        "format": "grey8",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "020100030102000203020302020003ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000500000003000000050000000000000000000000000000000f00000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "index8 to grey16le, 8 × 2",
+      "params": {
+        "format": "grey16le",
+        "stride": "fixed",
+        "rowBytes": 16
+      },
+      "in": {
+        "in": {
+          "hex": "01030100020101020001020200010303000000000707070763636363ffffffff424d4931010006000800000002000000080000000000000000000000000000001000000000000000040000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "0707ffff070700006363070707076363000007076363636300000707ffffffff"
+        }
+      }
+    },
+    {
+      "name": "index8 to grey16le, noise",
+      "params": {
+        "format": "grey16le",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "000300040204030204000400030100ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000500000003000000050000000000000000000000000000000f00000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "index8 to grey16be, 9 × 3",
+      "params": {
+        "format": "grey16be",
+        "stride": "fixed",
+        "rowBytes": 23,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "020100000301010101010003000203030003020001020101010103000000000707070763636363ffffffff424d4931010006010900000003000000090000000000000000000000000000001b00000000000000040000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "6363070700000000ffff0707070707070707000000000007070000ffff00006363ffffffff0000ffff000000000063630000070763630707070707070707ffff0000000000"
+        }
+      }
+    },
+    {
+      "name": "index8 to grey16be, noise",
+      "params": {
+        "format": "grey16be",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "010103040404040403010200020301ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000500000003000000050000000000000000000000000000000f00000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "index8 to grey1, 1 × 1",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "01000000ffffffff09424d4931010006000100000001000000010000000000000000000000000000000100000000000000020000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "80"
+        }
+      }
+    },
+    {
+      "name": "index8 to grey1, noise",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "020102030404040404040400020402ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000500000003000000050000000000000000000000000000000f00000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "bgr in fours, 1 pixels a row",
+      "params": {
+        "format": "bgr",
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c22326180424d4931010004000100000002000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "b46b5d0061322200"
+        }
+      }
+    },
+    {
+      "name": "bgr in fours, 2 pixels a row",
+      "params": {
+        "format": "bgr",
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "f490426e7f41760fce2266bc40d1dd1e424d4931010004000200000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "4290f476417f00006622ceddd1400000"
+        }
+      }
+    },
+    {
+      "name": "bgr in fours, 3 pixels a row",
+      "params": {
+        "format": "bgr",
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "33852bf5dfc225455867cbe924bd1c915c6fc52de826cd6d424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "2b853325c2dfcb67580000001cbd24c56f5ccd26e8000000"
+        }
+      }
+    },
+    {
+      "name": "bgr in fours, 4 pixels a row",
+      "params": {
+        "format": "bgr",
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "22dc5e07adb83a24d6ef8c2fcfa46e8b1a589d201ce6de8a01a54768c4c3405e424d4931010004000400000002000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "5edc223ab8ad8cefd66ea4cf9d581adee61c47a50140c3c4"
+        }
+      }
+    },
+    {
+      "name": "every value of 8 bits to rgb565",
+      "params": {
+        "format": "rgb565"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff424d4931010001000001000001000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "0000000000002000200021082108410841084108410861086108621062108210821082108210a210a210a318a318c318c318c318c318e318e318e420e42004210421042104212421242124212529452945294529452965296529652966318631863186318631a631a631a631a739c739c739c739c739e739e739e739e8410842084208420842284228422842294a494a494a494a494a694a694a694a694a8a528a528a528a52aa52aa52aa52aa52ab5acb5acb5acb5acb5aeb5aeb5aeb5aec620c630c630c630c632c632c632c632d6b4d6b4d6b4d6b4d6b6d6b6d6b6d6b6d6b8e738e738e738e73ae73ae73ae73ae73cf7bcf7bcf7bcf7bef7bef7bef7bef7b10841084108410843084308430843084518c518c518c518c718c718c718c718c9294929492949294b294b294b294b294d294d39cd39cd39cf39cf39cf39cf39c139d14a514a514a534a534a534a534a554a555ad55ad55ad55ad75ad75ad75ad75ad96b596b596b596b5b6b5b6b5b6b5b6b5d6b5d7bdd7bdd7bdf7bdf7bdf7bdf7bd17be18c618c618c638c638c638c638c658c659ce59ce59ce79ce79ce79ce79ce99ce9ad69ad69ad6bad6bad6bad6bad6dad6dbdedbdedbdefbdefbdefbdefbde1bdf1bdf1ce71ce73ce73ce73ce73ce75ce75ce75def5def7def7def7def7def9def9def9ef79ef7bef7bef7bef7bef7def7def7dfffdfffffffffffffff"
+        }
+      }
+    },
+    {
+      "name": "every value of 8 bits to rgb555",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff424d4931010001000001000001000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "000000000000000000002104210421042104210421042104210442084208420842084208420842084208630c630c630c630c630c630c630c630c841084108410841084108410841084108410a514a514a514a514a514a514a514a514c618c618c618c618c618c618c618c618e71ce71ce71ce71ce71ce71ce71ce71c082108210821082108210821082108212925292529252925292529252925292529254a294a294a294a294a294a294a294a296b2d6b2d6b2d6b2d6b2d6b2d6b2d6b2d8c318c318c318c318c318c318c318c31ad35ad35ad35ad35ad35ad35ad35ad35ad35ce39ce39ce39ce39ce39ce39ce39ce39ef3def3def3def3def3def3def3def3d1042104210421042104210421042104231463146314631463146314631463146524a524a524a524a524a524a524a524a524a734e734e734e734e734e734e734e734e94529452945294529452945294529452b556b556b556b556b556b556b556b556d65ad65ad65ad65ad65ad65ad65ad65ad65af75ef75ef75ef75ef75ef75ef75ef75e18631863186318631863186318631863396739673967396739673967396739675a6b5a6b5a6b5a6b5a6b5a6b5a6b5a6b7b6f7b6f7b6f7b6f7b6f7b6f7b6f7b6f7b6f9c739c739c739c739c739c739c739c73bd77bd77bd77bd77bd77bd77bd77bd77de7bde7bde7bde7bde7bde7bde7bde7bff7fff7fff7fff7fff7f"
+        }
+      }
+    },
+    {
+      "name": "every value of 8 bits to grey16le",
+      "params": {
+        "format": "grey16le"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff424d4931010001000001000001000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "00000101020203030404050506060707080809090a0a0b0b0c0c0d0d0e0e0f0f10101111121213131414151516161717181819191a1a1b1b1c1c1d1d1e1e1f1f20202121222223232424252526262727282829292a2a2b2b2c2c2d2d2e2e2f2f30303131323233333434353536363737383839393a3a3b3b3c3c3d3d3e3e3f3f40404141424243434444454546464747484849494a4a4b4b4c4c4d4d4e4e4f4f50505151525253535454555556565757585859595a5a5b5b5c5c5d5d5e5e5f5f60606161626263636464656566666767686869696a6a6b6b6c6c6d6d6e6e6f6f70707171727273737474757576767777787879797a7a7b7b7c7c7d7d7e7e7f7f80808181828283838484858586868787888889898a8a8b8b8c8c8d8d8e8e8f8f90909191929293939494959596969797989899999a9a9b9b9c9c9d9d9e9e9f9fa0a0a1a1a2a2a3a3a4a4a5a5a6a6a7a7a8a8a9a9aaaaababacacadadaeaeafafb0b0b1b1b2b2b3b3b4b4b5b5b6b6b7b7b8b8b9b9bababbbbbcbcbdbdbebebfbfc0c0c1c1c2c2c3c3c4c4c5c5c6c6c7c7c8c8c9c9cacacbcbcccccdcdcececfcfd0d0d1d1d2d2d3d3d4d4d5d5d6d6d7d7d8d8d9d9dadadbdbdcdcdddddededfdfe0e0e1e1e2e2e3e3e4e4e5e5e6e6e7e7e8e8e9e9eaeaebebececededeeeeefeff0f0f1f1f2f2f3f3f4f4f5f5f6f6f7f7f8f8f9f9fafafbfbfcfcfdfdfefeffff"
+        }
+      }
+    },
+    {
+      "name": "every value of 8 bits to bgra",
+      "params": {
+        "format": "bgra"
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff424d4931010001000001000001000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "000000ff010101ff020202ff030303ff040404ff050505ff060606ff070707ff080808ff090909ff0a0a0aff0b0b0bff0c0c0cff0d0d0dff0e0e0eff0f0f0fff101010ff111111ff121212ff131313ff141414ff151515ff161616ff171717ff181818ff191919ff1a1a1aff1b1b1bff1c1c1cff1d1d1dff1e1e1eff1f1f1fff202020ff212121ff222222ff232323ff242424ff252525ff262626ff272727ff282828ff292929ff2a2a2aff2b2b2bff2c2c2cff2d2d2dff2e2e2eff2f2f2fff303030ff313131ff323232ff333333ff343434ff353535ff363636ff373737ff383838ff393939ff3a3a3aff3b3b3bff3c3c3cff3d3d3dff3e3e3eff3f3f3fff404040ff414141ff424242ff434343ff444444ff454545ff464646ff474747ff484848ff494949ff4a4a4aff4b4b4bff4c4c4cff4d4d4dff4e4e4eff4f4f4fff505050ff515151ff525252ff535353ff545454ff555555ff565656ff575757ff585858ff595959ff5a5a5aff5b5b5bff5c5c5cff5d5d5dff5e5e5eff5f5f5fff606060ff616161ff626262ff636363ff646464ff656565ff666666ff676767ff686868ff696969ff6a6a6aff6b6b6bff6c6c6cff6d6d6dff6e6e6eff6f6f6fff707070ff717171ff727272ff737373ff747474ff757575ff767676ff777777ff787878ff797979ff7a7a7aff7b7b7bff7c7c7cff7d7d7dff7e7e7eff7f7f7fff808080ff818181ff828282ff838383ff848484ff858585ff868686ff878787ff888888ff898989ff8a8a8aff8b8b8bff8c8c8cff8d8d8dff8e8e8eff8f8f8fff909090ff919191ff929292ff939393ff949494ff959595ff969696ff979797ff989898ff999999ff9a9a9aff9b9b9bff9c9c9cff9d9d9dff9e9e9eff9f9f9fffa0a0a0ffa1a1a1ffa2a2a2ffa3a3a3ffa4a4a4ffa5a5a5ffa6a6a6ffa7a7a7ffa8a8a8ffa9a9a9ffaaaaaaffabababffacacacffadadadffaeaeaeffafafafffb0b0b0ffb1b1b1ffb2b2b2ffb3b3b3ffb4b4b4ffb5b5b5ffb6b6b6ffb7b7b7ffb8b8b8ffb9b9b9ffbababaffbbbbbbffbcbcbcffbdbdbdffbebebeffbfbfbfffc0c0c0ffc1c1c1ffc2c2c2ffc3c3c3ffc4c4c4ffc5c5c5ffc6c6c6ffc7c7c7ffc8c8c8ffc9c9c9ffcacacaffcbcbcbffccccccffcdcdcdffcececeffcfcfcfffd0d0d0ffd1d1d1ffd2d2d2ffd3d3d3ffd4d4d4ffd5d5d5ffd6d6d6ffd7d7d7ffd8d8d8ffd9d9d9ffdadadaffdbdbdbffdcdcdcffddddddffdededeffdfdfdfffe0e0e0ffe1e1e1ffe2e2e2ffe3e3e3ffe4e4e4ffe5e5e5ffe6e6e6ffe7e7e7ffe8e8e8ffe9e9e9ffeaeaeaffebebebffecececffedededffeeeeeeffefefeffff0f0f0fff1f1f1fff2f2f2fff3f3f3fff4f4f4fff5f5f5fff6f6f6fff7f7f7fff8f8f8fff9f9f9fffafafafffbfbfbfffcfcfcfffdfdfdfffefefeffffffffff"
+        }
+      }
+    },
+    {
+      "name": "16 bits, either side of every half, to rgb565",
+      "params": {
+        "format": "rgb565"
+      },
+      "in": {
+        "in": {
+          "hex": "80008100810182010802090282028302830384032104220484048504850586051806190686068706870788078808890889098a09280a290a8a0a8b0a8b0b8c0b630c640c8c0c8d0c8d0d8e0d380e390e8e0e8f0e8f0f900f901091109111921149124a12921293129313941394149514a514a6149515961559165a1696169716971798179818991899199a19691a6a1a9a1a9b1a9b1b9c1b9c1c9d1ce71ce81c9d1d9e1d791e7a1e9e1e9f1e9f1fa01fa020a120a121a2218a228b22a222a322a323a423a424a52429252a25a525a6259a269b26a626a726a727a827a828a928a929aa29aa2aab2aab2bac2bac2cad2c6b2d6c2dad2dae2dae2eaf2eba2ebb2eaf2fb02fb030b130b131b231b232b332ca32cb32b333b433b434b534ad35ae35b535b635b636b736db36dc36b737b837b838b938b939ba39ba3abb3aeb3aec3abb3bbc3bbc3cbd3cbd3dbe3def3df03dbe3ebf3efb3efc3ebf3fc03fc040c140c141c241c242c3420b430c43c343c443c444c544c545c64531463246c646c7461c471d47c747c847c848c948c949ca49ca4acb4a2c4b2d4bcb4bcc4bcc4ccd4ccd4dce4d734e744ece4ecf4e3c4f3d4fcf4fd04fd050d150d151d251d252d3524c534d53d353d453d454d554d555d655b556b656d656d7565d575e57d757d857d858d958d959da59da5adb5a6d5b6e5bdb5bdc5bdc5cdd5cdd5dde5dde5edf5ef75ef85e7d5f7e5fdf5fe05fe060e160e161e261e262e3628d638e63e363e463e464e564e565e665e666e76639673a679e679f67e767e867e868e968e969ea69ea6aeb6aae6baf6beb6bec6bec6ced6ced6dee6dee6eef6e7b6f7c6fbe6fbf6fef6ff06ff070f170f171f271f272f372ce73cf73f373f473f474f574f575f675f676f776bd77be77df77e077f777f877f878f978f979fa79fa7afb7aef7bf07bfb7bfc7bfc7cfd7cfd7dfe7dfe7eff7eff7f0080008101810182028202830383038404840f841084048505850586068606870787078808881f8820884188428808890989098a0a8a0a8b0b8b0b8c0c8c308c318c0c8d0d8d0d8e0e8e0e8f0f8f0f901090409041908390849010911191119212921293139313941494509451941495159515961696169717971798189860986198c598c69818991999199a1a9a1a9b1b9b1b9c1c9c719c729c1c9d1d9d1d9e1e9e1e9f1f9f1fa020a081a082a007a108a120a121a121a222a222a323a323a424a491a492a424a525a525a626a626a727a727a828a8a1a8a2a828a929a949a94aa929aa2aaa2aab2bab2bac2cacb2acb3ac2cad2dad2dae2eae2eaf2faf2fb030b0c2b0c3b030b131b18bb18cb131b232b232b333b333b434b4d2b4d3b434b535b535b636b636b737b737b838b8e2b8e3b838b939b9cdb9ceb939ba3aba3abb3bbb3bbc3cbcf3bcf4bc3cbd3dbd3dbe3ebe3ebf3fbf3fc040c003c104c140c141c10fc210c241c242c242c343c343c444c413c514c544c545c545c646c646c747c747c848c823c924c948c949c949ca4aca51ca52ca4acb4bcb4bcc4ccc34cd35cd4ccd4dcd4dce4ece4ecf4fcf4fd050d044d145d150d151d151d252d293d294d252d353d353d454d454d555d555d656d656d757d757d858d858d959d964d965d959da5adad5dad6da5adb5bdb5bdc5cdc5cdd5ddd74dd75dd5dde5ede5edf5fdf5fe060e060e161e185e186e161e262e217e318e362e363e363e464e464e565e595e596e565e666e666e767e767e868e868e969e9a5e9a6e969ea6aea59eb5aeb6aeb6beb6bec6cec6ced6dedb5edb6ed6dee6eee6eef6fef6ff070f070f171f1c6f1c7f171f272f272f373f39bf39cf373f474f474f575f5d6f5d7f575f676f676f777f777f878f878f979f9e6f9e7f979fa7afa7afb7bfbddfbdefb7bfc7cfc7cfd7dfdf6fdf7fd7dfe7efe7eff7fff424d493101000200b202000001000000640500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "f3831986887d7554cb3b86f47a607115b97b3511b0f43fcfa311fd5f8f49e080"
+        }
+      }
+    },
+    {
+      "name": "16 bits, either side of every half, to rgb555",
+      "params": {
+        "format": "rgb555"
+      },
+      "in": {
+        "in": {
+          "hex": "80008100810182010802090282028302830384032104220484048504850586051806190686068706870788078808890889098a09280a290a8a0a8b0a8b0b8c0b630c640c8c0c8d0c8d0d8e0d380e390e8e0e8f0e8f0f900f901091109111921149124a12921293129313941394149514a514a6149515961559165a1696169716971798179818991899199a19691a6a1a9a1a9b1a9b1b9c1b9c1c9d1ce71ce81c9d1d9e1d791e7a1e9e1e9f1e9f1fa01fa020a120a121a2218a228b22a222a322a323a423a424a52429252a25a525a6259a269b26a626a726a727a827a828a928a929aa29aa2aab2aab2bac2bac2cad2c6b2d6c2dad2dae2dae2eaf2eba2ebb2eaf2fb02fb030b130b131b231b232b332ca32cb32b333b433b434b534ad35ae35b535b635b636b736db36dc36b737b837b838b938b939ba39ba3abb3aeb3aec3abb3bbc3bbc3cbd3cbd3dbe3def3df03dbe3ebf3efb3efc3ebf3fc03fc040c140c141c241c242c3420b430c43c343c443c444c544c545c64531463246c646c7461c471d47c747c847c848c948c949ca49ca4acb4a2c4b2d4bcb4bcc4bcc4ccd4ccd4dce4d734e744ece4ecf4e3c4f3d4fcf4fd04fd050d150d151d251d252d3524c534d53d353d453d454d554d555d655b556b656d656d7565d575e57d757d857d858d958d959da59da5adb5a6d5b6e5bdb5bdc5bdc5cdd5cdd5dde5dde5edf5ef75ef85e7d5f7e5fdf5fe05fe060e160e161e261e262e3628d638e63e363e463e464e564e565e665e666e76639673a679e679f67e767e867e868e968e969ea69ea6aeb6aae6baf6beb6bec6bec6ced6ced6dee6dee6eef6e7b6f7c6fbe6fbf6fef6ff06ff070f170f171f271f272f372ce73cf73f373f473f474f574f575f675f676f776bd77be77df77e077f777f877f878f978f979fa79fa7afb7aef7bf07bfb7bfc7bfc7cfd7cfd7dfe7dfe7eff7eff7f0080008101810182028202830383038404840f841084048505850586068606870787078808881f8820884188428808890989098a0a8a0a8b0b8b0b8c0c8c308c318c0c8d0d8d0d8e0e8e0e8f0f8f0f901090409041908390849010911191119212921293139313941494509451941495159515961696169717971798189860986198c598c69818991999199a1a9a1a9b1b9b1b9c1c9c719c729c1c9d1d9d1d9e1e9e1e9f1f9f1fa020a081a082a007a108a120a121a121a222a222a323a323a424a491a492a424a525a525a626a626a727a727a828a8a1a8a2a828a929a949a94aa929aa2aaa2aab2bab2bac2cacb2acb3ac2cad2dad2dae2eae2eaf2faf2fb030b0c2b0c3b030b131b18bb18cb131b232b232b333b333b434b4d2b4d3b434b535b535b636b636b737b737b838b8e2b8e3b838b939b9cdb9ceb939ba3aba3abb3bbb3bbc3cbcf3bcf4bc3cbd3dbd3dbe3ebe3ebf3fbf3fc040c003c104c140c141c10fc210c241c242c242c343c343c444c413c514c544c545c545c646c646c747c747c848c823c924c948c949c949ca4aca51ca52ca4acb4bcb4bcc4ccc34cd35cd4ccd4dcd4dce4ece4ecf4fcf4fd050d044d145d150d151d151d252d293d294d252d353d353d454d454d555d555d656d656d757d757d858d858d959d964d965d959da5adad5dad6da5adb5bdb5bdc5cdc5cdd5ddd74dd75dd5dde5ede5edf5fdf5fe060e060e161e185e186e161e262e217e318e362e363e363e464e464e565e595e596e565e666e666e767e767e868e868e969e9a5e9a6e969ea6aea59eb5aeb6aeb6beb6bec6cec6ced6dedb5edb6ed6dee6eee6eef6fef6ff070f070f171f1c6f1c7f171f272f272f373f39bf39cf373f474f474f575f5d6f5d7f575f676f676f777f777f878f878f979f9e6f9e7f979fa7afa7afb7bfbddfbdefb7bfc7cfc7cfd7dfdf6fdf7fd7dfe7efe7eff7fff424d493101000200b202000001000000640500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "65187a359e74c0b312fb42684e972562b3361284b392398a8fef114f9b85e0c2"
+        }
+      }
+    },
+    {
+      "name": "16 bits, either side of every half, to grey8",
+      "params": {
+        "format": "grey8"
+      },
+      "in": {
+        "in": {
+          "hex": "80008100810182010802090282028302830384032104220484048504850586051806190686068706870788078808890889098a09280a290a8a0a8b0a8b0b8c0b630c640c8c0c8d0c8d0d8e0d380e390e8e0e8f0e8f0f900f901091109111921149124a12921293129313941394149514a514a6149515961559165a1696169716971798179818991899199a19691a6a1a9a1a9b1a9b1b9c1b9c1c9d1ce71ce81c9d1d9e1d791e7a1e9e1e9f1e9f1fa01fa020a120a121a2218a228b22a222a322a323a423a424a52429252a25a525a6259a269b26a626a726a727a827a828a928a929aa29aa2aab2aab2bac2bac2cad2c6b2d6c2dad2dae2dae2eaf2eba2ebb2eaf2fb02fb030b130b131b231b232b332ca32cb32b333b433b434b534ad35ae35b535b635b636b736db36dc36b737b837b838b938b939ba39ba3abb3aeb3aec3abb3bbc3bbc3cbd3cbd3dbe3def3df03dbe3ebf3efb3efc3ebf3fc03fc040c140c141c241c242c3420b430c43c343c443c444c544c545c64531463246c646c7461c471d47c747c847c848c948c949ca49ca4acb4a2c4b2d4bcb4bcc4bcc4ccd4ccd4dce4d734e744ece4ecf4e3c4f3d4fcf4fd04fd050d150d151d251d252d3524c534d53d353d453d454d554d555d655b556b656d656d7565d575e57d757d857d858d958d959da59da5adb5a6d5b6e5bdb5bdc5bdc5cdd5cdd5dde5dde5edf5ef75ef85e7d5f7e5fdf5fe05fe060e160e161e261e262e3628d638e63e363e463e464e564e565e665e666e76639673a679e679f67e767e867e868e968e969ea69ea6aeb6aae6baf6beb6bec6bec6ced6ced6dee6dee6eef6e7b6f7c6fbe6fbf6fef6ff06ff070f170f171f271f272f372ce73cf73f373f473f474f574f575f675f676f776bd77be77df77e077f777f877f878f978f979fa79fa7afb7aef7bf07bfb7bfc7bfc7cfd7cfd7dfe7dfe7eff7eff7f0080008101810182028202830383038404840f841084048505850586068606870787078808881f8820884188428808890989098a0a8a0a8b0b8b0b8c0c8c308c318c0c8d0d8d0d8e0e8e0e8f0f8f0f901090409041908390849010911191119212921293139313941494509451941495159515961696169717971798189860986198c598c69818991999199a1a9a1a9b1b9b1b9c1c9c719c729c1c9d1d9d1d9e1e9e1e9f1f9f1fa020a081a082a007a108a120a121a121a222a222a323a323a424a491a492a424a525a525a626a626a727a727a828a8a1a8a2a828a929a949a94aa929aa2aaa2aab2bab2bac2cacb2acb3ac2cad2dad2dae2eae2eaf2faf2fb030b0c2b0c3b030b131b18bb18cb131b232b232b333b333b434b4d2b4d3b434b535b535b636b636b737b737b838b8e2b8e3b838b939b9cdb9ceb939ba3aba3abb3bbb3bbc3cbcf3bcf4bc3cbd3dbd3dbe3ebe3ebf3fbf3fc040c003c104c140c141c10fc210c241c242c242c343c343c444c413c514c544c545c545c646c646c747c747c848c823c924c948c949c949ca4aca51ca52ca4acb4bcb4bcc4ccc34cd35cd4ccd4dcd4dce4ece4ecf4fcf4fd050d044d145d150d151d151d252d293d294d252d353d353d454d454d555d555d656d656d757d757d858d858d959d964d965d959da5adad5dad6da5adb5bdb5bdc5cdc5cdd5ddd74dd75dd5dde5ede5edf5fdf5fe060e060e161e185e186e161e262e217e318e362e363e363e464e464e565e595e596e565e666e666e767e767e868e868e969e9a5e9a6e969ea6aea59eb5aeb6aeb6beb6bec6cec6ced6dedb5edb6ed6dee6eee6eef6fef6ff070f070f171f1c6f1c7f171f272f272f373f39bf39cf373f474f474f575f5d6f5d7f575f676f676f777f777f878f878f979f9e6f9e7f979fa7afa7afb7bfbddfbdefb7bfc7cfc7cfd7dfdf6fdf7fd7dfe7efe7eff7fff424d493101000200b202000001000000640500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "000101020202020303040404040505060606060707080809090a0a0a0a0b0b0c0c0c0c0d0d0e0e0e0e0f0f10101111121212121313141415151515161616161717181819191a1a1a1a1b1b1c1c1d1d1d1d1e1e1e1e1f1f20202121222222222323242425252525262626262727282829292a2a2b2b2c2c2d2d2d2d2e2e2f2f2f2f30303131323233333333343435353535363637373737383839393a3a3b3b3b3b3c3c3d3d3e3e3e3e3f3f3f3f40404141424243434343444445454646464647474747484849494a4a4b4b4b4b4c4c4d4d4e4e4e4e4f4f4f4f50505151525253535353545455555656565657575757585859595a5a5b5b5b5b5c5c5d5d5e5e5f5f5f5f5f5f60606161626263636363646465656666676767676767686869696a6a6b6b6b6b6c6c6d6d6e6e6f6f6f6f6f6f70707171727273737373747475757676777777777777787879797a7a7b7b7b7b7c7c7d7d7e7e7f7f80808181828283838484848485858686878788888888888889898a8a8b8b8c8c8c8c8d8d8e8e8f8f9090909090909191929293939494949495959696979798989898989899999a9a9b9b9c9c9c9c9d9d9e9e9f9fa0a0a0a0a0a0a1a1a2a2a3a3a4a4a4a4a5a5a6a6a7a7a8a8a8a8a9a9a9a9aaaaababacacacacadadaeaeafafb0b0b0b0b1b1b1b1b2b2b3b3b4b4b4b4b5b5b6b6b7b7b8b8b8b8b9b9b9b9bababbbbbcbcbcbcbdbdbebebfbfc0c0c0c0c1c1c1c1c2c2c3c3c4c4c4c4c5c5c6c6c7c7c8c8c8c8c9c9cacacacacbcbcccccccccdcdcececfcfd0d0d0d0d1d1d2d2d2d2d3d3d4d4d5d5d6d6d7d7d8d8d9d9d9d9dadadadadbdbdcdcdddddddddededfdfe0e0e1e1e1e1e2e2e2e2e3e3e4e4e5e5e5e5e6e6e7e7e8e8e9e9e9e9eaeaeaeaebebececededededeeeeefeff0f0f1f1f1f1f2f2f3f3f3f3f4f4f5f5f5f5f6f6f7f7f8f8f9f9f9f9fafafbfbfbfbfcfcfdfdfdfdfefeff"
+        }
+      }
+    },
+    {
+      "name": "the first pixel that isn't one of grey8's",
+      "params": {
+        "format": "grey8",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000000010203000000000000000000000000040506000000000000000000424d49310100080004000000030000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "3",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "the first pixel that isn't one of grey1's",
+      "params": {
+        "format": "grey1",
+        "bottomUp": false
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000000010203000000000000000000000000040506000000000000000000424d49310100080004000000030000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "3",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "the first pixel that isn't one of grey8's, bottom row first",
+      "params": {
+        "format": "grey8",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000000010203000000000000000000000000040506000000000000000000424d49310100080004000000030000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "3",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "the first pixel that isn't one of grey1's, bottom row first",
+      "params": {
+        "format": "grey1",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "000000000000000000010203000000000000000000000000040506000000000000000000424d49310100080004000000030000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "3",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "grey, but not black or white",
+      "params": {
+        "format": "grey1"
+      },
+      "in": {
+        "in": {
+          "hex": "00fffe424d4931010001000300000001000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "2",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "16 bits a hair under white",
+      "params": {
+        "format": "grey1"
+      },
+      "in": {
+        "in": {
+          "hex": "fffffeff424d4931010002000200000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notBlackWhite",
+        "values": {
+          "x": "1",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "16 bits that only 8 make grey",
+      "params": {
+        "format": "grey8"
+      },
+      "in": {
+        "in": {
+          "hex": "0001010101010000424d4931010005000100000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.notGrey",
+        "values": {
+          "x": "0",
+          "y": "0"
+        }
+      }
+    },
+    {
+      "name": "a row size under a row's pixels",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 8
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "image.raw.to-bytes.errors.shortRow",
+        "values": {
+          "needed": "9",
+          "rowBytes": "8"
+        }
+      }
+    },
+    {
+      "name": "rows as they lie have no row size",
+      "params": {
+        "stride": "fixed",
+        "rowBytes": 1
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d49310100040003000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf"
+        }
+      }
+    },
+    {
+      "name": "rows of 200,000 bytes, bottom row first",
+      "params": {
+        "format": "rgb",
+        "stride": "fixed",
+        "rowBytes": 200000,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf33250a8b44ea2e6da24bafa2424d49310100040003000000030000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "13c5673548c4af5f5182bb201d29a97b28c996686e462925a40c9680b8c22512"
+        }
+      }
+    },
+    {
+      "name": "9.6 MB on the disk to rgb565",
+      "params": {
+        "format": "rgb565",
+        "stride": "four",
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "generate": {
+                "pattern": "random",
+                "size": 9600600,
+                "seed": 1
+              }
+            },
+            {
+              "hex": "424d493101000701f401000058020000813e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "a7202db1965ff1089493f7ffd9f9577b8681f9f765649352c2b5fa5629f9e1cf"
+        }
+      },
+      "budget": 4194304
+    },
+    {
+      "name": "a colour the palette doesn't have",
+      "in": {
+        "in": {
+          "hex": "000102030400010502ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000300000003000000030000000000000000000000000000000900000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageIndex",
+        "values": {
+          "x": "1",
+          "y": "2",
+          "index": "5",
+          "colours": "5",
+          "last": "4"
+        }
+      },
+      "params": {
+        "format": "rgb"
+      }
+    },
+    {
+      "name": "refused: no bytes",
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: 63 bytes",
+      "in": {
+        "in": {
+          "hex": "4d493101000a000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: a list's trailer",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d4c31000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: a byte missing",
+      "in": {
+        "in": {
+          "hex": "6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: another magic",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d4c3101000a000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: a later version",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493102000a000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: version 0",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493100000a000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: format 0",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d4931010000000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: format 13",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000d000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: a flag of a later version",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a080400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: no width",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000000000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: no height",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: a pixel too wide",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000500000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: a row too many",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000004000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: the most of everything",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a00ffffffffffffffff080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: no bytes a row",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: rows that overlap",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: rows past the end",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: the most bytes a row",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000ffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: rows that begin past the end",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000080000000000000019000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: the last offset there is",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a0004000000030000000800000000000000ffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: a palette without indexes",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000080000000000000000000000000000000100000000000000010000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: a word that is always 0",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000080000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: the last word",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: no palette",
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000400000003000000040000000000000000000000000000000c00000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: 257 colours",
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000400000003000000040000000000000000000000000000000c00000000000000010100000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: the most colours",
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000400000003000000040000000000000000000000000000000c00000000000000ffffffff0000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: a colour past the end",
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000400000003000000040000000000000000000000000000000c00000000000000060000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: a palette past the end",
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000400000003000000040000000000000000000000000000002100000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    },
+    {
+      "name": "refused: the last palette offset",
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ff0000ff00ff00ff0000ff8010203000fafbfcff424d493101000600040000000300000004000000000000000000000000000000ffffffffffffffff050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      },
+      "params": {
+        "format": "grey1"
+      }
+    }
+  ]
+}

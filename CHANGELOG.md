@@ -102,10 +102,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Make image** shows raw pixels as a picture, such as a screen's memory or a bitmap out of a
   firmware: choose the format of a pixel and the width, and see it in an Image view. It takes RGB, BGR
   and grey in ten formats, rows with padding, and pictures stored from the bottom row up.
-- BitsMixer: **Encode image** writes such a picture as a PNG file, and an Image view copies and saves it as
-  one.
-- BitsMixer: **Pixels to bytes** gives a picture's pixels back as bytes, to hash or compare them. A wire
-  from a picture to a node that takes bytes does it by itself.
+- BitsMixer: **Encode image** writes such a picture as a PNG or a BMP file, and an Image view copies and
+  saves it as a PNG.
+- BitsMixer: **Pixels to bytes** gives a picture's pixels back as bytes, to hash or compare them, as they lie or in
+  any of Make image's ten formats, with padded rows and the bottom row first if you like. A wire from a
+  picture to a node that takes bytes does it by itself.
 - BitsMixer: **Decode image** gives the pixels of a JPEG, a PNG, a GIF, a BMP or a WebP as the file has
   them: greys, a PNG's 16 bits, a palette and the colours under transparent pixels. It reads progressive
   JPEGs, BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded or with OS/2's headers, and lossy
@@ -141,6 +142,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Raster operation** puts one picture onto another as BitBlt does, with a mask or a pattern and any of
   the 256 codes. **Compare images** says how many pixels of two pictures differ, by how much and where, and shows it as a
   picture. **Histogram** counts how many pixels have each value.
+- BitsMixer: **Convolve** sharpens or blurs a picture, finds its edges, or uses a kernel of your own of up to
+  15 × 15 numbers, and its page has the arithmetic for each value. **Premultiply alpha** multiplies a picture's colours
+  by their alpha, as Windows' AlphaBlend and layered windows take them, or divides them again.
 - BitsMixer: the Entropy view draws a histogram: wire Histogram or the Counts of Byte frequency into it.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a
   PNG. Agents can look at it too.

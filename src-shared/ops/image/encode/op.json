@@ -11,18 +11,39 @@
     "save image",
     "export image",
     "bitmap to png",
+    "bmp",
+    "dib",
+    "windows bitmap",
+    "write bmp",
+    "image to bmp",
     "picture"
   ],
   "since": "4.4.0",
   "inputs": [{ "id": "in", "type": "image" }],
   "outputs": [{ "id": "out", "type": "bytes" }],
-  "params": [],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["png", "bmp"],
+      "default": "png",
+      "control": "segmented"
+    },
+    {
+      "id": "colours",
+      "type": "enum",
+      "values": ["stop", "reduce"],
+      "default": "stop",
+      "control": "segmented",
+      "visibleWhen": { "param": "format", "equals": "bmp" }
+    }
+  ],
   "shape": "whole",
   "seekable": false,
   "outputSize": { "unknown": true },
   "limits": { "maxInput": null },
   "engines": { "native": true, "wasm": true },
-  "failsOnInput": false,
+  "failsOnInput": true,
   "purity": "pure",
   "notes": [],
   "library": {
