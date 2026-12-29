@@ -77,7 +77,7 @@ test('what the engine refuses is said at its field alone', () => {
   render(<Harness />);
   const error = {
     key: 'generate.fake.data.errors.listEmpty',
-    values: { field: '6', fieldName: 'plan' },
+    values: { fieldRef: '6', fieldName: 'plan' },
   };
   act(() => useEngineStore.setState({ status: { n: { state: 'error', error } } }));
   const sentence = 'plan: write at least one value to choose from';

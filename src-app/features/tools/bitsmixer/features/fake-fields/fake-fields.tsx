@@ -67,7 +67,7 @@ export function FakeFields({ nodeId, value, label, disabled, onChange }: FakeFie
     if (naming !== null) setNaming(null);
   }, [naming]);
   const error = useNodeError(nodeId);
-  const refused = Number(error?.values.field);
+  const refused = Number(error?.values.fieldRef);
 
   // One for every row: they are drawn again only when their own field changes
   const edit = useMemo(

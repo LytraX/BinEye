@@ -362,7 +362,7 @@ def refused():
 
     def one(kind, **settings):
         return [{"id": 3, "name": "a", "kind": kind, **settings}]
-    who = {"field": "3", "fieldName": "a"}
+    who = {"fieldRef": "3", "fieldName": "a"}
 
     def setting(kind, key, value, least, most):
         return refusal(f"{kind}: {key} {dump(value)}", one(kind, **{key: value}), "settingRange", **who,
@@ -387,9 +387,9 @@ def refused():
         bad("not an object", "[]", "not an object"),
         bad("an unknown member", text_of([], more=1), "an unknown setting, more"),
         refusal("65 fields", [a | {"id": n, "name": str(n)} for n in range(1, 66)], "tooManyFields", limit="64"),
-        refusal("one name twice: the second says so", [a, a | {"id": 2}], "nameTwice", field="2", fieldName="a"),
+        refusal("one name twice: the second says so", [a, a | {"id": 2}], "nameTwice", fieldRef="2", fieldName="a"),
         bad("one id twice", [a, a | {"name": "b"}], "two fields have the id 1"),
-        refusal("no name", [a | {"name": ""}], "nameEmpty", field="1"),
+        refusal("no name", [a | {"name": ""}], "nameEmpty", fieldRef="1"),
         bad("no id", [{"name": "a", "kind": "uuid"}], "a field has no id"),
         bad("an unknown kind", one("phone"), "field 3 has an unknown kind, phone"),
         bad("a setting of another kind", one("uuid", count=3), "a field of the kind uuid has no setting count"),

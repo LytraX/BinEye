@@ -132,7 +132,7 @@ public:
         const JsonValue* name = v_.find("name");
         if (!name || !name->isString()) bad("field " + field_ + " has no name");
         f_.name = name->text;
-        if (f_.name.empty()) throw Problem{"nameEmpty", {{"field", field_}}};
+        if (f_.name.empty()) throw Problem{"nameEmpty", {{"fieldRef", field_}}};
         const JsonValue* kind = v_.find("kind");
         if (!kind || !kind->isString()) bad("field " + field_ + " has no kind");
         const auto at = std::find(kKinds.begin(), kKinds.end(), kind->text);
@@ -153,7 +153,7 @@ public:
 private:
     [[noreturn]] void refuse(const char* key,
                              std::vector<std::pair<std::string, std::string>> values = {}) {
-        values.insert(values.begin(), {{"field", field_}, {"fieldName", f_.name}});
+        values.insert(values.begin(), {{"fieldRef", field_}, {"fieldName", f_.name}});
         throw Problem{key, std::move(values)};
     }
 
@@ -407,7 +407,7 @@ std::vector<Field> readFields(std::string_view json) {
         const Field& f = fields.back();
         if (!ids.insert(f.id).second) Reader::bad("two fields have the id " + std::to_string(f.id));
         if (!names.insert(f.name).second)
-            throw Problem{"nameTwice", {{"field", std::to_string(f.id)}, {"fieldName", f.name}}};
+            throw Problem{"nameTwice", {{"fieldRef", std::to_string(f.id)}, {"fieldName", f.name}}};
     }
     return fields;
 }

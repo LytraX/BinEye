@@ -102,7 +102,7 @@
       "error": {
         "key": "generate.fake.data.errors.nameTwice",
         "values": {
-          "field": "2",
+          "fieldRef": "2",
           "fieldName": "a"
         }
       }
@@ -129,7 +129,7 @@
       "error": {
         "key": "generate.fake.data.errors.nameEmpty",
         "values": {
-          "field": "1"
+          "fieldRef": "1"
         }
       }
     },
@@ -181,7 +181,7 @@
       "error": {
         "key": "generate.fake.data.errors.settingRange",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "empty",
           "least": "0",
@@ -198,7 +198,7 @@
       "error": {
         "key": "generate.fake.data.errors.settingRange",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "empty",
           "least": "0",
@@ -215,7 +215,7 @@
       "error": {
         "key": "generate.fake.data.errors.settingRange",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "empty",
           "least": "0",
@@ -232,7 +232,7 @@
       "error": {
         "key": "generate.fake.data.errors.settingRange",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "decimals",
           "least": "0",
@@ -249,7 +249,7 @@
       "error": {
         "key": "generate.fake.data.errors.settingRange",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "percent",
           "least": "0",
@@ -266,7 +266,7 @@
       "error": {
         "key": "generate.fake.data.errors.settingRange",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "count",
           "least": "1",
@@ -283,7 +283,7 @@
       "error": {
         "key": "generate.fake.data.errors.numberInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": "abc"
@@ -299,7 +299,7 @@
       "error": {
         "key": "generate.fake.data.errors.numberInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": ""
@@ -315,7 +315,7 @@
       "error": {
         "key": "generate.fake.data.errors.numberInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": "1e3"
@@ -331,7 +331,7 @@
       "error": {
         "key": "generate.fake.data.errors.numberInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": "1."
@@ -347,7 +347,7 @@
       "error": {
         "key": "generate.fake.data.errors.numberInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": "+1"
@@ -363,7 +363,7 @@
       "error": {
         "key": "generate.fake.data.errors.numberInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": "100000000000000000000"
@@ -379,7 +379,7 @@
       "error": {
         "key": "generate.fake.data.errors.numberInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": "1234567890123456"
@@ -395,7 +395,7 @@
       "error": {
         "key": "generate.fake.data.errors.numberInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "step",
           "text": "x"
@@ -411,7 +411,7 @@
       "error": {
         "key": "generate.fake.data.errors.tooPrecise",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": "0.5",
@@ -428,7 +428,7 @@
       "error": {
         "key": "generate.fake.data.errors.rangeReversed",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "from": "3",
           "to": "2"
@@ -444,7 +444,7 @@
       "error": {
         "key": "generate.fake.data.errors.rangeReversed",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "from": "2030-01-01",
           "to": "2029-12-31"
@@ -460,7 +460,7 @@
       "error": {
         "key": "generate.fake.data.errors.dateInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": "2023-02-29"
@@ -476,7 +476,7 @@
       "error": {
         "key": "generate.fake.data.errors.dateInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": "2023-13-01"
@@ -492,7 +492,7 @@
       "error": {
         "key": "generate.fake.data.errors.dateInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": "0000-01-01"
@@ -508,7 +508,7 @@
       "error": {
         "key": "generate.fake.data.errors.dateInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": "2023-1-1"
@@ -524,7 +524,7 @@
       "error": {
         "key": "generate.fake.data.errors.dateInvalid",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "setting": "from",
           "text": ""
@@ -540,7 +540,7 @@
       "error": {
         "key": "generate.fake.data.errors.listEmpty",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a"
         }
       }
@@ -554,7 +554,7 @@
       "error": {
         "key": "generate.fake.data.errors.listEmpty",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a"
         }
       }
@@ -568,7 +568,7 @@
       "error": {
         "key": "generate.fake.data.errors.tooManyItems",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "limit": "10000"
         }
@@ -583,7 +583,7 @@
       "error": {
         "key": "generate.fake.data.errors.patternLong",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a",
           "limit": "1000"
         }
@@ -598,7 +598,7 @@
       "error": {
         "key": "generate.fake.data.errors.patternEnd",
         "values": {
-          "field": "3",
+          "fieldRef": "3",
           "fieldName": "a"
         }
       }

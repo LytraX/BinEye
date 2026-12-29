@@ -216,10 +216,11 @@ export function describeOpFolders(group: keyof typeof FOLDER_GROUPS): void {
                 scope === 'engine' ? engineTexts.errors[rest[1]] : op.texts.errors[rest[1]];
               is(where, typeof text, 'string');
               // The values the vector expects are the ones the text shows (an item's number and
-              // count, are the "Item 7 of 12:" before it, the page's for every error)
+              // count, are the "Item 7 of 12:" before it, the page's for every error; `fieldRef` is
+              // the field where Fake data's node shows the error)
               if (typeof c.error === 'object' && c.error.values) {
                 const shown = Object.keys(c.error.values).filter(
-                  k => k !== 'item' && k !== 'items'
+                  k => k !== 'item' && k !== 'items' && k !== 'fieldRef'
                 );
                 is(where, shown.sort(), [...new Set(placeholders(text))].sort());
               }
