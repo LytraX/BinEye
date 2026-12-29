@@ -14,11 +14,13 @@
   "params": {
     "pattern": {
       "label": "Pattern",
-      "tooltip": "A regular expression in RE2's syntax (much as in JavaScript or Python, without backreferences or lookaround: RE2 keeps matching linear in time). The menu fills in a template for common data: comments, URLs, emails, addresses, UUIDs and more, which you can edit. Characters are Unicode code points; \\d, \\w, \\s and \\b are ASCII, \\pL and the classes after \\p (\\pL, or a script by its name) are Unicode. On bytes, each byte is a character (RE2's Latin-1 mode): \\xNN matches the byte NN, a character up to U+00FF is that byte, . is any byte but \\n, and Ignore case, \\d, \\w, \\s and \\b are ASCII only"
+      "tooltip": "An RE2 pattern without backreferences or lookaround. In byte mode, each byte is one character",
+      "description": "A regular expression in RE2's syntax (much as in JavaScript or Python, without backreferences or lookaround: RE2 keeps matching linear in time). The menu fills in a template for common data: comments, URLs, emails, addresses, UUIDs and more, which you can edit. Characters are Unicode code points; \\d, \\w, \\s and \\b are ASCII, \\pL and the classes after \\p (\\pL, or a script by its name) are Unicode. On bytes, each byte is a character (RE2's Latin-1 mode): \\xNN matches the byte NN, a character up to U+00FF is that byte, . is any byte but \\n, and Ignore case, \\d, \\w, \\s and \\b are ASCII only"
     },
     "with": {
       "label": "Replace with",
-      "tooltip": "The text put in each match's place. $1 to $99: a group by its number (the number in curly brackets too); a group's name in curly brackets after the $: a named group; $0 or $&: the whole match; $$: a dollar sign. $, not a backslash and a number, as editors and JavaScript write it. A group that took no part gives nothing"
+      "tooltip": "Replacement text. Use $1 for a numbered group, $0 for the whole match and $$ for a dollar sign",
+      "description": "The text put in each match's place. $1 to $99: a group by its number (the number in curly brackets too); a group's name in curly brackets after the $: a named group; $0 or $&: the whole match; $$: a dollar sign. $, not a backslash and a number, as editors and JavaScript write it. A group that took no part gives nothing"
     },
     "which": {
       "label": "Which",

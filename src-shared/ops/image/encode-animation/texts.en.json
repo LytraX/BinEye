@@ -18,7 +18,8 @@
   "params": {
     "format": {
       "label": "Format",
-      "tooltip": "APNG: an animated PNG, for any picture. GIF: every viewer shows it, with at most 256 colours in a frame. WebP: 8 bits a channel, nothing lost, often the smallest",
+      "tooltip": "Choose APNG, GIF with up to 256 colours per frame, or lossless WebP",
+      "description": "APNG: an animated PNG, for any picture. GIF: every viewer shows it, with at most 256 colours in a frame. WebP: 8 bits a channel, nothing lost, often the smallest",
       "values": {
         "apng": "APNG",
         "gif": "GIF",
@@ -35,7 +36,8 @@
     },
     "colours": {
       "label": "Too many colours",
-      "tooltip": "For a picture with more colours than a GIF's frame holds, or with half transparent pixels. Reduce takes the nearest of 255 colours, and shows a pixel when its alpha is at least half",
+      "tooltip": "For GIF, choose how to handle too many colours or partly transparent pixels",
+      "description": "For a picture with more colours than a GIF's frame holds, or with half transparent pixels. Reduce takes the nearest of 255 colours, and shows a pixel when its alpha is at least half",
       "values": {
         "stop": "Stop",
         "reduce": "Reduce"

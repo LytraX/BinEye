@@ -18,7 +18,8 @@
   "params": {
     "operation": {
       "label": "Operation",
-      "tooltip": "ADD A + B; SUB A − B; MUL A × B; DIV A ÷ B (integers: truncated toward zero, −7 ÷ 2 is −3); MOD the remainder with A's sign (integers only); integer MIN and MAX compare exactly and keep the selected input's width and reading, taking A on a tie. An integer meeting a float is converted to a 64-bit float first.",
+      "tooltip": "Choose the arithmetic operation. Integer division rounds toward zero, and remainder requires integers",
+      "description": "ADD A + B; SUB A − B; MUL A × B; DIV A ÷ B (integers: truncated toward zero, −7 ÷ 2 is −3); MOD the remainder with A's sign (integers only); integer MIN and MAX compare exactly and keep the selected input's width and reading, taking A on a tie. An integer meeting a float is converted to a 64-bit float first.",
       "values": {
         "add": "ADD",
         "sub": "SUB",

@@ -1420,7 +1420,7 @@ brightness, on every port.
 
 **Hovering a port says it in words** (`features/nodes/port-hover.ts`; the sentences around the types
 are the library's, `node-canvas/nodes/port-hover.ts` and `ui.ports`, shared with Words), then the
-port's own description on a second line. The words are worked out when the pointer reaches the port, from the
+port's own tooltip of up to 160 characters. The words are worked out when the pointer reaches the port, from the
 sheet then (`BaseNode`'s `portHover`, `ConnectionDot`'s `hover`):
 
 - an input: what it gets when wired, what it takes when free, then where from: "Bytes or text in.

@@ -34,7 +34,8 @@
   "params": {
     "keyFormat": {
       "label": "Key format",
-      "tooltip": "Auto reads the key by its content: a PEM (a key's BEGIN line anywhere), a JWK or JWK Set, else an HMAC secret as its bytes. Under Secret, a leading UTF-8 BOM is not part of the secret. An HS* token never verifies with a secret holding any PEM block or a JWK, or one that is empty or only white space",
+      "tooltip": "Choose how to read the verification key. An HMAC secret can’t be empty, blank, PEM or JWK",
+      "description": "Auto reads the key by its content: a PEM (a key's BEGIN line anywhere), a JWK or JWK Set, else an HMAC secret as its bytes. Under Secret, a leading UTF-8 BOM is not part of the secret. An HS* token never verifies with a secret holding any PEM block or a JWK, or one that is empty or only white space",
       "values": {
         "auto": "Auto",
         "secret": "Secret",
@@ -65,7 +66,8 @@
     },
     "time": {
       "label": "Time",
-      "tooltip": "The time exp and nbf are checked against: an ISO 8601 date and time with Z or an offset, or Unix seconds. Empty: not checked. Set to now stores the page's time; a Now node can be wired"
+      "tooltip": "Check expiry and start time against an ISO 8601 time with a zone or Unix seconds. Leave empty to skip",
+      "description": "The time exp and nbf are checked against: an ISO 8601 date and time with Z or an offset, or Unix seconds. Empty: not checked. Set to now stores the page's time; a Now node can be wired"
     },
     "leeway": {
       "label": "Leeway",

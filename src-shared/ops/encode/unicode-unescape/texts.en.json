@@ -14,7 +14,8 @@
   "params": {
     "style": {
       "label": "Style",
-      "tooltip": "\\u: \\u and four hex digits, a surrogate pair's two escapes one character, or \\u and 1 to 6 hex digits in braces (JavaScript's code point form). U+: U+ and four to six hex digits, as many as there are. %u: as \\u, with %. HTML/XML: &#x and hex digits, or &# and decimal digits, then ;. Named references such as &amp; stay as they are",
+      "tooltip": "Read backslash-u, U+, percent-u, or HTML/XML numeric character references",
+      "description": "\\u: \\u and four hex digits, a surrogate pair's two escapes one character, or \\u and 1 to 6 hex digits in braces (JavaScript's code point form). U+: U+ and four to six hex digits, as many as there are. %u: as \\u, with %. HTML/XML: &#x and hex digits, or &# and decimal digits, then ;. Named references such as &amp; stay as they are",
       "values": {
         "backslash": "\\u",
         "uPlus": "U+",

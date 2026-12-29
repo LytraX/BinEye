@@ -14,7 +14,8 @@
   "params": {
     "kind": {
       "label": "Kind",
-      "tooltip": "What the bytes are: the sizes repeat across kinds (an ML-KEM-1024 encapsulation key and its ciphertext are both 1,568 bytes), so the kind can't be found from them",
+      "tooltip": "Choose what the bytes hold. Different key and ciphertext kinds can have the same size",
+      "description": "What the bytes are: the sizes repeat across kinds (an ML-KEM-1024 encapsulation key and its ciphertext are both 1,568 bytes), so the kind can't be found from them",
       "values": {
         "mlkemEk": "ML-KEM encapsulation key",
         "mlkemDk": "ML-KEM decapsulation key",

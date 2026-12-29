@@ -14,7 +14,8 @@
   "params": {
     "style": {
       "label": "Style",
-      "tooltip": "Whose escapes. JSON: RFC 8259's \\\" \\\\ \\/ \\b \\f \\n \\r \\t \\uXXXX. JavaScript (strict mode): also \\v \\0 \\xHH, \\u with hex digits in braces, a backslash before a line break, and a backslash before any other character as that character. C (C11): also \\a \\? \\' octal, \\x with all its hex digits, \\u and \\U, each \\x or octal a byte. Python: \\a \\v octal \\xHH \\uXXXX \\UXXXXXXXX and a backslash before a line break; \\N and a character's name isn't read",
+      "tooltip": "Choose the language whose string escapes to read",
+      "description": "Whose escapes. JSON: RFC 8259's \\\" \\\\ \\/ \\b \\f \\n \\r \\t \\uXXXX. JavaScript (strict mode): also \\v \\0 \\xHH, \\u with hex digits in braces, a backslash before a line break, and a backslash before any other character as that character. C (C11): also \\a \\? \\' octal, \\x with all its hex digits, \\u and \\U, each \\x or octal a byte. Python: \\a \\v octal \\xHH \\uXXXX \\UXXXXXXXX and a backslash before a line break; \\N and a character's name isn't read",
       "values": {
         "json": "JSON",
         "javascript": "JavaScript",

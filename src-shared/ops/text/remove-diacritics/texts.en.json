@@ -14,7 +14,8 @@
   "params": {
     "keepDialytika": {
       "label": "Keep the Greek dialytika",
-      "tooltip": "Keeps the diaeresis on Greek letters, since ϊ and ϋ change how a word reads: Ευρωπαϊκή becomes Ευρωπαϊκη, not Ευρωπαικη. The tonos and the other marks still go, and a Latin diaeresis too: naïve still becomes naive"
+      "tooltip": "Keep the diaeresis on Greek letters such as ϊ and ϋ while removing the other marks",
+      "description": "Keeps the diaeresis on Greek letters, since ϊ and ϋ change how a word reads: Ευρωπαϊκή becomes Ευρωπαϊκη, not Ευρωπαικη. The tonos and the other marks still go, and a Latin diaeresis too: naïve still becomes naive"
     }
   },
   "errors": {

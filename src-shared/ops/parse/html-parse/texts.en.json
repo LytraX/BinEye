@@ -4,11 +4,13 @@
   "ports": {
     "in": {
       "label": "HTML",
-      "tooltip": "HTML text: UTF-8, or UTF-16 with a byte order mark (bytes or text). Text from Decode text, or any bytes that are UTF-8, is read as UTF-8 and the encoding a <meta charset> names is ignored, since the text is decoded already (the node then says so)"
+      "tooltip": "UTF-8 or UTF-16 with a byte order mark. Already decoded text ignores the encoding declared in the HTML",
+      "description": "HTML text: UTF-8, or UTF-16 with a byte order mark (bytes or text). Text from Decode text, or any bytes that are UTF-8, is read as UTF-8 and the encoding a <meta charset> names is ignored, since the text is decoded already (the node then says so)"
     },
     "out": {
       "label": "Tree",
-      "tooltip": "The parsed tree, as a browser builds it: the elements the source leaves out (html, head, body, tbody) are there, marked implied, and nodes the parser moved keep their own bytes"
+      "tooltip": "The HTML tree as a browser builds it, with implied elements marked",
+      "description": "The parsed tree, as a browser builds it: the elements the source leaves out (html, head, body, tbody) are there, marked implied, and nodes the parser moved keep their own bytes"
     },
     "comments": {
       "label": "Comments",

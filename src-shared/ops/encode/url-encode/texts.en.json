@@ -8,7 +8,8 @@
   "params": {
     "set": {
       "label": "Keep",
-      "tooltip": "Which characters stay as they are; every other byte is encoded. The WHATWG URL Standard's path, query and fragment sets leave % as it is, for text that may already be encoded",
+      "tooltip": "Choose which characters stay as they are. Path, query and fragment also keep percent signs",
+      "description": "Which characters stay as they are; every other byte is encoded. The WHATWG URL Standard's path, query and fragment sets leave % as it is, for text that may already be encoded",
       "values": {
         "unreserved": "Unreserved (RFC 3986: letters, digits, - . _ ~)",
         "component": "URL component (WHATWG, as encodeURIComponent)",

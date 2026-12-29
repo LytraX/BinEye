@@ -22,7 +22,8 @@
     },
     "what": {
       "label": "What",
-      "tooltip": "White space: space, tab, LF, CR, VT and FF (20, 09, 0A, 0D, 0B, 0C), C's isspace. Null bytes: 00. Controls: 00 to 1F and 7F, ASCII's control bytes, white space but the space among them. Non-ASCII: 80 to FF, every byte of a UTF-8 character past ASCII. These bytes: the ones you list",
+      "tooltip": "Choose a group of bytes to filter, or give the exact bytes yourself",
+      "description": "White space: space, tab, LF, CR, VT and FF (20, 09, 0A, 0D, 0B, 0C), C's isspace. Null bytes: 00. Controls: 00 to 1F and 7F, ASCII's control bytes, white space but the space among them. Non-ASCII: 80 to FF, every byte of a UTF-8 character past ASCII. These bytes: the ones you list",
       "values": {
         "whiteSpace": "White space",
         "nul": "Null bytes",

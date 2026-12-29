@@ -14,7 +14,8 @@
   "params": {
     "kind": {
       "label": "Kind",
-      "tooltip": "Auto: by the PEM block's label (CERTIFICATE, TRUSTED CERTIFICATE, X509 CRL, CERTIFICATE REQUEST), skipping blocks of other labels, and DER tried as each in turn. Or read every block as the one kind chosen",
+      "tooltip": "Auto uses the PEM label or tries DER kinds in turn. Choosing a kind reads all blocks as that kind",
+      "description": "Auto: by the PEM block's label (CERTIFICATE, TRUSTED CERTIFICATE, X509 CRL, CERTIFICATE REQUEST), skipping blocks of other labels, and DER tried as each in turn. Or read every block as the one kind chosen",
       "values": {
         "auto": "Auto",
         "certificate": "Certificate",

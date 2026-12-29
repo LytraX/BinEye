@@ -73,6 +73,17 @@ export function renderOpTextsModule(tree: TextTree): string {
   ].join('\n');
 }
 
+/** The full text for a port or setting outside a hover */
+export function opFieldDescription({
+  description,
+  tooltip,
+}: {
+  description?: string;
+  tooltip: string;
+}): string {
+  return description || tooltip;
+}
+
 /** The `{{name}}` placeholders of a text */
 export function placeholders(text: string): string[] {
   return [...text.matchAll(/\{\{(\w+)\}\}/g)].map(m => m[1]);

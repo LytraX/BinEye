@@ -8,7 +8,8 @@
   "params": {
     "itemType": {
       "label": "Items",
-      "tooltip": "What each line is: a text as it's written; a number, read as Text to number reads one; a bool, true or false; bytes, as hex digits (spaces between them are fine)",
+      "tooltip": "What each line becomes: text, a number, true or false, or bytes written as hex",
+      "description": "What each line is: a text as it's written; a number, read as Text to number reads one; a bool, true or false; bytes, as hex digits (spaces between them are fine)",
       "values": { "text": "Text", "number": "Numbers", "bool": "Bools", "bytes": "Bytes (hex)" }
     },
     "mark": {

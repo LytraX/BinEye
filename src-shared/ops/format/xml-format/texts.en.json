@@ -17,7 +17,8 @@
     },
     "style": {
       "label": "Style",
-      "tooltip": "Pretty puts each child element on its own indented line. Minified removes the white space between elements. Mixed content, CDATA and xml:space=\"preserve\" stay as they are. As written keeps a parsed XML document byte for byte.",
+      "tooltip": "Indent, remove space between elements, or preserve the document as written",
+      "description": "Pretty puts each child element on its own indented line. Minified removes the white space between elements. Mixed content, CDATA and xml:space=\"preserve\" stay as they are. As written keeps a parsed XML document byte for byte.",
       "values": { "pretty": "Pretty", "minified": "Minified", "asWritten": "As written" }
     },
     "indent": {

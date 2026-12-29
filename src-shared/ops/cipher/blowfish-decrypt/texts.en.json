@@ -24,7 +24,8 @@
     },
     "key": {
       "label": "Key",
-      "tooltip": "1 to 72 bytes. Blowfish's own range is 4 to 56 bytes (32 to 448 bits); 1 to 3 and 57 to 72 are taken because other tools take them (OpenSSL, old PHP mcrypt code). Past 56 bytes a key doesn't add strength in every bit: its last bytes mix into fewer of the cipher's subkeys. A password goes through PBKDF2, scrypt or HKDF first. It can be wired from another node"
+      "tooltip": "A key of 1 to 72 bytes. Turn a password into a key first",
+      "description": "1 to 72 bytes. Blowfish's own range is 4 to 56 bytes (32 to 448 bits); 1 to 3 and 57 to 72 are taken because other tools take them (OpenSSL, old PHP mcrypt code). Past 56 bytes a key doesn't add strength in every bit: its last bytes mix into fewer of the cipher's subkeys. A password goes through PBKDF2, scrypt or HKDF first. It can be wired from another node"
     },
     "iv": {
       "label": "IV",

@@ -9,13 +9,15 @@
     },
     "blocks": {
       "label": "Per block",
-      "tooltip": "A list of numbers: each block's entropy in bits per byte, in order. The last block is shorter when the size isn't a multiple of Block size, and counts its own bytes"
+      "tooltip": "Entropy in bits per byte for each block, in order. The last block may be shorter",
+      "description": "A list of numbers: each block's entropy in bits per byte, in order. The last block is shorter when the size isn't a multiple of Block size, and counts its own bytes"
     }
   },
   "params": {
     "blockSize": {
       "label": "Block size",
-      "tooltip": "The bytes in a block for Per block: 16 to 16 MiB (4,096 by default). A small block shows more detail, and a block of n bytes can't show more than log2(n) bits per byte (16 bytes: at most 4)"
+      "tooltip": "Bytes per block for Per block. Smaller blocks show more detail and have a lower maximum entropy",
+      "description": "The bytes in a block for Per block: 16 to 16 MiB (4,096 by default). A small block shows more detail, and a block of n bytes can't show more than log2(n) bits per byte (16 bytes: at most 4)"
     }
   },
   "errors": {},

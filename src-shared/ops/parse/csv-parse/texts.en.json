@@ -22,7 +22,8 @@
   "params": {
     "delimiter": {
       "label": "Delimiter",
-      "tooltip": "What separates the fields. Detect reads the first 64 KiB, or the first 100 rows past the header's line, and picks the one that splits them alike; it refuses a tie rather than guess. A first line like sep=; (Excel's) declares it. None reads each line as one field",
+      "tooltip": "Choose the field separator or detect it from the file. Detect refuses a tie",
+      "description": "What separates the fields. Detect reads the first 64 KiB, or the first 100 rows past the header's line, and picks the one that splits them alike; it refuses a tie rather than guess. A first line like sep=; (Excel's) declares it. None reads each line as one field",
       "values": {
         "detect": "Detect",
         "comma": "Comma",

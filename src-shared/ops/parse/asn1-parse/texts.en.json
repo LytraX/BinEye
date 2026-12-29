@@ -11,7 +11,8 @@
   "params": {
     "nested": {
       "label": "Nested",
-      "tooltip": "On: an OCTET STRING, or a BIT STRING with no unused bits, whose content is itself whole ASN.1 elements also shows them as children (an extension's value, a public key). Off: hex only"
+      "tooltip": "Show whole ASN.1 elements inside strings as children when possible, or keep those strings as hex",
+      "description": "On: an OCTET STRING, or a BIT STRING with no unused bits, whose content is itself whole ASN.1 elements also shows them as children (an extension's value, a public key). Off: hex only"
     }
   },
   "errors": {

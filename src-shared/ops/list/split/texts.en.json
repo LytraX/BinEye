@@ -35,7 +35,8 @@
     },
     "pattern": {
       "label": "Pattern",
-      "tooltip": "A regular expression in RE2's syntax: the text is split at each match, which is part of no item. A pattern that can match nothing splits between characters. The menu has templates. On bytes, each byte is a character (RE2's Latin-1 mode): \\xNN matches the byte NN, a character up to U+00FF is that byte, . is any byte but \\n, and Ignore case, \\d, \\w, \\s and \\b are ASCII only"
+      "tooltip": "Split at each RE2 match and leave the match out. A match of nothing can split between characters",
+      "description": "A regular expression in RE2's syntax: the text is split at each match, which is part of no item. A pattern that can match nothing splits between characters. The menu has templates. On bytes, each byte is a character (RE2's Latin-1 mode): \\xNN matches the byte NN, a character up to U+00FF is that byte, . is any byte but \\n, and Ignore case, \\d, \\w, \\s and \\b are ASCII only"
     },
     "ignoreCase": {
       "label": "Ignore case",

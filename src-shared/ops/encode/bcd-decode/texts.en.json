@@ -11,12 +11,14 @@
   "params": {
     "format": {
       "label": "Format",
-      "tooltip": "Packed: two digits a byte. Signed packed: the same with the sign in the last half byte, C for plus, D for minus and F for unsigned (COMP-3). Unpacked: one digit a byte, 00 to 09",
+      "tooltip": "Packed uses two digits per byte. Signed packed adds a sign. Unpacked uses one digit per byte",
+      "description": "Packed: two digits a byte. Signed packed: the same with the sign in the last half byte, C for plus, D for minus and F for unsigned (COMP-3). Unpacked: one digit a byte, 00 to 09",
       "values": { "packed": "Packed", "signed": "Signed packed", "unpacked": "Unpacked" }
     },
     "order": {
       "label": "Digit order",
-      "tooltip": "Which half of a byte has the first of its two digits: the byte 21 is 21 with the high half first, and 12 with the low half first, as phone numbers are stored in GSM",
+      "tooltip": "Which half of a packed byte comes first. The byte 21 reads as 21 or 12",
+      "description": "Which half of a byte has the first of its two digits: the byte 21 is 21 with the high half first, and 12 with the low half first, as phone numbers are stored in GSM",
       "values": { "high": "High half first", "low": "Low half first" }
     },
     "filler": {

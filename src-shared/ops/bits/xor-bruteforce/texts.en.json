@@ -5,7 +5,8 @@
     "in": { "label": "Input", "tooltip": "The cipher text's bytes" },
     "results": {
       "label": "Results",
-      "tooltip": "A table of the keys found, best first: each one's key in hex, its score and a 64-byte preview of its decryption. A one-byte key lists every key up to Results; a longer key lists the one best"
+      "tooltip": "Keys ranked by score, with a 64-byte preview for each result",
+      "description": "A table of the keys found, best first: each one's key in hex, its score and a 64-byte preview of its decryption. A one-byte key lists every key up to Results; a longer key lists the one best"
     },
     "key": {
       "label": "Key",
@@ -19,7 +20,8 @@
   "params": {
     "keyLength": {
       "label": "Key length",
-      "tooltip": "Auto: of the lengths 1 to 40 whose columns hold at least 25 bytes, those whose block distance is near the lowest are each solved, and the smallest that decrypts to text wins. Fixed: the length you give. Either way the key found is collapsed to its shortest period",
+      "tooltip": "Use a fixed key length or let the op choose one. The result uses the shortest repeating key",
+      "description": "Auto: of the lengths 1 to 40 whose columns hold at least 25 bytes, those whose block distance is near the lowest are each solved, and the smallest that decrypts to text wins. Fixed: the length you give. Either way the key found is collapsed to its shortest period",
       "values": {
         "auto": "Auto",
         "fixed": "Fixed"

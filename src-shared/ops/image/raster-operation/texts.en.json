@@ -44,7 +44,8 @@
     },
     "code": {
       "label": "Code",
-      "tooltip": "0x00 to 0xFF. To work it out, do the operation on these three numbers: 0xF0 for the pattern, 0xCC for the source, 0xAA for the destination. Source AND destination: 0xCC AND 0xAA is 0x88. Each bit of the code is one row of the truth table: bit 4 × pattern + 2 × source + destination says what these three bits become"
+      "tooltip": "A code from 0x00 to 0xFF. Its eight bits say what to output for each combination of pattern, source and destination",
+      "description": "0x00 to 0xFF. To work it out, do the operation on these three numbers: 0xF0 for the pattern, 0xCC for the source, 0xAA for the destination. Source AND destination: 0xCC AND 0xAA is 0x88. Each bit of the code is one row of the truth table: bit 4 × pattern + 2 × source + destination says what these three bits become"
     },
     "left": {
       "label": "Left",

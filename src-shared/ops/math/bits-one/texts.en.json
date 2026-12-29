@@ -14,7 +14,8 @@
   "params": {
     "operation": {
       "label": "Operation",
-      "tooltip": "NOT flips every bit. POPCNT counts set bits. CLZ counts zeros above the top set bit at a chosen width. CTZ counts zeros below the lowest set bit. A zero needs a chosen width for CTZ, which returns that width. MSB gives the top set bit's index from 0 and refuses zero.",
+      "tooltip": "Flip or count bits, or find the highest set bit. MSB refuses zero, and CTZ needs a width for zero",
+      "description": "NOT flips every bit. POPCNT counts set bits. CLZ counts zeros above the top set bit at a chosen width. CTZ counts zeros below the lowest set bit. A zero needs a chosen width for CTZ, which returns that width. MSB gives the top set bit's index from 0 and refuses zero.",
       "values": {
         "not": "NOT",
         "popcount": "POPCNT",

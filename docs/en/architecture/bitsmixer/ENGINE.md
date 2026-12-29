@@ -9938,9 +9938,11 @@ The structured-data categories are:
      2^53 is refused (it isn't exact in every reader). The range is inside 64 bits: int64, or from
      0 or more to 2^64 − 1, where the op's field is a `uint64_t`.
 3. **`texts.en.json`:** the title, the description, each port's and parameter's label and tooltip,
-   each enum value, and each error, with its values as `{{name}}`. On an op with two or more
-   outputs, an output whose label is longer than 12 characters has a `short` too: its name on the
-   node's strip (UI.md, "Output names").
+   each enum value, and each error, with its values as `{{name}}`. Port and parameter tooltips are
+   required and take up to 160 characters. A port or parameter can also have a `description` when its
+   full text takes more than 160 characters. The reference page uses that description if present
+   and the tooltip otherwise. On an op with two or more outputs, an output whose label is longer
+   than 12 characters has a `short` too: its name on the node's strip (UI.md, "Output names").
 4. **The code:** `<name>.cpp`, against the interface above: its classes in an anonymous namespace
    inside `namespace bineye::bitsmixer` (so `engine/`'s names and BinEye's shared ones, `text::`,
    `record::`, `ChunkSink`, are found unqualified), ending in `BM_OP(<namespace>, <Class>)`. Code

@@ -56,7 +56,8 @@
     },
     "firstBit": {
       "label": "First bit is",
-      "tooltip": "Where the first bit goes in a byte. Highest: from its highest bit down, and each channel's highest taken bit first. Lowest: from its lowest bit up, and each channel's lowest bit first",
+      "tooltip": "Read or write each byte starting at its highest or lowest bit. Channel bits follow the same order",
+      "description": "Where the first bit goes in a byte. Highest: from its highest bit down, and each channel's highest taken bit first. Lowest: from its lowest bit up, and each channel's lowest bit first",
       "values": {
         "highest": "Highest",
         "lowest": "Lowest"

@@ -14,7 +14,8 @@
   "params": {
     "format": {
       "label": "Format",
-      "tooltip": "gzip: .gz files and HTTP's Content-Encoding (RFC 1952). zlib: inside PNG, PDF and many file formats (RFC 1950). Raw deflate: with no header or check, as inside ZIP (RFC 1951)",
+      "tooltip": "Choose gzip, zlib or raw deflate. Raw deflate has no header or check",
+      "description": "gzip: .gz files and HTTP's Content-Encoding (RFC 1952). zlib: inside PNG, PDF and many file formats (RFC 1950). Raw deflate: with no header or check, as inside ZIP (RFC 1951)",
       "values": {
         "gzip": "gzip",
         "zlib": "zlib",

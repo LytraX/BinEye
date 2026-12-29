@@ -36,7 +36,8 @@
     },
     "endLine": {
       "label": "End with a line break",
-      "tooltip": "On: the last row ends with a line break too, as spreadsheets, Python's csv and pandas write. Off: nothing follows the last row. RFC 4180 allows either; Parse CSV reads both the same"
+      "tooltip": "Put a line break after the last row too. Parse CSV reads the file either way",
+      "description": "On: the last row ends with a line break too, as spreadsheets, Python's csv and pandas write. Off: nothing follows the last row. RFC 4180 allows either; Parse CSV reads both the same"
     }
   },
   "errors": {

@@ -12,13 +12,15 @@
     },
     "password": {
       "label": "Password",
-      "tooltip": "An encrypted entry's password, as bytes (ZipCrypto or WinZip AES; a 7z's encrypted header and entries, 7zAES). A text wired in is its UTF-8 bytes, unless its chip says another encoding: the password's encoding is yours to choose, never guessed (a 7z's is text: its UTF-8 bytes are read as Unicode). The op never stores it: it's kept only where you keep it (an Input node, by its own rules). A 7z's encrypted entries (7zAES) are read when they're LZMA or LZMA2, with a filter or none; 7z keeps no check of a password, so a wrong one is said with damage in the same words. RAR's encrypted entries aren't read here"
+      "tooltip": "Password bytes for an encrypted entry. For 7z they must be UTF-8",
+      "description": "An encrypted entry's password, as bytes (ZipCrypto or WinZip AES; a 7z's encrypted header and entries, 7zAES). A text wired in is its UTF-8 bytes, unless its chip says another encoding: the password's encoding is yours to choose, never guessed (a 7z's is text: its UTF-8 bytes are read as Unicode). The op never stores it: it's kept only where you keep it (an Input node, by its own rules). A 7z's encrypted entries (7zAES) are read when they're LZMA or LZMA2, with a filter or none; 7z keeps no check of a password, so a wrong one is said with damage in the same words. RAR's encrypted entries aren't read here"
     }
   },
   "params": {
     "format": {
       "label": "Format",
-      "tooltip": "Detect reads the signatures only: a tar's first header (ustar's or GNU's magic, its checksum), a ZIP's end record, or a 7z's or RAR's signature at 0 (a self-extracting archive, its signature further in, isn't searched for). It never guesses: an old tar, from before ustar, has no signature, so choose tar for one. ZIP, tar, 7z or RAR read that format alone, and bytes of another fail, saying what they are. RAR is RAR5 or RAR 1.5 to 4.x, by its signature",
+      "tooltip": "Choose tar for old files without a signature. A chosen format refuses other formats",
+      "description": "Detect reads the signatures only: a tar's first header (ustar's or GNU's magic, its checksum), a ZIP's end record, or a 7z's or RAR's signature at 0 (a self-extracting archive, its signature further in, isn't searched for). It never guesses: an old tar, from before ustar, has no signature, so choose tar for one. ZIP, tar, 7z or RAR read that format alone, and bytes of another fail, saying what they are. RAR is RAR5 or RAR 1.5 to 4.x, by its signature",
       "values": {
         "detect": "Detect",
         "zip": "ZIP",
@@ -29,16 +31,19 @@
     },
     "entry": {
       "label": "Entry",
-      "tooltip": "The entry's name, its full path as the archive holds it (List archive's name), compared byte for byte. A 7z's or a RAR's entry in a solid block (List archive's solid: true) is read by decoding its block from its start: the entries before it in the block are decoded first, and dropped",
+      "tooltip": "The full path of the entry, exactly as stored in the archive",
+      "description": "The entry's name, its full path as the archive holds it (List archive's name), compared byte for byte. A 7z's or a RAR's entry in a solid block (List archive's solid: true) is read by decoding its block from its start: the entries before it in the block are decoded first, and dropped",
       "fromRecord": "Pin the entry's name instead: in the Tree view, a pin on the entry's name row, not on the whole entry"
     },
     "occurrence": {
       "label": "Occurrence",
-      "tooltip": "Which entry of that name, from 1, for an archive that holds a name more than once. A name held twice isn't a guess: 1, the first in the archive's order, is the one given unless this says another"
+      "tooltip": "Choose the first, second or later entry with the same name, counting from 1",
+      "description": "Which entry of that name, from 1, for an archive that holds a name more than once. A name held twice isn't a guess: 1, the first in the archive's order, is the one given unless this says another"
     },
     "index": {
       "label": "Index",
-      "tooltip": "The entry by its place instead of its name: from 0, in the archive's order, as List archive lists it and its Tree view shows it ([3]). For an entry whose name can't be read (List archive's name: null, with nameHex). Empty, the entry is chosen by its name; Occurrence counts names only"
+      "tooltip": "Choose by position from 0, even if the name is unreadable. Leave empty to choose by name",
+      "description": "The entry by its place instead of its name: from 0, in the archive's order, as List archive lists it and its Tree view shows it ([3]). For an entry whose name can't be read (List archive's name: null, with nameHex). Empty, the entry is chosen by its name; Occurrence counts names only"
     },
     "maxEntries": {
       "label": "Most entries",

@@ -16,7 +16,8 @@
   "params": {
     "wrong": {
       "label": "Wrong encoding",
-      "tooltip": "The encoding the text was read with by mistake. Auto tries Windows-1252, ISO-8859-1, the other Windows pages, the DOS pages, Shift_JIS, GBK and Big5, and takes the step that helps most. A chosen one is applied once, whenever the text reads back without an error",
+      "tooltip": "Choose the encoding used by mistake, or let Auto try several and keep the result that helps most",
+      "description": "The encoding the text was read with by mistake. Auto tries Windows-1252, ISO-8859-1, the other Windows pages, the DOS pages, Shift_JIS, GBK and Big5, and takes the step that helps most. A chosen one is applied once, whenever the text reads back without an error",
       "values": { "auto": "Auto" }
     },
     "right": {

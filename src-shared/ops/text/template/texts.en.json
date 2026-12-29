@@ -14,11 +14,13 @@
   "params": {
     "template": {
       "label": "Template",
-      "tooltip": "The text, with a slot for each value to put in, written in the template's syntax. A slot's name is a letter or _ first, then letters, digits or _. A name used twice is one input"
+      "tooltip": "Text with a named slot for each value. Reusing the same name uses the same input",
+      "description": "The text, with a slot for each value to put in, written in the template's syntax. A slot's name is a letter or _ first, then letters, digits or _. A name used twice is one input"
     },
     "syntax": {
       "label": "Syntax",
-      "tooltip": "How the template writes its slots, so a template from elsewhere works as it is. Changing it reads the text again: a slot whose name is still there keeps its wire",
+      "tooltip": "Choose how slots are written. Changing the syntax keeps wires to slots whose names survive",
+      "description": "How the template writes its slots, so a template from elsewhere works as it is. Changing it reads the text again: a slot whose name is still there keeps its wire",
       "values": {
         "dollar": "Dollar and braces",
         "shell": "Shell",

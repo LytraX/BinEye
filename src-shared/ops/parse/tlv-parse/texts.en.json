@@ -11,7 +11,8 @@
   "params": {
     "form": {
       "label": "Format",
-      "tooltip": "Fixed: a tag and a length of the sizes below. EMV: the BER-TLV of ISO/IEC 7816-4, a tag of 1 to 4 bytes and a length of 1 to 5, where the tag says whether the value is more elements. Zeros between elements are padding, and so are bytes of FF up to the end",
+      "tooltip": "Read fixed-size tags and lengths, or EMV BER-TLV with variable sizes and padding",
+      "description": "Fixed: a tag and a length of the sizes below. EMV: the BER-TLV of ISO/IEC 7816-4, a tag of 1 to 4 bytes and a length of 1 to 5, where the tag says whether the value is more elements. Zeros between elements are padding, and so are bytes of FF up to the end",
       "values": { "fixed": "Fixed", "emv": "EMV" }
     },
     "tagSize": {

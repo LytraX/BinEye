@@ -943,6 +943,14 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
  */
 export const OUTPUT_NAME_MAX = 12;
 
+export const TOOLTIP_MAX = 160;
+
+const tooltipText = z.string().min(1).max(TOOLTIP_MAX);
+const descriptionText = z
+  .string()
+  .min(TOOLTIP_MAX + 1)
+  .optional();
+
 /** The texts of one op (`texts.en.json`) */
 export const opTextsSchema = z.strictObject({
   title: z.string().min(1),
@@ -951,7 +959,8 @@ export const opTextsSchema = z.strictObject({
     z.string(),
     z.strictObject({
       label: z.string().min(1),
-      tooltip: z.string().min(1),
+      tooltip: tooltipText,
+      description: descriptionText,
       /** An output's name on its strip, where the label is longer than `OUTPUT_NAME_MAX` */
       short: z.string().min(1).max(OUTPUT_NAME_MAX).optional(),
     })
@@ -960,7 +969,8 @@ export const opTextsSchema = z.strictObject({
     z.string(),
     z.strictObject({
       label: z.string().min(1),
-      tooltip: z.string().min(1),
+      tooltip: tooltipText,
+      description: descriptionText,
       values: z.record(z.string(), z.string().min(1)).optional(),
       /** What its field says while it's empty ("Wire Random bytes here") */
       empty: z.string().min(1).optional(),

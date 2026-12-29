@@ -14,7 +14,8 @@
   "params": {
     "operation": {
       "label": "Operation",
-      "tooltip": "SEXT reads signed, ZEXT reads unsigned, and TRUNC and RESIZE follow the input's reading. SIGNED and UNSIGNED reinterpret a chosen pattern at its own width, or an adapted value at the target width.",
+      "tooltip": "Choose how to treat the sign when changing width, or reinterpret the same bits as signed or unsigned",
+      "description": "SEXT reads signed, ZEXT reads unsigned, and TRUNC and RESIZE follow the input's reading. SIGNED and UNSIGNED reinterpret a chosen pattern at its own width, or an adapted value at the target width.",
       "values": {
         "signExtend": "SEXT",
         "zeroExtend": "ZEXT",

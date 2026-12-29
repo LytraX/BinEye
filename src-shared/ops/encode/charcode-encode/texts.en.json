@@ -24,7 +24,8 @@
     },
     "delimiter": {
       "label": "Delimiter",
-      "tooltip": "What goes between two numbers. With None, each number is padded with zeros to the width of U+10FFFF in its base (7 digits in base 10, 6 in 16, 21 in 2, 7 in 8), so From Charcode can read them back",
+      "tooltip": "What separates the numbers. None pads each number with zeros to the same width",
+      "description": "What goes between two numbers. With None, each number is padded with zeros to the width of U+10FFFF in its base (7 digits in base 10, 6 in 16, 21 in 2, 7 in 8), so From Charcode can read them back",
       "values": {
         "space": "Space",
         "comma": "Comma",

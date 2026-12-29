@@ -8,7 +8,8 @@
     },
     "out": {
       "label": "Digest",
-      "tooltip": "4, 8, 8 or 16 bytes, by the variant: the canonical form, big-endian (XXH128's high half first), as xxhsum prints it. A Read number node (big-endian, unsigned) gives the number a library's XXH64() returns"
+      "tooltip": "The digest as 4, 8 or 16 bytes, in canonical big-endian order",
+      "description": "4, 8, 8 or 16 bytes, by the variant: the canonical form, big-endian (XXH128's high half first), as xxhsum prints it. A Read number node (big-endian, unsigned) gives the number a library's XXH64() returns"
     }
   },
   "params": {
@@ -24,7 +25,8 @@
     },
     "seed": {
       "label": "Seed",
-      "tooltip": "A whole number, 0 by default: 0 to 4294967295 for XXH32, 0 to 18446744073709551615 (2^64 − 1) for the others; typed in decimal, or hex with 0x. A seed too big for the variant is an error, never cut"
+      "tooltip": "A whole number in decimal or 0x hex. A seed too big for the chosen variant gives an error",
+      "description": "A whole number, 0 by default: 0 to 4294967295 for XXH32, 0 to 18446744073709551615 (2^64 − 1) for the others; typed in decimal, or hex with 0x. A seed too big for the variant is an error, never cut"
     }
   },
   "errors": {

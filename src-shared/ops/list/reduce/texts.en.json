@@ -8,7 +8,8 @@
   "params": {
     "by": {
       "label": "By",
-      "tooltip": "Sum, Product: integers are exact until an item has a chosen width, then wrap at the widest width so far; from the first float on, 64-bit floats. Min, Max: the item itself; a NaN wins. Average, Median, Variance and Standard deviation: a 64-bit float, the exact value rounded once. A Median of an even count is the mean of the middle two. Variance and Standard deviation divide by the count; for a sample, by the count less 1. Distinct: how many different numbers (1 and 1.0 are one). AND, OR, XOR take integers. An empty list: Sum and Distinct 0, Product 1, AND 255, OR and XOR 0; the others have no answer",
+      "tooltip": "The calculation applied to the list, such as sum, median, variance or distinct count",
+      "description": "Sum, Product: integers are exact until an item has a chosen width, then wrap at the widest width so far; from the first float on, 64-bit floats. Min, Max: the item itself; a NaN wins. Average, Median, Variance and Standard deviation: a 64-bit float, the exact value rounded once. A Median of an even count is the mean of the middle two. Variance and Standard deviation divide by the count; for a sample, by the count less 1. Distinct: how many different numbers (1 and 1.0 are one). AND, OR, XOR take integers. An empty list: Sum and Distinct 0, Product 1, AND 255, OR and XOR 0; the others have no answer",
       "values": {
         "sum": "Sum",
         "product": "Product",

@@ -14,7 +14,8 @@
   "params": {
     "set": {
       "label": "Parameter set",
-      "tooltip": "FIPS 205's. An s set's signature is smaller and slow to make; an f set's is larger and fast to make. Keys of SHA2 and SHAKE, s and f are the same size, so a key doesn't say its set: choose the same one in each node",
+      "tooltip": "Choose the same set in each node. The s sets make smaller signatures and the f sets sign faster",
+      "description": "FIPS 205's. An s set's signature is smaller and slow to make; an f set's is larger and fast to make. Keys of SHA2 and SHAKE, s and f are the same size, so a key doesn't say its set: choose the same one in each node",
       "values": {
         "sha2v128s": "SLH-DSA-SHA2-128s",
         "sha2v128f": "SLH-DSA-SHA2-128f",

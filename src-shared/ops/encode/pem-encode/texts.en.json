@@ -14,7 +14,8 @@
   "params": {
     "label": {
       "label": "Label",
-      "tooltip": "The block's label: letters, digits and single spaces between words, such as CERTIFICATE, PUBLIC KEY or X509 CRL. It can be wired from another node, and the wire wins over the typed one: one label for every block (PEM decode's Label), or a list of labels, one per block (PEM decode's Labels)"
+      "tooltip": "The label on the PEM block, made of letters, digits and spaces. A wired label takes precedence",
+      "description": "The block's label: letters, digits and single spaces between words, such as CERTIFICATE, PUBLIC KEY or X509 CRL. It can be wired from another node, and the wire wins over the typed one: one label for every block (PEM decode's Label), or a list of labels, one per block (PEM decode's Labels)"
     },
     "lineEnds": {
       "label": "Line ends",

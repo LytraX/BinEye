@@ -4,7 +4,8 @@
   "ports": {
     "in": {
       "label": "Cookie",
-      "tooltip": "A cookie's record (name, value, expires, maxAge, domain, path, secure, httpOnly, sameSite, partitioned, other, spelling, form), a list of them, or pairs; or JSON text holding one"
+      "tooltip": "A cookie record, a list of records or pairs, or JSON text holding the same",
+      "description": "A cookie's record (name, value, expires, maxAge, domain, path, secure, httpOnly, sameSite, partitioned, other, spelling, form), a list of them, or pairs; or JSON text holding one"
     },
     "out": {
       "label": "Header",
@@ -14,7 +15,8 @@
   "params": {
     "form": {
       "label": "Form",
-      "tooltip": "Auto: by the records' form; without one, a record, or a list of records with attributes, is Set-Cookie and any other list a Cookie header's pairs. Or the form chosen",
+      "tooltip": "Use the form in the record, choose one, or let Auto pick from the kind of input",
+      "description": "Auto: by the records' form; without one, a record, or a list of records with attributes, is Set-Cookie and any other list a Cookie header's pairs. Or the form chosen",
       "values": {
         "auto": "Auto",
         "setCookie": "Set-Cookie",

@@ -12,6 +12,7 @@ import {
   type OpSpec,
   type OpTexts,
 } from '../tools/bitsmixer/op-spec';
+import { opFieldDescription } from '../tools/bitsmixer/op-texts';
 import { SIZE_UNITS } from '../tools/bitsmixer/projection/repeat-form';
 import { hexToBytes } from '../utils/hex';
 import { IMAGE_TRAILER, readImageTrailer } from '../tools/bitsmixer/image-value';
@@ -277,14 +278,14 @@ function shownFact(op: DocOp, when: OpParam['visibleWhen'], texts: DocsPageTexts
 function portField(op: DocOp, port: OpPort, tools: OpPageTools): Field {
   const { texts, app } = tools;
   const { facts } = texts;
-  const { label, tooltip } = op.texts.ports[port.id];
+  const own = op.texts.ports[port.id];
   const from = port.typeOf && op.texts.ports[port.typeOf]?.label;
   return {
     id: `port-${port.id}`,
     key: { id: port.id },
-    name: label,
+    name: own.label,
     type: typeWords(port.type, port.items, app),
-    text: opTextRun(tooltip),
+    text: opTextRun(opFieldDescription(own)),
     facts: [
       ...(port.optional ? [{ name: facts.optional, text: [] }] : []),
       ...(port.accepts
@@ -381,7 +382,7 @@ function paramField(op: DocOp, param: OpParam, tools: OpPageTools): Field {
     key: { id: param.id, ...(param.values ? { values: param.values } : {}) },
     name: own.label,
     type: texts.paramTypes[param.type],
-    text: opTextRun(own.tooltip),
+    text: opTextRun(opFieldDescription(own)),
     ...(param.values && own.values
       ? { values: param.values.map(id => own.values?.[id] ?? id) }
       : {}),
