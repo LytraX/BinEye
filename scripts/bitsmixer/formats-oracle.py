@@ -221,6 +221,8 @@ def bmp(image, colours="stop"):
         raise Refused("deep")
     masks, palette, size = (), (), 40
     alpha = image.fmt in (v.RGBA8, v.BGRA8, v.RGBA16) and not image.flags & v.OPAQUE
+    # Of the pixels, with the 8 bits the file has
+    alpha = alpha and any(x != 255 for x in to_bytes(image, "rgba")[3::4])
     if image.fmt == v.INDEX8:
         alpha = any(c[3] != 255 for c in image.palette)
     if image.fmt == v.GREY1:
@@ -265,7 +267,11 @@ def written():
     out += [("a palette without clear colours", v.picture(v.INDEX8, 5, 4, 7, 3, palette=[c[:3] + (255,) for c in v.COLOURS],
                                                           flags=v.BOTTOM_UP)),
             ("a clear colour that no pixel has", v.Image(v.INDEX8, 2, 1, b"\0\0", palette=[(1, 2, 3, 255), (4, 5, 6, 254)])),
-            ("RGBA whose every pixel is opaque", v.Image(v.RGBA8, 2, 1, bytes.fromhex("010203FF040506FF")))]
+            ("RGBA whose every pixel is opaque", v.Image(v.RGBA8, 2, 1, bytes.fromhex("010203FF040506FF"))),
+            ("only the last pixel isn't opaque", v.Image(v.RGBA8, 2, 2, bytes.fromhex("010203FF040506FF070809FF0A0B0CFE"))),
+            ("BGRA, only the first pixel isn't opaque", v.Image(v.BGRA8, 2, 1, bytes.fromhex("01020300040506FF"))),
+            ("16 bits, an alpha whose nearest is 255", v.Image(v.RGBA16, 1, 1, bytes.fromhex("010002000300 80FF"))),
+            ("16 bits, an alpha whose nearest is 254", v.Image(v.RGBA16, 1, 1, bytes.fromhex("010002000300 7EFF")))]
     return out
 
 

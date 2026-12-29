@@ -2737,8 +2737,9 @@ and a record are, so any part of it is read through an ordinary window:
   - As a BMP (`image/bmp_writer.h`) it takes the smallest kind that holds the format: 1 bit, 8 with the palette or 256
     greys, 16 with masks for RGB565 and RGB555, 24, or 32 with an alpha mask. Only the last needs the longer header
     (`BITMAPV4HEADER`); its colour space is the system's, since a picture here names none. A palette in a BMP has no alpha,
-    so one with a colour that isn't opaque is written as 32 bits. The format decides, not the pixels: an RGBA picture
-    whose every pixel is opaque keeps its alpha, as in a PNG.
+    so one with a colour that isn't opaque is written as 32 bits. An RGBA picture whose
+    every pixel is opaque is written with 24 bits, unlike in a PNG: *Decode image* gives every colour
+    picture an alpha, a photo's too.
 - **Encode animation** (`image.animation.encode`) writes a list of images as an APNG, a GIF or a WebP (["Writing
   an animation"](#writing-an-animation-bineyeimageanimationh)).
 - **Decode image** (`image.file.decode`) reads a JPEG, a PNG, a GIF, a BMP or a WebP ("Reading a picture

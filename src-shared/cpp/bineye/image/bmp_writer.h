@@ -14,8 +14,9 @@ namespace bineye::image {
 class BmpWriter {
 public:
     // Writes the headers and the palette. A picture of 16 bits a channel is written with the
-    // nearest of 8. The reader outlives this
-    BmpWriter(ChunkSink& out, RowReader& from);
+    // nearest of 8. `alpha`: false when every pixel of a colour picture is opaque, whatever its
+    // format could hold. The reader outlives this
+    BmpWriter(ChunkSink& out, RowReader& from, bool alpha);
     // The picture's next row, from the bottom one up; its size in the file
     size_t row();
     bool done() const { return !left_; }

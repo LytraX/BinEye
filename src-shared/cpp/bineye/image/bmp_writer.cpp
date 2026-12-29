@@ -23,7 +23,7 @@ bool allOpaque(const std::vector<uint8_t>& palette) {
     return true;
 }
 
-PixelFormat formatOf(const RowReader& from) {
+PixelFormat formatOf(const RowReader& from, bool alpha) {
     const Info& info = from.info();
     switch (info.format) {
     case PixelFormat::Grey1:
@@ -37,7 +37,7 @@ PixelFormat formatOf(const RowReader& from) {
     case PixelFormat::Grey16Be:
         return PixelFormat::Grey8;
     default:
-        return hasAlpha(info) ? PixelFormat::Bgra8 : PixelFormat::Bgr8;
+        return alpha ? PixelFormat::Bgra8 : PixelFormat::Bgr8;
     }
 }
 
@@ -78,21 +78,21 @@ std::vector<uint8_t> coloursOf(PixelFormat f, const RowReader& from) {
 
 } // namespace
 
-BmpWriter::BmpWriter(ChunkSink& out, RowReader& from)
+BmpWriter::BmpWriter(ChunkSink& out, RowReader& from, bool alpha)
     : out_(out), from_(from), left_(from.info().height) {
     const Info& info = from.info();
-    const PixelFormat format = formatOf(from);
+    const PixelFormat format = formatOf(from, alpha);
     if (format != PixelFormat::Index8) rows_.emplace(from, format);
     const size_t row = static_cast<size_t>((packedRow(format, info.width) + 3) / 4 * 4);
     line_.resize(row); // the padding stays 0
 
     const Kind kind = kindOf(format);
     const auto colours = coloursOf(format, from);
-    const bool alpha = kind.masks.size() == 4;
-    const uint32_t header = alpha ? kV4Header : kInfoHeader;
+    const bool longHeader = kind.masks.size() == 4;
+    const uint32_t header = longHeader ? kV4Header : kInfoHeader;
     // Behind the short header the masks lie by themselves, and the long one has them inside
-    const auto before = static_cast<uint32_t>(kFileHeader + header +
-                                              (alpha ? 0 : 4 * kind.masks.size()) + colours.size());
+    const auto before = static_cast<uint32_t>(
+        kFileHeader + header + (longHeader ? 0 : 4 * kind.masks.size()) + colours.size());
     const auto pixels = static_cast<uint32_t>(uint64_t{row} * info.height);
 
     std::vector<uint8_t> b{'B', 'M'};
@@ -111,7 +111,7 @@ BmpWriter::BmpWriter(ChunkSink& out, RowReader& from)
     put(b, static_cast<uint32_t>(colours.size() / 4), 4);
     put(b, 0, 4); // all colours matter
     for (const uint32_t mask : kind.masks) put(b, mask, 4);
-    if (alpha) {
+    if (longHeader) {
         put(b, kSystemColours, 4);
         b.resize(kFileHeader + kV4Header);
     }
