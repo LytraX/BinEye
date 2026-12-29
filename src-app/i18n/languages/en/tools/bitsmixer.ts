@@ -891,6 +891,13 @@ export default {
       seconds: '{{seconds}} s',
       rounded: 'Delays rounded to the steps this format has',
     },
+    // Premultiply alpha: what multiplying and dividing lost
+    alpha: {
+      clear_one: '{{pixels}} pixel with alpha 0 lost its colour',
+      clear_other: '{{pixels}} pixels with alpha 0 lost their colour',
+      above_one: '{{pixels}} pixel had a colour above its alpha',
+      above_other: '{{pixels}} pixels had a colour above their alpha',
+    },
     // An SVG drawn, by Decode image and by Draw SVG
     svg: {
       drawn: 'An SVG, drawn {{width}} × {{height}} on white',

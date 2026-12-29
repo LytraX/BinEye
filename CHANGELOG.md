@@ -142,6 +142,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Raster operation** puts one picture onto another as BitBlt does, with a mask or a pattern and any of
   the 256 codes. **Compare images** says how many pixels of two pictures differ, by how much and where, and shows it as a
   picture. **Histogram** counts how many pixels have each value.
+- BitsMixer: **Premultiply alpha** multiplies a picture's colours by their alpha, as Windows' AlphaBlend and layered
+  windows take them, or divides them again.
 - BitsMixer: the Entropy view draws a histogram: wire Histogram or the Counts of Byte frequency into it.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a
   PNG. Agents can look at it too.

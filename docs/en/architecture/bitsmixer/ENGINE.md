@@ -2776,6 +2776,11 @@ and a record are, so any part of it is read through an ordinary window:
     outputs have their values.
   - Histogram's lists have 256 counts at 16 bits too, by the upper 8. A list for a channel that the picture
     doesn't have is an error of that output alone, which the node shows quietly.
+- **Premultiply alpha** (`image.alpha.premultiply`) multiplies each colour by its alpha or divides it again, each value to
+  the nearest whole number, and keeps the format, BGRA too. An index's colours change in its palette, so the picture
+  stays an index. Where every pixel is opaque by its format or its palette, the picture passes with its bytes shared.
+  An internal output, `facts`, counts the pixels that lost a value, for the node's line: a colour under alpha 0 when
+  multiplying, one above its alpha when dividing.
 - **`image.view.fit`** and **`image.view.tiles`** (internal) are what the Image view draws: the whole
   picture as RGBA 8 with no side over 2,048 (each pixel the average of those it stands for, weighted
   by their alpha), and the picture at its own size in tiles of 256 × 256, each made when a window
@@ -2795,7 +2800,8 @@ runner keeps (`BM_COMPRESS_OUT`) with its own reader, and with Pillow (`--pillow
 vectors of the ops inside a picture from rows worked out by hand and from a model that numpy and Pillow must agree with. A PNG's vector holds
 its SHA-256, which the script writes only once it has read the right pixels out of it (`--outputs <dir> --write`).
 `scripts/bitsmixer/compare-pictures-oracle.py` does so for the ops on two pictures and Histogram, and with `--windows` it compares its
-model of all 256 codes with what BitBlt and PatBlt draw.
+model of all 256 codes with what BitBlt and PatBlt draw. `scripts/bitsmixer/filter-ops-oracle.py` has the ops that work out
+new values, in whole numbers and fractions beside numpy and Pillow.
 `src-shared/ops/graphs/image.json` runs the ops together, under a small memory budget too, and `image-lists.json`
 runs them on lists of images, its values worked out in `image-oracle.py`. The fuzz
 target is `image` (`tests/fuzz_image.cpp`), and `--bench-image <out.json>` in the runner times 12 and
@@ -10252,6 +10258,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | The ciphers' and the PQ ops' speed (never in CI) | the runner's `--bench-cipher <out.json> [--bench-mib <n>]` |
 | The compression ops' vectors | `python -I scripts/bitsmixer/compress-oracle.py` (checks every decompress case with Python's `zlib`, `gzip`, `bz2`, `lzma` and its own zstd reader; `--write` writes the made cases, `--standards <dir>` the formats' test files; `--outputs <dir>` decompresses the compressors' outputs, written by the runner to `BM_COMPRESS_OUT=<dir>`) |
 | The vectors of Pixels to bytes' formats and of Encode image's BMPs, and those BMPs read by Decode image | `python -I -B scripts/bitsmixer/formats-oracle.py --check` (`--write` writes them; `--others` compares with numpy and Pillow, `--windows` with Windows' own decoder) |
+| The vectors and examples of the ops that work out new values for a picture | `python -B scripts/bitsmixer/filter-ops-oracle.py --check` (`--write` writes them; needs numpy and Pillow) |
 | The vectors, examples and graph scenario of the ops inside a picture | `python -B scripts/bitsmixer/picture-ops-oracle.py --check` (`--write` writes them; needs numpy and Pillow) |
 | The vectors, examples and graph scenario of the ops on two pictures and Histogram | `python -B scripts/bitsmixer/compare-pictures-oracle.py --check` (`--write` writes them; `--windows` compares the model with BitBlt; needs numpy and Pillow) |
 | Entropy's, Byte frequency's and Strings' vectors | `python -I scripts/bitsmixer/analyse-oracle.py` (`--write` writes them) |

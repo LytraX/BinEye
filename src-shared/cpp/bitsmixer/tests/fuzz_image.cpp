@@ -215,17 +215,19 @@ void checkInside(const Bytes& value, size_t cut, const uint8_t* c) {
                          {"firstBit", RawParam::ofString(c[19] & 16 ? "lowest" : "highest")}};
     const RawParams plane{{"channel", RawParam::ofString(kChannels[c[21] % 6])},
                           {"bit", RawParam::ofInt(c[21] >> 4)}};
+    const RawParams alpha{{"direction", RawParam::ofString(c[19] & 32 ? "divide" : "multiply")}};
     const RawParams part{{"left", RawParam::ofInt(c[16])},
                          {"top", RawParam::ofInt(c[17])},
                          {"width", RawParam::ofInt(c[18] & 15)},
                          {"height", RawParam::ofInt(c[18] >> 4)}};
-    for (const auto& [id, params] :
-         std::initializer_list<std::pair<const char*, RawParams>>{{"image.area.turn", turn},
-                                                                  {"image.bits.lowest", bits},
-                                                                  {"image.bits.plane", plane},
-                                                                  {"image.area.crop", part},
-                                                                  {"image.analyse.histogram", {}},
-                                                                  {"image.channels.split", {}}}) {
+    for (const auto& [id, params] : std::initializer_list<std::pair<const char*, RawParams>>{
+             {"image.area.turn", turn},
+             {"image.bits.lowest", bits},
+             {"image.bits.plane", plane},
+             {"image.area.crop", part},
+             {"image.alpha.premultiply", alpha},
+             {"image.analyse.histogram", {}},
+             {"image.channels.split", {}}}) {
         const Out a = run(id, params, whole, 0);
         if (!(a == run(id, params, pieces, step))) fail("in steps and pieces, another result");
         if (isImage == (a.error.rfind("imageInvalid", 0) == 0))
@@ -253,6 +255,17 @@ void checkInside(const Bytes& value, size_t cut, const uint8_t* c) {
     const Out joined = runWith("image.channels.join", {}, channels, step);
     if (!joined.error.empty() || pixelsOf(ropeOf(joined.value, 0)) != was)
         fail("split and joined again, another picture");
+    // An alpha that's full changes nothing, and one that isn't stays
+    const Bytes is = pixelsOf(ropeOf(run("image.alpha.premultiply", alpha, whole, 0).value, 0));
+    const size_t channel = image::RowReader(whole).wide() ? 2 : 1;
+    if (is.size() != was.size()) fail("Premultiply alpha changed the picture's size");
+    for (size_t i = 0; i < is.size(); i += 4 * channel) {
+        bool full = true;
+        for (size_t k = 0; k < channel; ++k) full = full && was[i + 3 * channel + k] == 255;
+        if (std::memcmp(&is[i + 3 * channel], &was[i + 3 * channel], channel) ||
+            (full && std::memcmp(&is[i], &was[i], 3 * channel)))
+            fail("Premultiply alpha changed an alpha, or a colour under a full one");
+    }
     const Bytes colours(1 + c[14] * size_t{4} + (c[21] & 1 ? 3 : 0), 7);
     const Out set =
         runWith("image.palette.set", {}, {{"in", pieces}, {"palette", ropeOf(colours, 0)}}, step);

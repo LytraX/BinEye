@@ -36,6 +36,7 @@ import { DecodeView, OrientationNote } from '@/bitsmixer/features/image/decode-v
 import { TURN_OP, useTurnedBy } from '@/bitsmixer/features/image/turn-orientation';
 import { SvgNotes } from '@/bitsmixer/features/image/svg-notes';
 import { turnIntoDrawSvg } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
+import { AlphaNote, PREMULTIPLY } from '@/bitsmixer/features/image/alpha-note';
 import { AnimationNote, ENCODE_ANIMATION } from '@/bitsmixer/features/image/animation-note';
 import { ChannelsNote } from '@/bitsmixer/features/image/channels-note';
 import { QrEncodingNote } from '@/bitsmixer/features/image/qr-note';
@@ -389,6 +390,9 @@ function OpBody({
           <RasterNote nodeId={node.id} params={shownParams} />
         )}
         {spec.id === COMPARE_IMAGES && <CompareNote nodeId={node.id} />}
+        {spec.id === PREMULTIPLY && !perItem && !bypassed && (
+          <AlphaNote nodeId={node.id} back={shownParams.direction === 'divide'} />
+        )}
         {spec.id === ENCODE_ANIMATION && !perItem && !bypassed && (
           <AnimationNote nodeId={node.id} />
         )}
