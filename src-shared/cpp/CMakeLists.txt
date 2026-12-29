@@ -38,6 +38,7 @@ else()
   enable_language(C)
 endif()
 
+option(BINEYE_WARNINGS_AS_ERRORS "Fail on a warning in BinEye's own C++ (GCC and Clang)" OFF)
 option(BM_ENGINE_FUZZ "Build the libFuzzer + AddressSanitizer targets (clang or MSVC)" OFF)
 # The test runner and both libraries under a sanitizer (clang or gcc): thread or address
 set(BM_SANITIZE "" CACHE STRING "Build the engine and its tests with -fsanitize=<this>")
@@ -99,6 +100,9 @@ else()
   if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 12
      AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13)
     list(APPEND BM_COMPILE_OPTIONS -Wno-restrict)
+  endif()
+  if(BINEYE_WARNINGS_AS_ERRORS)
+    list(APPEND BM_COMPILE_OPTIONS -Werror)
   endif()
 endif()
 if(BM_SANITIZE)

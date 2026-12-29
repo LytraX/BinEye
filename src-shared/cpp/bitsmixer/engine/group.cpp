@@ -414,10 +414,12 @@ struct Compiler {
         const ChainDef* def = n.def.get();
         if (n.failure || !def) {
             // Kept with its reason: what reads it fails with it
-            auto f = n.failure
-                         ? failureOf(std::string("engine.errors.") + n.failure->error.name,
-                                     n.failure->values, path)
-                         : failureOf("engine.errors.chainUnknown", {{"chain", n.chain}}, path);
+            std::shared_ptr<const GroupFailure> f;
+            if (n.failure)
+                f = failureOf(std::string("engine.errors.") + n.failure->error.name,
+                              n.failure->values, path);
+            else
+                f = failureOf("engine.errors.chainUnknown", {{"chain", n.chain}}, path);
             p.refusals[path] = f;
             for (auto& w : body->wires()) {
                 if (w.from.node == id && !slotOf.count(w.from))

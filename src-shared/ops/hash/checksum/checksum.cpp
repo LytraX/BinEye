@@ -124,7 +124,7 @@ private:
         b_ %= modulus_;
     }
     void take(uint8_t byte) {
-        cut_[held_++] = byte;
+        cut_[held_++ % sizeof cut_] = byte; // a word is as long as cut_ at most
         if (held_ < word_) return;
         add(wordAt(cut_));
         reduce();
