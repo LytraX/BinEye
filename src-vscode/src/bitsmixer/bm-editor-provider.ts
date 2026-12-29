@@ -51,6 +51,7 @@ import {
   writeRecord,
 } from './backups';
 import { LinksHost, platform } from './links-host';
+import { folderKey } from '@shared/tools/bitsmixer/links/save-bindings';
 import { SaveDestinations } from './save-destinations';
 import { LibraryHost } from './library-host';
 import { changesLibrary, parseLibraryOp } from '@shared/tools/bitsmixer/library/store';
@@ -397,7 +398,10 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       case 'saveNodeStatus': {
         if (!vscode.workspace.isTrusted) return { restricted: true };
         const owner = await this.owner(doc, req.doc);
-        const { target, offer, corrupt } = await this.destinations.status(owner, req.node);
+        const { target, offer, corrupt } = await this.destinations.status(
+          owner,
+          req.folder ? folderKey(req.node) : req.node
+        );
         if (target) {
           const replaces = (await statFile(target)) !== null;
           return { name: path.basename(target), path: target, replaces, corrupt };
@@ -423,6 +427,30 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         if (!doc.file) throw new BmHostError('unsupported', 'an untitled sheet keeps no pins');
         await this.destinations.setPins(await this.owner(doc, req.doc), req.sheet, req.pins);
         return {};
+      case 'saveFolderChoose': {
+        if (!vscode.workspace.isTrusted) throw new BmHostError('restricted', 'Restricted Mode');
+        const owner = await this.owner(doc, req.doc);
+        await this.destinations.choose(owner, folderKey(req.node), async () => {
+          const picked = await vscode.window.showOpenDialog({
+            canSelectFiles: false,
+            canSelectFolders: true,
+            canSelectMany: false,
+            defaultUri: vscode.Uri.file(doc.file ? path.dirname(doc.file) : this.defaultFolder()),
+          });
+          const target = picked?.[0];
+          if (!target) return null;
+          if (target.scheme !== 'file') throw new BmHostError('unsupported', 'only local folders');
+          return target.fsPath;
+        });
+        return {};
+      }
+      case 'saveFolderEntries': {
+        if (!vscode.workspace.isTrusted) throw new BmHostError('restricted', 'Restricted Mode');
+        const owner = await this.owner(doc, req.doc);
+        const folder = await this.destinations.get(owner, folderKey(req.node));
+        if (!folder) throw new BmHostError('not-approved', 'choose a folder to write first');
+        return { names: await fs.promises.readdir(folder) };
+      }
       case 'saveNodeChoose': {
         if (!vscode.workspace.isTrusted) throw new BmHostError('restricted', 'Restricted Mode');
         const owner = await this.owner(doc, req.doc);
@@ -445,8 +473,9 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       case 'saveNodeForget': {
         if (!vscode.workspace.isTrusted) throw new BmHostError('restricted', 'Restricted Mode');
         const owner = await this.owner(doc, req.doc);
-        if (req.op === 'saveNodeAdopt') await this.destinations.adopt(owner, req.node);
-        else await this.destinations.forget(owner, req.node);
+        const key = req.folder ? folderKey(req.node) : req.node;
+        if (req.op === 'saveNodeAdopt') await this.destinations.adopt(owner, key);
+        else await this.destinations.forget(owner, key);
         return {};
       }
       case 'saveNodeWrite': {
@@ -454,9 +483,27 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         try {
           if (!vscode.workspace.isTrusted) throw new BmHostError('restricted', 'Restricted Mode');
           const owner = await this.owner(doc, req.doc);
-          const target = await this.destinations.get(owner, req.node);
-          if (!target) throw new BmHostError('not-approved', 'choose a file to write first');
-          const check = () => assertSaveDestinationAvailable(target, this.documents);
+          const entry = req.entry;
+          const destination = await this.destinations.get(
+            owner,
+            entry ? folderKey(req.node) : req.node
+          );
+          if (!destination) throw new BmHostError('not-approved', 'choose a destination first');
+          const target = entry
+            ? path.join(await fs.promises.realpath(destination), entry.name)
+            : destination;
+          const check = async () => {
+            if (entry) {
+              const st = await fs.promises.lstat(target).catch((error: NodeJS.ErrnoException) => {
+                if (error.code !== 'ENOENT') throw error;
+                return null;
+              });
+              if (st && (!st.isFile() || !entry.replace))
+                throw new BmHostError('save-destination', 'The folder entry cannot be replaced.');
+              if (st) await fs.promises.access(target, fs.constants.W_OK);
+            }
+            await assertSaveDestinationAvailable(target, this.documents);
+          };
           await check();
           const result = await writeAtomically(
             target,

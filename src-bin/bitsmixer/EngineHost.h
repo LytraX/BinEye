@@ -90,7 +90,7 @@ public:
     //                                   file open for the engine; `drop` gives it up
     void docFile(const std::string& json, ReplyFn done);
     bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
-                                 const std::string& node, const std::string& dialogPath);
+                                 const std::string& node, const std::string& dialogPath, bool folder = false);
     // Opens an approved file for the engine: { ok, file, size } or an error
     std::string openFile(const std::string& utf8Path);
     // The path of a file the host has open for the engine, by its id there; empty for none

@@ -1,3 +1,4 @@
+import { isSaveEntryName } from '../save-name';
 /**
  * BitsMixer's messages between its VS Code editor (the extension host, `src-vscode`) and the page
  * in its webview (docs/en/architecture/bitsmixer/VSCODE.md). Words' messages are
@@ -101,13 +102,26 @@ export type BmRequest =
   | { op: 'pickSave'; suggestedName: string; document?: string; filter?: BmFileFilter }
   /** Writes a file the page serves (`src`, `size` bytes) to a save dialog's token */
   | { op: 'writeFile'; token: string; src: string; size: number }
-  | { op: 'saveNodeStatus' | 'saveNodeAdopt' | 'saveNodeForget'; doc: string; node: string }
+  | {
+      op: 'saveNodeStatus' | 'saveNodeAdopt' | 'saveNodeForget';
+      doc: string;
+      node: string;
+      folder?: boolean;
+    }
+  | { op: 'saveFolderChoose' | 'saveFolderEntries'; doc: string; node: string }
   | { op: 'saveNodeChoose'; doc: string; node: string; suggestedName: string }
   | { op: 'saveNodePrune'; doc: string; nodes: string[]; pins?: Record<string, string[]> }
   /** A sheet's sidebar pins in the per-device map (the destinations' map, the same owner) */
   | { op: 'saveNodePins'; doc: string; sheet: string }
   | { op: 'saveNodeSetPins'; doc: string; sheet: string; pins: string[] }
-  | { op: 'saveNodeWrite'; doc: string; node: string; src: string; size: number }
+  | {
+      op: 'saveNodeWrite';
+      doc: string;
+      node: string;
+      src: string;
+      size: number;
+      entry?: { name: string; replace: boolean };
+    }
   | { op: 'liveSources'; tokens: string[] }
   /**
    * A link (bitsmixer-sources.md 2.2, 7): its state, and a token when it's ready. `doc` is the
@@ -319,6 +333,13 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
       case 'saveNodeStatus':
       case 'saveNodeAdopt':
       case 'saveNodeForget':
+        return (
+          isBmDocId(v.doc) &&
+          isBmDocId(v.node) &&
+          (v.folder === undefined || typeof v.folder === 'boolean')
+        );
+      case 'saveFolderChoose':
+      case 'saveFolderEntries':
         return isBmDocId(v.doc) && isBmDocId(v.node);
       case 'saveNodePrune':
         return (
@@ -347,7 +368,16 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
           v.suggestedName.length <= 260
         );
       case 'saveNodeWrite':
-        return isBmDocId(v.doc) && isBmDocId(v.node) && isBmToken(v.src) && isBmOffset(v.size);
+        return (
+          isBmDocId(v.doc) &&
+          isBmDocId(v.node) &&
+          isBmToken(v.src) &&
+          isBmOffset(v.size) &&
+          (v.entry === undefined ||
+            (isPlainObject(v.entry) &&
+              isSaveEntryName(v.entry.name) &&
+              typeof v.entry.replace === 'boolean'))
+        );
       case 'resolve':
         return (
           isBmDocId(v.doc) &&

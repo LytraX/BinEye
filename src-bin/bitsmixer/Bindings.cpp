@@ -148,7 +148,7 @@ void approveHandedFile(const std::string& path) {
 }
 
 bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
-                             const std::string& node, const std::string& dialogResultJson) {
+                             const std::string& node, const std::string& dialogResultJson, bool folder) {
     std::string path;
     json_object* o = json_tokener_parse(dialogResultJson.c_str());
     if (o) {
@@ -160,7 +160,7 @@ bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
         json_object_put(o);
     }
     return path.empty() || bineye::bitsmixer::host::EngineHost::instance().rememberSaveDestination(
-                               doc, docPath, node, path);
+                               doc, docPath, node, path, folder);
 }
 
 void prepareScheme(const Options& options) {

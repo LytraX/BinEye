@@ -492,6 +492,41 @@ int main(int argc, char** argv) {
     const auto finish = [&](const std::string& action, const std::string& opened) {
         return docFile("{\"op\":\"" + action + "\",\"file\":\"" + esc(fileId(opened)) + "\"}");
     };
+    {
+        const auto folder = dir / "frames";
+        fs::create_directory(folder);
+        check(host.rememberSaveDestination("sheet", doc, "save", u8s(folder), true),
+              "the folder picker can bind the same node independently");
+        check(request("saveStatus", doc).find("bound.bin") != std::string::npos &&
+                  request("saveStatus", doc, ",\"folder\":true").find("frames") !=
+                      std::string::npos,
+              "file status and folder status are separate");
+        const auto entry = [&](const std::string& name, bool replace = false) {
+            return request("saveFolderOpen", doc,
+                           ",\"name\":\"" + esc(name) + "\",\"replace\":" +
+                               (replace ? "true" : "false"));
+        };
+        check(!ok(entry("../bound.bin")) && !ok(entry("NUL.png")) &&
+                  !ok(entry("name:stream")),
+              "a folder save cannot open an entry outside the folder or a device");
+        const auto first = folder / "frame-01.png";
+        const auto pending = entry("frame-01.png");
+        check(ok(pending) && !fs::exists(first) && ok(finish("saveAbort", pending)) &&
+                  fs::is_empty(folder),
+              "aborting a folder save leaves no target or staging file");
+        std::ofstream(first, std::ios::binary) << "old";
+        check(request("saveFolderEntries", doc).find("frame-01.png") != std::string::npos &&
+                  !ok(entry("frame-01.png")) && slurp(first) == "old",
+              "an existing entry requires replacement approval");
+        const auto approved = entry("frame-01.png", true);
+        check(ok(approved) && ok(finish("saveCommit", approved)) && slurp(first).empty(),
+              "a folder save replaces a file only after staging");
+        check(ok(request("saveForget", doc, ",\"folder\":true")) &&
+                  !ok(entry("frame-02.png")) && fs::exists(first) &&
+                  request("saveStatus", doc).find("bound.bin") != std::string::npos,
+              "forgetting the folder keeps the contents and the file binding");
+    }
+
     const auto staging = [&] {
         for (const auto& entry : fs::directory_iterator(dir)) {
             if (entry.path().filename().u8string().rfind("bound.bin.", 0) == 0) return entry.path();
