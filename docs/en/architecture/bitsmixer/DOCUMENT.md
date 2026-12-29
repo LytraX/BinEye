@@ -1438,16 +1438,17 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
 
 ## Security (7.1, layer 1; 7.2)
 
-- **Save to file destinations** are stored on the device under the approvals owner and node id.
+- **Save to file destinations** are stored on the device under the approvals owner. A file uses the node id.
+  A folder uses `folder:<node id>`, so version 4.3.0 can prune the folder key without taking
+  its path for a file. Save As copies both choices and pruning keeps them while the node exists.
   The manifest contains the node and its name. The destination path, handle and any write token
-  stay out of the manifest. The host records a destination only from its own Save dialog. The
+  stay out of the manifest. The host records a destination only from its own file or folder dialog. The
   user's Save As copies bindings to the new owner. Opening a document prunes bindings for nodes
   absent from that document. Deleting a node and then undoing within the session keeps its binding,
   even across a Save. Another owner of the same document id can offer a binding by name and
-  **Use it here** adopts that one binding. **Forget the file** removes the current binding.
-- **The per-device map** holds two kinds of entry under the same owner: a Save to file
-  node's destination, keyed by the node's id, and a sheet's **monitor sidebar pins**, keyed
-  `pins:<sheet id>`, its value the pinned monitors' ids in the tabs' order separated by single spaces
+  **Use it here** adopts that one binding. **Forget the file** and **Forget the folder** remove their respective choices.
+- **The per-device map** also holds a sheet's **monitor sidebar pins** under
+  `pins:<sheet id>`. The value is the pinned monitors' ids in tab order separated by single spaces
   (ids of letters, digits, `.`, `_` and `-`; no node id has a colon, so the keys never meet).
   The sidebar's own window (every host's but VS Code's) has pins of its own, keyed
   `window-pins:<sheet id>` in the same map and under the same rules. They are those of all its panes, one

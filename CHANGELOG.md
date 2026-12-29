@@ -16,6 +16,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Added
 
+- In BitsMixer, *Save to file* writes each image or byte item in a list to its own file in a chosen folder.
+
 - Settings → General: turn off *Show tooltips* to hide explanations. Errors, cut-off text and values
   still show.
 - BitsMixer: *Generate* fills a key, an IV, a nonce or a salt with random bytes, on AES, DES, Blowfish

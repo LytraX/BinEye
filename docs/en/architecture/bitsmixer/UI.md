@@ -3639,7 +3639,7 @@ byte (`useItemErrorHighlight`, `listSources`).
   (`saveMonitorDataFromMenu`'s `item`; the menu reads the shown item, `sharedListItem`): the Hex,
   Entropy and Image views. Greyed with "No item" while the list has none.
 - **The Entropy view** steps through a list's items and measures the one shown, and draws a list of
-  256 numbers whole (below, "The Entropy view"). **Save to file** refuses a list in words, as Diff does (below, "Save to file").
+  256 numbers whole (below, "The Entropy view"). **Save to file** writes lists of images or bytes to a folder (below, "Save to file").
 
 **Pins on a list's rows**: a row's pin button (on hover and on the selected row,
 after its value, as on a record row) adds a pin named "item 8" whose path is the index, `[8]`; a
@@ -5080,10 +5080,17 @@ It offers **Use it here** and **Choose a file…**. Neither choosing nor adoptin
 Where writable handles are unavailable, each press of **Write** downloads the value under the
 suggested name.
 
-A list wired in is refused in words, as Diff refuses one: "Save to file writes one value, not a
-list. Pick an item with Item at, or put the items together with Join." The words are the node's
-status under the bar and **Write**'s unavailable reason; the size chip isn't shown, and nothing is
-written.
+A list of images or bytes shows its file count and offers **Choose a folder…**. **Write** numbers
+the items from 1, using the last item's digit width. Images are written as PNG and byte items use
+the extension their own bytes suggest. The file choice for a single value and the folder choice
+for a list are kept independently. An empty list disables **Write**. For other lists, the node
+suggests **Item at** and **Join**.
+
+Before writing, the app asks about a list of more than 1,000 files and about existing names that
+have yet to be confirmed in this open document. **Replace** applies to the names in the question.
+The save notice counts complete files and can cancel the current write. On a stop or a failure
+the node reports how many files finished. At the end it shows the count, total size and time,
+and reports any files with the same base name and higher numbers left from earlier writes.
 
 ## Encodings 2c
 
