@@ -29,10 +29,9 @@ int64_t readWeight(std::string_view s, uint32_t row, uint32_t number) {
                                   {"text", quoted(s)}});
     };
     const bool plus = s.size() > 1 && s[0] == '+' && s[1] != '-';
-    const char* end = s.data() + s.size();
+    const char *from = s.data() + plus, *end = s.data() + s.size();
     int64_t value = 0;
-    const auto [at, code] =
-        std::from_chars(s.data() + plus, end, value); // an integer (floats.h)
+    const auto [at, code] = std::from_chars(from, end, value); // an integer (floats.h)
     if (at != end || code == std::errc::invalid_argument) throw wrong(spec::errors::notNumber);
     if (code != std::errc{} || std::abs(value) > kMostWeight) throw wrong(spec::errors::tooFar);
     return value;
