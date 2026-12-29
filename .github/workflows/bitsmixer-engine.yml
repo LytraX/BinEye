@@ -83,6 +83,10 @@ on:
         type: choice
         options: [changed, all]
         default: changed
+      macos:
+        description: The native job on macOS too
+        type: boolean
+        default: false
   # Both from master. Every night but Sunday's: all the jobs, which also keeps the compiler caches that pull
   # requests start from. Sundays: only the fuzz job, its long run. The jobs tell them apart by the
   # second line's text
@@ -167,10 +171,10 @@ jobs:
       - name: The vcpkg overlays match the baseline
         run: node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg "$VCPKG_ROOT"
 
-  # The systems the native job runs on: all three at night and in a manual run. No pull request waits
-  # for macOS, as GitHub often has no free runner for it and cancels the job after a quarter of an
-  # hour; a change to the engine starts this workflow by hand on its branch to see it there. One that
-  # changes only TypeScript, of the files this workflow starts on, runs on Linux: its engine is the
+  # The systems the native job runs on: all three at night, and Linux and Windows else, with macOS in
+  # a manual run that asks for it (-f macos=true). No pull request waits for macOS, as GitHub often
+  # has no free runner for it and cancels the job after a quarter of an hour. One that changes only
+  # TypeScript, of the files this workflow starts on, runs on Linux: its engine is the
   # base's, and the chain vectors' graph forms, which that code makes, are the same on every system
   systems:
     name: systems
@@ -189,13 +193,15 @@ jobs:
 
       - name: Pick the systems
         id: pick
+        env:
+          WITH_MACOS: ${{ github.event_name == 'schedule' || inputs.macos }}
         run: |
           linux='{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"}'
           windows='{"os":"windows","self":"bineye-windows","hosted":"windows-2025-vs2026"}'
           macos='{"os":"macos","self":"bineye-macos","hosted":"macos-15"}'
-          systems="$linux,$windows,$macos"
+          systems="$linux,$windows"
+          [ "$WITH_MACOS" != true ] || systems="$systems,$macos"
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            systems="$linux,$windows"
             changed=$(git diff --name-only --no-renames HEAD^1 HEAD -- \
               src-shared/cpp src-shared/ops src-shared/formats src-shared/ops-fixtures \
               scripts/bitsmixer scripts/third-party scripts/third-party-notices.mjs scripts/ci \

@@ -30,7 +30,7 @@ so a release is built from its sources alone. To run macOS, the sanitizers and t
 start **BitsMixer engine** there by hand:
 
 ```sh
-gh workflow run bitsmixer-engine.yml --ref <branch>
+gh workflow run bitsmixer-engine.yml --ref <branch> -f macos=true
 ```
 
 **Checks** builds the web app and the extension without BitsMixer's WebAssembly engine, so it passes
