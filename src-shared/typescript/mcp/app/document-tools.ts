@@ -10,7 +10,7 @@ import { baseName } from '../../utils/path';
 import { startWrite } from '../document-writes';
 import { isObject } from '../protocol';
 import { ToolRefusal, type McpTool } from '../tool';
-import { createDocumentTool } from '../tools/edits';
+import { createDocumentTool, newDocumentKind } from '../tools/edits';
 import { fullPath } from '../documents';
 import { bounded, documentsOf, ID_MOST, NAME_MOST } from './open';
 import type { AppRequest } from './messages';
@@ -180,15 +180,10 @@ const createDocument = (session: AppSession): McpTool => ({
   },
 });
 
-const ENDINGS = { bitsmixer: '.bitsmixer.bineye', words: '.bineye' } as const;
-
 /** Refuses a path the document can't be saved into, before its window is asked */
-function newFile(tool: keyof typeof ENDINGS, given: string): string {
+function newFile(tool: 'bitsmixer' | 'words', given: string): string {
   const path = bineyeHost.absolutePath(fullPath(given));
-  const lower = path.toLowerCase();
-  const fits =
-    lower.endsWith(ENDINGS[tool]) && (tool === 'bitsmixer') === lower.endsWith(ENDINGS.bitsmixer);
-  if (!fits)
+  if (newDocumentKind(path) !== tool)
     throw new ToolRefusal({
       key: 'mcp.tools.create_document.extension',
       text: say('mcp.tools.create_document.extension', { path }),

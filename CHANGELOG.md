@@ -211,6 +211,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   parameter brings nothing: a file that is missing or may not be read, or a node this version doesn't
   know. The operation ran with the value typed on the parameter, and `run` ended with 0.
   The same goes for what reads an operation with nothing in an input it needs: it got an empty value.
+- The agent tools make a new Words document only as `.words.bineye`: `create_document`, and
+  `save_document` with a `path`, took a plain `.bineye` too. A Words document that ends in `.bineye` is
+  read, changed and saved as before.
 - One wire whose types don't fit, as in a document made elsewhere, no longer fails every result of its
   sheet: `bineye-cli run --out` ends with 0 for a result that the wire doesn't reach. It ended with 1.
 

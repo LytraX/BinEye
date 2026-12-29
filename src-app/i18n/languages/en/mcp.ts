@@ -3,7 +3,7 @@ export default {
   // Every client reads them first: short. One server's are its own paragraphs among the shared ones
   instructions: {
     about:
-      'BinEye (this is {{version}}) works with binary data: a BitsMixer document (.bitsmixer.bineye) is sheets of nodes wired together (inputs, ops, views), and a Words document (.bineye) holds number and calculator sheets. Its inputs and views have the names the user gave them.',
+      'BinEye (this is {{version}}) works with binary data: a BitsMixer document (.bitsmixer.bineye) is sheets of nodes wired together (inputs, ops, views), and a Words document (.words.bineye, or .bineye in an older one) holds number and calculator sheets. Its inputs and views have the names the user gave them.',
     tools:
       'find_ops, describe_op and read_guide tell what BinEye has and how it works. describe_document shows what a document takes and gives; run_document runs it, as BinEye would, with the inputs you give; read_value reads any part of a node’s value.',
     edits:
@@ -178,7 +178,7 @@ export default {
         description:
           'Makes a new, empty document, as BinEye’s New does: a BitsMixer document with one sheet, or a Words document with one number sheet. Without document, it’s open in BinEye, in no file yet: in a window with a place for it, else in a new window (newWindow); work on it by its openId, and save it with save_document. With document, it’s a file, opened nowhere, never over one that is there. Gives its revision, which edit_document takes.',
         document:
-          'For a file: the new document’s full path, in a folder the user allowed for writing, ending in .bitsmixer.bineye for BitsMixer, or .bineye for Words.',
+          'For a file: the new document’s full path, in a folder the user allowed for writing, ending in .bitsmixer.bineye for BitsMixer, or .words.bineye for Words.',
         tool: 'For an open document: bitsmixer (the default) or words.',
       },
     },
@@ -532,14 +532,14 @@ export default {
     create_document: {
       title: 'Create a document',
       description:
-        'Makes a new, empty document, as BinEye’s New does: a BitsMixer document (.bitsmixer.bineye) with one sheet, or a Words document (.bineye) with one number sheet. Never over a file that is there. Gives its revision, which edit_document takes.',
+        'Makes a new, empty document, as BinEye’s New does: a BitsMixer document (.bitsmixer.bineye) with one sheet, or a Words document (.words.bineye) with one number sheet. Never over a file that is there. Gives its revision, which edit_document takes.',
       document:
-        'The new document’s full path, in a folder the user allowed for writing: ending in .bitsmixer.bineye for BitsMixer, or .bineye for Words.',
+        'The new document’s full path, in a folder the user allowed for writing: ending in .bitsmixer.bineye for BitsMixer, or .words.bineye for Words.',
       sheet: 'The first sheet’s name; without it, BinEye’s.',
       exists:
         'There is a file at {{path}} already: create_document never writes over one. Name another file.',
       extension:
-        '{{path}} must end in .bitsmixer.bineye for a BitsMixer document, or in .bineye for a Words document.',
+        '{{path}} must end in .bitsmixer.bineye for a BitsMixer document, or in .words.bineye for a Words document.',
     },
     edit_document: {
       title: 'Edit a document',
@@ -629,7 +629,7 @@ export default {
       title: 'Save an open document',
       description:
         'Saves an open document, as BinEye’s Save does, which says why when it can’t. Over its own file, BinEye asks the user once for each document, unless you made the file; without a file, or to save it as another one, give path. Nothing else writes an open document to its file.',
-      path: 'A new file’s full path, in a folder the user allowed for writing, ending as the document’s kind does: .bitsmixer.bineye for BitsMixer, .bineye for Words. The document goes on in it.',
+      path: 'A new file’s full path, in a folder the user allowed for writing, ending as the document’s kind does: .bitsmixer.bineye for BitsMixer, .words.bineye for Words. The document goes on in it.',
     },
     close_document: {
       title: 'Close an open document',
