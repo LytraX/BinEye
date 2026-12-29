@@ -151,7 +151,7 @@ public:
 private:
     [[noreturn]] void refuse(const char* key,
                              std::vector<std::pair<std::string, std::string>> values = {}) {
-        values.insert(values.begin(), {{"field", field_}, {"name", f_.name}});
+        values.insert(values.begin(), {{"field", field_}, {"fieldName", f_.name}});
         throw Problem{key, std::move(values)};
     }
 
@@ -405,7 +405,7 @@ std::vector<Field> readFields(std::string_view json) {
         const Field& f = fields.back();
         if (!ids.insert(f.id).second) Reader::bad("two fields have the id " + std::to_string(f.id));
         if (!names.insert(f.name).second)
-            throw Problem{"nameTwice", {{"field", std::to_string(f.id)}, {"name", f.name}}};
+            throw Problem{"nameTwice", {{"field", std::to_string(f.id)}, {"fieldName", f.name}}};
     }
     return fields;
 }

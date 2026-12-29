@@ -24,7 +24,8 @@
 //   - what isn't an entry: a wiki page of somebody's draft among Ukraine's cities, the heading
 //     "שם_ישוב" among Israel's, "Zadanie 02" (a building project) among Poland's streets,
 //     "León ato" (two halves of two names) in Mexico, "Dundee" in Norway;
-//   - broken letters: "D?enan", "D?enita", "Ãmer";
+//   - broken letters: "D?enan", "D?enita", and an "Ömer" whose first letter has become a control
+//     character;
 //   - companies and products: Porsche, Ferrari, Bayer, Nike, Mercedes, Mcdonald, and the streets
 //     named after Bayer's founders;
 //   - what insults or reads as a word nobody wants in a table: Dick, Dicki, Cum;
@@ -55,7 +56,7 @@ const SPEC = path.join(REPO, 'src-shared/ops/generate/fake-data/op.json');
 
 const DROP = new Set(
   (
-    'D?enan|D?enita|Ãmer|Porsche|Ferrari|Bayer|Bayerová|Nike|Mercedes|Mcdonald|' +
+    'D?enan|D?enita|Porsche|Ferrari|Bayer|Bayerová|Nike|Mercedes|Mcdonald|' +
     'Dick|Dicki|cum|Allah|El din|Abdel'
   ).split('|')
 );
@@ -281,7 +282,8 @@ function build(folder) {
   const pick = (from, names, options = {}) => {
     const { drop } = options;
     const all = names.flatMap(n => strings(from, n));
-    return unique(all.filter(t => !drop?.test(t) && !DROP.has(t)).map(t => tidy(t, options)));
+    const kept = all.filter(t => !drop?.test(t)).map(t => tidy(t, options));
+    return unique(kept.filter(t => !DROP.has(t) && !/\p{Cc}/u.test(t)));
   };
   const first = (from, candidates) => candidates.filter(n => from.has(n));
 
