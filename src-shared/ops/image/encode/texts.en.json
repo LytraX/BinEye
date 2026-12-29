@@ -1,6 +1,6 @@
 {
   "title": "Encode image",
-  "description": "Write a picture as a PNG that loses nothing. A picture without alpha is written without it. Grey keeps its 16 bits and 1 bit stays 1 bit; RGB565 and RGB555 are written with 8 bits a channel.",
+  "description": "Write a picture as a file that loses nothing: a PNG or a BMP. A picture without alpha is written without it. A PNG keeps 16 bits of grey or colour and 1 bit, and has RGB565 and RGB555 with 8 bits a channel. A BMP isn't compressed. It keeps 1 bit, a palette, RGB565 and RGB555 as they are, and has at most 8 bits a channel.",
   "ports": {
     "in": {
       "label": "Image",
@@ -8,13 +8,34 @@
     },
     "out": {
       "label": "File",
-      "tooltip": "The PNG file"
+      "tooltip": "The PNG or BMP file"
     }
   },
-  "params": {},
-  "errors": {},
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "PNG: compressed, for any picture. BMP: Windows' bitmap file, not compressed",
+      "description": "The kind of BMP follows the picture: 1 bit, 8 bits with the palette or 256 greys, 16 bits for RGB565 and RGB555, 24 bits for colour, and 32 bits with an alpha mask where there is alpha. A palette with colours that aren't opaque is written as 32 bits. The bottom row comes first and rows are padded to 4 bytes",
+      "values": {
+        "png": "PNG",
+        "bmp": "BMP"
+      }
+    },
+    "colours": {
+      "label": "Too many colours",
+      "tooltip": "For a picture with 16 bits a channel: a BMP has 8. Stop: an error. Reduce: v × 255 / 65535, the nearest whole number, halves up",
+      "values": {
+        "stop": "Stop",
+        "reduce": "Reduce"
+      }
+    }
+  },
+  "errors": {
+    "deep": "The picture has 16 bits a channel, and a BMP has 8. Set Reduce, or PNG keeps them"
+  },
   "examples": {
     "colours": "Six pixels of a small screen, 16 bits each, as a PNG",
-    "one-bit": "A staircase of 8 × 8 pixels: one bit a pixel in the PNG too"
+    "one-bit": "A staircase of 8 × 8 pixels: one bit a pixel in the PNG too",
+    "bmp": "The same six pixels as a BMP: their 16 bits stay as they are, the bottom row first"
   }
 }

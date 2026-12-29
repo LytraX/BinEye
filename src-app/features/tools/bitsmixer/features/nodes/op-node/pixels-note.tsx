@@ -1,11 +1,12 @@
 /**
- * What Bit plane, Lowest bits, Split channels and Histogram say under their rows: that a picture
- * with a palette gave the colours of its palette, that a grey one has one value a pixel, and how many
+ * What Bit plane, Lowest bits, Split channels, Histogram and Pixels to bytes say under their rows:
+ * that a picture with a palette gave the colours of its palette, that a grey one has one value a pixel, and how many
  * bits at the end filled no byte.
  */
 import { useTranslation } from 'react-i18next';
 import { ALL_CHANNELS, CHANNELS, channelOn, isChannelSet } from '@shared/domain/channels';
 import type { ImageInfo } from '@shared/tools/bitsmixer/image-value';
+import { PIXELS_TO_BYTES } from '@shared/tools/bitsmixer/projection/converters';
 import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';
@@ -21,6 +22,7 @@ export const PIXELS_NOTE_OPS: ReadonlySet<string> = new Set([
   LOWEST_BITS,
   SPLIT_CHANNELS,
   HISTOGRAM,
+  PIXELS_TO_BYTES,
 ]);
 
 interface PixelsNotes {
@@ -39,6 +41,10 @@ export function pixelsNotes(
   const index = format === 'index8';
   const grey = format.startsWith('grey');
   if (op === HISTOGRAM) return { taken: index ? 'palette' : grey ? 'grey' : null, bitsLeft: 0 };
+  if (op === PIXELS_TO_BYTES) {
+    const written = params.format !== undefined && params.format !== 'asIs';
+    return { taken: index && written ? 'palette' : null, bitsLeft: 0 };
+  }
   if (op === SPLIT_CHANNELS) return { taken: index ? 'palette' : null, bitsLeft: 0 };
   if (op === BIT_PLANE) {
     const { channel } = params;

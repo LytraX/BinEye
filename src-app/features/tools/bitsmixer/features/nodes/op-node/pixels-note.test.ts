@@ -39,6 +39,15 @@ describe('pixelsNotes', () => {
     expect(taken('rgba16')).toBeNull();
   });
 
+  it('says that Pixels to bytes wrote the palette’s colours, but for rows as they lie', () => {
+    const taken = (format: PixelFormat, to?: string) =>
+      pixelsNotes('image.raw.to-bytes', picture(format), to ? { format: to } : {}).taken;
+    expect(taken('index8', 'rgb565')).toBe('palette');
+    expect(taken('index8', 'asIs')).toBeNull();
+    expect(taken('index8')).toBeNull();
+    expect(taken('grey8', 'rgb')).toBeNull();
+  });
+
   it('counts the bits that fill no byte', () => {
     const left = (format: PixelFormat, width: number, channels: string, bits: number) =>
       pixelsNotes(lowest, picture(format, width), { channels, bits }).bitsLeft;

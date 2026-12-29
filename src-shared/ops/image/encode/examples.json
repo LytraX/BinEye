@@ -108,6 +108,63 @@
           }
         }
       ]
+    },
+    {
+      "id": "bmp",
+      "source": "scripts/bitsmixer/image-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "9f1c20fd6a2ca7d8f0b43a6e",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgb565",
+              "width": 3
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "image.file.encode",
+            "opVersion": 1,
+            "params": {
+              "format": "bmp"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "last.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "last",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "424d5200000000000000420000002800000003000000020000000100100003000000100000000000000000000000000000000000000000f80000e00700001f000000a7d8f0b43a6e00009f1c20fd6a2c0000"
+            }
+          }
+        }
+      ]
     }
   ]
 }

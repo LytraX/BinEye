@@ -4129,7 +4129,7 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
   JSON. To format a list of records per item, use a chain. A record-aware input takes the record
   directly.
 - **`image` into a `bytes` port:** a **Pixels** chip runs Pixels to bytes, the picture's rows without
-  its size and format, nothing copied. It has no choices, so its popover has only _Turn into a node_.
+  its size and format, nothing copied. Its popover has the op's rows: with a _Format_ the chip names it, `Pixels · RGB565`.
   A text or a record port refuses an image, and so do the Text, Tree, Diff and Check views (`refuses`
   on a view's port): "This is a picture: wire it into an Image view, or put Pixels to bytes between
   them for its bytes".

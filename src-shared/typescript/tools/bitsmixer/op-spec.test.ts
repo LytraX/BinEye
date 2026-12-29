@@ -150,6 +150,7 @@ describe('BitsMixer ops', () => {
         'hash.blake3.digest length',
         'hash.shake.digest length',
         'image.raw.make rowBytes',
+        'image.raw.to-bytes rowBytes',
         'kdf.hkdf.derive length',
         'kdf.pbkdf2.derive length',
         'kdf.scrypt.derive length',

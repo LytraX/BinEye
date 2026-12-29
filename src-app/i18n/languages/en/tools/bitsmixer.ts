@@ -2571,7 +2571,7 @@ export default {
       encodeHint: 'Encode text: the text written as {{encoding}}. Click to choose the encoding',
       jsonHint: 'Format JSON writes the record as JSON text. Click to choose the formatting.',
       pixels: 'Pixels',
-      pixelsHint: 'Pixels to bytes: the picture’s rows, without its size and format',
+      pixelsHint: 'Pixels to bytes: the picture’s rows, without its size. Click to choose a format',
       image: 'Image',
       imageHint: 'Decode image: the bytes read as a picture file. Click for its options',
       utf8Hint: 'The text’s UTF-8 bytes, as they are. Click to choose another encoding',

@@ -11,18 +11,100 @@
     "bitmap",
     "frame buffer",
     "pixel data",
+    "bgra",
+    "rgba",
+    "rgb565",
+    "rgb555",
+    "stride",
+    "pitch",
+    "convert pixels",
+    "pixel format",
     "picture"
   ],
   "since": "4.4.0",
   "inputs": [{ "id": "in", "type": "image" }],
   "outputs": [{ "id": "out", "type": "bytes" }],
-  "params": [],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": [
+        "asIs",
+        "bgra",
+        "rgba",
+        "bgr",
+        "rgb",
+        "rgb565",
+        "rgb555",
+        "grey8",
+        "grey16le",
+        "grey16be",
+        "grey1"
+      ],
+      "default": "asIs",
+      "control": "choice"
+    },
+    {
+      "id": "stride",
+      "type": "enum",
+      "values": ["auto", "four", "fixed"],
+      "default": "auto",
+      "control": "segmented",
+      "visibleWhen": {
+        "param": "format",
+        "in": [
+          "bgra",
+          "rgba",
+          "bgr",
+          "rgb",
+          "rgb565",
+          "rgb555",
+          "grey8",
+          "grey16le",
+          "grey16be",
+          "grey1"
+        ]
+      }
+    },
+    {
+      "id": "rowBytes",
+      "type": "int",
+      "default": 1024,
+      "min": 1,
+      "max": 4294967295,
+      "control": "number",
+      "unit": "bytes",
+      "visibleWhen": { "param": "stride", "in": ["fixed"] },
+      "port": { "type": "number" }
+    },
+    {
+      "id": "bottomUp",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": {
+        "param": "format",
+        "in": [
+          "bgra",
+          "rgba",
+          "bgr",
+          "rgb",
+          "rgb565",
+          "rgb555",
+          "grey8",
+          "grey16le",
+          "grey16be",
+          "grey1"
+        ]
+      }
+    }
+  ],
   "shape": "whole",
   "seekable": false,
   "outputSize": { "unknown": true },
   "limits": { "maxInput": null },
   "engines": { "native": true, "wasm": true },
-  "failsOnInput": false,
+  "failsOnInput": true,
   "purity": "pure",
   "notes": []
 }

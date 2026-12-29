@@ -12,7 +12,9 @@
 // had;
 // - Raster operation gives the same with its inputs in pieces, and XOR twice gives a picture that
 //   Compare images finds the same;
-// - Pixels to bytes gives a part of the value;
+// - Pixels to bytes gives a part of the value, and in a format of its own bytes that Make image
+//   reads back to a picture with the same bytes in that format;
+// - a BMP of a picture is read back to its pixels;
 // - Make image's value is one this reads, over the bytes it was given;
 // - Decode image gives an image, or an error, the same in steps and pieces, and what it keeps of a
 //   sound file is all of it, and what a run keeps for the next changes no result. Its files are the
@@ -299,10 +301,53 @@ void checkCombined(const Bytes& value, size_t cut, const uint8_t* c) {
         fail("XOR twice, another picture");
 }
 
+const char* const kFormats[] = {"bgra",   "rgba",  "bgr",      "rgb",      "rgb565",
+                                "rgb555", "grey8", "grey16le", "grey16be", "grey1"};
+const char* const kStrides[] = {"auto", "four", "fixed"};
+
+// The picture in another format and as a BMP, and back
+void checkWritten(const Bytes& value, size_t cut, const uint8_t* c) {
+    const Rope whole = ropeOf(value, 0), pieces = ropeOf(value, cut);
+    const uint64_t step = 1 + cut * 7;
+    const auto info = image::readInfo(whole);
+    const auto both = [&](const char* id, const RawParams& params) {
+        const Out made = run(id, params, whole, 0);
+        if (!(made == run(id, params, pieces, step))) fail("in steps and pieces, another result");
+        if (info.has_value() == (made.error.rfind("imageInvalid", 0) == 0))
+            fail("an op and the reader don't agree on what an image is");
+        return made;
+    };
+    RawParams params{{"format", RawParam::ofString(kFormats[c[0] % 10])},
+                     {"stride", RawParam::ofString(kStrides[c[4] % 3])},
+                     {"rowBytes", RawParam::ofInt(1 + c[5] * 4)},
+                     {"bottomUp", RawParam::ofBool(c[1] & 2)}};
+    const Out raw = both("image.raw.to-bytes", params);
+    if (raw.error.empty()) {
+        RawParams make = params;
+        make["width"] = RawParam::ofInt(info->width);
+        const Out made = run("image.raw.make", make, ropeOf(raw.value, cut), 0);
+        if (!made.error.empty()) fail("Make image doesn't read what Pixels to bytes wrote");
+        if (run("image.raw.to-bytes", params, ropeOf(made.value, 0), 0).value != raw.value)
+            fail("written, read and written again, other bytes");
+    }
+    const Out bmp = both("image.file.encode", {{"format", RawParam::ofString("bmp")},
+                                               {"colours", RawParam::ofString("reduce")}});
+    if (!bmp.error.empty()) return;
+    const Out read = run("image.file.decode", {}, ropeOf(bmp.value, cut), 0);
+    if (!read.error.empty()) fail("Decode image doesn't read a BMP of ours");
+    const Rope back = ropeOf(read.value, 0);
+    image::RowReader was(whole), is(back);
+    if (is.info().width != info->width || is.info().height != info->height || is.info().leftOut)
+        fail("a BMP of another size");
+    Bytes p(size_t{info->width} * 4), q(p.size());
+    for (uint32_t y = 0; y < info->height; ++y) {
+        was.rgba8(y, 0, info->width, p.data());
+        is.rgba8(y, 0, info->width, q.data());
+        if (p != q) fail("a BMP's pixels aren't the picture's");
+    }
+}
+
 void checkMake(const uint8_t* c, const Bytes& body, size_t cut) {
-    static const char* const kFormats[] = {"bgra",   "rgba",  "bgr",      "rgb",      "rgb565",
-                                           "rgb555", "grey8", "grey16le", "grey16be", "grey1"};
-    static const char* const kStrides[] = {"auto", "four", "fixed"};
     const RawParams params{{"format", RawParam::ofString(kFormats[c[0] % 10])},
                            {"alpha", RawParam::ofBool(c[1] & 1)},
                            {"bottomUp", RawParam::ofBool(c[1] & 2)},
@@ -718,5 +763,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     checkChannels(body, cut, c[23] & 15, c[23] & 16);
     checkInside(body, cut, c);
     checkCombined(body, cut, c);
+    checkWritten(body, cut, c);
     return 0;
 }

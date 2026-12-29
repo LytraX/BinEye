@@ -102,10 +102,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Make image** shows raw pixels as a picture, such as a screen's memory or a bitmap out of a
   firmware: choose the format of a pixel and the width, and see it in an Image view. It takes RGB, BGR
   and grey in ten formats, rows with padding, and pictures stored from the bottom row up.
-- BitsMixer: **Encode image** writes such a picture as a PNG file, and an Image view copies and saves it as
-  one.
-- BitsMixer: **Pixels to bytes** gives a picture's pixels back as bytes, to hash or compare them. A wire
-  from a picture to a node that takes bytes does it by itself.
+- BitsMixer: **Encode image** writes such a picture as a PNG or a BMP file, and an Image view copies and
+  saves it as a PNG.
+- BitsMixer: **Pixels to bytes** gives a picture's pixels back as bytes, to hash or compare them, as they lie or in
+  any of Make image's ten formats, with padded rows and the bottom row first if you like. A wire from a
+  picture to a node that takes bytes does it by itself.
 - BitsMixer: **Decode image** gives the pixels of a JPEG, a PNG, a GIF, a BMP or a WebP as the file has
   them: greys, a PNG's 16 bits, a palette and the colours under transparent pixels. It reads progressive
   JPEGs, BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded or with OS/2's headers, and lossy

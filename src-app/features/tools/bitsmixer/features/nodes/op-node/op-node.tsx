@@ -45,6 +45,7 @@ import {
   DECODE_IMAGE,
   DECODE_LACKS,
   DRAW_SVG,
+  PIXELS_TO_BYTES,
   READ_QR,
 } from '@shared/tools/bitsmixer/projection/converters';
 import { TemplateField } from '../template-editor';
@@ -82,6 +83,8 @@ const LONG_ERROR_OPS: ReadonlySet<string> = new Set([
   RASTER_OPERATION,
   COMPARE_IMAGES,
   ENCODE_ANIMATION,
+  PIXELS_TO_BYTES,
+  'image.file.encode',
 ]);
 // An output that this picture just doesn't have: said quietly, not as an error
 const ABSENT_ERRORS: ReadonlySet<string> = new Set([

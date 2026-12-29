@@ -56,6 +56,122 @@
           }
         }
       ]
+    },
+    {
+      "id": "rgb565",
+      "source": "scripts/bitsmixer/image-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "c86432ffffff",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgb",
+              "width": 2
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "image.raw.to-bytes",
+            "opVersion": 1,
+            "params": {
+              "format": "rgb565"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "last.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "last",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "26c3ffff"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "windows-bitmap",
+      "source": "scripts/bitsmixer/image-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "000000ff808080ffffffffff0000ffff00ff00ffff0000ff",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgba",
+              "width": 3
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "image.raw.to-bytes",
+            "opVersion": 1,
+            "params": {
+              "format": "bgr",
+              "stride": "four",
+              "bottomUp": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "last.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "last",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ff000000ff000000ff000000000000808080ffffff000000"
+            }
+          }
+        }
+      ]
     }
   ]
 }

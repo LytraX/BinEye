@@ -3,6 +3,7 @@
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 #include "image/pixels.h"
+#include "../rows.h"
 
 #include <algorithm>
 
@@ -11,31 +12,6 @@ namespace {
 namespace spec = ops::image_raw_make;
 using image::PixelFormat;
 
-PixelFormat formatOf(spec::Format f) {
-    switch (f) {
-    case spec::Format::bgra:
-        return PixelFormat::Bgra8;
-    case spec::Format::rgba:
-        return PixelFormat::Rgba8;
-    case spec::Format::bgr:
-        return PixelFormat::Bgr8;
-    case spec::Format::rgb:
-        return PixelFormat::Rgb8;
-    case spec::Format::rgb565:
-        return PixelFormat::Rgb565;
-    case spec::Format::rgb555:
-        return PixelFormat::Rgb555;
-    case spec::Format::grey8:
-        return PixelFormat::Grey8;
-    case spec::Format::grey16le:
-        return PixelFormat::Grey16;
-    case spec::Format::grey16be:
-        return PixelFormat::Grey16Be;
-    default:
-        return PixelFormat::Grey1;
-    }
-}
-
 class MakeImage : public WholeOp {
     void run(OpContext& ctx) override {
         const auto p = spec::readParams(ctx.params);
@@ -43,7 +19,7 @@ class MakeImage : public WholeOp {
         const uint64_t size = in.size();
 
         image::Info info;
-        info.format = formatOf(p.format);
+        info.format = picture::kRawFormats[static_cast<size_t>(p.format)];
         info.width = static_cast<uint32_t>(p.width);
         const bool four = info.format == PixelFormat::Bgra8 || info.format == PixelFormat::Rgba8;
         if (p.bottomUp) info.flags |= image::kBottomUp;

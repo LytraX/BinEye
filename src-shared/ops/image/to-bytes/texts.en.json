@@ -1,6 +1,6 @@
 {
   "title": "Pixels to bytes",
-  "description": "Give a picture's pixels as bytes, row after row, just as they lie: the format, the padding after each row and the order of the rows stay as they are.",
+  "description": "Give a picture's pixels as bytes, row after row. As they lie changes nothing: the format, the padding after each row and the order of the rows stay. Any other format writes every pixel in it, and Make image with the same settings reads the bytes back. A value goes to fewer bits as the nearest one: v × 31 / 255 for 5 bits, v × 63 / 255 for 6, v × 255 / 65535 from 16 bits to 8, halves up. 8 bits become 16 as v × 257.",
   "ports": {
     "in": {
       "label": "Image",
@@ -8,12 +8,54 @@
     },
     "out": {
       "label": "Bytes",
-      "tooltip": "The rows as they lie in memory"
+      "tooltip": "The rows, one after another"
     }
   },
-  "params": {},
-  "errors": {},
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "How a pixel lies in the bytes. As they lie copies the rows as they are. RGB565 and RGB555 use little-endian values",
+      "description": "A pixel's bytes in their order in memory, as in Make image. A format without alpha leaves it out and keeps the colours as they are; one with alpha gets 255 where the picture has none. A palette's pixels are written as their colours. The grey formats take a picture whose red, green and blue are the same in every pixel, and 1 bit one with only black and white",
+      "values": {
+        "asIs": "As they lie",
+        "bgra": "BGRA",
+        "rgba": "RGBA",
+        "bgr": "BGR",
+        "rgb": "RGB",
+        "rgb565": "RGB565",
+        "rgb555": "RGB555",
+        "grey8": "Grey 8",
+        "grey16le": "Grey 16, little-endian",
+        "grey16be": "Grey 16, big-endian",
+        "grey1": "1 bit"
+      }
+    },
+    "stride": {
+      "label": "Bytes a row",
+      "tooltip": "From the start of a row to the start of the next. Auto: the pixels alone. Fours: zeros up to a multiple of 4, as in Windows' bitmaps. Fixed: your number",
+      "values": {
+        "auto": "Auto",
+        "four": "Fours",
+        "fixed": "Fixed"
+      }
+    },
+    "rowBytes": {
+      "label": "Row size",
+      "tooltip": "Bytes from the start of a row to the start of the next, padding included. Also called stride or pitch"
+    },
+    "bottomUp": {
+      "label": "Bottom row first",
+      "tooltip": "The first bytes are the picture's last row, as in most Windows bitmaps"
+    }
+  },
+  "errors": {
+    "shortRow": "A row needs {{needed}} bytes, not {{rowBytes}}",
+    "notGrey": "The pixel at {{x}}, {{y}} isn't grey. Channels with As grey takes one channel of the picture",
+    "notBlackWhite": "The pixel at {{x}}, {{y}} is neither black nor white. Bit plane makes a picture of 1 and 0"
+  },
   "examples": {
-    "rows": "The rows come back as they were, padding included"
+    "rows": "The rows come back as they were, padding included",
+    "rgb565": "Two pixels for a small screen: 200, 100, 50 is 24, 25 and 6 in 5, 6 and 5 bits",
+    "windows-bitmap": "3 × 2 pixels of RGBA as a Windows bitmap keeps them: blue first, rows padded to 4 bytes, the bottom row first"
   }
 }
