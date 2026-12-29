@@ -49,14 +49,19 @@ export function SaveNotice() {
         data-bm-save-notice="progress"
       >
         <span className={styles.noticeQuiet}>
-          {run.total === null
-            ? t('tools.bitsmixer.nodes.menu.save.progressUnknown', { written })
-            : t(
-                run.stage === 'copy'
-                  ? 'tools.bitsmixer.nodes.menu.save.progressCopy'
-                  : 'tools.bitsmixer.nodes.menu.save.progress',
-                { written, total: formatSize(run.total) }
-              )}
+          {run.files
+            ? t('tools.bitsmixer.nodes.save.folder.progress', {
+                written: run.written,
+                total: run.total,
+              })
+            : run.total === null
+              ? t('tools.bitsmixer.nodes.menu.save.progressUnknown', { written })
+              : t(
+                  run.stage === 'copy'
+                    ? 'tools.bitsmixer.nodes.menu.save.progressCopy'
+                    : 'tools.bitsmixer.nodes.menu.save.progress',
+                  { written, total: formatSize(run.total) }
+                )}
         </span>
         <button type="button" className={styles.noticeAction} onClick={run.cancel}>
           {t('tools.bitsmixer.nodes.menu.save.cancel')}

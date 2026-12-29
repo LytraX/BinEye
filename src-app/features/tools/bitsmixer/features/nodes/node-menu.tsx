@@ -89,6 +89,7 @@ export interface ImageCopyActions {
 
 export interface SaveDestinationActions {
   choice: 'new' | 'another' | null;
+  folder?: boolean;
   reason?: string;
   choose: () => void;
   forget?: () => void;
@@ -174,16 +175,20 @@ export function NodeMenu({
     documentationItem(nodePage(node), onClose),
   ];
   if (node.kind === 'monitor.save' && saveDestination) {
-    const { choice, reason, choose, forget } = saveDestination;
+    const { choice, reason, choose, forget, folder } = saveDestination;
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
         {block}
         {choice && (
           <ContextMenu.Item
             label={t(
-              choice === 'another'
-                ? 'tools.bitsmixer.nodes.save.chooseAnother'
-                : 'tools.bitsmixer.nodes.save.choose'
+              folder
+                ? choice === 'another'
+                  ? 'tools.bitsmixer.nodes.save.folder.chooseAnother'
+                  : 'tools.bitsmixer.nodes.save.folder.choose'
+                : choice === 'another'
+                  ? 'tools.bitsmixer.nodes.save.chooseAnother'
+                  : 'tools.bitsmixer.nodes.save.choose'
             )}
             disabled={!!reason}
             hint={reason}
@@ -195,7 +200,11 @@ export function NodeMenu({
         )}
         {forget && (
           <ContextMenu.Item
-            label={t('tools.bitsmixer.nodes.save.forget')}
+            label={t(
+              folder
+                ? 'tools.bitsmixer.nodes.save.folder.forget'
+                : 'tools.bitsmixer.nodes.save.forget'
+            )}
             disabled={!!reason}
             hint={reason}
             onAction={() => {

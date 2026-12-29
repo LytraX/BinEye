@@ -9,6 +9,7 @@
 import {
   bindingOffer,
   bindDestination,
+  folderKey,
   copyDestinations,
   isPinsKey,
   pinsOf,
@@ -20,7 +21,7 @@ import {
 } from '@shared/tools/bitsmixer/links/save-bindings';
 
 /** The per-device map's values on the web: a destination's file handle, or a sheet's pins */
-type WebBindings = SaveBindings<FileSystemFileHandle | string>;
+type WebBindings = SaveBindings<FileSystemFileHandle | FileSystemDirectoryHandle | string>;
 
 const DB = 'bineye-bitsmixer';
 const STORE = 'handles';
@@ -304,8 +305,16 @@ async function readDestinations(doc: string): Promise<WebBindings> {
 }
 
 /** A destination's handle: a pins entry's value is never one */
-function handleOf(value: FileSystemFileHandle | string | null | undefined) {
-  return value && typeof value !== 'string' ? value : null;
+function handleOf(
+  value: FileSystemFileHandle | FileSystemDirectoryHandle | string | null | undefined
+): FileSystemFileHandle | null {
+  return value && typeof value !== 'string' && value.kind === 'file' ? value : null;
+}
+
+function directoryOf(
+  value: FileSystemFileHandle | FileSystemDirectoryHandle | string | null | undefined
+): FileSystemDirectoryHandle | null {
+  return value && typeof value !== 'string' && value.kind === 'directory' ? value : null;
 }
 
 /** Reads, edits and commits together, so another tab's change between them isn't lost */
@@ -405,6 +414,46 @@ export function adoptWebSaveDestination(doc: string, owner: string, node: string
 export function forgetWebSaveDestination(doc: string, owner: string, node: string) {
   return changeDestinations(doc, map => {
     if (!isPinsKey(node)) unbindDestination(map, owner, node);
+  });
+}
+
+type DirectoryPicker = (options: { mode: 'readwrite' }) => Promise<FileSystemDirectoryHandle>;
+
+function directoryPicker(): DirectoryPicker | undefined {
+  const host: Window & { showDirectoryPicker?: DirectoryPicker } = window;
+  return host.showDirectoryPicker?.bind(host);
+}
+
+export function hasDirectoryPicker(): boolean {
+  return !!directoryPicker();
+}
+
+export async function webSaveFolder(doc: string, owner: string, node: string) {
+  const key = folderKey(node);
+  const map = await readDestinations(doc);
+  const folder = directoryOf(map.get(owner)?.get(key));
+  return { folder, offer: folder ? null : directoryOf(bindingOffer(map, owner, key)) };
+}
+
+export async function chooseWebSaveFolder(doc: string, owner: string, node: string) {
+  const pick = directoryPicker();
+  if (!pick) return;
+  let folder: FileSystemDirectoryHandle;
+  try {
+    folder = await pick({ mode: 'readwrite' });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return;
+    throw error;
+  }
+  await changeDestinations(doc, map => bindDestination(map, owner, folderKey(node), folder));
+}
+
+export function adoptWebSaveFolder(doc: string, owner: string, node: string) {
+  const key = folderKey(node);
+  return changeDestinations(doc, map => {
+    if (map.get(owner)?.has(key)) return;
+    const offered = directoryOf(bindingOffer(map, owner, key));
+    if (offered) bindDestination(map, owner, key, offered);
   });
 }
 
