@@ -945,9 +945,12 @@ export const OUTPUT_NAME_MAX = 12;
 
 export const TOOLTIP_MAX = 160;
 
-/** The complete first sentence used in an op's list hover */
+/**
+ * The complete first sentence used in an op's list hover. A mark before a lowercase letter ends
+ * nothing: "from ! to ~", "? and / in the query".
+ */
 export function opFirstSentence(text: string): string {
-  return text.match(/^.*?[.!?](?=\s|$)/s)?.[0] ?? text;
+  return text.match(/^.*?[.!?](?=\s+[^\sa-z]|\s*$)/s)?.[0] ?? text;
 }
 
 const tooltipText = z.string().min(1).max(TOOLTIP_MAX);

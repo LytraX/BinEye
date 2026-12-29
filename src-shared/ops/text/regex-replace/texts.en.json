@@ -1,7 +1,7 @@
 {
   "title": "Replace by regex",
   "description": "Replaces each match of a regular expression (RE2), or the first, with a replacement that can take the match's groups: $1, $2, … by number, $0 for the whole match, a group's name in curly brackets after the $ for a named group, $$ for a dollar sign. On a list of texts, replaces in each one.",
-  "summary": "Replaces the first or every regex match. The replacement can use the match’s groups",
+  "summary": "Replaces the first or every regex match. The replacement can use the match's groups",
   "ports": {
     "in": {
       "label": "Text",

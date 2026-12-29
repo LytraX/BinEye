@@ -18,7 +18,7 @@
     },
     "summary": {
       "label": "Summary",
-      "tooltip": "Eight little-endian 64-bit counts for lines, hunks, additions, removals, coverage and whether the budget stopped the diff",
+      "tooltip": "Eight little-endian 64-bit numbers: lines of A and B, hunks, lines removed and added, stopped early, lines of A and B covered",
       "description": "A's lines, B's lines, the hunks, the lines removed and added, whether the budget stopped it, and the lines of A and B the hunks cover: eight little-endian 64-bit numbers"
     },
     "same": { "label": "Same", "tooltip": "True when no line differs" },

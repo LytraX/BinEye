@@ -1,7 +1,7 @@
 {
   "title": "JWT Decode",
   "description": "Reads a JSON Web Token (a compact JWS: header.payload.signature, each base64url) into its header and payload records, without checking the signature: not verified. White space around the token and a leading \"Bearer \" are left out. JWT Verify checks the signature and the claims.",
-  "summary": "Reads a token’s header and payload without verifying its signature",
+  "summary": "Reads a token's header and payload without verifying its signature",
   "ports": {
     "in": {
       "label": "Token",

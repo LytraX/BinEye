@@ -1,6 +1,7 @@
 {
   "title": "XML to JSON",
   "description": "Writes an XML or HTML tree as JSON, by a convention you choose: XML has no single JSON form, so nothing converts it on its own. xmltodict-style: an element is an object (@name for attributes, #text for its text, a child seen once a value and a repeated one an array), or its text when it has neither attributes nor children. BadgerFish: every element an object, $ for its text, @ for attributes, the namespaces it declares under @xmlns. JsonML: [\"tag\", attributes, ...children], the attributes an object, every child in order. Names are kept as written (dc:title). Texts are strings unless Guess numbers and bools is on; text of white space only is dropped. Comments, processing instructions and the doctype aren't written. Hover a convention for what it loses.",
+  "summary": "Writes an XML or HTML tree as JSON, by a convention you choose",
   "ports": {
     "in": {
       "label": "Tree",

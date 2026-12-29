@@ -14,7 +14,7 @@
     },
     "ignoreCase": {
       "label": "Ignore case",
-      "tooltip": "Compare letters without case using Unicode’s one-character folding. ß and SS still differ",
+      "tooltip": "Compare letters without case using Unicode's one-character folding. ß and SS still differ",
       "description": "On: upper and lower case compare equal, by Unicode's simple case folding (one character to one, every script: K, k and the Kelvin sign match; ß and SS don't), as Contains text and the regex ops fold. < and > compare the folded code points. No locale"
     }
   },
