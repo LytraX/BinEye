@@ -1,4 +1,4 @@
-import { isSaveEntryName } from '../save-name';
+import { isSaveEntryName } from '../save-entry-name';
 /**
  * BitsMixer's messages between its VS Code editor (the extension host, `src-vscode`) and the page
  * in its webview (docs/en/architecture/bitsmixer/VSCODE.md). Words' messages are

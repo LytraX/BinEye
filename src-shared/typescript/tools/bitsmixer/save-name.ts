@@ -5,6 +5,7 @@
  * and the MCP server's results written into a folder both name files so
  */
 import { detectImageType, type ImageType } from './image-model';
+import { DEVICE_NAME, UNSAFE } from './save-entry-name';
 
 const IMAGE_EXT: Record<ImageType, string> = {
   png: '.png',
@@ -85,10 +86,6 @@ export function extensionOf(head: Uint8Array, whole: boolean): string {
   return '.txt';
 }
 
-/** Characters no file system takes in a name, and the controls */
-// eslint-disable-next-line no-control-regex
-const UNSAFE = /[\u0000-\u001f\u007f<>:"/\\|?*]+/g;
-
 /** A name a save dialog takes: unsafe characters as `-`, no dots or spaces at the ends */
 export function safeBaseName(name: string): string {
   const s = name
@@ -110,21 +107,6 @@ export function suggestedName(
 ): string {
   const base = safeBaseName(monitorName?.trim() || upstreamName?.trim() || 'data');
   return base.toLowerCase().endsWith(extension) ? base : `${base}${extension}`;
-}
-
-const DEVICE_NAME = /^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?:[ .]|$)/i;
-
-/** A portable folder entry name, checked again by the host that opens it. */
-export function isSaveEntryName(name: unknown): name is string {
-  return (
-    typeof name === 'string' &&
-    name.length <= 240 &&
-    name === name.trim() &&
-    name === name.replace(UNSAFE, '') &&
-    name.length > 0 &&
-    !name.endsWith('.') &&
-    !DEVICE_NAME.test(name)
-  );
 }
 
 export function listSaveName(

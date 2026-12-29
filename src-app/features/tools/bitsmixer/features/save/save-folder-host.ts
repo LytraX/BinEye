@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import { folderKey } from '@shared/tools/bitsmixer/links/save-bindings';
-import { isSaveEntryName } from '@shared/tools/bitsmixer/save-name';
+import { isSaveEntryName } from '@shared/tools/bitsmixer/save-entry-name';
 import { docFile } from '@shared/tools/bitsmixer/client/desktop';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { runtime } from '@/bitsmixer/engine/runtime';
