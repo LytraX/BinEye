@@ -27,6 +27,18 @@
   box-sizing: border-box;
 }
 
+// A control as wide as the node, its label over it
+.rowBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+
+  > .paramLabel {
+    align-self: flex-start;
+    padding: 4px 16px 2px;
+  }
+}
+
 .rowTall {
   align-items: flex-start;
   padding-block: 4px;

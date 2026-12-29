@@ -1,0 +1,87 @@
+@use '../tree/outline-row';
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 440px;
+}
+
+// Twelve rows, then it scrolls: a node of sixty-four fields still fits a screen
+.list {
+  @include outline-row.viewport;
+  max-height: 408px;
+  overflow: hidden auto;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 19px minmax(60px, 1fr) 104px 92px 68px 19px;
+  column-gap: 6px;
+  align-items: center;
+  height: 34px;
+  padding-inline: 10px 8px;
+  font-size: 12px;
+}
+
+.beside,
+.under,
+.setting {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.under {
+  gap: 12px;
+  min-height: 28px;
+  padding: 0 32px 4px 39px;
+  font-size: 12px;
+}
+
+.setting {
+  flex: 1;
+  gap: 5px;
+
+  > :last-child {
+    flex: 1;
+    background: color-mix(in srgb, currentColor 7%, transparent);
+  }
+}
+
+.setting[data-width='short'],
+.setting[data-width='day'] {
+  flex: none;
+
+  > :last-child {
+    flex: none;
+    width: 30px;
+  }
+}
+
+.setting[data-width='day'] > :last-child {
+  width: 80px;
+}
+
+.setting[data-lines] {
+  align-items: flex-start;
+}
+
+.word {
+  position: relative;
+  flex: none;
+  color: var(--joy-colour-app-text-label);
+  font-size: 11px;
+  line-height: 21px;
+}
+
+.add {
+  padding: 4px 10px 2px 33px;
+  font-size: 12px;
+}
+
+.addLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

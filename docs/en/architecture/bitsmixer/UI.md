@@ -3901,6 +3901,29 @@ rows under `outline` with `treeVersion: 1`. An outline that breaks a row
 rule opens as an opaque node. The document preserves that node and its wire
 references on save.
 
+What a row is made of is in `features/tree/row-parts.tsx`, which Fake data's fields are drawn with too:
+the handle, the kind, the switch, the buttons at the end with their menu, the sentence under a row that
+is wrong and the line where a dragged row would go. How a row is dragged is the canvas's (`useRowDrag`).
+
+## Fake data's fields
+
+Fake data is an op node whose `fields` parameter has a control of its own, `fakeFields`
+(`features/fake-fields/`), as wide as the node with the label over it: a row a field, with its name,
+its kind and its settings, those that don't fit on a second line. Twelve rows show, then the list
+scrolls. The parameter is one JSON text ([ENGINE.md, Fake data](ENGINE.md#fake-data)), which
+`projection/fake-fields.ts` reads and writes, so undo, copy, chains and agents have nothing of their own
+to do for it.
+
+- **The engine alone checks the fields.** What is typed is written as it is, also when it is no number
+  or a name that another field has, and the engine's error names the field by its id: its sentence shows
+  under that row. A number is written as a JSON number only when that keeps it as it was typed
+  (`9.90` and a number of more than 15 digits are text).
+- A setting at its default isn't written. A field that gets another kind keeps its id, its name and
+  *Empty*, and loses the old kind's settings.
+- **Alt+Up** and **Alt+Down** move the selected field, as they do a Tree's row.
+- Text that these rows can't show (another version, a kind they don't know) is a text field, to be put
+  right by hand.
+
 ## The Template node
 
 The picker's **Template** in Text (`text.template.fill`) fills a text's slots with the values

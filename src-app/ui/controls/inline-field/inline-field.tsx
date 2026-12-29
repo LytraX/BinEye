@@ -10,6 +10,8 @@ interface InlineFieldProps {
   fixedHeight?: boolean;
   compact?: boolean;
   multiline?: boolean;
+  /** Several lines are its value's own form: Enter starts the next one, and does not finish */
+  enterBreaks?: boolean;
   disabled?: boolean;
   editRequest?: number;
   check?: (value: string) => string | null;
@@ -26,6 +28,7 @@ export function InlineField({
   fixedHeight,
   compact,
   multiline = false,
+  enterBreaks = false,
   disabled,
   editRequest,
   check,
@@ -107,7 +110,7 @@ export function InlineField({
             event.preventDefault();
             cancelled.current = true;
             event.currentTarget.blur();
-          } else if (event.key === 'Enter' && !(multiline && event.shiftKey)) {
+          } else if (event.key === 'Enter' && !(multiline && (event.shiftKey || enterBreaks))) {
             event.preventDefault();
             if (!event.shiftKey) event.currentTarget.blur();
           }

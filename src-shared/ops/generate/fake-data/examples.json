@@ -1,0 +1,201 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "table-as-csv",
+      "source": "scripts/bitsmixer/fake-data-oracle.py: the draw as ENGINE.md, \"Fake data\", says it, in Python's own integers, over the lists' data",
+      "graph": {
+        "nodes": {
+          "table1": {
+            "type": "op",
+            "op": "generate.fake.data",
+            "opVersion": 1,
+            "params": {
+              "rows": 5,
+              "country": "us",
+              "seed": 5,
+              "fields": "{\"fakeVersion\":1,\"fields\":[{\"id\":1,\"name\":\"id\",\"kind\":\"row\"},{\"id\":2,\"name\":\"customer\",\"kind\":\"name\"},{\"id\":3,\"name\":\"email\",\"kind\":\"email\",\"empty\":20},{\"id\":4,\"name\":\"price\",\"kind\":\"number\",\"from\":1,\"to\":99.99,\"decimals\":2},{\"id\":5,\"name\":\"plan\",\"kind\":\"oneOf\",\"items\":[\"free\",\"pro\"]}]}"
+            }
+          },
+          "text1": {
+            "type": "op",
+            "op": "format.csv.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "table1.out",
+            "to": "text1.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "A row a customer",
+          "request": {
+            "node": "text1"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "id,customer,email,price,plan\r\n1,Raymond Ortiz,raymond.ortiz@example.net,81.91,pro\r\n2,Lester Gottlieb,lester.gottlieb@example.net,66.79,pro\r\n3,Antonio Leffler,antonio.leffler@example.net,93.04,free\r\n4,Kristi Goodwin,kristi.goodwin@example.org,80.44,free\r\n5,Neil Cassin,,38.38,pro\r\n"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "every-kind",
+      "source": "scripts/bitsmixer/fake-data-oracle.py: the draw as ENGINE.md, \"Fake data\", says it, in Python's own integers, over the lists' data",
+      "graph": {
+        "nodes": {
+          "table1": {
+            "type": "op",
+            "op": "generate.fake.data",
+            "opVersion": 1,
+            "params": {
+              "rows": 1,
+              "country": "fr",
+              "seed": 1,
+              "fields": "{\"fakeVersion\":1,\"fields\":[{\"id\":1,\"name\":\"row\",\"kind\":\"row\"},{\"id\":2,\"name\":\"name\",\"kind\":\"name\"},{\"id\":3,\"name\":\"email\",\"kind\":\"email\"},{\"id\":4,\"name\":\"company\",\"kind\":\"company\"},{\"id\":5,\"name\":\"city\",\"kind\":\"city\"},{\"id\":6,\"name\":\"address\",\"kind\":\"address\"},{\"id\":7,\"name\":\"country\",\"kind\":\"country\"},{\"id\":8,\"name\":\"number\",\"kind\":\"number\"},{\"id\":9,\"name\":\"bool\",\"kind\":\"bool\"},{\"id\":10,\"name\":\"date\",\"kind\":\"date\"},{\"id\":11,\"name\":\"words\",\"kind\":\"words\"},{\"id\":12,\"name\":\"pattern\",\"kind\":\"pattern\"},{\"id\":13,\"name\":\"uuid\",\"kind\":\"uuid\"},{\"id\":14,\"name\":\"ip\",\"kind\":\"ip\"},{\"id\":15,\"name\":\"one of\",\"kind\":\"oneOf\",\"items\":[\"small\",\"medium\",\"large\"]}]}"
+            }
+          },
+          "text1": {
+            "type": "op",
+            "op": "format.json.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "table1.out",
+            "to": "text1.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "One row",
+          "request": {
+            "node": "text1"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "[\n  {\n    \"row\": 1,\n    \"name\": \"Argine Garnier\",\n    \"email\": \"argine.garnier@example.com\",\n    \"company\": \"Berger & Colin LLC\",\n    \"city\": \"Hérouville-Saint-Clair\",\n    \"address\": \"494 avenue Marcadet\",\n    \"country\": \"Svalbard and Jan Mayen\",\n    \"number\": 57,\n    \"bool\": false,\n    \"date\": \"2024-03-12\",\n    \"words\": \"mollitia architecto sequi ratione optio\",\n    \"pattern\": \"IID-9075\",\n    \"uuid\": \"0eb965e0-5f2a-4022-aeff-6e4959beca8c\",\n    \"ip\": \"198.51.100.96\",\n    \"one of\": \"large\"\n  }\n]"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "same-seed",
+      "source": "scripts/bitsmixer/fake-data-oracle.py: the draw as ENGINE.md, \"Fake data\", says it, in Python's own integers, over the lists' data",
+      "graph": {
+        "nodes": {
+          "table1": {
+            "type": "op",
+            "op": "generate.fake.data",
+            "opVersion": 1,
+            "params": {
+              "rows": 3,
+              "country": "us",
+              "seed": 42,
+              "fields": "{\"fakeVersion\":1,\"fields\":[{\"id\":1,\"name\":\"name\",\"kind\":\"name\"},{\"id\":2,\"name\":\"city\",\"kind\":\"city\"}]}"
+            }
+          },
+          "text1": {
+            "type": "op",
+            "op": "format.csv.format",
+            "opVersion": 1
+          },
+          "table2": {
+            "type": "op",
+            "op": "generate.fake.data",
+            "opVersion": 1,
+            "params": {
+              "rows": 5,
+              "country": "us",
+              "seed": 42,
+              "fields": "{\"fakeVersion\":1,\"fields\":[{\"id\":1,\"name\":\"name\",\"kind\":\"name\"},{\"id\":2,\"name\":\"city\",\"kind\":\"city\"}]}"
+            }
+          },
+          "text2": {
+            "type": "op",
+            "op": "format.csv.format",
+            "opVersion": 1
+          },
+          "table3": {
+            "type": "op",
+            "op": "generate.fake.data",
+            "opVersion": 1,
+            "params": {
+              "rows": 3,
+              "country": "us",
+              "seed": 43,
+              "fields": "{\"fakeVersion\":1,\"fields\":[{\"id\":1,\"name\":\"name\",\"kind\":\"name\"},{\"id\":2,\"name\":\"city\",\"kind\":\"city\"}]}"
+            }
+          },
+          "text3": {
+            "type": "op",
+            "op": "format.csv.format",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "table1.out",
+            "to": "text1.in"
+          },
+          {
+            "from": "table2.out",
+            "to": "text2.in"
+          },
+          {
+            "from": "table3.out",
+            "to": "text3.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Seed 42",
+          "request": {
+            "node": "text1"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "name,city\r\nGeorgia Grimes,Chico\r\nAnthony Lind,Pharr\r\nTerry Aufderhar,Providence\r\n"
+            }
+          }
+        },
+        {
+          "name": "Seed 42 again, with more rows",
+          "request": {
+            "node": "text2"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "name,city\r\nGeorgia Grimes,Chico\r\nAnthony Lind,Pharr\r\nTerry Aufderhar,Providence\r\nShari Pagac,Port Charlotte\r\nBert Senger,Carrollton\r\n"
+            }
+          }
+        },
+        {
+          "name": "Seed 43",
+          "request": {
+            "node": "text3"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "name,city\r\nCarrie Armstrong,Hanford\r\nLuis Gulgowski,Woodland\r\nEula Zboncak,Providence\r\n"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

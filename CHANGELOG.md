@@ -163,6 +163,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   node gets its value from the same node as before, and after a cut the wires out of it come back too.
 - BitsMixer: files can be dropped on the sheet and on an Input in the desktop app too, and in VS Code while
   you hold Shift. In VS Code up to the size that a document keeps.
+- BitsMixer: **Fake data** makes a table of made-up data that looks real: names, emails that go with them,
+  companies, cities and addresses of 54 countries, dates, numbers and more, up to 100,000 rows. You choose the
+  fields on the node, and Format CSV or Format JSON writes them as a file. The same seed gives the same rows.
 
 ### Changed
 

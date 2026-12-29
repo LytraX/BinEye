@@ -1,0 +1,108 @@
+{
+  "title": "Fake data",
+  "description": "Makes a table of made-up data that looks real: names, emails, cities, dates, numbers and more, with the fields you choose. A row is an object, so Format CSV and Format JSON write it as a file. The same seed gives the same rows on every system. A value depends only on the seed, its field and its row: more rows leave the first ones as they are, and a field that you add, move or rename leaves the others as they are. An email goes with the name in its row.\n\nNames are put together at random, so one can be a real person's by chance, and so can a company's. Emails are only at example.com, example.org and example.net, and IP addresses only from the ranges kept for documentation, so nothing here reaches anyone. There are no phone or card numbers: when you need something of that shape, use a pattern.",
+  "summary": "A table of made-up data that looks real: names, emails, cities, dates, numbers and more. The same seed gives the same rows.",
+  "ports": {
+    "out": {
+      "label": "Table",
+      "tooltip": "A list of rows, each an object with a member for every field"
+    }
+  },
+  "params": {
+    "rows": {
+      "label": "Rows",
+      "tooltip": "How many rows, 1 to 100,000. More rows leave the first ones as they are"
+    },
+    "country": {
+      "label": "Names and places from",
+      "tooltip": "The country that names, companies, cities and addresses are from",
+      "values": {
+        "us": "United States",
+        "al": "Albania",
+        "ar": "Argentina",
+        "au": "Australia",
+        "at": "Austria",
+        "by": "Belarus",
+        "be": "Belgium",
+        "ba": "Bosnia and Herzegovina",
+        "br": "Brazil",
+        "bg": "Bulgaria",
+        "ca": "Canada",
+        "cn": "China",
+        "hr": "Croatia",
+        "cz": "Czechia",
+        "dk": "Denmark",
+        "ee": "Estonia",
+        "fi": "Finland",
+        "fr": "France",
+        "de": "Germany",
+        "gr": "Greece",
+        "hu": "Hungary",
+        "is": "Iceland",
+        "in": "India",
+        "ir": "Iran",
+        "ie": "Ireland",
+        "il": "Israel",
+        "it": "Italy",
+        "jp": "Japan",
+        "lv": "Latvia",
+        "lb": "Lebanon",
+        "lt": "Lithuania",
+        "mt": "Malta",
+        "mx": "Mexico",
+        "md": "Moldova",
+        "mc": "Monaco",
+        "nl": "Netherlands",
+        "mk": "North Macedonia",
+        "no": "Norway",
+        "ps": "Palestine",
+        "pl": "Poland",
+        "pt": "Portugal",
+        "ro": "Romania",
+        "ru": "Russia",
+        "sk": "Slovakia",
+        "si": "Slovenia",
+        "kr": "South Korea",
+        "es": "Spain",
+        "se": "Sweden",
+        "ch": "Switzerland",
+        "sy": "Syria",
+        "tr": "Turkey",
+        "ua": "Ukraine",
+        "gb": "United Kingdom",
+        "vn": "Vietnam"
+      }
+    },
+    "seed": {
+      "label": "Seed",
+      "tooltip": "The same seed gives the same rows. Press Generate for others"
+    },
+    "fields": {
+      "label": "Fields",
+      "tooltip": "What each row has: a name and a kind for every field",
+      "description": "JSON text: {\"fakeVersion\":1,\"fields\":[…]}, up to 64 fields, in the table's order. Each field is an object with `id`, a whole number from 1 that no other field has (it stays when the field is moved or renamed, and its values with it); `name`; and `kind`. The other settings can be left out: every kind has `empty`, in how many of 100 rows the value is null (0). The kinds and their settings, with what they are when left out: `row`, the row's number: `first` (1), `step` (1). `name`: `part`, \"full\", \"first\" or \"last\" (\"full\"). `email`, from the row's name when a field has one. `company`, `city`, `address` (street and number), `country`, `uuid`: none. `number`: `from` (0), `to` (100), `decimals`, 0 to 18 (0); a number of more than 15 digits is written as text. `bool`: `percent`, how many of 100 are true (50). `date`: `from` (\"2020-01-01\"), `to` (\"2029-12-31\"), `time`, true or false (false). `words`: `count`, 1 to 100 (5). `oneOf`: `items`, a list of texts, which it needs. `pattern`: `pattern` (\"AAA-####\"), where # is a digit, A a capital letter, a a small one, and \\ stands before one that means itself. `ip`: `version`, 4 or 6 (4). For example: {\"fakeVersion\":1,\"fields\":[{\"id\":1,\"name\":\"id\",\"kind\":\"row\"},{\"id\":2,\"name\":\"customer\",\"kind\":\"name\"},{\"id\":3,\"name\":\"email\",\"kind\":\"email\",\"empty\":10},{\"id\":4,\"name\":\"price\",\"kind\":\"number\",\"from\":1,\"to\":99.99,\"decimals\":2},{\"id\":5,\"name\":\"plan\",\"kind\":\"oneOf\",\"items\":[\"free\",\"pro\"]}]}"
+    }
+  },
+  "errors": {
+    "fieldsInvalid": "The fields can't be read: {{reason}}",
+    "fieldsLong": "The fields are more than {{limit}} bytes of text",
+    "fieldsVersion": "The fields are written in version {{version}}. This BinEye reads version 1",
+    "tooManyFields": "There are more than {{limit}} fields",
+    "nameEmpty": "A field has no name",
+    "nameTwice": "Two fields have the name {{fieldName}}",
+    "settingRange": "{{fieldName}}: {{setting}} is a whole number from {{least}} to {{most}}",
+    "numberInvalid": "{{fieldName}}: {{setting}} can't be {{text}}. It takes a number with up to 20 digits before the point, as text when it has more than 15 digits",
+    "tooPrecise": "{{fieldName}}: {{setting}}, {{text}}, has more than {{places}} decimal places",
+    "rangeReversed": "{{fieldName}}: from {{from}} is above to {{to}}",
+    "dateInvalid": "{{fieldName}}: {{setting}} can't be {{text}}. It takes a day, such as 2026-02-28",
+    "listEmpty": "{{fieldName}}: write at least one value to choose from",
+    "tooManyItems": "{{fieldName}}: more than {{limit}} values to choose from",
+    "patternLong": "{{fieldName}}: the pattern is longer than {{limit}} bytes",
+    "patternEnd": "{{fieldName}}: the pattern ends in \\. Write \\\\ for the character itself"
+  },
+  "examples": {
+    "table-as-csv": "Five customers as CSV: a number, a name, an email that goes with it and is left out in about one row of five, a price and a plan.",
+    "every-kind": "One field of each kind, with its settings as they are at first, for France.",
+    "same-seed": "Seed 42 gives these people every time, and more rows leave the first ones as they are; seed 43 gives others."
+  }
+}

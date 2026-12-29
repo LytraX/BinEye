@@ -8257,6 +8257,96 @@ and the wires go by. On a chain, a promoted
 parameter follows the promoted enum, or has the inner value's fixed length when the enum stays
 inside (`projection/chain-interface.ts`).
 
+## Fake data
+
+`generate.fake.data` makes a table of made-up values: a list of objects, a row each, with the
+members in the fields' order, as Parse CSV gives a table. The rows are written as JSON text and
+the record's items go over it (`TextRecord`, `record/edit.h`). The draw is
+`src-shared/cpp/bineye/fake/fake.cpp`. This section says every step of it, so that another program
+can give the same rows: `scripts/bitsmixer/fake-data-oracle.py` is written from it.
+
+### The fields
+
+The `fields` parameter is JSON text, kept in its canonical form:
+`{"fakeVersion": 1, "fields": [...]}`. Its page describes each kind and its settings
+(`texts.en.json`), which is also what an agent reads. `fake-fields.ts` reads and writes it for the
+node, and the engine checks it: every refusal names the field by its id (`field`), so that the node
+shows it at its row.
+
+- A field's `id` is a whole number from 1 to 4,294,967,295, and no two fields share one. It is what
+  its values are drawn from, so it stays when the field is moved, renamed or gets another kind.
+- A setting left out has its default. An unknown setting, another type or another version is refused.
+- `from`, `to`, `first` and `step` are read as decimal text, exactly, never as a float. As a JSON
+  number they have at most 15 digits, as a longer one may have been rounded by a program on its way.
+
+### The draw
+
+Every number is unsigned, of 64 bits, and wraps around. `mix(x)` is one step of SplitMix64
+(`core/splitmix.h`, which Random fills its state with):
+
+```
+mix(x):  z = x + 0x9E3779B97F4A7C15
+         z = (z XOR (z >> 30)) * 0xBF58476D1CE4E5B9
+         z = (z XOR (z >> 27)) * 0x94D049BB133111EB
+         z XOR (z >> 31)
+```
+
+1. **A stream** belongs to a seed, a source and a row, the first row being 0. Its state starts at
+   `mix(mix(mix(seed) XOR source) XOR row)`. Each number it gives is `mix(state)`, and then the
+   state grows by `0x9E3779B97F4A7C15`.
+2. **The source** is `2 * id` for a field's value and `2 * id + 1` for whether it's empty. Source 0
+   is the row's own.
+3. **`choice(n)`**, one of 0 to n − 1, each as likely: for n = 1 it is 0 and takes no number. Else k
+   is the number of bits of n − 1, and the choice is the low k bits of the stream's next number,
+   drawn again while it's n or more. A remainder would favour the first ones. For n above 2^64, two
+   numbers are taken each time: the first is the low 64 bits, and the low k − 64 bits of the second
+   are the rest.
+4. **Empty**: when `empty` isn't 0, the value is null where `choice(100)` of the field's second
+   stream is less than it. Nothing else changes.
+
+So a value depends on the seed, its field's id and its row's number, and on nothing drawn before it.
+The email is the one kind that looks at other fields, as it says below.
+
+### The kinds
+
+Each draws from its field's first stream, in the order written here. *One of* a list is the entry at
+`choice(its length)`.
+
+| Kind | |
+| --- | --- |
+| `row` | `first + step * row`. Draws nothing |
+| `name` | The row's pair of lists: where men and women have other last names, the country has two pairs, and `choice(2)` of the row's own stream (source 0) says which, so that a first and a last name in one row agree. Then one of the first names, then one of the last names, both also when `part` asks for one. `full` puts them together as the country's `name` says |
+| `email` | One of the first names and one of the last names of the row's pair, as `name` draws them; then `choice(3)` for the host, `example.com`, `example.org` or `example.net`; then `choice(999999) + 1`, a number. When the table has `name` fields, their names take the place of the first two: those of the `full` field, else of the `first` and the `last` field, whichever there are; of several, the one with the smallest id, also in a row where Empty leaves that name out. What is before the @ is below |
+| `company` | `choice(3)` for the form, then two last names (three in the third form) of the country's first pair, each drawn again while it's one of those before it. The forms: `A & B` and an ending, `A-B` and an ending, `A, B & C`. The ending, one of its list, is drawn last |
+| `city` | One of the cities. Brazil has none: one of the last names, a space, one of the endings |
+| `address` | One of the country's formats, then its parts from left to right: `$f` and `$l` a first and a last name of the first pair, `$n` a street, `$p` and `$s` the words before and after it. Each `#` is a number: one of the ways to write one, in which every `#` is a digit, the first of them `choice(9) + 1` and the others `choice(10)` |
+| `country` | One of the countries |
+| `number` | From and To times 10^decimals are whole numbers; the value is From + `choice(To − From + 1)`, with the point put in before the last `decimals` digits, all of them written |
+| `bool` | Whether `choice(100)` is less than `percent` |
+| `date` | From + `choice(the days from From to To, both counted)`; with `time`, then `choice(86400)`, the second of the day, in UTC |
+| `words` | `count` times one of the words, with a space between |
+| `oneOf` | One of the items |
+| `pattern` | From left to right: `#` is `choice(10)`, `A` and `a` are `choice(26)` counted from that letter; the character after `\` is itself, as is any other |
+| `uuid` | Two numbers, the first 8 bytes and the last 8, big-endian; then the version, 4, and the variant are set (RFC 9562, 5.4) |
+| `ip` | Version 4: `choice(3)` of 192.0.2.0, 198.51.100.0 and 203.0.113.0 (RFC 5737), then `choice(256)`. Version 6: 2001:db8 (RFC 3849) and six groups, each `choice(65535) + 1`, so none is 0 and there's never a run of zeros to shorten |
+
+**Before the @:** the first and the last name with a dot between, or the one there is. Each loses its
+accents, by the code of Remove diacritics; then ASCII letters are made small and kept with the
+digits, everything else in ASCII and ’ is left out, and the Latin letters that no accent makes become
+`ae` (æ), `d` (ð, đ), `o` (ø), `th` (þ), `ss` (ß), `i` (ı), `l` (ł) and `oe` (œ). A name with any
+other letter, or with nothing left, makes the whole `user` and the number.
+
+### The lists
+
+`fake/lists.inc` is written by `scripts/bitsmixer/gen-fake-data.mjs` from the data of faker-cxx 4.4.1
+(MIT; none of its code). The script names the files and their SHA-256, and says what is taken out and
+why. **What a list holds, and its order, is a part of what a seed gives**: any change raises the op's
+version, as a change of the draw does.
+
+A country is there when the source has names and places for it. Names are in the letters the source
+has them in: Cyrillic for Russia, Ukraine and North Macedonia, Hebrew, Persian, Chinese, Japanese and
+Korean in their own, Greek and Arabic ones in Latin letters.
+
 ## Generate QR
 
 **Generate QR** (`generate.qr.make`, category Generate) encodes its input as a QR code (ISO/IEC

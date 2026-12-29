@@ -34,7 +34,6 @@ import { ContextMenu } from '@ui/menu';
 import { nodeMenuControl } from '@features/node-canvas/nodes/copy-id-item';
 import { PasteField } from '@ui/controls/paste-field/paste-field';
 import { errorText } from '@shared/tools/bitsmixer/ops';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { TREE_NODE_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { outlineRow, useRequestedRow, useRowSelection } from '@/bitsmixer/stores/row-selection';
@@ -52,6 +51,7 @@ import { categoryColor } from '../nodes/category-colour';
 import { nodePoint, portDescription, useNodePortWiring } from '../nodes/node-ports';
 import { ResultStrip } from '../nodes/result-strip';
 import { useCornerResize } from '../nodes/use-corner-resize';
+import { useNodeError } from '../nodes/use-node-error';
 import nodeStyles from '../nodes/bm-node.module.scss';
 import { RowDropLine } from '../tree/row-parts';
 import { layOutJson } from './json-layout';
@@ -141,11 +141,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
     ],
     [byId, sockets, t, types]
   );
-  const error = useEngineStore(s => {
-    const status = s.status[node.id];
-    const error = status?.state === 'error' ? status.error : s.results[node.id]?.error;
-    return error?.node && error.node !== node.id ? undefined : error;
-  });
+  const error = useNodeError(node.id);
   const affected = treeErrorRows(outline, error);
   const errorRows = new Set(affected.map(({ id }) => visibleRows.get(id)));
   const problem = error ? errorText(error) : undefined;

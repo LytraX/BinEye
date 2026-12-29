@@ -15,6 +15,7 @@ import {
 } from '../tools/bitsmixer/op-spec';
 import { isDefaultValue } from '../tools/bitsmixer/projection/op-defaults';
 import { DECODE_TEXT } from '../tools/bitsmixer/projection/converters';
+import { fakeFieldsSize } from '../tools/bitsmixer/projection/fake-fields';
 import { nodeSpec, TEMPLATE_OP } from '../tools/bitsmixer/projection/template';
 import { hexToBytes } from '../utils/hex';
 import { exampleWires, type Drawing, type DrawnOp, type DrawnWire, type PortRef } from './drawing';
@@ -91,6 +92,8 @@ function paramSize(param: Param, value: unknown, texts: OpTexts) {
       return { width: name + FIELD.bytes, height: PARAM.datePattern };
     case 'number':
       return { width: OP_WIDTH, height: PARAM.number };
+    case 'fakeFields':
+      return fakeFieldsSize(String(value));
     default:
       return { width: OP_WIDTH, height: PARAM.row };
   }
