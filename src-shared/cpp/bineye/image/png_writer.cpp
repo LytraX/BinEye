@@ -102,21 +102,10 @@ void PngLayout::arrange(uint8_t* p, size_t n) const {
     }
 }
 
-PngWriter::PngWriter(ChunkSink& out, uint32_t width, uint32_t height, PngColour colour,
+PngChunks::PngChunks(ChunkSink& out, uint32_t width, uint32_t height, PngColour colour,
                      uint8_t depth, const std::vector<uint8_t>& palette,
                      const std::optional<Animation>& animation)
-    : out_(out),
-      bits_((colour == PngColour::Rgba  ? 4u
-             : colour == PngColour::Rgb ? 3u
-                                        : 1u) *
-            depth),
-      // PNG's advice: no filter for indexes and for less than 8 bits
-      filter_(colour != PngColour::Palette && depth >= 8) {
-    pixel_ = std::max<size_t>(1, bits_ / 8);
-    rowsOf(width);
-    block_.reserve(kFeed);
-    room_.resize(kFeed + kFeed / 8);
-
+    : out_(out) {
     static constexpr std::array<uint8_t, 8> kSignature{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
     out_.write(kSignature.data(), kSignature.size());
     uint8_t ihdr[13]{};
@@ -143,18 +132,67 @@ PngWriter::PngWriter(ChunkSink& out, uint32_t width, uint32_t height, PngColour 
         chunk(out_, "PLTE", colours.data(), colours.size());
         if (opaque) chunk(out_, "tRNS", alphas.data(), opaque);
     }
+}
 
+void PngChunks::frame(const PngFrame& f) {
+    endData();
+    ++frames_;
+    uint8_t control[26]{}; // the byte before the last: it stays
+    const uint32_t numbers[] = {counter_++, f.width, f.height, f.x, f.y};
+    for (size_t i = 0; i < std::size(numbers); ++i) put32(control + 4 * i, numbers[i]);
+    put32(control + 20, uint32_t{f.delay} << 16 | f.delayOf);
+    control[25] = f.over;
+    chunk(out_, "fcTL", control, sizeof control);
+}
+
+// The first frame's data lies where a still picture's does
+void PngChunks::dataChunk(const uint8_t* p, size_t n) {
+    if (frames_ < 2)
+        chunk(out_, "IDAT", p, n);
+    else
+        chunk(out_, "fdAT", p, n, counter_++);
+}
+
+void PngChunks::data(const uint8_t* p, size_t n) {
+    pending_.insert(pending_.end(), p, p + n);
+    size_t at = 0;
+    for (; pending_.size() - at >= kIdat; at += kIdat) dataChunk(&pending_[at], kIdat);
+    pending_.erase(pending_.begin(), pending_.begin() + static_cast<std::ptrdiff_t>(at));
+}
+
+void PngChunks::endData() {
+    if (!pending_.empty()) dataChunk(pending_.data(), pending_.size());
+    pending_.clear();
+}
+
+void PngChunks::finish() {
+    endData();
+    chunk(out_, "IEND", nullptr, 0);
+}
+
+PngPacker::PngPacker(PngColour colour, uint8_t depth, Out out)
+    : out_(std::move(out)),
+      bits_((colour == PngColour::Rgba  ? 4u
+             : colour == PngColour::Rgb ? 3u
+                                        : 1u) *
+            depth),
+      // PNG's advice: no filter for indexes and for less than 8 bits
+      filter_(colour != PngColour::Palette && depth >= 8) {
+    pixel_ = std::max<size_t>(1, bits_ / 8);
+    block_.reserve(kFeed);
+    room_.resize(kFeed + kFeed / 8);
     std::memset(&z_, 0, sizeof z_);
     if (zng_deflateInit2(&z_, kLevel, Z_DEFLATED, 15, 8, Z_DEFAULT_STRATEGY) != Z_OK)
         throw std::bad_alloc();
 }
 
-PngWriter::~PngWriter() {
+PngPacker::~PngPacker() {
     zng_deflateEnd(&z_);
 }
 
-// Room for rows of so many pixels, with nothing above the first
-void PngWriter::rowsOf(uint32_t width) {
+void PngPacker::begin(uint32_t width) {
+    zng_deflateReset(&z_);
+    block_.clear();
     n_ = static_cast<size_t>((uint64_t{width} * bits_ + 7) / 8);
     for (size_t i = 0; i < (filter_ ? std::size(lines_) : 1); ++i) {
         lines_[i].resize(n_ + 1);
@@ -163,29 +201,7 @@ void PngWriter::rowsOf(uint32_t width) {
     if (filter_) above_.assign(n_, 0);
 }
 
-void PngWriter::frame(const PngFrame& f) {
-    if (frames_) {
-        feed(true);
-        zng_deflateReset(&z_);
-        rowsOf(f.width);
-    }
-    ++frames_;
-    uint8_t control[26]{}; // the last two bytes: it stays, and replaces what's there
-    const uint32_t numbers[] = {counter_++, f.width, f.height, f.x, f.y};
-    for (size_t i = 0; i < std::size(numbers); ++i) put32(control + 4 * i, numbers[i]);
-    put32(control + 20, uint32_t{f.delay} << 16 | f.delayOf);
-    chunk(out_, "fcTL", control, sizeof control);
-}
-
-// Some of the zlib stream. The first frame's lies where a still picture's does
-void PngWriter::data(const uint8_t* p, size_t n) {
-    if (frames_ < 2)
-        chunk(out_, "IDAT", p, n);
-    else
-        chunk(out_, "fdAT", p, n, counter_++);
-}
-
-void PngWriter::row(const uint8_t* bytes) {
+void PngPacker::row(const uint8_t* bytes) {
     if (filter_) {
         filtered(bytes);
         return;
@@ -194,7 +210,7 @@ void PngWriter::row(const uint8_t* bytes) {
     take(lines_[0].data(), n_ + 1);
 }
 
-void PngWriter::filtered(const uint8_t* x) {
+void PngPacker::filtered(const uint8_t* x) {
     const uint8_t* up = above_.data();
     const size_t k = std::min(pixel_, n_);
     uint8_t *none = lines_[0].data() + 1, *sub = lines_[1].data() + 1,
@@ -221,7 +237,7 @@ void PngWriter::filtered(const uint8_t* x) {
     take(lines_[best].data(), n_ + 1);
 }
 
-void PngWriter::take(const uint8_t* p, size_t n) {
+void PngPacker::take(const uint8_t* p, size_t n) {
     while (n) {
         const size_t part = std::min(n, kFeed - block_.size());
         block_.insert(block_.end(), p, p + part);
@@ -231,7 +247,7 @@ void PngWriter::take(const uint8_t* p, size_t n) {
     }
 }
 
-void PngWriter::feed(bool last) {
+void PngPacker::feed(bool last) {
     z_.next_in = block_.data();
     z_.avail_in = static_cast<uint32_t>(block_.size());
     for (;;) {
@@ -239,22 +255,26 @@ void PngWriter::feed(bool last) {
         z_.avail_out = static_cast<uint32_t>(room_.size());
         const int rc = zng_deflate(&z_, last ? Z_FINISH : Z_NO_FLUSH);
         if (rc == Z_MEM_ERROR || rc == Z_STREAM_ERROR) throw std::bad_alloc();
-        pending_.insert(pending_.end(), room_.data(), room_.data() + (room_.size() - z_.avail_out));
+        if (z_.avail_out != room_.size()) out_(room_.data(), room_.size() - z_.avail_out);
         if (last ? rc == Z_STREAM_END : (z_.avail_in == 0 && z_.avail_out != 0)) break;
     }
     block_.clear();
-    size_t at = 0;
-    for (; pending_.size() - at >= kIdat; at += kIdat) data(&pending_[at], kIdat);
-    if (last && at < pending_.size()) {
-        data(&pending_[at], pending_.size() - at);
-        at = pending_.size();
-    }
-    pending_.erase(pending_.begin(), pending_.begin() + static_cast<std::ptrdiff_t>(at));
+}
+
+void PngPacker::end() {
+    feed(true);
+}
+
+PngWriter::PngWriter(ChunkSink& out, uint32_t width, uint32_t height, PngColour colour,
+                     uint8_t depth, const std::vector<uint8_t>& palette)
+    : file_(out, width, height, colour, depth, palette),
+      rows_(colour, depth, [this](const uint8_t* p, size_t n) { file_.data(p, n); }) {
+    rows_.begin(width);
 }
 
 void PngWriter::finish() {
-    feed(true);
-    chunk(out_, "IEND", nullptr, 0);
+    rows_.end();
+    file_.finish();
 }
 
 } // namespace bineye::image

@@ -5,22 +5,21 @@
 namespace bineye::image {
 
 size_t ColourSet::slot(uint32_t colour) const {
-    const uint32_t want = colour | 1u << 24;
     size_t i = (colour * 2654435761u) >> 22;
-    while (slots_[i] && slots_[i] != want) i = (i + 1) % kSlots;
+    while (places_[i] && slots_[i] != colour) i = (i + 1) % kSlots;
     return i;
 }
 
 bool ColourSet::add(uint32_t colour) {
     const size_t i = slot(colour);
-    if (slots_[i]) return true;
+    if (places_[i]) return true;
     if (colours_.size() == kMost) {
         over_ = true;
         return false;
     }
-    slots_[i] = colour | 1u << 24;
-    places_[i] = static_cast<uint8_t>(colours_.size());
     colours_.push_back(colour);
+    slots_[i] = colour;
+    places_[i] = static_cast<uint16_t>(colours_.size());
     return true;
 }
 

@@ -335,6 +335,169 @@
           "value": "2.5"
         }
       }
+    },
+    {
+      "name": "step wired: 1, as step.json's \"[0::1] (text, 7 items)\" types it",
+      "params": {
+        "start": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "three"
+              },
+              {
+                "text": "four"
+              },
+              {
+                "text": "five"
+              },
+              {
+                "text": "six"
+              }
+            ]
+          }
+        },
+        "step": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "three"
+              },
+              {
+                "text": "four"
+              },
+              {
+                "text": "five"
+              },
+              {
+                "text": "six"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "step wired: 16777217 is out of its range",
+      "params": {
+        "start": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "three"
+              },
+              {
+                "text": "four"
+              },
+              {
+                "text": "five"
+              },
+              {
+                "text": "six"
+              }
+            ]
+          }
+        },
+        "step": {
+          "hex": "0000200001000001"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "step",
+          "value": "16777217",
+          "min": "1",
+          "max": "16777216"
+        }
+      }
+    },
+    {
+      "name": "step wired: the float 1.5 is refused",
+      "params": {
+        "start": 0
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "zero"
+              },
+              {
+                "text": "one"
+              },
+              {
+                "text": ""
+              },
+              {
+                "text": "three"
+              },
+              {
+                "text": "four"
+              },
+              {
+                "text": "five"
+              },
+              {
+                "text": "six"
+              }
+            ]
+          }
+        },
+        "step": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "step",
+          "value": "1.5"
+        }
+      }
     }
   ]
 }

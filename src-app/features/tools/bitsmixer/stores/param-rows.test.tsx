@@ -27,8 +27,13 @@ const param = (op: string, id: string) => {
 
 describe('the rows a node shows', () => {
   it('hides a hidden row, and so its port (the drawn ports are the shown rows’)', () => {
-    expect(rowsShown(spec(SLICE), { toEnd: false }, none)).toEqual(['start', 'toEnd', 'end']);
-    expect(rowsShown(spec(SLICE), { toEnd: true }, none)).toEqual(['start', 'toEnd']);
+    expect(rowsShown(spec(SLICE), { toEnd: false }, none)).toEqual([
+      'start',
+      'toEnd',
+      'end',
+      'step',
+    ]);
+    expect(rowsShown(spec(SLICE), { toEnd: true }, none)).toEqual(['start', 'toEnd', 'step']);
   });
 
   it('never hides a wired parameter’s row', () => {
@@ -36,6 +41,7 @@ describe('the rows a node shows', () => {
       'start',
       'toEnd',
       'end',
+      'step',
     ]);
   });
 

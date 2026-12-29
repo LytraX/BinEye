@@ -1,9 +1,9 @@
-// Slice list (bitsmixer-lists.md 4): the items [start, end) as Python's list[start:end]
-// takes them: a negative index counts from the end, and one past either end is clamped there, so
-// a range that holds nothing is an empty list, never an error.
+// Slice list (bitsmixer-lists.md 4): the items [start, end), or every step-th of them, as Python's
+// list[start:end:step] takes them: a negative index counts from the end, and one past either end is
+// clamped there, so a range that holds nothing is an empty list, never an error.
 //
 // No item is copied: the list shares its input's payload, and only the index is new (a stride
-// stays a stride). A whole op in steps: about `bytes` / 16 items a step.
+// stays a stride while no item is left out). A whole op in steps: about `bytes` / 16 items a step.
 #include "bm_ops_gen.h"
 #include "engine/list.h"
 #include "engine/op.h"
@@ -33,15 +33,15 @@ public:
             };
             next_ = static_cast<uint64_t>(clamp(p.start));
             end_ = p.toEnd ? static_cast<uint64_t>(n) : static_cast<uint64_t>(clamp(p.end));
-            end_ = std::max(end_, next_);
+            every_ = static_cast<uint64_t>(p.step);
             ChunkSink& out = ctx.out(spec::outputs::out);
             out.appendShared(list_->value().slice(0, list_->info().indexOffset));
             builder_ = std::make_unique<list::Builder>(ctx.store(), out, list_->itemType(),
                                                        list_->info().flags);
         }
-        for (uint64_t spent = 0; next_ < end_; ++next_, spent += list::kEntry) {
+        for (uint64_t spent = 0; next_ < end_; next_ += every_, spent += list::kEntry) {
             if (spent >= bytes) return false;
-            if ((next_ & 4095) == 0) ctx.checkCancel();
+            if ((builder_->count() & 4095) == 0) ctx.checkCancel();
             list::Item it = list_->item(next_);
             builder_->add(it.offset, it.length);
         }
@@ -52,7 +52,7 @@ public:
 private:
     std::unique_ptr<list::Reader> list_;
     std::unique_ptr<list::Builder> builder_;
-    uint64_t next_ = 0, end_ = 0;
+    uint64_t next_ = 0, end_ = 0, every_ = 1;
 };
 
 } // namespace

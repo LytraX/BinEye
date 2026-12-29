@@ -1,6 +1,5 @@
-// An animated WebP (RFC 9649), each frame a lossless picture. A frame takes the place of what's in
-// its area, alpha and the colours under it too. The pictures are packed by libwebp's lossless
-// encoder (vcpkg-ports/libwebp-trimmed), and the chunks around them are written here.
+// An animated WebP (RFC 9649), each frame a lossless picture. The pictures are packed by libwebp's
+// lossless encoder (vcpkg-ports/libwebp-trimmed), and the chunks around them are written here.
 //
 // The file's start says how long the file is and whether a pixel is transparent, so the frames are
 // kept in the store and go after it at the end.
@@ -36,12 +35,13 @@ public:
           width_(survey.width()),
           height_(survey.height()),
           out_(out),
-          frames_(store) {
+          frames_(store),
+          tries_(store) {
         useOpMemoryForWebp();
         line_.resize(size_t{width_} * 4);
         other_.resize(line_.size());
         now_ = open(0);
-        area_ = {0, 0, width_, height_};
+        change_.area = {0, 0, width_, height_};
         begin();
     }
 
@@ -49,25 +49,37 @@ public:
         if (looks_) {
             before_->rgba8(y_, 0, width_, other_.data());
             read(y_);
-            addChange(area_, y_, other_.data(), line_.data(), width_, 4);
+            change_.add(y_, other_.data(), line_.data(), width_, 4);
             if (++y_ == height_) begin();
             return 2 * line_.size();
         }
-        if (y_ < area_.height) {
-            read(area_.y + y_);
-            const uint8_t* p = line_.data() + size_t{area_.x} * 4;
-            uint32_t* to = pixels_.data() + size_t{y_} * area_.width;
-            for (uint32_t x = 0; x < area_.width; ++x, p += 4) {
+        const Area& area = change_.area;
+        if (y_ < area.height) {
+            read(area.y + y_);
+            const uint8_t* p = line_.data() + size_t{area.x} * 4;
+            if (over_) {
+                before_->rgba8(area.y + y_, area.x, area.width, other_.data());
+                clearUnchanged(other_.data(), p, other_.data(), area.width, 4);
+                p = other_.data();
+            }
+            uint32_t* to = pixels_.data() + size_t{y_} * area.width;
+            for (uint32_t x = 0; x < area.width; ++x, p += 4) {
                 to[x] = uint32_t{p[3]} << 24 | uint32_t{p[0]} << 16 | uint32_t{p[1]} << 8 | p[2];
-                alpha_ |= p[3] != 255;
+                alpha_ |= !over_ && p[3] != 255;
             }
             // The frame's data is made in one call, which says nothing until its end
-            if (++y_ == area_.height) source_.longPiece();
+            if (++y_ == area.height) source_.longPiece();
             return line_.size();
         }
         const uint64_t done = pixels_.size() * 40;
-        frame();
-        next();
+        pack();
+        if (!over_ && index_ && change_.canLieOver()) {
+            over_ = true;
+            y_ = 0;
+        } else {
+            keepSmaller();
+            next();
+        }
         return done;
     }
     bool rounded() const override { return ticks_.rounded(); }
@@ -79,24 +91,28 @@ private:
     }
 
     void begin() {
-        if (area_.empty()) area_ = {0, 0, 1, 1};
+        Area& area = change_.area;
+        if (area.empty()) area = {0, 0, 1, 1};
         // The file has half of a frame's place
-        area_.width += area_.x & 1;
-        area_.x &= ~1u;
-        area_.height += area_.y & 1;
-        area_.y &= ~1u;
-        const uint64_t count = uint64_t{area_.width} * area_.height;
+        area.width += area.x & 1;
+        area.x &= ~1u;
+        area.height += area.y & 1;
+        area.y &= ~1u;
+        const uint64_t count = uint64_t{area.width} * area.height;
         if (count * (kMemory + 4) > source_.memory()) throw Fault{"memory", {}};
         pixels_.resize(static_cast<size_t>(count));
+        tries_.begin();
+        over_ = false;
         looks_ = false;
         y_ = 0;
     }
 
-    void frame() {
+    // The area's pixels into the sink of what they are
+    void pack() {
         WebPPixels p = {};
         p.argb = pixels_.data();
-        p.width = static_cast<int>(area_.width);
-        p.height = static_cast<int>(area_.height);
+        p.width = static_cast<int>(change_.area.width);
+        p.height = static_cast<int>(change_.area.height);
         p.method = kMethod;
         p.quality = kQuality;
         p.opaque = this;
@@ -108,7 +124,6 @@ private:
         };
         // The file's own start isn't wanted, only the picture's chunk
         skip_ = 12;
-        size_ = 0;
         const WebPPixelsStatus status = WebPEncodePixels(&p);
         if (thrown_) std::rethrow_exception(thrown_);
         if (status == WEBP_PIXELS_MEMORY) throw Fault{"memory", {}};
@@ -132,39 +147,33 @@ private:
     void take(const uint8_t* data, size_t n) {
         const size_t skipped = std::min(skip_, n);
         skip_ -= skipped;
-        data += skipped;
-        n -= skipped;
-        if (!n) return;
-        if (!size_) {
-            // All of the chunk's head comes at once, and it says how long it is
-            size_ = 8 + (data[4] | uint64_t{data[5]} << 8 | uint64_t{data[6]} << 16 |
-                         uint64_t{data[7]} << 24);
-            size_ += size_ & 1;
-            frameHead();
-        }
-        frames_.write(data, n);
+        tries_.sink(over_).write(data + skipped, n - skipped);
     }
 
-    void frameHead() {
+    void keepSmaller() {
         constexpr uint64_t kHead = 16;
         constexpr uint8_t kInItsPlace = 2; // not blended with what's there
-        if (kStart + frames_.written() + 8 + kHead + size_ > UINT32_MAX)
+        const Tries::Kept kept = tries_.keep(over_);
+        const Area& area = change_.area;
+        if (kStart + frames_.written() + 8 + kHead + kept.data.size() > UINT32_MAX)
             throw Fault{"fileSize", {{"format", "WebP"}}};
+        alpha_ |= kept.over;
         text(frames_, "ANMF");
-        number<4>(frames_, kHead + size_);
-        number<3>(frames_, area_.x / 2);
-        number<3>(frames_, area_.y / 2);
-        number<3>(frames_, area_.width - 1);
-        number<3>(frames_, area_.height - 1);
+        number<4>(frames_, kHead + kept.data.size());
+        number<3>(frames_, area.x / 2);
+        number<3>(frames_, area.y / 2);
+        number<3>(frames_, area.width - 1);
+        number<3>(frames_, area.height - 1);
         number<3>(frames_, ticks_.next(source_.delay(index_)));
-        frames_.put(kInItsPlace);
+        frames_.put(kept.over ? 0 : kInItsPlace);
+        eachPiece(kept.data, [this](const uint8_t* p, size_t n) { frames_.write(p, n); });
     }
 
     void next() {
         if (++index_ == source_.count) return finish();
         before_ = std::move(now_);
         now_ = open(index_);
-        area_ = {};
+        change_ = {};
         looks_ = true;
         y_ = 0;
     }
@@ -202,12 +211,13 @@ private:
     std::unique_ptr<RowReader> before_, now_;
     OpVector<uint8_t> line_, other_;
     OpVector<uint32_t> pixels_; // the area's, for the library
-    Area area_;
+    Tries tries_;
+    Change change_;
     bool looks_ = false; // for what changed; else it reads or writes that
+    bool over_ = false;  // the try that's written is laid over the last frame
     uint32_t y_ = 0;
     size_t skip_ = 0;
-    uint64_t size_ = 0; // of the frame's picture, its chunk's head too
-    bool alpha_ = false;
+    bool alpha_ = false; // some frame has a pixel that isn't opaque
     std::exception_ptr thrown_;
     Ticks ticks_{1};
 };

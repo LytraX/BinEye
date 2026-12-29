@@ -93,7 +93,7 @@ private:
             writer_ = image::writeWebp(source_, survey_, ctx.store(), out);
             break;
         case AnimationKind::Apng:
-            writer_ = image::writeApng(source_, survey_, out);
+            writer_ = image::writeApng(source_, survey_, ctx.store(), out);
         }
     }
 

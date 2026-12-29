@@ -11,6 +11,7 @@
 #include <zlib-ng.h>
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -35,54 +36,86 @@ private:
     uint8_t depth_ = 8;
 };
 
-// A frame: its place in the picture, and how long it's shown, as a fraction of a second. It
-// replaces what's there, alpha too, and stays
+// A frame: its place in the picture, and how long it's shown, as a fraction of a second. It stays.
+// It replaces what's there, alpha too, or is laid over it
 struct PngFrame {
     uint32_t x = 0, y = 0, width = 0, height = 0;
     uint16_t delay = 0, delayOf = 1;
+    bool over = false;
 };
 
-class PngWriter {
+// Rows of pixels as PNG's image data: filtered, and one zlib stream
+class PngPacker {
+public:
+    using Out = std::function<void(const uint8_t*, size_t)>;
+    // Throws std::bad_alloc when zlib-ng can't get its memory
+    PngPacker(PngColour colour, uint8_t depth, Out out);
+    ~PngPacker();
+    PngPacker(const PngPacker&) = delete;
+    PngPacker& operator=(const PngPacker&) = delete;
+
+    // Before the first row of a picture so wide
+    void begin(uint32_t width);
+    // A row's bytes as PNG lays them: 16-bit values big-endian, 1-bit pixels from the top bit
+    void row(const uint8_t* bytes);
+    // After the last row
+    void end();
+
+private:
+    void filtered(const uint8_t* bytes);
+    void take(const uint8_t* p, size_t n);
+    void feed(bool last);
+
+    Out out_;
+    uint32_t bits_;            // a pixel's
+    size_t n_ = 0, pixel_ = 1; // a row's bytes; the bytes between a byte and the pixel before's
+    bool filter_;
+    zng_stream z_;
+    // Each filter's row, its type first; and the row above
+    OpVector<uint8_t> lines_[5], above_;
+    std::vector<uint8_t> block_, room_;
+};
+
+// The file around the image data
+class PngChunks {
 public:
     struct Animation {
         uint32_t frames = 0, plays = 0; // 0 plays: for ever
     };
     // `depth`: bits a channel (1, 8 or 16). `palette`: R, G, B, A for each colour, 1 to 256 of
-    // them, for PngColour::Palette; its alphas are written when one isn't 255. Throws
-    // std::bad_alloc when zlib-ng can't get its memory. With an `animation`, frame() comes before
-    // each frame's rows
-    PngWriter(ChunkSink& out, uint32_t width, uint32_t height, PngColour colour, uint8_t depth,
+    // them, for PngColour::Palette; its alphas are written when one isn't 255. With an
+    // `animation`, frame() comes before each frame's data
+    PngChunks(ChunkSink& out, uint32_t width, uint32_t height, PngColour colour, uint8_t depth,
               const std::vector<uint8_t>& palette = {},
               const std::optional<Animation>& animation = std::nullopt);
-    ~PngWriter();
-    PngWriter(const PngWriter&) = delete;
-    PngWriter& operator=(const PngWriter&) = delete;
-
-    // A row's bytes as PNG lays them: 16-bit values big-endian, 1-bit pixels from the top bit
-    size_t rowBytes() const { return n_; }
     // The first frame is the whole picture: it's also what a reader of still ones shows
     void frame(const PngFrame& f);
-    void row(const uint8_t* bytes);
+    // Some of the image data, in pieces of any size
+    void data(const uint8_t* p, size_t n);
+    void finish();
+
+private:
+    void endData();
+    void dataChunk(const uint8_t* p, size_t n);
+
+    ChunkSink& out_;
+    uint32_t frames_ = 0;  // begun
+    uint32_t counter_ = 0; // of the chunks fcTL and fdAT, which are numbered together
+    std::vector<uint8_t> pending_;
+};
+
+// A still picture
+class PngWriter {
+public:
+    PngWriter(ChunkSink& out, uint32_t width, uint32_t height, PngColour colour, uint8_t depth,
+              const std::vector<uint8_t>& palette = {});
+    void row(const uint8_t* bytes) { rows_.row(bytes); }
     // After the last row
     void finish();
 
 private:
-    void rowsOf(uint32_t width);
-    void data(const uint8_t* p, size_t n);
-    void filtered(const uint8_t* bytes);
-    void take(const uint8_t* p, size_t n);
-    void feed(bool last);
-
-    ChunkSink& out_;
-    uint32_t bits_;            // a pixel's
-    size_t n_ = 0, pixel_ = 1; // a row's bytes; the bytes between a byte and the pixel before's
-    bool filter_;
-    uint32_t frames_ = 0;  // begun
-    uint32_t counter_ = 0; // of the chunks fcTL and fdAT, which are numbered together
-    zng_stream z_;
-    // Each filter's row, its type first; and the row above
-    OpVector<uint8_t> lines_[5], above_;
-    std::vector<uint8_t> block_, room_, pending_;
+    PngChunks file_;
+    PngPacker rows_;
 };
 
 } // namespace bineye::image

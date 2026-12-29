@@ -215,7 +215,7 @@
   "list.shape.item-at": {"node":{"kind":"op","op":"list.shape.item-at"},"width":300,"height":164,"ports":{"in":45,"index":76,"out":142}},
   "list.shape.last": {"node":{"kind":"op","op":"list.shape.last"},"width":300,"height":106,"ports":{"in":45,"out":84}},
   "list.shape.reverse": {"node":{"kind":"op","op":"list.shape.reverse"},"width":300,"height":106,"ports":{"in":45,"out":84}},
-  "list.shape.slice": {"node":{"kind":"op","op":"list.shape.slice"},"width":300,"height":192,"ports":{"in":45,"start":76,"out":170}},
+  "list.shape.slice": {"node":{"kind":"op","op":"list.shape.slice"},"width":300,"height":250,"ports":{"in":45,"start":76,"step":162,"out":228}},
   "list.split.chunk": {"node":{"kind":"op","op":"list.split.chunk"},"width":300,"height":164,"ports":{"in":45,"size":76,"out":142}},
   "list.split.split": {"node":{"kind":"op","op":"list.split.split"},"width":347,"height":186,"ports":{"in":45,"out":164}},
   "math.arithmetic.fma": {"node":{"kind":"op","op":"math.arithmetic.fma"},"width":300,"height":162,"ports":{"a":45,"b":73,"c":101,"out":140}},

@@ -1,10 +1,10 @@
 {
   "$schema": "../../op.schema.json",
   "id": "list.shape.slice",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "list",
-  "aliases": ["sublist", "range", "take", "drop", "skip"],
+  "aliases": ["sublist", "range", "take", "drop", "skip", "every second", "every nth", "step"],
   "since": "4.3.0",
   "inputs": [
     {
@@ -47,6 +47,15 @@
         "param": "toEnd",
         "equals": false
       },
+      "port": { "type": "number" }
+    },
+    {
+      "id": "step",
+      "type": "int",
+      "default": 1,
+      "min": 1,
+      "max": 16777216,
+      "control": "number",
       "port": { "type": "number" }
     }
   ],

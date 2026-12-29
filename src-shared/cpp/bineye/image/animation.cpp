@@ -23,15 +23,52 @@ void Area::add(uint32_t at, uint32_t from, uint32_t count) {
     add(Area{from, at, count, 1});
 }
 
-void addChange(Area& area, uint32_t y, const uint8_t* a, const uint8_t* b, uint32_t width,
-               size_t pixel) {
+void Change::add(uint32_t y, const uint8_t* a, const uint8_t* b, uint32_t width, size_t pixel) {
     const size_t n = width * pixel;
     if (!std::memcmp(a, b, n)) return;
     const size_t first = static_cast<size_t>(std::mismatch(a, a + n, b).first - a);
     size_t end = n;
     while (a[end - 1] == b[end - 1]) --end;
     const auto from = static_cast<uint32_t>(first / pixel);
-    area.add(y, from, static_cast<uint32_t>((end - 1) / pixel) + 1 - from);
+    const uint32_t to = static_cast<uint32_t>((end - 1) / pixel) + 1;
+    area.add(y, from, to - from);
+    const size_t alpha = pixel < 4 ? 0 : pixel / 4;
+    for (uint32_t x = from; x < to; ++x) {
+        const uint8_t* p = b + x * pixel;
+        if (!std::memcmp(a + x * pixel, p, pixel)) continue;
+        ++pixels;
+        for (size_t i = pixel - alpha; i < pixel; ++i) opaque &= p[i] == 255;
+    }
+}
+
+void clearUnchanged(const uint8_t* before, const uint8_t* now, uint8_t* to, uint32_t width,
+                    size_t pixel) {
+    for (const uint8_t* end = now + width * pixel; now < end;
+         before += pixel, now += pixel, to += pixel) {
+        if (std::memcmp(before, now, pixel))
+            std::memcpy(to, now, pixel);
+        else
+            std::memset(to, 0, pixel);
+    }
+}
+
+void Tries::begin() {
+    // Most frames are far smaller than a chunk of the store
+    constexpr size_t kFirst = 64 * 1024;
+    for (auto& sink : sinks_) sink.emplace(store_, UINT64_MAX, kFirst);
+}
+
+Tries::Kept Tries::keep(bool both) {
+    const bool over = both && sinks_[1]->written() < sinks_[0]->written();
+    return {sinks_[over]->finish(), over};
+}
+
+void eachPiece(const Rope& data, const std::function<void(const uint8_t*, size_t)>& take) {
+    for (uint64_t at = 0; at < data.size();) {
+        const SpanPin pin(data, at);
+        take(pin.data(), pin.size());
+        at += pin.size();
+    }
 }
 
 void Survey::add(uint64_t index, const RowReader& picture) {
@@ -39,7 +76,6 @@ void Survey::add(uint64_t index, const RowReader& picture) {
     if (!index) {
         width_ = info.width;
         height_ = info.height;
-        palette_ = picture.palette();
     } else if (info.width != width_ || info.height != height_) {
         throw Fault{"sizes",
                     {{"width", numberText(width_)},
@@ -48,19 +84,15 @@ void Survey::add(uint64_t index, const RowReader& picture) {
                      {"otherWidth", numberText(info.width)},
                      {"otherHeight", numberText(info.height)}}};
     }
-    const bool indexed = picture.kind() == RowKind::Index8;
     grey_ &= picture.kind() == RowKind::Grey8 || picture.kind() == RowKind::Grey16;
     oneBit_ &= info.format == PixelFormat::Grey1;
-    indexed_ &= indexed && picture.palette() == palette_;
     wide_ |= picture.wide();
     alpha_ |= hasAlpha(info);
-    for (size_t i = 3; indexed && i < picture.palette().size(); i += 4)
-        alpha_ |= picture.palette()[i] != 255;
+    for (size_t i = 3; i < picture.palette().size(); i += 4) alpha_ |= picture.palette()[i] != 255;
 }
 
 RowKind Survey::kind() const {
     if (grey_) return wide_ ? RowKind::Grey16 : RowKind::Grey8;
-    if (indexed_) return RowKind::Index8;
     return wide_ ? RowKind::Rgba16 : RowKind::Rgba8;
 }
 
@@ -69,7 +101,7 @@ void RowsAs::read(RowReader& from, uint32_t y, uint32_t x, uint32_t n, uint8_t* 
     const bool grey = kind_ == RowKind::Grey8 || kind_ == RowKind::Grey16;
     if (widen) narrow_.resize(n * pixel() / 2);
     uint8_t* to = widen ? narrow_.data() : dst;
-    if (grey || kind_ == RowKind::Index8)
+    if (grey)
         from.row(y, x, n, to);
     else if (kind_ == RowKind::Rgba16)
         from.rgba(y, x, n, to);

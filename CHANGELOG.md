@@ -23,6 +23,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   sample, and *Distinct*, how many different numbers it has.
 - BitsMixer: **Running total** gives the total after each item of a list: a sum, a product, the
   smallest or largest so far, an average, or an AND, OR or XOR.
+- BitsMixer: Slice list has a *Step*: `2` takes every second item, `3` every third. With it on *All frames* of an
+  animation and on its *Delays*, half of the frames are left.
 - BitsMixer: an Arithmetic that adds or multiplies, with a list in *A* and nothing in *B*, offers
   Reduce: press *each* beside its title, then *Use Reduce*, for the total of the whole list.
 - BitsMixer: a DES key's length shows in red when it isn't the one its *Variant* takes, and a BLAKE3
