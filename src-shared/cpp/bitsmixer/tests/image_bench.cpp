@@ -349,19 +349,25 @@ void runImageBench(const std::string& path, const std::string& folder) {
                         {{"in", made}},
                         {{"kernel", RawParam::ofString(kernel)},
                          {"weights", RawParam::ofString(widest)}});
-            // The same picture with an alpha to multiply by
-            RunInputs four;
-            four["in"] = runOp(store, *findOp("image.raw.to-bytes"),
-                               {{"format", RawParam::ofString("rgba")}}, {{"in", made}})
-                             .outputs.at(0);
-            const Rope withAlpha =
-                runOp(store, *findOp("image.raw.make"),
-                      {{"format", RawParam::ofString("rgba")}, {"width", RawParam::ofInt(w)}}, four)
-                    .outputs.at(0);
-            for (const char* direction : {"multiply", "divide"})
-                inSteps(label + ", image.alpha.premultiply, " + direction,
-                        "image.alpha.premultiply", {{"in", withAlpha}},
-                        {{"direction", RawParam::ofString(direction)}});
+            // The same picture with an alpha to multiply by, freed before the rest: the store is
+            // full with two more of 50 megapixels
+            {
+                RunInputs four;
+                four["in"] = runOp(store, *findOp("image.raw.to-bytes"),
+                                   {{"format", RawParam::ofString("rgba")}}, {{"in", made}})
+                                 .outputs.at(0);
+                const Rope withAlpha =
+                    runOp(store, *findOp("image.raw.make"),
+                          {{"format", RawParam::ofString("rgba")}, {"width", RawParam::ofInt(w)}},
+                          four)
+                        .outputs.at(0);
+                for (const char* direction : {"multiply", "divide"})
+                    inSteps(label + ", image.alpha.premultiply, " + direction,
+                            "image.alpha.premultiply", {{"in", withAlpha}},
+                            {{"direction", RawParam::ofString(direction)}});
+                inSteps(label + ", image.file.encode, bmp of RGBA", "image.file.encode",
+                        {{"in", withAlpha}}, {{"format", RawParam::ofString("bmp")}});
+            }
             for (const char* format : {"asIs", "rgba", "rgb565"})
                 inSteps(label + ", image.raw.to-bytes, " + format, "image.raw.to-bytes",
                         {{"in", made}}, {{"format", RawParam::ofString(format)}});
