@@ -5,6 +5,13 @@ every host: one layer (`src-app/utils/store/settings/`), one screen (`/settings`
 VS Code's own Settings. Where each stored key lives, value by value:
 [OTHER_PERSISTED_DATA.md](formats/OTHER_PERSISTED_DATA.md).
 
+## Show tooltips
+
+In General, below Updates. The `tooltip-settings` store keeps `showTooltips` (on when absent).
+A change reaches open tabs and windows through the settings host. Only an active hint observes
+the switch. The sheet, its ports and the Tree's rows don't subscribe to it.
+See [Tooltip kinds](STRUCTURE.md#tooltip-kinds).
+
 ## The layer
 
 A tool's settings are one **key** (`tool-words-settings`, `tool-bitsmixer-settings`; the app's own
@@ -86,6 +93,7 @@ category **Words** and **BitsMixer** under the extension):
 
 | Setting | Type | Default | The app's value |
 |---|---|---|---|
+| `bineye.showTooltips` | boolean | `true` | Show help on hover and keyboard focus |
 | `bineye.words.calculator.dragLock` | boolean | `true` | A drag on the calculator's empty canvas pans it; off, it selects nodes |
 | `bineye.words.calculator.exportPngScale` | integer 1–4 | `2` | Words' PNG export scale |
 | `bineye.bitsmixer.sheet.dragLock` | boolean | `true` | The same on a BitsMixer sheet |

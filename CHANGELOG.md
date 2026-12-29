@@ -16,6 +16,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Added
 
+- Settings → General: turn off *Show tooltips* to hide explanations. Errors, cut-off text and values
+  still show.
 - BitsMixer: *Generate* fills a key, an IV, a nonce or a salt with random bytes, on AES, DES, Blowfish
   and ChaCha20-Poly1305 encrypt, ChaCha20, RC4, HMAC, BLAKE2b, BLAKE2s, BLAKE3, PBKDF2, HKDF and
   scrypt. A field that already holds up to 64 bytes, of a length it takes, gets as many new ones.
@@ -158,6 +160,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Changed
 
+- Tooltips that explain a control wait half a second. Errors and values still appear after a tenth
+  of a second.
 - BitsMixer: shorter hovers on ports, output rows, settings and the ops list.
 - BitsMixer: dropping files on the sheet is one step of the undo, and a file that can't be read is said and
   leaves no empty node.
