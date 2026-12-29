@@ -7,7 +7,6 @@
  *
  * Kept free of imports other than zod: the generator runs it under plain Node.
  */
-import { opFirstSentence } from './op-texts';
 import { z } from 'zod';
 import { readInt } from '../../format/common/int-value';
 import { lengthOk } from '../../utils/length-constraint';
@@ -945,6 +944,11 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
 export const OUTPUT_NAME_MAX = 12;
 
 export const TOOLTIP_MAX = 160;
+
+/** The complete first sentence used in an op's list hover */
+export function opFirstSentence(text: string): string {
+  return text.match(/^.*?[.!?](?=\s|$)/s)?.[0] ?? text;
+}
 
 const tooltipText = z.string().min(1).max(TOOLTIP_MAX);
 const descriptionText = z

@@ -8,7 +8,7 @@ import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { chainsGroup, useChainEntries, withBuiltInChains } from './chain-entries';
 import { opText, parserTitles } from '@shared/tools/bitsmixer/ops';
 import { opEntries } from '@shared/tools/bitsmixer/op-entries';
-import { opFirstSentence } from '@shared/tools/bitsmixer/op-texts';
+import { opFirstSentence } from '@shared/tools/bitsmixer/op-spec';
 import { categoryColor, nodeCategoryColor } from '@/bitsmixer/features/nodes/category-colour';
 import { NODE_ENTRIES, type EntryKind } from '@shared/tools/bitsmixer/node-entries';
 import { entrySignature, opSignature } from '@/bitsmixer/features/nodes/port-hover';
