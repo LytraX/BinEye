@@ -15,7 +15,9 @@
  */
 import { isPinsValue, pinEntry, pinsFromValue } from '../../../domain/pin-entry';
 
-export const folderKey = (node: string) => `folder:${node}`;
+const FOLDER = 'folder:';
+export const folderKey = (node: string) => FOLDER + node;
+export const isFolderKey = (key: string) => key.startsWith(FOLDER);
 
 export type SaveBindings<T> = Map<string, Map<string, T>>;
 

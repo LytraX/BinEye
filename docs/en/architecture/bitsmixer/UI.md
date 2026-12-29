@@ -5061,8 +5061,10 @@ the monitor save's extension rule.
 The bar shows the wired value's size chip first, followed by the selected filename or short state
 in the same monospace font as the Hex bar's offset. The bar and quiet status line use parameter-row
 padding inside the node body. The side input is anchored to the bar and its twin is on the top edge.
-Actions sit on the right. Longer status messages sit under the bar. **Choose a file…** opens the host's Save dialog and the filename opens
-the file popover with the available path. **Write** replaces the whole file each time it is pressed.
+Actions sit on the right. Longer status messages sit under the bar. **Choose a file…** opens the
+host's Save dialog, and the file's name opens the popover a source's file has (above, "Where the
+file lives"), with **Copy path** and **Show in folder**; a folder's name opens it with **Open
+folder**. The host knows both by the node's own choice, so neither asks, after a restart too. **Write** replaces the whole file each time it is pressed.
 Text actions in node bodies and bars, such as **Load file…**, **Query…**, and **Write**, use the
 shared outlined `NodeActionButton`, with its hover, keyboard focus, pressed state, and unavailable
 reasons. Parameter helpers such as **Generate** and **Set to now** use `EdgeChip` in the field’s

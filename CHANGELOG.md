@@ -162,6 +162,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Changed
 
+- BitsMixer: the name of *Save to file*'s file opens the popover a source's file has, with *Copy path* and
+  *Show in folder*.
 - Tooltips that explain a control wait half a second. Errors and values still appear after a tenth
   of a second.
 - BitsMixer: shorter hovers on ports, output rows, settings and the ops list.

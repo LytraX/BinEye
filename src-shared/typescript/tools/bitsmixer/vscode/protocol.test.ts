@@ -37,6 +37,7 @@ describe("the page's requests", () => {
       { op: 'linkCreated', doc: 'doc-1', path: '/a.bin' },
       { op: 'stat', doc: 'doc-1', path: '/a.bin' },
       { op: 'reveal', doc: 'doc-1', path: '/a.bin' },
+      { op: 'reveal', doc: 'doc-1', path: '/out', folder: true },
     ];
     for (const r of ok) expect(parseBmRequest({ type: 'bm', id: 7, ...r })).not.toBeNull();
   });
@@ -59,6 +60,7 @@ describe("the page's requests", () => {
       { op: 'pickSave', suggestedName: 'a.svg', filter: { name: 'SVG', extensions: [] } },
       { op: 'pickSave', suggestedName: 'a.svg', filter: { name: 'SVG', extensions: ['.svg'] } },
       { op: 'pickSave', suggestedName: 'a.svg', filter: { extensions: ['svg'] } },
+      { op: 'reveal', doc: 'doc-1', path: '/out', folder: 'yes' },
       { op: 'nope' },
     ];
     for (const r of bad) {

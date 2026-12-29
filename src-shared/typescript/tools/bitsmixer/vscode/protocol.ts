@@ -138,9 +138,10 @@ export type BmRequest =
   | { op: 'stat'; doc: string; path: string }
   /**
    * Show in folder: VS Code's revealFileInOS, for a path the extension knows (a
-   * file its dialog gave, an approved link); any other is refused (`not-approved`)
+   * file its dialog gave, one a node writes to, an approved link); any other is refused
+   * (`not-approved`). `folder` opens a folder a node writes to
    */
-  | { op: 'reveal'; doc: string; path: string }
+  | { op: 'reveal'; doc: string; path: string; folder?: boolean }
   /**
    * The chain library (bitsmixer-chains.md 2.6), kept by the extension in its global storage:
    * `call` is one of its operations (`tools/bitsmixer/library/store.ts`, `LibraryOp`), checked
@@ -392,8 +393,13 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
         );
       case 'linkCreated':
       case 'stat':
-      case 'reveal':
         return isBmDocId(v.doc) && isPathString(v.path);
+      case 'reveal':
+        return (
+          isBmDocId(v.doc) &&
+          isPathString(v.path) &&
+          (v.folder === undefined || typeof v.folder === 'boolean')
+        );
       case 'library':
         return isPlainObject(v.call) && typeof v.call.action === 'string';
       default:

@@ -956,7 +956,7 @@ export default {
         },
         loading: 'Looking up the folder…',
         fileDetails: 'Show the folder location',
-        browserPath: 'The browser gives only the folder’s name.',
+        writesTo: 'Writes to this folder',
         unsupported: 'This browser can’t write to a folder. Use Chrome, Edge or the app.',
         emptyList: 'The list is empty.',
         readingList: 'Reading the list…',
@@ -995,7 +995,7 @@ export default {
       pickerClick: 'Press Choose a file again to open the browser’s save dialog.',
       readingFile: 'This file is being read by the sheet.',
       fileDetails: 'Show the file location',
-      browserPath: 'The browser provides the file’s name only.',
+      writesTo: 'Writes to this file',
     },
     // The text monitor
     text: {
@@ -2081,9 +2081,11 @@ export default {
       loadedAt: 'loaded {{time}}',
       linked: 'read where it is',
       browser: 'Picked in the browser: its folder isn’t known to the page',
+      browserFolder: 'Picked in the browser: only the folder’s name is known to the page',
       copyPath: 'Copy path',
       copied: 'Copied',
       showInFolder: 'Show in folder',
+      openFolder: 'Open folder',
       // Show in folder on a path not approved for this sheet: the links' Allow, asked in place
       ask: 'Show {{folder}} in the file manager?',
       askNetwork:

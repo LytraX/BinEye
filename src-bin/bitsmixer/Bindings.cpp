@@ -294,8 +294,9 @@ void registerBindings(webview::webview& w, const Options& options) {
             json_object* o = json_tokener_parse(arg.c_str());
             if (!o || json_object_get_type(o) != json_type_object) {
                 if (o) json_object_put(o);
-                wp->resolve(id, 0,
-                            errorJson("bad-request", "a reveal is { path, doc?, docPath? }"));
+                wp->resolve(
+                    id, 0,
+                    errorJson("bad-request", "a reveal is { path, doc?, docPath?, folder? }"));
                 return;
             }
             json_object* path = nullptr;
@@ -304,11 +305,14 @@ void registerBindings(webview::webview& w, const Options& options) {
                 json_object_get_type(path) == json_type_string) {
                 p = json_object_get_string(path);
             }
+            json_object* asked = nullptr;
+            const bool folder =
+                json_object_object_get_ex(o, "folder", &asked) && json_object_get_boolean(asked);
             json_object_object_add(o, "op", json_object_new_string("known"));
             std::string known = json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN);
             json_object_put(o);
             bineye::bitsmixer::host::EngineHost::instance().docFile(
-                known, [wp, id, p](const std::string& reply) {
+                known, [wp, id, p, folder](const std::string& reply) {
                     json_object* r = json_tokener_parse(reply.c_str());
                     json_object* ok = nullptr;
                     bool known =
@@ -318,9 +322,9 @@ void registerBindings(webview::webview& w, const Options& options) {
                         wp->resolve(id, 0, reply);
                         return;
                     }
-                    wp->dispatch([wp, id, p] {
+                    wp->dispatch([wp, id, p, folder] {
                         std::string error;
-                        if (BitsMixerRoutes::revealInFileManager(p, error)) {
+                        if (BitsMixerRoutes::revealInFileManager(p, folder, error)) {
                             wp->resolve(id, 0, "{\"ok\":true}");
                         } else {
                             wp->resolve(id, 0, errorJson("unavailable", error));

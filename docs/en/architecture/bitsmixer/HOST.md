@@ -149,7 +149,7 @@ path only for what the user chose; the host checks every one.
 | `resolve` | a link's candidates (relative, absolute, same name), DOCUMENT.md's order and rules; answers its state, and its file id when ready. With `read` it answers the bytes instead, up to 64 MiB in base64, and opens nothing for the engine (a Number's Words document). A link not approved is never touched |
 | `allow`, `linkCreated` | an approval (a network path for the session only); a link the user just made, approved with its real path |
 | `approvalsCopy` | the user's own Save As: the document's approvals to the file they saved it to |
-| `known` | whether the host knows a path (for `__bmReveal`): a file picked, handed over or saved to this session, an allowed network link, a link this document's approvals hold, or a `.bineye` document on this computer; else `not-approved` |
+| `known` | whether the host knows a path (for `__bmReveal`): a file picked, handed over or saved to this session, an allowed network link, a link this document's approvals hold, a file one of its nodes writes to, or a `.bineye` document on this computer; with `folder`, only a folder one of its nodes writes to; else `not-approved` |
 | `library` | the chain library (below "The chain library"): `{ op: "library", action, ... }`, one of the operations of `tools/bitsmixer/library/store.ts`, answered `{ ok: true, reply }` with that operation's own reply (`changed` is an answer, not a refusal), on a thread of its own |
 
 Every link op (`resolve`, `allow`, `linkCreated`, `stat`, `approvalsCopy`) names the document's id
@@ -341,7 +341,7 @@ reopen", `locked`, `CreateFile failed (32)`; the second an Untitled sheet (the w
 open failed the same way). After: the three sheets each time, the active one shown, the old
 engine ended about 7 ms after the host's kill.
 
-**`__bmReveal({ path, doc?, docPath? })`**: *Show in folder*. The host asks its
+**`__bmReveal({ path, doc?, docPath?, folder? })`**: *Show in folder*. The host asks its
 own `known` (above) first, and refuses any other path (`not-approved`): a page can't make it open
 the file manager anywhere it names. The menu on the document's name in the file row asks it in both
 tools (`ui/file-toolbar/document-name.tsx`); Words' document reopened at launch was picked in an
@@ -353,6 +353,9 @@ they're the files built one per platform):
 - macOS: `NSWorkspace activateFileViewerSelectingURLs:`;
 - Linux: `org.freedesktop.FileManager1.ShowItems` on the session bus (Nautilus, Nemo, Dolphin,
   Thunar...), else `xdg-open` of the folder (nothing selected).
+
+With `folder: true` (*Open folder* on Save to file) it opens the folder itself (`ShellExecuteEx` on
+its item list, `openURL:`, `ShowFolders`), and only a folder one of the document's nodes writes to.
 
 A file that isn't there, or a file manager that doesn't open, answers `unavailable` with the
 reason, which the popover shows. A sheet reopened in a later session names files the host no

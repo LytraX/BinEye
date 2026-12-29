@@ -390,7 +390,9 @@ rules.ts` is `Links.cpp`'s classify and `EngineHost.cpp`'s resolve ported, with 
   that reason once the user allows it.
 - **Show in folder** (the `reveal` request): VS Code's `revealFileInOS` on a path
   the extension knows (`LinksHost.known`): a file its open dialog gave or a save went to this
-  session, an allowed network link, or a link this document's approvals hold. Any other path is
+  session, an allowed network link, or a link this document's approvals hold; or on the file a node
+  of the document writes to. *Open folder* on Save to file opens the folder the node writes to
+  (`openExternal`), and no other. Any other path is
   refused (`not-approved`), whatever the page names (`links-host.test.ts`). Proven in Insiders: a
   file loaded into an Input node, then _Show in folder_ by a real click: Explorer opened on its
   folder with the file selected. A refused path asks in the popover, and _Allow_

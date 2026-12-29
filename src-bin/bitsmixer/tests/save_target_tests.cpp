@@ -501,6 +501,16 @@ int main(int argc, char** argv) {
             request("saveStatus", doc).find("bound.bin") != std::string::npos &&
                 request("saveStatus", doc, ",\"folder\":true").find("frames") != std::string::npos,
             "file status and folder status are separate");
+        const auto known = [&](const fs::path& path, bool asFolder, const std::string& of) {
+            return ok(request("known", of,
+                              ",\"path\":\"" + esc(u8s(path)) +
+                                  "\",\"folder\":" + (asFolder ? "true" : "false")));
+        };
+        check(known(folder, true, doc) && known(bound, false, doc),
+              "the file manager may open the folder a node writes to, and show its file");
+        check(!known(dir, true, doc) && !known(bound, true, doc) && !known(folder, false, doc) &&
+                  !known(folder, true, u8s(copied)),
+              "but no other folder, no file as one, and not for another document");
         const auto entry = [&](const std::string& name, bool replace = false) {
             return request(
                 "saveFolderOpen", doc,

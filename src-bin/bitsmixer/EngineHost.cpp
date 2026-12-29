@@ -1893,8 +1893,10 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         // Whether the host knows a path (Show in folder): a file the user picked,
         // handed over or saved to in this session, or a link the document's approvals hold (an
         // allowed network link, this session), or one of the app's own documents on this computer:
-        // Words' reopened at launch was picked in an earlier session. Anything else: not-approved.
-        //   { op: "known", path, doc?, docPath? }
+        // Words' reopened at launch was picked in an earlier session; or the file a node of the
+        // document writes to. A folder is known only when a node writes into it, as it's opened
+        // rather than shown in the one it's in. Anything else: not-approved.
+        //   { op: "known", path, doc?, docPath?, folder? }
         std::string path = in.str("path");
         if (path.empty()) {
             done(hostError("bad-command", "known needs a path"));
@@ -1903,6 +1905,20 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         bineye::bitsmixer::links::Classified c = bineye::bitsmixer::links::classify(path);
         if (c.kind == bineye::bitsmixer::links::PathKind::Refused) {
             done(hostError("refused", "this path is never read: " + c.reason));
+            return;
+        }
+        const bool folder = json_object_get_boolean(in.get("folder"));
+        try {
+            const auto writer = documentOwner(in.str("doc"), in.str("docPath"));
+            if (!writer.empty() && d->destinations.holds(writer, path, folder)) {
+                done(kOk);
+                return;
+            }
+        } catch (const std::exception&) {
+            // The choices can't be read: the path is known by the other rules or not at all
+        }
+        if (folder) {
+            done(hostError("not-approved", "only a folder this sheet writes to is opened"));
             return;
         }
         auto key = [](const std::string& p) { return bineye::bitsmixer::links::normcase(p); };

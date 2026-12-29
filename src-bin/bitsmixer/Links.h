@@ -113,6 +113,8 @@ public:
     bool choose(const std::string& owner, const std::string& node, const std::string& dialogPath);
     std::string get(const std::string& owner, const std::string& node);
     std::string offer(const std::string& owner, const std::string& node);
+    // Whether a node of the document writes to this file, or into this folder
+    bool holds(const std::string& owner, const std::string& path, bool folder);
     std::string adopt(const std::string& owner, const std::string& node);
     void forget(const std::string& owner, const std::string& node);
     void copy(const std::string& from, const std::string& to,

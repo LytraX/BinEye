@@ -1,9 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useSnapshot } from '@utils/store/shown-value';
 import { useTranslation } from 'react-i18next';
-import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { Popover } from '@ui/popover/popover';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { MONITOR_IN, type SaveMonitorNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
@@ -11,6 +9,7 @@ import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button'
 import { CHECK_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
+import { StatusSurface } from '@/bitsmixer/features/nodes/status/status-popover';
 import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';
 import { imageText } from '@shared/tools/bitsmixer/image-text';
 import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
@@ -193,6 +192,7 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
               type="button"
               className={`${nodeStyles.monitorAt} ${styles.file}`}
               onMouseDown={e => e.stopPropagation()}
+              aria-haspopup="dialog"
               aria-expanded={!!detailAt}
               onClick={e => setDetailAt(detailAt ? null : e.currentTarget)}
             >
@@ -241,30 +241,25 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
           {status ?? busyReason}
         </div>
       </div>
-      {destination && detailAt && (
-        <Popover
-          open
+      {destination && (
+        <StatusSurface
+          open={!!detailAt}
           anchorEl={detailAt}
-          placement="bottom-start"
-          onDismiss={() => setDetailAt(null)}
-          className={styles.popover}
-        >
-          <ClickAwayListener onClickAway={() => setDetailAt(null)}>
-            <div
-              className={styles.path}
-              tabIndex={0}
-              onKeyDown={e => {
-                if (e.key === 'Escape') {
-                  e.stopPropagation();
-                  detailAt.focus();
-                  setDetailAt(null);
-                }
-              }}
-            >
-              {destination.path ?? t(`${key}.browserPath`)}
-            </div>
-          </ClickAwayListener>
-        </Popover>
+          onClose={() => setDetailAt(null)}
+          label={t(`${key}.fileDetails`)}
+          state="destination"
+          lines={[t(`${key}.writesTo`)]}
+          location={{
+            name: destination.name,
+            path: destination.path ?? null,
+            size: null,
+            loadedAt: null,
+            linked: false,
+            browser: !destination.path,
+            canReveal: !!destination.path,
+            folder,
+          }}
+        />
       )}
     </BmNodeFrame>
   );

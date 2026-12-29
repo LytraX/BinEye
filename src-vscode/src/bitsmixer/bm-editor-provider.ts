@@ -549,12 +549,29 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
           vscode.workspace.isTrusted
         );
       case 'reveal': {
-        // Show in folder: only a path the extension knows (links-host.ts, `known`)
-        if (!(await this.links.known(await this.owner(doc, req.doc), req.path))) {
+        // Show in folder: only a path a node writes to, or one the extension knows (links-host.ts,
+        // `known`); a folder, opened rather than shown in the one it's in, only a node's
+        const owner = await this.owner(doc, req.doc);
+        const written = await this.destinations
+          .holds(owner, req.path, !!req.folder)
+          .catch(() => false);
+        if (!written && (req.folder || !(await this.links.known(owner, req.path)))) {
           throw new BmHostError(
             'not-approved',
-            'only a file picked in this session or an approved link is shown'
+            req.folder
+              ? 'only a folder this sheet writes to is opened'
+              : 'only a file picked in this session or an approved link is shown'
           );
+        }
+        if (req.folder) {
+          const found = await fs.promises.stat(req.path).catch(() => null);
+          if (!found?.isDirectory()) {
+            throw new BmHostError('unavailable', 'the folder isn’t there');
+          }
+          if (!(await vscode.env.openExternal(vscode.Uri.file(req.path)))) {
+            throw new BmHostError('unavailable', 'the file manager didn’t open');
+          }
+          return {};
         }
         await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(req.path));
         return {};

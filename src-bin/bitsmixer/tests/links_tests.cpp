@@ -112,6 +112,7 @@ int main() {
 #endif
     fs::remove(file, ec);
     const auto destinations = file.parent_path() / "bm-links-tests-save-destinations.json";
+    const auto dirPath = file.parent_path().u8string();
     fs::remove(destinations, ec);
     {
         bineye::bitsmixer::links::SaveDestinations saves;
@@ -136,6 +137,15 @@ int main() {
         saves.copy(a, c);
         check(saves.adopt(b, "node") == link && saves.get(b, "node") == link,
               "adoption grants the offered destination");
+        check(saves.holds(a, link, false) && !saves.holds(a, link, true),
+              "a node's file is known as a file, never as a folder");
+        check(!saves.holds(a, link + "x", false) && !saves.holds("doc-id /none", link, false),
+              "no other path, and no other document's");
+        saves.choose(a, "folder:node", dirPath);
+        check(saves.holds(a, dirPath, true) && !saves.holds(a, dirPath, false),
+              "a node's folder is known as a folder only");
+        saves.forget(a, "folder:node");
+        check(!saves.holds(a, dirPath, true), "and not once it's forgotten");
         saves.forget(b, "node");
         check(saves.get(b, "node").empty(), "forget revokes the exact binding");
         saves.prune(c, {});

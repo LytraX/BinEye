@@ -220,9 +220,9 @@ void givenFiles(Given from, std::function<void(const std::vector<std::string>&)>
         new Done(std::move(done)));
 }
 
-bool revealInFileManager(const std::string& utf8Path, std::string& error) {
-    if (!g_file_test(utf8Path.c_str(), G_FILE_TEST_EXISTS)) {
-        error = "the file isn't there";
+bool revealInFileManager(const std::string& utf8Path, bool folder, std::string& error) {
+    if (!g_file_test(utf8Path.c_str(), folder ? G_FILE_TEST_IS_DIR : G_FILE_TEST_EXISTS)) {
+        error = folder ? "the folder isn't there" : "the file isn't there";
         return false;
     }
     // The file manager's own interface (Nautilus, Nemo, Dolphin, Thunar...): the file selected
@@ -236,8 +236,9 @@ bool revealInFileManager(const std::string& utf8Path, std::string& error) {
             g_variant_builder_add(&items, "s", uri);
             GVariant* r = g_dbus_connection_call_sync(
                 bus, "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
-                "org.freedesktop.FileManager1", "ShowItems", g_variant_new("(ass)", &items, ""),
-                nullptr, G_DBUS_CALL_FLAGS_NONE, 3000, nullptr, &e);
+                "org.freedesktop.FileManager1", folder ? "ShowFolders" : "ShowItems",
+                g_variant_new("(ass)", &items, ""), nullptr, G_DBUS_CALL_FLAGS_NONE, 3000, nullptr,
+                &e);
             g_object_unref(bus);
             if (r) {
                 g_variant_unref(r);
@@ -249,7 +250,7 @@ bool revealInFileManager(const std::string& utf8Path, std::string& error) {
         g_free(uri);
     }
     // No file manager on the bus: its folder, by xdg-open (nothing selected)
-    gchar* dir = g_path_get_dirname(utf8Path.c_str());
+    gchar* dir = folder ? g_strdup(utf8Path.c_str()) : g_path_get_dirname(utf8Path.c_str());
     gchar* argv[] = {const_cast<gchar*>("xdg-open"), dir, nullptr};
     GError* e = nullptr;
     gboolean ok =
