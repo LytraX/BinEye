@@ -111,3 +111,32 @@ export function suggestedName(
   const base = safeBaseName(monitorName?.trim() || upstreamName?.trim() || 'data');
   return base.toLowerCase().endsWith(extension) ? base : `${base}${extension}`;
 }
+
+const DEVICE_NAME = /^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?:[ .]|$)/i;
+
+/** A portable folder entry name, checked again by the host that opens it. */
+export function isSaveEntryName(name: unknown): name is string {
+  return (
+    typeof name === 'string' &&
+    name.length <= 240 &&
+    name === name.trim() &&
+    name === name.replace(UNSAFE, '') &&
+    name.length > 0 &&
+    !name.endsWith('.') &&
+    !DEVICE_NAME.test(name)
+  );
+}
+
+export function listSaveName(
+  own: string | undefined,
+  upstream: string | undefined,
+  extension: string,
+  index: number,
+  count: number
+): { stem: string; name: string } {
+  const suggested = suggestedName(own, upstream, extension);
+  const base = safeBaseName(suggested.slice(0, -extension.length));
+  const stem = DEVICE_NAME.test(base) ? `_${base}` : base;
+  const number = String(index + 1).padStart(String(count).length, '0');
+  return { stem, name: `${stem}-${number}${extension}` };
+}

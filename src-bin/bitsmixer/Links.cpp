@@ -701,7 +701,8 @@ void SaveDestinations::prune(const std::string& owner, const std::set<std::strin
     bool changed = false;
     for (auto it = nodes.begin(); it != nodes.end();) {
         if (!isPinsKey(it->first)) {
-            if (live.count(it->first)) {
+            if (live.count(it->first) ||
+                (it->first.compare(0, 7, "folder:") == 0 && live.count(it->first.substr(7)))) {
                 ++it;
             } else {
                 it = nodes.erase(it);

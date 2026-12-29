@@ -1,8 +1,9 @@
 /**
  * The per-device map of a document's choices (DOCUMENT.md, "The per-device map"): by owner (the
- * approvals' owner: the document's id and its file), two kinds of entry.
+ * approvals' owner: the document's id and its file), three kinds of entry.
  * - **A Save to file node's destination:** keyed by the node's id, its value the file chosen (a
  *   path, or a web file handle).
+ * - **A Save to file node’s folder:** keyed `folder:<node id>`, its value a path or directory handle.
  * - **A sheet's sidebar pins:** keyed `pins:<sheet id>`, its value the pinned monitors' ids in pin
  *   order, separated by spaces (ids never hold one). No key of a node can be one: a node's id has
  *   no colon. The sidebar's own window has pins of its own, keyed `window-pins:<sheet id>` beside
@@ -13,6 +14,8 @@
  * monitors the document doesn't have.
  */
 import { isPinsValue, pinEntry, pinsFromValue } from '../../../domain/pin-entry';
+
+export const folderKey = (node: string) => `folder:${node}`;
 
 export type SaveBindings<T> = Map<string, Map<string, T>>;
 
@@ -114,7 +117,7 @@ export function pruneDestinations<T>(
   live: readonly string[],
   pins?: Readonly<Record<string, readonly string[]>>
 ) {
-  const keep = new Set(live);
+  const keep = new Set(live.flatMap(node => [node, folderKey(node)]));
   for (const [key, value] of [...(map.get(owner) ?? [])]) {
     const sheet = sheetOfPinsKey(key);
     if (sheet === null) {
