@@ -45,7 +45,8 @@ def read_lists():
         return "".join(unescape(m[1]) for m in token.finditer(body)).split("\n")
 
     arrays = {m[1]: string(m[2]) for m in re.finditer(
-        r'constexpr char (\w+)\[\] =\s*((?:"(?:[^"\\]|\\.)*"\s*)+);', text)}
+        r'constexpr std::string_view (\w+) =\s*((?:"(?:[^"\\]|\\.)*"\s*)+)sv;', text)}
+    assert "kLorem" in arrays, f"no lists read from {LISTS}"
     table = text[text.index("kCountries[] = {"):]
     countries = {}
     row = re.compile(r'\{"(\w\w)", "([^"]*)", \{\{([^}]*)\}, \{([^}]*)\}\},\s*([^}]*)\}')
