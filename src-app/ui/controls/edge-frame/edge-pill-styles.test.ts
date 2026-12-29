@@ -183,7 +183,8 @@ const EDGE_USERS = [
   'src-app/ui/controls/text-field/text-field.tsx',
 ];
 // A row's controls drawn as edge chips for their behaviour (a switch, a pressed state, a reason's
-// hover), with a box of their own: an edited row's buttons and its switch, the Tree's per-item toggle. Named one by one: any other item in these files is checked
+// hover), with a box of their own: an edited row's buttons and its switch, the Tree's per-item
+// toggle. Named one by one: any other item in these files is checked
 const BORROWED: Record<string, string[]> = {
   'src-app/features/tools/bitsmixer/features/tree-builder/tree-row.tsx': ['perItem'],
   'src-app/features/tools/bitsmixer/features/tree/row-parts.tsx': ['button', 'switch'],
