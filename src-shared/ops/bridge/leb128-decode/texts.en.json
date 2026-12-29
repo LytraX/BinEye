@@ -13,7 +13,8 @@
   "params": {
     "form": {
       "label": "Form",
-      "tooltip": "How the numbers were written. Signed: WebAssembly's and DWARF's, so 7E is -2. ZigZag: Protobuf's sint32 and sint64, where 0, 1, 2, 3 are 0, -1, 1, -2. int32/int64: Protobuf's types of these names, where a number below zero takes ten bytes",
+      "tooltip": "Choose the form used to write the numbers: unsigned, signed, ZigZag, or Protobuf int32 or int64",
+      "description": "How the numbers were written. Signed: WebAssembly's and DWARF's, so 7E is -2. ZigZag: Protobuf's sint32 and sint64, where 0, 1, 2, 3 are 0, -1, 1, -2. int32/int64: Protobuf's types of these names, where a number below zero takes ten bytes",
       "values": {
         "unsigned": "Unsigned",
         "signed": "Signed",
@@ -23,7 +24,8 @@
     },
     "width": {
       "label": "Width",
-      "tooltip": "The bits a number may take. One that takes more is refused, and so is one written in more bytes than the width needs: 5 for 32 bits, 10 for 64, 19 for 128. Any goes to 1024 bits. An int32/int64 always takes up to 10 bytes",
+      "tooltip": "Numbers or encodings that exceed this width are refused. Any allows up to 1024 bits",
+      "description": "The bits a number may take. One that takes more is refused, and so is one written in more bytes than the width needs: 5 for 32 bits, 10 for 64, 19 for 128. Any goes to 1024 bits. An int32/int64 always takes up to 10 bytes",
       "values": { "w32": "32", "w64": "64", "w128": "128", "any": "Any" }
     },
     "count": {

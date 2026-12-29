@@ -22,7 +22,7 @@ import {
 } from '../../format/bitsmixer/chains';
 import { ChainSchema, type ChainDoc } from '../../format/bitsmixer/schema';
 import { builtInChainEntry, type ChainIdentity } from './chain-entry';
-import { CATEGORIES, OP_ID, type OpSpec } from './op-spec';
+import { CATEGORIES, OP_ID, TOOLTIP_MAX, type OpSpec } from './op-spec';
 
 const HASH = /^sha256:[0-9a-f]{64}$/;
 
@@ -48,7 +48,10 @@ export const chainFileSchema = z.strictObject({
 
 export type ChainFile = z.infer<typeof chainFileSchema>;
 
-const labelled = z.strictObject({ label: z.string().min(1), tooltip: z.string().min(1) });
+const labelled = z.strictObject({
+  label: z.string().min(1),
+  tooltip: z.string().min(1).max(TOOLTIP_MAX),
+});
 
 /** texts.en.json of a chain: the card's title and description, each port's and promoted parameter's */
 export const chainTextsSchema = z.strictObject({

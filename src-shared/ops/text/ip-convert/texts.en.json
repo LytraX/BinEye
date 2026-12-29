@@ -14,7 +14,8 @@
   "params": {
     "from": {
       "label": "From",
-      "tooltip": "How the addresses are written. Detect: a dot means dotted, 0x hex, a leading 0 octal, anything else decimal, line by line. Hex reads its digits with or without 0x, in either case; hex without 0x needs From Hex. Octal reads its digits with or without the leading 0",
+      "tooltip": "Choose Hex for hex without a 0x prefix. Detect reads a leading 0 as octal and other plain numbers as decimal",
+      "description": "How the addresses are written. Detect: a dot means dotted, 0x hex, a leading 0 octal, anything else decimal, line by line. Hex reads its digits with or without 0x, in either case; hex without 0x needs From Hex. Octal reads its digits with or without the leading 0",
       "values": {
         "detect": "Detect",
         "dotted": "Dotted",

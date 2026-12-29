@@ -1,6 +1,7 @@
 {
   "title": "CRC",
   "description": "A cyclic redundancy check, by the CRC RevEng catalogue's model: one of its presets (CRC-32/ISO-HDLC by default, zlib's and PNG's), or Custom (width, poly, init, refin, refout, xorout, the catalogue's terms). The value is a number, as the catalogue writes it (its check is the CRC of \"123456789\"), so it compares in a Check and writes with Write number. A checksum against accidental change only: anyone can make data with any CRC.",
+  "summary": "Computes a CRC from a preset or your own parameters",
   "ports": {
     "in": {
       "label": "Bytes",

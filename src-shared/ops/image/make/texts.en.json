@@ -14,7 +14,8 @@
   "params": {
     "format": {
       "label": "Format",
-      "tooltip": "A pixel's bytes in their order in memory. RGB565 and RGB555 are 16-bit little-endian values with red in the high bits, as in Windows' bitmaps. 1 bit: the leftmost pixel in the highest bit, 1 white and 0 black",
+      "tooltip": "The pixel layout in memory. RGB565 and RGB555 use little-endian values",
+      "description": "A pixel's bytes in their order in memory. RGB565 and RGB555 are 16-bit little-endian values with red in the high bits, as in Windows' bitmaps. 1 bit: the leftmost pixel in the highest bit, 1 white and 0 black",
       "values": {
         "bgra": "BGRA",
         "rgba": "RGBA",

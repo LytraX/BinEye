@@ -24,7 +24,8 @@
     },
     "delimiter": {
       "label": "Delimiter",
-      "tooltip": "What's between two numbers. Line break reads LF or CRLF. None reads numbers of a fixed width, U+10FFFF's in the base (7 digits in base 10, 6 in 16, 21 in 2, 7 in 8), as To Charcode writes them",
+      "tooltip": "What separates the numbers. None expects the fixed width for the chosen base",
+      "description": "What's between two numbers. Line break reads LF or CRLF. None reads numbers of a fixed width, U+10FFFF's in the base (7 digits in base 10, 6 in 16, 21 in 2, 7 in 8), as To Charcode writes them",
       "values": {
         "space": "Space",
         "comma": "Comma",

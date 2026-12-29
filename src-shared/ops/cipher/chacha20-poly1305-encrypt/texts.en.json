@@ -1,6 +1,7 @@
 {
   "title": "ChaCha20-Poly1305 encrypt",
   "description": "Encrypts with ChaCha20-Poly1305 (RFC 8439 section 2.8): ChaCha20 from block counter 1, and a 16-byte Poly1305 tag over the associated data and the ciphertext, its second output. A nonce must never repeat under one key. XChaCha20-Poly1305 isn't here (OpenSSL has none).",
+  "summary": "Encrypts with ChaCha20-Poly1305 and returns the ciphertext and 16-byte tag",
   "ports": {
     "in": {
       "label": "Plaintext",

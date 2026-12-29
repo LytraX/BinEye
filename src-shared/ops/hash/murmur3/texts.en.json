@@ -8,13 +8,15 @@
     },
     "out": {
       "label": "Digest",
-      "tooltip": "4 or 16 bytes, as the reference writes its output (little-endian words). Python's mmh3.hash shows x86_32 as a signed 32-bit number: Read number, int32, signed, little-endian, gives it. mmh3.hash128 shows x64_128 as an unsigned 128-bit number: Read number, int128, unsigned, little-endian"
+      "tooltip": "The 4- or 16-byte digest, written as little-endian words",
+      "description": "4 or 16 bytes, as the reference writes its output (little-endian words). Python's mmh3.hash shows x86_32 as a signed 32-bit number: Read number, int32, signed, little-endian, gives it. mmh3.hash128 shows x64_128 as an unsigned 128-bit number: Read number, int128, unsigned, little-endian"
     }
   },
   "params": {
     "variant": {
       "label": "Variant",
-      "tooltip": "x86_32 is the 32-bit hash most tools mean (Python's mmh3.hash, Guava's murmur3_32); x64_128 is the 128-bit one for 64-bit machines (mmh3.hash128, Guava's murmur3_128); x86_128 is the other 128-bit one, with different results",
+      "tooltip": "Choose the matching hash variant. The two 128-bit variants give different results",
+      "description": "x86_32 is the 32-bit hash most tools mean (Python's mmh3.hash, Guava's murmur3_32); x64_128 is the 128-bit one for 64-bit machines (mmh3.hash128, Guava's murmur3_128); x86_128 is the other 128-bit one, with different results",
       "values": {
         "x86v32": "x86_32",
         "x86v128": "x86_128",

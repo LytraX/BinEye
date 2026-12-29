@@ -9,10 +9,12 @@ import type { SidebarSearchEntry } from '../../utils/sidebar-search';
 import { allOps, opText, opTitle, registerOpTexts } from './ops';
 import type { OpCategory } from './ops';
 import type { OpSpec } from './op-spec';
+import { opFieldDescription } from './op-texts';
 
 export interface OpEntry extends SidebarSearchEntry {
   group: OpCategory;
   spec: OpSpec;
+  hover?: string;
   /** An operation's entry: the op set to it */
   params?: Record<string, string>;
 }
@@ -33,8 +35,14 @@ export function opEntries(): OpEntry[] {
   const picks = listed.flatMap(spec =>
     spec.params
       .filter(p => p.picks)
-      .flatMap(p =>
-        Object.entries(p.picks ?? {}).map(
+      .flatMap(p => {
+        const path = `params.${p.id}`;
+        const tooltip = opText(spec.id, `${path}.tooltip`);
+        const description = opFieldDescription({
+          description: opText(spec.id, `${path}.description`, { defaultValue: '' }),
+          tooltip,
+        });
+        return Object.entries(p.picks ?? {}).map(
           ([value, names]): OpEntry => ({
             key: `${spec.id}#${value}`,
             title: i18n.t('tools.bitsmixer.picker.pick', {
@@ -42,14 +50,15 @@ export function opEntries(): OpEntry[] {
               op: opTitle(spec.id),
             }),
             aliases: names,
-            description: opText(spec.id, `params.${p.id}.tooltip`),
+            description,
+            hover: tooltip,
             group: spec.category,
             spec,
             params: { [p.id]: value },
             searchOnly: true,
           })
-        )
-      )
+        );
+      })
   );
   return [...ops, ...picks];
 }

@@ -1,6 +1,7 @@
 {
   "title": "Filter",
   "description": "Keeps a list's items where a list of true or false says so, whole and in their order: wire Contains text, Matches regex, Is number or Compare, run on the same list, into Keep. Both lists are taken whole, and they must be the same length.",
+  "summary": "Keeps items where a second list says true, preserving their order",
   "ports": {
     "in": { "label": "Items", "tooltip": "The list to filter" },
     "keep": {

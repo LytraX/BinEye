@@ -28,6 +28,49 @@ import {
 } from './op-spec';
 import { formatIds, ops, OPS, readJson, readOpExamples, REPO, shared } from './op-spec-support';
 
+describe('op field texts', () => {
+  const base = { title: 'Op', description: 'What it does', ports: {}, params: {}, errors: {} };
+
+  for (const fields of ['ports', 'params'] as const) {
+    const field = (tooltip: string, description?: string) =>
+      opTextsSchema.safeParse({
+        ...base,
+        [fields]: { out: { label: 'Out', tooltip, description } },
+      });
+
+    it(`refuses a ${fields} tooltip of 161 characters`, () => {
+      expect(field('t'.repeat(160)).success).toBe(true);
+      expect(field('t'.repeat(161)).error?.issues).toEqual([
+        expect.objectContaining({ code: 'too_big', path: [fields, 'out', 'tooltip'] }),
+      ]);
+    });
+
+    it.each([160, 0])(`refuses a ${fields} description of %i characters`, length => {
+      expect(field('Short', 'd'.repeat(161)).success).toBe(true);
+      expect(field('Short', 'd'.repeat(length)).error?.issues).toEqual([
+        expect.objectContaining({ code: 'too_small', path: [fields, 'out', 'description'] }),
+      ]);
+    });
+  }
+});
+
+it('requires a short summary exactly when the first sentence is too long', () => {
+  const base = { title: 'Op', ports: {}, params: {}, errors: {} };
+  const short = `${'a'.repeat(159)}. ${'b'.repeat(200)}.`;
+  const long = `${'a'.repeat(160)}. More details.`;
+  expect(opTextsSchema.safeParse({ ...base, description: short }).success).toBe(true);
+  expect(opTextsSchema.safeParse({ ...base, description: short, summary: 'Short' }).success).toBe(
+    false
+  );
+  expect(opTextsSchema.safeParse({ ...base, description: long }).success).toBe(false);
+  expect(
+    opTextsSchema.safeParse({ ...base, description: long, summary: 's'.repeat(160) }).success
+  ).toBe(true);
+  expect(
+    opTextsSchema.safeParse({ ...base, description: long, summary: 's'.repeat(161) }).success
+  ).toBe(false);
+});
+
 describe('BitsMixer ops', () => {
   it('uses the category as the ID prefix in the op table', () => {
     expect(pageSpecs.filter(spec => spec.id.split('.')[0] !== spec.category)).toEqual([]);

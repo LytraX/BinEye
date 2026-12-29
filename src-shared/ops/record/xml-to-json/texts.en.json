@@ -14,7 +14,8 @@
   "params": {
     "convention": {
       "label": "Convention",
-      "tooltip": "xmltodict-style loses the order of mixed content (its texts are joined into #text, after the children), and the order between children of different names. BadgerFish loses the same, and keeps namespace declarations under @xmlns. JsonML keeps every element and text in order, the closest to the tree, and the usual one for HTML. None keeps comments, processing instructions or the doctype",
+      "tooltip": "Choose JsonML to keep element and text order. Comments, processing instructions and the doctype are left out",
+      "description": "xmltodict-style loses the order of mixed content (its texts are joined into #text, after the children), and the order between children of different names. BadgerFish loses the same, and keeps namespace declarations under @xmlns. JsonML keeps every element and text in order, the closest to the tree, and the usual one for HTML. None keeps comments, processing instructions or the doctype",
       "values": {
         "xmltodict": "xmltodict-style",
         "badgerfish": "BadgerFish",
@@ -23,7 +24,8 @@
     },
     "alwaysArrays": {
       "label": "Always arrays for",
-      "tooltip": "Element names, separated by commas, written as arrays even when one appears once (dependency, item), so the JSON keeps its shape from file to file. For xmltodict-style and BadgerFish; JsonML's children are always a list"
+      "tooltip": "Comma-separated names to always write as arrays in xmltodict-style and BadgerFish",
+      "description": "Element names, separated by commas, written as arrays even when one appears once (dependency, item), so the JSON keeps its shape from file to file. For xmltodict-style and BadgerFish; JsonML's children are always a list"
     },
     "guess": {
       "label": "Guess numbers and bools",

@@ -38,7 +38,8 @@
     },
     "misfit": {
       "label": "Pictures it can't read",
-      "tooltip": "On a list of pictures: Stop at the first one without such a code, naming it; or Skip it, leaving it out of every list (the strip says how many). On one picture it's always an error",
+      "tooltip": "On a list, stop at the first unreadable picture or skip it. A single unreadable picture always gives an error",
+      "description": "On a list of pictures: Stop at the first one without such a code, naming it; or Skip it, leaving it out of every list (the strip says how many). On one picture it's always an error",
       "values": {
         "stop": "Stop",
         "skip": "Skip"

@@ -1,6 +1,7 @@
 {
   "title": "Normalise Unicode",
   "description": "Puts a text in one of Unicode's four normal forms (UAX #15, Unicode 18), so that texts that look the same have the same bytes: é typed as one character and as e with a combining accent both become one form. NFC composes (é as one character), NFD decomposes (e and the accent). NFKC and NFKD also replace compatibility characters with their plain ones: the ligature ﬁ becomes f i, ① becomes 1, full-width Ａ becomes A. The text is read as UTF-8; bytes that aren't UTF-8 are refused at their place.",
+  "summary": "Makes equivalent Unicode text use the same bytes in one of four normal forms",
   "ports": {
     "in": {
       "label": "Text",
@@ -14,7 +15,8 @@
   "params": {
     "form": {
       "label": "Form",
-      "tooltip": "NFC: canonical decomposition, then composition: é as one character, the form most text is in and the web's choice. NFD: canonical decomposition: é as e and a combining acute accent, marks in a standard order. NFKC and NFKD: the same, after compatibility decomposition too, which loses distinctions on purpose: ﬁ to f i, ① to 1, ² to 2, full-width and half-width forms to the plain ones. Use NFKC to compare or search text, not to keep it",
+      "tooltip": "NFC and NFD preserve distinctions. NFKC and NFKD can lose them, which helps when comparing or searching",
+      "description": "NFC: canonical decomposition, then composition: é as one character, the form most text is in and the web's choice. NFD: canonical decomposition: é as e and a combining acute accent, marks in a standard order. NFKC and NFKD: the same, after compatibility decomposition too, which loses distinctions on purpose: ﬁ to f i, ① to 1, ² to 2, full-width and half-width forms to the plain ones. Use NFKC to compare or search text, not to keep it",
       "values": {
         "nfc": "NFC",
         "nfd": "NFD",

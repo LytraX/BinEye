@@ -8,7 +8,8 @@
   "params": {
     "by": {
       "label": "By",
-      "tooltip": "What each item is of the numbers up to it, exactly as Reduce gives it for them, its kind and width too. AND, OR and XOR take integers. An empty list gives an empty list",
+      "tooltip": "The calculation for each prefix of the list. AND, OR and XOR require integers",
+      "description": "What each item is of the numbers up to it, exactly as Reduce gives it for them, its kind and width too. AND, OR and XOR take integers. An empty list gives an empty list",
       "values": {
         "sum": "Sum",
         "product": "Product",

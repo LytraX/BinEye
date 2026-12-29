@@ -1,6 +1,7 @@
 {
   "title": "Pin as a list",
-  "description": "A Tree monitor's pin with a list type (task 131): the array its path finds, as a list of its items, each the item type: text, number, bool or bytes (Query's Values' rules).",
+  "description": "A Tree monitor's pin with a list type: the array its path finds, as a list of its items, each the item type: text, number, bool or bytes (Query's Values' rules).",
+  "summary": "Turns the array at a Tree pin's path into a list of text, numbers, bools or bytes",
   "ports": {
     "in": {
       "label": "Tree",
@@ -22,7 +23,8 @@
     },
     "itemType": {
       "label": "Item type",
-      "tooltip": "What each match becomes in Values. Text: a string's text, a number or bool as written, a markup node's text. Number: read by the number reader. Bool: true or false. Bytes: the match's own bytes in the source, quotes and escapes kept",
+      "tooltip": "Read each match as text, a number, a bool, or its original bytes",
+      "description": "What each match becomes in Values. Text: a string's text, a number or bool as written, a markup node's text. Number: read by the number reader. Bool: true or false. Bytes: the match's own bytes in the source, quotes and escapes kept",
       "values": {
         "text": "Text",
         "number": "Number",
@@ -32,7 +34,8 @@
     },
     "mark": {
       "label": "Decimal mark",
-      "tooltip": "The character between a number's whole part and its fraction. Never guessed from a locale: 1,234 is a thousand in some countries and one point two three four in others",
+      "tooltip": "The character that separates the whole and fractional parts. Choose it to match the input",
+      "description": "The character between a number's whole part and its fraction. Never guessed from a locale: 1,234 is a thousand in some countries and one point two three four in others",
       "values": {
         "dot": "Dot (1.5)",
         "comma": "Comma (1,5)"
@@ -52,7 +55,8 @@
     },
     "as": {
       "label": "As",
-      "tooltip": "Auto: an integer when the text has no fraction or exponent, at the narrowest width that holds it, else a float. Integer: a value with a fractional part is an error, never rounded. Float: binary64, so every item is one kind",
+      "tooltip": "Integer refuses a fraction. Auto chooses an integer or a float from the text. Float always gives a 64-bit float",
+      "description": "Auto: an integer when the text has no fraction or exponent, at the narrowest width that holds it, else a float. Integer: a value with a fractional part is an error, never rounded. Float: binary64, so every item is one kind",
       "values": {
         "automatic": "Auto",
         "integer": "Integer",
@@ -61,7 +65,8 @@
     },
     "misfit": {
       "label": "Items that don't fit",
-      "tooltip": "A match that isn't of the item type (an object as text, a price that isn't a number): Stop names it and gives no Values; Skip leaves it out, and the strip says how many",
+      "tooltip": "Stop without a list if a match has the wrong type, or skip that match and report the count",
+      "description": "A match that isn't of the item type (an object as text, a price that isn't a number): Stop names it and gives no Values; Skip leaves it out, and the strip says how many",
       "values": {
         "stop": "Stop",
         "skip": "Skip"

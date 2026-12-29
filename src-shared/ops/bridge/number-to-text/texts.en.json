@@ -8,12 +8,14 @@
   "params": {
     "base": {
       "label": "Base",
-      "tooltip": "10, 16, 2 or 8. In 16, 2 and 8 an integer is written as its bits at its width, as the calculator writes it: -1 at 8 bits is FF. A float is written in base 10 only",
+      "tooltip": "Floats use base 10. Integers in base 16, 2 or 8 show the bits at their chosen width",
+      "description": "10, 16, 2 or 8. In 16, 2 and 8 an integer is written as its bits at its width, as the calculator writes it: -1 at 8 bits is FF. A float is written in base 10 only",
       "values": { "dec": "10", "hex": "16", "bin": "2", "oct": "8" }
     },
     "decimals": {
       "label": "Decimals",
-      "tooltip": "A float's decimals. Shortest: the fewest digits that read back to the same 64-bit float (0.1 stays 0.1), with an exponent from 1e16 up and under 1e-4. Fixed: a count of decimals, rounding the float's exact value half to even, so 2.675 to 2 decimals is 2.67 (the float is 2.67499999…). An integer is written exactly, without decimals",
+      "tooltip": "Shortest reads back to the same float. Fixed rounds to the chosen decimal places. Integers stay exact",
+      "description": "A float's decimals. Shortest: the fewest digits that read back to the same 64-bit float (0.1 stays 0.1), with an exponent from 1e16 up and under 1e-4. Fixed: a count of decimals, rounding the float's exact value half to even, so 2.675 to 2 decimals is 2.67 (the float is 2.67499999…). An integer is written exactly, without decimals",
       "values": { "shortest": "Shortest", "fixed": "Fixed" }
     },
     "places": {

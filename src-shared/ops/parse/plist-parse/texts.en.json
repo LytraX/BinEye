@@ -8,7 +8,8 @@
     },
     "out": {
       "label": "Tree",
-      "tooltip": "The property list as a tree, for a Tree monitor. A date is shown as a date, data as Base64; pins, Query and Format JSON read both as strings. An array's dict or array marks its bytes in a Hex view of the input"
+      "tooltip": "The property list as a tree, with dates shown as dates and data as Base64",
+      "description": "The property list as a tree, for a Tree monitor. A date is shown as a date, data as Base64; pins, Query and Format JSON read both as strings. An array's dict or array marks its bytes in a Hex view of the input"
     }
   },
   "params": {

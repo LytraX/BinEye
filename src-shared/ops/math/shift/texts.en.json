@@ -25,7 +25,8 @@
     },
     "amount": {
       "label": "Amount",
-      "tooltip": "Bits to shift by, 0 to 1024: at a chosen width, a shift by the width or more shifts every bit out (0, or all ones for >> of a negative). A rotate uses the remainder"
+      "tooltip": "Bits to shift or rotate. A shift can move every bit out. A rotate wraps around the chosen width",
+      "description": "Bits to shift by, 0 to 1024: at a chosen width, a shift by the width or more shifts every bit out (0, or all ones for >> of a negative). A rotate uses the remainder"
     }
   },
   "errors": {

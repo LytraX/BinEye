@@ -96,6 +96,26 @@ function fact(of: DocOp, param: string, name: string): string | undefined {
   return found && plainText(found.text);
 }
 
+it('uses the full port and setting descriptions when present', () => {
+  const tooltip = 'The short hover';
+  const description = 'The full text for the reference page. '.repeat(5).trim();
+  const of = op('bytes.op.test', {
+    params: [{ id: 'value', type: 'int', control: 'number', default: 0 }],
+    paramTexts: { value: { label: 'Value', tooltip, description } },
+  });
+  of.texts.ports.out = { ...PORT, tooltip, description };
+  const lines = shown(of).flatMap(block =>
+    block.kind === 'fields' ? block.items.map(({ id, text }) => [id, plainText(text)]) : []
+  );
+  expect(lines).toEqual(
+    expect.arrayContaining([
+      ['port-in', PORT.tooltip],
+      ['port-out', description],
+      ['param-value', description],
+    ])
+  );
+});
+
 const size = (id: string, limits: Partial<OpParam>): OpParam =>
   ({ id, type: 'int', control: 'number', unit: 'bytes', default: 0, ...limits }) as OpParam;
 

@@ -1,10 +1,12 @@
 {
   "title": "Compose cookie",
   "description": "Writes a Set-Cookie header's value from a cookie's record (the shape Parse cookies gives), or a Cookie header from pairs, as a server must write them (RFC 6265 4.1). Strict: the name is a token, the value cookie-octets (in double quotes or not), Domain, Path and other attributes printable US-ASCII without ; and Max-Age a whole number; anything else is refused with the field and the character named, never encoded here (URL encode makes a value safe). The attributes are written in the record's order, named as spelling writes them (Parse cookies keeps the case they were written in) or else with RFC 6265's spelling; other's where it stands, or each at its at, its place among the attributes, so Parse cookies' records come back as they were written; Expires from a date in the date ops' form, written in UTC as IMF-fixdate (Wed, 09 Jun 2021 10:18:14 GMT). A list of cookies gives a line each. Auto writes a record by its form (Set-Cookie or Cookie, as Parse cookies reads it); without one, a record, or a list of records with attributes, is Set-Cookie and any other list a Cookie header's pairs. SameSite=None without Secure is written as asked, though browsers refuse that cookie. The header name (Set-Cookie: or Cookie:) isn't written",
+  "summary": "Writes a Set-Cookie value from a cookie record or a Cookie value from pairs",
   "ports": {
     "in": {
       "label": "Cookie",
-      "tooltip": "A cookie's record (name, value, expires, maxAge, domain, path, secure, httpOnly, sameSite, partitioned, other, spelling, form), a list of them, or pairs; or JSON text holding one"
+      "tooltip": "A cookie record, a list of records or pairs, or JSON text holding the same",
+      "description": "A cookie's record (name, value, expires, maxAge, domain, path, secure, httpOnly, sameSite, partitioned, other, spelling, form), a list of them, or pairs; or JSON text holding one"
     },
     "out": {
       "label": "Header",
@@ -14,7 +16,8 @@
   "params": {
     "form": {
       "label": "Form",
-      "tooltip": "Auto: by the records' form; without one, a record, or a list of records with attributes, is Set-Cookie and any other list a Cookie header's pairs. Or the form chosen",
+      "tooltip": "Use the form in the record, choose one, or let Auto pick from the kind of input",
+      "description": "Auto: by the records' form; without one, a record, or a list of records with attributes, is Set-Cookie and any other list a Cookie header's pairs. Or the form chosen",
       "values": {
         "auto": "Auto",
         "setCookie": "Set-Cookie",

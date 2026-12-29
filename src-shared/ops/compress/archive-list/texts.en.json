@@ -1,6 +1,7 @@
 {
   "title": "List archive",
   "description": "Lists the entries of a ZIP, a tar, a 7z or a RAR (RAR5, and 1.5 to 4.x): each one's name, kind, sizes, method, time and where its data is in the archive, for a Tree view that highlights an entry's data in a Hex view; and the archive's own facts. ZIP is read from its central directory, as unzip reads it; tar header by header; a 7z from its header (unpacked first when it's packed); a RAR header by header. Nothing is written to a disk, and nothing is guessed: bytes that aren't the format fail, saying what they are. A .tar.gz is Deflate decompress, then List archive (tar). A volume of a split 7z or a RAR set is refused in words",
+  "summary": "Lists entries and archive facts from ZIP, tar, 7z or RAR. An entry can mark its data in a Hex view",
   "ports": {
     "in": {
       "label": "Archive",
@@ -8,11 +9,13 @@
     },
     "password": {
       "label": "Password",
-      "tooltip": "For a 7z whose header is encrypted (7z -mhe): its password, as bytes, read as UTF-8 text (7-Zip's password is Unicode). Nothing else needs one to be listed. The op never stores it: it's kept only where you keep it (an Input node, by its own rules)"
+      "tooltip": "Password for a 7z with an encrypted header, as UTF-8 bytes",
+      "description": "For a 7z whose header is encrypted (7z -mhe): its password, as bytes, read as UTF-8 text (7-Zip's password is Unicode). Nothing else needs one to be listed. The op never stores it: it's kept only where you keep it (an Input node, by its own rules)"
     },
     "entries": {
       "label": "Entries",
-      "tooltip": "A tree: an array of the entries in the archive's order, each with its name (the full path, as stored), its kind (file, folder or link, with the link's target; tar's devices and FIFOs are special), its size, its method, the time it was modified and its start and end (its data in the archive: the first byte and the byte past its last). A ZIP's also have their compressed size, CRC-32, whether they're encrypted and how (encryption: none, zipcrypto, aes-128, aes-192, aes-256, or strong for PKWARE's strong encryption; a WinZip AES entry's method is the one under its encryption, and an AE-2 entry's CRC-32 is 00000000, as it's stored). A time is ISO 8601: in UTC with a Z, or a ZIP's DOS time with no zone, the local time where it was made. A 7z's and a RAR's also say solid (its data is in a block with other entries': extracting it decodes the block from its start), and a 7z's anti (an update's deletion); their method is in words (a 7z's coders, \"bcj lzma2\"; a RAR's \"normal\", with version, the RAR version its data needs), their CRC-32 is null when the archive has none, and start and end are there only where the entry's bytes are its own in the archive: a solid 7z entry's row marks its whole block. A 7z's and a RAR5's times are in UTC; a RAR4's DOS time has no zone, as a ZIP's. A name that can't be read is null, with nameHex (its bytes as stored, in hex) and nameError: notUtf8 (the format says it's UTF-8 and it isn't: a tar's, a RAR5's, a ZIP's with bit 11 or a Unicode path field), notUtf16 (a 7z's or a RAR 3's UTF-16 with a lone surrogate) or codePage (a RAR4 name past ASCII with no Unicode form: the code page it was made in isn't stated). Nothing is guessed: extract it by its Index. A link's target the same: targetHex, targetError"
+      "tooltip": "Entries in archive order, with paths, kinds, sizes, methods, dates and data offsets",
+      "description": "A tree: an array of the entries in the archive's order, each with its name (the full path, as stored), its kind (file, folder or link, with the link's target; tar's devices and FIFOs are special), its size, its method, the time it was modified and its start and end (its data in the archive: the first byte and the byte past its last). A ZIP's also have their compressed size, CRC-32, whether they're encrypted and how (encryption: none, zipcrypto, aes-128, aes-192, aes-256, or strong for PKWARE's strong encryption; a WinZip AES entry's method is the one under its encryption, and an AE-2 entry's CRC-32 is 00000000, as it's stored). A time is ISO 8601: in UTC with a Z, or a ZIP's DOS time with no zone, the local time where it was made. A 7z's and a RAR's also say solid (its data is in a block with other entries': extracting it decodes the block from its start), and a 7z's anti (an update's deletion); their method is in words (a 7z's coders, \"bcj lzma2\"; a RAR's \"normal\", with version, the RAR version its data needs), their CRC-32 is null when the archive has none, and start and end are there only where the entry's bytes are its own in the archive: a solid 7z entry's row marks its whole block. A 7z's and a RAR5's times are in UTC; a RAR4's DOS time has no zone, as a ZIP's. A name that can't be read is null, with nameHex (its bytes as stored, in hex) and nameError: notUtf8 (the format says it's UTF-8 and it isn't: a tar's, a RAR5's, a ZIP's with bit 11 or a Unicode path field), notUtf16 (a 7z's or a RAR 3's UTF-16 with a lone surrogate) or codePage (a RAR4 name past ASCII with no Unicode form: the code page it was made in isn't stated). Nothing is guessed: extract it by its Index. A link's target the same: targetHex, targetError"
     },
     "names": {
       "label": "Names",
@@ -24,13 +27,15 @@
     },
     "archive": {
       "label": "Archive",
-      "tooltip": "A tree of one object, the archive's own facts: its format (ZIP, tar, 7z, RAR4 or RAR5), its version, whether it's solid, locked or has a recovery record (RAR: listed only, nothing is repaired with it), whether its headers are encrypted, and its comment (a ZIP's in IBM 437; a RAR5's in UTF-8; a RAR4's when it's ASCII; null, with commentUnread saying why, when it's there and not read: compressed, or in a code page that isn't stated)"
+      "tooltip": "Archive-wide facts as a tree, including format, flags, header encryption and comment",
+      "description": "A tree of one object, the archive's own facts: its format (ZIP, tar, 7z, RAR4 or RAR5), its version, whether it's solid, locked or has a recovery record (RAR: listed only, nothing is repaired with it), whether its headers are encrypted, and its comment (a ZIP's in IBM 437; a RAR5's in UTF-8; a RAR4's when it's ASCII; null, with commentUnread saying why, when it's there and not read: compressed, or in a code page that isn't stated)"
     }
   },
   "params": {
     "format": {
       "label": "Format",
-      "tooltip": "Detect reads the signatures only: a tar's first header (ustar's or GNU's magic, its checksum), a ZIP's end record, or a 7z's or RAR's signature at 0 (a self-extracting archive, its signature further in, isn't searched for). It never guesses: an old tar, from before ustar, has no signature, so choose tar for one. ZIP, tar, 7z or RAR read that format alone, and bytes of another fail, saying what they are. RAR is RAR5 or RAR 1.5 to 4.x, by its signature",
+      "tooltip": "Choose tar for old files without a signature. A chosen format refuses other formats",
+      "description": "Detect reads the signatures only: a tar's first header (ustar's or GNU's magic, its checksum), a ZIP's end record, or a 7z's or RAR's signature at 0 (a self-extracting archive, its signature further in, isn't searched for). It never guesses: an old tar, from before ustar, has no signature, so choose tar for one. ZIP, tar, 7z or RAR read that format alone, and bytes of another fail, saying what they are. RAR is RAR5 or RAR 1.5 to 4.x, by its signature",
       "values": {
         "detect": "Detect",
         "zip": "ZIP",

@@ -158,6 +158,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Changed
 
+- BitsMixer: shorter hovers on ports, output rows, settings and the ops list.
 - BitsMixer: dropping files on the sheet is one step of the undo, and a file that can't be read is said and
   leaves no empty node.
 - *Move* and *Select* replace *Drag Lock* in the toolbar. Your choice is kept: on is *Move*, off is

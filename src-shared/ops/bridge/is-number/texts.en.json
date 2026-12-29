@@ -14,7 +14,8 @@
   "params": {
     "mark": {
       "label": "Decimal mark",
-      "tooltip": "The character between a number's whole part and its fraction. Never guessed from a locale: 1,234 is a thousand in some countries and one point two three four in others",
+      "tooltip": "The character that separates the whole and fractional parts. Choose it to match the input",
+      "description": "The character between a number's whole part and its fraction. Never guessed from a locale: 1,234 is a thousand in some countries and one point two three four in others",
       "values": {
         "dot": "Dot (1.5)",
         "comma": "Comma (1,5)"
@@ -34,7 +35,8 @@
     },
     "as": {
       "label": "As",
-      "tooltip": "Auto: an integer when the text has no fraction or exponent, at the narrowest width that holds it, else a float. Integer: a value with a fractional part is an error, never rounded. Float: binary64, so every item is one kind",
+      "tooltip": "Integer refuses a fraction. Auto chooses an integer or a float from the text. Float always gives a 64-bit float",
+      "description": "Auto: an integer when the text has no fraction or exponent, at the narrowest width that holds it, else a float. Integer: a value with a fractional part is an error, never rounded. Float: binary64, so every item is one kind",
       "values": {
         "automatic": "Auto",
         "integer": "Integer",

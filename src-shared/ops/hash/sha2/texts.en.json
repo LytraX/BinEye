@@ -1,6 +1,7 @@
 {
   "title": "SHA-2",
   "description": "A SHA-2 digest (FIPS 180-4): SHA-256 by default, or SHA-224, SHA-384, SHA-512 and SHA-512's truncations SHA-512/224 and SHA-512/256 (their own initial values, not a cut SHA-512).",
+  "summary": "Computes a SHA-2 digest, with SHA-256 by default",
   "ports": {
     "in": {
       "label": "Bytes",

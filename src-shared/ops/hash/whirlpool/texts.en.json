@@ -1,6 +1,7 @@
 {
   "title": "Whirlpool",
   "description": "The Whirlpool digest (ISO/IEC 10118-3, the final version of 2003), 64 bytes: a 512-bit hash on an AES-like block cipher, chosen by NESSIE and used by TrueCrypt and VeraCrypt. The earlier Whirlpool-0 and Whirlpool-T give other digests.",
+  "summary": "Computes the 64-byte Whirlpool digest",
   "ports": {
     "in": {
       "label": "Bytes",

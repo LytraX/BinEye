@@ -1,6 +1,7 @@
 {
   "title": "Hex decode",
   "description": "Turns hex text back into bytes, as pasting into an Input does: spaces, line breaks, commas, colons and semicolons between bytes, 0x or \\x before a byte, and brackets around a C or JSON array are all fine.",
+  "summary": "Turns hex text into bytes, accepting separators, byte prefixes and array brackets",
   "ports": {
     "in": { "label": "Hex", "tooltip": "The hex text, as bytes" },
     "out": { "label": "Bytes", "tooltip": "The decoded bytes" }

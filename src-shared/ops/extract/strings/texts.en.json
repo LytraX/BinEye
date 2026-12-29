@@ -5,7 +5,8 @@
     "in": { "label": "Bytes", "tooltip": "The bytes to search" },
     "matches": {
       "label": "Matches",
-      "tooltip": "A tree: an array of the runs in the order they start, each with its text, its start and end (its first byte and the byte past its last, counted from 0) and its encoding (ascii or utf-16le)"
+      "tooltip": "Found strings in order, as a tree with their text, byte offsets and encoding",
+      "description": "A tree: an array of the runs in the order they start, each with its text, its start and end (its first byte and the byte past its last, counted from 0) and its encoding (ascii or utf-16le)"
     },
     "values": {
       "label": "Values",
@@ -20,7 +21,8 @@
   "params": {
     "encoding": {
       "label": "Encoding",
-      "tooltip": "ASCII: one byte a character. UTF-16LE: two bytes a character, the low one first, at any offset (Windows' wide strings, as strings -el). Both: the two together, in the order they start",
+      "tooltip": "Read one-byte ASCII, little-endian UTF-16 at any offset, or both in file order",
+      "description": "ASCII: one byte a character. UTF-16LE: two bytes a character, the low one first, at any offset (Windows' wide strings, as strings -el). Both: the two together, in the order they start",
       "values": { "ascii": "ASCII", "utf16le": "UTF-16LE", "both": "Both" }
     },
     "shortest": {
@@ -29,7 +31,8 @@
     },
     "maxMatches": {
       "label": "Most matches",
-      "tooltip": "Past this many runs, Strings stops reading and gives the first ones, so a short Shortest over a large file can't fill the memory. The last run given then says truncated: true, and stoppedAt, where the first run not given starts"
+      "tooltip": "Stop after this many strings. If more are found, the last result marks where reading stopped",
+      "description": "Past this many runs, Strings stops reading and gives the first ones, so a short Shortest over a large file can't fill the memory. The last run given then says truncated: true, and stoppedAt, where the first run not given starts"
     }
   },
   "errors": {},

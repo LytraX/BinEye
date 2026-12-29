@@ -13,7 +13,8 @@
   "params": {
     "ignoreCase": {
       "label": "Ignore ASCII case",
-      "tooltip": "On: the letters A–Z match a–z, and nothing else: bytes aren't text, so é and É still differ. To compare as Unicode text, decode the bytes first (Decode text) and use Compare text's Ignore case"
+      "tooltip": "Treat A–Z and a–z as equal. An accented letter still differs from its other case",
+      "description": "On: the letters A–Z match a–z, and nothing else: bytes aren't text, so é and É still differ. To compare as Unicode text, decode the bytes first (Decode text) and use Compare text's Ignore case"
     }
   },
   "errors": {},

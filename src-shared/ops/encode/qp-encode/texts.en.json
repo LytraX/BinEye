@@ -1,6 +1,7 @@
 {
   "title": "Quoted-printable encode",
   "description": "Writes bytes as quoted-printable text (RFC 2045, MIME): printable ASCII stays, other bytes become = and two hex digits, and lines are kept to 76 characters with soft line breaks.",
+  "summary": "Writes bytes as quoted-printable text with soft line breaks",
   "ports": {
     "in": { "label": "Bytes", "tooltip": "The bytes to encode" },
     "out": { "label": "Quoted-printable", "tooltip": "The quoted-printable text, as bytes" }

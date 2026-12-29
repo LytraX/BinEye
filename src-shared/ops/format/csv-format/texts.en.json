@@ -1,6 +1,7 @@
 {
   "title": "Format CSV",
   "description": "Writes a tree as CSV text (RFC 4180): a list of records, its columns the first record's names then any name a later record adds, with a header row of the names; or a list of lists, row by row. Text is written as it is, numbers as JSON writes them, true and false, null as an empty field, and a record or a list inside a cell as compact JSON. Fields are quoted only where they need it: the delimiter, a quote, a line break, or a space at either end.",
+  "summary": "Writes a list of records or a list of lists as CSV",
   "ports": {
     "in": {
       "label": "Tree",
@@ -36,7 +37,8 @@
     },
     "endLine": {
       "label": "End with a line break",
-      "tooltip": "On: the last row ends with a line break too, as spreadsheets, Python's csv and pandas write. Off: nothing follows the last row. RFC 4180 allows either; Parse CSV reads both the same"
+      "tooltip": "Put a line break after the last row too. Parse CSV reads the file either way",
+      "description": "On: the last row ends with a line break too, as spreadsheets, Python's csv and pandas write. Off: nothing follows the last row. RFC 4180 allows either; Parse CSV reads both the same"
     }
   },
   "errors": {

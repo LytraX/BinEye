@@ -1,6 +1,7 @@
 {
   "title": "Read PQ key",
   "description": "An ML-KEM key or ciphertext, or an ML-DSA key or signature, as a tree of its parts with FIPS 203's and FIPS 204's names, each part the bytes it is in the input: a row's click marks them in a Hex view, and a pin gives them. The parameter set is found from the size. ML-KEM's encapsulation key is t_hat (the public vector t̂, encoded) and rho (ρ, the matrix's seed); its decapsulation key dk_PKE (the secret vector ŝ, encoded), ek (the encapsulation key), h_ek (H(ek), SHA3-256 of ek) and z (the implicit rejection value); its ciphertext c1 (c₁, the compressed vector u) and c2 (c₂, the compressed polynomial v). ML-DSA's public key is rho (ρ) and t1 (the high bits of t); its private key rho (ρ), K (the signing seed), tr (SHAKE256 of the public key), s1 and s2 (the secret vectors) and t0 (the low bits of t); its signature c_tilde (c̃, the commitment hash), z (the response) and h (the hint). Rows marked computed (k, the parameter set) are worked out, not read.",
+  "summary": "Shows the parts of an ML-KEM key or ciphertext or an ML-DSA key or signature as a tree",
   "ports": {
     "in": {
       "label": "Key",
@@ -14,7 +15,8 @@
   "params": {
     "kind": {
       "label": "Kind",
-      "tooltip": "What the bytes are: the sizes repeat across kinds (an ML-KEM-1024 encapsulation key and its ciphertext are both 1,568 bytes), so the kind can't be found from them",
+      "tooltip": "Choose what the bytes hold. Different key and ciphertext kinds can have the same size",
+      "description": "What the bytes are: the sizes repeat across kinds (an ML-KEM-1024 encapsulation key and its ciphertext are both 1,568 bytes), so the kind can't be found from them",
       "values": {
         "mlkemEk": "ML-KEM encapsulation key",
         "mlkemDk": "ML-KEM decapsulation key",

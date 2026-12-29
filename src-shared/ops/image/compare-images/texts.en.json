@@ -42,7 +42,8 @@
     },
     "shows": {
       "label": "Picture shows",
-      "tooltip": "Difference: how far apart each channel is, black where nothing differs; a difference in alpha alone is black too. Mask: white where a pixel differs, black where it doesn't",
+      "tooltip": "Show channel differences, or a white mask wherever any channel differs",
+      "description": "Difference: how far apart each channel is, black where nothing differs; a difference in alpha alone is black too. Mask: white where a pixel differs, black where it doesn't",
       "values": {
         "difference": "Difference",
         "mask": "Mask"

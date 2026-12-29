@@ -54,7 +54,8 @@
     },
     "keepRows": {
       "label": "Keep damaged",
-      "tooltip": "Off: a damaged file is refused. On: the whole rows that are sure to be right make a shorter picture: those before a PNG's damage, unless a checksum is wrong, and those of a JPEG, a GIF, a BMP or a WebP that ends too early. In most BMPs they are the lower ones"
+      "tooltip": "Off refuses damaged files. On keeps only complete rows that can be read with certainty",
+      "description": "Off: a damaged file is refused. On: the whole rows that are sure to be right make a shorter picture: those before a PNG's damage, unless a checksum is wrong, and those of a JPEG, a GIF, a BMP or a WebP that ends too early. In most BMPs they are the lower ones"
     }
   },
   "errors": {

@@ -1,6 +1,7 @@
 {
   "title": "Slice list",
   "description": "The items from one index up to another, all of them or every second, third and so on, as Python's list[start:end:step]: a negative index counts from the end, and an index past either end stops there (an empty list, never an error). The items aren't copied.",
+  "summary": "Takes a range of list items, with an optional step. Negative indices count from the end",
   "ports": {
     "in": {
       "label": "List",

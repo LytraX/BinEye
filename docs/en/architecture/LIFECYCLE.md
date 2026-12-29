@@ -50,7 +50,7 @@ examples that run it and the start screen's examples with it. It changes and jud
 | **Look at its relatives**: the inverse, the ops of its folder, the code they share. The same mistake is often there too | You |
 | **The version** of an op counts releases, not changes ([Versions](bitsmixer/ENGINE.md#how-to-add-an-op)) | `check-version-bump.mjs` |
 | **A stored value keeps its meaning**, and a new parameter's default does what the op did before ([The writer's rules](bitsmixer/DOCUMENT.md#the-writers-rules)) | You |
-| **Its texts**: the description, tooltips, errors and the examples' captions are still true | You |
+| **Its texts**: the descriptions, tooltips, errors and the examples' captions are still true | You |
 | **Its examples**: results that changed, and whether the new behaviour deserves one | Results: the tests. A new one: you |
 | **Other ops' examples** that run it: their results and captions | Results: the tests. Captions: you |
 | **The guides**: read each listed place, and do its steps in the app when the behaviour or the look changed | That what they name exists: `npm run check-docs`. The text: you |

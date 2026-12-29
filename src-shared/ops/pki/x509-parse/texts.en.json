@@ -1,6 +1,7 @@
 {
   "title": "Parse X.509",
   "description": "A certificate, a CRL or a CSR (RFC 5280, RFC 2986), in PEM or DER, read by OpenSSL into a record: a certificate's version, serial, signature algorithm, issuer and subject (RFC 4514 text and each attribute), validity, public key (algorithm, size, curve, the SubjectPublicKeyInfo as PEM), extensions (the common ones decoded: alternative names, key usage, extended key usage, basic constraints, key identifiers, CRL distribution points, authority information access, policies; any other in hex), signature, SHA-1 and SHA-256 fingerprints, and whether it's self-signed; a CRL's issuer, updates, extensions and revoked entries with their reasons; a CSR's subject, public key, requested extensions and whether its signature is valid. A TRUSTED CERTIFICATE block (OpenSSL's -trustout) adds its trust settings: the uses trusted and rejected, and the alias. A PEM of several blocks is a bundle: the record is an array, one object per block. Auto skips the blocks that aren't certificates, CRLs or CSRs (a server's private key beside its certificate) and names them, by number and label only, in the first record's skipped list. Nothing else is verified: no chain, no dates against a clock, no revocation, and nothing is fetched",
+  "summary": "Reads a certificate, revocation list or certificate request into a record from PEM or DER",
   "ports": {
     "in": {
       "label": "PEM or DER",
@@ -14,7 +15,8 @@
   "params": {
     "kind": {
       "label": "Kind",
-      "tooltip": "Auto: by the PEM block's label (CERTIFICATE, TRUSTED CERTIFICATE, X509 CRL, CERTIFICATE REQUEST), skipping blocks of other labels, and DER tried as each in turn. Or read every block as the one kind chosen",
+      "tooltip": "Auto uses the PEM label or tries DER kinds in turn. Choosing a kind reads all blocks as that kind",
+      "description": "Auto: by the PEM block's label (CERTIFICATE, TRUSTED CERTIFICATE, X509 CRL, CERTIFICATE REQUEST), skipping blocks of other labels, and DER tried as each in turn. Or read every block as the one kind chosen",
       "values": {
         "auto": "Auto",
         "certificate": "Certificate",
