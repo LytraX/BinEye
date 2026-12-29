@@ -142,20 +142,24 @@ path only for what the user chose; the host checks every one.
 | `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. A file that is open already keeps its id, unless its path has another file by now: that one is opened, and the one before stays open under its id until it's closed. The file of a document open for writing may be saved into with no dialog. With `create` and `target: "save"`, a save into a path the save dialog returned: a staging file beside it (`staged`; `replaces` says whether a file has the name already) or, where none may be made beside it, the new file itself (`created`), finished by `saveCommit` or `saveAbort` (below, "A save over a file"). With `create` alone, the path itself, emptied and written in place (an exported chain); `close` with `discard` then removes a file that wasn't there before. `valueWrite` and `fileWrite` take only such a file. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened |
 | `take` | a file the page has the bytes of and no path for (dropped, pasted: "Files without a path" below), in pieces of at most 3 MiB, `data` in base64: the first without an `id`, whose reply has the one to send the next under; the last (`last`) is answered with the file open for the engine to read, as a picked one is. `drop` gives it up, and so does a page's start |
 | `sameFile` | whether a `path` the user chose is the file the host has open as `file`, by the file's identity, so another spelling or a link is the same file: *Save As* onto the document's own file is a Save. `at` tells a *Save* what the path has now: `same`, `other`, `missing` (its folder is there, on the file's disk, without it) or `unknown` (a drive or a share that's gone). `stamp`: the size, time and identity of the file that is there, held by another program or not |
+| `saveFolderEntries`, `saveFolderOpen` | the entries in the folder bound to this owner and node, or a staged save of a checked plain name inside it. The page supplies the entry name and whether replacement was confirmed. |
 | `saveCommit`, `saveAbort` | a staged save (`file`), its Save to file node's or its dialog's: put in the chosen file's place, or removed |
 | `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
 | `base`, `head`, `close`, `stat` | the session's file, from the note of that file's working copy (`docPath`); its first bytes (the app's Open), or with `whole` all of a file the user picked, up to 64 MiB in base64 (a Words document to link to); closing an engine file; a link's size and time |
 | `resolve` | a link's candidates (relative, absolute, same name), DOCUMENT.md's order and rules; answers its state, and its file id when ready. With `read` it answers the bytes instead, up to 64 MiB in base64, and opens nothing for the engine (a Number's Words document). A link not approved is never touched |
 | `allow`, `linkCreated` | an approval (a network path for the session only); a link the user just made, approved with its real path |
 | `approvalsCopy` | the user's own Save As: the document's approvals to the file they saved it to |
-| `known` | whether the host knows a path (for `__bmReveal`): a file picked, handed over or saved to this session, an allowed network link, a link this document's approvals hold, or a `.bineye` document on this computer; else `not-approved` |
+| `known` | whether the host knows a path (for `__bmReveal`): a file picked, handed over or saved to this session, an allowed network link, a link this document's approvals hold, a file one of its nodes writes to, or a `.bineye` document on this computer; with `folder`, only a folder one of its nodes writes to; else `not-approved` |
 | `library` | the chain library (below "The chain library"): `{ op: "library", action, ... }`, one of the operations of `tools/bitsmixer/library/store.ts`, answered `{ ok: true, reply }` with that operation's own reply (`changed` is an answer, not a refusal), on a thread of its own |
 
 Every link op (`resolve`, `allow`, `linkCreated`, `stat`, `approvalsCopy`) names the document's id
 and its file (`docPath`, empty for a document with no file): approvals belong to both (DOCUMENT.md,
 "Security"). A `docPath` the user didn't choose is refused.
 
-Save to file uses the same owner check. The desktop stores the file bindings in
+Save to file uses the same owner check. `bmChooseSaveFolder` opens a native folder dialog
+and binds its result to `folder:<node id>`. The page uses that binding to enumerate entries and
+open staging files by name. It cannot grant access to a folder by passing a path. Each file is staged and put in place as a
+single one is (below, "A save over a file"), and a symbolic link in the folder is refused. The desktop stores the file bindings in
 `save-destinations.json` beside `approvals.json` and replaces that file atomically. The Save
 dialog passes its result directly to the host's binding store. The page asks for status, adoption,
 forgetting or opening a save target by document owner and node id. Opening requires an exact owner
@@ -337,7 +341,7 @@ reopen", `locked`, `CreateFile failed (32)`; the second an Untitled sheet (the w
 open failed the same way). After: the three sheets each time, the active one shown, the old
 engine ended about 7 ms after the host's kill.
 
-**`__bmReveal({ path, doc?, docPath? })`**: *Show in folder*. The host asks its
+**`__bmReveal({ path, doc?, docPath?, folder? })`**: *Show in folder*. The host asks its
 own `known` (above) first, and refuses any other path (`not-approved`): a page can't make it open
 the file manager anywhere it names. The menu on the document's name in the file row asks it in both
 tools (`ui/file-toolbar/document-name.tsx`); Words' document reopened at launch was picked in an
@@ -349,6 +353,9 @@ they're the files built one per platform):
 - macOS: `NSWorkspace activateFileViewerSelectingURLs:`;
 - Linux: `org.freedesktop.FileManager1.ShowItems` on the session bus (Nautilus, Nemo, Dolphin,
   Thunar...), else `xdg-open` of the folder (nothing selected).
+
+With `folder: true` (*Open folder* on Save to file) it opens the folder itself (`ShellExecuteEx` on
+its item list, `openURL:`, `ShowFolders`), and only a folder one of the document's nodes writes to.
 
 A file that isn't there, or a file manager that doesn't open, answers `unavailable` with the
 reason, which the popover shows. A sheet reopened in a later session names files the host no

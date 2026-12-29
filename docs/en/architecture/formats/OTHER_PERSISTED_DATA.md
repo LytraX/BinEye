@@ -73,7 +73,7 @@ document's id, `<slot>` one of its working copies ([DOCUMENT.md](../bitsmixer/DO
 | `<slot>\n$dirty` | whether the working copy has changes its file doesn't |
 | `<doc>\n<source>` | the last file a linked or copied-in source had |
 | `<doc>\n<source>\n$files` | (4.4) the files it had, the newest first, at most 50: `[{ file, handle }]`, `file` being the JSON text of `[name, size, quick]`, what the reference says of the file (`quick` `null` when it has none) |
-| `save-destinations\n<doc>` | the files of *Save to file* nodes, and the sidebar's pins |
+| `save-destinations\n<doc>` | the file and folder choices of *Save to file* nodes, and the sidebar's pins |
 
 Without `$files` (written before 4.4) the last file is the one the reference means.
 

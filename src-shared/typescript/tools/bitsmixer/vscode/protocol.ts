@@ -21,6 +21,7 @@
  * editor) and a link the host's rules allow (`resolve`); every other file comes from a dialog the
  * extension showed, and the page gets a token for it, not a path to use.
  */
+import { isSaveEntryName } from '../save-entry-name';
 import { isPlainObject } from '../../../utils/object';
 
 /**
@@ -101,13 +102,26 @@ export type BmRequest =
   | { op: 'pickSave'; suggestedName: string; document?: string; filter?: BmFileFilter }
   /** Writes a file the page serves (`src`, `size` bytes) to a save dialog's token */
   | { op: 'writeFile'; token: string; src: string; size: number }
-  | { op: 'saveNodeStatus' | 'saveNodeAdopt' | 'saveNodeForget'; doc: string; node: string }
+  | {
+      op: 'saveNodeStatus' | 'saveNodeAdopt' | 'saveNodeForget';
+      doc: string;
+      node: string;
+      folder?: boolean;
+    }
+  | { op: 'saveFolderChoose' | 'saveFolderEntries'; doc: string; node: string }
   | { op: 'saveNodeChoose'; doc: string; node: string; suggestedName: string }
   | { op: 'saveNodePrune'; doc: string; nodes: string[]; pins?: Record<string, string[]> }
   /** A sheet's sidebar pins in the per-device map (the destinations' map, the same owner) */
   | { op: 'saveNodePins'; doc: string; sheet: string }
   | { op: 'saveNodeSetPins'; doc: string; sheet: string; pins: string[] }
-  | { op: 'saveNodeWrite'; doc: string; node: string; src: string; size: number }
+  | {
+      op: 'saveNodeWrite';
+      doc: string;
+      node: string;
+      src: string;
+      size: number;
+      entry?: { name: string; replace: boolean };
+    }
   | { op: 'liveSources'; tokens: string[] }
   /**
    * A link (bitsmixer-sources.md 2.2, 7): its state, and a token when it's ready. `doc` is the
@@ -124,9 +138,10 @@ export type BmRequest =
   | { op: 'stat'; doc: string; path: string }
   /**
    * Show in folder: VS Code's revealFileInOS, for a path the extension knows (a
-   * file its dialog gave, an approved link); any other is refused (`not-approved`)
+   * file its dialog gave, one a node writes to, an approved link); any other is refused
+   * (`not-approved`). `folder` opens a folder a node writes to
    */
-  | { op: 'reveal'; doc: string; path: string }
+  | { op: 'reveal'; doc: string; path: string; folder?: boolean }
   /**
    * The chain library (bitsmixer-chains.md 2.6), kept by the extension in its global storage:
    * `call` is one of its operations (`tools/bitsmixer/library/store.ts`, `LibraryOp`), checked
@@ -319,6 +334,13 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
       case 'saveNodeStatus':
       case 'saveNodeAdopt':
       case 'saveNodeForget':
+        return (
+          isBmDocId(v.doc) &&
+          isBmDocId(v.node) &&
+          (v.folder === undefined || typeof v.folder === 'boolean')
+        );
+      case 'saveFolderChoose':
+      case 'saveFolderEntries':
         return isBmDocId(v.doc) && isBmDocId(v.node);
       case 'saveNodePrune':
         return (
@@ -347,7 +369,16 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
           v.suggestedName.length <= 260
         );
       case 'saveNodeWrite':
-        return isBmDocId(v.doc) && isBmDocId(v.node) && isBmToken(v.src) && isBmOffset(v.size);
+        return (
+          isBmDocId(v.doc) &&
+          isBmDocId(v.node) &&
+          isBmToken(v.src) &&
+          isBmOffset(v.size) &&
+          (v.entry === undefined ||
+            (isPlainObject(v.entry) &&
+              isSaveEntryName(v.entry.name) &&
+              typeof v.entry.replace === 'boolean'))
+        );
       case 'resolve':
         return (
           isBmDocId(v.doc) &&
@@ -362,8 +393,13 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
         );
       case 'linkCreated':
       case 'stat':
-      case 'reveal':
         return isBmDocId(v.doc) && isPathString(v.path);
+      case 'reveal':
+        return (
+          isBmDocId(v.doc) &&
+          isPathString(v.path) &&
+          (v.folder === undefined || typeof v.folder === 'boolean')
+        );
       case 'library':
         return isPlainObject(v.call) && typeof v.call.action === 'string';
       default:

@@ -14,6 +14,7 @@ import {
   bindDestination,
   bindingOffer,
   copyDestinations,
+  folderKey,
   pinsKey,
   pinsOf,
   pruneDestinations,
@@ -107,6 +108,18 @@ describe('the per-device map', () => {
     pruneDestinations(map, OWNER, ['save-1'], { s1: ['n2', 'n7'], s2: [] });
     expect([...(map.get(OWNER)?.keys() ?? [])].sort()).toEqual(['pins:s1', 'save-1']);
     expect(pinsOf(map, OWNER, 's1')).toEqual(['n2']);
+  });
+
+  it('keeps a node’s folder beside its file, and prunes both with the node', () => {
+    const map: SaveBindings<string> = new Map();
+    bindDestination(map, OWNER, 'save-1', '/one.bin');
+    bindDestination(map, OWNER, folderKey('save-1'), '/frames');
+    bindDestination(map, OWNER, folderKey('save-2'), '/others');
+    pruneDestinations(map, OWNER, ['save-1']);
+    expect([...(map.get(OWNER) ?? [])]).toEqual([
+      ['save-1', '/one.bin'],
+      [folderKey('save-1'), '/frames'],
+    ]);
   });
 });
 

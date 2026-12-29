@@ -9,6 +9,7 @@
 #include "EngineHost.h"
 
 #include <WebView2.h>
+#include <shellapi.h>
 #include <shlobj.h>
 #include <wrl.h>
 
@@ -131,7 +132,7 @@ void listenForFiles(webview::webview& w, std::function<void(std::vector<std::str
                                  &token);
 }
 
-bool revealInFileManager(const std::string& utf8Path, std::string& error) {
+bool revealInFileManager(const std::string& utf8Path, bool folder, std::string& error) {
     int n = MultiByteToWideChar(CP_UTF8, 0, utf8Path.c_str(), -1, nullptr, 0);
     if (n <= 0) {
         error = "not a path";
@@ -139,17 +140,32 @@ bool revealInFileManager(const std::string& utf8Path, std::string& error) {
     }
     std::wstring wide(static_cast<size_t>(n), L'\0');
     MultiByteToWideChar(CP_UTF8, 0, utf8Path.c_str(), -1, wide.data(), n);
+    if (folder) {
+        const DWORD attributes = GetFileAttributesW(wide.c_str());
+        if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
+            error = "the folder isn't there";
+            return false;
+        }
+    }
     // On the UI thread, whose apartment the webview initialized; a thread without one gets its own
     HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     PIDLIST_ABSOLUTE item = ILCreateFromPathW(wide.c_str());
     HRESULT hr = E_FAIL;
-    if (item) {
+    if (item && folder) {
+        SHELLEXECUTEINFOW open{};
+        open.cbSize = sizeof(open);
+        open.fMask = SEE_MASK_IDLIST | SEE_MASK_FLAG_NO_UI;
+        open.lpVerb = L"explore";
+        open.lpIDList = item;
+        open.nShow = SW_SHOWNORMAL;
+        hr = ShellExecuteExW(&open) ? S_OK : HRESULT_FROM_WIN32(GetLastError());
+    } else if (item) {
         hr = SHOpenFolderAndSelectItems(item, 0, nullptr, 0);
-        ILFree(item);
     }
+    if (item) ILFree(item);
     if (SUCCEEDED(co)) CoUninitialize();
     if (!item) {
-        error = "the file isn't there";
+        error = folder ? "the folder isn't there" : "the file isn't there";
         return false;
     }
     if (FAILED(hr)) {

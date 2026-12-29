@@ -1,7 +1,7 @@
 /**
  * The views on a list (UI.md, "Lists"): a view's node and its sidebar tab show the same item, a
  * step in either moves both; Save, from the bar or the node's menu, writes the item shown; the
- * Entropy view measures the item shown; Save to file refuses a list in words and writes nothing.
+ * Entropy view measures the item shown; Save to file exports files from image and byte lists.
  */
 import '@i18n';
 import { MemoryRouter } from 'react-router';
@@ -18,7 +18,7 @@ import { TextMonitorNode } from '@/bitsmixer/features/nodes/text-monitor-node';
 import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
 import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor-node';
 import { SaveNode } from '@/bitsmixer/features/save/save-node';
-import { saveNodeHost } from '@/bitsmixer/features/save/save-node-host';
+import { saveFolderHost } from '@/bitsmixer/features/save/save-folder-host';
 import { saveMonitorDataFromMenu } from '@/bitsmixer/features/save/save-monitor';
 
 const mockRequest = jest.fn();
@@ -52,7 +52,7 @@ jest.mock('@ui/edit-popper', () => ({
 jest.mock('@/bitsmixer/features/document/document', () => ({
   documents: { saveNodeScope: () => ({ doc: 'sheet', path: '', slot: null, file: null }) },
 }));
-jest.mock('@/bitsmixer/features/save/save-node-host', () => ({ saveNodeHost: jest.fn() }));
+jest.mock('@/bitsmixer/features/save/save-folder-host', () => ({ saveFolderHost: jest.fn() }));
 jest.mock('@/bitsmixer/features/save/save-monitor', () => ({
   ...jest.requireActual<object>('@/bitsmixer/features/save/save-monitor'),
   saveMonitorDataFromMenu: jest.fn(),
@@ -143,13 +143,16 @@ beforeEach(() => {
   usePinDrafts.setState({ steps: {} });
   mockRequest.mockReset();
   jest.mocked(saveMonitorDataFromMenu).mockClear();
-  jest.mocked(saveNodeHost).mockReturnValue({
-    status: () => Promise.resolve({ kind: 'ready', file: { name: 'out.bin' } }),
-    choose: jest.fn(),
-    adopt: jest.fn(),
-    forget: jest.fn(),
-    write: jest.fn(),
-  });
+  jest
+    .mocked(saveFolderHost)
+    .mockReset()
+    .mockReturnValue({
+      status: () => Promise.resolve({ kind: 'ready', file: { name: 'frames' } }),
+      choose: jest.fn(),
+      adopt: jest.fn(),
+      forget: jest.fn(),
+      write: jest.fn(),
+    });
   const sheet = useSheetStore.getState();
   const source = sheet.addNode({ kind: 'op', op: 'generate.fill.pattern' }, { x: 0, y: 0 });
   parse = sheet.addNode({ kind: 'op', op: 'parse.media.parse' }, { x: 0, y: 0 });
@@ -279,20 +282,30 @@ it('reads a list of images at its own output, not at the first of its node', asy
 });
 
 describe('Save to file on a list', () => {
-  it('refuses it in words and writes nothing', async () => {
+  function show(items: typeof ITEMS) {
     const id = monitor('monitor.save');
-    serve(listOver(FILE, ITEMS));
+    serve(listOver(FILE, items));
     const node = useSheetStore.getState().nodes.find(n => n.id === id);
     const Node = SaveNode as unknown as ComponentType<{ node: typeof node }>;
     render(<Node node={node} />);
-    const words =
-      'Save to file writes one value, not a list. Pick an item with Item at, or put the items ' +
-      'together with Join.';
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(words));
+  }
+
+  it('uses the folder choice and enables Write when the list has items', async () => {
+    show(ITEMS);
+    await screen.findByText('2 files');
+    const write = await screen.findByRole('button', { name: 'Write' });
+    expect(screen.getByRole('button', { name: 'frames' })).toBeVisible();
+    expect(write).not.toHaveAttribute('aria-disabled', 'true');
+    await act(() => Promise.resolve(fireEvent.click(write)));
+    expect(jest.mocked(saveFolderHost).mock.results[0].value.write).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an empty list and keeps Write unavailable', async () => {
+    show([]);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The list is empty.'));
     const write = await screen.findByRole('button', { name: 'Write' });
     expect(write).toHaveAttribute('aria-disabled', 'true');
-    expect(write).toHaveAttribute('aria-description', words);
     fireEvent.click(write);
-    expect(jest.mocked(saveNodeHost).mock.results[0].value.write).not.toHaveBeenCalled();
+    expect(jest.mocked(saveFolderHost).mock.results[0].value.write).not.toHaveBeenCalled();
   });
 });

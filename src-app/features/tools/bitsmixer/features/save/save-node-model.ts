@@ -1,10 +1,12 @@
+import type { ListWritten } from './save-list';
+
 export interface SaveDestination {
   name: string;
   path?: string;
 }
 
 export type DestinationState = (
-  | { kind: 'loading' | 'empty' | 'download' | 'restricted' }
+  | { kind: 'loading' | 'empty' | 'download' | 'restricted' | 'unsupported' }
   | { kind: 'ready' | 'offer'; file: SaveDestination }
 ) & { corrupt?: boolean };
 
@@ -13,13 +15,14 @@ export interface SaveNodeHost {
   choose(): Promise<void>;
   adopt(): Promise<void>;
   forget(): Promise<void>;
-  write(): Promise<number | null>;
+  write(): Promise<number | ListWritten | null>;
   failure?(error: unknown): string;
 }
 
 type State = DestinationState & {
   busy?: 'choosing' | 'writing';
-  written?: { size: number; time: Date };
+  /** `count` and `remaining`: of a list, its files and those left from a longer one */
+  written?: { size: number; time: Date; count?: number; remaining?: number };
   failure?: string;
 };
 
@@ -89,10 +92,11 @@ export class SaveNodeModel {
     const destination = this.current;
     this.set({ ...destination, busy: 'writing', written: undefined, failure: undefined });
     try {
-      const size = await this.host.write();
+      const saved = await this.host.write();
+      const summary = typeof saved === 'number' ? { size: saved } : saved;
       this.set({
         ...destination,
-        written: size === null ? undefined : { size, time: new Date() },
+        written: summary ? { ...summary, time: new Date() } : undefined,
         failure: undefined,
       });
     } catch (error) {

@@ -29,8 +29,10 @@ bool initSharedBuffer(webview::webview& w, uint64_t& size, std::string& error);
 // - Windows: SHOpenFolderAndSelectItems;
 // - macOS: NSWorkspace activateFileViewerSelectingURLs:;
 // - Linux: org.freedesktop.FileManager1 ShowItems on the session bus, else xdg-open of the folder.
-// On the UI thread. The caller has checked the host knows the path (EngineHost, `known`).
-bool revealInFileManager(const std::string& utf8Path, std::string& error);
+// With `folder` the path is a folder, opened itself. On Windows never by its path: ShellExecute
+// given C:\a\out runs C:\a\out.exe when there is one. On the UI thread. The caller has checked the
+// host knows the path (EngineHost, `known`).
+bool revealInFileManager(const std::string& utf8Path, bool folder, std::string& error);
 
 #if defined(_WIN32)
 // WebView2 tells the paths of the page's `File`s that come with a message

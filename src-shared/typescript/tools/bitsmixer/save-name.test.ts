@@ -1,4 +1,5 @@
-import { extensionOf, isUtf8, safeBaseName, suggestedName } from './save-name';
+import { isSaveEntryName } from './save-entry-name';
+import { extensionOf, isUtf8, listSaveName, safeBaseName, suggestedName } from './save-name';
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
@@ -63,3 +64,18 @@ describe('Save the data as a file…: the suggested name', () => {
     expect(safeBaseName('x'.repeat(300))).toHaveLength(120);
   });
 });
+
+it('numbers an item using the last item’s width and its own extension', () => {
+  expect(listSaveName('ball.png', undefined, '.png', 6, 48).name).toBe('ball-07.png');
+  expect(listSaveName(undefined, 'ball', '.gif', 6, 9).name).toBe('ball-7.gif');
+  expect(listSaveName('a/b:c*?', undefined, '.txt', 0, 1).name).toBe('a-b-c--1.txt');
+  expect(listSaveName('x'.repeat(64), undefined, '.bin', 0, 1).name).toBe(
+    `${'x'.repeat(64)}-1.bin`
+  );
+  expect(listSaveName('AUX.jpg', undefined, '.png', 0, 1).name).toBe('_AUX.jpg-1.png');
+});
+
+it.each(['..', 'a/b', 'a\\b', 'a\nb', 'C:stream', 'NUL.txt', 'LPT².jpg', 'a.', 'a '])(
+  'refuses a name a host cannot safely open (%s)',
+  name => expect(isSaveEntryName(name)).toBe(false)
+);

@@ -68,6 +68,8 @@ export interface SourceLocation {
   browser: boolean;
   /** Show in folder: the host can open its file manager there (the desktop, VS Code) */
   canReveal: boolean;
+  /** A folder a node writes to: opened itself, rather than shown in the one it's in */
+  folder?: boolean;
 }
 
 export interface SourceFacts {

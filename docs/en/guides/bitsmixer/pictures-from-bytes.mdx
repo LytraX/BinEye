@@ -147,6 +147,15 @@ To see which frames changed, compare each with the one before it:
   gives each of them alone.
 - **Several files** work the same way: a list of files into <Op id="image.file.decode" /> gives a list of pictures.
 
+### Save every frame as a PNG
+
+1. Wire **All frames** of <Op id="image.file.decode" /> to a <Node id="bitsmixer/monitor.save" />.
+2. Name the Save to file node **ball**, press **Choose a folder…** and select an existing folder.
+3. Press **Write**. The six frames above appear as `ball-1.png` through `ball-6.png`.
+
+To save a list of files already encoded, wire the bytes straight into the same node. Each file
+gets the extension its bytes suggest.
+
 ### Save it as a file again
 
 <Op id="image.animation.encode" /> makes one file of a list of pictures. To turn the GIF above:

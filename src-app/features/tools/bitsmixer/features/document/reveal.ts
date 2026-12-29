@@ -1,7 +1,8 @@
 /**
  * Show in folder (UI.md, "Sources"): the system's file manager opens on a file
- * with it selected. The host decides, by its own rule, whether it shows the path: only a file the
- * user picked or loaded this session, or an approved link (HOST.md "Files"; VSCODE.md "Links"):
+ * with it selected, or on the folder a node writes to. The host decides, by its own rule, whether it
+ * shows the path: only a file the user picked or loaded this session, one a node of the document
+ * writes to, or an approved link (HOST.md "Files"; VSCODE.md "Links"):
  * - the desktop: its `__bmReveal` binding;
  * - VS Code: the extension, with VS Code's `revealFileInOS`;
  * - the web: never (a browser gives the page no path).
@@ -18,16 +19,17 @@ export interface RevealFailure {
   message: string;
 }
 
-/** Opens the file manager on the file; null when it did, else why not */
-export async function revealPath(path: string): Promise<RevealFailure | null> {
+/** Opens the file manager on the file, or in the folder; null when it did, else why not */
+export async function revealPath(path: string, folder = false): Promise<RevealFailure | null> {
   try {
     if (isVSCode) {
-      await vs.request({ op: 'reveal', doc: documents.docId, path });
+      await vs.request({ op: 'reveal', doc: documents.docId, path, folder });
     } else if (hasDesktopHost(globalThis)) {
       await revealFile(globalThis, {
         path,
         doc: documents.docId,
         docPath: useDocStore.getState().path,
+        folder,
       });
     } else {
       return { kind: 'failed', message: 'no host' };

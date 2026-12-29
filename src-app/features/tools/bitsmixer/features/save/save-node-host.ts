@@ -15,10 +15,10 @@ import * as web from '@/bitsmixer/features/document/web-storage';
 import { monitorSaveName, saveFailureText, writeMonitorValue } from './save-monitor';
 import type { DestinationState, SaveNodeHost } from './save-node-model';
 
-type Scope = ReturnType<typeof documents.saveNodeScope>;
+export type Scope = ReturnType<typeof documents.saveNodeScope>;
 type Target = (name: string, fill: FillFile, watch?: SaveWatch) => Promise<string | null>;
 
-function state(reply: Record<string, unknown>): DestinationState {
+export function destinationState(reply: Record<string, unknown>): DestinationState {
   const corrupt = reply.corrupt === true;
   if (reply.restricted) return { kind: 'restricted' };
   if (typeof reply.name === 'string') {
@@ -59,7 +59,8 @@ export function saveNodeHost(node: string, title: string | undefined, scope: Sco
 
   if (documents.host === 'desktop') {
     return {
-      status: async () => state(await docFile(globalThis, { op: 'saveStatus', ...native })),
+      status: async () =>
+        destinationState(await docFile(globalThis, { op: 'saveStatus', ...native })),
       choose: async () => {
         const name = await chosenName();
         stillHere();
@@ -102,7 +103,7 @@ export function saveNodeHost(node: string, title: string | undefined, scope: Sco
   }
   if (documents.host === 'vscode') {
     return {
-      status: async () => state(await vs.request({ op: 'saveNodeStatus', ...ref })),
+      status: async () => destinationState(await vs.request({ op: 'saveNodeStatus', ...ref })),
       choose: async () => {
         const suggestedName = await chosenName();
         stillHere();

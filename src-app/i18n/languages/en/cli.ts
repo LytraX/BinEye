@@ -179,7 +179,7 @@ export default {
           'A Check is a result too: one that --out, --sheet or --all asks for, or that --checks runs, ends with 1 when it fails.',
         write:
           'A result written into a file is all of it: the bytes that --format raw gives, a picture as a PNG, the text of a Check, a Diff, an Entropy view or a Report, with every line the text form leaves out. Each file gets its name only once the write is complete. A folder that isn’t there isn’t made. A result can’t go into the document, or into a file the run reads.',
-        save: 'A Save to file node writes only where --out NAME=FILE says, and only with --allow-writes: the document never says where. Without them it gives its value like any output.',
+        save: 'A Save to file node writes only where --out NAME=FILE says, and only with --allow-writes: the document never says where. Without them it gives its value like any output. A list is one output here too: the folder chosen in the app isn’t used.',
         patch:
           'A Diff in Lines gives a patch of the lines it shows removed and added, whole with --out NAME=FILE (in json it is cut at 64 KB), with its own options: when it ignores line endings, white space or case, applying the patch may not give B byte for byte, and the program says why. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',
         batch:

@@ -988,6 +988,53 @@ void registerBindings(webview::webview& w) {
     });
 
 #ifdef BINEYE_HAS_ENGINE
+    BindingGuard::bindGuardedAsync(
+        w, "bmChooseSaveFolder", [](const std::string& args, BindingGuard::Done done) {
+            std::array<std::string, 3> fields;
+            json_object* values = json_tokener_parse(args.c_str());
+            bool valid = values && json_object_get_type(values) == json_type_array &&
+                         json_object_array_length(values) == fields.size();
+            for (size_t i = 0; valid && i < fields.size(); ++i) {
+                auto* value = json_object_array_get_idx(values, i);
+                valid = value && json_object_get_type(value) == json_type_string;
+                if (valid) fields[i] = json_object_get_string(value);
+            }
+            if (values) json_object_put(values);
+            if (!valid) {
+                done(createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS));
+                return;
+            }
+            auto chosen = [fields, done = std::move(done)](const std::string& result) {
+                try {
+                    if (!BitsMixerBindings::rememberSaveDestination(fields[0], fields[1], fields[2],
+                                                                    result, true)) {
+                        done(createJsonResponse(false, "", "save-choice"));
+                        return;
+                    }
+                    json_object* reply = json_tokener_parse(result.c_str());
+                    json_object* ok = nullptr;
+                    const bool picked = reply && json_object_object_get_ex(reply, "success", &ok) &&
+                                        json_object_get_boolean(ok);
+                    if (reply) {
+                        json_object_object_del(reply, "path");
+                        done(json_object_to_json_string_ext(reply, JSON_C_TO_STRING_PLAIN));
+                        json_object_put(reply);
+                    } else {
+                        done(createJsonResponse(picked));
+                    }
+                } catch (const bineye::bitsmixer::links::SaveDestinationsReadError&) {
+                    done(createJsonResponse(false, "", "save-destinations-unreadable"));
+                } catch (const std::exception& e) {
+                    done(createJsonResponse(false, "", e.what()));
+                }
+            };
+#ifdef _WIN32
+            showOpenDialogAsync("", "", "", std::move(chosen), Pick::folder);
+#else
+            chosen(showOpenDialog("", "", "", Pick::folder));
+#endif
+        });
+
     BindingGuard::bindGuarded(w, "bmChooseSaveDestination", [](const std::string& args) {
         std::array<std::string, 4> fields;
         json_object* values = json_tokener_parse(args.c_str());

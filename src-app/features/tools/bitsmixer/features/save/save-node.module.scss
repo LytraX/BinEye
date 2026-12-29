@@ -32,19 +32,3 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-
-.popover {
-  z-index: 1300;
-}
-
-.path {
-  max-width: 320px;
-  padding: 8px;
-  border: 1px solid var(--joy-palette-neutral-outlinedBorder);
-  border-radius: 6px;
-  background: var(--joy-palette-background-popup);
-  color: var(--joy-palette-text-primary);
-  overflow-wrap: anywhere;
-  user-select: text;
-  font-size: 0.8rem;
-}

@@ -48,6 +48,7 @@ import { extensionOf, suggestedName } from '@shared/tools/bitsmixer/save-name';
 import {
   SAVE_CHUNK,
   saveBlocked,
+  SaidError,
   SaveCancelled,
   SaveValueChanged,
   writeInStretches,
@@ -62,9 +63,13 @@ export const PROGRESS_AFTER_MS = 1000;
 
 /**
  * A failed save in words: "The data wasn’t saved: …" with the engine's words for its error (the
- * host's or the browser's otherwise), and what became of the file it was writing
+ * host's or the browser's otherwise), and what became of the file it was writing. `stopped`: of a
+ * list's files, how many are written and which one failed
  */
-export function saveFailureText(error: unknown): string {
+export function saveFailureText(
+  error: unknown,
+  stopped?: { written: number; total: number; at?: string }
+): string {
   const failed = error instanceof SaveFailed ? error : null;
   const reason = failed ? failed.reason : error;
   const why =
@@ -72,10 +77,17 @@ export function saveFailureText(error: unknown): string {
       ? i18n.t('tools.bitsmixer.nodes.menu.save.cancelledWhy')
       : reason instanceof SaveValueChanged
         ? i18n.t('tools.bitsmixer.nodes.menu.save.changedWhy')
-        : reason instanceof BmError && reason.key
-          ? errorText({ key: reason.key, values: reason.values ?? {}, node: reason.node })
-          : docErrorText(reason);
-  const said = i18n.t('tools.bitsmixer.nodes.menu.save.notSaved', { why });
+        : reason instanceof SaidError
+          ? reason.message
+          : reason instanceof BmError && reason.key
+            ? errorText({ key: reason.key, values: reason.values ?? {}, node: reason.node })
+            : docErrorText(reason);
+  const said = stopped
+    ? i18n.t(`tools.bitsmixer.nodes.save.folder.${stopped.at ? 'stoppedAt' : 'stoppedWhy'}`, {
+        ...stopped,
+        why,
+      })
+    : i18n.t('tools.bitsmixer.nodes.menu.save.notSaved', { why });
   // A sentence ends before the file's: the reason's own stop, else one added
   const text = /[.!?…]$/.test(said) ? said : `${said}.`;
   const told = [text];
@@ -271,6 +283,8 @@ export function saveMonitorDataFromMenu(
 }
 
 interface MonitorValue {
+  type: string;
+  endPort: string;
   /** An image: where its PNG is, which is what's written */
   png?: string;
   /** The engine's node and port of the value */
@@ -287,7 +301,7 @@ function pngOf(monitor: string, type: string, node: string, port: string): { png
   return itemOf(type) === 'image' ? { png: imageOpId('png', viewItemId(monitor), 'out') } : {};
 }
 
-function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
+export function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
   const s = useSheetStore.getState();
   if (input) {
     const wire = wiredSource(s, input);
@@ -295,6 +309,8 @@ function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
     if (!wire || !edge) return null;
     return {
       node: wire.resultId,
+      type: wire.type,
+      endPort: wire.port,
       port: wire.first ? undefined : wire.port,
       upstream: nodeTitle(s.nodes.find(n => n.id === edge.from.node)),
       missing: wireIsEmpty(s, input),
@@ -313,6 +329,8 @@ function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
   if (!end) return null;
   const from = s.nodes.find(n => n.id === end.node) ?? s.nodes.find(n => n.id === e.from.node);
   return {
+    type: outputTypeOf(s, e.from),
+    endPort: end.port,
     node: end.node,
     port: wiredPort(s, e.to),
     ...pngOf(monitor, outputTypeOf(s, e.from), end.node, end.port),
@@ -376,11 +394,12 @@ export function savedOutput(monitor: string, input?: BmEdge['to']): string {
 let runsMade = 0;
 
 /** A save's run in its window's notice: shown after a second, its Cancel stopping the save */
-function startRun(total: number | null, stop: AbortController, win: Window) {
+export function startRun(total: number | null, stop: AbortController, win: Window, files = false) {
   const put = () => saveNoticeOf(win).getState().put(current);
   const run: SaveRun = {
     id: ++runsMade,
     stage: 'fill',
+    ...(files ? { files } : {}),
     written: 0,
     total,
     shown: false,

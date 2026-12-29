@@ -2,7 +2,7 @@
  * Where a source's file lives: a link's path, or the file an embedded source or an Input
  * node's value was loaded from, selectable, with its size and when it was loaded; Copy path, and
  * Show in folder where the host has a file manager to open (the desktop, VS Code). The web gives
- * the page no path: the popover says so and shows the name.
+ * the page no path: the popover says so and shows the name. A folder a node writes to is opened itself.
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,14 +33,14 @@ export function LocationBlock({ location }: { location: SourceLocation }) {
   const tt = t as unknown as Tt;
   const [failure, setFailure] = useState<RevealFailure | null>(null);
   const [revealing, setRevealing] = useState(false);
-  const { path } = location;
+  const { path, folder = false } = location;
   /** Show in folder; a path the host doesn't know yet asks first, with the links' Allow (7.1) */
   const reveal = (approve: boolean) => {
     if (!path) return;
     setRevealing(true);
     setFailure(null);
     void (approve ? allowPath(path) : Promise.resolve())
-      .then(() => revealPath(path))
+      .then(() => revealPath(path, folder))
       .catch(
         (error: unknown): RevealFailure => ({
           kind: 'failed',
@@ -49,8 +49,9 @@ export function LocationBlock({ location }: { location: SourceLocation }) {
       )
       .then(f => {
         setRevealing(false);
-        // A refusal after the user allowed it is the host's last word, not a second ask
-        setFailure(approve && f?.kind === 'refused' ? { ...f, kind: 'failed' } : f);
+        // A refusal after the user allowed it is the host's last word, not a second ask; a folder
+        // is known by the node's choice alone, which Allow doesn't change
+        setFailure((approve || folder) && f?.kind === 'refused' ? { ...f, kind: 'failed' } : f);
       });
   };
   const facts = [
@@ -75,7 +76,7 @@ export function LocationBlock({ location }: { location: SourceLocation }) {
       {facts.length > 0 && <div className={styles.locationFacts}>{facts.join(' · ')}</div>}
       {location.browser && (
         <div className={styles.locationFacts} data-bm-source-browser>
-          {t('tools.bitsmixer.sources.location.browser')}
+          {t(`tools.bitsmixer.sources.location.${folder ? 'browserFolder' : 'browser'}`)}
         </div>
       )}
       {(path || location.canReveal) && (
@@ -97,11 +98,11 @@ export function LocationBlock({ location }: { location: SourceLocation }) {
             <button
               type="button"
               className={styles.action}
-              data-bm-source-action="showInFolder"
+              data-bm-source-action={folder ? 'openFolder' : 'showInFolder'}
               disabled={revealing}
               onClick={() => reveal(false)}
             >
-              {t('tools.bitsmixer.sources.location.showInFolder')}
+              {t(`tools.bitsmixer.sources.location.${folder ? 'openFolder' : 'showInFolder'}`)}
             </button>
           )}
         </div>

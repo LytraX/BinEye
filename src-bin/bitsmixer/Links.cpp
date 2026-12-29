@@ -618,6 +618,18 @@ std::string SaveDestinations::get(const std::string& owner, const std::string& n
     return file == doc->second.end() ? std::string{} : file->second;
 }
 
+bool SaveDestinations::holds(const std::string& owner, const std::string& path, bool folder) {
+    std::lock_guard<std::mutex> l(mu_);
+    const DestinationLock lock(u8(file_));
+    load();
+    const auto doc = entries_.find(owner);
+    if (doc == entries_.end()) return false;
+    return std::any_of(doc->second.begin(), doc->second.end(), [&](const auto& entry) {
+        return !isPinsKey(entry.first) && entry.second == path &&
+               (entry.first.rfind("folder:", 0) == 0) == folder;
+    });
+}
+
 std::string SaveDestinations::other(const std::string& owner, const std::string& node) const {
     if (!isOwnerKey(owner) || isPinsKey(node)) return {};
     const auto prefix = owner.substr(0, owner.find(' ') + 1);
@@ -701,7 +713,8 @@ void SaveDestinations::prune(const std::string& owner, const std::set<std::strin
     bool changed = false;
     for (auto it = nodes.begin(); it != nodes.end();) {
         if (!isPinsKey(it->first)) {
-            if (live.count(it->first)) {
+            if (live.count(it->first) ||
+                (it->first.compare(0, 7, "folder:") == 0 && live.count(it->first.substr(7)))) {
                 ++it;
             } else {
                 it = nodes.erase(it);

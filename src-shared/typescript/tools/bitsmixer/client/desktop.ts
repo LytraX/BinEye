@@ -41,9 +41,10 @@ export interface BmHostWindow {
    */
   __bmDocFile?(req: Json): Promise<Json>;
   /**
-   * Show in folder (bindings 2): { path, doc?, docPath? }. The host opens its file
+   * Show in folder (bindings 2): { path, doc?, docPath?, folder? }. The host opens its file
    * manager with the file selected, only for a path it knows (a file picked, handed over or saved
-   * to this session, an approved link); any other is refused (`not-approved`)
+   * to this session, one a node of the document writes to, an approved link); any other is refused
+   * (`not-approved`). `folder: true` opens a folder a node writes to
    */
   __bmReveal?(req: Json): Promise<Json>;
   /** Files dragged over the window: how many, and nothing the host would ask a disk for */
@@ -312,7 +313,7 @@ export async function docFile(win: unknown, req: Json): Promise<Json> {
  */
 export async function revealFile(
   win: unknown,
-  req: { path: string; doc?: string; docPath?: string | null }
+  req: { path: string; doc?: string; docPath?: string | null; folder?: boolean }
 ): Promise<void> {
   const w = win as BmHostWindow;
   if (!w.__bmReveal) throw new BmError('unavailable', 'this desktop host shows no folders');

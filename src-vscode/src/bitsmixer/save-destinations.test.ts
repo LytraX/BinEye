@@ -31,7 +31,15 @@ it('opens only saved bindings under the exact document owner and node', async ()
     expect(await destinations.get(b, node)).toBeNull();
     expect(await destinations.adopt(b, node)).toBe(target);
     expect(await destinations.get(b, node)).toBe(target);
+    expect(await destinations.holds(b, target, false)).toBe(true);
+    expect(await destinations.holds(b, target, true)).toBe(false);
+    expect(await destinations.holds(b, dir, true)).toBe(false);
+    await destinations.choose(b, 'folder:save', () => Promise.resolve(dir));
+    expect(await destinations.holds(b, dir, true)).toBe(true);
+    expect(await destinations.holds(b, dir, false)).toBe(false);
+    expect(await destinations.holds(a, dir, true)).toBe(false);
     await destinations.forget(b, node);
+    expect(await destinations.holds(b, target, false)).toBe(false);
     await destinations.prune(c, []);
     const reopened = new SaveDestinations(dir, steady);
     expect(await reopened.get(a, node)).toBe(target);

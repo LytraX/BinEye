@@ -16,6 +16,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Added
 
+- BitsMixer: *Save to file* writes a list of images or of bytes as files into a folder you choose, such
+  as every frame of an animation.
 - Settings → General: turn off *Show tooltips* to hide explanations. Errors, cut-off text and values
   still show.
 - BitsMixer: *Generate* fills a key, an IV, a nonce or a salt with random bytes, on AES, DES, Blowfish
@@ -160,6 +162,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Changed
 
+- BitsMixer: the name of *Save to file*'s file opens the popover a source's file has, with *Copy path* and
+  *Show in folder*.
 - Tooltips that explain a control wait half a second. Errors and values still appear after a tenth
   of a second.
 - BitsMixer: shorter hovers on ports, output rows, settings and the ops list.

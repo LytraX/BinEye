@@ -416,21 +416,23 @@ const texts: BitsmixerDocsTexts = {
     'monitor.save': {
       about: [
         'Choose the file once, then press Write each time you want the value in it. Nothing is written until you do. The file is remembered on this device only, never in the document.',
-        'In a browser that can’t write to a file you chose, each write is a download.',
+        'For a list of images or bytes, choose a folder and press Write. Images are written as PNG and each file is numbered in list order.',
+        'In a browser that can’t write to a file you chose, each write is a download, and a list can’t be written.',
       ],
       inputs: [
         { id: 'in', name: 'Bytes', text: 'The bytes to write. A text is written as UTF-8.' },
       ],
       outputs: [],
       controls: {
-        choose: 'Opens the system’s dialog for a file’s name and place.',
-        write: 'Writes the value to the file, in place of what it held.',
+        choose: 'Opens the system’s dialog for a file’s name and place, or for a list’s folder.',
+        write:
+          'Writes the value to the file, or each item of an image or byte list to the chosen folder.',
         adopt: 'Uses the file that another copy of this sheet writes to.',
         another: 'Writes to another file from now on.',
-        forget: 'Takes the file off this node. The file itself stays.',
+        forget: 'Takes the file or the folder off this node. What was written stays.',
       },
       limits: [
-        'It writes one value, not a list. Pick an item with Item at, or put the items together with Join.',
+        'Of lists, it writes those of images and of bytes. For the others, pick an item with Item at, or put the items together with Join.',
         'A chain can’t hold one: a chain only computes.',
       ],
       captions: {},

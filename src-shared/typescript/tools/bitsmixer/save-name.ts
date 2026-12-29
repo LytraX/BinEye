@@ -5,6 +5,7 @@
  * and the MCP server's results written into a folder both name files so
  */
 import { detectImageType, type ImageType } from './image-model';
+import { DEVICE_NAME, UNSAFE } from './save-entry-name';
 
 const IMAGE_EXT: Record<ImageType, string> = {
   png: '.png',
@@ -85,10 +86,6 @@ export function extensionOf(head: Uint8Array, whole: boolean): string {
   return '.txt';
 }
 
-/** Characters no file system takes in a name, and the controls */
-// eslint-disable-next-line no-control-regex
-const UNSAFE = /[\u0000-\u001f\u007f<>:"/\\|?*]+/g;
-
 /** A name a save dialog takes: unsafe characters as `-`, no dots or spaces at the ends */
 export function safeBaseName(name: string): string {
   const s = name
@@ -110,4 +107,22 @@ export function suggestedName(
 ): string {
   const base = safeBaseName(monitorName?.trim() || upstreamName?.trim() || 'data');
   return base.toLowerCase().endsWith(extension) ? base : `${base}${extension}`;
+}
+
+/**
+ * The name of a list's item `index` in a folder: the name a single save would suggest, then the
+ * item's number from 1, as wide as the last one's. A device's name gets a `_` before it
+ */
+export function listSaveName(
+  own: string | undefined,
+  upstream: string | undefined,
+  extension: string,
+  index: number,
+  count: number
+): { stem: string; name: string } {
+  const suggested = suggestedName(own, upstream, extension);
+  const base = safeBaseName(suggested.slice(0, -extension.length));
+  const stem = DEVICE_NAME.test(base) ? `_${base}` : base;
+  const number = String(index + 1).padStart(String(count).length, '0');
+  return { stem, name: `${stem}-${number}${extension}` };
 }

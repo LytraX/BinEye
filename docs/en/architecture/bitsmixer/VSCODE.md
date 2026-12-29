@@ -254,6 +254,11 @@ The extension keeps `save-destinations.json` in global storage beside link appro
 resolution uses the editor's URI or its document's real file path and the document id. The
 extension checks workspace trust before choosing, adopting, pruning or writing a destination. Its save
 dialog supplies the path and its atomic writer pulls the bytes from the editor's scratch file.
+For a list, the extension opens a folder-only dialog and binds the folder under
+`folder:<node id>`. The page sends each entry's name separately. The extension validates the name
+and writes through the same staging path and conflict checks. Folder operations require workspace
+trust.
+
 Writes refuse an open document and an original file while any sheet reads a snapshot of it.
 Removing the last reader releases that refusal. Save As copies bindings. On open, only the
 displayed manifest is used to prune bindings, including the backup restored by hot exit.
@@ -385,7 +390,9 @@ rules.ts` is `Links.cpp`'s classify and `EngineHost.cpp`'s resolve ported, with 
   that reason once the user allows it.
 - **Show in folder** (the `reveal` request): VS Code's `revealFileInOS` on a path
   the extension knows (`LinksHost.known`): a file its open dialog gave or a save went to this
-  session, an allowed network link, or a link this document's approvals hold. Any other path is
+  session, an allowed network link, or a link this document's approvals hold; or on the file a node
+  of the document writes to. *Open folder* on Save to file opens the folder the node writes to
+  (`openExternal`), and no other. Any other path is
   refused (`not-approved`), whatever the page names (`links-host.test.ts`). Proven in Insiders: a
   file loaded into an Input node, then _Show in folder_ by a real click: Explorer opened on its
   folder with the file selected. A refused path asks in the popover, and _Allow_

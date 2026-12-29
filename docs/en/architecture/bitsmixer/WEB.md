@@ -316,7 +316,12 @@ Chromium stores the Save picker's `FileSystemFileHandle` in `bineye-bitsmixer` I
 the document id, its local entry and the node id. On reload the **Write** click requests write
 permission directly on the handle. Each Write stages the value in private storage and streams it
 to the chosen file. Save As copies bindings to the saved file's entry. Open keeps the entries
-separate. Firefox and Safari download a new file each time **Write** is pressed.
+separate. Firefox and Safari download a single value each time **Write** is pressed.
+
+When `showDirectoryPicker` is available, a Save to file node can bind a directory handle under
+`folder:<node id>`. **Write** requests permission on the directory handle and stages each file
+in private storage before streaming it to the directory. Browsers without the directory picker
+show that list export is unavailable.
 
 The same IndexedDB map holds the monitor sidebar's pins (DOCUMENT.md, "The per-device
 map") under the same entry: a string of monitor ids beside the handles, read and written by

@@ -805,6 +805,20 @@ export function graphProjection(specOf: OpLookup) {
         wires.push({ from, to: `${id}.in` });
       }
     };
+    // A Save to file writes a list of images as PNG files: the list of them, made when it's read
+    for (const n of sheet.nodes) {
+      if (n.kind !== 'monitor.save') continue;
+      const e = edgeTo(sheet.edges, { node: n.id, port: MONITOR_IN });
+      const from = startOf(e);
+      if (!e || !from || outputTypeOf(sheet, e.from) !== IMAGE_LIST) continue;
+      const dot = from.lastIndexOf('.');
+      const id = imageOpId('png', from.slice(0, dot), from.slice(dot + 1));
+      if (nodes[id]) continue;
+      const op = IMAGE_OPS.png;
+      const spec = specOf(op);
+      nodes[id] = { type: 'op', op, ...(spec ? { opVersion: spec.version } : {}), params: {} };
+      wires.push({ from, to: `${id}.in` });
+    }
     // A list: a view shows one item, from a hidden Item at on the list. Gives where the item is
     const itemFor = (view: string, from: string, index = steps[view] ?? 0): string => {
       const id = viewItemId(view);

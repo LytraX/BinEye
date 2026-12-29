@@ -211,15 +211,25 @@ void givenFiles(Given from, std::function<void(const std::vector<std::string>&)>
     }
 }
 
-bool revealInFileManager(const std::string& utf8Path, std::string& error) {
+bool revealInFileManager(const std::string& utf8Path, bool folder, std::string& error) {
     @autoreleasepool {
         NSString* path = [NSString stringWithUTF8String:utf8Path.c_str()];
-        if (!path || ![[NSFileManager defaultManager] fileExistsAtPath:path]) {
-            error = "the file isn't there";
+        BOOL directory = NO;
+        if (!path ||
+            ![[NSFileManager defaultManager] fileExistsAtPath:path isDirectory:&directory] ||
+            (folder && !directory)) {
+            error = folder ? "the folder isn't there" : "the file isn't there";
             return false;
         }
         NSURL* url = [NSURL fileURLWithPath:path];
-        [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[ url ]];
+        NSWorkspace* workspace = [NSWorkspace sharedWorkspace];
+        // An app is a folder too, and opening it would start it: it's shown instead
+        if (folder && ![workspace isFilePackageAtPath:path]) {
+            if ([workspace openURL:url]) return true;
+            error = "Finder didn't open";
+            return false;
+        }
+        [workspace activateFileViewerSelectingURLs:@[ url ]];
         return true;
     }
 }

@@ -6,6 +6,7 @@ import {
   bindingOffer,
   bindDestination,
   copyDestinations,
+  isFolderKey,
   isPinsKey,
   pinsOf,
   pruneDestinations,
@@ -110,6 +111,15 @@ export class SaveDestinations {
 
   async get(owner: string, node: string) {
     return (await this.status(owner, node)).target;
+  }
+
+  /** Whether a node of the document writes to this file, or into this folder */
+  holds(owner: string, target: string, folder: boolean) {
+    return this.lock(async () =>
+      [...((await this.load()).get(owner) ?? [])].some(
+        ([key, value]) => !isPinsKey(key) && value === target && isFolderKey(key) === folder
+      )
+    );
   }
 
   async offer(owner: string, node: string) {
