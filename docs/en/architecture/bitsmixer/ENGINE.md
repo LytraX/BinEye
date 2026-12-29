@@ -8270,7 +8270,7 @@ can give the same rows: `scripts/bitsmixer/fake-data-oracle.py` is written from 
 The `fields` parameter is JSON text, kept in its canonical form:
 `{"fakeVersion": 1, "fields": [...]}`. Its page describes each kind and its settings
 (`texts.en.json`), which is also what an agent reads. `fake-fields.ts` reads and writes it for the
-node, and the engine checks it: every refusal names the field by its id (`field`), so that the node
+node, and the engine checks it: every refusal names the field by its id (`fieldRef`), so that the node
 shows it at its row.
 
 - A field's `id` is a whole number from 1 to 4,294,967,295, and no two fields share one. It is what
