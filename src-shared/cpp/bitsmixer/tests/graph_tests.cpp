@@ -2348,6 +2348,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
 
     // Dropping values needs no memory: with no large piece left, small arrays fail as well
     item("evaluator/no-piece-small", [&] {
+        if (!RefuseNew::works) return;
         SessionConfig cfg;
         cfg.store = unitStore(64u << 20, 1u << 20, spillRoot);
         cfg.sliced = true;
@@ -2373,6 +2374,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
     // Each allocation of the engine fails once, and then twice in a row, one a run: every request
     // is answered, nothing stays busy and no chunk is left. The hashes are from Node's crypto
     item("evaluator/new-fails", [&] {
+        if (!RefuseNew::works) return;
         const auto graph = json::parse(R"({"cmd":"load","graph":{
             "chains":{"each":{
                 "nodes":{"i":{"type":"chainInput","port":"i1","valueType":"bytes"},

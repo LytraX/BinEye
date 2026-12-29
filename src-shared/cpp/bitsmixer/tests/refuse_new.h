@@ -6,6 +6,9 @@
 namespace bineye::bitsmixer {
 
 struct RefuseNew {
+    // False where `new` stays the build's own (ThreadSanitizer) and nothing is refused or counted:
+    // a test that needs it has nothing to show there
+    static const bool works;
     // Refuses what is as large as this while `tight` is set
     static thread_local size_t from;
     static thread_local bool tight;
