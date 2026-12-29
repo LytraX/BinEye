@@ -282,6 +282,15 @@ field's Enter, a list's arrows) stay in its handler, and `control-keys.ts` lists
 Code has its own keys for its commands (`src-vscode/package.json`); the test holds them equal to the
 list's.
 
+## Tooltip kinds
+
+Use `@ui/controls/hint-tooltip`. Give `HoverHint` a required `kind` of `help` for an explanation
+or a shortcut, `state` for information about the current document or action. **When it isn't
+clear, it's state.** With `kind="both"`, give `hint` the full text and `stateHint` just the parts
+that must stay. `CutHint` is always state. For a port or a repeated row spread
+`{...hintProps({ help, state })}` on its element. A function can make those parts on entry.
+Keep the accessible name on the control. Only the shared renderer imports the tooltip.
+
 ## In every file
 
 - Imports come first, with no code between them.

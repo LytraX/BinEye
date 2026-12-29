@@ -5,6 +5,7 @@
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuChevronRight } from 'react-icons/lu';
 import cc from 'classcat';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { CutHint } from '@ui/controls/hint-tooltip';
 import {
   dateKind,
@@ -123,12 +124,19 @@ export function RowContent({
       )}
       {row.path.length > 0 && <span className={styles.colon}>:</span>}
       {props?.tag !== undefined && (yamlStyle(item) & STYLE.tagged) !== 0 && (
-        <span className={styles.chip} title={t('tools.bitsmixer.nodes.tree.tag')} data-bm-tree-tag>
+        <span
+          className={styles.chip}
+          {...hintProps({ help: t('tools.bitsmixer.nodes.tree.tag') })}
+          data-bm-tree-tag
+        >
           {props.tag ?? '!'}
         </span>
       )}
       {props?.anchor !== undefined && (yamlStyle(item) & STYLE.anchored) !== 0 && !item.alias && (
-        <span className={styles.chip} title={t('tools.bitsmixer.nodes.tree.anchor')}>
+        <span
+          className={styles.chip}
+          {...hintProps({ help: t('tools.bitsmixer.nodes.tree.anchor') })}
+        >
           {props.anchor ?? '&'}
         </span>
       )}
@@ -136,7 +144,7 @@ export function RowContent({
         <>
           <span
             className={styles.alias}
-            title={t('tools.bitsmixer.nodes.tree.alias')}
+            {...hintProps({ help: t('tools.bitsmixer.nodes.tree.alias') })}
             data-bm-tree-alias
           >
             {aliasName}
@@ -177,7 +185,10 @@ export function RowContent({
         </TreeValue>
       )}
       {(item.flags & FLAG.loneSurrogate) !== 0 && (
-        <span className={styles.mark} title={t('tools.bitsmixer.nodes.tree.loneSurrogate')}>
+        <span
+          className={styles.mark}
+          {...hintProps({ state: t('tools.bitsmixer.nodes.tree.loneSurrogate') })}
+        >
           U+FFFD
         </span>
       )}
@@ -187,7 +198,7 @@ export function RowContent({
         (isComputedField(item) ? (
           <span
             className={cc([styles.chip, styles.computed])}
-            title={t('tools.bitsmixer.nodes.tree.computedNote')}
+            {...hintProps({ state: t('tools.bitsmixer.nodes.tree.computedNote') })}
             data-bm-tree-computed
           >
             {t('tools.bitsmixer.nodes.tree.computed')}
@@ -198,19 +209,20 @@ export function RowContent({
               styles.range,
               (item.style & FIELD_STYLE.partial) !== 0 && styles.partialRange,
             ])}
-            title={
-              (item.style & FIELD_STYLE.bits) !== 0
-                ? t('tools.bitsmixer.nodes.tree.fieldBits', {
-                    offset: item.offset.toLocaleString('en-US'),
-                    length: item.length.toLocaleString('en-US'),
-                    count: fieldBitCount(item.style),
-                    shift: fieldBitShift(item.style),
-                  })
-                : t('tools.bitsmixer.nodes.tree.fieldRange', {
-                    offset: item.offset.toLocaleString('en-US'),
-                    length: item.length.toLocaleString('en-US'),
-                  })
-            }
+            {...hintProps({
+              state:
+                (item.style & FIELD_STYLE.bits) !== 0
+                  ? t('tools.bitsmixer.nodes.tree.fieldBits', {
+                      offset: item.offset.toLocaleString('en-US'),
+                      length: item.length.toLocaleString('en-US'),
+                      count: fieldBitCount(item.style),
+                      shift: fieldBitShift(item.style),
+                    })
+                  : t('tools.bitsmixer.nodes.tree.fieldRange', {
+                      offset: item.offset.toLocaleString('en-US'),
+                      length: item.length.toLocaleString('en-US'),
+                    }),
+            })}
             data-bm-tree-range
           >
             {fieldRangeText(item)}

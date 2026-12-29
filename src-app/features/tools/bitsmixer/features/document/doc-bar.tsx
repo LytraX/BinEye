@@ -7,8 +7,9 @@
 import { useState } from 'react';
 import { historyButton } from '@features/history/history-buttons';
 import { historyActionLabel, useHistoryStore } from '@/bitsmixer/stores/history';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { runHistory } from './history-controls';
-import { Box, Tooltip, Typography } from '@mui/joy';
+import { Box, Typography } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { unsavedBitsMixerDocument } from '@features/tools/bitsmixer/open-request';
 import { useDiscardQuestion } from '@features/tools/bitsmixer/use-discard-question';
@@ -226,16 +227,18 @@ function DocRow() {
         </FlatButton>
       )}
       {web && dirty && !busy && (
-        <Tooltip variant="plain" title={t('tools.bitsmixer.document.savedInBrowserHint')}>
-          <span className={styles.browserMark} data-bm-saved-in-browser>
-            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden>
-              <rect x="1" y="2" width="10" height="8" rx="1.5" fill="none" stroke="currentColor" />
-              <path d="M1 4.5h10" stroke="currentColor" />
-            </svg>
-            {t('tools.bitsmixer.document.savedInBrowser')}
-            {docSize && <span data-bm-doc-size>· {docSize}</span>}
-          </span>
-        </Tooltip>
+        <span
+          {...hintProps({ state: t('tools.bitsmixer.document.savedInBrowserHint') })}
+          className={styles.browserMark}
+          data-bm-saved-in-browser
+        >
+          <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden>
+            <rect x="1" y="2" width="10" height="8" rx="1.5" fill="none" stroke="currentColor" />
+            <path d="M1 4.5h10" stroke="currentColor" />
+          </svg>
+          {t('tools.bitsmixer.document.savedInBrowser')}
+          {docSize && <span data-bm-doc-size>· {docSize}</span>}
+        </span>
       )}
       {docSize && !busy && !(web && dirty) && (
         <Typography

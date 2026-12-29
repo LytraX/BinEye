@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { FORMAT, type RecordItem } from '@shared/tools/bitsmixer/record/record';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import type { TreeRow } from '../tree-rows';
 import type { RecordView } from '../use-record';
 import { RowActions } from '../row-actions';
@@ -65,14 +66,14 @@ export function CommentRow({
       style={{ paddingLeft: 6 + row.depth * INDENT }}
       data-bm-tree-row={index}
       data-bm-tree-comment={row.comment}
-      title={
-        c
+      {...hintProps({
+        state: c
           ? t('tools.bitsmixer.nodes.tree.commentRow', {
               size: c.length,
               offset: `0x${c.offset.toString(16).toUpperCase()}`,
             })
-          : undefined
-      }
+          : undefined,
+      })}
       onMouseDown={e => e.preventDefault()}
       onContextMenu={e => {
         e.preventDefault();

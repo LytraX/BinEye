@@ -15,6 +15,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ownerWindowOf } from '@ui/owner-window';
 import styles from './splitter.module.scss';
 
@@ -175,7 +176,7 @@ export function Splitter({
         aria-valuemax={max}
         aria-label={label}
         aria-controls={controls}
-        title={dragging ? undefined : title}
+        {...hintProps({ help: dragging ? undefined : title })}
         className={cc([
           styles.handle,
           styles[orientation],

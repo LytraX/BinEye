@@ -11,6 +11,7 @@ import { OUTPUT_NAME_MAX } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 import { OpNode } from './op-node/op-node';
 import { ChainNode } from './chain-node';
 
@@ -204,7 +205,7 @@ describe('the names on a chain instance', () => {
       'A name far longer than a strip has room for',
     ]);
     // A cut name is whole on hover; each name is its strip's first part
-    expect(found[1]).toHaveAttribute('title', 'A name far longer than a strip has room for');
+    expect(anchorText(found[1], false)).toBe('A name far longer than a strip has room for');
     for (const e of found) {
       const strip = e.closest('[data-bm-result-node]');
       expect(strip?.firstElementChild).toBe(e);

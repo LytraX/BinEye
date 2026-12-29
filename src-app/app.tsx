@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { BrowserRouter, MemoryRouter } from 'react-router';
 import { SnackbarProvider } from 'notistack';
 import CssBaseline from '@mui/joy/CssBaseline';
+import { HintHost } from '@ui/controls/hint-tooltip';
 import { CssVarsProvider } from '@mui/joy/styles';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { useAppKeyboardShortcuts } from '@ui/use-menu-shortcuts';
@@ -56,6 +57,7 @@ export function App() {
 
   return (
     <CssVarsProvider defaultMode="dark" theme={appTheme}>
+      <HintHost />
       <CssBaseline />
       <MenuTheme />
       <SnackbarProvider

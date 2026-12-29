@@ -102,7 +102,7 @@ export function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item
       <span className={styles.typeWrap} onMouseDown={e => e.stopPropagation()}>
         <span className={styles.type} data-bm-pin-type={pin.id} data-bm-pin-type-fixed>
           {width ?? t(`tools.bitsmixer.nodes.tree.pins.types.${item}`)}
-          <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.itemTypeHint')} />
+          <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.tree.pins.itemTypeHint')} />
         </span>
       </span>
     );
@@ -129,7 +129,9 @@ export function TypeChip({ tree, pin, item }: { tree: string; pin: TreePin; item
         <span className={styles.caret} aria-hidden>
           ▾
         </span>
-        {!open && <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.typeHint')} />}
+        {!open && (
+          <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.tree.pins.typeHint')} />
+        )}
       </button>
       <Popover
         onDismiss={() => close(false)}

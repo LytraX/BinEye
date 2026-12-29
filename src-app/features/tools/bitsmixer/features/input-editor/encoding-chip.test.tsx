@@ -1,3 +1,4 @@
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 import '@i18n';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
@@ -97,6 +98,6 @@ describe('EncodingChip', () => {
   it('shows an id this build lacks as itself', () => {
     render(<EncodingChip encoding="euc-tw" onPick={() => undefined} />);
     expect(chip().textContent).toContain('EUC-TW');
-    expect(chip().getAttribute('title')).toContain('doesn’t have');
+    expect(anchorText(chip(), false)).toContain('doesn’t have');
   });
 });

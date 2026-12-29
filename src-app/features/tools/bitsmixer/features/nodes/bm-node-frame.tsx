@@ -162,8 +162,9 @@ export function BmNodeFrame({
   // A port's hover, in words from the sheet when the pointer reaches it, then the port's own
   const { t } = useTranslation();
   const portHover = useCallback(
-    (def: ConnectionPointDefinition) => {
-      const words = nodePortHover(useSheetStore.getState(), node.id, def.id);
+    (def: ConnectionPointDefinition, stateOnly = false) => {
+      const words = nodePortHover(useSheetStore.getState(), node.id, def.id, stateOnly);
+      if (stateOnly) return words;
       const own = def.description ? t(def.description.key, def.description.values ?? {}) : '';
       return [words, own].filter(Boolean).join('\n') || undefined;
     },

@@ -16,6 +16,7 @@ import type { DesktopBindings } from '@shared/host/bindings';
 import { openFileInto, type PickedFile } from '@/bitsmixer/engine/files';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { baseName } from '@shared/utils/path';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { SourceStatus } from './status/source-status';
 import { useSourceReason } from './status/use-source-reason';
 import { FILE_OUT, type FileNode as FileNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
@@ -125,7 +126,11 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
       <div className={styles.body}>
         <div className={styles.fileRow}>
           {src && name ? (
-            <span className={styles.fileLine} title={name} data-bm-file-name={node.id}>
+            <span
+              className={styles.fileLine}
+              {...hintProps({ state: name })}
+              data-bm-file-name={node.id}
+            >
               {/* The name and size open the source's popover, as the Input's
                   "from <name>" does: where the file is, Copy path, Show in folder. Only the name
                   is cut; the size and the mode word always show whole */}

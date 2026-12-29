@@ -132,7 +132,7 @@ const PickerPanel = memo(function PickerPanel({
       entry.chain && {
         className: styles.chainEntry,
         // Its hover says more (ChainEntryHint)
-        title: undefined,
+        ownHint: true,
         onPointerDown: () => {
           keyMenu.current = null;
         },

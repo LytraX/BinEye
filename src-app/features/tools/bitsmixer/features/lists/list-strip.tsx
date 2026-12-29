@@ -10,6 +10,7 @@ import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { itemPreview } from '@shared/tools/bitsmixer/list-preview';
 import { DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import type { ListState } from './use-list';
 import { ImageFacts } from '@/bitsmixer/features/image/image-facts';
 import { StripWorking } from '@/bitsmixer/features/nodes/strip-working';
@@ -74,7 +75,7 @@ export function ListStripContent({
   if (list.state === 'error') {
     const text = errorText(list.error, opId);
     return (
-      <span className={styles.stripError} title={text}>
+      <span className={styles.stripError} {...hintProps({ state: text })}>
         {text}
       </span>
     );
@@ -90,7 +91,10 @@ export function ListStripContent({
         {t('tools.bitsmixer.list.summary', { items: itemsWord(t, info.item, info.count) })}
       </span>
       {first && isImage && !damaged && (
-        <span className={cc([styles.stripText, styles.stripFacts])} title={firstText}>
+        <span
+          className={cc([styles.stripText, styles.stripFacts])}
+          {...hintProps({ state: firstText })}
+        >
           <ImageFacts text={firstText} />
         </span>
       )}
@@ -103,14 +107,14 @@ export function ListStripContent({
       {info.skipped > 0 && (
         <span
           className={styles.stripQuiet}
-          title={
-            damaged
+          {...hintProps({
+            state: damaged
               ? t('tools.bitsmixer.list.damagedHint', {
                   count: info.skipped,
                   item: info.firstSkipped,
                 })
-              : skippedHint(t, info, lift, opId)
-          }
+              : skippedHint(t, info, lift, opId),
+          })}
           data-bm-list-skipped={info.skipped}
         >
           {t(`tools.bitsmixer.list.${damaged ? 'damaged' : 'skipped'}`, { count: info.skipped })}

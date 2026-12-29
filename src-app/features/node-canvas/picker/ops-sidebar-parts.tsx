@@ -43,8 +43,8 @@ export interface ShownGroup<E> {
 /** A row's own attributes and handlers; a key it takes (`preventDefault`) isn't the sidebar's */
 export type SidebarRowProps = Pick<
   HTMLAttributes<HTMLElement>,
-  'className' | 'title' | 'onContextMenu' | 'onPointerDown' | 'onKeyDown'
->;
+  'className' | 'onContextMenu' | 'onPointerDown' | 'onKeyDown'
+> & { ownHint?: boolean };
 
 /** A tool's own parts, each optional; one that gives nothing for an entry leaves the sidebar's */
 export interface SidebarSlots<E> {
@@ -56,7 +56,7 @@ export interface SidebarSlots<E> {
   trail?: (entry: E) => ReactNode;
   /** The row's end, in place of its pin */
   end?: (entry: E, pinned: boolean) => ReactNode;
-  /** Attributes and handlers added to the row; a `title` it gives is in place of the sidebar's */
+  /** A row can supply its own hover in a slot. */
   rowProps?: (entry: E) => SidebarRowProps | undefined;
   /** Before a row (a line of text over the first of some) */
   before?: (entry: E, group: ShownGroup<E>) => ReactNode;
@@ -103,7 +103,7 @@ export function GroupTool({
   return (
     <button type="button" className={styles.iconButton} aria-label={label} {...button}>
       {children}
-      <HoverHint hint={() => hint} placement="top" />
+      <HoverHint kind="help" hint={() => hint} placement="top" />
     </button>
   );
 }

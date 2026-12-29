@@ -22,6 +22,7 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { useEditPopper } from '@ui/edit-popper';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
@@ -342,7 +343,7 @@ function EntropyMonitorViewImpl({
             data-bm-entropy-fact
           >
             {fact}
-            <HoverHint hint={() => fact} />
+            <HoverHint kind="state" hint={() => fact} />
           </span>
         )}
         {hoverText !== null && (
@@ -385,7 +386,10 @@ function EntropyMonitorViewImpl({
               <span>
                 {t('tools.bitsmixer.nodes.entropy.blockSize')} {formatSize(blockSize)}
               </span>
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.entropy.blockSizeHint')} />
+              <HoverHint
+                kind="help"
+                hint={() => t('tools.bitsmixer.nodes.entropy.blockSizeHint')}
+              />
             </button>
           )}
           <MonitorSaveButton
@@ -404,7 +408,11 @@ function EntropyMonitorViewImpl({
           {empty}
         </div>
       ) : (
-        <div title={entropyMode ? t('tools.bitsmixer.nodes.entropy.clickHint') : undefined}>
+        <div
+          {...hintProps({
+            help: entropyMode ? t('tools.bitsmixer.nodes.entropy.clickHint') : undefined,
+          })}
+        >
           <EntropyChart
             width={corner.width - 2}
             height={viewHeight}

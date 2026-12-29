@@ -41,6 +41,7 @@ import {
   INPUT_LEAST_LIMIT,
   INPUT_MIN_SIZE,
 } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { freeRoomBelow } from './free-room';
 import { inputHeader } from './input-header';
@@ -191,7 +192,8 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
           data-node-control
           className={styles.resize}
           data-export="skip"
-          title={t('tools.bitsmixer.nodes.input.resizeOrReset')}
+          aria-label={t('tools.bitsmixer.nodes.input.resizeOrReset')}
+          {...hintProps({ help: t('tools.bitsmixer.nodes.input.resizeOrReset') })}
           onMouseDown={corner.onResizeDown}
           onDoubleClick={corner.onResizeReset}
         />

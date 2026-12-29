@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { LuPin } from 'react-icons/lu';
 import cc from 'classcat';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { rowAnchor } from '@ui/popover/row-anchor';
 import {
   FORMAT,
@@ -280,7 +281,6 @@ function TreeViewComponent({
       style={{ width, height }}
       tabIndex={0}
       data-part-selected={selectedRow === null ? undefined : ''}
-      title={undefined}
       onKeyDown={onKeyDown}
       onBlur={() => setKeyFocus(false)}
       onMouseDown={e => {
@@ -392,7 +392,7 @@ function TreeViewComponent({
             className={styles.thumb}
             data-thumb="1"
             style={{ top: thumbTop, height: thumbH }}
-            title={t('tools.bitsmixer.nodes.tree.keys')}
+            {...hintProps({ help: t('tools.bitsmixer.nodes.tree.keys') })}
           />
         </div>
       )}

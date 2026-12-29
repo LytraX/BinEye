@@ -317,6 +317,10 @@ function HexMonitorViewImpl({
       : t('tools.bitsmixer.nodes.hex.loading');
   else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
 
+  const endHint = () =>
+    windows.findingEnd
+      ? t('tools.bitsmixer.nodes.hex.loading')
+      : t('tools.bitsmixer.nodes.hex.end');
   return (
     <div
       ref={bodyRef}
@@ -356,6 +360,7 @@ function HexMonitorViewImpl({
             >
               <LuLocateFixed />
               <HoverHint
+                kind="help"
                 hint={() =>
                   `${t('tools.bitsmixer.nodes.hex.goTo')} ${t('tools.bitsmixer.nodes.hex.goToHint')}`
                 }
@@ -370,7 +375,7 @@ function HexMonitorViewImpl({
               onClick={() => setFirstRow(0)}
             >
               <LuArrowUpToLine />
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.hex.start')} />
+              <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.hex.start')} />
             </button>
             <button
               type="button"
@@ -382,11 +387,9 @@ function HexMonitorViewImpl({
             >
               <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
               <HoverHint
-                hint={() =>
-                  windows.findingEnd
-                    ? t('tools.bitsmixer.nodes.hex.loading')
-                    : t('tools.bitsmixer.nodes.hex.end')
-                }
+                kind="both"
+                stateHint={() => (windows.findingEnd ? endHint() : null)}
+                hint={endHint}
               />
             </button>
           </span>

@@ -52,7 +52,11 @@ export function NodeActionButton({
     >
       {action.icon ?? action.text}
       {action.text !== action.hint && action.id !== 'more' && action.id !== 'close' && (
-        <HoverHint hint={() => action.hint} disabled={action.menuExpanded || action.pressed} />
+        <HoverHint
+          kind="help"
+          hint={() => action.hint}
+          disabled={action.menuExpanded || action.pressed}
+        />
       )}
     </button>
   );

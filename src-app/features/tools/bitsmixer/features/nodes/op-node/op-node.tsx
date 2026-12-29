@@ -8,6 +8,7 @@
 import { defaultParams, isDefaultValue } from '@shared/tools/bitsmixer/projection/op-defaults';
 import React, { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { NodeFold } from '../node-fold';
 import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
@@ -450,7 +451,7 @@ function OpBody({
                     note: (
                       <span
                         className={styles.stripNote}
-                        title={t('tools.bitsmixer.nodes.unverified.hint')}
+                        {...hintProps({ state: t('tools.bitsmixer.nodes.unverified.hint') })}
                       >
                         {t('tools.bitsmixer.nodes.unverified.note')}
                       </span>
@@ -466,7 +467,8 @@ function OpBody({
           data-node-control
           className={styles.resize}
           data-export="skip"
-          title={t('tools.bitsmixer.nodes.input.resize')}
+          aria-label={t('tools.bitsmixer.nodes.input.resize')}
+          {...hintProps({ help: t('tools.bitsmixer.nodes.input.resize') })}
           onMouseDown={corner.onResizeDown}
           data-bm-template-resize
         />

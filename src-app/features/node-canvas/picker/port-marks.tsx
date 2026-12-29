@@ -5,6 +5,7 @@
  */
 import cc from 'classcat';
 import type { PortGlyph } from '@shared/domain/ports';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { PortShape } from '../ui/connection-dot';
 import styles from './port-marks.module.scss';
 
@@ -26,7 +27,7 @@ export function PortMark({ port }: { port: PortMarkSpec }) {
   return (
     <span
       className={cc([styles.mark, stacked && styles.stacked])}
-      title={hover}
+      {...hintProps({ help: hover })}
       data-picker-glyph={side}
     >
       <PortShape

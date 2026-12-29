@@ -38,7 +38,7 @@ export function ToolbarIcon({
       {...rest}
     >
       {children}
-      <HoverHint hint={() => hint} />
+      <HoverHint kind="help" hint={() => hint} />
     </IconButton>
   );
 }

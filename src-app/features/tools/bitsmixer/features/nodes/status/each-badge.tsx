@@ -41,6 +41,7 @@ export function EachBadge({ nodeId, opId, ports, items }: EachBadgeProps) {
   };
   const hint = (
     <HoverHint
+      kind="state"
       hint={() => t('tools.bitsmixer.list.eachHint', { ports: ports.map(nameOf).join(', ') })}
     />
   );

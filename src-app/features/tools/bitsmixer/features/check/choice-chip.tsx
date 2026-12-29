@@ -10,6 +10,7 @@
  */
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import cc from 'classcat';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { Popover } from '@ui/popover/popover';
 import { LuCheck } from 'react-icons/lu';
 import { boundedHint, HoverHint, isCut } from '@ui/controls/hint-tooltip';
@@ -76,6 +77,10 @@ export function ChoiceChip<V extends string>({
   stayOpen,
   onOpen,
 }: ChoiceChipProps<V>) {
+  const wholeName = () => {
+    const text = textRef.current;
+    return text && isCut(text) ? boundedHint(text.textContent ?? '') : null;
+  };
   const [open, setOpen] = useState(false);
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
@@ -191,9 +196,10 @@ export function ChoiceChip<V extends string>({
       </span>
       {!open && (
         <HoverHint
+          kind="both"
+          stateHint={() => wholeName()}
           hint={() => {
-            const text = textRef.current;
-            const whole = text && isCut(text) ? boundedHint(text.textContent ?? '') : null;
+            const whole = wholeName();
             return [whole, hint].filter(Boolean).join('\n') || null;
           }}
         />
@@ -285,7 +291,7 @@ export function ChoiceChip<V extends string>({
                   c.disabled && styles.menuItemDisabled,
                 ])}
                 data-bm-check-choice={c.value}
-                title={c.hint}
+                {...hintProps(c.disabled ? { state: c.hint } : { help: c.hint })}
                 // A greyed choice can't be picked, so it never becomes the active one
                 onPointerMove={() => i !== active && !c.disabled && setActive(i)}
                 onClick={() => pick(c.value)}

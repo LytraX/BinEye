@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 import React, { useCallback, useRef } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
@@ -135,7 +136,8 @@ export const TextField: React.FC<TextFieldProps> = ({
                       active={state.multiline}
                       aria-pressed={state.multiline}
                       disabled={disabled}
-                      title={t('controls.textField.linesHint')}
+                      aria-description={t('controls.textField.linesHint')}
+                      {...hintProps({ help: t('controls.textField.linesHint') })}
                       onClick={state.editLines}
                     >
                       {t('controls.textField.lines')}
@@ -151,7 +153,11 @@ export const TextField: React.FC<TextFieldProps> = ({
                       {need === undefined && max === undefined
                         ? t('controls.textField.length', { count: length })
                         : t('controls.textField.lengthOf', { count: length, need: need ?? max })}
-                      <HoverHint hint={() => state.problem} disabled={state.problem === null} />
+                      <HoverHint
+                        kind="state"
+                        hint={() => state.problem}
+                        disabled={state.problem === null}
+                      />
                     </EdgeValue>
                   )}
                 </>

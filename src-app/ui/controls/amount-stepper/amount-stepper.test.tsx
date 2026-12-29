@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
+import { HintHost } from '@ui/controls/hint-tooltip';
 import { DOCUMENT_UNDO } from '../document-undo';
 import { AmountStepper, stepAmount } from './amount-stepper';
 
@@ -243,6 +244,7 @@ describe('AmountStepper', () => {
       act(() => field.focus());
       fireEvent.change(field, { target: { value: text } });
       act(() => field.blur());
+      render(<HintHost />);
       fireEvent.mouseOver(field);
       expect(await screen.findByText(words)).toBeInTheDocument();
     });
@@ -276,6 +278,7 @@ describe('AmountStepper', () => {
       expect(onAmount).not.toHaveBeenCalled();
       expect(field).toHaveValue('3');
       expect(field).toHaveAttribute('aria-invalid', 'true');
+      render(<HintHost />);
       fireEvent.mouseOver(field);
       const words = i18n.t('controls.numberField.outOfRange', {
         value: '3',

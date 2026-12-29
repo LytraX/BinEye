@@ -205,7 +205,7 @@ export function ListStepper({ view }: { view: Pick<ListView, 'info' | 'index' | 
               item: (view.index + 1).toLocaleString('en-US'),
               n: count.toLocaleString('en-US'),
             })}
-        <HoverHint hint={() => t('tools.bitsmixer.list.stepperHint')} />
+        <HoverHint kind="help" hint={() => t('tools.bitsmixer.list.stepperHint')} />
       </span>
       <button
         type="button"

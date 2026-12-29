@@ -3,6 +3,7 @@
  * row or where it was dropped, and from the canvas's popover, at the point.
  */
 import { useTranslation } from '@i18n';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import type { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';
@@ -33,7 +34,7 @@ export function NumberSheetMenu({
       onClose={onClose}
     >
       <ContextMenu.Surface
-        title={t('tools.words.nodes.linkNumber')}
+        {...hintProps({ help: t('tools.words.nodes.linkNumber') })}
         display="flex"
         flexWrap="wrap"
         gap={0.5}

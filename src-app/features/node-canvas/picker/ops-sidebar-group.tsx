@@ -6,6 +6,7 @@ import { Fragment, type ReactNode } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown } from 'react-icons/lu';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import type { SidebarEntry, SidebarGroupSpec, SidebarSlots } from './ops-sidebar-parts';
 import type { SidebarGroup } from '@shared/utils/sidebar-search';
 import { PINNED_GROUP } from './use-sidebar-groups';
@@ -36,7 +37,10 @@ export function SidebarGroupView<E extends SidebarEntry>({
   return (
     <section className={styles.group} data-picker-group={key}>
       {searching ? (
-        <h3 className={cc([styles.groupTitle, tools && styles.groupTitleTools])} title={hint}>
+        <h3
+          className={cc([styles.groupTitle, tools && styles.groupTitleTools])}
+          {...hintProps({ help: hint })}
+        >
           {tools ? <span className={styles.groupName}>{name}</span> : name}
           {tools}
         </h3>
@@ -53,9 +57,11 @@ export function SidebarGroupView<E extends SidebarEntry>({
             type="button"
             className={styles.groupToggle}
             aria-expanded={open}
-            title={[hint, t(open ? 'ui.opsSidebar.fold' : 'ui.opsSidebar.unfold')]
-              .filter(Boolean)
-              .join('\n')}
+            {...hintProps({
+              help: [hint, t(open ? 'ui.opsSidebar.fold' : 'ui.opsSidebar.unfold')]
+                .filter(Boolean)
+                .join('\n'),
+            })}
             data-picker-nav
             data-picker-toggle={key}
             onClick={() => onToggle(key)}

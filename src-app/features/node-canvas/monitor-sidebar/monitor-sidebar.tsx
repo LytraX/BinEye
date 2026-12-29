@@ -149,7 +149,10 @@ function LockButton({ locked, onChange }: { locked: boolean; onChange: (on: bool
       onClick={() => onChange(!locked)}
     >
       {locked ? <LuLock /> : <LuLockOpen />}
-      <HoverHint hint={() => t(`ui.monitorSidebar.lock.${locked ? 'unlockHint' : 'lockHint'}`)} />
+      <HoverHint
+        kind="help"
+        hint={() => t(`ui.monitorSidebar.lock.${locked ? 'unlockHint' : 'lockHint'}`)}
+      />
     </IconButton>
   );
 }

@@ -25,7 +25,7 @@ export function CompactNumberCopy({ text, className }: { text: string; className
       <CopyIndicator>
         <ClipboardIcon />
       </CopyIndicator>
-      {reason && <HoverHint hint={() => reason} />}
+      {reason && <HoverHint kind="state" hint={() => reason} />}
     </EdgeCorner>
   );
 }

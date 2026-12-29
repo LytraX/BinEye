@@ -246,7 +246,7 @@ export function CardFields({
       <div className={styles.row} data-bm-prop="description">
         <span className={styles.label}>
           {t('tools.bitsmixer.properties.description')}
-          <HoverHint hint={() => t('tools.bitsmixer.properties.descriptionHint')} />
+          <HoverHint kind="help" hint={() => t('tools.bitsmixer.properties.descriptionHint')} />
         </span>
         <span className={styles.control}>
           <TextField
@@ -262,7 +262,7 @@ export function CardFields({
       <div className={styles.row} data-bm-prop="detail">
         <span className={styles.label}>
           {t('tools.bitsmixer.properties.detail')}
-          <HoverHint hint={() => t('tools.bitsmixer.properties.detailHint')} />
+          <HoverHint kind="help" hint={() => t('tools.bitsmixer.properties.detailHint')} />
         </span>
         <span className={styles.control}>
           <TextField
@@ -278,7 +278,7 @@ export function CardFields({
       <div className={styles.row} data-bm-prop="keywords">
         <span className={styles.label}>
           {t('tools.bitsmixer.properties.keywords')}
-          <HoverHint hint={() => t('tools.bitsmixer.properties.keywordsHint')} />
+          <HoverHint kind="help" hint={() => t('tools.bitsmixer.properties.keywordsHint')} />
         </span>
         <span className={styles.control}>
           <TextField

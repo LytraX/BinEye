@@ -189,7 +189,7 @@ describe('a wired parameter shows the wired value', () => {
 
 describe('a one-line text parameter (`"lines": false`) has no Lines chip, typed or wired', () => {
   const linesChip = (c: HTMLElement) =>
-    c.querySelector(`[title="${i18n.t('controls.textField.linesHint')}"]`);
+    c.querySelector(`[aria-description="${i18n.t('controls.textField.linesHint')}"]`);
 
   it('PEM encode’s Label, typed: one line; JWT sign’s Header, JSON, keeps the chip', () => {
     const pem = add({ kind: 'op', op: 'encode.pem.encode' });

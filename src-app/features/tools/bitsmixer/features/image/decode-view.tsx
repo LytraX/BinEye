@@ -9,6 +9,7 @@ import { errorText } from '@shared/tools/bitsmixer/ops';
 import { fitScale } from '@shared/tools/bitsmixer/image-model';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { hasFrames, type DecodeFacts, type DecodeState } from './decode-facts';
 import { SvgNotes } from './svg-notes';
 import { ImageCanvas } from './image-canvas';
@@ -81,7 +82,7 @@ function FrameLines({ facts }: { facts: DecodeFacts | null }) {
   return (
     <div className={styles.frame} data-bm-frame-line>
       {[said.join(' · '), place ?? ''].map((line, at) => (
-        <div key={at} className={styles.frameLine} title={line || undefined}>
+        <div key={at} className={styles.frameLine} {...hintProps({ state: line || undefined })}>
           {line}
         </div>
       ))}
@@ -97,7 +98,7 @@ export function OrientationNote({ file }: { file: DecodeFacts }) {
   const { t } = useTranslation();
   const text = t(`tools.bitsmixer.nodes.decode.setUpright.${file.orientation ?? 1}`);
   return (
-    <span className={styles.orientation} title={text} data-bm-orientation-note>
+    <span className={styles.orientation} {...hintProps({ state: text })} data-bm-orientation-note>
       {text}
     </span>
   );

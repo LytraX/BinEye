@@ -1,9 +1,9 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 import React, { useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import ButtonGroup from '@mui/joy/ButtonGroup';
 import IconButton from '@mui/joy/IconButton';
-import Tooltip from '@mui/joy/Tooltip';
 import { CgMathMinus, CgMathPlus } from 'react-icons/cg';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import styles from './amount-stepper.module.scss';
@@ -153,6 +153,8 @@ export const AmountStepper: React.FC<{
   // it, not on the group, so it stays readable while the buttons are disabled
   const number = typeable ? (
     <input
+      {...hintProps({ state: tip })}
+      aria-description={tip}
       className={cc([
         numberClass,
         styles.amountField,
@@ -217,7 +219,7 @@ export const AmountStepper: React.FC<{
       }}
     />
   ) : (
-    <span className={numberClass} aria-live="polite">
+    <span {...hintProps({ state: tip })} className={numberClass} aria-live="polite">
       {shown ?? '–'}
     </span>
   );
@@ -233,11 +235,8 @@ export const AmountStepper: React.FC<{
       >
         {of === undefined ? <CgMathMinus /> : <LuChevronLeft />}
       </IconButton>
-      {/* Always in its tooltip, so the field isn't mounted again (and its focus lost) when the
-          words come: an empty title shows none */}
-      <Tooltip title={tip ?? ''} placement="top">
-        {number}
-      </Tooltip>
+
+      {number}
       {typeof of === 'number' && <span className={styles.amountOf}>{`/ ${of}`}</span>}
       <IconButton
         size="sm"

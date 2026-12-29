@@ -118,6 +118,7 @@ export function PromotedMark({ name, set = false }: { name: string; set?: boolea
     <span className={styles.promotedMark} data-bm-promoted={name}>
       <LuComponent aria-hidden />
       <HoverHint
+        kind="state"
         hint={() =>
           t(set ? 'tools.bitsmixer.promote.setOnChain' : 'tools.bitsmixer.promote.shown', { name })
         }

@@ -6,6 +6,7 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { engineProblemWords } from '@/bitsmixer/features/sheets/bitsmixer-sheet/engine-notice';
 import { isAboutNodes, useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import styles from './bm-node.module.scss';
 
 export function StripWorking({ line }: { line?: string }) {
@@ -15,7 +16,7 @@ export function StripWorking({ line }: { line?: string }) {
     return <span className={styles.stripQuiet}>{line ?? t('tools.bitsmixer.strip.working')}</span>;
   const words = engineProblemWords(t, problem);
   return (
-    <span className={cc([styles.stripQuiet, styles.stripStopped])} title={words}>
+    <span className={cc([styles.stripQuiet, styles.stripStopped])} {...hintProps({ state: words })}>
       {words}
     </span>
   );

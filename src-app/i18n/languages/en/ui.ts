@@ -317,6 +317,8 @@ export default {
     groupApp: 'App',
     groupTools: 'Tools',
     general: 'General',
+    showTooltips: 'Show tooltips',
+    showTooltipsHint: 'Errors and cut-off text are always shown.',
     loading: 'Loading…',
     loadFailed: 'This section couldn’t load.',
     about: 'About',

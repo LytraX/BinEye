@@ -7,10 +7,11 @@
  * In a narrow row (its own width, in the styles) New, Open and Save are their icons, with the word
  * on hover. What's obvious has no hover: the arrows, the close button, a button with its word.
  */
-import { useRef, useState, type ReactNode } from 'react';
-import { LinearProgress, Tooltip } from '@mui/joy';
+import { useRef, type ReactNode } from 'react';
+import { LinearProgress } from '@mui/joy';
 import { LuFolderOpen, LuPlus, LuSave, LuX, LuInfo, LuCircleX } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { FlatButton } from '@ui/controls/flat-button/flat-button';
 import {
   SplitButton,
@@ -36,6 +37,7 @@ export interface FileToolbarIcon extends Omit<FileToolbarAction, 'onClick'> {
   onClick: (button: HTMLElement) => void;
   label: string;
   hint: string;
+  stateHint?: string;
   icon: ReactNode;
 }
 
@@ -86,45 +88,40 @@ function WordButton({
   iconToo?: boolean;
 }) {
   const wordRef = useRef<HTMLSpanElement | null>(null);
-  const [hinted, setHinted] = useState(false);
+
   return (
-    <Tooltip
-      title={word}
-      variant="plain"
-      open={hinted}
-      // The word itself is on the button while the row is wide enough
-      onOpen={() => setHinted(wordRef.current?.getClientRects().length === 0)}
-      onClose={() => setHinted(false)}
+    <span
+      {...hintProps(() => ({ help: wordRef.current?.getClientRects().length === 0 ? word : null }))}
+      className={styles.tip}
     >
-      <span className={styles.tip}>
-        <FlatButton aria-label={word} disabled={disabled} onClick={onClick} {...data}>
-          <span className={iconToo ? styles.icon : `${styles.icon} ${styles.spare}`} aria-hidden>
-            {icon}
-          </span>
-          <span ref={wordRef} className={styles.word}>
-            {word}
-          </span>
-        </FlatButton>
-      </span>
-    </Tooltip>
+      <FlatButton aria-label={word} disabled={disabled} onClick={onClick} {...data}>
+        <span className={iconToo ? styles.icon : `${styles.icon} ${styles.spare}`} aria-hidden>
+          {icon}
+        </span>
+        <span ref={wordRef} className={styles.word}>
+          {word}
+        </span>
+      </FlatButton>
+    </span>
   );
 }
 
-function HintedIcon({ label, hint, icon, onClick, disabled, data }: FileToolbarIcon) {
+function HintedIcon({ label, hint, stateHint, icon, onClick, disabled, data }: FileToolbarIcon) {
   return (
-    <Tooltip title={hint} variant="plain">
-      <span className={styles.tip}>
-        <FlatButton
-          className={styles.hinted}
-          aria-label={label}
-          disabled={disabled}
-          onClick={e => onClick(e.currentTarget)}
-          {...data}
-        >
-          <CopyIndicator>{icon}</CopyIndicator>
-        </FlatButton>
-      </span>
-    </Tooltip>
+    <span
+      {...hintProps({ full: hint, help: hint, state: stateHint ?? (disabled ? hint : null) })}
+      className={styles.tip}
+    >
+      <FlatButton
+        className={styles.hinted}
+        aria-label={label}
+        disabled={disabled}
+        onClick={e => onClick(e.currentTarget)}
+        {...data}
+      >
+        <CopyIndicator>{icon}</CopyIndicator>
+      </FlatButton>
+    </span>
   );
 }
 

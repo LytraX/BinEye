@@ -18,6 +18,7 @@ import {
   entrySymbol,
   entryTrail,
 } from './sidebar-entries';
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 
 jest.mock('./calculator-sheet.module.scss', () => ({
   __esModule: true,
@@ -255,7 +256,7 @@ describe('the ports', () => {
     ].map(mark => [
       mark.dataset.pickerGlyph,
       mark.querySelector<HTMLElement>('[data-port-glyph]')?.dataset.portGlyph,
-      mark.title,
+      anchorText(mark),
     ]);
 
   it('are the new node’s, in their shapes, each with its hover', () => {

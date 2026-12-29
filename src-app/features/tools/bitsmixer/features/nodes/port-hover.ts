@@ -159,7 +159,8 @@ function takenOnNode(node: BmUiNode, port: BmPort): string[] {
 export function nodePortHover(
   sheet: Pick<BmSheet, 'nodes' | 'edges'>,
   nodeId: string,
-  portId: string
+  portId: string,
+  stateOnly = false
 ): string | undefined {
   const node = sheet.nodes.find(n => n.id === nodeId);
   if (!node) return undefined;
@@ -176,6 +177,7 @@ export function nodePortHover(
       words.types = takenOnNode(node, port);
       // A Check letter kept for its rows after its wire was removed
       const kept = node.kind === 'monitor.check' && node.inputs.includes(port.id);
+      if (stateOnly) return kept ? tr('kept') : undefined;
       return `${portTypeSentence(words)} ${kept ? tr('kept') : portStateSentence(words, null)}`;
     }
     const carried = outputTypeOf(sheet, edge.from);
@@ -183,11 +185,12 @@ export function nodePortHover(
     const runs = conv && !passesThrough(conv);
     words.types = [typeGiven(carried, conv)];
     const from = nodeTitle(sheet.nodes.find(n => n.id === edge.from.node));
-    return `${portTypeSentence(words)} ${portStateSentence(words, {
+    const state = portStateSentence(words, {
       from,
       through: runs ? opTitle(conv.op) : undefined,
       empty: port.param && wireIsEmpty(sheet, { node: nodeId, port: portId }),
-    })}`;
+    });
+    return stateOnly ? state : `${portTypeSentence(words)} ${state}`;
   }
   const out = sheet.edges.filter(e => e.from.node === nodeId && e.from.port === portId);
   words.types = [flowOf(sheet, nodeId).outputs[portId] ?? port.type];
@@ -204,6 +207,7 @@ export function nodePortHover(
     }
   }
   const to = out.map(e => nodeTitle(sheet.nodes.find(n => n.id === e.to.node)));
+  if (stateOnly) return out.length ? portStateSentence(words, { to }) : undefined;
   return `${portTypeSentence(words)} ${portStateSentence(words, out.length ? { to } : null)}`;
 }
 

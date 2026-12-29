@@ -27,6 +27,7 @@ import {
 import { wrapWords } from '@shared/docs/text-format';
 import { getCurvedPath } from '@shared/domain/wire-curve';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { categoryStyle } from './category-style';
 import { drawingScale } from './drawing-scale';
 import { TOOL_LOOKS, type ToolLook } from './tool-look';
@@ -194,7 +195,7 @@ export function GraphDrawing({ drawing: { tool, nodes, wires } }: { drawing: Dra
 
 function Header({ node, look }: { node: DrawnNode; look: ToolLook }) {
   const title = (
-    <span className={styles.title} title={node.title}>
+    <span className={styles.title} {...hintProps({ state: node.title })}>
       {node.title}
     </span>
   );
@@ -220,7 +221,7 @@ function Rows({ node, look }: { node: DrawnNode; look: ToolLook }) {
         <div key={param.id} className={styles.row}>
           <span>{param.label}</span>
           {param.value !== undefined && (
-            <span className={styles.param} title={param.value}>
+            <span className={styles.param} {...hintProps({ state: param.value })}>
               {param.value}
             </span>
           )}

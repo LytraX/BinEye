@@ -37,6 +37,7 @@ the key is left as it is until the next change.
 | `tool-bitsmixer-settings` | `localStorage` | storage file | settings `bineye.bitsmixer.*`; the panels' state in `globalState` |
 | `tool-words-panes`, `tool-bitsmixer-panes` | `localStorage` | storage file | not written ([below](#panes-of-pinned-monitors-tool-words-panes-and-tool-bitsmixer-panes)) |
 | `bineye.lastTool` | `localStorage` | storage file | not kept (see below) |
+| `tooltip-settings` | localStorage | storage file | application setting `bineye.showTooltips` |
 | `app-settings` | not kept | storage file, in a copy that checks for updates | not kept |
 | `bineye.updates` | not kept | storage file, in a copy that checks for updates | not kept |
 | `bineye.recent` | not kept | storage file: the documents opened or saved last ([below](#recent-documents-bineyerecent)) | not kept |
@@ -75,6 +76,12 @@ document's id, `<slot>` one of its working copies ([DOCUMENT.md](../bitsmixer/DO
 | `save-destinations\n<doc>` | the files of *Save to file* nodes, and the sidebar's pins |
 
 Without `$files` (written before 4.4) the last file is the one the reference means.
+
+### Tooltips
+
+`tooltip-settings` holds `{ "version": 1, "showTooltips": true }` by default. An absent key,
+a missing leaf or a leaf of the wrong type gives true. The same preference applies to both tools
+and the documentation.
 
 ### The update check: `app-settings` and `bineye.updates`
 

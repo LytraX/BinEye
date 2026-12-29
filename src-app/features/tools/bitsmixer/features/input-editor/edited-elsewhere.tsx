@@ -1,6 +1,7 @@
 /** What a node says while its value is edited in the sidebar, with the button that ends that */
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ownerWindowOf } from '@ui/owner-window';
 import type { EditorPlace } from './editor-place';
 import styles from './input-editor.module.scss';
@@ -16,7 +17,7 @@ export function EditedElsewhere({
   const words = t(`tools.bitsmixer.sidebar.${place === 'window' ? 'editingInWindow' : 'editing'}`);
   return (
     <span className={styles.elsewhere} data-export="skip" data-bm-edited-in={place}>
-      <span className={styles.elsewhereNote} title={words}>
+      <span className={styles.elsewhereNote} {...hintProps({ state: words })}>
         {words}
       </span>
       <button

@@ -58,6 +58,7 @@ export interface EditorTextAreaProps {
   onContextMenu?: (e: React.MouseEvent<HTMLTextAreaElement>) => void;
   onClick?: (e: React.MouseEvent<HTMLTextAreaElement>) => void;
   onMouseMove?: (e: React.MouseEvent<HTMLTextAreaElement>) => void;
+  onMouseLeave?: () => void;
 }
 
 type Handlers = Pick<
@@ -70,6 +71,7 @@ type Handlers = Pick<
   | 'onContextMenu'
   | 'onClick'
   | 'onMouseMove'
+  | 'onMouseLeave'
 > & { onKeyDown?: EditorTextAreaProps['onKeyDown'] };
 
 interface AreaProps {
@@ -91,9 +93,10 @@ interface AreaProps {
     contextMenu: React.MouseEventHandler<HTMLTextAreaElement>;
     click: React.MouseEventHandler<HTMLTextAreaElement>;
     mouseMove: React.MouseEventHandler<HTMLTextAreaElement>;
+    mouseLeave: () => void;
   };
   /** Whether the editor handles these (a context menu given or not changes the browser's) */
-  has: { contextMenu: boolean; click: boolean; mouseMove: boolean };
+  has: { contextMenu: boolean; click: boolean; mouseMove: boolean; mouseLeave: boolean };
 }
 
 /** Two flat records with the same keys and values (a style, the data attributes) */
@@ -153,6 +156,7 @@ const Area = memo(function Area({
       onContextMenu={has.contextMenu ? on.contextMenu : undefined}
       onClick={has.click ? on.click : undefined}
       onMouseMove={has.mouseMove ? on.mouseMove : undefined}
+      onMouseLeave={has.mouseLeave ? on.mouseLeave : undefined}
       onScroll={on.scroll}
       {...data}
     />
@@ -203,6 +207,7 @@ export function EditorTextArea({
       contextMenu: e => latest.current.onContextMenu?.(e),
       click: e => latest.current.onClick?.(e),
       mouseMove: e => latest.current.onMouseMove?.(e),
+      mouseLeave: () => latest.current.onMouseLeave?.(),
     }),
     []
   );
@@ -210,6 +215,7 @@ export function EditorTextArea({
     contextMenu: !!handlers.onContextMenu,
     click: !!handlers.onClick,
     mouseMove: !!handlers.onMouseMove,
+    mouseLeave: !!handlers.onMouseLeave,
   };
 
   // An input method's composition under way: the editor's text when it began. While it lasts the

@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { useRef, useState, type MouseEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -135,6 +136,7 @@ export function TreeRowView({
     return issue ? t(K + '.' + issue.key, issue) : null;
   };
   const unwire = (cell: 'name' | 'value') => edit({ action: 'unwireTreeCell', row: row.id, cell });
+  const itemHint = () => t(childCount === 1 ? `${K}.perItemHint` : `${K}.perItemNeedsChild`);
   return (
     <div
       data-node-control
@@ -361,7 +363,9 @@ export function TreeRowView({
             >
               {t(`${K}.perItem`)}
               <HoverHint
-                hint={() => t(childCount === 1 ? `${K}.perItemHint` : `${K}.perItemNeedsChild`)}
+                kind="both"
+                stateHint={() => (childCount !== 1 ? itemHint() : null)}
+                hint={itemHint}
               />
             </EdgeChip>
           )}
@@ -410,7 +414,7 @@ export function TreeRowView({
               <span className={styles.cellAnchor} data-anchor="center" ref={valueAnchor} />
             )}
             <div className={styles.rules}>
-              {valueType === 'record' && <HoverHint hint={() => t(K + '.markup')} />}
+              {valueType === 'record' && <HoverHint kind="help" hint={() => t(K + '.markup')} />}
               {settlingBytes ? (
                 <span className={styles.byteHint} data-bm-tree-bytes-pending>
                   {t(
@@ -547,7 +551,7 @@ export function TreeRowView({
                   key={label}
                   autoFocus={index === 0}
                   disabled={disabled}
-                  title={hint}
+                  {...hintProps({ state: hint })}
                   aria-disabled={unavailable || undefined}
                   onClick={() => {
                     setMenu(null);
@@ -569,7 +573,7 @@ function ByteHint({ text }: { text: string }) {
   return (
     <span className={styles.byteHint} data-bm-tree-byte-hint aria-label={text} tabIndex={0}>
       <LuInfo aria-hidden />
-      <HoverHint hint={() => text} />
+      <HoverHint kind="state" hint={() => text} />
     </span>
   );
 }
@@ -595,7 +599,7 @@ function RowButton({
       {...props}
     >
       {children}
-      <HoverHint hint={() => reason ?? label} />
+      <HoverHint kind="both" stateHint={() => reason} hint={() => reason ?? label} />
     </EdgeChip>
   );
 }

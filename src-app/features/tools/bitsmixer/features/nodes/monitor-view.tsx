@@ -21,6 +21,7 @@ import {
 } from '@shared/tools/bitsmixer/edit/wires';
 import { useShallow } from 'zustand/react/shallow';
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import styles from './bm-node.module.scss';
 
 export interface MonitorViewSize {
@@ -105,7 +106,8 @@ export function CornerHandle({
       data-node-control
       className={styles.resize}
       data-export="skip"
-      title={title}
+      aria-label={title}
+      {...hintProps({ help: title })}
       onMouseDown={onMouseDown}
     />
   );

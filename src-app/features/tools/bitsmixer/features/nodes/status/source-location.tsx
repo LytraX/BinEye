@@ -90,7 +90,7 @@ export function LocationBlock({ location }: { location: SourceLocation }) {
               onClick={refused ? undefined : event => copy(event.currentTarget, path)}
             >
               <CopyIndicator>{t('tools.bitsmixer.sources.location.copyPath')}</CopyIndicator>
-              {refused && <HoverHint hint={() => t('ui.clipboard.refused')} />}
+              {refused && <HoverHint kind="state" hint={() => t('ui.clipboard.refused')} />}
             </button>
           )}
           {location.canReveal && path && (

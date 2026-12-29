@@ -151,7 +151,7 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
               onClick={e => setDetailAt(detailAt ? null : e.currentTarget)}
             >
               {destination.name}
-              <HoverHint hint={() => t(`${K}.fileDetails`)} />
+              <HoverHint kind="help" hint={() => t(`${K}.fileDetails`)} />
             </button>
           ) : (
             <span className={nodeStyles.monitorAt}>{barLabel}</span>

@@ -7,6 +7,7 @@ import '..';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Route, Routes, StaticRouter } from 'react-router';
 import CssBaseline from '@mui/joy/CssBaseline';
+import { HintHost } from '@ui/controls/hint-tooltip';
 import { CssVarsProvider } from '@mui/joy/styles';
 import { i18n } from '@i18n';
 import { groups } from 'virtual:bineye-docs';
@@ -53,6 +54,7 @@ export async function drawStaticPage(address: string): Promise<StaticPage> {
   // Keep this tree the same as App's: what differs would move when the app takes the page over
   const drawn = renderToStaticMarkup(
     <CssVarsProvider defaultMode="dark" theme={appTheme}>
+      <HintHost />
       <CssBaseline />
       <ForEverySystem value>
         <StaticRouter location={address}>

@@ -66,7 +66,7 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
         onDeletePress={onDelete}
       >
         <HeaderMark>
-          <HeaderIcon title={title === t(titleKey) ? undefined : t(titleKey)}>
+          <HeaderIcon state={title === t(titleKey) ? undefined : t(titleKey)}>
             <Icon aria-hidden />
           </HeaderIcon>
         </HeaderMark>

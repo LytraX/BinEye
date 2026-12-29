@@ -104,7 +104,7 @@ function StatusGlyph({ status }: { status: PinStatus }) {
   return (
     <span className={cc([styles.status, styles[status.state]])} data-bm-pin-state={status.state}>
       {icon}
-      <HoverHint hint={words} />
+      <HoverHint kind="state" hint={words} />
     </span>
   );
 }
@@ -215,6 +215,8 @@ function PinRowComponent({
       anchor
     );
   };
+  const copyHint = () =>
+    t(rowCopy.unavailable ? 'ui.clipboard.refused' : 'tools.bitsmixer.nodes.tree.copy.button');
   return (
     <div
       data-node-control={missing ? '' : undefined}
@@ -298,13 +300,9 @@ function PinRowComponent({
           <LuCopy />
         </CopyIndicator>
         <HoverHint
-          hint={() =>
-            t(
-              rowCopy.unavailable
-                ? 'ui.clipboard.refused'
-                : 'tools.bitsmixer.nodes.tree.copy.button'
-            )
-          }
+          kind="both"
+          stateHint={() => (rowCopy.unavailable ? copyHint() : null)}
+          hint={copyHint}
         />
       </button>
       {rowCopy.prepared && <PreparedCopy target={rowCopy.prepared} onClose={rowCopy.clear} />}
@@ -342,7 +340,10 @@ function PinRowComponent({
             onClick={() => addQuery(canvas, tree, pin.path)}
           >
             {t('tools.bitsmixer.nodes.tree.pins.makeQuery')}
-            <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.makeQueryHint')} />
+            <HoverHint
+              kind="help"
+              hint={() => t('tools.bitsmixer.nodes.tree.pins.makeQueryHint')}
+            />
           </button>
         )}
       </span>
@@ -356,7 +357,7 @@ function PinRowComponent({
         onClick={() => useSheetStore.getState().removePin(tree, pin.id)}
       >
         <LuX />
-        <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.remove')} />
+        <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.tree.pins.remove')} />
       </button>
     </div>
   );

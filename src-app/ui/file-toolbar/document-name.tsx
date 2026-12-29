@@ -4,12 +4,12 @@
  * only when the file's path is known: a browser gives a page none.
  */
 import { useCallback, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Tooltip } from '@mui/joy';
 import { enqueueSnackbar } from 'notistack';
 import { LuCheck } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { hasDesktopHost, revealFile } from '@shared/tools/bitsmixer/client/desktop';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { useCopyText } from '@ui/copy-feedback';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
@@ -47,31 +47,30 @@ export function DocumentName({ name, path, hint, data }: DocumentNameProps) {
 
   return (
     <>
-      <Tooltip variant="plain" title={at ? '' : hint}>
-        <span
-          ref={ref}
-          className={styles.name}
-          role="button"
-          tabIndex={0}
-          // Its own: the tooltip would put the path in the name's place
-          aria-label={name}
-          aria-haspopup="menu"
-          aria-expanded={at !== null}
-          onKeyDown={onKeyDown}
-          // The pointer's click does nothing; a screen reader's has no detail
-          onClick={e => e.detail === 0 && setAt(e.currentTarget)}
-          onContextMenu={e => {
-            e.preventDefault();
-            setAt(virtualAnchor({ x: e.clientX, y: e.clientY }));
-          }}
-          {...data}
-        >
-          {name}
-          <span className={styles.copied} aria-hidden>
-            <LuCheck />
-          </span>
+      <span
+        {...hintProps({ state: at ? '' : typeof hint === 'string' ? hint : (path ?? name) })}
+        ref={ref}
+        className={styles.name}
+        role="button"
+        tabIndex={0}
+        // Its own: the tooltip would put the path in the name's place
+        aria-label={name}
+        aria-haspopup="menu"
+        aria-expanded={at !== null}
+        onKeyDown={onKeyDown}
+        // The pointer's click does nothing; a screen reader's has no detail
+        onClick={e => e.detail === 0 && setAt(e.currentTarget)}
+        onContextMenu={e => {
+          e.preventDefault();
+          setAt(virtualAnchor({ x: e.clientX, y: e.clientY }));
+        }}
+        {...data}
+      >
+        {name}
+        <span className={styles.copied} aria-hidden>
+          <LuCheck />
         </span>
-      </Tooltip>
+      </span>
       <ContextMenu open={at !== null} anchorEl={at} onClose={close}>
         <ContextMenu.Item
           label={t('ui.fileToolbar.showInFolder')}

@@ -377,10 +377,18 @@ function InputFieldComponent({
       onClick={onLoad}
     >
       <LuFolderOpen />
-      <HoverHint hint={() => t('tools.bitsmixer.nodes.input.load')} />
+      <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.input.load')} />
     </button>
   );
 
+  const copyHint = () =>
+    refused
+      ? t('ui.clipboard.refused')
+      : length > COPY_MAX
+        ? t('tools.bitsmixer.nodes.input.copyTooLarge')
+        : mode === 'hex'
+          ? t('tools.bitsmixer.nodes.input.copyHex')
+          : t('tools.bitsmixer.nodes.input.copyText', { encoding: encoding.name });
   return (
     <div
       data-node-control
@@ -522,7 +530,7 @@ function InputFieldComponent({
                   onClick={onClear}
                 >
                   <LuEraser />
-                  <HoverHint hint={() => t('tools.bitsmixer.nodes.input.clear')} />
+                  <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.input.clear')} />
                 </button>
               )}
             </>
@@ -541,15 +549,9 @@ function InputFieldComponent({
               <LuCopy />
             </CopyIndicator>
             <HoverHint
-              hint={() =>
-                refused
-                  ? t('ui.clipboard.refused')
-                  : length > COPY_MAX
-                    ? t('tools.bitsmixer.nodes.input.copyTooLarge')
-                    : mode === 'hex'
-                      ? t('tools.bitsmixer.nodes.input.copyHex')
-                      : t('tools.bitsmixer.nodes.input.copyText', { encoding: encoding.name })
-              }
+              kind="both"
+              stateHint={() => (refused || length > COPY_MAX ? copyHint() : null)}
+              hint={copyHint}
             />
           </button>
         </span>

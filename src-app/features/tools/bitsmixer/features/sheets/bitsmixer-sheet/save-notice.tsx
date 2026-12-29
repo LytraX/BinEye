@@ -14,6 +14,7 @@ import cc from 'classcat';
 import { LuX } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { useOwnerWindow } from '@ui/owner-window';
 import { saveNoticeOf, type SaveRun } from '@/bitsmixer/features/save/save-notice-store';
 import { formatSize } from '@shared/utils/format-size';
@@ -80,7 +81,7 @@ export function SaveNotice() {
           type="button"
           className={cc([styles.noticeAction, styles.noticeClose])}
           aria-label={t('tools.bitsmixer.nodes.menu.save.closeOffer')}
-          title={t('tools.bitsmixer.nodes.menu.save.closeOffer')}
+          {...hintProps({ help: t('tools.bitsmixer.nodes.menu.save.closeOffer') })}
           data-bm-save-offer-close
           onClick={() => notice.getState().closeOffer()}
         >

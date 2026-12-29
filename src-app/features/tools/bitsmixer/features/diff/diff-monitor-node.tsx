@@ -21,6 +21,7 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
@@ -900,14 +901,14 @@ export function DiffMonitorView({
     <>
       <span className={styles.outputName}>
         {t(`${K}.outputs.${output}` as TranslationKey)}
-        <HoverHint hint={() => t(`${K}.outputs.${output}Hint` as TranslationKey)} />
+        <HoverHint kind="help" hint={() => t(`${K}.outputs.${output}Hint` as TranslationKey)} />
       </span>
       {failed || words ? (
         <span
           className={`${styles.outputWords} ${
             failed?.error ? nodeStyles.stripError : nodeStyles.stripQuiet
           }`}
-          title={failed?.text ?? value}
+          {...hintProps({ state: failed?.text ?? value })}
           data-bm-diff-output={output}
           data-bm-diff-output-failed={failed?.error ? 'error' : 'quiet'}
         >

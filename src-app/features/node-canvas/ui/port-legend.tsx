@@ -19,6 +19,7 @@ import { IconButton } from '@mui/joy';
 import { LuCircleHelp } from 'react-icons/lu';
 import { guideAddress } from '@shared/docs/address';
 import type { Tool } from '@shared/domain/tools';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import { markdownLinkRenderer } from '@ui/markdown-links';
 import { SectionHeading } from '@ui/section-heading';
@@ -60,7 +61,7 @@ export function LegendShape({
   const ground = useContext(Ground);
   const style = useGroundStyle();
   return (
-    <span className={styles.shape} style={style} title={title} {...data}>
+    <span className={styles.shape} style={style} {...hintProps({ help: title })} {...data}>
       <PortShape
         type={side}
         glyph={glyph}
@@ -206,7 +207,7 @@ export function PortLegend({
         variant="outlined"
         color="primary"
         aria-label={t(`${K}.button`)}
-        title={t(`${K}.button`)}
+        {...hintProps({ help: t(`${K}.button`) })}
         aria-expanded={open}
         data-port-legend-button
         onClick={e => setAnchor(open ? null : e.currentTarget)}

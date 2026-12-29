@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 import React from 'react';
 import { Button, IconButton } from '@mui/joy';
 import { LuPlus as AddIcon, LuX as RemoveIcon } from 'react-icons/lu';
@@ -75,7 +76,7 @@ function RangeRow({ range, anchorRef, removeLabel, onChange, onRemove }: RangeRo
         variant="plain"
         color="neutral"
         aria-label={removeLabel}
-        title={removeLabel}
+        {...hintProps({ help: removeLabel })}
         data-export="skip"
         onClick={() => onRemove(range.id)}
       >

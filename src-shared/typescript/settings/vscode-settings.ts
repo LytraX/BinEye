@@ -42,6 +42,7 @@ const PNG_SCALE = {
 
 /** The settings by their name under `bineye.` */
 export const VSCODE_SETTINGS = {
+  showTooltips: { type: 'boolean', default: true },
   'words.calculator.dragLock': { type: 'boolean', default: true },
   'words.calculator.exportPngScale': PNG_SCALE,
   'bitsmixer.sheet.dragLock': { type: 'boolean', default: true },

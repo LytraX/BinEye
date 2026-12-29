@@ -68,6 +68,7 @@ const CHECKS_AFTER_MS = 300;
 function HintText({ chain }: { chain: ListedChain }) {
   const { t } = useTranslation();
   const tr = asTr(t);
+
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setArmed(true), CHECKS_AFTER_MS);
@@ -80,10 +81,8 @@ function HintText({ chain }: { chain: ListedChain }) {
   // The document's version against the library's: when it holds another, or a mark of its own
   const marked =
     !!chain.lineage && (caseHasMark(chain.lineage.case) || chain.lineage.case === 'kept');
+  const origin = listedOrigin(tr, chain);
   const lines = [
-    listedOrigin(tr, chain),
-    card.description,
-    card.detail,
     signatureWords(tr, chain.version),
     [t('tools.bitsmixer.picker.chains.uses', { count: uses }), checksLine(tr, checks)]
       .filter(Boolean)
@@ -93,9 +92,17 @@ function HintText({ chain }: { chain: ListedChain }) {
       : chain.place === 'document' && marked
         ? state
         : null,
-    t('ui.opsSidebar.addHint'),
   ].filter(Boolean);
-  return <HintOverlay text={lines.join('\n')} placement="right-start" />;
+  return (
+    <HintOverlay
+      kind="both"
+      stateText={[origin, ...lines].filter(Boolean).join('\n')}
+      text={[origin, card.description, card.detail, ...lines, t('ui.opsSidebar.addHint')]
+        .filter(Boolean)
+        .join('\n')}
+      placement="right-start"
+    />
+  );
 }
 
 /** The hover of the (positioned) entry it's rendered in: on the pointer, and on the entry's focus */
@@ -109,7 +116,7 @@ export function ChainEntryHint({
 }) {
   const marker = useRef<HTMLSpanElement | null>(null);
   // A press (a click, a drag) closes it: the entry is being added
-  const open = useHoverOpen(marker, { focus: true, closeOnPress: true });
+  const open = useHoverOpen(marker, { kind: 'state', focus: true, closeOnPress: true });
   return (
     <>
       <span ref={marker} hidden />

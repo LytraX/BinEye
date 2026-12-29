@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 import { OpsSidebar, type OpsSidebarProps } from './ops-sidebar';
 import type { SidebarEntry } from './ops-sidebar-parts';
 import { defaultOpsSidebarSettings, type OpsSidebarSettings } from './ops-sidebar-settings';
@@ -216,7 +217,7 @@ it('draws the tool’s parts in their slots', () => {
         trail: e => e.price && <b>{e.price} coins</b>,
         rowProps: e =>
           e.key === 'pie'
-            ? { title: 'Its own hover', onKeyDown: ev => ev.key === 'Enter' && ev.preventDefault() }
+            ? { ownHint: true, onKeyDown: ev => ev.key === 'Enter' && ev.preventDefault() }
             : undefined,
         groupTools: group => group === 'mains' && <button type="button">Cook</button>,
         before: (e, group) => e === group.entries[1] && <hr />,
@@ -226,8 +227,8 @@ it('draws the tool’s parts in their slots', () => {
   expect(row('soup').querySelector('[data-mark]')).not.toBeNull();
   expect(row('fries').textContent).toContain('3 coins');
   expect(row('salad').querySelector('b')).toBeNull();
-  expect(row('pie').title).toBe('Its own hover');
-  expect(row('fries').title).toContain('With salt');
+  expect(anchorText(row('pie'))).toBeUndefined();
+  expect(anchorText(row('fries'), false)).toContain('With salt');
   // A key the tool's handler takes isn't the sidebar's
   fireEvent.keyDown(row('pie'), { key: 'Enter' });
   expect(onAdd).not.toHaveBeenCalled();

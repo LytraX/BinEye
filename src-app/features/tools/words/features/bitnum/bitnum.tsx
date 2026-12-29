@@ -106,6 +106,7 @@ function BitNumComponent({
                     key={operation}
                     onClick={handleOperationButtonPress(operation)}
                     hint={() => i18n.t(operationNameKey(operation))}
+                    hintKind="help"
                     label={i18n.t(operationNameKey(operation))}
                   >
                     <BitnumOperationIcon op={operation} />

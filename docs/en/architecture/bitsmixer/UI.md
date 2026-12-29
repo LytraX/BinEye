@@ -11,6 +11,16 @@ library's: [Node Canvas](../node-canvas/README.md). The engine is [ENGINE.md](EN
 desktop's process and the client API are [HOST.md](HOST.md); the web's worker is
 [WEB.md](WEB.md). The design behind it is `bitsmixer-nodes.md` section 4 (the plans folder).
 
+## Tooltips
+
+[Shared hints](../STRUCTURE.md#tooltip-kinds) show help after 500 ms and state after 100 ms.
+Turning off *Show tooltips* hides explanations. Errors, unavailable actions and their reasons,
+cut names, exact values and document state stay. When it isn't clear, it's state.
+
+A port reads the sheet on entry. With help off, a wired port keeps the wiring sentence including
+the converter. A free port has no help to show. A Check input kept after disconnection still
+says its checks wait. An invalid port keeps its reason. The socket on the other edge says the same.
+
 ## The layout
 
 ```

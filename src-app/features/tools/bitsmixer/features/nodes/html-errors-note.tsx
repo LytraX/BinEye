@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { Popover } from '@ui/popover/popover';
 import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import {
@@ -126,11 +127,13 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
                 key={k}
                 type="button"
                 className={styles.noteEntry}
-                title={t(
-                  names.indexOf(e.code) >= 0
-                    ? 'tools.bitsmixer.record.parseErrorOurs'
-                    : 'tools.bitsmixer.record.parseErrorSpec'
-                )}
+                {...hintProps({
+                  state: t(
+                    names.indexOf(e.code) >= 0
+                      ? 'tools.bitsmixer.record.parseErrorOurs'
+                      : 'tools.bitsmixer.record.parseErrorSpec'
+                  ),
+                })}
                 onClick={() => locate(e)}
                 data-bm-html-error={e.code}
                 data-bm-html-error-offset={e.offset}

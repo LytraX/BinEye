@@ -31,8 +31,6 @@ export interface ConnectionPointDefinition extends AnchorPositioning {
   id: string;
   /** Retain the wire endpoint while another marker represents this socket. */
   hidden?: boolean;
-  /** Show the hover description in the canvas instead of the browser title. */
-  showHoverHint?: boolean;
   type: PortType;
   subType?: PortSubtype;
   /** The dot's shape (a circle when absent) */

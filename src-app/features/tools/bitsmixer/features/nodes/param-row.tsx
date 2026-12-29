@@ -13,6 +13,8 @@ import Select from '@mui/joy/Select';
 import Option from '@mui/joy/Option';
 import Checkbox from '@mui/joy/Checkbox';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
+import { nodePortHover } from './port-hover';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { AmountStepper } from '@ui/controls/amount-stepper/amount-stepper';
 import { BytesField } from '@ui/controls/bytes-field/bytes-field';
 import { TextField } from '@ui/controls/text-field/text-field';
@@ -137,7 +139,7 @@ function useWiredParam(nodeId: string, port: string) {
     instead = (
       <span className={styles.wiredState} data-bm-wired-state={pin.state}>
         {t(`tools.bitsmixer.nodes.wired.pin.${pin.state}`)}
-        <HoverHint hint={() => t('tools.bitsmixer.nodes.wired.pinHint')} />
+        <HoverHint kind="state" hint={() => t('tools.bitsmixer.nodes.wired.pinHint')} />
       </span>
     );
   } else if (result?.error) {
@@ -306,7 +308,7 @@ export const ParamRow = memo(function ParamRow({
     [nodeId, paramId, onSet]
   );
   const workedOut = useWorkedOut(onSet ? null : nodeId, opId, param.id, value);
-  const hint = useCallback(() => opText(opId, `params.${param.id}.tooltip`), [opId, param.id]);
+
   const { t } = useTranslation();
   // The sheet this row is drawn for: once another is shown (a tab, an Open), the field's last
   // words (its unmount) are about a sheet that keeps its drafts elsewhere (sheets-store.ts)
@@ -318,6 +320,13 @@ export const ParamRow = memo(function ParamRow({
     },
     [loads, nodeId, paramId]
   );
+  const whyLocked = () => {
+    if (given) return t('tools.bitsmixer.nodes.setByWired', { input: given.by });
+    if (lockedBy !== null) return t('tools.bitsmixer.nodes.hidesWired', { params: lockedBy });
+    if (onChain === 'wired') return t('tools.bitsmixer.promote.wiredOnChain');
+    if (wiredFrom !== null) return nodePortHover(useSheetStore.getState(), nodeId, param.id, true);
+    return null;
+  };
   const wired = wiredFrom !== null;
   const pick = picked ?? (opId === DECODE_IMAGE && param.id === 'frame' ? ANY_FRAME : undefined);
   // A wire that brings nothing: the row says so, and a pin's says what is wrong with the pin
@@ -377,7 +386,9 @@ export const ParamRow = memo(function ParamRow({
           renderValue={o =>
             chosenText && o?.value === enumValue ? (
               <span
-                title={t('tools.bitsmixer.nodes.choice.hint', { choice: chosenText })}
+                {...hintProps({
+                  state: t('tools.bitsmixer.nodes.choice.hint', { choice: chosenText }),
+                })}
                 data-bm-chosen={chosen}
               >
                 {chosenText}
@@ -666,7 +677,15 @@ export const ParamRow = memo(function ParamRow({
       >
         {label}
         {promotedAs !== undefined && <PromotedMark name={promotedAs} set={onChain !== undefined} />}
-        <HoverHint hint={hint} placement="left" />
+        <HoverHint
+          kind="both"
+          stateHint={whyLocked}
+          hint={() =>
+            [opText(opId, `params.${param.id}.tooltip`), whyLocked()].filter(Boolean).join('\n') ||
+            null
+          }
+          placement="left"
+        />
       </span>
       {promotable && promoteAt && (
         <PromoteMenu
@@ -681,7 +700,10 @@ export const ParamRow = memo(function ParamRow({
       {given ? (
         <span className={cc([styles.control, styles.controlLocked])}>
           {given.value === null ? <NoValue /> : given.value === undefined ? null : control}
-          <HoverHint hint={() => t('tools.bitsmixer.nodes.setByWired', { input: given.by })} />
+          <HoverHint
+            kind="state"
+            hint={() => t('tools.bitsmixer.nodes.setByWired', { input: given.by })}
+          />
         </span>
       ) : onChain === 'wired' ? (
         <span className={styles.control}>
@@ -692,7 +714,10 @@ export const ParamRow = memo(function ParamRow({
       ) : lockedBy !== null ? (
         <span className={cc([styles.control, styles.controlLocked])}>
           {control}
-          <HoverHint hint={() => t('tools.bitsmixer.nodes.hidesWired', { params: lockedBy })} />
+          <HoverHint
+            kind="state"
+            hint={() => t('tools.bitsmixer.nodes.hidesWired', { params: lockedBy })}
+          />
         </span>
       ) : (
         <span className={styles.control}>{nothing ? <NoValue /> : control}</span>

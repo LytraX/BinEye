@@ -137,7 +137,9 @@ export function QueryExamples({
         }}
       >
         <LuCircleHelp />
-        {!open && <HoverHint hint={() => t('tools.bitsmixer.nodes.query.examples.button')} />}
+        {!open && (
+          <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.query.examples.button')} />
+        )}
       </button>
       <Popover
         onDismiss={() => setOpen(false)}

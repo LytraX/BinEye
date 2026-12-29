@@ -13,6 +13,7 @@
 import React, { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { Popover } from '@ui/popover/popover';
 import {
   encodingOf,
@@ -161,11 +162,15 @@ function EncodingPickerComponent({
     'aria-haspopup': 'listbox' as const,
     'aria-expanded': open,
     'aria-controls': open ? listId : undefined,
-    title: extra
-      ? (extra.title ?? extra.label)
-      : known
-        ? current.name
-        : t('tools.bitsmixer.encoding.unknown', { id: value }),
+    'aria-description':
+      !extra && !known ? t('tools.bitsmixer.encoding.unknown', { id: value }) : undefined,
+    ...hintProps({
+      state: extra
+        ? (extra.title ?? extra.label)
+        : known
+          ? current.name
+          : t('tools.bitsmixer.encoding.unknown', { id: value }),
+    }),
     onMouseDown: (e: React.MouseEvent) => e.stopPropagation(),
     onClick: toggle,
     ...triggerAttrs,
@@ -224,7 +229,7 @@ function EncodingPickerComponent({
                     key={x.id}
                     type="button"
                     className={cc([styles.chip, x.id === value && styles.chipOn])}
-                    title={x.label}
+                    {...hintProps({ state: x.label })}
                     data-bm-encoding-extra={x.id}
                     onClick={() => pick(x.id)}
                   >
@@ -246,7 +251,7 @@ function EncodingPickerComponent({
                       key={id}
                       type="button"
                       className={cc([styles.chip, e.id === current.id && known && styles.chipOn])}
-                      title={e.name}
+                      {...hintProps({ state: e.name })}
                       onClick={() => pick(e.id)}
                     >
                       {e.short}

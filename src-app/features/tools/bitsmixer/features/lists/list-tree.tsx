@@ -257,6 +257,8 @@ export function ListTree({
   }, [first, visible, info.count]);
   const digits = String(Math.max(0, info.count - 1)).length;
 
+  const copyHint = () =>
+    t(rowCopy.unavailable ? 'ui.clipboard.refused' : 'tools.bitsmixer.nodes.tree.copy.button');
   return (
     <div className={styles.root} style={{ width, height }} data-bm-list-tree={monitor}>
       <div
@@ -371,13 +373,9 @@ export function ListTree({
             <LuCopy />
           </CopyIndicator>
           <HoverHint
-            hint={() =>
-              t(
-                rowCopy.unavailable
-                  ? 'ui.clipboard.refused'
-                  : 'tools.bitsmixer.nodes.tree.copy.button'
-              )
-            }
+            kind="both"
+            stateHint={() => (rowCopy.unavailable ? copyHint() : null)}
+            hint={copyHint}
           />
         </button>
       </div>

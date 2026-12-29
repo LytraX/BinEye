@@ -160,7 +160,7 @@ export function RepeatPopover({
           <div className={styles.row}>
             <span className={styles.label}>
               {t('tools.bitsmixer.repeat.max')}
-              <HoverHint hint={() => t('tools.bitsmixer.repeat.maxHint')} />
+              <HoverHint kind="help" hint={() => t('tools.bitsmixer.repeat.maxHint')} />
             </span>
             <span className={styles.control} data-bm-repeat-max>
               <NumberField
@@ -176,7 +176,7 @@ export function RepeatPopover({
           <div className={styles.row}>
             <span className={styles.label}>
               {t('tools.bitsmixer.repeat.size')}
-              <HoverHint hint={() => t('tools.bitsmixer.repeat.sizeHint')} />
+              <HoverHint kind="help" hint={() => t('tools.bitsmixer.repeat.sizeHint')} />
             </span>
             <span className={styles.control} data-bm-repeat-size>
               <NumberField
@@ -216,7 +216,7 @@ export function RepeatPopover({
             <label className={styles.row} data-bm-repeat-text>
               <span className={styles.label}>
                 {t('tools.bitsmixer.repeat.text')}
-                <HoverHint hint={() => t('tools.bitsmixer.repeat.textHint')} />
+                <HoverHint kind="help" hint={() => t('tools.bitsmixer.repeat.textHint')} />
               </span>
               <span className={styles.control}>
                 <Checkbox

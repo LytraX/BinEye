@@ -10,6 +10,7 @@ import { fireEvent, render } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { portColor } from '@features/node-canvas/ui/connection-dot';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 import { Picker } from './picker';
 import { PortLegend } from '@/bitsmixer/features/sheets/bitsmixer-sheet/port-legend';
 import { hoverType } from '@/bitsmixer/features/nodes/port-hover';
@@ -58,7 +59,7 @@ function glyphsOf(container: HTMLElement, entry: string) {
       list: shape.dataset.portStacked !== undefined,
       wired: shape.dataset.portWired !== undefined,
       color: shape.dataset.portColor,
-      hover: g.title,
+      hover: anchorText(g),
     };
   });
 }
@@ -235,14 +236,14 @@ describe('the canvas’s legend', () => {
       ['bool', 'diamond', true],
       ['number', 'circle', true],
     ]);
-    expect(tiles.map(t => t.title)).toEqual([
+    expect(tiles.map(t => anchorText(t))).toEqual([
       'A list of bytes',
       'A list of texts',
       'A list of true or false',
       'A list of numbers',
     ]);
     // The same words as a port's own hover says for a list
-    expect(tiles.map(t => t.title.toLowerCase())).toEqual(
+    expect(tiles.map(t => anchorText(t)?.toLowerCase())).toEqual(
       ['bytes', 'text', 'bool', 'number'].map(i => hoverType(`list<${i}>`))
     );
     // The other rows say each type as the hovers do: true or false, not bool

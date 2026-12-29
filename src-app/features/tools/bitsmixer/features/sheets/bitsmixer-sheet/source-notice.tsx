@@ -12,6 +12,7 @@
  */
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import * as links from '@/bitsmixer/features/document/links';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -84,7 +85,7 @@ export function SourceNotice() {
               <div className={styles.reviewTitle}>{t('tools.bitsmixer.sources.reviewTitle')}</div>
               {awaiting.map(([id, s]) => (
                 <div key={id} className={styles.reviewRow}>
-                  <span className={styles.reviewPath} title={s.resolvedPath}>
+                  <span className={styles.reviewPath} {...hintProps({ state: s.resolvedPath })}>
                     {s.detail?.startsWith('real:') ? s.detail.slice(5) : (s.resolvedPath ?? id)}
                   </span>
                   <button

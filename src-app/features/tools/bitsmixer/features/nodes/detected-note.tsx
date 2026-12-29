@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { Popover } from '@ui/popover/popover';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { detectId, detectJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
@@ -131,7 +132,9 @@ export function DetectedNote({ nodeId }: { nodeId: string }) {
                 key={c.encoding}
                 type="button"
                 className={cc([own.entry, k === 0 && own.entryFirst])}
-                title={t('tools.bitsmixer.nodes.detect.fix', { encoding: name(c.encoding) })}
+                {...hintProps({
+                  state: t('tools.bitsmixer.nodes.detect.fix', { encoding: name(c.encoding) }),
+                })}
                 onClick={() => fix(c.encoding)}
                 data-bm-detected-candidate={c.encoding}
               >

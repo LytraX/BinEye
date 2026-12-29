@@ -53,7 +53,7 @@ export function ArchiveNote({ nodeId }: { nodeId: string }) {
   return (
     <span className={`${styles.stripNote} ${own.note}`} data-bm-archive-found={found}>
       {t(`${K}.found`, { format: t(`${K}.formats.${found}`) })}
-      <HoverHint hint={() => t(`${K}.hint.${found}`)} />
+      <HoverHint kind="state" hint={() => t(`${K}.hint.${found}`)} />
     </span>
   );
 }

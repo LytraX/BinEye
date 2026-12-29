@@ -255,7 +255,14 @@ export function MenuItem({
         </span>
       )}
       {detail !== undefined && <span className={styles.menuItemDetail}>{detail}</span>}
-      {hint && <HoverHint hint={() => hint} placement="top" />}
+      {hint && (
+        <HoverHint
+          kind="both"
+          stateHint={() => (disabled ? hint : null)}
+          hint={() => hint}
+          placement="top"
+        />
+      )}
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
         {shortcutText && <span className={styles.menuItemShortcut}>{shortcutText}</span>}
         {hasChildren && <LuChevronRight className={styles.submenuArrow} size={13} />}

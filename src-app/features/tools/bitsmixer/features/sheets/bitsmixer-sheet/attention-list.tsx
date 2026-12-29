@@ -18,6 +18,7 @@ import { needsAttention, sourceView } from '@/bitsmixer/features/nodes/status/so
 import { documentTabs } from '@/bitsmixer/stores/open-chain';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { showOnSheet } from './show-on-sheet';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -74,7 +75,7 @@ export function AttentionList({ onShown }: { onShown: () => void }) {
             <button
               type="button"
               className={styles.attentionFile}
-              title={why}
+              {...hintProps({ state: why })}
               disabled={!at}
               data-bm-attention={id}
               onClick={() => {

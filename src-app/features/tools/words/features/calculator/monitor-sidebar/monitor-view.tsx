@@ -156,7 +156,7 @@ function Copy({ empty, text }: { empty: boolean; text: () => string | null }) {
       <CopyIndicator>
         <LuCopy />
       </CopyIndicator>
-      {reason && <HoverHint hint={() => reason} />}
+      {reason && <HoverHint kind="state" hint={() => reason} />}
     </button>
   );
 }

@@ -412,7 +412,7 @@ function ImageMonitorViewImpl({
             ) : (
               header
             )}
-            <HoverHint hint={() => header} />
+            <HoverHint kind="state" hint={() => header} />
           </span>
         )}
         {isListValue && <ListStepper view={listView} />}
@@ -439,7 +439,7 @@ function ImageMonitorViewImpl({
               onClick={() => showPixels(engine, node.id)}
             >
               <LuGrid3X3 />
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.image.showPixelsHint')} />
+              <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.image.showPixelsHint')} />
             </button>
           )}
           {folded > 0 ? (
@@ -476,7 +476,7 @@ function ImageMonitorViewImpl({
                 onClick={() => setZoom('fit')}
               >
                 <LuMaximize />
-                <HoverHint hint={() => t('tools.bitsmixer.nodes.image.fitHint')} />
+                <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.image.fitHint')} />
               </button>
               <button
                 type="button"
@@ -489,7 +489,7 @@ function ImageMonitorViewImpl({
                 onClick={() => setZoom(1)}
               >
                 1:1
-                <HoverHint hint={() => t('tools.bitsmixer.nodes.image.actualHint')} />
+                <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.image.actualHint')} />
               </button>
             </>
           )}
@@ -506,7 +506,7 @@ function ImageMonitorViewImpl({
                 onClick={() => setZoom(zoomOut(zoom, steps))}
               >
                 <LuZoomOut />
-                <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomOut')} />
+                <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.image.zoomOut')} />
               </button>
               <button
                 type="button"
@@ -519,7 +519,7 @@ function ImageMonitorViewImpl({
                 onClick={() => setZoom(zoomIn(zoom, fit, steps))}
               >
                 <LuZoomIn />
-                <HoverHint hint={() => t('tools.bitsmixer.nodes.image.zoomIn')} />
+                <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.image.zoomIn')} />
               </button>
             </>
           )}
@@ -537,7 +537,11 @@ function ImageMonitorViewImpl({
             <CopyIndicator>
               <LuCopy />
             </CopyIndicator>
-            <HoverHint hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)} />
+            <HoverHint
+              kind="both"
+              stateHint={() => copyReason}
+              hint={() => (copyReason ? `${copyLabel}\n${copyReason}` : copyLabel)}
+            />
           </button>
           <MonitorSaveButton
             node={node.id}

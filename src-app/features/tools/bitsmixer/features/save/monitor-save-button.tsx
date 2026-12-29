@@ -78,7 +78,11 @@ export function MonitorSaveButton({
         }}
       >
         <LuSave />
-        <HoverHint hint={() => (reason ? `${label}\n${reason}` : label)} />
+        <HoverHint
+          kind="both"
+          stateHint={() => reason}
+          hint={() => (reason ? `${label}\n${reason}` : label)}
+        />
       </button>
       {anchor && formats && (
         <ContextMenu anchorEl={anchor} triggerEl={anchor} open onClose={() => setAnchor(null)}>

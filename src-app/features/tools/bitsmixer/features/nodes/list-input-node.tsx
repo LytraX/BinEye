@@ -17,6 +17,7 @@ import Select from '@mui/joy/Select';
 import Option from '@mui/joy/Option';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
@@ -139,6 +140,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
             <span className={styles.paramLabel}>
               {label('itemType')}
               <HoverHint
+                kind="help"
                 hint={() =>
                   `${opText(LIST_LINES_OP, 'params.itemType.tooltip')}. ${t('tools.bitsmixer.nodes.listInput.newlineHint')}`
                 }
@@ -226,7 +228,8 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
           data-node-control
           className={styles.resize}
           data-export="skip"
-          title={t('tools.bitsmixer.nodes.input.resizeOrReset')}
+          aria-label={t('tools.bitsmixer.nodes.input.resizeOrReset')}
+          {...hintProps({ help: t('tools.bitsmixer.nodes.input.resizeOrReset') })}
           onMouseDown={corner.onResizeDown}
           onDoubleClick={corner.onResizeReset}
         />

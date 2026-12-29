@@ -87,6 +87,7 @@ export function KeptChip({ raw }: { raw: Record<string, unknown> }) {
     <span className={cc([wireChipClass(), styles.wireChipKept])} data-bm-wire-chip="kept">
       {label}
       <HoverHint
+        kind="state"
         hint={() => t('tools.bitsmixer.sheet.converter.keptHint', { op: opTitle(op), label })}
       />
     </span>
@@ -164,7 +165,7 @@ export function WireChip({ edge }: { edge: BmEdge }) {
         }}
       >
         {chipLabel(conv)}
-        {!open && <HoverHint hint={hint} />}
+        {!open && <HoverHint kind="state" hint={hint} />}
       </button>
       {open && spec && (
         <ContextMenu open anchorEl={anchor} placement="bottom" onClose={() => setAnchor(null)}>
@@ -225,7 +226,7 @@ export function WireChip({ edge }: { edge: BmEdge }) {
                   }}
                 >
                   {t('tools.bitsmixer.nodes.svg.turnInto', { op: opTitle(DRAW_SVG) })}
-                  <HoverHint hint={() => t('tools.bitsmixer.nodes.svg.turnHint')} />
+                  <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.svg.turnHint')} />
                 </button>
               )}
               <button
@@ -239,6 +240,7 @@ export function WireChip({ edge }: { edge: BmEdge }) {
               >
                 {t('tools.bitsmixer.sheet.converter.turnIntoNode')}
                 <HoverHint
+                  kind="state"
                   hint={() =>
                     t('tools.bitsmixer.sheet.converter.turnHint', { op: opTitle(conv.op) })
                   }

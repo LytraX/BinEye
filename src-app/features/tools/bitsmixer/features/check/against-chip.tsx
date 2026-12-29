@@ -211,6 +211,7 @@ function CaseToggle({
         onChange={e => update({ ignoreCase: e.target.checked || undefined })}
       />
       <HoverHint
+        kind="help"
         hint={() => t(ascii ? `${K}.typed.ignoreAsciiCaseHint` : `${K}.typed.ignoreCaseHint`)}
       />
     </span>

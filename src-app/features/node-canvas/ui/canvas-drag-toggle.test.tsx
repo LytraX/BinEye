@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import '@i18n';
-import { HINT_DELAY_MS } from '@ui/controls/hint-tooltip';
+import { HELP_DELAY_MS } from '@ui/controls/hint-tooltip';
 import { CanvasDragToggle } from './canvas-drag-toggle';
 
 afterEach(() => jest.useRealTimers());
@@ -12,7 +12,7 @@ it.each([
   jest.useFakeTimers();
   render(<CanvasDragToggle pans onPansChange={() => undefined} />);
   fireEvent.mouseEnter(screen.getByRole('button', { name }));
-  act(() => jest.advanceTimersByTime(HINT_DELAY_MS + 1));
+  act(() => jest.advanceTimersByTime(HELP_DELAY_MS + 1));
   expect(screen.getByRole('tooltip').textContent).toBe(text);
 });
 

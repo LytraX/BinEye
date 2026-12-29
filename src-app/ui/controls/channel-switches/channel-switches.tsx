@@ -155,7 +155,7 @@ export function ChannelSwitches({
             data-bm-channel={channel}
           >
             {channel.toUpperCase()}
-            {!disabled && <HoverHint hint={() => t('controls.channels.hint')} />}
+            {!disabled && <HoverHint kind="help" hint={() => t('controls.channels.hint')} />}
           </button>
         );
       })}

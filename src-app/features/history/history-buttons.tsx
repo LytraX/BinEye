@@ -32,6 +32,7 @@ export function historyButton({
   const label = historyLabel(direction, step);
   return {
     label,
+    stateHint: [step ? label : null, note].filter(Boolean).join(' '),
     hint:
       i18n.t('ui.history.hint', { label, keys: historyKeys(direction) }) + (note ? ' ' + note : ''),
     disabled: step === undefined || disabled,
