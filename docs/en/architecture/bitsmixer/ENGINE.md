@@ -10486,7 +10486,7 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
 - **An op's target** (`tests/fuzz_op.cpp`) takes its parameters, the cut of its input and the
   input from the fuzzer's bytes. An op with several inputs gets one byte per input but the last,
   saying how much of the rest that input takes (Concat's `a`, then `b`); an op with none gets only
-  its parameters. Each run has the engine's time limit, 1 s: parameters that are slow by
+  its parameters, and one that holds JSON (Fake data's fields) all the bytes left. Each run has the engine's time limit, 1 s: parameters that are slow by
   design (scrypt's r and p, PBKDF2's iterations and lengths) end the run as `limitTime`, an expected
   refusal, rather than as libFuzzer's `-timeout`.
 - **A crash's input** (and the run's JSON, written after each target) is uploaded as the artifact
