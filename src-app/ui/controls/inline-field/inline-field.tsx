@@ -14,6 +14,8 @@ interface InlineFieldProps {
   enterBreaks?: boolean;
   disabled?: boolean;
   editRequest?: number;
+  /** An `editRequest` selects the text: it was given, and what is typed takes its place */
+  selectOnRequest?: boolean;
   check?: (value: string) => string | null;
   onDraft?: (problem: string | null) => void;
   onTyping?: EdgeFieldProps['onTyping'];
@@ -31,6 +33,7 @@ export function InlineField({
   enterBreaks = false,
   disabled,
   editRequest,
+  selectOnRequest = false,
   check,
   onDraft,
   onTyping,
@@ -56,8 +59,8 @@ export function InlineField({
     if (editRequest === undefined || !editor.current) return;
     editor.current.focus({ preventScroll: true });
     const end = editor.current.value.length;
-    editor.current.setSelectionRange(end, end);
-  }, [editRequest]);
+    editor.current.setSelectionRange(selectOnRequest ? 0 : end, end);
+  }, [editRequest, selectOnRequest]);
 
   return (
     <div

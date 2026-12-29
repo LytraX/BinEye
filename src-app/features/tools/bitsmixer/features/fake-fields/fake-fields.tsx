@@ -258,6 +258,7 @@ const FieldRow = memo(function FieldRow({
           disabled={readOnly}
           onTyping={historyTyping}
           editRequest={naming ? id : undefined}
+          selectOnRequest
           onChange={text => edit({ action: 'name', id, name: text })}
         />
         <RowChoice

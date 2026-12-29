@@ -58,7 +58,9 @@ test('a field added from the list has its name ready to be typed over', () => {
   fireEvent.click(screen.getByRole('button', { name: /Add a field/ }));
   fireEvent.click(screen.getByRole('option', { name: 'City' }));
   expect(fields().at(-1)).toEqual({ id: 7, name: 'city', kind: 'city', settings: {} });
-  expect(document.activeElement).toBe(row(7).getByRole('textbox', { name: 'Name' }));
+  const name = row(7).getByRole<HTMLTextAreaElement>('textbox', { name: 'Name' });
+  expect(document.activeElement).toBe(name);
+  expect([name.selectionStart, name.selectionEnd]).toEqual([0, 'city'.length]);
 });
 
 test('the menu of a row copies it and takes it away', () => {
