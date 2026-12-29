@@ -148,7 +148,8 @@ void approveHandedFile(const std::string& path) {
 }
 
 bool rememberSaveDestination(const std::string& doc, const std::string& docPath,
-                             const std::string& node, const std::string& dialogResultJson, bool folder) {
+                             const std::string& node, const std::string& dialogResultJson,
+                             bool folder) {
     std::string path;
     json_object* o = json_tokener_parse(dialogResultJson.c_str());
     if (o) {

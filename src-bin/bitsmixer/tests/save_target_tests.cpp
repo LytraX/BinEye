@@ -497,17 +497,17 @@ int main(int argc, char** argv) {
         fs::create_directory(folder);
         check(host.rememberSaveDestination("sheet", doc, "save", u8s(folder), true),
               "the folder picker can bind the same node independently");
-        check(request("saveStatus", doc).find("bound.bin") != std::string::npos &&
-                  request("saveStatus", doc, ",\"folder\":true").find("frames") !=
-                      std::string::npos,
-              "file status and folder status are separate");
+        check(
+            request("saveStatus", doc).find("bound.bin") != std::string::npos &&
+                request("saveStatus", doc, ",\"folder\":true").find("frames") != std::string::npos,
+            "file status and folder status are separate");
         const auto entry = [&](const std::string& name, bool replace = false) {
-            return request("saveFolderOpen", doc,
-                           ",\"name\":\"" + esc(name) + "\",\"replace\":" +
-                               (replace ? "true" : "false"));
+            return request(
+                "saveFolderOpen", doc,
+                ",\"name\":\"" + esc(name) + "\",\"replace\":" + (replace ? "true" : "false"));
         };
-        check(!ok(entry("../bound.bin")) && !ok(entry("NUL.png")) &&
-                  !ok(entry("name:stream")),
+        check(!ok(entry("../bound.bin")) && !ok(entry("NUL.png")) && !ok(entry("name:stream")) &&
+                  !ok(entry("..\\outside.bin")),
               "a folder save cannot open an entry outside the folder or a device");
         const auto first = folder / "frame-01.png";
         const auto pending = entry("frame-01.png");
@@ -521,8 +521,24 @@ int main(int argc, char** argv) {
         const auto approved = entry("frame-01.png", true);
         check(ok(approved) && ok(finish("saveCommit", approved)) && slurp(first).empty(),
               "a folder save replaces a file only after staging");
-        check(ok(request("saveForget", doc, ",\"folder\":true")) &&
-                  !ok(entry("frame-02.png")) && fs::exists(first) &&
+        // A file with another name can't be replaced without breaking the two apart: it's written
+        // into, as a single save writes into it
+        const auto other = dir / "frame-other-name.png";
+        std::error_code linking;
+        std::ofstream(first, std::ios::binary) << "old";
+        fs::create_hard_link(first, other, linking);
+        const auto linked = entry("frame-01.png", true);
+        check(!linking && ok(linked) && ok(finish("saveCommit", linked)) && slurp(first).empty() &&
+                  slurp(other).empty() && fs::hard_link_count(first) == 2,
+              "a folder save into a file with another name keeps both names");
+        fs::remove(other, linking);
+        const auto away = dir / "frames-away";
+        fs::rename(folder, away);
+        check(request("saveFolderEntries", doc).find("save-folder-gone") != std::string::npos,
+              "a folder that isn't there any more is said so");
+        fs::rename(away, folder);
+        check(ok(request("saveForget", doc, ",\"folder\":true")) && !ok(entry("frame-02.png")) &&
+                  fs::exists(first) &&
                   request("saveStatus", doc).find("bound.bin") != std::string::npos,
               "forgetting the folder keeps the contents and the file binding");
     }

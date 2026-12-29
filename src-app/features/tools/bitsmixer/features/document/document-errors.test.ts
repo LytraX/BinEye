@@ -25,6 +25,7 @@ it('has words of its own for every code the desktop answers to a save', () => {
       'save-destination',
       'save-file-open',
       'save-folder',
+      'save-folder-gone',
       'file-read-only',
       'folder-read-only',
       'disk-full',

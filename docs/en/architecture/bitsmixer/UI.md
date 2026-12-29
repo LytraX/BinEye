@@ -5086,11 +5086,12 @@ the extension their own bytes suggest. The file choice for a single value and th
 for a list are kept independently. An empty list disables **Write**. For other lists, the node
 suggests **Item at** and **Join**.
 
-Before writing, the app asks about a list of more than 1,000 files and about existing names that
-have yet to be confirmed in this open document. **Replace** applies to the names in the question.
+Before writing, the app asks about a list of more than 1,000 files, and about files that are there
+already under these names. A node doesn't ask again, while the document is open, about names it
+wrote itself or was told to replace; another node that writes into the same folder asks for itself.
 The save notice counts complete files and can cancel the current write. On a stop or a failure
 the node reports how many files finished. At the end it shows the count, total size and time,
-and reports any files with the same base name and higher numbers left from earlier writes.
+and how many files with the same base name and other numbers are left from earlier writes.
 
 ## Encodings 2c
 

@@ -5,6 +5,7 @@
 import { opSpecs } from 'virtual:bitsmixer-ops';
 import type { BmGraph } from '../client/types';
 import { graphProjection } from './graph';
+import { imageOpId } from './hidden-ids';
 import type { BmEdge, BmSheet, BmUiNode } from './sheet';
 
 const specs = new Map(opSpecs.map(spec => [spec.id, spec]));
@@ -94,4 +95,22 @@ it('says nothing of a list that never comes: its reader waits for it', () => {
   );
   expect(nodes.split).toMatchObject({ noValue: ['in'] });
   expect(nodes.split).not.toHaveProperty('refused');
+});
+
+it('makes the PNG files of a list of images that a Save to file writes, once for two of them', () => {
+  const save = (id: string) => ({ id, ...at, kind: 'monitor.save' });
+  const { nodes, wires } = graphOf(
+    [list('l', 'bytes'), op('decode', 'image.file.decode'), save('a'), save('b'), save('c')],
+    [
+      wire('l.out', 'decode.in'),
+      ...['a', 'b'].map(id => wire('decode.image', `${id}.in`)),
+      wire('l.out', 'c.in'),
+    ]
+  );
+  const png = imageOpId('png', 'decode', 'image');
+  expect(nodes[png]).toMatchObject({ type: 'op' });
+  expect(wires?.filter(one => one.to === `${png}.in`)).toEqual([
+    { from: 'decode.image', to: `${png}.in` },
+  ]);
+  expect(Object.keys(nodes).filter(id => nodes[id] !== nodes[png] && /png/.test(id))).toEqual([]);
 });

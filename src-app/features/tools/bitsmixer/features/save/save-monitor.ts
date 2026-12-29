@@ -48,6 +48,7 @@ import { extensionOf, suggestedName } from '@shared/tools/bitsmixer/save-name';
 import {
   SAVE_CHUNK,
   saveBlocked,
+  SaidError,
   SaveCancelled,
   SaveValueChanged,
   writeInStretches,
@@ -62,11 +63,12 @@ export const PROGRESS_AFTER_MS = 1000;
 
 /**
  * A failed save in words: "The data wasn’t saved: …" with the engine's words for its error (the
- * host's or the browser's otherwise), and what became of the file it was writing
+ * host's or the browser's otherwise), and what became of the file it was writing. `stopped`: of a
+ * list's files, how many are written and which one failed
  */
 export function saveFailureText(
   error: unknown,
-  stopped?: { written: number; total: number }
+  stopped?: { written: number; total: number; at?: string }
 ): string {
   const failed = error instanceof SaveFailed ? error : null;
   const reason = failed ? failed.reason : error;
@@ -75,11 +77,16 @@ export function saveFailureText(
       ? i18n.t('tools.bitsmixer.nodes.menu.save.cancelledWhy')
       : reason instanceof SaveValueChanged
         ? i18n.t('tools.bitsmixer.nodes.menu.save.changedWhy')
-        : reason instanceof BmError && reason.key
-          ? errorText({ key: reason.key, values: reason.values ?? {}, node: reason.node })
-          : docErrorText(reason);
+        : reason instanceof SaidError
+          ? reason.message
+          : reason instanceof BmError && reason.key
+            ? errorText({ key: reason.key, values: reason.values ?? {}, node: reason.node })
+            : docErrorText(reason);
   const said = stopped
-    ? i18n.t('tools.bitsmixer.nodes.save.folder.stoppedWhy', { ...stopped, why })
+    ? i18n.t(`tools.bitsmixer.nodes.save.folder.${stopped.at ? 'stoppedAt' : 'stoppedWhy'}`, {
+        ...stopped,
+        why,
+      })
     : i18n.t('tools.bitsmixer.nodes.menu.save.notSaved', { why });
   // A sentence ends before the file's: the reason's own stop, else one added
   const text = /[.!?…]$/.test(said) ? said : `${said}.`;

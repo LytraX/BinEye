@@ -11,6 +11,7 @@ import * as web from '@/bitsmixer/features/document/web-storage';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { saveFailureText } from './save-monitor';
+import { SaidError } from './save-value';
 import { destinationState, type Scope } from './save-node-host';
 import { writeList } from './save-list';
 import type { SaveNodeHost } from './save-node-model';
@@ -23,6 +24,10 @@ type WritableDirectory = FileSystemDirectoryHandle & {
   requestPermission?(options: { mode: 'readwrite' }): Promise<PermissionState>;
 };
 
+const isNotFound = (error: unknown) =>
+  error instanceof DOMException && error.name === 'NotFoundError';
+
+/** The folders written into since the document opened: handles have no path to tell them by */
 const directories: FileSystemDirectoryHandle[] = [];
 
 useDocStore.subscribe((now, before) => {
@@ -56,7 +61,7 @@ export function saveFolderHost(
   const native = { ...ref, docPath: path };
   const folderFlag = { ...ref, folder: true };
   const nativeFolder = { ...native, folder: true };
-  const failure = (reason: string) => new Error(i18n.t(`${K}.${reason}`));
+  const failure = (reason: string) => new SaidError(i18n.t(`${K}.${reason}`));
   const stillHere = () => {
     const now = documents.saveNodeScope();
     if (now.doc !== doc || now.path !== path || now.slot !== slot || now.file !== file)
@@ -66,7 +71,7 @@ export function saveFolderHost(
     if (!isSaveEntryName(name)) throw failure('entry');
   };
   const errorText = (error: unknown) =>
-    error instanceof Error && error.constructor === Error ? error.message : saveFailureText(error);
+    error instanceof SaidError ? error.message : saveFailureText(error);
 
   if (documents.host === 'desktop') {
     const status = async () =>
@@ -83,10 +88,8 @@ export function saveFolderHost(
           ): Promise<{ success: boolean; error?: string }>;
         };
         const result = await host.bmChooseSaveFolder(doc, path, node);
-        if (result.error === 'save-destinations-unreadable')
-          throw new BmError('refused', result.error, { reason: result.error });
         if (!result.success && result.error && result.error !== 'user-cancelled')
-          throw new Error(result.error);
+          throw new BmError('refused', result.error, { reason: result.error });
       },
       adopt: async () => {
         await docFile(globalThis, { op: 'saveAdopt', ...nativeFolder });
@@ -217,7 +220,12 @@ export function saveFolderHost(
         name: out.name,
         names: async () => {
           const names: string[] = [];
-          for await (const name of out.keys()) names.push(name);
+          try {
+            for await (const name of out.keys()) names.push(name);
+          } catch (error) {
+            if (!isNotFound(error)) throw error;
+            throw new BmError('refused', 'the folder is gone', { reason: 'save-folder-gone' });
+          }
           return names;
         },
         write: async (name, replace, fill, signal) => {
@@ -226,7 +234,7 @@ export function saveFolderHost(
           const current = (await web.webSaveFolder(doc, owner, node)).folder;
           if (!current || !(await out.isSameEntry(current))) throw failure('changed');
           const existing = await out.getFileHandle(name).catch((error: unknown) => {
-            if (error instanceof DOMException && error.name === 'NotFoundError') return null;
+            if (isNotFound(error)) return null;
             throw error;
           });
           if (existing) {

@@ -158,8 +158,8 @@ and its file (`docPath`, empty for a document with no file): approvals belong to
 
 Save to file uses the same owner check. `bmChooseSaveFolder` opens a native folder dialog
 and binds its result to `folder:<node id>`. The page uses that binding to enumerate entries and
-open staging files by name. It cannot grant access to a folder by passing a path. A list item is
-committed as a replacement in the same folder. It requires staging and refuses symbolic links. The desktop stores the file bindings in
+open staging files by name. It cannot grant access to a folder by passing a path. Each file is staged and put in place as a
+single one is (below, "A save over a file"), and a symbolic link in the folder is refused. The desktop stores the file bindings in
 `save-destinations.json` beside `approvals.json` and replaces that file atomically. The Save
 dialog passes its result directly to the host's binding store. The page asks for status, adoption,
 forgetting or opening a save target by document owner and node id. Opening requires an exact owner

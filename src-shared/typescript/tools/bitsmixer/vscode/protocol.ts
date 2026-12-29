@@ -1,4 +1,3 @@
-import { isSaveEntryName } from '../save-entry-name';
 /**
  * BitsMixer's messages between its VS Code editor (the extension host, `src-vscode`) and the page
  * in its webview (docs/en/architecture/bitsmixer/VSCODE.md). Words' messages are
@@ -22,6 +21,7 @@ import { isSaveEntryName } from '../save-entry-name';
  * editor) and a link the host's rules allow (`resolve`); every other file comes from a dialog the
  * extension showed, and the page gets a token for it, not a path to use.
  */
+import { isSaveEntryName } from '../save-entry-name';
 import { isPlainObject } from '../../../utils/object';
 
 /**

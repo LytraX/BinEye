@@ -11,7 +11,7 @@ import { readListInfo, readListItem } from '@shared/tools/bitsmixer/list-read';
 import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { extensionOf, listSaveName } from '@shared/tools/bitsmixer/save-name';
 import { saveFailureText, startRun, valueOf } from './save-monitor';
-import { SAVE_CHUNK, SaveCancelled, writeInStretches } from './save-value';
+import { SAVE_CHUNK, SaidError, SaveCancelled, writeInStretches } from './save-value';
 import { steadyReads } from './steady-reads';
 
 const PRIORITY = 3;
@@ -22,6 +22,7 @@ export function savesList(type: string | undefined): boolean {
 }
 
 export interface ListFolder {
+  /** The same for one folder, however it was chosen */
   identity: string;
   name: string;
   caseSensitive: boolean;
@@ -32,10 +33,19 @@ export interface ListFolder {
 export interface ListWritten {
   count: number;
   size: number;
+  /** Files with these names and other numbers, there before and not written now */
   remaining: number;
 }
 
-const known = new Map<string, Set<string>>();
+/** From this many files on, the first write asks */
+const MANY_FILES = 1000;
+
+/**
+ * What isn't asked again while the document is open, by node and folder: the names this node wrote
+ * or was told to replace, and the longest list it was told to write. Another node that writes into
+ * the same folder asks for itself, as the files there are not its own
+ */
+const known = new Map<string, { names: Set<string>; many: number }>();
 const writing = new Set<string>();
 
 useDocStore.subscribe((now, before) => {
@@ -58,7 +68,7 @@ export async function writeList(
 ): Promise<ListWritten | null> {
   const v = valueOf(monitor);
   if (!v || v.missing || !savesList(v.type)) return null;
-  if (writing.has(folder.identity)) throw new Error(i18n.t(`${K}.inUse`));
+  if (writing.has(folder.identity)) throw new SaidError(i18n.t(`${K}.inUse`));
   writing.add(folder.identity);
   const win = focusedWindow();
   const stop = new AbortController();
@@ -68,11 +78,14 @@ export async function writeList(
   let count = 0;
   let written = 0;
   let size = 0;
+  /** The file being written */
+  let at: string | undefined;
   const keyOf = (node: string, port: string | undefined) =>
     windowValueKey(useEngineStore.getState().keys, node, port);
   const normalize = (name: string) => (folder.caseSensitive ? name : name.toLowerCase());
-  let permitted = known.get(folder.identity);
-  if (!permitted) known.set(folder.identity, (permitted = new Set()));
+  const asked = known.get(`${monitor}\n${folder.identity}`) ?? { names: new Set(), many: 0 };
+  known.set(`${monitor}\n${folder.identity}`, asked);
+  const permitted = asked.names;
   try {
     const client = await runtime.ensureClient({ now: true });
     const still = steadyReads(
@@ -92,17 +105,17 @@ export async function writeList(
     if (!list || (list.item !== 'image' && list.item !== 'bytes')) throw invalidList();
     count = list.count;
     if (!count) return null;
-    if (
-      count > 1000 &&
-      !(await ask({
+    if (count > MANY_FILES && count > asked.many) {
+      const goOn = await ask({
         title: i18n.t(`${K}.largeTitle`),
         content: i18n.t(`${K}.largeQuestion`, { count }),
         buttons: [{ label: i18n.t('tools.bitsmixer.nodes.save.write'), value: true }],
         cancel: i18n.t('ui.cancel'),
         icon: 'prompt',
-      }))
-    )
-      return null;
+      });
+      if (!goOn) return null;
+      asked.many = count;
+    }
 
     const png = list.item === 'image';
     run = startRun(count, stop, win, true);
@@ -170,6 +183,7 @@ export async function writeList(
       if (!range || (encoded && range.offset + range.length > encoded.indexOffset))
         throw invalidList();
       const name = normalize(item.name);
+      at = item.name;
       await folder.write(
         item.name,
         permitted.has(name),
@@ -197,19 +211,22 @@ export async function writeList(
       );
       size += range.length;
       permitted.add(name);
+      at = undefined;
       run.wrote(++written);
     }
+    // Of a longer list, and of one long enough for another width: `ball-07.png` beside `ball-7.png`
+    const now = new Set(files.map(file => normalize(file.name)));
     const remaining = [...existing].filter(name => {
-      const match = /^(.*)-(\d+)\.[^.]+$/.exec(name);
-      return match && stems.has(match[1]) && Number(match[2]) > count;
+      const match = /^(.*)-\d+\.[^.]+$/.exec(name);
+      return match && stems.has(match[1]) && !now.has(name);
     }).length;
     return { count, size, remaining };
   } catch (error) {
     const why = signal.aborted ? signal.reason : error;
     if (!count) throw why;
     const stopped = i18n.t(`${K}.stopped`, { written, total: count });
-    throw new Error(
-      why instanceof SaveCancelled ? stopped : saveFailureText(why, { written, total: count })
+    throw new SaidError(
+      why instanceof SaveCancelled ? stopped : saveFailureText(why, { written, total: count, at })
     );
   } finally {
     run?.end();

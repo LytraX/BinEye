@@ -805,6 +805,7 @@ export function graphProjection(specOf: OpLookup) {
         wires.push({ from, to: `${id}.in` });
       }
     };
+    // A Save to file writes a list of images as PNG files: the list of them, made when it's read
     for (const n of sheet.nodes) {
       if (n.kind !== 'monitor.save') continue;
       const e = edgeTo(sheet.edges, { node: n.id, port: MONITOR_IN });

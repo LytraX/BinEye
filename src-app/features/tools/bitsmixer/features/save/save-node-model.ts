@@ -21,6 +21,7 @@ export interface SaveNodeHost {
 
 type State = DestinationState & {
   busy?: 'choosing' | 'writing';
+  /** `count` and `remaining`: of a list, its files and those left from a longer one */
   written?: { size: number; time: Date; count?: number; remaining?: number };
   failure?: string;
 };

@@ -75,7 +75,7 @@ it('numbers an item using the last item’s width and its own extension', () => 
   expect(listSaveName('AUX.jpg', undefined, '.png', 0, 1).name).toBe('_AUX.jpg-1.png');
 });
 
-it.each(['..', 'a/b', 'a\b', 'C:stream', 'NUL.txt', 'LPT².jpg', 'a.', 'a '])(
+it.each(['..', 'a/b', 'a\\b', 'a\nb', 'C:stream', 'NUL.txt', 'LPT².jpg', 'a.', 'a '])(
   'refuses a name a host cannot safely open (%s)',
   name => expect(isSaveEntryName(name)).toBe(false)
 );

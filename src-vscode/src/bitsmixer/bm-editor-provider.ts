@@ -449,7 +449,11 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         const owner = await this.owner(doc, req.doc);
         const folder = await this.destinations.get(owner, folderKey(req.node));
         if (!folder) throw new BmHostError('not-approved', 'choose a folder to write first');
-        return { names: await fs.promises.readdir(folder) };
+        const names = await fs.promises.readdir(folder).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT') throw error;
+          throw new BmHostError('save-folder-gone', 'the folder is gone');
+        });
+        return { names };
       }
       case 'saveNodeChoose': {
         if (!vscode.workspace.isTrusted) throw new BmHostError('restricted', 'Restricted Mode');
@@ -499,7 +503,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
                 return null;
               });
               if (st && (!st.isFile() || !entry.replace))
-                throw new BmHostError('save-destination', 'The folder entry cannot be replaced.');
+                throw new BmHostError('save-destination', 'a file has this name');
               if (st) await fs.promises.access(target, fs.constants.W_OK);
             }
             await assertSaveDestinationAvailable(target, this.documents);

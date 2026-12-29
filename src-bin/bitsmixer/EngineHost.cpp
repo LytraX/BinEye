@@ -197,6 +197,8 @@ struct EngineHost::Impl {
         // Its staging file is being copied into the destination: only that copy's thread removes
         // the record and the file, which is the only whole one until the end
         bool copying = false;
+        // A file of a list's folder: `replaceItem` says that one of its name may be replaced, asked
+        // again at the end, as the file may have come meanwhile
         bool folderItem = false;
         bool replaceItem = false;
     };
@@ -933,9 +935,8 @@ std::string EngineHost::documentOwner(const std::string& doc, const std::string&
 bool EngineHost::rememberSaveDestination(const std::string& doc, const std::string& docPath,
                                          const std::string& node, const std::string& dialogPath,
                                          bool folder) {
-    if (!docIdOk(node) ||
-        !impl_->destinations.choose(documentOwner(doc, docPath),
-                                    folder ? "folder:" + node : node, dialogPath))
+    if (!docIdOk(node) || !impl_->destinations.choose(documentOwner(doc, docPath),
+                                                      folder ? "folder:" + node : node, dialogPath))
         return false;
     if (folder) return true;
     std::error_code error;
@@ -946,7 +947,7 @@ bool EngineHost::rememberSaveDestination(const std::string& doc, const std::stri
 
 static bool saveEntryName(const std::string& name) {
     if (name.empty() || name.size() > 720 || name.front() == ' ' || name.back() == ' ' ||
-        name.back() == '.' || name.find_first_of("<>:\"/\|?*") != std::string::npos)
+        name.back() == '.' || name.find_first_of("<>:\"/\\|?*") != std::string::npos)
         return false;
     for (unsigned char c : name)
         if (c < 32 || c == 127) return false;
@@ -956,8 +957,8 @@ static bool saveEntryName(const std::string& name) {
     if (first == "con" || first == "prn" || first == "aux" || first == "nul") return false;
     if (first.compare(0, 3, "com") != 0 && first.compare(0, 3, "lpt") != 0) return true;
     const auto suffix = first.substr(3);
-    return !(suffix.size() == 1 && suffix[0] >= '0' && suffix[0] <= '9') &&
-           suffix != "¹" && suffix != "²" && suffix != "³";
+    return !(suffix.size() == 1 && suffix[0] >= '0' && suffix[0] <= '9') && suffix != "¹" &&
+           suffix != "²" && suffix != "³";
 }
 
 static std::string checkFolderItem(const fs::path& target, bool replace) {
@@ -1146,8 +1147,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     };
     // Opens a staging file beside the chosen one. `fromDialog`: a save into the file its dialog
     // just returned, which may also be written directly
-    auto openSave = [&](const std::string& chosen, bool fromDialog = false,
-                        bool folderItem = false, bool replaceItem = false) {
+    auto openSave = [&](const std::string& chosen, bool fromDialog = false, bool folderItem = false,
+                        bool replaceItem = false) {
         std::error_code error;
         const auto stageError = [&] {
             const char* code = "open-failed";
@@ -1161,7 +1162,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             const auto checked = checkFolderItem(u8path(chosen), replaceItem);
             if (!checked.empty()) return checked;
         }
-        const auto path = folderItem ? chosen : u8string(AtomicFile::destination(u8path(chosen), error));
+        const auto path =
+            folderItem ? chosen : u8string(AtomicFile::destination(u8path(chosen), error));
         if (path.empty()) return stageError();
         {
             std::lock_guard<std::mutex> l(d->mu);
@@ -1358,7 +1360,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         op == "savePrune" || op == "saveFolderEntries" || op == "saveFolderOpen") {
         const auto owner = documentOwner(in.str("doc"), in.str("docPath"));
         const auto id = in.str("node");
-        const bool folder = json_object_get_boolean(in.get("folder")) || op == "saveFolderEntries" || op == "saveFolderOpen";
+        const bool folder = json_object_get_boolean(in.get("folder")) ||
+                            op == "saveFolderEntries" || op == "saveFolderOpen";
         const auto node = folder ? "folder:" + id : id;
         if (owner.empty() || (op != "savePrune" && !docIdOk(id)) || (folder && op == "saveOpen")) {
             done(hostError("not-approved", "a save destination needs its document and node"));
@@ -1407,17 +1410,19 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 std::error_code error;
                 const auto dir = fs::canonical(u8path(chosen), error);
                 if (error || !fs::is_directory(dir, error)) {
-                    done(hostError("save-folder", error ? error.message() : "The folder is gone."));
+                    done(hostError("save-folder-gone", error.message()));
                     return;
                 }
                 if (op == "saveFolderOpen") {
                     const auto name = in.str("name");
-                    if (!saveEntryName(name) || name.size() !=
-                        static_cast<size_t>(json_object_get_string_len(in.get("name")))) {
+                    if (!saveEntryName(name) ||
+                        name.size() !=
+                            static_cast<size_t>(json_object_get_string_len(in.get("name")))) {
                         done(hostError("not-approved", "expected a plain file name"));
                         return;
                     }
-                    done(openSave(u8string(dir / u8path(name)), false, true, json_object_get_boolean(in.get("replace"))));
+                    done(openSave(u8string(dir / u8path(name)), false, true,
+                                  json_object_get_boolean(in.get("replace"))));
                     return;
                 }
                 auto* names = json_object_new_array();
@@ -1557,7 +1562,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     if (const char* conflict = saveConflict(rec.destination, id)) {
                         reply = hostError(conflict, "the destination is open in BinEye");
                     } else if (rec.folderItem &&
-                               !(reply = checkFolderItem(u8path(rec.destination), rec.replaceItem)).empty()) {
+                               !(reply = checkFolderItem(u8path(rec.destination), rec.replaceItem))
+                                    .empty()) {
                         // The entry changed while its data was being written.
                     } else {
                         reply = kOk;
@@ -1570,7 +1576,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                             std::this_thread::sleep_for(std::chrono::milliseconds(20));
                             continue;
                         }
-                        if (!rec.folderItem && (denied || result == AtomicFile::ReplaceResult::unsupported)) {
+                        if (denied || result == AtomicFile::ReplaceResult::unsupported) {
                             rec.copying = true;
                             ++d->copies;
                             copyInto(rec, temp);

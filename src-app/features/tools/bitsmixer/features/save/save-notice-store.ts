@@ -10,6 +10,7 @@ export interface SaveRun {
   id: number;
   /** Writing the value into the file, or (on the web) copying that file into the chosen one */
   stage: 'fill' | 'copy';
+  /** `written` and `total` count files, not bytes: a list's save into a folder */
   files?: boolean;
   written: number;
   total: number | null;

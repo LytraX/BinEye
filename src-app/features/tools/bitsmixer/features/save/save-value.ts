@@ -41,6 +41,9 @@ export class SaveValueChanged extends Error {
   }
 }
 
+/** A failure whose message is already in the user's words: it's shown as it is */
+export class SaidError extends Error {}
+
 /** The longest stretch the engine is asked to write in one step */
 const MAX_STRETCH = 16 * SAVE_CHUNK;
 /** A step quicker than this is followed by a longer one, a step slower than `SLOW_MS` by a shorter */

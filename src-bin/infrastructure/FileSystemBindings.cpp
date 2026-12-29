@@ -1006,9 +1006,9 @@ void registerBindings(webview::webview& w) {
             }
             auto chosen = [fields, done = std::move(done)](const std::string& result) {
                 try {
-                    if (!BitsMixerBindings::rememberSaveDestination(
-                            fields[0], fields[1], fields[2], result, true)) {
-                        done(createJsonResponse(false, "", "The folder could not be bound to this node."));
+                    if (!BitsMixerBindings::rememberSaveDestination(fields[0], fields[1], fields[2],
+                                                                    result, true)) {
+                        done(createJsonResponse(false, "", "save-choice"));
                         return;
                     }
                     json_object* reply = json_tokener_parse(result.c_str());

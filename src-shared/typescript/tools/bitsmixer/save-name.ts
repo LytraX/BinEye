@@ -109,6 +109,10 @@ export function suggestedName(
   return base.toLowerCase().endsWith(extension) ? base : `${base}${extension}`;
 }
 
+/**
+ * The name of a list's item `index` in a folder: the name a single save would suggest, then the
+ * item's number from 1, as wide as the last one's. A device's name gets a `_` before it
+ */
 export function listSaveName(
   own: string | undefined,
   upstream: string | undefined,
