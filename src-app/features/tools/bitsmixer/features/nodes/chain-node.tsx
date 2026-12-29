@@ -46,7 +46,7 @@ export function ChainMark({ hint }: { hint?: () => string }) {
   return (
     <>
       <LuComponent className={styles.chainMark} aria-hidden />
-      {hint && <HoverHint hint={hint} placement="top" />}
+      {hint && <HoverHint kind="state" hint={hint} placement="top" />}
     </>
   );
 }

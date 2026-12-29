@@ -32,18 +32,25 @@ export function BuiltBar({ facts }: { facts: ReturnType<typeof useBuiltFacts> })
         data-bm-tree-format="built"
       >
         {op ?? t(`${K}.record`)}
-        <HoverHint hint={() => (op ? t(`${K}.chipHint`, { op }) : t(`${K}.chipHintNone`))} />
+        <HoverHint
+          kind="state"
+          hint={() => (op ? t(`${K}.chipHint`, { op }) : t(`${K}.chipHintNone`))}
+        />
       </span>
       {facts?.json?.size != null && (
         <span className={styles.monitorSize} style={{ position: 'relative' }} data-bm-tree-size>
           {formatSize(facts.json.size)}
-          <HoverHint hint={() => t(`${K}.size`, { size: formatSize(facts.json?.size ?? 0) })} />
+          <HoverHint
+            kind="state"
+            hint={() => t(`${K}.size`, { size: formatSize(facts.json?.size ?? 0) })}
+          />
         </span>
       )}
       {from && (
         <span className={styles.monitorAt} style={{ position: 'relative' }} data-bm-tree-source>
           {from}
           <HoverHint
+            kind="state"
             hint={() =>
               t(`${K}.fromHint`, { op: op ?? t(`${K}.record`), size: formatSize(inputSize ?? 0) })
             }

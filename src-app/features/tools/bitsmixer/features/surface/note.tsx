@@ -29,7 +29,7 @@ export function Note({
     >
       <Icon className={styles.noteIcon} aria-hidden />
       <span className={styles.noteText}>{children}</span>
-      {hover && <HoverHint hint={() => hover} placement="bottom" />}
+      {hover && <HoverHint kind="state" hint={() => hover} placement="bottom" />}
     </span>
   );
 }

@@ -34,7 +34,7 @@ interface CutHintProps {
  */
 export function CutHint({ text, note, focused = false, placement = 'top' }: CutHintProps) {
   const marker = useRef<HTMLSpanElement | null>(null);
-  const hovered = useHoverOpen(marker, { focus: true, closeOnPress: true });
+  const hovered = useHoverOpen(marker, { kind: 'state', focus: true, closeOnPress: true });
   const element = marker.current?.parentElement ?? null;
   let shown: string | null = null;
   if ((hovered || focused) && element) {
@@ -46,7 +46,7 @@ export function CutHint({ text, note, focused = false, placement = 'top' }: CutH
   return (
     <>
       <span ref={marker} hidden />
-      {shown && <HintOverlay text={shown} placement={placement} anchor={element} />}
+      {shown && <HintOverlay kind="state" text={shown} placement={placement} anchor={element} />}
     </>
   );
 }

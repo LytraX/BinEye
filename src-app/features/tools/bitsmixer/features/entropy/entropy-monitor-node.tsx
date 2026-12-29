@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The Entropy view ( bitsmixer-nodes.md 2.5; UI.md, "The Entropy view"): a monitor on
  * bytes, a graph of the entropy of each block of the value wired into it, or of its byte
@@ -342,7 +343,7 @@ function EntropyMonitorViewImpl({
             data-bm-entropy-fact
           >
             {fact}
-            <HoverHint hint={() => fact} />
+            <HoverHint kind="state" hint={() => fact} />
           </span>
         )}
         {hoverText !== null && (
@@ -385,7 +386,10 @@ function EntropyMonitorViewImpl({
               <span>
                 {t('tools.bitsmixer.nodes.entropy.blockSize')} {formatSize(blockSize)}
               </span>
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.entropy.blockSizeHint')} />
+              <HoverHint
+                kind="help"
+                hint={() => t('tools.bitsmixer.nodes.entropy.blockSizeHint')}
+              />
             </button>
           )}
           <MonitorSaveButton
@@ -404,7 +408,11 @@ function EntropyMonitorViewImpl({
           {empty}
         </div>
       ) : (
-        <div title={entropyMode ? t('tools.bitsmixer.nodes.entropy.clickHint') : undefined}>
+        <div
+          {...hintProps({
+            help: entropyMode ? t('tools.bitsmixer.nodes.entropy.clickHint') : undefined,
+          })}
+        >
           <EntropyChart
             width={corner.width - 2}
             height={viewHeight}

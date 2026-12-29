@@ -55,7 +55,7 @@ export function RecentSection() {
                 <MiddleCut text={folder} />
               </span>
               <span className={styles.recentWhen}>{when}</span>
-              <HoverHint hint={() => document.path} placement="top" />
+              <HoverHint kind="state" hint={() => document.path} placement="top" />
             </button>
           );
         })}

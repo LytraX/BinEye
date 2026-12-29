@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The Tree monitor's view (UI.md, "The Tree monitor"): the rows on screen, from the open
  * containers (`tree-rows.ts`) and the record's reads (`use-record.ts`). Only the rows shown are
@@ -280,7 +281,6 @@ function TreeViewComponent({
       style={{ width, height }}
       tabIndex={0}
       data-part-selected={selectedRow === null ? undefined : ''}
-      title={undefined}
       onKeyDown={onKeyDown}
       onBlur={() => setKeyFocus(false)}
       onMouseDown={e => {
@@ -392,7 +392,7 @@ function TreeViewComponent({
             className={styles.thumb}
             data-thumb="1"
             style={{ top: thumbTop, height: thumbH }}
-            title={t('tools.bitsmixer.nodes.tree.keys')}
+            {...hintProps({ help: t('tools.bitsmixer.nodes.tree.keys') })}
           />
         </div>
       )}

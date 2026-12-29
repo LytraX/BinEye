@@ -1,6 +1,6 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 import React from 'react';
 import { useTranslation } from '@i18n';
-import { HoverHint } from '@ui/controls/hint-tooltip';
 import { themeCssColor } from '@shared/theme/theme';
 import { parseRgb } from '@utils/color/parse';
 import { drawnColor, useThemeMode } from '@ui/theme-mode';
@@ -124,7 +124,7 @@ export function PortShape({
     <div
       onMouseDown={onMouseDown}
       data-node-control={onMouseDown ? '' : undefined}
-      title={title}
+      {...(title ? hintProps({ state: title }) : {})}
       data-port-glyph={glyph ?? 'circle'}
       data-port-side={type}
       data-port-stacked={stacked ? '' : undefined}
@@ -199,8 +199,7 @@ export interface ConnectionDotProps {
    * The tooltip in words, in place of `description` (a tool's own), asked
    * by the port's id when the pointer reaches the dot, so it says what's wired then
    */
-  hover?: (portId: string) => string | undefined;
-  showHoverHint?: boolean;
+  hover?: (portId: string, stateOnly?: boolean) => string | undefined;
   /**
    * The port's twin socket (on the node's top or bottom edge): a press starts from `twinPortId`
    * of the port; its tooltip and everything else are the port's
@@ -243,7 +242,6 @@ function ConnectionDotComponent({
   label,
   description,
   hover,
-  showHoverHint,
   twin = false,
   isLinked = false,
   onLinkChange,
@@ -254,16 +252,7 @@ function ConnectionDotComponent({
   const maxRadius = dotRadius * 1.5; // Maximum radius for consistent positioning
   const relY = y < 0 ? 1 + y : y;
   const tooltip = description ? t(description.key, description.values ?? {}) : undefined;
-  // The words when the pointer arrives, before the browser shows the title
-  const onMouseEnter =
-    (hover && !showHoverHint) || onLinkChange
-      ? (e: React.MouseEvent<HTMLDivElement>) => {
-          onLinkChange?.(id, true);
-          if (!hover || showHoverHint) return;
-          const words = hover(id) || tooltip;
-          if (words) e.currentTarget.title = words;
-        }
-      : undefined;
+  const onMouseEnter = onLinkChange ? () => onLinkChange(id, true) : undefined;
   const onMouseLeave = onLinkChange ? () => onLinkChange(id, false) : undefined;
   const lit = isHovered || isLinked;
 
@@ -303,7 +292,13 @@ function ConnectionDotComponent({
       data-point-id={id}
       data-socket={twin ? 'twin' : undefined}
       data-linked={isLinked ? '' : undefined}
-      title={showHoverHint ? undefined : tooltip}
+      aria-label={tooltip || label || id}
+      {...hintProps(() => {
+        if (spacePressed || isActive) return { state: null };
+        const full = hover?.(id) || tooltip;
+        const state = hover?.(id, true);
+        return { full, help: full, state: isInvalid ? state || full : state };
+      })}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       style={{
@@ -335,12 +330,7 @@ function ConnectionDotComponent({
           onMouseDown(e, nodeId, twin ? twinPortId(id) : id, type, label);
         }}
       />
-      {showHoverHint && (
-        <HoverHint
-          hint={() => hover?.(id) || tooltip || null}
-          disabled={spacePressed || isHovered}
-        />
-      )}
+
       {label && (
         <span className={styles.label} style={getLabelStyle()}>
           {label}

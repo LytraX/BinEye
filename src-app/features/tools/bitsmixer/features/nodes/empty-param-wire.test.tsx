@@ -32,6 +32,7 @@ it('names the parameter on the strip and on the port', () => {
     store.connect({ node: from, port: 'out' }, { node: xor, port });
   expect(wire(input, 'in')).toBe(true);
   expect(missingInput(useSheetStore.getState(), xor)).toBeNull();
+  expect(nodePortHover(useSheetStore.getState(), xor, 'key', true)).toBeUndefined();
   expect(wire(file, 'key')).toBe(true);
   const sheet = useSheetStore.getState();
   expect(missingInput(sheet, xor)).toBe('key');
@@ -51,4 +52,5 @@ it('names the parameter on the strip and on the port', () => {
   );
   expect(row.container.textContent).toBe('Keyno value');
   expect(nodePortHover(sheet, xor, 'key')).toContain('Wired from File, which has no value.');
+  expect(nodePortHover(sheet, xor, 'key', true)).toBe('Wired from File, which has no value.');
 });

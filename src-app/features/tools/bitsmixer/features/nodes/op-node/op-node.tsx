@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The op node (bitsmixer-nodes.md 4.1): one kind for every op, drawn from its spec (2.2, decision
  * 5). Top to bottom: the input rows (each with its port and its type glyph at the left edge, and
@@ -450,7 +451,7 @@ function OpBody({
                     note: (
                       <span
                         className={styles.stripNote}
-                        title={t('tools.bitsmixer.nodes.unverified.hint')}
+                        {...hintProps({ state: t('tools.bitsmixer.nodes.unverified.hint') })}
                       >
                         {t('tools.bitsmixer.nodes.unverified.note')}
                       </span>
@@ -466,7 +467,8 @@ function OpBody({
           data-node-control
           className={styles.resize}
           data-export="skip"
-          title={t('tools.bitsmixer.nodes.input.resize')}
+          aria-label={t('tools.bitsmixer.nodes.input.resize')}
+          {...hintProps({ help: t('tools.bitsmixer.nodes.input.resize') })}
           onMouseDown={corner.onResizeDown}
           data-bm-template-resize
         />

@@ -101,9 +101,9 @@ export function PathField({ tree, pin, xml }: { tree: string; pin: TreePin; xml?
         </span>
       )}
       {!editing && <LuPencil className={styles.pathPencil} aria-hidden data-bm-pin-pencil />}
-      {invalid && <HoverHint hint={hint} />}
+      {invalid && <HoverHint kind="state" hint={hint} />}
       {!invalid && !editing && (
-        <HoverHint hint={() => t('tools.bitsmixer.nodes.tree.pins.pathHint')} />
+        <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.tree.pins.pathHint')} />
       )}
     </span>
   );
@@ -138,6 +138,10 @@ export function IndexField({ tree, pin }: { tree: string; pin: TreePin }) {
     setEditing(false);
     if (draft !== null && listIndexOf(draft) !== null) setDraft(null);
   };
+  const indexHint = () =>
+    invalid
+      ? t('tools.bitsmixer.nodes.tree.pins.indexBad')
+      : t('tools.bitsmixer.nodes.tree.pins.indexHint');
   return (
     <span
       data-node-control
@@ -170,13 +174,7 @@ export function IndexField({ tree, pin }: { tree: string; pin: TreePin }) {
       )}
       {!editing && <LuPencil className={styles.pathPencil} aria-hidden data-bm-pin-pencil />}
       {!editing && (
-        <HoverHint
-          hint={() =>
-            invalid
-              ? t('tools.bitsmixer.nodes.tree.pins.indexBad')
-              : t('tools.bitsmixer.nodes.tree.pins.indexHint')
-          }
-        />
+        <HoverHint kind="both" stateHint={() => (invalid ? indexHint() : null)} hint={indexHint} />
       )}
     </span>
   );

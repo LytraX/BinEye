@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { HINT_DELAY_MS, HoverHint } from './hint-tooltip';
+import { useTooltipSettings } from '@utils/store/tooltip-settings';
+import { HELP_DELAY_MS, HINT_DELAY_MS, HoverHint } from './hint-tooltip';
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -8,7 +9,7 @@ function hover(): HTMLElement {
   render(
     <button>
       Lock
-      <HoverHint hint={() => 'Lock this view'} />
+      <HoverHint kind="state" hint={() => 'Lock this view'} />
     </button>
   );
   const button = screen.getByRole('button');
@@ -80,5 +81,48 @@ describe('HoverHint', () => {
     fireEvent.blur(window);
     wait();
     expect(screen.queryByText('Lock this view')).toBeNull();
+  });
+});
+
+describe('the tooltip setting', () => {
+  afterEach(() => {
+    act(() => useTooltipSettings.setState({ showTooltips: true }));
+  });
+
+  it('changes an open explanation without a new hover', () => {
+    render(
+      <button>
+        Control
+        <HoverHint kind="help" hint={() => 'Explanation'} />
+      </button>
+    );
+    fireEvent.mouseEnter(screen.getByRole('button'));
+    wait();
+    expect(screen.queryByText('Explanation')).toBeNull();
+    act(() => void jest.advanceTimersByTime(HELP_DELAY_MS - HINT_DELAY_MS));
+    expect(screen.queryByText('Explanation')).not.toBeNull();
+    act(() => useTooltipSettings.setState({ showTooltips: false }));
+    expect(screen.queryByText('Explanation')).toBeNull();
+    act(() => useTooltipSettings.setState({ showTooltips: true }));
+    expect(screen.queryByText('Explanation')).not.toBeNull();
+  });
+
+  it('keeps the reason alone on keyboard focus', () => {
+    useTooltipSettings.setState({ showTooltips: false });
+    render(
+      <button>
+        Copy
+        <HoverHint kind="both" stateHint={() => 'Refused'} hint={() => 'Copy · Refused'} />
+      </button>
+    );
+    const button = screen.getByRole('button');
+    act(() => button.focus());
+    wait();
+    expect(screen.queryByText('Refused')).not.toBeNull();
+    expect(screen.queryByText('Copy · Refused')).toBeNull();
+    act(() => useTooltipSettings.setState({ showTooltips: true }));
+    expect(screen.queryByText('Copy · Refused')).not.toBeNull();
+    act(() => button.blur());
+    expect(screen.queryByText('Copy · Refused')).toBeNull();
   });
 });

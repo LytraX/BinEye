@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 import type { ReactNode } from 'react';
 import { LuX } from 'react-icons/lu';
 import styles from './wire-cell.module.scss';
@@ -38,7 +39,10 @@ export function WireSource({
   onUnwire?: () => void;
 }) {
   return (
-    <span className={styles.source} title={portLabel ? label + ' · ' + portLabel : label}>
+    <span
+      className={styles.source}
+      {...hintProps({ state: portLabel ? label + ' · ' + portLabel : label })}
+    >
       <span className={styles.label}>
         {'\u25c2'} {label}
       </span>
@@ -49,7 +53,12 @@ export function WireSource({
         </span>
       )}
       {onUnwire && (
-        <button type="button" aria-label={unwireLabel} title={unwireLabel} onClick={onUnwire}>
+        <button
+          type="button"
+          aria-label={unwireLabel}
+          {...hintProps({ help: unwireLabel })}
+          onClick={onUnwire}
+        >
           <LuX aria-hidden />
         </button>
       )}

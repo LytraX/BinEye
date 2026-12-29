@@ -227,7 +227,7 @@ describe('the Hex view at 8', () => {
     for (let i = 0; i < 37; i++) fireEvent.keyDown(root, { key: 'ArrowDown' });
     await settle();
     expect(canvas().bmRows?.[0].offset).toBe(592);
-    const corner = view.container.querySelector('[title="Drag to resize"]') as HTMLElement;
+    const corner = view.container.querySelector('[aria-label="Drag to resize"]') as HTMLElement;
     fireEvent.mouseDown(corner, { button: 0, clientX: 0, clientY: 0 });
     // Narrower than 16 need: rows of 8, 592 still first
     move(-300);
@@ -282,7 +282,7 @@ describe('the Hex view at 8', () => {
       />
     );
     await settle();
-    const body = view.container.querySelector('[title="Drag to resize"]')
+    const body = view.container.querySelector('[aria-label="Drag to resize"]')
       ?.parentElement as HTMLElement;
     expect(body.style.height).toBe(`${HEX_MONITOR_MIN_SIZE.height}px`);
     expect(useSheetStore.getState().nodes).toBe(before);

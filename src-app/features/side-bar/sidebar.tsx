@@ -71,7 +71,7 @@ export function SideBar() {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <IconButton className="home" component={Link} to="/" aria-label={t('ui.startScreen.open')}>
           <AppIcon width={24} height={24} />
-          <HoverHint hint={() => t('ui.startScreen.open')} placement="right" />
+          <HoverHint kind="help" hint={() => t('ui.startScreen.open')} placement="right" />
         </IconButton>
         {TOOLS.map(tool => {
           const Icon = TOOL_ICONS[tool];
@@ -85,7 +85,7 @@ export function SideBar() {
               aria-label={name}
             >
               <Icon width={24} height={24} />
-              <HoverHint hint={() => name} placement="right" />
+              <HoverHint kind="help" hint={() => name} placement="right" />
             </IconButton>
           );
         })}

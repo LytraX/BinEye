@@ -53,7 +53,8 @@ export function NodeBody({ node, titleRef, connectionDefinitions, ...props }: No
   );
 
   const portHover = useCallback(
-    (port: ConnectionPointDefinition) => calculatorPortHover(id, port),
+    (port: ConnectionPointDefinition, stateOnly = false) =>
+      calculatorPortHover(id, port, stateOnly),
     [id]
   );
 

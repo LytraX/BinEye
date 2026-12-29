@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The input node (bitsmixer-nodes.md 2.3): bytes or text the user types or pastes, or a file
  * copied in (*Load file…*, up to 16 MiB, no link kept): a `data` source, kept in the sheet. Up to
@@ -191,7 +192,8 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
           data-node-control
           className={styles.resize}
           data-export="skip"
-          title={t('tools.bitsmixer.nodes.input.resizeOrReset')}
+          aria-label={t('tools.bitsmixer.nodes.input.resizeOrReset')}
+          {...hintProps({ help: t('tools.bitsmixer.nodes.input.resizeOrReset') })}
           onMouseDown={corner.onResizeDown}
           onDoubleClick={corner.onResizeReset}
         />

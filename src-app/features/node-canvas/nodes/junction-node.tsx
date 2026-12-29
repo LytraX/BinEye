@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 import React, { useEffect, useRef, useState } from 'react';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { useTranslation } from '@i18n';
@@ -39,7 +40,7 @@ export interface JunctionDotProps {
   /** The dot's own ground: its sockets are drawn out of it (a tool's node background) */
   ground?: string;
   /** A port's tooltip in words (the tool's hover); the junction's sockets take one like any port */
-  portHover?: (portId: 'in' | 'out') => string | undefined;
+  portHover?: (portId: 'in' | 'out', stateOnly?: boolean) => string | undefined;
   zIndex?: number;
   onClick?: (e: React.MouseEvent, nodeId: string) => void;
   onAngleChange: (nodeId: string, port: JunctionPort, angle: number) => void;
@@ -212,7 +213,9 @@ export function JunctionDot({
           invalidPorts={invalidPorts}
           wiredPorts={wiredPorts}
           portGround={ground}
-          portHover={portHover ? def => portHover(def.id as 'in' | 'out') : undefined}
+          portHover={
+            portHover ? (def, stateOnly) => portHover(def.id as 'in' | 'out', stateOnly) : undefined
+          }
           onDragStart={onDragStart}
           onConnectionMouseDown={onConnectionMouseDown}
         >
@@ -238,7 +241,9 @@ export function JunctionDot({
               data-node-control
               data-export="skip"
               style={{ '--angle': `${angle}deg` } as React.CSSProperties}
-              title={t(port === 'in' ? 'ui.junction.turnInput' : 'ui.junction.turnOutput')}
+              {...hintProps({
+                help: t(port === 'in' ? 'ui.junction.turnInput' : 'ui.junction.turnOutput'),
+              })}
               onPointerDown={e => startTurn(e, port, angle)}
             />
           );

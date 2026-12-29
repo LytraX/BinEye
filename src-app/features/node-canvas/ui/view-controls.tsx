@@ -128,7 +128,7 @@ export function ViewControls({
             sx={c.hint ? { position: 'relative', ...NO_WRAP } : NO_WRAP}
           >
             {c.label}
-            {c.hint && <HoverHint hint={() => c.hint ?? ''} />}
+            {c.hint && <HoverHint kind="help" hint={() => c.hint ?? ''} />}
           </Button>
         )),
         ...(hidden.length > 0

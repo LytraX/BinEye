@@ -330,7 +330,9 @@ function RegexTemplates({
         }}
       >
         <LuWand />
-        {!open && <HoverHint hint={() => t('tools.bitsmixer.nodes.regex.templates.button')} />}
+        {!open && (
+          <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.regex.templates.button')} />
+        )}
       </button>
       <Popover
         onDismiss={() => setOpen(false)}
@@ -393,7 +395,7 @@ function RegexTemplates({
                 <span className={styles.optionTitle}>{tp.title}</span>
                 <code className={styles.optionPattern}>{tp.pattern}</code>
                 {flagWords(tp) && <span className={styles.optionFlags}>{flagWords(tp)}</span>}
-                <HoverHint hint={() => tp.hover} placement="right" />
+                <HoverHint kind="help" hint={() => tp.hover} placement="right" />
               </div>
             </React.Fragment>
           ))}

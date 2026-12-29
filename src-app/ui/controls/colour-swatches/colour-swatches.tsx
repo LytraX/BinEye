@@ -41,7 +41,7 @@ export function ColourSwatches<T extends string | null>({
           onClick={() => onPick(value)}
         >
           {current === value && <LuCheck aria-hidden />}
-          <HoverHint hint={() => hint} placement="top" />
+          <HoverHint kind="state" hint={() => hint} placement="top" />
         </button>
       ))}
     </span>

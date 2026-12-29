@@ -25,7 +25,7 @@ export function SectionHeading({
       ]}
     >
       {children}
-      {hint && <HoverHint hint={hint} />}
+      {hint && <HoverHint kind="help" hint={hint} />}
     </Divider>
   );
 }

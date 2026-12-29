@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * One monitor in two places (UI.md, "One monitor in two places"): each monitor's bar and body are
  * one component (`<Kind>MonitorView`), drawn in its node on the canvas and in the monitor sidebar.
@@ -105,7 +106,8 @@ export function CornerHandle({
       data-node-control
       className={styles.resize}
       data-export="skip"
-      title={title}
+      aria-label={title}
+      {...hintProps({ help: title })}
       onMouseDown={onMouseDown}
     />
   );

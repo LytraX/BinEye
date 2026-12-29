@@ -1,3 +1,4 @@
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 /**
  * The calculator's entries in the operations sidebar: their keys (the pins are kept by them), their
  * groups and order, the node each creates, what the search finds, and the operations' symbols.
@@ -255,7 +256,7 @@ describe('the ports', () => {
     ].map(mark => [
       mark.dataset.pickerGlyph,
       mark.querySelector<HTMLElement>('[data-port-glyph]')?.dataset.portGlyph,
-      mark.title,
+      anchorText(mark),
     ]);
 
   it('are the new node’s, in their shapes, each with its hover', () => {

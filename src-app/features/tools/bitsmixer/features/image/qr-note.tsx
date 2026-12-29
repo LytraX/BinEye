@@ -18,7 +18,7 @@ export function QrEncodingNote({ facts }: { facts: QrFacts | null }) {
   return (
     <span className={stripStyles.stripNote} data-bm-own-hint data-bm-qr-encoding={rule}>
       {encodings.map(id => encodingOf(id)?.short ?? id).join(' + ')}
-      <HoverHint hint={() => why.filter(Boolean).join('. ')} />
+      <HoverHint kind="state" hint={() => why.filter(Boolean).join('. ')} />
     </span>
   );
 }

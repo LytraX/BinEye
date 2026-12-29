@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A repeating node's passes in its status popover: one row per pass, its number, size
  * and first bytes. A click on a pass makes it the one the node gives (`pass`: stepping back
@@ -65,7 +66,7 @@ export function RepeatPasses({
                 !used && styles.passUnused,
               ])}
               data-bm-pass={n}
-              title={used ? t('tools.bitsmixer.repeat.passHint') : undefined}
+              {...hintProps({ help: used ? t('tools.bitsmixer.repeat.passHint') : undefined })}
               onClick={() => pick(n)}
             >
               <span className={styles.passNumber}>{t('tools.bitsmixer.repeat.pass', { n })}</span>
@@ -91,7 +92,7 @@ export function RepeatPasses({
           type="button"
           className={cc([styles.action, styles.passLast])}
           data-bm-pass-last={nodeId}
-          title={t('tools.bitsmixer.repeat.lastHint')}
+          {...hintProps({ help: t('tools.bitsmixer.repeat.lastHint') })}
           onClick={() => pick('last')}
         >
           {t('tools.bitsmixer.repeat.last')}

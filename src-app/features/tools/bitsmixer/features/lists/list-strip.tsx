@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A list output's strip (UI.md, "Lists"): "list · 12 texts", then its first item as its
  * type reads (a text's first line, a number, true or false, a bytes item's first bytes as hex), and
@@ -74,7 +75,7 @@ export function ListStripContent({
   if (list.state === 'error') {
     const text = errorText(list.error, opId);
     return (
-      <span className={styles.stripError} title={text}>
+      <span className={styles.stripError} {...hintProps({ state: text })}>
         {text}
       </span>
     );
@@ -90,7 +91,10 @@ export function ListStripContent({
         {t('tools.bitsmixer.list.summary', { items: itemsWord(t, info.item, info.count) })}
       </span>
       {first && isImage && !damaged && (
-        <span className={cc([styles.stripText, styles.stripFacts])} title={firstText}>
+        <span
+          className={cc([styles.stripText, styles.stripFacts])}
+          {...hintProps({ state: firstText })}
+        >
           <ImageFacts text={firstText} />
         </span>
       )}
@@ -103,14 +107,14 @@ export function ListStripContent({
       {info.skipped > 0 && (
         <span
           className={styles.stripQuiet}
-          title={
-            damaged
+          {...hintProps({
+            state: damaged
               ? t('tools.bitsmixer.list.damagedHint', {
                   count: info.skipped,
                   item: info.firstSkipped,
                 })
-              : skippedHint(t, info, lift, opId)
-          }
+              : skippedHint(t, info, lift, opId),
+          })}
           data-bm-list-skipped={info.skipped}
         >
           {t(`tools.bitsmixer.list.${damaged ? 'damaged' : 'skipped'}`, { count: info.skipped })}

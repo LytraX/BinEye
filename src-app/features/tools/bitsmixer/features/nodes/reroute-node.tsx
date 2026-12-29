@@ -48,7 +48,9 @@ export function RerouteNodeView({ node, onClick, ...rest }: RerouteNodeViewProps
       ground={NODE_BACKGROUND}
       selected={selected}
       selectedColor={SELECTED}
-      portHover={portId => nodePortHover(useSheetStore.getState(), node.id, portId)}
+      portHover={(portId, stateOnly) =>
+        nodePortHover(useSheetStore.getState(), node.id, portId, stateOnly)
+      }
       menu={{
         turn: id => useSheetStore.getState().rotateReroutes([id]),
         reset: id => useSheetStore.getState().setRerouteDirections(id, DEFAULT_JUNCTION_DIRECTIONS),

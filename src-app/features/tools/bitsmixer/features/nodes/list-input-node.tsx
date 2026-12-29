@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The List input (UI.md, "The List input"; bitsmixer-lists.md 3, 5.4): items typed or
  * pasted, one a line, as texts, numbers (read by the one number reader, with its parameters),
@@ -139,6 +140,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
             <span className={styles.paramLabel}>
               {label('itemType')}
               <HoverHint
+                kind="help"
                 hint={() =>
                   `${opText(LIST_LINES_OP, 'params.itemType.tooltip')}. ${t('tools.bitsmixer.nodes.listInput.newlineHint')}`
                 }
@@ -226,7 +228,8 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
           data-node-control
           className={styles.resize}
           data-export="skip"
-          title={t('tools.bitsmixer.nodes.input.resizeOrReset')}
+          aria-label={t('tools.bitsmixer.nodes.input.resizeOrReset')}
+          {...hintProps({ help: t('tools.bitsmixer.nodes.input.resizeOrReset') })}
           onMouseDown={corner.onResizeDown}
           onDoubleClick={corner.onResizeReset}
         />

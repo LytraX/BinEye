@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The canvas's legend of the ports: a small `?` button after the zoom opens a panel that says what
  * their shapes, strength and colour mean. The panel and the rows every tool has are here; a tool
@@ -60,7 +61,7 @@ export function LegendShape({
   const ground = useContext(Ground);
   const style = useGroundStyle();
   return (
-    <span className={styles.shape} style={style} title={title} {...data}>
+    <span className={styles.shape} style={style} {...hintProps({ help: title })} {...data}>
       <PortShape
         type={side}
         glyph={glyph}
@@ -206,7 +207,7 @@ export function PortLegend({
         variant="outlined"
         color="primary"
         aria-label={t(`${K}.button`)}
-        title={t(`${K}.button`)}
+        {...hintProps({ help: t(`${K}.button`) })}
         aria-expanded={open}
         data-port-legend-button
         onClick={e => setAnchor(open ? null : e.currentTarget)}

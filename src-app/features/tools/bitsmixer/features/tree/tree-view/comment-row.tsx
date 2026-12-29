@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The file's comments as rows of the Tree view.
  */
@@ -65,14 +66,14 @@ export function CommentRow({
       style={{ paddingLeft: 6 + row.depth * INDENT }}
       data-bm-tree-row={index}
       data-bm-tree-comment={row.comment}
-      title={
-        c
+      {...hintProps({
+        state: c
           ? t('tools.bitsmixer.nodes.tree.commentRow', {
               size: c.length,
               offset: `0x${c.offset.toString(16).toUpperCase()}`,
             })
-          : undefined
-      }
+          : undefined,
+      })}
       onMouseDown={e => e.preventDefault()}
       onContextMenu={e => {
         e.preventDefault();

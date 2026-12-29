@@ -79,7 +79,8 @@ function describe(description: PortDescription | undefined): string | undefined 
  */
 export function calculatorPortHover(
   nodeId: string,
-  port: ConnectionPointDefinition
+  port: ConnectionPointDefinition,
+  stateOnly = false
 ): string | undefined {
   const document = useDocumentStore.getState();
   const { sheetId } = useCalculatorStore.getState();
@@ -126,6 +127,8 @@ export function calculatorPortHover(
     values.invalidPorts,
     { node: nodeId, port: port.id }
   );
+  if (stateOnly)
+    return [describe(reason), wires && portWires(wires)].filter(Boolean).join('\n') || undefined;
   return [describe(reason), words, describe(port.description)].filter(Boolean).join('\n');
 }
 

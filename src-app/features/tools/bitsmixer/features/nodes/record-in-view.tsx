@@ -74,7 +74,7 @@ export function RecordChip({ facts, className }: { facts: RecordFacts; className
       data-bm-size-hint={hint}
     >
       {text}
-      <HoverHint hint={() => hint} />
+      <HoverHint kind="state" hint={() => hint} />
     </span>
   );
 }
@@ -157,7 +157,7 @@ export function RecordInView({ facts, height, loading, onTree, onFormat }: Recor
     >
       <span style={{ position: 'relative' }} data-bm-record-line>
         {recordLineText(facts)}
-        <HoverHint hint={() => t('tools.bitsmixer.record.why')} />
+        <HoverHint kind="help" hint={() => t('tools.bitsmixer.record.why')} />
       </span>
       {(onTree || onFormat) && (
         <span className={styles.monitorRecordActions}>

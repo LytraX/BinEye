@@ -184,12 +184,13 @@ export function ScalarInView({
         data-bm-scalar-line
       >
         {parts.text}
-        {layout.cut && <HoverHint hint={() => parts.text} />}
+        {layout.cut && <HoverHint kind="state" hint={() => parts.text} />}
       </span>
       {kind && (
         <span className={styles.scalarViewKind} data-bm-scalar-kind>
           {kind}
           <HoverHint
+            kind="help"
             hint={() =>
               type === 'number'
                 ? t('tools.bitsmixer.scalar.numberWhy')
@@ -236,6 +237,7 @@ export function ScalarCopy({
           <LuCopy />
         </CopyIndicator>
         <HoverHint
+          kind="state"
           hint={() => t(refused ? 'ui.clipboard.refused' : 'tools.bitsmixer.scalar.copy')}
         />
       </button>

@@ -91,7 +91,13 @@ export function Segmented<V extends string>({
             {...o.data}
           >
             {o.label}
-            {o.hint && <HoverHint hint={() => o.hint ?? null} />}
+            {o.hint && (
+              <HoverHint
+                kind="both"
+                stateHint={() => (o.off ? o.hint : null)}
+                hint={() => o.hint ?? null}
+              />
+            )}
           </button>
         );
       })}

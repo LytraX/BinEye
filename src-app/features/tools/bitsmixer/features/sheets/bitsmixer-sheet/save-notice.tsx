@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The save notice along the canvas's bottom (save-monitor.ts): a monitor's save running longer
  * than about a second shows "Saving the data… 12 MiB of 300 MiB" with a Cancel; a save that
@@ -80,7 +81,7 @@ export function SaveNotice() {
           type="button"
           className={cc([styles.noticeAction, styles.noticeClose])}
           aria-label={t('tools.bitsmixer.nodes.menu.save.closeOffer')}
-          title={t('tools.bitsmixer.nodes.menu.save.closeOffer')}
+          {...hintProps({ help: t('tools.bitsmixer.nodes.menu.save.closeOffer') })}
           data-bm-save-offer-close
           onClick={() => notice.getState().closeOffer()}
         >

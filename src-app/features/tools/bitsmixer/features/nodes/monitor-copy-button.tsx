@@ -131,7 +131,13 @@ export function MonitorCopyButton({
       <CopyIndicator>
         <LuCopy />
       </CopyIndicator>
-      {(reason || kind === 'text') && <HoverHint hint={() => reason ?? textHint} />}
+      {(reason || kind === 'text') && (
+        <HoverHint
+          kind="both"
+          stateHint={() => reason ?? (selected ? textHint : null)}
+          hint={() => reason ?? textHint}
+        />
+      )}
     </button>
   );
 }

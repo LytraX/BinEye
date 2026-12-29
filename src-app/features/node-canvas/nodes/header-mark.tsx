@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * What stands before a node's title in its header: a mark's box, centred on the title's text, and
  * the small icon both tools' monitors have in it. The header hides its whole title's overflow, so
@@ -12,6 +13,11 @@ export function HeaderMark({ children }: { children: ReactNode }) {
 }
 
 /** An icon for a `HeaderMark`, a little quieter than the title */
-export function HeaderIcon(props: Omit<HTMLAttributes<HTMLSpanElement>, 'className'>) {
-  return <span {...props} className={styles.icon} />;
+export function HeaderIcon({
+  title,
+  ...props
+}: Omit<HTMLAttributes<HTMLSpanElement>, 'className'>) {
+  return (
+    <span aria-label={title} {...props} {...hintProps({ help: title })} className={styles.icon} />
+  );
 }

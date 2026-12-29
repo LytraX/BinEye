@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * Decode text on Detect (UI.md, "Decode text's Detect"): the strip says which encoding
  * was detected ("detected: Shift_JIS"), from the hidden Detect encoding the page adds on the same
@@ -131,7 +132,9 @@ export function DetectedNote({ nodeId }: { nodeId: string }) {
                 key={c.encoding}
                 type="button"
                 className={cc([own.entry, k === 0 && own.entryFirst])}
-                title={t('tools.bitsmixer.nodes.detect.fix', { encoding: name(c.encoding) })}
+                {...hintProps({
+                  state: t('tools.bitsmixer.nodes.detect.fix', { encoding: name(c.encoding) }),
+                })}
                 onClick={() => fix(c.encoding)}
                 data-bm-detected-candidate={c.encoding}
               >

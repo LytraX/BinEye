@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A group of the sidebar: its title, which folds it (a plain one while searching, when every group
  * with a match is open), and its rows.
@@ -36,7 +37,10 @@ export function SidebarGroupView<E extends SidebarEntry>({
   return (
     <section className={styles.group} data-picker-group={key}>
       {searching ? (
-        <h3 className={cc([styles.groupTitle, tools && styles.groupTitleTools])} title={hint}>
+        <h3
+          className={cc([styles.groupTitle, tools && styles.groupTitleTools])}
+          {...hintProps({ help: hint })}
+        >
           {tools ? <span className={styles.groupName}>{name}</span> : name}
           {tools}
         </h3>
@@ -53,9 +57,11 @@ export function SidebarGroupView<E extends SidebarEntry>({
             type="button"
             className={styles.groupToggle}
             aria-expanded={open}
-            title={[hint, t(open ? 'ui.opsSidebar.fold' : 'ui.opsSidebar.unfold')]
-              .filter(Boolean)
-              .join('\n')}
+            {...hintProps({
+              help: [hint, t(open ? 'ui.opsSidebar.fold' : 'ui.opsSidebar.unfold')]
+                .filter(Boolean)
+                .join('\n'),
+            })}
             data-picker-nav
             data-picker-toggle={key}
             onClick={() => onToggle(key)}

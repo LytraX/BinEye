@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * An XML or HTML row of the Tree view: a tag, an attribute, a text, a comment.
  */
@@ -100,7 +101,7 @@ export function XmlRowContent({
           {item.kind === 'cdata' && (
             <span
               className={styles.chip}
-              title={t('tools.bitsmixer.nodes.tree.xml.cdata')}
+              {...hintProps({ help: t('tools.bitsmixer.nodes.tree.xml.cdata') })}
               data-bm-tree-cdata
             >
               CDATA
@@ -174,7 +175,7 @@ function HtmlMarks({ item, foreign }: { item: RecordItem; foreign: number }) {
         <span
           key={m.key}
           className={cc([styles.chip, styles.mark])}
-          title={m.hint}
+          {...hintProps({ state: m.hint })}
           data-bm-tree-mark={m.key}
         >
           {m.label}

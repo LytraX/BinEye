@@ -109,7 +109,7 @@ function StoredImages({ node, readOnly }: { node: ReportNode; readOnly: boolean 
         onClick={event => setAnchor(event.currentTarget)}
       >
         <LuImages />
-        <HoverHint hint={() => t(`${K}.images`)} />
+        <HoverHint kind="help" hint={() => t(`${K}.images`)} />
       </button>
       {anchor && (
         <ContextMenu anchorEl={anchor} triggerEl={anchor} open onClose={() => setAnchor(null)}>

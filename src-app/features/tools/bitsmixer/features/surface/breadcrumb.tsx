@@ -132,6 +132,7 @@ export function BreadcrumbParts() {
                 <span className={styles.name}>{part.name}</span>
                 {!last && (
                   <HoverHint
+                    kind="state"
                     hint={() => t('tools.bitsmixer.chainEdit.backTo', { name: part.name })}
                     placement="bottom"
                   />
@@ -151,6 +152,7 @@ export function BreadcrumbParts() {
                 >
                   <LuEllipsis aria-hidden />
                   <HoverHint
+                    kind="help"
                     hint={() => t('tools.bitsmixer.properties.more')}
                     placement="bottom"
                     disabled={!!menuAt || !!propertiesAt}
@@ -227,6 +229,7 @@ export function ChainStepper({ kind }: { kind: 'item' | 'pass' }) {
       <span className={styles.stepText} data-bm-step-at={at}>
         {words}
         <HoverHint
+          kind="help"
           hint={() => t(`tools.bitsmixer.chainEdit.step.${kind}Hint`)}
           placement="bottom"
         />

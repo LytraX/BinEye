@@ -43,7 +43,7 @@ export interface BaseNodeProps {
    * A port's hover in words, in place of its `description`, asked when the pointer
    * reaches the port, so it says what the sheet has then
    */
-  portHover?: (def: ConnectionPointDefinition) => string | undefined;
+  portHover?: (def: ConnectionPointDefinition, stateOnly?: boolean) => string | undefined;
   /**
    * Twin sockets (a tool turns them on): every port gets a second dot, an input's on the node's
    * top edge, an output's on its bottom edge. `wired` is the ids of the ports whose twin has a
@@ -90,9 +90,9 @@ export function BaseNode({
   const hoverOf = useMemo(
     () =>
       portHover
-        ? (id: string) => {
+        ? (id: string, stateOnly = false) => {
             const def = connectionDefinitions.find(d => d.id === id);
-            return def ? portHover(def) : undefined;
+            return def ? portHover(def, stateOnly) : undefined;
           }
         : undefined,
     [portHover, connectionDefinitions]
@@ -187,7 +187,6 @@ export function BaseNode({
                 nodeId={nodeId}
                 label={def.label}
                 description={def.description}
-                showHoverHint={def.showHoverHint}
                 hover={hoverOf}
                 {...(twins
                   ? { isLinked: linked?.id === def.id && linked.twin, onLinkChange: onSideLink }
@@ -218,7 +217,7 @@ export function BaseNode({
             >
               <span aria-hidden className={styles.bundleDot} />
               <span aria-hidden>{bundle.ports.length}</span>
-              <HoverHint hint={names} placement="right" />
+              <HoverHint kind="help" hint={names} placement="right" />
             </span>
           );
         })}

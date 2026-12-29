@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The result strip (bitsmixer-nodes.md 4.1): the size and the first 16 bytes of the node's value,
  * from one 64 KB window. It is what tells the user a step worked; the hex monitor is for looking
@@ -94,11 +95,11 @@ interface ResultStripProps {
 
 /**
  * Whether the pointer is over a part of the row with its own hover (a hint, marked
- * `data-bm-own-hint`, or a title): the row's own hover gives way to it
+ * `data-bm-own-hint`, or an anchor): the row's own hover gives way to it
  */
 function ownHintAt(row: HTMLElement, target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
-  const own = target.closest('[data-bm-own-hint], [title]');
+  const own = target.closest('[data-bm-own-hint], [data-hint-anchor]');
   return own !== null && own !== row && row.contains(own);
 }
 
@@ -161,7 +162,7 @@ export const ResultStrip = memo(function ResultStrip({
   ref,
 }: ResultStripProps) {
   const { t } = useTranslation();
-  // The row's name shows from its own area only: a part with its own hint or title says its own
+  // The row's name shows from its own area only: a part with its own hint or anchor says its own
   const [overOwnHint, setOverOwnHint] = useState(false);
   const result = useFirstResult(nodeId);
   // A list: its count and first item, from its trailer. The output's type is the
@@ -313,7 +314,7 @@ export const ResultStrip = memo(function ResultStrip({
       <span
         className={styles.stripError}
         data-bm-two-lines={errorOnTwoLines || undefined}
-        title={chainError}
+        {...hintProps({ state: chainError })}
       >
         {chainError}
       </span>
@@ -357,7 +358,7 @@ export const ResultStrip = memo(function ResultStrip({
       <span
         className={styles.stripError}
         data-bm-two-lines
-        title={text}
+        {...hintProps({ state: text })}
         data-bm-strip-converter-error
       >
         {text}
@@ -375,7 +376,7 @@ export const ResultStrip = memo(function ResultStrip({
       <span
         className={cc([styles.stripError, absentErrors?.has(error.key) && styles.stripAbsent])}
         data-bm-two-lines={errorOnTwoLines || undefined}
-        title={text}
+        {...hintProps({ state: text })}
       >
         {text}
       </span>
@@ -412,7 +413,7 @@ export const ResultStrip = memo(function ResultStrip({
           data-bm-own-hint
         >
           {size}
-          <HoverHint hint={() => hint} />
+          <HoverHint kind="state" hint={() => hint} />
         </span>
         {note}
         {facts?.htmlErrors !== undefined && facts.htmlErrors > 0 && (
@@ -453,7 +454,11 @@ export const ResultStrip = memo(function ResultStrip({
     // Its size and format: its first bytes are a pixel or two
     const facts = imageText(image, 'instead');
     content = (
-      <span className={cc([styles.stripText, styles.stripFacts])} title={facts} data-bm-image-facts>
+      <span
+        className={cc([styles.stripText, styles.stripFacts])}
+        {...hintProps({ state: facts })}
+        data-bm-image-facts
+      >
         {facts}
       </span>
     );
@@ -476,9 +481,10 @@ export const ResultStrip = memo(function ResultStrip({
         {facts?.declared && result.size !== null && (
           <span
             className={styles.stripQuiet}
-            title={`${t('tools.bitsmixer.record.declared', { name: facts.declared })}. ${t(
-              'tools.bitsmixer.record.declaredHint'
-            )}`}
+            {...hintProps({
+              state: `${t('tools.bitsmixer.record.declared', { name: facts.declared })}.`,
+              help: t('tools.bitsmixer.record.declaredHint'),
+            })}
             data-bm-declared-note
           >
             {t('tools.bitsmixer.record.declared', { name: facts.declared })}
@@ -530,13 +536,22 @@ export const ResultStrip = memo(function ResultStrip({
     >
       {opId && shownPort && (
         <HoverHint
+          kind="both"
+          stateHint={row => {
+            const name = row?.querySelector<HTMLElement>('[data-bm-output-name]');
+            return name && name.scrollWidth > name.clientWidth ? name.textContent : null;
+          }}
           hint={() => outputHint(opId, shownPort)}
           placement="left"
           disabled={overOwnHint}
         />
       )}
       {name && (
-        <span className={styles.stripName} title={nameTitle} data-bm-output-name>
+        <span
+          className={styles.stripName}
+          {...(nameTitle ? hintProps({ state: nameTitle }) : {})}
+          data-bm-output-name
+        >
           {name}
         </span>
       )}

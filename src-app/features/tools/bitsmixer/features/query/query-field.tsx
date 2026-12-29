@@ -392,7 +392,11 @@ export function QueryField({
       <div className={styles.head}>
         <span ref={labelRef} className={styles.label} data-bm-param-label>
           {bind?.label ?? t('tools.bitsmixer.nodes.query.label')}
-          <HoverHint hint={() => t('tools.bitsmixer.nodes.query.hint')} placement="left" />
+          <HoverHint
+            kind="help"
+            hint={() => t('tools.bitsmixer.nodes.query.hint')}
+            placement="left"
+          />
         </span>
         {countLine}
         {!locked && <QueryExamples format={format} onPick={ex => setFromOutside(ex)} />}
@@ -467,7 +471,7 @@ export function QueryField({
             onKeyUp={syncScroll}
           />
         </div>
-        <HoverHint hint={() => message} disabled={message === null} />
+        <HoverHint kind="state" hint={() => message} disabled={message === null} />
       </EdgeFrame>
       {invalid && (
         <div className={styles.status} data-bm-query-status>

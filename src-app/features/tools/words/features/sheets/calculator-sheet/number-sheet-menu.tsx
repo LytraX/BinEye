@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The number sheets a Number Link can read, asked before one is added: from the sidebar, beside its
  * row or where it was dropped, and from the canvas's popover, at the point.
@@ -33,7 +34,7 @@ export function NumberSheetMenu({
       onClose={onClose}
     >
       <ContextMenu.Surface
-        title={t('tools.words.nodes.linkNumber')}
+        {...hintProps({ help: t('tools.words.nodes.linkNumber') })}
         display="flex"
         flexWrap="wrap"
         gap={0.5}

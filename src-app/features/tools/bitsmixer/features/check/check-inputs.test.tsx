@@ -9,6 +9,7 @@ import { act, render, waitFor } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { nodePortHover } from '../nodes/port-hover';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { summaryId } from '@shared/tools/bitsmixer/projection/check';
@@ -247,6 +248,7 @@ it('what it found stays while the page shows something else, and goes with the C
   act(() => {
     useSheetStore.getState().addCheckRow(check, newRow(['a'], { type: () => undefined }));
   });
+
   const Shown = ({ mode }: { mode: 'visible' | 'hidden' }) => {
     const node = useSheetStore(s => s.nodes.find(n => n.id === check)) as CheckMonitorModel;
     return (
@@ -269,4 +271,17 @@ it('what it found stays while the page shows something else, and goes with the C
   rerender(<Shown mode="visible" />);
   act(() => useSheetStore.getState().removeNode(check));
   expect(failing()).toBeUndefined();
+});
+
+it('keeps only the waiting sentence when a Check letter loses its wire', () => {
+  const { check } = sheet();
+  act(() => {
+    const store = useSheetStore.getState();
+    store.addCheckRow(check, newRow(['a'], { type: () => undefined }));
+    store.disconnect({ node: check, port: 'a' });
+  });
+  const body = useSheetStore.getState();
+  const waiting = 'Not wired: its checks wait until something is wired here again.';
+  expect(nodePortHover(body, check, 'a', true)).toBe(waiting);
+  expect(nodePortHover(body, check, 'a')).toContain(waiting);
 });

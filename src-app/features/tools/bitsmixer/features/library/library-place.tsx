@@ -200,7 +200,7 @@ function Detail({
             >
               {label}
             </Button>
-            {hint && <HoverHint hint={() => hint} />}
+            {hint && <HoverHint kind="state" hint={() => hint} />}
           </span>
         ))}
       </div>

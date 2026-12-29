@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { useTranslation } from 'react-i18next';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { ContextMenu } from '@ui/menu';
@@ -99,7 +100,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
       <ContextMenu.Group show={numberNode !== null}>
         <ContextMenu.Divider />
         <ContextMenu.Surface
-          title={t('tools.words.converters.many')}
+          {...hintProps({ help: t('tools.words.converters.many') })}
           display="flex"
           flexWrap="wrap"
           gap={0.5}
@@ -120,7 +121,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
       <ContextMenu.Group show={sheets.length > 0}>
         <ContextMenu.Divider />
         <ContextMenu.Surface
-          title={t('tools.words.nodes.linkNumber')}
+          {...hintProps({ help: t('tools.words.nodes.linkNumber') })}
           display="flex"
           flexWrap="wrap"
           gap={0.5}

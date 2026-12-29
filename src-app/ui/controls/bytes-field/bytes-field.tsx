@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 import React, { useCallback, useRef } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
@@ -130,7 +131,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
               active={form === 'hex'}
               aria-pressed={form === 'hex'}
               disabled={disabled}
-              title={t('controls.bytesField.formHint')}
+              {...hintProps({ help: t('controls.bytesField.formHint') })}
               data-bm-bytes-form="hex"
               onClick={() => changeForm('hex')}
             >
@@ -140,7 +141,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
               active={form === 'text'}
               aria-pressed={form === 'text'}
               disabled={disabled}
-              title={t('controls.bytesField.formHint')}
+              {...hintProps({ help: t('controls.bytesField.formHint') })}
               data-bm-bytes-form="text"
               onClick={() => changeForm('text')}
             >
@@ -153,7 +154,7 @@ export const BytesField: React.FC<BytesFieldProps> = ({
               data-invalid={!lengthOk(length, constraint)}
             >
               {t('controls.bytesField.length', { length })}
-              <HoverHint hint={lengthHint} disabled={constraint === undefined} />
+              <HoverHint kind="state" hint={lengthHint} disabled={constraint === undefined} />
             </EdgeValue>
           </>
         );

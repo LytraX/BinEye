@@ -509,6 +509,7 @@ function StripHint({ labels, bits, stripHeight, xPositions }: StripHintProps) {
       <span ref={marker} hidden />
       {lbl?.hint && left !== undefined && right !== undefined && (
         <HintOverlay
+          kind="state"
           text={lbl.hint()}
           style={{ left, width: right - left, right: 'auto', height: stripHeight }}
         />

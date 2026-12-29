@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The status icon in a node's header (bitsmixer-nodes.md 4.4). It reads only its own node's entries in
  * the engine store, so a status event re-renders the icons of the nodes it names, never the node
@@ -160,7 +161,7 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
       {count === null
         ? t('tools.bitsmixer.repeat.badgeIdle')
         : t('tools.bitsmixer.repeat.badge', { count })}
-      <HoverHint hint={() => t('tools.bitsmixer.repeat.badgeHint')} />
+      <HoverHint kind="help" hint={() => t('tools.bitsmixer.repeat.badgeHint')} />
     </span>
   ) : null;
 
@@ -188,6 +189,13 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
       >
         <ProgressRing fraction={fraction} hovered={hovered} />
         <HoverHint
+          kind="both"
+          stateHint={() =>
+            states
+              .map(s => stateLine(tt, s, nodeId, opId, title, elapsed))
+              .filter(Boolean)
+              .join('\n')
+          }
           hint={() =>
             // Every state's line (the popover can't open while the ring cancels), then the action
             [
@@ -278,11 +286,10 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
                           className={cc([styles.checkRow, r.notChecked && styles.checkRowGrey])}
                           data-bm-status-check={r.id}
                           // A name stands for its row here: its words on hover
-                          title={
-                            r.expression
-                              ? `${r.expression}\n${t('tools.bitsmixer.status.checksFailedHint')}`
-                              : t('tools.bitsmixer.status.checksFailedHint')
-                          }
+                          {...hintProps({
+                            state: r.expression,
+                            help: t('tools.bitsmixer.status.checksFailedHint'),
+                          })}
                           onClick={() => {
                             useRowSelection.getState().selectRow(nodeId, r.id);
                             setOpen(false);

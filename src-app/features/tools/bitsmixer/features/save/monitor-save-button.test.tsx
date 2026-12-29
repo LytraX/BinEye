@@ -1,3 +1,4 @@
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 import '@i18n';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
@@ -175,7 +176,7 @@ it.each(Object.entries(monitorViews) as [MonitorKind, ComponentType<never>][])(
     );
     const icon = header?.querySelector(`[data-bm-monitor-icon="${kind}"]`);
     expect(icon?.parentElement).toHaveClass('icon');
-    expect(icon?.parentElement?.title).toBeTruthy();
+    expect(icon?.parentElement && anchorText(icon.parentElement)).toBeTruthy();
     expect(header?.textContent?.trim()).toBeTruthy();
   }
 );

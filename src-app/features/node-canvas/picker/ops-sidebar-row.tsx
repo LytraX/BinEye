@@ -1,8 +1,9 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * An entry's row: its colour bar, its title and note, its pin, with the tool's slots in their
  * places.
  */
-import { useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useRef, type CSSProperties, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { LuPin } from 'react-icons/lu';
@@ -38,35 +39,38 @@ export function SidebarRow<E extends SidebarEntry>({
   onTogglePin: (key: string) => void;
 }) {
   const { t } = useTranslation();
-  const own = slots.rowProps?.(entry);
+  const { ownHint, ...own } = slots.rowProps?.(entry) ?? {};
   const titleRef = useRef<HTMLSpanElement>(null);
-  // A narrow panel cuts the title: then the hover has it whole too
-  const [cut, setCut] = useState(false);
-  const title = [
-    entry.fullName ?? (cut && entry.title),
-    entry.hover ?? entry.description,
-    entry.noteHint ?? entry.note,
-    t('ui.opsSidebar.addHint'),
-    t(pinned ? 'ui.opsSidebar.unpinHint' : 'ui.opsSidebar.pinHint'),
-  ]
-    .filter(Boolean)
-    .join('\n');
+  const words = () => {
+    const shown = titleRef.current;
+    const cut = shown && shown.scrollWidth > shown.clientWidth;
+    const state = [entry.fullName ?? (cut && entry.title), entry.noteHint ?? entry.note]
+      .filter(Boolean)
+      .join('\n');
+
+    const full = [
+      entry.fullName ?? (cut && entry.title),
+      entry.hover ?? entry.description,
+      entry.noteHint ?? entry.note,
+      t('ui.opsSidebar.addHint'),
+      t(pinned ? 'ui.opsSidebar.unpinHint' : 'ui.opsSidebar.pinHint'),
+    ]
+      .filter(Boolean)
+      .join('\n');
+    return { state, full, help: entry.hover ?? entry.description };
+  };
   const pinLabel = t(pinned ? 'ui.opsSidebar.unpin' : 'ui.opsSidebar.pin');
   return (
     <div
       role="listitem"
       tabIndex={-1}
-      title={title}
+      {...(ownHint ? {} : hintProps(words))}
       {...own}
       className={cc([styles.entry, own?.className])}
       style={{ '--entry-color': entry.color } as CSSProperties}
       data-picker-entry={entry.key}
       data-picker-pinned={pinned || undefined}
       data-picker-nav
-      onMouseEnter={() => {
-        const shown = titleRef.current;
-        setCut(!!shown && shown.scrollWidth > shown.clientWidth);
-      }}
       onMouseDown={e => onPress(e, entry)}
       onKeyDown={e => {
         if (e.target !== e.currentTarget) return;
@@ -101,7 +105,7 @@ export function SidebarRow<E extends SidebarEntry>({
           className={styles.pin}
           aria-pressed={pinned}
           aria-label={pinLabel}
-          title={pinLabel}
+          {...hintProps({ help: pinLabel })}
           data-picker-pin={entry.key}
           onClick={e => {
             e.stopPropagation();

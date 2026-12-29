@@ -1,3 +1,4 @@
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 /**
  * Output names on strips (UI.md, "The strip"): a node drawing two or more outputs names each
  * before its value; a node drawing one says only its value. Every op with several outputs has a
@@ -204,7 +205,7 @@ describe('the names on a chain instance', () => {
       'A name far longer than a strip has room for',
     ]);
     // A cut name is whole on hover; each name is its strip's first part
-    expect(found[1]).toHaveAttribute('title', 'A name far longer than a strip has room for');
+    expect(anchorText(found[1], false)).toBe('A name far longer than a strip has room for');
     for (const e of found) {
       const strip = e.closest('[data-bm-result-node]');
       expect(strip?.firstElementChild).toBe(e);

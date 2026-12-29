@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 import {
   memo,
   useCallback,
@@ -427,7 +428,8 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
           data-node-control
           className={nodeStyles.resize}
           data-export="skip"
-          title={t(`${K}.resize`)}
+          aria-label={t(`${K}.resize`)}
+          {...hintProps({ help: t(`${K}.resize`) })}
           onMouseDown={corner.onResizeDown}
         />
       </div>

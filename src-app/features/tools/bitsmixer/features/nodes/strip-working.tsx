@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A strip's words while its value is on its way. None is while the graph itself ends each engine, and it
  * says that, as the sheet's notice does. `line`: how far it is, where that is known
@@ -15,7 +16,7 @@ export function StripWorking({ line }: { line?: string }) {
     return <span className={styles.stripQuiet}>{line ?? t('tools.bitsmixer.strip.working')}</span>;
   const words = engineProblemWords(t, problem);
   return (
-    <span className={cc([styles.stripQuiet, styles.stripStopped])} title={words}>
+    <span className={cc([styles.stripQuiet, styles.stripStopped])} {...hintProps({ state: words })}>
       {words}
     </span>
   );

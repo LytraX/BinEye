@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The text monitor (bitsmixer-nodes.md 2.5; UI.md, "The text monitor"): the value wired into it as
  * text, with line numbers, wrapped, scrolled through the whole value with the engine's 64 KB
@@ -519,7 +520,10 @@ function TextMonitorViewImpl({
           </span>
         )}
         {offsetsShown && (
-          <span className={styles.monitorAt} title={t('tools.bitsmixer.nodes.text.offsetsShown')}>
+          <span
+            className={styles.monitorAt}
+            {...hintProps({ state: t('tools.bitsmixer.nodes.text.offsetsShown') })}
+          >
             0x…
           </span>
         )}
@@ -530,7 +534,9 @@ function TextMonitorViewImpl({
           <span className={styles.monitorToolItems} hidden={recordMode || scalar !== null}>
             <span
               className={styles.monitorEncoding}
-              title={utf8Only ? t('tools.bitsmixer.nodes.text.textIsUtf8') : undefined}
+              {...hintProps({
+                state: utf8Only ? t('tools.bitsmixer.nodes.text.textIsUtf8') : undefined,
+              })}
               data-bm-text-auto={autoOn ? auto.state : undefined}
             >
               <EncodingPicker
@@ -556,6 +562,7 @@ function TextMonitorViewImpl({
             >
               <LuLocateFixed />
               <HoverHint
+                kind="help"
                 hint={() =>
                   `${t('tools.bitsmixer.nodes.text.goTo')} ${t('tools.bitsmixer.nodes.text.goToHint')}`
                 }
@@ -570,7 +577,7 @@ function TextMonitorViewImpl({
               onClick={() => jumpToOffset(0)}
             >
               <LuArrowUpToLine />
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.text.start')} />
+              <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.text.start')} />
             </button>
             <button
               type="button"
@@ -581,7 +588,7 @@ function TextMonitorViewImpl({
               onClick={() => jumpToOffset(Number.POSITIVE_INFINITY)}
             >
               <LuArrowDownToLine className={windows.findingEnd ? styles.busyIcon : undefined} />
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.text.end')} />
+              <HoverHint kind="help" hint={() => t('tools.bitsmixer.nodes.text.end')} />
             </button>
             <MonitorCopyButton
               kind="text"

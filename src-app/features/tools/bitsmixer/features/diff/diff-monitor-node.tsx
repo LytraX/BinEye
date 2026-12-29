@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The Diff monitor (UI.md, "The Diff monitor"): two values, A and B, compared by line or by byte.
  * Its diffs run in the engine behind it (projection/diff.ts: `<id>~diff` and `<id>~bytes`, each
@@ -900,14 +901,14 @@ export function DiffMonitorView({
     <>
       <span className={styles.outputName}>
         {t(`${K}.outputs.${output}` as TranslationKey)}
-        <HoverHint hint={() => t(`${K}.outputs.${output}Hint` as TranslationKey)} />
+        <HoverHint kind="help" hint={() => t(`${K}.outputs.${output}Hint` as TranslationKey)} />
       </span>
       {failed || words ? (
         <span
           className={`${styles.outputWords} ${
             failed?.error ? nodeStyles.stripError : nodeStyles.stripQuiet
           }`}
-          title={failed?.text ?? value}
+          {...hintProps({ state: failed?.text ?? value })}
           data-bm-diff-output={output}
           data-bm-diff-output-failed={failed?.error ? 'error' : 'quiet'}
         >

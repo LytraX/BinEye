@@ -139,7 +139,7 @@ export function NumberParamField({
           sizeUnits={bytes}
           onTextProblem={setTextProblem}
         />
-        <HoverHint hint={hint} placement="top" />
+        <HoverHint kind="state" hint={hint} placement="top" />
       </span>
     </>
   );

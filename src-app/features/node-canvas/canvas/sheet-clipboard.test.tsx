@@ -12,6 +12,8 @@ import { setUpPage } from './several-nodes-test-utils';
 
 const mockSnack = jest.fn<undefined, [string]>();
 jest.mock('@shared/ui/snack', () => ({ showSnack: (text: string) => mockSnack(text) }));
+jest.mock('@utils/store/tooltip-settings', () => ({ useShowTooltips: () => true }));
+
 let mockVSCode = false;
 jest.mock('@utils/system', () => ({
   ...jest.requireActual<object>('@utils/system'),
@@ -200,7 +202,7 @@ describe('with nodes selected', () => {
     expect(keys()).toEqual(ALL);
   });
 
-  it('what is selected in the page’s text is copied, not what is in a field that was left', () => {
+  it('what is selected in the pageï¿½s text is copied, not what is in a field that was left', () => {
     click(screen.getByTestId('node'));
     const selection = document.getSelection();
     selection?.selectAllChildren(screen.getByText('Its text'));

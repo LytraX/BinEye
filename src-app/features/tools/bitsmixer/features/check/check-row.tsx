@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A row of the Check monitor: `[what] [is] [against]`, each a picker, with its state's icon (Lucide's
  * check, cross, minus, dashed circle), a failing row's line under it in our words, its name, its grip
@@ -211,7 +212,7 @@ function CheckRowComponent({
         >
           <LuGripVertical aria-hidden />
           {/* Not while dragging: the hint would stay over the rows */}
-          {!dragActive && <HoverHint hint={() => t(`${K}.dragHint`)} />}
+          {!dragActive && <HoverHint kind="help" hint={() => t(`${K}.dragHint`)} />}
         </span>
       )}
       <div className={styles.row} data-bm-check-chips={row.id}>
@@ -220,7 +221,7 @@ function CheckRowComponent({
           data-bm-check-icon
         >
           <Icon aria-hidden />
-          <HoverHint hint={() => t(`${K}.states.${result.state}`)} />
+          <HoverHint kind="state" hint={() => t(`${K}.states.${result.state}`)} />
         </span>
         <WhatChip
           check={check}
@@ -324,7 +325,7 @@ function CheckRowComponent({
         <span
           className={cc([styles.line, styles[`line_${result.state}`], old])}
           data-bm-check-line={row.id}
-          title={line}
+          {...hintProps({ state: line })}
         >
           {line}
         </span>

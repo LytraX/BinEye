@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * Parse HTML's parse errors ( UI.md, "Parse HTML's parse errors"): HTML is never refused
  * for being malformed, so the errors the parser found and repaired are notes, not a failure. The
@@ -126,11 +127,13 @@ export function HtmlErrorsNote({ nodeId, facts }: { nodeId: string; facts: Recor
                 key={k}
                 type="button"
                 className={styles.noteEntry}
-                title={t(
-                  names.indexOf(e.code) >= 0
-                    ? 'tools.bitsmixer.record.parseErrorOurs'
-                    : 'tools.bitsmixer.record.parseErrorSpec'
-                )}
+                {...hintProps({
+                  state: t(
+                    names.indexOf(e.code) >= 0
+                      ? 'tools.bitsmixer.record.parseErrorOurs'
+                      : 'tools.bitsmixer.record.parseErrorSpec'
+                  ),
+                })}
                 onClick={() => locate(e)}
                 data-bm-html-error={e.code}
                 data-bm-html-error-offset={e.offset}

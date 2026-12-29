@@ -1,3 +1,4 @@
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 /**
  * A list's port glyph: the port's own glyph, unchanged, with an outline of the same
  * shape around it, centred on the anchor. Every shadow of the outline has no offset and no blur,
@@ -5,7 +6,7 @@
  * root's centre, the root at the anchor). A port that isn't a list (Words' every port) has no
  * outline.
  */
-import { fireEvent, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { i18n } from '@i18n';
 import type { PortGlyph } from '@shared/domain/ports';
 import {
@@ -165,9 +166,12 @@ describe('a port’s hover', () => {
   const divisor = { key: 'tools.words.nodes.operationPort.divisor' } as const;
 
   it('is the tool’s words when the pointer arrives, the description until then', () => {
-    const { root } = dotOf({ hover: () => 'A number in.', description: divisor });
-    expect(root.title).toBe('Divisor');
-    fireEvent.mouseEnter(root);
-    expect(root.title).toBe('A number in.');
+    const { root } = dotOf({
+      hover: (_id, stateOnly) => (stateOnly ? undefined : 'A number in.'),
+      description: divisor,
+    });
+    expect(root).toHaveAttribute('aria-label', 'Divisor');
+    expect(anchorText(root)).toBe('A number in.');
+    expect(anchorText(root, false)).toBeUndefined();
   });
 });

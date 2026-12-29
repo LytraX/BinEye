@@ -412,7 +412,7 @@ export function TabStrip({
                         }}
                       >
                         <LuPin />
-                        <HoverHint hint={() => unpinLabel ?? null} />
+                        <HoverHint kind="help" hint={() => unpinLabel ?? null} />
                       </span>
                     )
                   : onPin &&
@@ -431,7 +431,7 @@ export function TabStrip({
                         }}
                       >
                         <LuPin />
-                        <HoverHint hint={() => pinLabel ?? null} />
+                        <HoverHint kind="help" hint={() => pinLabel ?? null} />
                       </span>
                     )}
                 {!tab.pinned && close && (
@@ -481,7 +481,7 @@ export function TabStrip({
           onClick={add.onClick}
         >
           <LuPlus />
-          <HoverHint hint={() => add.label} />
+          <HoverHint kind="help" hint={() => add.label} />
         </button>
       )}
       {trail}
@@ -561,7 +561,7 @@ const OWN_HINT = '[role="button"], [data-tab-status]';
  */
 function TabHint({ text }: { text: string }) {
   const marker = useRef<HTMLSpanElement | null>(null);
-  const open = useHoverOpen(marker, { focus: true, closeOnPress: true });
+  const open = useHoverOpen(marker, { kind: 'state', focus: true, closeOnPress: true });
   const [onOwn, setOnOwn] = useState(false);
   useEffect(() => {
     const tab = marker.current?.parentElement;
@@ -582,7 +582,9 @@ function TabHint({ text }: { text: string }) {
   return (
     <>
       <span ref={marker} hidden />
-      {cut && !onOwn && <HintOverlay text={boundedHint(text)} placement="bottom" anchor={tab} />}
+      {cut && !onOwn && (
+        <HintOverlay kind="state" text={boundedHint(text)} placement="bottom" anchor={tab} />
+      )}
     </>
   );
 }

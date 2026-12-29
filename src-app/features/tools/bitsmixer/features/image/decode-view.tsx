@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * What Decode image shows under its rows (UI.md, "Decode image"): the frame picked of an animation,
  * small, with its delay and its place in a line, and what the file says that the pixels don't show.
@@ -81,7 +82,7 @@ function FrameLines({ facts }: { facts: DecodeFacts | null }) {
   return (
     <div className={styles.frame} data-bm-frame-line>
       {[said.join(' · '), place ?? ''].map((line, at) => (
-        <div key={at} className={styles.frameLine} title={line || undefined}>
+        <div key={at} className={styles.frameLine} {...hintProps({ state: line || undefined })}>
           {line}
         </div>
       ))}
@@ -97,7 +98,7 @@ export function OrientationNote({ file }: { file: DecodeFacts }) {
   const { t } = useTranslation();
   const text = t(`tools.bitsmixer.nodes.decode.setUpright.${file.orientation ?? 1}`);
   return (
-    <span className={styles.orientation} title={text} data-bm-orientation-note>
+    <span className={styles.orientation} {...hintProps({ state: text })} data-bm-orientation-note>
       {text}
     </span>
   );

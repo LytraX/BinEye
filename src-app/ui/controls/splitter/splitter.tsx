@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The splitter: the handle on a pane's edge that resizes it. It holds no size of its
  * own: its owner gives the size and its limits, and gets every new size, clamped. When the pane
@@ -175,7 +176,7 @@ export function Splitter({
         aria-valuemax={max}
         aria-label={label}
         aria-controls={controls}
-        title={dragging ? undefined : title}
+        {...hintProps({ help: dragging ? undefined : title })}
         className={cc([
           styles.handle,
           styles[orientation],

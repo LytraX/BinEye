@@ -60,9 +60,9 @@ const RerouteNodeComponent: React.FC<KindNodeProps> = ({
   const wiredPorts = useMemo(() => wiredPortsOf(wiredKey).ports, [wiredKey]);
   const selected = useSelected(id);
   const portHover = useCallback(
-    (portId: JunctionPort) => {
+    (portId: JunctionPort, stateOnly = false) => {
       const port = rerouteModel.ports(node).find(def => def.id === portId);
-      return port && calculatorPortHover(id, port);
+      return port && calculatorPortHover(id, port, stateOnly);
     },
     [id, node]
   );

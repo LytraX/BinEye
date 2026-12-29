@@ -94,7 +94,7 @@ describe('settings screen', () => {
   it('says on the web that the browser updates BinEye, with nothing to set or check', async () => {
     renderAt(['/settings']);
     expect(await screen.findByText('In the browser, BinEye updates itself.')).toBeInTheDocument();
-    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
     expect(screen.queryByRole('button', { name: 'Check now' })).toBeNull();
   });
 

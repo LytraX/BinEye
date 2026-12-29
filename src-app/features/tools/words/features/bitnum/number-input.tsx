@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { memo, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { enqueueSnackbar } from 'notistack';
 import i18n from 'i18next';
@@ -290,12 +291,13 @@ function NumberInputComponent({
           onBlur={handleBlur}
         />
         {classTag && (
-          <span className={styles.floatClass} title={classTag}>
+          <span className={styles.floatClass} {...hintProps({ state: classTag })}>
             {classTag}
           </span>
         )}
         {float && (
           <HoverHint
+            kind="state"
             hint={() => exactHoverText(float.decoded)}
             disabled={!showApprox}
             placement="top-start"

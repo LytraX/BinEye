@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The ports of an entry that isn't a node yet, as small marks in a line of text: the canvas's own
  * port component at the sidebar's size, inputs then outputs. A tool says which ports an entry has,
@@ -26,7 +27,7 @@ export function PortMark({ port }: { port: PortMarkSpec }) {
   return (
     <span
       className={cc([styles.mark, stacked && styles.stacked])}
-      title={hover}
+      {...hintProps({ help: hover })}
       data-picker-glyph={side}
     >
       <PortShape

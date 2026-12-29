@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A chip that opens a menu above the canvas (the Check monitor's pickers, a row's kind, a slot's
  * rules): the Tree view's pin type chip's mechanics and look (pins.module.scss), made generic.
@@ -76,6 +77,10 @@ export function ChoiceChip<V extends string>({
   stayOpen,
   onOpen,
 }: ChoiceChipProps<V>) {
+  const wholeName = () => {
+    const text = textRef.current;
+    return text && isCut(text) ? boundedHint(text.textContent ?? '') : null;
+  };
   const [open, setOpen] = useState(false);
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
@@ -191,9 +196,10 @@ export function ChoiceChip<V extends string>({
       </span>
       {!open && (
         <HoverHint
+          kind="both"
+          stateHint={() => wholeName()}
           hint={() => {
-            const text = textRef.current;
-            const whole = text && isCut(text) ? boundedHint(text.textContent ?? '') : null;
+            const whole = wholeName();
             return [whole, hint].filter(Boolean).join('\n') || null;
           }}
         />
@@ -285,7 +291,7 @@ export function ChoiceChip<V extends string>({
                   c.disabled && styles.menuItemDisabled,
                 ])}
                 data-bm-check-choice={c.value}
-                title={c.hint}
+                {...hintProps(c.disabled ? { state: c.hint } : { help: c.hint })}
                 // A greyed choice can't be picked, so it never becomes the active one
                 onPointerMove={() => i !== active && !c.disabled && setActive(i)}
                 onClick={() => pick(c.value)}

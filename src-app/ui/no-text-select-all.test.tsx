@@ -4,6 +4,8 @@ import { addOwnerWindow } from '@ui/owner-window';
 import { ValuePopover } from '@ui/popover/value-popover';
 import { noTextSelectAll } from './no-text-select-all';
 
+jest.mock('@utils/store/tooltip-settings', () => ({ useShowTooltips: () => true }));
+
 let mockVSCode = false;
 jest.mock('@utils/system', () => ({
   ...jest.requireActual<object>('@utils/system'),

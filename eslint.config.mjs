@@ -106,6 +106,16 @@ const OWNER_WINDOW_MESSAGE =
   'The sidebar can be drawn into another window: use useOwnerWindow() or ownerWindowOf(el) from @ui/owner-window, or say why the main page’s is meant (eslint-disable-next-line).';
 
 /** A cast there can hide a text's missing key, or a value nobody expected */
+const DOM_TITLE = {
+  selector: 'JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name="title"]',
+  message: 'Use hintProps with help or state for a tooltip.',
+};
+const JOY_TOOLTIP = {
+  selector:
+    'ImportDeclaration[source.value="@mui/joy/Tooltip"], ImportDeclaration[source.value="@mui/joy"] > ImportSpecifier[imported.name="Tooltip"]',
+  message: 'Use the shared hint controls.',
+};
+
 const CAST_IN_TEMPLATE = {
   selector: 'TemplateLiteral TSAsExpression',
   message: 'No cast in a template string: give the value its type where it’s declared.',
@@ -308,6 +318,21 @@ export default tseslint.config(
           'IntersectionObserver',
         ].map(name => ({ name, message: OWNER_WINDOW_MESSAGE })),
       ],
+    },
+  },
+  {
+    files: ['src-app/**/*.{ts,tsx}'],
+    ignores: ['src-app/ui/controls/hint-tooltip/**', '**/*.test.*', '**/*-test-utils.*'],
+    rules: { 'no-restricted-syntax': ['error', CAST_IN_TEMPLATE, DOM_TITLE, JOY_TOOLTIP] },
+  },
+  {
+    files: SIDEBAR_REACH,
+    ignores: [
+      '**/*.test.{ts,tsx}',
+      '**/*-test-utils.{ts,tsx}',
+      'src-app/ui/controls/hint-tooltip/**',
+    ],
+    rules: {
       'no-restricted-syntax': [
         'error',
         {
@@ -323,6 +348,8 @@ export default tseslint.config(
             'A file dropped in another window is that window’s: use isFile or isBlob from @shared/utils/is-file.',
         },
         CAST_IN_TEMPLATE,
+        DOM_TITLE,
+        JOY_TOOLTIP,
       ],
     },
   },

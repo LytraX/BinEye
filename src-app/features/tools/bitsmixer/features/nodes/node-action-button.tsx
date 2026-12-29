@@ -32,7 +32,9 @@ export function NodeActionButton({
       onClick={disabledReason ? undefined : onClick}
     >
       {children}
-      {tooltip && <HoverHint hint={() => tooltip} />}
+      {tooltip && (
+        <HoverHint kind="both" stateHint={() => disabledReason} hint={() => tooltip ?? null} />
+      )}
     </button>
   );
 }

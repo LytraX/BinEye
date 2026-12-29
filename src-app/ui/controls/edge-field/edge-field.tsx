@@ -443,6 +443,8 @@ export function EdgeField({
         )}
         {trailing}
         <HoverHint
+          kind="both"
+          stateHint={() => problem}
           hint={() => problem ?? hint?.(shown) ?? null}
           disabled={problem === null && !hint}
         />

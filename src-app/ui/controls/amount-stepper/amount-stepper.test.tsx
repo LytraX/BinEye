@@ -1,3 +1,4 @@
+import { HintHost } from '@ui/controls/hint-tooltip';
 /**
  * The amount stepper: − and + stop at the range's ends (a bottom above 0 too) and never write the
  * amount shown; a stored amount past the top is red, and only − (to the top) moves it; typed, an
@@ -243,6 +244,7 @@ describe('AmountStepper', () => {
       act(() => field.focus());
       fireEvent.change(field, { target: { value: text } });
       act(() => field.blur());
+      render(<HintHost />);
       fireEvent.mouseOver(field);
       expect(await screen.findByText(words)).toBeInTheDocument();
     });
@@ -276,6 +278,7 @@ describe('AmountStepper', () => {
       expect(onAmount).not.toHaveBeenCalled();
       expect(field).toHaveValue('3');
       expect(field).toHaveAttribute('aria-invalid', 'true');
+      render(<HintHost />);
       fireEvent.mouseOver(field);
       const words = i18n.t('controls.numberField.outOfRange', {
         value: '3',

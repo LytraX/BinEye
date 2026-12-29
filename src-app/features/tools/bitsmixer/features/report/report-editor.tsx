@@ -18,7 +18,7 @@ import {
 import { type Token, type Tokens } from 'marked';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { EdgeFrame } from '@ui/controls/edge-frame/edge-frame';
-import { HoverHint } from '@ui/controls/hint-tooltip';
+import { warningAt, HoverHint } from '@ui/controls/hint-tooltip';
 import { TextField } from '@ui/controls/text-field/text-field';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
@@ -420,7 +420,7 @@ export function ReportEditor({
           }
         >
           <LuPlug />
-          <HoverHint hint={() => t(`${K}.insert`)} />
+          <HoverHint kind="help" hint={() => t(`${K}.insert`)} />
         </button>
       </div>
       {menu && (
@@ -581,7 +581,7 @@ export function ReportEditor({
                   clientY <= rect.bottom
               )
             );
-            area.title = mark?.dataset.warning ?? '';
+            warningAt(area, mark?.dataset.warning);
           }}
           onKeyDown={event => {
             if (isShortcut(event, 'report.slot')) {

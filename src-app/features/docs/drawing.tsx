@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A graph drawn as the app's nodes look: a node alone, or an example with its values. Its places and
  * sizes are computed (src-shared/typescript/docs/drawing-layout.ts), so nothing is measured and
@@ -194,7 +195,7 @@ export function GraphDrawing({ drawing: { tool, nodes, wires } }: { drawing: Dra
 
 function Header({ node, look }: { node: DrawnNode; look: ToolLook }) {
   const title = (
-    <span className={styles.title} title={node.title}>
+    <span className={styles.title} {...hintProps({ state: node.title })}>
       {node.title}
     </span>
   );
@@ -220,7 +221,7 @@ function Rows({ node, look }: { node: DrawnNode; look: ToolLook }) {
         <div key={param.id} className={styles.row}>
           <span>{param.label}</span>
           {param.value !== undefined && (
-            <span className={styles.param} title={param.value}>
+            <span className={styles.param} {...hintProps({ state: param.value })}>
               {param.value}
             </span>
           )}

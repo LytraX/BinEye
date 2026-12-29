@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The file node: a `file` source, its bytes on the output (bitsmixer-sources.md 2.1). The file
  * size and automatic embed setting determine whether it is embedded or linked. The desktop's open
@@ -125,7 +126,11 @@ function FileNodeComponent(props: BmNodeProps<FileNodeModel>) {
       <div className={styles.body}>
         <div className={styles.fileRow}>
           {src && name ? (
-            <span className={styles.fileLine} title={name} data-bm-file-name={node.id}>
+            <span
+              className={styles.fileLine}
+              {...hintProps({ state: name })}
+              data-bm-file-name={node.id}
+            >
               {/* The name and size open the source's popover, as the Input's
                   "from <name>" does: where the file is, Copy path, Show in folder. Only the name
                   is cut; the size and the mode word always show whole */}

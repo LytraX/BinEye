@@ -259,7 +259,7 @@ function ConstantRow({
               onClick={() => commit(null)}
             >
               <LuX aria-hidden />
-              <HoverHint hint={() => clear} placement="left" />
+              <HoverHint kind="state" hint={() => clear} placement="left" />
             </IconButton>
           )}
         </span>

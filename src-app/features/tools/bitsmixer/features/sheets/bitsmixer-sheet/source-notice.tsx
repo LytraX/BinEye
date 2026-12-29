@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The sheet's one line about its sources (bitsmixer-sources.md 3.2, 7.1), at the canvas's top-left,
  * not a modal: the sheet stays usable meanwhile.
@@ -84,7 +85,7 @@ export function SourceNotice() {
               <div className={styles.reviewTitle}>{t('tools.bitsmixer.sources.reviewTitle')}</div>
               {awaiting.map(([id, s]) => (
                 <div key={id} className={styles.reviewRow}>
-                  <span className={styles.reviewPath} title={s.resolvedPath}>
+                  <span className={styles.reviewPath} {...hintProps({ state: s.resolvedPath })}>
                     {s.detail?.startsWith('real:') ? s.detail.slice(5) : (s.resolvedPath ?? id)}
                   </span>
                   <button

@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The Tree monitor's view: a record (Parse JSON's output) folded, read a page at a time through windows
  * (`features/tree/use-record.ts`), never whole.
@@ -519,6 +520,8 @@ function TreeMonitorViewImpl({
   } else if (record.notRecord) empty = t('tools.bitsmixer.nodes.tree.notRecord');
   else if (!trailer || !tree.root) empty = waits;
 
+  const copyHint = () =>
+    t(rowCopy.unavailable ? 'ui.clipboard.refused' : 'tools.bitsmixer.nodes.tree.copyPath');
   return (
     <div className={place === 'node' ? treeStyles.canvasLayout : treeStyles.monitorLayout}>
       <div
@@ -548,7 +551,7 @@ function TreeMonitorViewImpl({
                 <>
                   <span
                     className={treeStyles.format}
-                    title={t('tools.bitsmixer.nodes.tree.format')}
+                    {...hintProps({ help: t('tools.bitsmixer.nodes.tree.format') })}
                     data-bm-tree-format
                   >
                     {formatName(trailer.format, trailer.dialect)}
@@ -565,7 +568,7 @@ function TreeMonitorViewImpl({
               {trailer.format === FORMAT.yaml && trailer.documents > 1 && !allDocuments && (
                 <span
                   className={styles.monitorAt}
-                  title={t('tools.bitsmixer.nodes.tree.documentsHint')}
+                  {...hintProps({ help: t('tools.bitsmixer.nodes.tree.documentsHint') })}
                   data-bm-tree-documents
                 >
                   {t('tools.bitsmixer.nodes.tree.documents', { n: trailer.documents })}
@@ -574,7 +577,10 @@ function TreeMonitorViewImpl({
             </>
           )}
           {record.stale && (
-            <span className={styles.monitorAt} title={t('tools.bitsmixer.nodes.tree.stale')}>
+            <span
+              className={styles.monitorAt}
+              {...hintProps({ state: t('tools.bitsmixer.nodes.tree.stale') })}
+            >
               …
             </span>
           )}
@@ -662,7 +668,7 @@ function TreeMonitorViewImpl({
                       e.dataTransfer.setData(PIN_DRAG, p.id);
                       e.dataTransfer.effectAllowed = 'move';
                     }}
-                    title={t('tools.bitsmixer.nodes.tree.pins.dragHint')}
+                    {...hintProps({ help: t('tools.bitsmixer.nodes.tree.pins.dragHint') })}
                   >
                     {p.name}
                   </span>
@@ -679,8 +685,11 @@ function TreeMonitorViewImpl({
                 <span
                   className={treeStyles.path}
                   // The path first: a narrow footer cuts it with an ellipsis
-                  title={`${path}
-${t('tools.bitsmixer.nodes.tree.path')}`}
+                  {...hintProps({
+                    state: path,
+                    full: path + ' ' + t('tools.bitsmixer.nodes.tree.path'),
+                    help: t('tools.bitsmixer.nodes.tree.path'),
+                  })}
                   data-bm-tree-path-text
                 >
                   {path}
@@ -689,6 +698,8 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                   (made ? (
                     <span className={treeStyles.range} data-bm-tree-range="made">
                       <HoverHint
+                        kind="both"
+                        stateHint={() => madeText}
                         hint={() =>
                           `${madeText}. ${t('tools.bitsmixer.nodes.tree.built.madeHint')}`
                         }
@@ -698,6 +709,8 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                   ) : (
                     <span className={treeStyles.range} data-bm-tree-range>
                       <HoverHint
+                        kind="both"
+                        stateHint={() => rangeText}
                         hint={() => `${rangeText}. ${t('tools.bitsmixer.nodes.tree.rangeHint')}`}
                       />
                       {rangeText}
@@ -718,13 +731,9 @@ ${t('tools.bitsmixer.nodes.tree.path')}`}
                     <LuCopy />
                   </CopyIndicator>
                   <HoverHint
-                    hint={() =>
-                      t(
-                        rowCopy.unavailable
-                          ? 'ui.clipboard.refused'
-                          : 'tools.bitsmixer.nodes.tree.copyPath'
-                      )
-                    }
+                    kind="both"
+                    stateHint={() => (rowCopy.unavailable ? copyHint() : null)}
+                    hint={copyHint}
                   />
                 </button>
               </>

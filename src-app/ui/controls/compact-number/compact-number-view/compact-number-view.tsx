@@ -203,7 +203,7 @@ function CompactNumberViewComponent({
           (placeholder ?? displayValue)
         )}
         {hintFloat !== null && placeholder === undefined && (
-          <HoverHint hint={hint} disabled={!approx && !hintFloat.tag} />
+          <HoverHint kind="state" hint={hint} disabled={!approx && !hintFloat.tag} />
         )}
       </div>
       {showAnalysis && (

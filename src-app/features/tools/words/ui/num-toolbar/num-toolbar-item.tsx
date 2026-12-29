@@ -42,7 +42,7 @@ export function NumToolbarItem({
       onClick={onClick}
     >
       {children}
-      {hint && <HoverHint hint={hint} />}
+      {hint && <HoverHint kind="help" hint={hint} />}
     </IconButton>
   );
 }

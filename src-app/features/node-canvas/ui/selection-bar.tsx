@@ -41,7 +41,11 @@ function BarButton({ action }: { action: SelectionAction & { bar: BarAction } })
     >
       <Icon aria-hidden />
       {bar.worded && <span ref={words}>{bar.label}</span>}
-      <HoverHint hint={hint} />
+      <HoverHint
+        kind="both"
+        stateHint={() => (refused ? (refused.hint ?? refused.detail) : null)}
+        hint={hint}
+      />
     </FlatButton>
   );
 }
@@ -86,7 +90,7 @@ export function SelectionBar({ count, actions, onClear }: SelectionBarProps) {
             onClick={onClear}
           >
             <LuX aria-hidden />
-            <HoverHint hint={() => formatShortcut(shortcutKeys('selection.clear'))} />
+            <HoverHint kind="help" hint={() => formatShortcut(shortcutKeys('selection.clear'))} />
           </FlatButton>
         </ControlSurface>
       )}

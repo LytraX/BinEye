@@ -1,3 +1,4 @@
+import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The files and inputs behind "N linked files need attention": a click on one shows its node, on
  * whichever sheet it is, and its action is the one the node's own popover offers first. Remove the
@@ -74,7 +75,7 @@ export function AttentionList({ onShown }: { onShown: () => void }) {
             <button
               type="button"
               className={styles.attentionFile}
-              title={why}
+              {...hintProps({ state: why })}
               disabled={!at}
               data-bm-attention={id}
               onClick={() => {

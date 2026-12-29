@@ -341,7 +341,7 @@ describe.each([
       return <Drawn node={useSheetStore(s => s.nodes.find(n => n.id === id)) as BmUiNode} />;
     }
     const { container } = render(<Shown />);
-    const corner = container.querySelector('[title^="Drag to resize"]') as HTMLElement;
+    const corner = container.querySelector('[aria-label^="Drag to resize"]') as HTMLElement;
     const drag = (x: number, y: number) => {
       fireEvent.mouseDown(corner, { button: 0, clientX: 0, clientY: 0 });
       move(x, y);
@@ -455,7 +455,7 @@ describe('the Hex view during a drag', () => {
     // The first window is visible, the second the one after it
     expect([...new Set(asked)].sort((a, b) => a - b)).toEqual([0, WINDOW_BYTES]);
     asked.length = 0;
-    const corner = view.container.querySelector<HTMLElement>('[title="Drag to resize"]');
+    const corner = view.container.querySelector<HTMLElement>('[aria-label="Drag to resize"]');
     expect(corner).not.toBeNull();
     const body = view.container.querySelector<HTMLElement>('[data-bm-hex-canvas]')
       ?.parentElement as HTMLElement;
@@ -483,7 +483,7 @@ describe('the Hex view during a drag', () => {
     const { view } = hexOnValue();
     await settle();
     asked.length = 0;
-    const corner = view.container.querySelector<HTMLElement>('[title="Drag to resize"]');
+    const corner = view.container.querySelector<HTMLElement>('[aria-label="Drag to resize"]');
     fireEvent.mouseDown(corner as HTMLElement, { button: 0, clientX: 0, clientY: 0 });
     move(0, 84000);
     flushFrame();

@@ -43,7 +43,7 @@ export function OutputsSection({
       >
         <span className={styles.outputLabel}>
           {t(`${K}.outputs.passed`)}
-          <HoverHint hint={() => t(`${K}.outputs.passedHint`)} />
+          <HoverHint kind="help" hint={() => t(`${K}.outputs.passedHint`)} />
         </span>
         <span className={value} data-bm-check-passed={passed}>
           {passed}
@@ -57,7 +57,7 @@ export function OutputsSection({
       >
         <span className={styles.outputLabel}>
           {t(`${K}.outputs.failures`)}
-          <HoverHint hint={() => t(`${K}.outputs.failuresHint`)} />
+          <HoverHint kind="help" hint={() => t(`${K}.outputs.failuresHint`)} />
         </span>
         <span className={value} data-bm-check-failures={failures}>
           {failures}
