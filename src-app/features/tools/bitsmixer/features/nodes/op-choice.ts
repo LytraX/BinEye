@@ -154,8 +154,9 @@ function takenKey(node: string, param: string): string {
 
 /**
  * What choosing `value` also sets, so that it starts from the picture on the screen: the number the
- * op worked out, or the numbers of Convolve's last kernel. The choice left again, that number goes back to its default: left in the document,
- * it would look typed once this page is gone. Null: nothing, as when a number was typed there
+ * op worked out, or the numbers of Convolve's last kernel. The choice left again, that number goes
+ * back to its default: left in the document, it would look typed once this page is gone. Null:
+ * nothing, as when a number was typed there
  */
 export function useWorkedOut(
   nodeId: string | null,
