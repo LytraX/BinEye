@@ -202,7 +202,7 @@ describe('with nodes selected', () => {
     expect(keys()).toEqual(ALL);
   });
 
-  it('what is selected in the page�s text is copied, not what is in a field that was left', () => {
+  it('what is selected in the page’s text is copied, not what is in a field that was left', () => {
     click(screen.getByTestId('node'));
     const selection = document.getSelection();
     selection?.selectAllChildren(screen.getByText('Its text'));

@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The sheet's one line about its sources (bitsmixer-sources.md 3.2, 7.1), at the canvas's top-left,
  * not a modal: the sheet stays usable meanwhile.
@@ -13,6 +12,7 @@ import { hintProps } from '@ui/controls/hint-tooltip';
  */
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import * as links from '@/bitsmixer/features/document/links';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';

@@ -15,7 +15,7 @@ export function monitorHeader(
     textColor: headerTextColor(node),
     title: viewTitle(node, type),
     icon: (
-      <HeaderIcon title={hint}>
+      <HeaderIcon help={hint}>
         <MonitorIcon kind={node.kind} />
       </HeaderIcon>
     ),

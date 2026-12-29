@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The status icon in a node's header (bitsmixer-nodes.md 4.4). It reads only its own node's entries in
  * the engine store, so a status event re-renders the icons of the nodes it names, never the node
@@ -17,6 +16,7 @@ import React, { memo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { themeCssColor } from '@shared/theme/theme';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { TranslationKey } from '@i18n';

@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { desktop } from './host-storage';
+import { useLayoutEffect } from 'react';
 import { createSettingsStore, settingsHost } from './settings';
 
 export const useTooltipSettings = createSettingsStore(
@@ -18,15 +17,15 @@ export const useTooltipSettings = createSettingsStore(
   })
 );
 
-/** A second desktop window can stay unfocused. Check the file stamp only while there is
- * something visible to update. The desktop gives each window its own loopback origin. */
+/** *Show tooltips* as it is now */
+export const tooltipsShown = () => useTooltipSettings.getState().showTooltips;
+
+/**
+ * *Show tooltips*, for what shows one. A desktop window takes in another's settings when it gets the
+ * focus, and a window without the focus shows hints too: so also as a hint opens, before it's drawn.
+ */
 export function useShowTooltips() {
   const show = useTooltipSettings(s => s.showTooltips);
-  useEffect(() => {
-    if (!desktop) return;
-    useTooltipSettings.refresh();
-    const timer = setInterval(useTooltipSettings.refresh, 120);
-    return () => clearInterval(timer);
-  }, []);
+  useLayoutEffect(() => useTooltipSettings.refresh(), []);
   return show;
 }

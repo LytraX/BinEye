@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A chip that opens a menu above the canvas (the Check monitor's pickers, a row's kind, a slot's
  * rules): the Tree view's pin type chip's mechanics and look (pins.module.scss), made generic.
@@ -11,6 +10,7 @@ import { hintProps } from '@ui/controls/hint-tooltip';
  */
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import cc from 'classcat';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { Popover } from '@ui/popover/popover';
 import { LuCheck } from 'react-icons/lu';
 import { boundedHint, HoverHint, isCut } from '@ui/controls/hint-tooltip';

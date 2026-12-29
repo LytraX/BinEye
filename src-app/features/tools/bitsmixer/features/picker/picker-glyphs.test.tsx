@@ -1,4 +1,3 @@
-import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 /**
  * The picker's signatures (bitsmixer-ports.md 5): the canvas's port component, inputs
  * pink and outputs blue, always at full strength, a list's outline, each glyph's hover in the
@@ -11,6 +10,7 @@ import { fireEvent, render } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { portColor } from '@features/node-canvas/ui/connection-dot';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 import { Picker } from './picker';
 import { PortLegend } from '@/bitsmixer/features/sheets/bitsmixer-sheet/port-legend';
 import { hoverType } from '@/bitsmixer/features/nodes/port-hover';

@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A group of the sidebar: its title, which folds it (a plain one while searching, when every group
  * with a match is open), and its rows.
@@ -7,6 +6,7 @@ import { Fragment, type ReactNode } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown } from 'react-icons/lu';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import type { SidebarEntry, SidebarGroupSpec, SidebarSlots } from './ops-sidebar-parts';
 import type { SidebarGroup } from '@shared/utils/sidebar-search';
 import { PINNED_GROUP } from './use-sidebar-groups';

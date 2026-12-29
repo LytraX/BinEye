@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The file node: a `file` source, its bytes on the output (bitsmixer-sources.md 2.1). The file
  * size and automatic embed setting determine whether it is embedded or linked. The desktop's open
@@ -17,6 +16,7 @@ import type { DesktopBindings } from '@shared/host/bindings';
 import { openFileInto, type PickedFile } from '@/bitsmixer/engine/files';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { baseName } from '@shared/utils/path';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { SourceStatus } from './status/source-status';
 import { useSourceReason } from './status/use-source-reason';
 import { FILE_OUT, type FileNode as FileNodeModel } from '@shared/tools/bitsmixer/projection/sheet';

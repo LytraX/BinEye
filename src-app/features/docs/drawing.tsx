@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A graph drawn as the app's nodes look: a node alone, or an example with its values. Its places and
  * sizes are computed (src-shared/typescript/docs/drawing-layout.ts), so nothing is measured and
@@ -28,6 +27,7 @@ import {
 import { wrapWords } from '@shared/docs/text-format';
 import { getCurvedPath } from '@shared/domain/wire-curve';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { categoryStyle } from './category-style';
 import { drawingScale } from './drawing-scale';
 import { TOOL_LOOKS, type ToolLook } from './tool-look';

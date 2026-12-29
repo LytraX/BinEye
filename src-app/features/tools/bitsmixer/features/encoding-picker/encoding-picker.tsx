@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The `encoding` control (bitsmixer-nodes.md 4.2; UI.md, "The encoding control"): a trigger with
  * the encoding's short name, opening a panel of the common encodings as chips over a searchable
@@ -14,6 +13,7 @@ import { hintProps } from '@ui/controls/hint-tooltip';
 import React, { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { Popover } from '@ui/popover/popover';
 import {
   encodingOf,

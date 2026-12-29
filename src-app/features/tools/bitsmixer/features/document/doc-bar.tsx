@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The document's toolbar: the app's file row (`ui/file-toolbar`, Words' too). The web adds a quiet
  * mark, "Saved in the browser, not in the file", until the sheet is saved to a file
@@ -8,6 +7,7 @@ import { hintProps } from '@ui/controls/hint-tooltip';
 import { useState } from 'react';
 import { historyButton } from '@features/history/history-buttons';
 import { historyActionLabel, useHistoryStore } from '@/bitsmixer/stores/history';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { runHistory } from './history-controls';
 import { Box, Typography } from '@mui/joy';
 import { useTranslation } from 'react-i18next';

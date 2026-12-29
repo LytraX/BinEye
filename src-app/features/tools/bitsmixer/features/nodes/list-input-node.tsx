@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The List input (UI.md, "The List input"; bitsmixer-lists.md 3, 5.4): items typed or
  * pasted, one a line, as texts, numbers (read by the one number reader, with its parameters),
@@ -18,6 +17,7 @@ import Select from '@mui/joy/Select';
 import Option from '@mui/joy/Option';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';

@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * Parse HTML's parse errors ( UI.md, "Parse HTML's parse errors"): HTML is never refused
  * for being malformed, so the errors the parser found and repaired are notes, not a failure. The
@@ -10,6 +9,7 @@ import { hintProps } from '@ui/controls/hint-tooltip';
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { Popover } from '@ui/popover/popover';
 import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import {

@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A list output's strip (UI.md, "Lists"): "list · 12 texts", then its first item as its
  * type reads (a text's first line, a number, true or false, a bytes item's first bytes as hex), and
@@ -11,6 +10,7 @@ import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { itemPreview } from '@shared/tools/bitsmixer/list-preview';
 import { DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import type { ListState } from './use-list';
 import { ImageFacts } from '@/bitsmixer/features/image/image-facts';
 import { StripWorking } from '@/bitsmixer/features/nodes/strip-working';

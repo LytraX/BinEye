@@ -1,4 +1,3 @@
-import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 /**
  * Output names on strips (UI.md, "The strip"): a node drawing two or more outputs names each
  * before its value; a node drawing one says only its value. Every op with several outputs has a
@@ -12,6 +11,7 @@ import { OUTPUT_NAME_MAX } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 import { OpNode } from './op-node/op-node';
 import { ChainNode } from './chain-node';
 

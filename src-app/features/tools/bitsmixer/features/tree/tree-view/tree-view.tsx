@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The Tree monitor's view (UI.md, "The Tree monitor"): the rows on screen, from the open
  * containers (`tree-rows.ts`) and the record's reads (`use-record.ts`). Only the rows shown are
@@ -15,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { LuPin } from 'react-icons/lu';
 import cc from 'classcat';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { rowAnchor } from '@ui/popover/row-anchor';
 import {
   FORMAT,

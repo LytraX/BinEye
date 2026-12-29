@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The file's comments as rows of the Tree view.
  */
@@ -6,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { FORMAT, type RecordItem } from '@shared/tools/bitsmixer/record/record';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import type { TreeRow } from '../tree-rows';
 import type { RecordView } from '../use-record';
 import { RowActions } from '../row-actions';

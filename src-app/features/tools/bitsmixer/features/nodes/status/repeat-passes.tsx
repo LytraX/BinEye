@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A repeating node's passes in its status popover: one row per pass, its number, size
  * and first bytes. A click on a pass makes it the one the node gives (`pass`: stepping back
@@ -14,6 +13,7 @@ import { formatSize } from '@shared/utils/format-size';
 import { hexPairs } from '@shared/utils/hex';
 import type { RepeatMode } from '@shared/tools/bitsmixer/projection/sheet';
 import { hexToBytes } from '@shared/utils/hex';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import styles from './status.module.scss';
 
 /** The pass the node gives now: the chosen one, or the last */

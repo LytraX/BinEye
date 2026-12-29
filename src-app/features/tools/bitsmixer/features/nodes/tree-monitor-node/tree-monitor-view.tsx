@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The Tree monitor's view: a record (Parse JSON's output) folded, read a page at a time through windows
  * (`features/tree/use-record.ts`), never whole.
@@ -39,6 +38,7 @@ import {
 import { xmlPathOf, type XmlPath } from '@/bitsmixer/features/tree/xml-path';
 import { xmlRowQueries } from '@/bitsmixer/features/query/xml-queries';
 import { cssSelectorOf, htmlRowQueries } from '@/bitsmixer/features/query/html-queries';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import { errorText, opTitle } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -687,7 +687,6 @@ function TreeMonitorViewImpl({
                   // The path first: a narrow footer cuts it with an ellipsis
                   {...hintProps({
                     state: path,
-                    full: path + ' ' + t('tools.bitsmixer.nodes.tree.path'),
                     help: t('tools.bitsmixer.nodes.tree.path'),
                   })}
                   data-bm-tree-path-text

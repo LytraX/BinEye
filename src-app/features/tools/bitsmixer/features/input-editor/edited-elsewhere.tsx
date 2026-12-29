@@ -1,7 +1,7 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /** What a node says while its value is edited in the sidebar, with the button that ends that */
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ownerWindowOf } from '@ui/owner-window';
 import type { EditorPlace } from './editor-place';
 import styles from './input-editor.module.scss';

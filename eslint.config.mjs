@@ -105,17 +105,18 @@ const inSelector = pattern =>
 const OWNER_WINDOW_MESSAGE =
   'The sidebar can be drawn into another window: use useOwnerWindow() or ownerWindowOf(el) from @ui/owner-window, or say why the main page’s is meant (eslint-disable-next-line).';
 
-/** A cast there can hide a text's missing key, or a value nobody expected */
+/** The shared hints say which of a tooltip's words show with *Show tooltips* off */
 const DOM_TITLE = {
   selector: 'JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name="title"]',
-  message: 'Use hintProps with help or state for a tooltip.',
+  message: 'Use hintProps from @ui/controls/hint-tooltip, with help or state.',
 };
 const JOY_TOOLTIP = {
   selector:
     'ImportDeclaration[source.value="@mui/joy/Tooltip"], ImportDeclaration[source.value="@mui/joy"] > ImportSpecifier[imported.name="Tooltip"]',
-  message: 'Use the shared hint controls.',
+  message: 'Use HoverHint or hintProps from @ui/controls/hint-tooltip.',
 };
 
+/** A cast there can hide a text's missing key, or a value nobody expected */
 const CAST_IN_TEMPLATE = {
   selector: 'TemplateLiteral TSAsExpression',
   message: 'No cast in a template string: give the value its type where it’s declared.',

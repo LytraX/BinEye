@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * An entry's row: its colour bar, its title and note, its pin, with the tool's slots in their
  * places.
@@ -8,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { LuPin } from 'react-icons/lu';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { PinnedIcon, RowAction, type SidebarEntry, type SidebarSlots } from './ops-sidebar-parts';
 import styles from './ops-sidebar.module.scss';
 

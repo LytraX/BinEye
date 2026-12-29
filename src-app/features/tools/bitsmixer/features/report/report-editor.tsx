@@ -581,8 +581,9 @@ export function ReportEditor({
                   clientY <= rect.bottom
               )
             );
-            warningAt(area, mark?.dataset.warning);
+            warningAt(mark);
           }}
+          onMouseLeave={() => warningAt(undefined)}
           onKeyDown={event => {
             if (isShortcut(event, 'report.slot')) {
               event.preventDefault();

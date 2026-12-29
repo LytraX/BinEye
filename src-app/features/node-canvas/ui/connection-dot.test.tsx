@@ -1,4 +1,3 @@
-import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 /**
  * A list's port glyph: the port's own glyph, unchanged, with an outline of the same
  * shape around it, centred on the anchor. Every shadow of the outline has no offset and no blur,
@@ -17,6 +16,7 @@ import {
   listOutlineShadow,
   mixWithGround,
 } from './connection-dot';
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 
 void i18n;
 

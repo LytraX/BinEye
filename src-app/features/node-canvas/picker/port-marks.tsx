@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The ports of an entry that isn't a node yet, as small marks in a line of text: the canvas's own
  * port component at the sidebar's size, inputs then outputs. A tool says which ports an entry has,
@@ -6,6 +5,7 @@ import { hintProps } from '@ui/controls/hint-tooltip';
  */
 import cc from 'classcat';
 import type { PortGlyph } from '@shared/domain/ports';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { PortShape } from '../ui/connection-dot';
 import styles from './port-marks.module.scss';
 

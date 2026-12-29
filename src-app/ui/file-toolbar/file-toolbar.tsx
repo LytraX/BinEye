@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The file row of both tools: New, Open and Save, undo and redo, a tool's clipboard commands, then
  * the document's name with its mark while it has changes and its close button, and a tool's own marks
@@ -12,6 +11,7 @@ import { useRef, type ReactNode } from 'react';
 import { LinearProgress } from '@mui/joy';
 import { LuFolderOpen, LuPlus, LuSave, LuX, LuInfo, LuCircleX } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { FlatButton } from '@ui/controls/flat-button/flat-button';
 import {
   SplitButton,

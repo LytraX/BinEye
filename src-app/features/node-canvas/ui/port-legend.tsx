@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The canvas's legend of the ports: a small `?` button after the zoom opens a panel that says what
  * their shapes, strength and colour mean. The panel and the rows every tool has are here; a tool
@@ -20,6 +19,7 @@ import { IconButton } from '@mui/joy';
 import { LuCircleHelp } from 'react-icons/lu';
 import { guideAddress } from '@shared/docs/address';
 import type { Tool } from '@shared/domain/tools';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import { markdownLinkRenderer } from '@ui/markdown-links';
 import { SectionHeading } from '@ui/section-heading';

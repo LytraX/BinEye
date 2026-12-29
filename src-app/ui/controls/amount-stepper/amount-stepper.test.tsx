@@ -1,4 +1,3 @@
-import { HintHost } from '@ui/controls/hint-tooltip';
 /**
  * The amount stepper: − and + stop at the range's ends (a bottom above 0 too) and never write the
  * amount shown; a stored amount past the top is red, and only − (to the top) moves it; typed, an
@@ -8,6 +7,7 @@ import { HintHost } from '@ui/controls/hint-tooltip';
 import { useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
+import { HintHost } from '@ui/controls/hint-tooltip';
 import { DOCUMENT_UNDO } from '../document-undo';
 import { AmountStepper, stepAmount } from './amount-stepper';
 

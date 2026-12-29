@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The op node (bitsmixer-nodes.md 4.1): one kind for every op, drawn from its spec (2.2, decision
  * 5). Top to bottom: the input rows (each with its port and its type glyph at the left edge, and
@@ -9,6 +8,7 @@ import { hintProps } from '@ui/controls/hint-tooltip';
 import { defaultParams, isDefaultValue } from '@shared/tools/bitsmixer/projection/op-defaults';
 import React, { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { NodeFold } from '../node-fold';
 import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';

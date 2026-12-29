@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A row of the Check monitor: `[what] [is] [against]`, each a picker, with its state's icon (Lucide's
  * check, cross, minus, dashed circle), a failing row's line under it in our words, its name, its grip
@@ -16,6 +15,7 @@ import {
   LuEllipsis,
   LuGripVertical,
 } from 'react-icons/lu';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';

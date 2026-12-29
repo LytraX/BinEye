@@ -1,9 +1,11 @@
-import { useShowTooltips } from '@utils/store/tooltip-settings';
 import { useEffect, useState, type SyntheticEvent } from 'react';
+import { tooltipsShown, useShowTooltips } from '@utils/store/tooltip-settings';
 import { ownerWindowOf } from '@ui/owner-window';
+import { WindowStyles } from '@ui/window-portal/window-styles';
 import { HintOverlay, HINT_DELAY_MS, HELP_DELAY_MS } from './hint-tooltip';
 
 type Part = string | null | undefined;
+/** A hint's two parts; `full` where both together read otherwise than the state, then the help */
 export type HintParts = { full?: Part } & (
   | { help: Part; state?: Part }
   | { state: Part; help?: Part }
@@ -11,7 +13,7 @@ export type HintParts = { full?: Part } & (
 
 export function hintText(parts: HintParts, enabled: boolean) {
   return enabled
-    ? (parts.full ?? [parts.help, parts.state].filter(Boolean).join('\n'))
+    ? (parts.full ?? [parts.state, parts.help].filter(Boolean).join('\n'))
     : parts.state;
 }
 
@@ -24,10 +26,19 @@ interface ActiveHint {
 let current: ActiveHint | null = null;
 const listeners = new Set<(active: ActiveHint | null) => void>();
 
-export function warningAt(anchor: HTMLElement, state: string | undefined) {
-  if (current?.anchor === anchor && current.read().state === state) return;
-  if (state) activate({ anchor, focus: false, read: () => ({ state }) });
-  else if (current?.anchor === anchor) activate(null);
+let warned: ActiveHint | null = null;
+
+/**
+ * The warning of a mark the pointer itself never enters, because it's drawn behind a text field:
+ * the field says over which mark the pointer is, and that it's over none
+ */
+export function warningAt(mark: HTMLElement | undefined) {
+  const state = mark?.dataset.warning;
+  if (mark && state) {
+    if (current?.anchor === mark) return;
+    warned = { anchor: mark, focus: false, read: () => ({ state }) };
+    activate(warned);
+  } else if (warned && current === warned) activate(null);
 }
 
 function activate(next: ActiveHint | null) {
@@ -56,11 +67,15 @@ export function hintProps(parts: HintParts | (() => HintParts)) {
     )
       return;
     if ('buttons' in event && event.buttons) return;
-    activate({ anchor, focus, read: typeof parts === 'function' ? parts : () => parts });
+    const read = typeof parts === 'function' ? parts : () => parts;
+    // One with nothing to say now leaves the hover to the element round it
+    if (!hintText(read(), tooltipsShown())) return;
+    activate({ anchor, focus, read });
   };
   return { 'data-hint-anchor': '', onMouseOver: show, onFocusCapture: show };
 }
 
+/** Shows the hint of the `hintProps` element the pointer or the focus is on: one for the app */
 export function HintHost() {
   const [active, setActive] = useState<ActiveHint | null>(null);
   useEffect(() => {
@@ -123,6 +138,8 @@ function ActiveOverlay({ active }: { active: ActiveHint }) {
   }, [active, anchor, focus, read]);
   const text = hintText(parts, enabled);
   return ready && text ? (
-    <HintOverlay kind={parts.state ? 'state' : 'help'} text={text} anchor={anchor} />
+    <WindowStyles win={ownerWindowOf(anchor)}>
+      <HintOverlay kind={parts.state ? 'state' : 'help'} text={text} anchor={anchor} />
+    </WindowStyles>
   ) : null;
 }

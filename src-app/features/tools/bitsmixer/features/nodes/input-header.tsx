@@ -18,7 +18,7 @@ export function inputHeader(node: Extract<BmUiNode, { kind: keyof typeof INPUT_I
     title,
     icon:
       title === kind ? undefined : (
-        <HeaderIcon title={kind} data-bm-input-icon={node.kind}>
+        <HeaderIcon state={kind} data-bm-input-icon={node.kind}>
           <Icon aria-hidden />
         </HeaderIcon>
       ),

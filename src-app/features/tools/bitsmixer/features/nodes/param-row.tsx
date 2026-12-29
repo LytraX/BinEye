@@ -1,5 +1,3 @@
-import { nodePortHover } from './port-hover';
-import { hintProps } from '@ui/controls/hint-tooltip';
 import { againHistoryStep, flushHistory, historyTyping } from '@/bitsmixer/stores/history';
 /**
  * One parameter's row of an op node (bitsmixer-nodes.md 4.1, 4.2): its label left, with the
@@ -15,6 +13,8 @@ import Select from '@mui/joy/Select';
 import Option from '@mui/joy/Option';
 import Checkbox from '@mui/joy/Checkbox';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
+import { nodePortHover } from './port-hover';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { AmountStepper } from '@ui/controls/amount-stepper/amount-stepper';
 import { BytesField } from '@ui/controls/bytes-field/bytes-field';
 import { TextField } from '@ui/controls/text-field/text-field';

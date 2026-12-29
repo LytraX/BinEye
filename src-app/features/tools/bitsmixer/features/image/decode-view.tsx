@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * What Decode image shows under its rows (UI.md, "Decode image"): the frame picked of an animation,
  * small, with its delay and its place in a line, and what the file says that the pixels don't show.
@@ -10,6 +9,7 @@ import { errorText } from '@shared/tools/bitsmixer/ops';
 import { fitScale } from '@shared/tools/bitsmixer/image-model';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { hasFrames, type DecodeFacts, type DecodeState } from './decode-facts';
 import { SvgNotes } from './svg-notes';
 import { ImageCanvas } from './image-canvas';

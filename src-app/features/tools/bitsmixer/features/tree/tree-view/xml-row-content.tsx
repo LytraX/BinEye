@@ -1,10 +1,10 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * An XML or HTML row of the Tree view: a tag, an attribute, a text, a comment.
  */
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuChevronRight } from 'react-icons/lu';
 import cc from 'classcat';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { CutHint } from '@ui/controls/hint-tooltip';
 import {
   FLAG,

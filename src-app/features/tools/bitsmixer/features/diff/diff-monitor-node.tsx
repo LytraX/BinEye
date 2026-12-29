@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The Diff monitor (UI.md, "The Diff monitor"): two values, A and B, compared by line or by byte.
  * Its diffs run in the engine behind it (projection/diff.ts: `<id>~diff` and `<id>~bytes`, each
@@ -22,6 +21,7 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';

@@ -1,9 +1,9 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The number sheets a Number Link can read, asked before one is added: from the sidebar, beside its
  * row or where it was dropped, and from the canvas's popover, at the point.
  */
 import { useTranslation } from '@i18n';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import type { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { SheetSelectionChip } from '@/words/ui/sheet-selection-chip';

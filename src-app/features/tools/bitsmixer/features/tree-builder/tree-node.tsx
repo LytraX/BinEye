@@ -135,7 +135,6 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
             })
           )
         ),
-        showHoverHint: true,
       })),
       nodePoint(OUT, 'transmitter', 0.9, 'record', undefined, portDescription(t(`${K}.record`))),
     ],

@@ -217,7 +217,7 @@ export function BaseNode({
             >
               <span aria-hidden className={styles.bundleDot} />
               <span aria-hidden>{bundle.ports.length}</span>
-              <HoverHint kind="help" hint={names} placement="right" />
+              <HoverHint kind="state" hint={names} placement="right" />
             </span>
           );
         })}

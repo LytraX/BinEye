@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The document's name in the file row, with its hover, and the menu of a right-click on it: Show in
  * folder, Copy file name, Copy full path. The first and the last are there
@@ -10,6 +9,7 @@ import { LuCheck } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { hasDesktopHost, revealFile } from '@shared/tools/bitsmixer/client/desktop';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { useCopyText } from '@ui/copy-feedback';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';

@@ -1,4 +1,3 @@
-import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 /**
  * The operations sidebar with a made-up tool: it lists, finds, folds, pins and adds whatever entries
  * it's given, through its props alone, and draws the tool's own parts in their slots.
@@ -6,6 +5,7 @@ import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 import { OpsSidebar, type OpsSidebarProps } from './ops-sidebar';
 import type { SidebarEntry } from './ops-sidebar-parts';
 import { defaultOpsSidebarSettings, type OpsSidebarSettings } from './ops-sidebar-settings';

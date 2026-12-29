@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The input node (bitsmixer-nodes.md 2.3): bytes or text the user types or pastes, or a file
  * copied in (*Load file…*, up to 16 MiB, no link kept): a `data` source, kept in the sheet. Up to
@@ -42,6 +41,7 @@ import {
   INPUT_LEAST_LIMIT,
   INPUT_MIN_SIZE,
 } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { freeRoomBelow } from './free-room';
 import { inputHeader } from './input-header';

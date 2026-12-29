@@ -237,7 +237,8 @@ export function ScalarCopy({
           <LuCopy />
         </CopyIndicator>
         <HoverHint
-          kind="state"
+          kind="both"
+          stateHint={() => (refused ? t('ui.clipboard.refused') : null)}
           hint={() => t(refused ? 'ui.clipboard.refused' : 'tools.bitsmixer.scalar.copy')}
         />
       </button>

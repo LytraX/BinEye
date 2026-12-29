@@ -10,6 +10,8 @@ interface NumToolbarItemProps {
   checked?: boolean;
   /** The hover text, made when it opens */
   hint?: () => string;
+  /** `help` for a text that is the same for every number: hidden with *Show tooltips* off */
+  hintKind?: 'help' | 'state';
   /** The button's accessible name */
   label?: string;
 }
@@ -20,6 +22,7 @@ export function NumToolbarItem({
   enhanceIconSize,
   checked,
   hint,
+  hintKind = 'state',
   label,
 }: PropsWithChildren<NumToolbarItemProps>) {
   return (
@@ -42,7 +45,7 @@ export function NumToolbarItem({
       onClick={onClick}
     >
       {children}
-      {hint && <HoverHint kind="help" hint={hint} />}
+      {hint && <HoverHint kind={hintKind} hint={hint} />}
     </IconButton>
   );
 }

@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * One monitor in two places (UI.md, "One monitor in two places"): each monitor's bar and body are
  * one component (`<Kind>MonitorView`), drawn in its node on the canvas and in the monitor sidebar.
@@ -22,6 +21,7 @@ import {
 } from '@shared/tools/bitsmixer/edit/wires';
 import { useShallow } from 'zustand/react/shallow';
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import styles from './bm-node.module.scss';
 
 export interface MonitorViewSize {

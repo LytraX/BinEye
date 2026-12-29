@@ -84,6 +84,30 @@ describe('HoverHint', () => {
   });
 });
 
+it('listens to the window only while the pointer is on its element', () => {
+  const add = jest.spyOn(window, 'addEventListener');
+  const remove = jest.spyOn(window, 'removeEventListener');
+  const wheels = (spy: typeof add | typeof remove) =>
+    spy.mock.calls.filter(([type]) => type === 'wheel').length;
+  render(
+    <button>
+      Lock
+      <HoverHint kind="state" hint={() => 'Lock this view'} />
+    </button>
+  );
+  expect(wheels(add)).toBe(0);
+  const button = screen.getByRole('button');
+  fireEvent.mouseEnter(button);
+  expect(wheels(add)).toBe(1);
+  wait();
+  expect(screen.queryByText('Lock this view')).not.toBeNull();
+  fireEvent.wheel(button);
+  expect(screen.queryByText('Lock this view')).toBeNull();
+  expect(wheels(remove)).toBe(1);
+  add.mockRestore();
+  remove.mockRestore();
+});
+
 describe('the tooltip setting', () => {
   afterEach(() => {
     act(() => useTooltipSettings.setState({ showTooltips: true }));

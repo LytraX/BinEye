@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * Decode text on Detect (UI.md, "Decode text's Detect"): the strip says which encoding
  * was detected ("detected: Shift_JIS"), from the hidden Detect encoding the page adds on the same
@@ -8,6 +7,7 @@ import { hintProps } from '@ui/controls/hint-tooltip';
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { Popover } from '@ui/popover/popover';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import { detectId, detectJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';

@@ -1,4 +1,3 @@
-import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 /**
  * The calculator's entries in the operations sidebar: their keys (the pins are kept by them), their
  * groups and order, the node each creates, what the search finds, and the operations' symbols.
@@ -19,6 +18,7 @@ import {
   entrySymbol,
   entryTrail,
 } from './sidebar-entries';
+import { anchorText } from '@ui/controls/hint-tooltip/hint-test-utils';
 
 jest.mock('./calculator-sheet.module.scss', () => ({
   __esModule: true,

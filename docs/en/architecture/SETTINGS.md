@@ -8,8 +8,9 @@ VS Code's own Settings. Where each stored key lives, value by value:
 ## Show tooltips
 
 In General, below Updates. The `tooltip-settings` store keeps `showTooltips` (on when absent).
-A change reaches open tabs and windows through the settings host. Only an active hint observes
-the switch. The sheet, its ports and the Tree's rows don't subscribe to it.
+A change reaches open tabs and windows through the settings host. A desktop window without the focus
+shows hints too and isn't told of another window's change, so it reads the settings again as a hint
+opens. Only an open hint observes the switch: the sheet, its ports and the Tree's rows don't.
 See [Tooltip kinds](STRUCTURE.md#tooltip-kinds).
 
 ## The layer

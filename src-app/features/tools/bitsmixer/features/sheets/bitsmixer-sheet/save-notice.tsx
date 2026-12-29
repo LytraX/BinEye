@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The save notice along the canvas's bottom (save-monitor.ts): a monitor's save running longer
  * than about a second shows "Saving the data… 12 MiB of 300 MiB" with a Cancel; a save that
@@ -15,6 +14,7 @@ import cc from 'classcat';
 import { LuX } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { useOwnerWindow } from '@ui/owner-window';
 import { saveNoticeOf, type SaveRun } from '@/bitsmixer/features/save/save-notice-store';
 import { formatSize } from '@shared/utils/format-size';

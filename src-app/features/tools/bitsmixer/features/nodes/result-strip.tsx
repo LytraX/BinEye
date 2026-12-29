@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The result strip (bitsmixer-nodes.md 4.1): the size and the first 16 bytes of the node's value,
  * from one 64 KB window. It is what tells the user a step worked; the hex monitor is for looking
@@ -30,6 +29,7 @@ import { formatSize } from '@shared/utils/format-size';
 import { firstLine } from '@shared/tools/bitsmixer/byte-text';
 import { hexPairs } from '@shared/utils/hex';
 import { isScalar } from '@shared/tools/bitsmixer/value-text';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { nodeTitle } from './node-look';
 import { waitedPortName } from './port-hover';
 import { ScalarSummary } from './scalar-value';

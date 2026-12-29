@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The files and inputs behind "N linked files need attention": a click on one shows its node, on
  * whichever sheet it is, and its action is the one the node's own popover offers first. Remove the
@@ -19,6 +18,7 @@ import { needsAttention, sourceView } from '@/bitsmixer/features/nodes/status/so
 import { documentTabs } from '@/bitsmixer/stores/open-chain';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { showOnSheet } from './show-on-sheet';
 import styles from './bitsmixer-sheet.module.scss';
 

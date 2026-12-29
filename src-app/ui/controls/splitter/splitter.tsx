@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The splitter: the handle on a pane's edge that resizes it. It holds no size of its
  * own: its owner gives the size and its limits, and gets every new size, clamped. When the pane
@@ -16,6 +15,7 @@ import { hintProps } from '@ui/controls/hint-tooltip';
  */
 import React, { useEffect, useRef, useState } from 'react';
 import cc from 'classcat';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { ownerWindowOf } from '@ui/owner-window';
 import styles from './splitter.module.scss';
 

@@ -19,6 +19,7 @@ const HINT_TOOLTIP_SX = {
 
 /** The pause before a state appears */
 export const HINT_DELAY_MS = 100;
+/** The pause before an explanation does: longer, so none opens under a pointer passing by */
 export const HELP_DELAY_MS = 500;
 
 const OVERLAY_STYLE: CSSProperties = {
@@ -145,15 +146,31 @@ export function useHoverOpen(
     const follow = (e: MouseEvent) => {
       pointer.current = { x: e.clientX, y: e.clientY };
     };
+    const win = ownerWindowOf(element);
+    // The window's own events only while the pointer or the focus is here: a sheet has thousands
+    // of these elements, and each would hear every press and every turn of the wheel
+    const watch = () => {
+      // WebKit on macOS tells a window without the focus nothing of the pointer leaving it
+      win.addEventListener('blur', leave);
+      win.addEventListener('pointerdown', leave, true);
+      win.addEventListener('wheel', leave, true);
+    };
+    const unwatch = () => {
+      win.removeEventListener('blur', leave);
+      win.removeEventListener('pointerdown', leave, true);
+      win.removeEventListener('wheel', leave, true);
+      win.removeEventListener('mousemove', leaveFocus, true);
+    };
     const enter = (e: MouseEvent) => {
       if (e.buttons) return;
+      watch();
       follow(e);
       element.addEventListener('mousemove', follow);
       place.current = element.getBoundingClientRect();
       openSoon();
     };
     const leave = () => {
-      ownerWindowOf(element).removeEventListener('mousemove', leaveFocus, true);
+      unwatch();
       clear();
       element.removeEventListener('mousemove', follow);
       setOpen(false);
@@ -165,6 +182,7 @@ export function useHoverOpen(
     // focuses it (a click on a control inside) is the pointer's, which has its own hover
     const focused = (e: FocusEvent) => {
       if (e.target !== element || !focusVisible(element)) return;
+      watch();
       win.addEventListener('mousemove', leaveFocus, true);
       pointer.current = null;
       openSoon();
@@ -173,29 +191,19 @@ export function useHoverOpen(
       if (e.target === element) leave();
     };
 
-    const win = ownerWindowOf(element);
-
     element.addEventListener('mouseenter', enter);
     element.addEventListener('mouseleave', leave);
-    // WebKit on macOS tells a window without the focus nothing of the pointer leaving it
-    win.addEventListener('blur', leave);
     if (focus) {
       element.addEventListener('focusin', focused);
       element.addEventListener('focusout', blurred);
     }
     if (closeOnPress) element.addEventListener('mousedown', leave);
-
-    win.addEventListener('pointerdown', leave, true);
-    win.addEventListener('wheel', leave, true);
     return () => {
-      win.removeEventListener('pointerdown', leave, true);
-      win.removeEventListener('wheel', leave, true);
+      unwatch();
       clear();
       element.removeEventListener('mousemove', follow);
       element.removeEventListener('mouseenter', enter);
       element.removeEventListener('mouseleave', leave);
-      win.removeEventListener('mousemove', leaveFocus, true);
-      win.removeEventListener('blur', leave);
       element.removeEventListener('focusin', focused);
       element.removeEventListener('focusout', blurred);
       element.removeEventListener('mousedown', leave);

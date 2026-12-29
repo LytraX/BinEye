@@ -9,7 +9,7 @@ export function InputKind({ node, icon: Icon }: { node: CalculatorNode; icon: Ic
   if (givenName(node) === undefined) return null;
   return (
     <HeaderMark>
-      <HeaderIcon title={unnamedTitle(node)}>
+      <HeaderIcon state={unnamedTitle(node)}>
         <Icon aria-hidden />
       </HeaderIcon>
     </HeaderMark>

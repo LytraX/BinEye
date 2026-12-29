@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * A row of the Tree view: the fold, the name (an object's member) or the index (an array's item), and
  * the value: a string's start, a number's text, true, false, null, or a container's count.
@@ -6,6 +5,7 @@ import { hintProps } from '@ui/controls/hint-tooltip';
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuChevronRight } from 'react-icons/lu';
 import cc from 'classcat';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { CutHint } from '@ui/controls/hint-tooltip';
 import {
   dateKind,

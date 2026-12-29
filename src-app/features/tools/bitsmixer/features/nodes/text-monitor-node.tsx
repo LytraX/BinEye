@@ -1,4 +1,3 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
 /**
  * The text monitor (bitsmixer-nodes.md 2.5; UI.md, "The text monitor"): the value wired into it as
  * text, with line numbers, wrapped, scrolled through the whole value with the engine's 64 KB
@@ -29,6 +28,7 @@ import {
   replacedText,
   type TextEncoding,
 } from '@shared/tools/bitsmixer/encodings/encodings';
+import { hintProps } from '@ui/controls/hint-tooltip';
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
