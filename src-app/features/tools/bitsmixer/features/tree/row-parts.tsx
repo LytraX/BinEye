@@ -10,6 +10,7 @@ import { HoverHint, hintProps } from '@ui/controls/hint-tooltip';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
+import { isHTMLElement } from '@ui/owner-window';
 import { ChoiceChip, type ChoiceChipProps } from '../check/choice-chip';
 import styles from './row-parts.module.scss';
 
@@ -125,7 +126,7 @@ export function useRowMenu(items: readonly RowMenuItem[], label: string) {
       event.stopPropagation();
       setPlace({ x: event.clientX, y: event.clientY });
     },
-    menuButton: (props: { [data: `data-${string}`]: boolean }) => (
+    menuButton: (props: Record<`data-${string}`, boolean>) => (
       <RowButton
         label={label}
         buttonRef={button}
@@ -160,7 +161,7 @@ function RowMenu({
 }) {
   return (
     <ContextMenu
-      anchorEl={place instanceof HTMLElement ? place : virtualAnchor(place)}
+      anchorEl={isHTMLElement(place) ? place : virtualAnchor(place)}
       open
       onClose={onClose}
     >
@@ -174,7 +175,7 @@ function RowMenu({
               event.preventDefault();
               onClose();
               onEscape();
-            } else if (event.key === 'Enter' && event.target instanceof HTMLButtonElement) {
+            } else if (event.key === 'Enter' && isHTMLElement(event.target)) {
               event.preventDefault();
               event.target.click();
             } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
