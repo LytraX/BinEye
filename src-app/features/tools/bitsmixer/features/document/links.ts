@@ -748,7 +748,8 @@ function chosenPath(path: string): ChosenFile {
       // The host has one opening of a path, and gives its id again while the file is unchanged:
       // links of one file share it here, so it closes only when no source reads it
       opened = open();
-      giveMade(id, ref, await linkPicked(id, await opened, { source: path, name: ref.name }));
+      const name = baseName(path);
+      giveMade(id, ref, await linkPicked(id, await opened, { source: path, name }));
     },
     async drop() {
       const file = await opened?.catch(() => undefined);
@@ -785,7 +786,7 @@ function chosenInVscode(one: VscodeOpened): ChosenFile {
       const copy = await first();
       const { picked, opened } = given ? await make(copyPickedAgain(copy.picked)) : copy;
       given = true;
-      const next = await linkPicked(id, opened, { ...picked, name: ref.name });
+      const next = await linkPicked(id, opened, picked);
       // The link's earlier copy goes; the picked file's copy is the link's now
       await dropCopy(id);
       if (picked.copy) copies.set(id, picked.copy);
@@ -887,7 +888,7 @@ async function matched(
   const pairs = links.flatMap(id => {
     const ref = linkOf(id);
     if (!ref) return [];
-    // A link pointed at a file of another name keeps the name it had
+    // In a document of an earlier version, a link pointed at a file of another name has the old one
     const path = ref.path?.absolute ?? ref.path?.relative;
     const names = [ref.name, ...(path ? [baseName(path)] : [])].map(fold);
     return files.flatMap(file => (names.includes(fold(file.name)) ? [{ id, ref, file }] : []));
@@ -1023,9 +1024,13 @@ export async function applyPicked(
     // A different file is used too, and says so in the popover
     detail: same ? undefined : 'different',
   };
-  const next = { ...ref, fingerprint: { size: file.size, mtime, quick, content: null } };
+  const next = {
+    ...ref,
+    name: file.name,
+    fingerprint: { size: file.size, mtime, quick, content: null },
+  };
   if (handle) await web.putLinkHandle(d.docId, id, next, handle);
-  if (same) setFound(d, id, ref, found, mtime);
+  if (same && file.name === ref.name) setFound(d, id, ref, found, mtime);
   else useSourceStore.getState().patch(id, { ...found, ref: next });
 }
 
