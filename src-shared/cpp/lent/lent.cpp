@@ -21,7 +21,7 @@ namespace {
 // for files that weren't lent again and again
 constexpr std::chrono::seconds LOOK_AGAIN{2};
 
-// No document's id: those are hexadecimal
+// No document's id: one is a hexadecimal number, or has more characters
 constexpr const char* NOT_LENT = "/not-lent";
 
 std::string parentOf(const std::string& path) {

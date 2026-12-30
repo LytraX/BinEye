@@ -74,6 +74,11 @@ export default {
     goneTitle: 'File not found',
     goneText: '{{path}} was moved or deleted. Remove it from the list?',
     takeOut: 'Remove',
+    // Where BinEye sees only the files the user gives it
+    pickAgain: 'Pick again',
+    pickTitle: 'Pick the file again',
+    pickText: 'BinEye can’t see {{path}} any more. Pick it again to open it.',
+    pick: 'Pick…',
     setting: {
       title: 'Recent documents',
       keep: 'Keep a list of recent documents',

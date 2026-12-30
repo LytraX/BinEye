@@ -289,6 +289,12 @@
   border-top: 1px solid var(--joy-palette-divider);
 }
 
+.attentionActions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
 // The empty sheet's hint, in the middle of the canvas
 .emptyHint {
   position: absolute;

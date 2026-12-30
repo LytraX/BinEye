@@ -118,28 +118,30 @@ export function AttentionList({ onShown }: { onShown: () => void }) {
           >
             {said}
           </span>
-          {isFolderAsked && (
-            <button
-              type="button"
-              className={styles.noticeAction}
-              disabled={picking}
-              data-bm-pick-folder
-              onClick={() => void pick(pickFolder)}
-            >
-              {t('tools.bitsmixer.sources.pickFolder')}
-            </button>
-          )}
-          {lost.length > 1 && (
-            <button
-              type="button"
-              className={styles.noticeAction}
-              disabled={picking}
-              data-bm-pick-files
-              onClick={() => void pick(pickFiles)}
-            >
-              {t('tools.bitsmixer.sources.pickFiles')}
-            </button>
-          )}
+          <span className={styles.attentionActions}>
+            {isFolderAsked && (
+              <button
+                type="button"
+                className={styles.noticeAction}
+                disabled={picking}
+                data-bm-pick-folder
+                onClick={() => void pick(pickFolder)}
+              >
+                {t('tools.bitsmixer.sources.pickFolder')}
+              </button>
+            )}
+            {lost.length > 1 && (
+              <button
+                type="button"
+                className={styles.noticeAction}
+                disabled={picking}
+                data-bm-pick-files
+                onClick={() => void pick(pickFiles)}
+              >
+                {t('tools.bitsmixer.sources.pickFiles')}
+              </button>
+            )}
+          </span>
         </div>
       )}
     </div>

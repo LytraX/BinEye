@@ -8,6 +8,7 @@
  */
 import { LuFileWarning } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
+import { isSandboxed } from '@utils/system';
 import { docErrorText } from '@/bitsmixer/features/document/document-errors';
 import { documents } from '@/bitsmixer/features/document/document';
 import { useConfirmLeave } from '@/bitsmixer/features/document/doc-bar';
@@ -34,6 +35,7 @@ export function ReopenNotice() {
   };
   // The file is there: what can't be read is what BinEye kept
   const isKeptUnread = reopen.reason === 'keptUnread' || reopen.reason === 'keptNewer';
+  const isUnseen = isSandboxed && reopen.reason === 'missing';
   const why = isKeptUnread
     ? reopen.detail
     : reopen.reason === 'otherDocument'
@@ -41,7 +43,7 @@ export function ReopenNotice() {
           picked: reopen.detail,
           path: reopen.path,
         })
-      : t(`tools.bitsmixer.document.reopen.${reopen.reason}`, {
+      : t(`tools.bitsmixer.document.reopen.${isUnseen ? 'unseen' : reopen.reason}`, {
           // The web has no path, nor has a document with no file yet
           path: reopen.path || reopen.name,
           detail: reopen.detail,

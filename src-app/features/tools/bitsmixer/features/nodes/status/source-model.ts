@@ -15,6 +15,7 @@ import {
   unreadSourceLine,
   type SourceLine,
 } from '@shared/tools/bitsmixer/links/unread-source';
+import { isSandboxed } from '@utils/system';
 import type { SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { EMBED_HARD_MAX_BYTES } from '@/bitsmixer/features/document/embed-limits';
 
@@ -250,6 +251,7 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
         lines: [
           unreadSourceLine({ ref: s.ref, state: s.state }),
           ...(s.detail === 'resolveTimeout' ? [{ key: 'resolveTimeout', values: {} }] : []),
+          ...(isSandboxed ? [{ key: 'onlyPicked', values: {} }] : []),
         ],
         actions: [f.host === 'web' ? 'pickAgain' : 'locate', 'removeLink'],
       };
