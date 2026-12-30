@@ -297,12 +297,14 @@ function InputFieldComponent({
 
   // While the value is read, a node's field is as high as it will be with it
   let readingHeight: number | undefined;
-  if (reading && height === undefined && mode === 'hex')
-    readingHeight =
-      FIELD_BAR_HEIGHT +
-      (fill ? maxHeight : hexFieldLayout(length, width, maxHeight, hexCharWidth()).height);
-  else if (reading && lastText?.width === width && lastText.maxHeight === maxHeight)
-    readingHeight = lastText.height;
+  if (reading && height === undefined) {
+    if (mode === 'hex')
+      readingHeight =
+        FIELD_BAR_HEIGHT +
+        (fill ? maxHeight : hexFieldLayout(length, width, maxHeight, hexCharWidth()).height);
+    else if (lastText?.width === width && lastText.maxHeight === maxHeight)
+      readingHeight = lastText.height;
+  }
   useLayoutEffect(() => {
     const field = rootRef.current;
     if (!field || !ref || reading || mode !== 'text' || height !== undefined) return;
