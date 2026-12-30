@@ -344,14 +344,16 @@ describe('saving bytes on the desktop', () => {
   /** What the host answers to `open`, and to an op that fails */
   let opening: Record<string, unknown>;
   let refused: Record<string, Error>;
+  let asked: string[];
   beforeEach(() => {
     mockDoc.host = 'desktop';
     opening = { file: 'h1', staged: true, replaces: true };
     refused = {};
     Object.defineProperty(globalThis, 'showSaveDialog', {
       configurable: true,
-      value: () => {
+      value: (...args: string[]) => {
         order.push('dialog');
+        asked = args;
         return Promise.resolve({ success: true, path: 'C:/x/a.bin' });
       },
     });
@@ -372,6 +374,17 @@ describe('saving bytes on the desktop', () => {
     expect(order).toEqual(['dialog', 'open', 'fill', 'saveCommit']);
     expect(mockDocFile.mock.calls[0][0]).toMatchObject({ create: true, target: 'save' });
     expect(mockDocFile.mock.calls[1][0]).toEqual({ op: 'saveCommit', file: 'h1' });
+  });
+
+  it('gives the dialog the suggested name’s ending, for a name typed without one', async () => {
+    for (const [name, ending] of [
+      ['a.png', 'png'],
+      ['a b.tar.gz', 'gz'],
+      ['notes', ''],
+    ]) {
+      await saveBytesAs(name, filled());
+      expect(asked).toEqual([name, 'All Files', '*.*', ending]);
+    }
   });
 
   it('leaves the file that was there as it was when the fill fails', async () => {

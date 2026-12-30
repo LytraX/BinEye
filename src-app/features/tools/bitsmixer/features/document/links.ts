@@ -1193,7 +1193,9 @@ export async function saveBytesAs(
   if (d.host === 'desktop') {
     const w = globalThis as unknown as Partial<DesktopBindings>;
     if (!w.showSaveDialog) return null;
-    const r = await w.showSaveDialog(name, 'All Files', '*.*', '');
+    // A name typed without an ending gets the suggested one's
+    const ending = /\.([a-z0-9]+)$/i.exec(name)?.[1] ?? '';
+    const r = await w.showSaveDialog(name, 'All Files', '*.*', ending);
     if (!r.success || !r.path) return null;
     await fillChosen(r.path, fill, watch?.signal);
     return r.path;
