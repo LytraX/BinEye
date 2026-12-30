@@ -176,6 +176,7 @@ const page: DocsPageTexts = {
     openColumn: 'its column',
     openLine: 'its line',
     other: 'other format',
+    p: 'value of p',
     parts: 'how many',
     r: 'value of r',
     ref: 'object number',
