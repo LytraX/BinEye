@@ -276,6 +276,8 @@ export default {
       'BinEye can’t read {{path}}: it leads out of {{folder}}, the folder agents may use, through a link. Give a file that is in the folder itself.',
     outsideGone:
       'BinEye can’t read {{path}}: {{folder}}, the folder agents may use, isn’t there. If it was moved, allow it where it is now.',
+    outsideUnseen:
+      'BinEye can’t read {{path}}: it only sees the folders picked in it, and {{folder}} isn’t one of them any more. In BinEye, Settings, Agents, remove the folder and add it again. If that doesn’t help, copy the agent’s setup again there.',
     outsideUnknown:
       'BinEye can’t read {{path}}: its volume doesn’t tell where the file is, so whether it is in a folder agents may use can’t be told. Copy it to a folder on another drive.',
     readOnly:
@@ -413,6 +415,8 @@ export default {
       'BinEye can’t write {{file}}: it leads out of {{folder}}, the folder agents may use, through a link. Write it in the folder itself.',
     outsideGone:
       'BinEye can’t write {{file}}: {{folder}}, the folder agents may use, isn’t there. If it was moved, allow it where it is now.',
+    outsideUnseen:
+      'BinEye can’t write {{file}}: it only sees the folders picked in it, and {{folder}} isn’t one of them any more. In BinEye, Settings, Agents, remove the folder and add it again. If that doesn’t help, copy the agent’s setup again there.',
     outsideUnknown:
       'BinEye can’t write {{file}}: its volume doesn’t tell where the folder is, so whether it is one agents may use can’t be told. Write it on another drive.',
     readOnly:
