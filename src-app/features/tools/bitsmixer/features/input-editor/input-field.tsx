@@ -30,8 +30,10 @@ import { useEncodingState } from '@/bitsmixer/features/encoding-picker/use-encod
 import { SourceStatus } from '@/bitsmixer/features/nodes/status/source-status';
 import { useSourceReason } from '@/bitsmixer/features/nodes/status/use-source-reason';
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
-import { HEX_COLORS } from '@/bitsmixer/features/hex/hex-render';
+import { HEX_COLORS, hexCharWidth } from '@/bitsmixer/features/hex/hex-render';
+import { useSteadyText } from '@/bitsmixer/utils/use-steady-text';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
+import type { SourceDoc } from '@shared/format/bitsmixer/schema';
 import { formatSize } from '@shared/utils/format-size';
 import type { EditState } from './hex-edit-model';
 import { HexEditor, type HexEditorHandle } from './hex-editor';
@@ -44,9 +46,14 @@ import {
   splitLineEnds,
   joinLineEnds,
   type LineEnd,
+  type LineEndsKind,
 } from '@shared/tools/bitsmixer/line-ends';
 import { hexCopyText } from '@shared/tools/bitsmixer/hex-paste';
-import { FIELD_BAR_HEIGHT, FIELD_LEAST } from '@shared/tools/bitsmixer/input-field-layout';
+import {
+  FIELD_BAR_HEIGHT,
+  FIELD_LEAST,
+  hexFieldLayout,
+} from '@shared/tools/bitsmixer/input-field-layout';
 import { EditedElsewhere, useEditHere } from './edited-elsewhere';
 import { askEditorFocus, useEditorFocus, type EditorPlace } from './editor-place';
 import { EncodingChip } from './encoding-chip';
@@ -89,6 +96,19 @@ const MODE_DATA = {
 /** The copy button takes values up to this (a larger one: select a range and copy it) */
 const COPY_MAX = MEMORY_EDIT_MAX;
 
+/** How a node's field last looked in Text mode, for when it's made anew and its value read again */
+interface LastText {
+  width: number;
+  maxHeight: number;
+  /** The whole field's */
+  height: number;
+  ends: LineEndsKind;
+  enter: LineEnd;
+}
+
+/** By the source's reference: another value has another one, and so does another document's source */
+const lastTexts = new WeakMap<SourceDoc, LastText>();
+
 function InputFieldComponent({
   nodeId,
   sourceId,
@@ -107,6 +127,7 @@ function InputFieldComponent({
 }: InputFieldProps) {
   const { t } = useTranslation();
   const ref = useSourceStore(s => s.sources[sourceId]?.ref);
+  const sourceSize = useSourceStore(s => s.sources[sourceId]?.size ?? 0);
   const look = lookOf(ref);
   const rootRef = useRef<HTMLDivElement>(null);
   const hexRef = useRef<HexEditorHandle>(null);
@@ -124,7 +145,6 @@ function InputFieldComponent({
   const refused = useClipboardRefusal(s => s.text);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const length = value.bytes?.length ?? 0;
   const encoding = encodingOrDefault(look.encoding);
   const encodingState = useEncodingState(encoding);
   const isUnreadable = encodingState === 'failed';
@@ -132,18 +152,32 @@ function InputFieldComponent({
   const textOff = value.windowed || isUnreadable;
   const mode: InputMode = textOff ? 'hex' : look.mode;
 
-  // The text's line ends (Text mode reports them), and the kind Enter types
+  const reading =
+    value.state === 'loading' ||
+    (value.state === 'ready' && (!value.bytes || encodingState === 'loading'));
+  const readingText = useSteadyText(
+    reading ? t('tools.bitsmixer.nodes.input.loading') : '',
+    reading,
+    sourceId,
+    ref
+  );
+  const length = value.bytes?.length ?? (reading ? sourceSize : 0);
+  const isBriefRead = reading && readingText === '';
+  const lastText = ref && lastTexts.get(ref);
+
+  // The text's line ends (null until Text mode reports them), and the kind Enter types
   const [lineEnds, setLineEnds] = useState<{
     ends: readonly LineEnd[];
     isConvertible: () => boolean;
-  }>({ ends: [], isConvertible: () => true });
+  } | null>(null);
   const onLineEnds = useCallback(
     (ends: readonly LineEnd[], isConvertible: () => boolean) =>
       setLineEnds({ ends, isConvertible }),
     []
   );
-  const endsKind = lineEndsKind(lineEnds.ends);
-  const enter = look.enter ?? defaultEnter(lineEnds.ends);
+  const endsKind = lineEnds ? lineEndsKind(lineEnds.ends) : (lastText?.ends ?? 'none');
+  const textEnter = lineEnds ? defaultEnter(lineEnds.ends) : (lastText?.enter ?? defaultEnter([]));
+  const enter = look.enter ?? textEnter;
   // A text its encoding can't hold: what is shown, and what another encoding is for
   const unheld = useUnheldText(sourceId, encoding.id, () => value.bytes?.toBytes());
   const setEncoding = (id: EncodingId) => {
@@ -156,7 +190,7 @@ function InputFieldComponent({
   const withEnter = (l: InputLook, end: LineEnd | undefined): InputLook => {
     const { enter: _enter, ...rest } = l;
     void _enter;
-    return end && end !== defaultEnter(lineEnds.ends) ? { ...rest, enter: end } : rest;
+    return end && end !== textEnter ? { ...rest, enter: end } : rest;
   };
   // Every line end rewritten, one step of the sheet's undo; Enter then types the new kind
   const convert = (to: LineEnd) => {
@@ -203,9 +237,6 @@ function InputFieldComponent({
     });
   else if (isUnreadable)
     textOffHint = t('tools.bitsmixer.sources.unsupported.text', { encoding: encoding.name });
-  const reading =
-    value.state === 'loading' ||
-    (value.state === 'ready' && (!value.bytes || encodingState === 'loading'));
   useEditorFocus(
     nodeId,
     place,
@@ -264,9 +295,31 @@ function InputFieldComponent({
       ? maxHeight
       : Math.max(FIELD_LEAST, height - FIELD_BAR_HEIGHT - lineHeight);
 
+  // While the value is read, a node's field is as high as it will be with it
+  let readingHeight: number | undefined;
+  if (reading && height === undefined && mode === 'hex')
+    readingHeight =
+      FIELD_BAR_HEIGHT +
+      (fill ? maxHeight : hexFieldLayout(length, width, maxHeight, hexCharWidth()).height);
+  else if (reading && lastText?.width === width && lastText.maxHeight === maxHeight)
+    readingHeight = lastText.height;
+  useLayoutEffect(() => {
+    const field = rootRef.current;
+    if (!field || !ref || reading || mode !== 'text' || height !== undefined) return;
+    const { offsetHeight } = field;
+    lastTexts.set(ref, {
+      width,
+      maxHeight,
+      height: offsetHeight,
+      ends: endsKind,
+      enter: textEnter,
+    });
+  }, [ref, reading, mode, height, width, maxHeight, fill, endsKind, textEnter, line]);
+
   let body: React.ReactNode;
   if (reading) {
-    body = <div className={styles.quiet}>{t('tools.bitsmixer.nodes.input.loading')}</div>;
+    // Empty until it lasts, and a row high
+    body = <div className={styles.quiet}>{readingText || '\u00a0'}</div>;
   } else if (value.state === 'failed') {
     // Why the value couldn't be shown, and a way to wait and read again
     body = (
@@ -394,6 +447,7 @@ function InputFieldComponent({
       data-node-control
       ref={rootRef}
       className={styles.field}
+      style={{ minHeight: readingHeight }}
       tabIndex={-1}
       onFocus={e => {
         if (e.target !== e.currentTarget) setEscaped(false);
@@ -434,7 +488,7 @@ function InputFieldComponent({
             <LineEndsChip
               kind={endsKind}
               enter={enter}
-              isConvertible={lineEnds.isConvertible}
+              isConvertible={() => lineEnds?.isConvertible() ?? true}
               encodingName={encoding.name}
               onEnter={end => {
                 // A pick that leaves the stored Enter as it is writes nothing (no undo step)
@@ -540,7 +594,7 @@ function InputFieldComponent({
             className={nodeStyles.monitorIcon}
             aria-label={t('tools.bitsmixer.nodes.input.copy')}
             data-bm-input-copy
-            disabled={!value.bytes || length === 0 || length > COPY_MAX}
+            disabled={(!value.bytes && !isBriefRead) || length === 0 || length > COPY_MAX}
             aria-disabled={refused || undefined}
             aria-description={refused ? t('ui.clipboard.refused') : undefined}
             onClick={event => copy(event.currentTarget)}

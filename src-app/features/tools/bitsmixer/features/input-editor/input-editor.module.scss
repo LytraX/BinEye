@@ -65,6 +65,7 @@
 // typed into; editing, the amber of a field being edited, inside the edge so nothing moves
 .face {
   position: relative;
+  flex-grow: 1;
   min-width: 0;
   transition: box-shadow 0.15s;
 
