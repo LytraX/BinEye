@@ -186,7 +186,6 @@ struct File {
     std::string bytes;
 };
 
-// The icons and the file types, as the AppImage has them
 // The file types with each one's icon as its generic one too. GTK tries every name of a type in the
 // desktop's theme before it looks where ours are, and GLib adds `application-x-generic`, a blank
 // page that each theme has. The snap ships the same file without its icons on the system, so only
@@ -198,6 +197,7 @@ std::string withOwnIcons(const std::string& types) {
                               "<icon$1<generic-icon$1");
 }
 
+// The icons and the file types, from the AppImage
 std::optional<std::vector<File>> filesOf(const fs::path& source) {
     std::vector<File> files;
     for (const char* folder : {"icons", "mime/packages"}) {
