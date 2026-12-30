@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-width: 440px;
+  min-width: 458px;
 }
 
 // Twelve rows, then it scrolls: a node of sixty-four fields still fits a screen
@@ -16,7 +16,7 @@
 
 .line {
   display: grid;
-  grid-template-columns: 19px minmax(60px, 1fr) 104px 92px 68px 19px;
+  grid-template-columns: 19px minmax(60px, 1fr) 104px 92px 86px 19px;
   column-gap: 6px;
   align-items: center;
   height: 34px;
