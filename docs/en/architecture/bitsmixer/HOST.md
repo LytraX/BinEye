@@ -548,7 +548,7 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 | `docSave` | `doc`, `manifest`, `add?` (`{ name, mask?, from }`: `from` is `{ file }`, `{ doc, entry }`, `{ hex }`, `{ text }`, or `{ file, patch }` / `{ doc, entry, mask?, patch }`), `drop?` | `written`, `fileSize`, `dead`, `entries`, `ms` |
 | `docCompact` | `doc`, `into`, `file` (an empty file), `manifest`, `add?`, `drop?`, `step?` | as `docSave`; `into` is then open. With a `step` it writes at most that many bytes of entries, and answers `more: true` with `done` and `total` while there are more; a `docClose` of `into` gives it up |
 | `docCompactMore` | `into`, `step?` | the next step of that compaction, answered the same way |
-| `docExport` | `doc`, `entry`, `mask?`, `file` | `written`, `ms`: the entry unmasked into the file |
+| `docExport` | `doc`, `entry`, `mask?`, `file`, `step?`, `at?` | `written`, `more`, `ms`: the entry unmasked into the file. With a `step` it writes at most that many bytes; the next step takes the `written` of this one's answer as its `at`, from any open document that has the entry. At 0 the file is emptied first, and the last step flushes it |
 | `fileWrite` | `file`, `at`, `hex`, `last?` | `written`, `ms`: the bytes at `at` (at 0 the file is emptied first; `last` flushes it); only a save target's file (its File frame's `saveTarget`), `at` at most its length |
 | `docInfo` | `doc` | as `docOpen`'s entries |
 | `docCheck` | `doc`, `entry`, `step?`, `at?`, `crc?` | `at`, `crc`, `more`, and at the end `damaged`: whether the entry's bytes differ from the CRC they were stored with. With a `step` it reads at most that many bytes; the next step takes the `at` and `crc` of this one's answer, from any open document that has the entry |

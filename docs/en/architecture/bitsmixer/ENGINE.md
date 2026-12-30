@@ -263,6 +263,8 @@ the hosts answer as `{ code: "document", reason }`. The format is DOCUMENT.md.
   save copied the entry into. A compressed entry is refused (`entryUnreadable`): its CRC is of what
   it unpacks to, and no source reads one.
 - **`docExport`** writes one entry, unmasked, into a file the user chose (*Save the data as a file*).
+  The page asks for 16 MiB at a time, so other commands go between two steps and a cancel stops it at
+  the next one. As with `docCheck`, a step reads the entry in the container that has it by then.
 - **`valueWrite`** writes a stretch of a node's output into a file the user chose: a monitor's *Save
   the data as a file…* asks for its value a stretch at a time, so the value is never held whole and
   none of it goes through the page. It's a request (`Session::write`), not a command: the window

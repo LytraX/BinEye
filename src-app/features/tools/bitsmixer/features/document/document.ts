@@ -348,7 +348,7 @@ export class Documents {
   private readonly marks = new Map<string, Map<string, string>>();
   readonly checks = new EntryChecks({
     client: () => this.client(),
-    homeOf: entry => this.homes.get(entry),
+    homeOf: entry => this.homeOf(entry),
     readAgain: (source, damaged) => this.readAgain(source, damaged),
   });
   /** The example it came from: the session names it until something is written for the document */
@@ -884,6 +884,11 @@ export class Documents {
   ): void {
     for (const { name } of entries) if (over || !this.homes.has(name)) this.homes.set(name, doc);
     this.noteMarks(entries, doc);
+  }
+
+  /** The engine's document that has the entry now; none once another one is shown */
+  homeOf(entry: string): string | undefined {
+    return this.homes.get(entry);
   }
 
   private embeddedValue(src: EmbeddedSourceDoc): BmInputValue | null {
