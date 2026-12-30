@@ -10,6 +10,7 @@
 
 #include "DraggedFiles.h"
 #include "EngineHost.h"
+#include "LentFilesGtk.h"
 #include "SchemeCommon.h"
 
 #include <fcntl.h>
@@ -20,6 +21,7 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace BitsMixerRoutes {
 
@@ -30,6 +32,7 @@ WebKitWebView* g_view = nullptr; // the app's own, from the webview fork's confi
 
 GdkDragContext* g_drag = nullptr; // held, so that no later drag has the same address
 DraggedFiles g_dragged;
+std::unique_ptr<LentDrag> g_lentDrag; // the same, in a sandbox
 
 // An address may name the computer its path is on
 bool isHere(const gchar* host) {
@@ -70,17 +73,25 @@ void onDragData(const GValue* params) {
     }
 }
 void onDragMotion(const GValue* params) {
-    g_dragged.over(dragOf(params));
+    auto* drag = dragOf(params);
+    g_dragged.over(drag);
+    // Wayland has one address for all of its drags: a new one is told by what became of the last
+    if (!g_lentDrag && bineye::lent::inSandbox()) g_lentDrag = std::make_unique<LentDrag>(drag);
 }
 void onDragDrop(const GValue* params) {
-    g_dragged.drop(dragOf(params));
+    auto* drag = dragOf(params);
+    if (const auto lent = std::exchange(g_lentDrag, nullptr)) {
+        // What the portal lends nothing for stays as it was given: the sandbox may see its folder
+        if (auto files = lent->files(); !files.empty()) g_dragged.bring(drag, std::move(files));
+    }
+    g_dragged.drop(drag);
 }
 void onDragLeave(const GValue*) {
     g_dragged.leave();
     // After WebKit's own timer for the same, which has a higher priority
     g_idle_add(
         [](gpointer) -> gboolean {
-            g_dragged.settle();
+            if (g_dragged.settle()) g_lentDrag.reset();
             return G_SOURCE_REMOVE;
         },
         nullptr);
@@ -218,7 +229,12 @@ void givenFiles(Given from, std::function<void(const std::vector<std::string>&)>
         gtk_clipboard_get(GDK_SELECTION_CLIPBOARD),
         [](GtkClipboard*, gchar** uris, gpointer p) {
             std::unique_ptr<Done> done(static_cast<Done*>(p));
-            (*done)(pathsOf(uris));
+            auto copied = pathsOf(uris);
+            if (copied.empty() || !bineye::lent::inSandbox()) return (*done)(copied);
+            lentClipboard([done = std::move(*done),
+                           copied = std::move(copied)](const std::vector<std::string>& lent) {
+                done(lent.empty() ? copied : lent);
+            });
         },
         new Done(std::move(done)));
 }

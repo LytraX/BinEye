@@ -316,7 +316,7 @@ if(BINEYE_ENGINE)
   elseif(APPLE)
     target_sources(BinEye PRIVATE src-bin/bitsmixer/RouteSchemeMac.mm)
   else()
-    target_sources(BinEye PRIVATE src-bin/bitsmixer/RouteSchemeGtk.cpp)
+    target_sources(BinEye PRIVATE src-bin/bitsmixer/LentFilesGtk.cpp src-bin/bitsmixer/RouteSchemeGtk.cpp)
   endif()
   target_compile_definitions(BinEye PRIVATE BINEYE_HAS_ENGINE)
 
