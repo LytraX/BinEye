@@ -12,7 +12,8 @@ import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { hasFrames, useDecodeFacts, type DecodeFacts } from './decode-facts';
+import type { DecodeFacts } from '@shared/tools/bitsmixer/decode-facts';
+import { hasFrames, useDecodeFacts } from './decode-facts';
 import { DecodeNotes, DecodeView, OrientationNote } from './decode-view';
 
 const mockRequest = jest.fn();

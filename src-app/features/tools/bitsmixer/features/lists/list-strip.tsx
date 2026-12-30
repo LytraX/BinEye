@@ -6,7 +6,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import type { BmLiftFacts } from '@shared/tools/bitsmixer/client/types';
-import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
+import { damagedHint, skippedHint } from '@shared/tools/bitsmixer/list-notes';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { itemPreview } from '@shared/tools/bitsmixer/list-preview';
 import { DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
@@ -27,36 +27,6 @@ export function itemsWord(t: T, item: string, count: number): string {
     count,
     formatted: count.toLocaleString('en-US'),
   });
-}
-
-/** The skipped items' hover: how many, and the first ones with why */
-export function skippedHint(
-  t: T,
-  info: ListInfo,
-  lift: BmLiftFacts | undefined,
-  opId: string | undefined
-): string {
-  const lines = [t('tools.bitsmixer.list.skippedHint', { count: info.skipped })];
-  if (lift?.skippedList?.length) {
-    for (const s of lift.skippedList) {
-      lines.push(
-        t('tools.bitsmixer.list.skippedLine', {
-          item: s.item,
-          why: errorText({ ...s.error, values: s.error.values ?? {} }, opId),
-        })
-      );
-    }
-    if ((lift.skipped ?? 0) > lift.skippedList.length) {
-      lines.push(
-        t('tools.bitsmixer.list.skippedMore', {
-          count: (lift.skipped ?? 0) - lift.skippedList.length,
-        })
-      );
-    }
-  } else if (info.firstSkipped) {
-    lines.push(t('tools.bitsmixer.list.skippedFirst', { item: info.firstSkipped }));
-  }
-  return lines.join('\n');
 }
 
 export function ListStripContent({
@@ -108,12 +78,7 @@ export function ListStripContent({
         <span
           className={styles.stripQuiet}
           {...hintProps({
-            state: damaged
-              ? t('tools.bitsmixer.list.damagedHint', {
-                  count: info.skipped,
-                  item: info.firstSkipped,
-                })
-              : skippedHint(t, info, lift, opId),
+            state: damaged ? damagedHint(t, info) : skippedHint(t, info, lift, opId),
           })}
           data-bm-list-skipped={info.skipped}
         >

@@ -75,8 +75,8 @@ interface CallIds {
 /** Each byte's two hex digits, for the commands that carry bytes as hex */
 const HEX = Array.from({ length: 256 }, (_, b) => b.toString(16).padStart(2, '0'));
 const CONTENT_PIECE = 64 * 1024;
-/** A compaction that is followed writes this much between two answers */
-const COMPACT_STEP = 16 << 20;
+/** A compaction or an export that is followed writes this much between two answers */
+const WRITE_STEP = 16 << 20;
 /** How often a cancel is sent until the engine answers */
 const CANCEL_AGAIN_MS = 300;
 type ContentRef = Extract<BmInputValue, { content: unknown }>;
@@ -451,7 +451,7 @@ export class BmClient {
     watch?: BmDocCompactWatch
   ): Promise<BmDocSaved> {
     await this.docsReady();
-    const step = watch && { step: COMPACT_STEP };
+    const step = watch && { step: WRITE_STEP };
     let r = await this.command({ cmd: 'docCompact', doc, into, file, ...spec, ...step });
     try {
       while (r.more === true) {
@@ -468,11 +468,32 @@ export class BmClient {
     return r as unknown as BmDocSaved;
   }
 
-  /** An entry's bytes, unmasked, into a writable file (Save the data as a file) */
-  async docExport(doc: string, entry: string, mask: string | null, file: string): Promise<number> {
-    await this.docsReady();
-    const r = await this.command({ cmd: 'docExport', doc, entry, mask, file });
-    return Number(r.written);
+  /**
+   * An entry's bytes, unmasked, into a writable file (Save the data as a file), in steps that let
+   * other commands go between them. `docOf` gives the document that has the entry, asked at each
+   * step, as a save can have put it into another one. The signal stops it at the next step
+   */
+  async docExport(
+    docOf: () => string,
+    entry: string,
+    mask: string | null,
+    file: string,
+    watch?: { signal?: AbortSignal; progress?: (written: number) => void }
+  ): Promise<number> {
+    for (let at = 0; ; ) {
+      await this.docsReady();
+      watch?.signal?.throwIfAborted();
+      const doc = docOf();
+      const cmd = { cmd: 'docExport', doc, entry, mask, file, at, step: WRITE_STEP };
+      const r = await this.command(cmd).catch((error: unknown) => {
+        // A save closed that document as the step was on its way: the same step, where it is now
+        if (docOf() === doc) throw error;
+        return { written: at, more: true };
+      });
+      at = Number(r.written);
+      if (r.more !== true) return at;
+      watch?.progress?.(at);
+    }
   }
 
   /**

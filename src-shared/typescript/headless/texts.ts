@@ -1,17 +1,10 @@
 /** The app's texts for the program: i18next with the app's own options, without React */
 import i18n from 'i18next';
-import type { TranslationKey } from '@i18n';
+import type { PluralKey, TranslationKey } from '@i18n';
 import { i18nOptions } from '@i18n/options';
 
 // The program has no timer, so nothing may wait for one
 void i18n.init({ ...i18nOptions, initAsync: false });
-
-/** A text with a form for one and another for more, by its name without them */
-type PluralKey = TranslationKey extends infer Key
-  ? Key extends `${infer Name}_other`
-    ? Name
-    : never
-  : never;
 
 /** `app`: BinEye's own server (`BinEye --mcp`); `files`: `bineye-cli mcp` */
 export type McpServerKind = 'app' | 'files';

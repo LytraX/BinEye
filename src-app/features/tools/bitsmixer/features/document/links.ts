@@ -29,6 +29,7 @@ import {
 import type { DesktopBindings } from '@shared/host/bindings';
 import { focusedWindow } from '@ui/owner-window';
 import { pickSaveFile } from '@utils/dialog-folders';
+import { SaidError } from '@/bitsmixer/features/save/save-value';
 import { closeUnread } from '@/bitsmixer/engine/close-unread';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { PickedFile } from '@/bitsmixer/engine/files';
@@ -40,6 +41,7 @@ import { baseName } from '@shared/utils/path';
 import { isFile } from '@shared/utils/is-file';
 import type { Documents } from './document';
 import { removePicked } from '@utils/remove-picked';
+import { sayLeftBeside } from '@utils/save-left';
 import * as web from './web-storage';
 import * as vs from './vscode-host';
 import i18n from 'i18next';
@@ -1131,13 +1133,15 @@ export class SaveNeedsClick extends Error {
 }
 
 /**
- * Follows a save past its fill: on the web, the copy into the chosen file reports its bytes, and
- * the signal stops it (nothing of it is committed)
+ * Follows a save. `filling`: the bytes written into the file the engine has open, from 0 on.
+ * `copying`: past that, on the web and in VS Code, those of the copy into the chosen file. The
+ * signal stops either, and nothing of it is committed
  */
 export interface SaveWatch {
   /** The window the save was asked in: its own picker opens, and no other's would */
   win?: Window;
   signal?: AbortSignal;
+  filling?: (written: number, total: number | null) => void;
   copying?: (copied: number, total: number) => void;
 }
 
@@ -1296,7 +1300,8 @@ export async function fillStaged(
   try {
     await fill(client, file);
     signal?.throwIfAborted();
-    await docFile(globalThis, { op: 'saveCommit', file });
+    const saved = await docFile(globalThis, { op: 'saveCommit', file });
+    if (typeof saved.left === 'string') sayLeftBeside(saved.left);
   } catch (error) {
     // The host kept the whole data under another name, which this error gives
     if (error instanceof BmError && error.reason === 'save-stage-kept') throw error;
@@ -1382,26 +1387,37 @@ export async function saveWeb(
   return null;
 }
 
+/** Fills a file with an embedded source's bytes; a document shown in its place ends that */
+function filledFrom(d: Documents, { size, value }: SourceRuntime, watch?: SaveWatch): FillFile {
+  return async (client, file) => {
+    if (!value || !('entry' in value)) return;
+    const { name, mask, doc } = value.entry;
+    const isHeld = d.homeOf(name) !== undefined;
+    const docOf = () => {
+      const home = isHeld ? d.homeOf(name) : doc;
+      if (home === undefined) throw new SaidError(i18n.t('tools.bitsmixer.nodes.menu.save.closed'));
+      return home;
+    };
+    watch?.filling?.(0, size ?? null);
+    const progress = (written: number) => watch?.filling?.(written, size ?? null);
+    await client.docExport(docOf, name, mask ?? null, file, { signal: watch?.signal, progress });
+  };
+}
+
 /**
  * Save the data as a file…: an embedded source's bytes, unmasked, into a file the user chooses
  * (`saveBytesAs`). Its path on the desktop and in VS Code.
  */
-export async function saveDataAs(id: string): Promise<string | null> {
-  const win = focusedWindow();
+export async function saveDataAs(id: string, watch?: SaveWatch): Promise<string | null> {
+  const win = watch?.win ?? focusedWindow();
+  const d = await docs();
   // An Input's edits over its entry are written into a new one first
-  if (hasPatch(id)) await (await docs()).foldPatches();
+  if (hasPatch(id)) await d.foldPatches();
   const s = useSourceStore.getState().sources[id];
   if (!s || !isKnownSourceDoc(s.ref) || s.ref.mode !== 'embedded') return null;
   if (!s.value || !('entry' in s.value)) return null;
   const name = (s.ref as { name?: string | null }).name ?? `${id}.bin`;
-  const { doc, name: entry, mask } = s.value.entry;
-  return saveBytesAs(
-    name,
-    async (client, file) => {
-      await client.docExport(doc, entry, mask ?? null, file);
-    },
-    { win }
-  );
+  return saveBytesAs(name, filledFrom(d, s, watch), { ...watch, win });
 }
 
 /**
@@ -1474,17 +1490,14 @@ async function removeSent(name: string): Promise<void> {
 }
 
 /** Link to a file instead: the data saved as a file, then linked to it (the desktop, VS Code) */
-export async function linkInstead(id: string): Promise<void> {
+export async function linkInstead(id: string, watch?: SaveWatch): Promise<void> {
   const d = await docs();
   if (d.host === 'vscode') {
     if (hasPatch(id)) await d.foldPatches();
     const s = useSourceStore.getState().sources[id];
     if (!s || !s.value || !('entry' in s.value)) return;
-    const { doc, name: entry, mask } = s.value.entry;
     const name = (s.ref as { name?: string | null }).name ?? `${id}.bin`;
-    const saved = await saveVscode(name, async (client, file) => {
-      await client.docExport(doc, entry, mask ?? null, file);
-    });
+    const saved = await saveVscode(name, filledFrom(d, s, watch), watch);
     if (!saved) return;
     // The file the user just saved is theirs: a link to it is approved as made, then resolved
     await vs.request({ op: 'linkCreated', doc: d.docId, path: saved.path });
@@ -1516,7 +1529,7 @@ export async function linkInstead(id: string): Promise<void> {
     }
     return;
   }
-  const path = await saveDataAs(id);
+  const path = await saveDataAs(id, watch);
   if (!path) return;
   const r = await docFile(globalThis, { op: 'open', path });
   const opened = { file: String(r.file), size: Number(r.size) };

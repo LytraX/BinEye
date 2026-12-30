@@ -187,7 +187,7 @@ export default {
         report:
           'A Report gives its page in Markdown, as BinEye saves it; written with --out NAME=FILE into a file named .html or .htm, the page in HTML. An Entropy view in it is its numbers, and the result’s notRun says so.',
         damaged:
-          'A result that comes from a value that is damaged in the document’s file is given all the same, with a warning that names it. In json the warnings are in warnings, only where there are any.',
+          'A result that comes from a value that is damaged in the document’s file is given all the same, with a warning that names it. So is one that left something out: items that didn’t fit, or what a picture’s file lacks. In json the warnings are in warnings, only where there are any.',
       },
     },
   },

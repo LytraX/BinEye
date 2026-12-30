@@ -7,13 +7,13 @@
  * saved value, locked; nothing is removed. The options folded under More options follow the same
  * rule: a wired one's row stays there while the others fold away, their ports with them.
  */
-import { edgesByReceiver, portKey, type Edge } from '@shared/domain/edges';
+import { nodeEdges, type Edge } from '@shared/domain/edges';
 import { paramShown } from '@shared/tools/bitsmixer/op-spec';
 import { opText } from '@shared/tools/bitsmixer/ops';
 import { isDefaultValue } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpParam, OpSpec } from '@shared/tools/bitsmixer/op-spec';
 
-/** A wired parameter's port: by its id (the map op-node.tsx keeps, or any set of ids) */
+/** A wired port: by its id (the map op-node.tsx keeps, or any set of ids) */
 export interface Wired {
   has(id: string): boolean;
 }
@@ -33,9 +33,12 @@ const OF_ORIENTED: Readonly<Record<string, string>> = { 'image.file.decode': 'or
 const ofMany = (op: string | undefined, id: string) =>
   op !== undefined && OF_MANY[op]?.includes(id) === true;
 
-/** The ports of a node that these wires go into */
-export const wiredInto = (edges: readonly Edge[], node: string): Wired => ({
-  has: port => edgesByReceiver(edges).has(portKey({ node, port })),
+/** The ports of a node that these wires go into or come from: no two of a node's have the same id */
+export const wiredAt = (edges: readonly Edge[], node: string): Wired => ({
+  has: port =>
+    nodeEdges(edges, node).some(edge =>
+      [edge.from, edge.to].some(end => end.node === node && end.port === port)
+    ),
 });
 
 /**
@@ -124,7 +127,7 @@ export function hidingLocks(
 export function outputsShownOf(
   spec: OpSpec,
   params: Record<string, unknown>,
-  wiredOuts: ReadonlySet<string>,
+  wiredOuts: Wired,
   many = false,
   oriented = false
 ): OpSpec['outputs'] {

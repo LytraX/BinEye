@@ -384,6 +384,7 @@ export default {
         notSaved: 'The data wasn’t saved: {{why}}',
         cancelledWhy: 'the save was cancelled',
         changedWhy: 'the value changed while it was being saved',
+        closed: 'the document was closed while its data was being saved',
         partialRemoved: 'The partial file was removed.',
         partialKept: 'The file holds only part of the data.',
         partialUntouched: 'The chosen file still holds what it held before.',

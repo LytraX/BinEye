@@ -20,8 +20,26 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   files you pick, double-click, drop or paste, and shows them by their real names and places. When a sheet's
   linked files are missing there, *Pick folder…* brings them all back at once.
 
+### Changed
+
+- BitsMixer: *Save the data as a file…* on an input shows how far a large save is, with a **Cancel**, and the sheet
+  goes on working meanwhile. *Link to a file instead* does the same while it writes its file.
+- BitsMixer: a histogram's CSV has each value in hex too (`0x07`), as the view shows it.
+
+### Changes for scripts
+
+- `bineye-cli run` and the agent tools say what a value left out: a list's skipped items, an animation's damaged
+  frames and the rows of a picture that was cut short. The value and the exit code are as before.
+- An output that no list can hold, of an operation that runs once for each item, has the reason *no value for a list*
+  instead of *no input*. `run` still ends with 1 for it, and the agent tools no longer call it an error after an edit.
+
 ### Fixed
 
+- The desktop app: a save in a folder where files can be made but not deleted finishes for a new file too, and says
+  so when a temporary file is left beside it.
+- BitsMixer: opening a document that is damaged says what is wrong with it, not only that it didn't work.
+- Agents: the layout they make leaves enough room under a node with a wired output that is otherwise hidden, such as
+  Decode image's.
 - Linux: `bineye` started by its name alone, from a folder in your `PATH`, stopped with an error.
 
 ## 4.4.0 – 2026-12-30
