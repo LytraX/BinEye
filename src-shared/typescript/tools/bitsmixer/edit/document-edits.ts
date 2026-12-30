@@ -17,6 +17,7 @@ import {
   type SourceDoc,
 } from '@shared/format/bitsmixer/schema';
 import { type EdgeSockets, type PortRef } from '@shared/domain/edges';
+import { movedTo } from '@shared/domain/geometry';
 import { nameTaken } from '@shared/utils/names';
 import { NO_FRAMES, type SheetFrame } from '@shared/format/common/frames';
 import {
@@ -296,7 +297,9 @@ export function removeNode(doc: EditedDocument, sheet: string, id: string): void
 
 export function moveNode(doc: EditedDocument, sheet: string, id: string, x: number, y: number) {
   nodeOf(doc, sheet, id);
-  change(doc, sheet, { nodes: mapNode(sheetOf(doc, sheet).nodes, id, n => ({ ...n, x, y })) });
+  change(doc, sheet, {
+    nodes: mapNode(sheetOf(doc, sheet).nodes, id, n => ({ ...n, ...movedTo(n, { x, y }) })),
+  });
 }
 
 /** A node's own size, or one side of it: refused under its least, and for a node that has none */

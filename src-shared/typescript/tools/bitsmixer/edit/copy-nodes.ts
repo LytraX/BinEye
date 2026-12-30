@@ -3,7 +3,7 @@
  * added to another under ids of its own. Pure; the clipboard and *Duplicate* both go through it.
  */
 import { edgeTo, samePort, wouldCreateLoop, type PortRef } from '@shared/domain/edges';
-import type { Point } from '@shared/domain/geometry';
+import { wholePlace, type Point } from '@shared/domain/geometry';
 import { framesOfNodes, nextFrameId, type NodeRects } from '@shared/domain/frames';
 import {
   createManifest,
@@ -201,7 +201,8 @@ export function placedCopies(
     while (taken.has(`n${nextId}`)) nextId++;
     const id = isSave ? `save-${crypto.randomUUID()}` : `n${nextId++}`;
     ids.set(node.id, id);
-    const copy = withNodeId(mapNodeSources(node, into.sourceOf), id, by.x, by.y);
+    const moved = withNodeId(mapNodeSources(node, into.sourceOf), id, by.x, by.y);
+    const copy = { ...moved, ...wholePlace(moved) };
     if (copy.kind !== 'chainInput' && copy.kind !== 'chainOutput') {
       nodes.push(copy);
       continue;
@@ -222,7 +223,7 @@ export function placedCopies(
   const frames: SheetFrame[] = [];
   for (const frame of copied.frames.slice(0, FRAMES_MAX - into.frames.length)) {
     const id = nextFrameId([...into.frames, ...frames]);
-    frames.push({ ...frame, id, x: frame.x + by.x, y: frame.y + by.y });
+    frames.push({ ...frame, id, ...wholePlace({ x: frame.x + by.x, y: frame.y + by.y }) });
   }
   const edges = copied.edges.map(e => ({ ...e, from: end(e.from), to: end(e.to) }));
   return { ids, nodes, edges, frames, nextId };

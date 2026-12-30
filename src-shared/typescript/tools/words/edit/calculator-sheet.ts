@@ -25,7 +25,7 @@ import { maskInt } from '@shared/format/common/int-value';
 import { normalizeAngle, type JunctionDirections } from '@shared/format/common/junction';
 import { BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import type { Point } from '@shared/domain/geometry';
+import { movedTo, samePlace, wholePlace, type Point } from '@shared/domain/geometry';
 import * as graph from '@shared/domain/edges';
 import { dissolveNodeEdges, splitEdgeAt } from '@shared/domain/junction-edges';
 import { getNodeConnectionDefinitions } from './connection-helpers';
@@ -101,7 +101,9 @@ export interface NewWire {
 }
 
 export function addNode(sheet: CalculatorSheetV2, node: NodeV2): CalculatorSheetV2 {
-  return { ...sheet, nodes: [...sheet.nodes, node] };
+  const at = wholePlace(node);
+  const placed = samePlace(node, at) ? node : { ...node, ...at };
+  return { ...sheet, nodes: [...sheet.nodes, placed] };
 }
 
 /** Add a node and its wire to a node of the sheet, in one change */
@@ -158,9 +160,10 @@ export function moveNode(
   x: number,
   y: number
 ): CalculatorSheetV2 {
-  return updateNode(sheet, nodeId, node =>
-    node.x === x && node.y === y ? node : { ...node, x, y }
-  );
+  return updateNode(sheet, nodeId, node => {
+    const at = movedTo(node, { x, y });
+    return samePlace(node, at) ? node : { ...node, ...at };
+  });
 }
 
 /** Where a node goes */

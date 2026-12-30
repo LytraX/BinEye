@@ -9,6 +9,7 @@ import type {
   ChainOutputNodeDoc,
 } from '@shared/format/bitsmixer/schema';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
+import { wholePlace } from '@shared/domain/geometry';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { TREE_ROOT } from '@shared/tools/bitsmixer/projection/tree-rows';
@@ -88,7 +89,7 @@ export function newNodeOf(
   node: NewNode,
   {
     id,
-    at,
+    at: place,
     nodes,
     source = null,
     boundary = () => null,
@@ -100,6 +101,7 @@ export function newNodeOf(
     boundary?: BoundaryMaker;
   }
 ): BmUiNode | null {
+  const at = wholePlace(place);
   let created: BmUiNode;
   if (node.kind === 'op') {
     const spec = specOf(node.op);

@@ -15,7 +15,7 @@ import {
   type SheetFrame,
 } from '@shared/format/common/frames';
 import { sameData } from '@shared/utils/same-data';
-import type { Point } from './geometry';
+import { movedTo, type Point } from './geometry';
 import { findFreeNear, rectsOverlap, type Bounds, type Rect } from './placement';
 
 /** The room between a frame's edges and what it's put around */
@@ -578,7 +578,8 @@ export function withFramesMoved(
   const next = frames.map(f => {
     const to = at.get(f.id);
     if (!to) return f;
-    const { x, y, width = f.width, height = f.height } = to;
+    const { x, y } = movedTo(f, to);
+    const { width = f.width, height = f.height } = to;
     if (x === f.x && y === f.y && width === f.width && height === f.height) return f;
     moved = true;
     return { ...f, x, y, width, height };
