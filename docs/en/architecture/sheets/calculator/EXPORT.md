@@ -205,7 +205,7 @@ the node's world position from `engine.getNodeRect`:
 | `background-image: radial-gradient(...)`, several images, an unrepeated one of its own size | the circle in world coordinates; one `box` per image, the topmost last; a `box` over the part it covers |
 | a dashed or dotted border | `stroke`s with the pattern Chromium uses |
 | collapsed table borders | each cell draws its borders to the line it shares |
-| `input` of type `checkbox` | the browser's own look on a dark page (it has no styles to read): the box, and the mark when checked |
+| `input` of type `checkbox` | the browser's own look on a dark or a light page (it has no styles to read): the box, and the mark when checked |
 | a wire's chip (`[data-node-canvas-edge-label]`) | walked as a node is, into `labels`: over the wires and under the nodes |
 | `data-export="skip"` | skipped with its subtree: a Reroute's knobs and the ring of directions. A twin socket has it while it has no wire, so a hovered node's faint twins are never exported and the wired ones are |
 | `display: none`, `opacity: 0` | skipped with the subtree |
@@ -219,7 +219,7 @@ name what the walker meets and can't write: an unreadable `background-image` or 
 box it can't place, or whose content is a picture or a counter; `filter`, `mix-blend-mode`,
 `mask-image`, `clip-path` (but one that hides everything), `text-shadow`, vertical writing; a
 `transform` other than translation, rotation and uniform scale; an inset `box-shadow` that isn't a
-ring; a right-to-left ellipsis; a `<select>`; an input of another type; a light page's checkbox; a
+ring; a right-to-left ellipsis; a `<select>`; an input of another type; a
 picture of another origin. The count of canvases exported as bitmaps is one warning per export. Both
 tools' sheets of every kind export without one. **Native scrollbars aren't drawn** (the DOM says
 nothing of them): an Input's text area and a Report's panes show none; the views' own scrollbars are
