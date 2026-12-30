@@ -52,6 +52,7 @@ export default {
       'own-file-emptied': 'Your file is empty until you save it again',
       'save-stage-kept':
         'BinEye couldn’t finish writing the file. The complete data is kept at {{path}}',
+      leftBeside: 'The file is saved, but a temporary file beside it couldn’t be removed: {{path}}',
     },
     unsaved: {
       title: 'Unsaved changes',

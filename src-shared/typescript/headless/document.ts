@@ -12,6 +12,7 @@ import {
   type NotRun,
   type RunError,
   type RunOutput,
+  type ValueWarning,
 } from './output';
 import { openWords } from './words/document';
 
@@ -105,6 +106,8 @@ export interface OpenDocument {
    * the outputs are made from, as the inputs are given now, or of all
    */
   damaged(outputs?: readonly DocumentOutput[]): (NamedNode & { isPicture: boolean })[];
+  /** What the values of the last `run` lack though they were given, on the nodes that say it */
+  lacks(): ValueWarning[];
   /** Every sheet, node and wire, as the document has them */
   graph(): DocumentGraph;
   /** Lets go of what the program holds of it: the engine's copy, and the files it opened */

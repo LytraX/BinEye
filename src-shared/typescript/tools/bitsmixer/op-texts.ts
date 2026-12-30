@@ -57,7 +57,8 @@ export function buildOpTexts(
   chains: ChainTextsEntry[] = []
 ): TextTree {
   return {
-    ops: byId(ops),
+    // An op's table is its page's alone, and the page reads the op's files
+    ops: byId(ops.map(({ id, texts: { table: _, ...texts } }) => ({ id, texts }))),
     engine: { errors: { ...engine.errors } },
     ...(chains.length ? { chains: byId(chains) } : {}),
   };

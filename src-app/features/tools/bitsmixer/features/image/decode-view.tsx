@@ -5,12 +5,12 @@
 import cc from 'classcat';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { errorText } from '@shared/tools/bitsmixer/ops';
+import { keptText, type DecodeFacts } from '@shared/tools/bitsmixer/decode-facts';
 import { fitScale } from '@shared/tools/bitsmixer/image-model';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { hintProps } from '@ui/controls/hint-tooltip';
-import { hasFrames, type DecodeFacts, type DecodeState } from './decode-facts';
+import { hasFrames, type DecodeState } from './decode-facts';
 import { SvgNotes } from './svg-notes';
 import { ImageCanvas } from './image-canvas';
 import { useImageData } from './use-image-data';
@@ -137,11 +137,7 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
       )}
       {facts?.damage && (
         <div className={cc([styles.line, styles.kept])} data-bm-decode-kept>
-          {t(`${K}.kept`, {
-            count: facts.rows ?? 0,
-            rows: (facts.rows ?? 0).toLocaleString(i18n.language),
-            why: errorText(facts.damage, opId),
-          })}
+          {keptText(t, facts, facts.damage, opId)}
         </div>
       )}
       {notApplied.length > 0 && (

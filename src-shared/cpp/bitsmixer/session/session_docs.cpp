@@ -356,13 +356,19 @@ json Session::docCommand(const std::string& name, const json& cmd) {
         }
         return spec;
     };
-    // What a step of a compaction writes, or of a check reads, at most; none given: all of it in
-    // one
+    // What a step of a compaction or an export writes, or of a check reads, at most; none given:
+    // all of it in one
     auto stepOf = [&]() -> uint64_t {
         if (!cmd.contains("step")) return UINT64_MAX;
         if (!cmd["step"].is_number_unsigned() || cmd["step"].get<uint64_t>() == 0)
             throw FormError("step: a number of bytes over 0");
         return cmd["step"].get<uint64_t>();
+    };
+    // What the answer to the step before gave; 0 for the first
+    auto number = [&](const char* field) -> uint64_t {
+        if (!cmd.contains(field)) return 0;
+        if (!cmd[field].is_number_unsigned()) throw FormError(name + ": " + field + ": a number");
+        return cmd[field].get<uint64_t>();
     };
 
     // A container's refusal (doc::ContainerError) is the command's error, with its code: the hosts
@@ -435,7 +441,8 @@ json Session::docCommand(const std::string& name, const json& cmd) {
         }
         if (name == "docExport") {
             // Save the data as a file (bitsmixer-sources.md 3.2): an entry's bytes, unmasked, into
-            // a writable file the host opened (the user chose it in a save dialog)
+            // a writable file the host opened (the user chose it in a save dialog). As a check,
+            // nothing is kept between two steps, and the next one may read another container
             std::string d = idString(cmd, "doc");
             if (!cmd.contains("entry") || !cmd["entry"].is_string())
                 throw FormError("docExport: entry");
@@ -448,19 +455,24 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             if (!e) throw doc::ContainerError("entryMissing", en);
             if (!e->plain()) throw doc::ContainerError("entryUnreadable", en);
             const plat::File& out = f.file->file();
-            if (!plat::truncateFile(out, 0)) throw doc::writeError("emptying the file");
-            std::vector<uint8_t> buf(1u << 20);
-            for (uint64_t off = 0; off < e->size;) {
-                auto n = static_cast<size_t>(std::min<uint64_t>(buf.size(), e->size - off));
-                if (!c->readEntry(en, off, buf.data(), n))
+            uint64_t at = number("at");
+            if (at > e->size || (at != 0 && at > plat::fileLength(out)))
+                throw FormError("docExport: at is what the step before answered");
+            const uint64_t end = at + std::min(stepOf(), e->size - at);
+            if (at == 0 && !plat::truncateFile(out, 0)) throw doc::writeError("emptying the file");
+            std::vector<uint8_t> buf(static_cast<size_t>(std::min<uint64_t>(1u << 20, end - at)));
+            while (at < end) {
+                const auto n = static_cast<size_t>(std::min<uint64_t>(buf.size(), end - at));
+                if (!c->readEntry(en, at, buf.data(), n))
                     throw doc::ContainerError("ioError", "reading " + en);
-                if (mask) maskXor(*mask, off, buf.data(), n);
-                if (!plat::writeAt(out, off, buf.data(), n))
+                if (mask) maskXor(*mask, at, buf.data(), n);
+                if (!plat::writeAt(out, at, buf.data(), n))
                     throw doc::writeError("writing the file");
-                off += n;
+                at += n;
             }
-            if (!plat::flushFile(out)) throw doc::writeError("flushing the file");
-            return json{{"written", e->size}, {"ms", ms()}};
+            const bool more = at < e->size;
+            if (!more && !plat::flushFile(out)) throw doc::writeError("flushing the file");
+            return json{{"written", at}, {"more", more}, {"ms", ms()}};
         }
         if (name == "fileWrite") {
             // A text the page makes (a Diff's patch, a Report's page), sent here in order into the
@@ -503,12 +515,6 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             if (!e) throw doc::ContainerError("entryMissing", en);
             // A compressed entry's CRC is of what it unpacks to
             if (!e->plain()) throw doc::ContainerError("entryUnreadable", en);
-            auto number = [&](const char* field) -> uint64_t {
-                if (!cmd.contains(field)) return 0;
-                if (!cmd[field].is_number_unsigned())
-                    throw FormError(std::string("docCheck: ") + field + ": a number");
-                return cmd[field].get<uint64_t>();
-            };
             uint64_t at = number("at");
             const uint64_t before = number("crc");
             if (at > e->size || before > UINT32_MAX)

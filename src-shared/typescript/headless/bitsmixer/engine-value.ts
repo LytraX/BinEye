@@ -6,6 +6,7 @@ import {
   LIST_ENTRY,
   LIST_TRAILER,
   readListTrailer,
+  type ListInfo,
   type ListItemType,
 } from '../../tools/bitsmixer/list-value';
 import { IMAGE_TRAILER, readImageTrailer, type ImageInfo } from '../../tools/bitsmixer/image-value';
@@ -107,6 +108,21 @@ export function settleValue(port: Port): void {
 
 const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 
+/** A list's facts; null for what isn't one */
+export function listInfoOf(port: Port): ListInfo | null {
+  return listInfo(openValue(port, 1));
+}
+
+function listInfo(value: OpenValue): ListInfo | null {
+  const { size } = value;
+  return readListTrailer(value.read(Math.max(0, size - LIST_TRAILER), LIST_TRAILER), size);
+}
+
+/** An op's internal output for its node: a short JSON */
+export function factsOf(port: Port): unknown {
+  return JSON.parse(decoder.decode(openValue(port, VALUE_MAX).head));
+}
+
 function numberFields(
   bytes: Uint8Array
 ): Pick<OutputValue, 'number' | 'bits' | 'signed' | 'float' | 'hex'> {
@@ -141,8 +157,7 @@ export function itemValue(type: ListItemType, bytes: Uint8Array): unknown {
 
 function listItems(type: string, value: OpenValue): OutputValue {
   const { size } = value;
-  const trailer = value.read(Math.max(0, size - LIST_TRAILER), LIST_TRAILER);
-  const info = readListTrailer(trailer, size);
+  const info = listInfo(value);
   if (!info)
     return {
       type,

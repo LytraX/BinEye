@@ -1,7 +1,10 @@
 /** One sheet of a document in the engine: the values of its views, and why one has none */
-import type { BmGraph, BmNodeStatus } from '../../tools/bitsmixer/client/types';
+import type { BmGraph, BmLiftFacts, BmNodeStatus } from '../../tools/bitsmixer/client/types';
+import { lackNotes, type DecodeFacts, type DecodeNote } from '../../tools/bitsmixer/decode-facts';
 import { cutLine, repeatLimitLine, type Cut } from '../../tools/bitsmixer/limit-text';
+import { damagedHint, skippedHint } from '../../tools/bitsmixer/list-notes';
 import { specOf } from '../../tools/bitsmixer/ops';
+import { DECODE_IMAGE } from '../../tools/bitsmixer/projection/converters';
 import {
   hiddenOwner,
   imageOpId,
@@ -25,12 +28,20 @@ import {
 import { QUERY_OP } from '../../tools/bitsmixer/record/record-facts';
 import { documentNode, engineCommand, nodeFields } from '../host';
 import type { NotRun, RunError, RunOutput, StoppedAt } from '../output';
-import { NeedsPage, readValue, settleValue, ValueError } from './engine-value';
+import { factsOf, listInfoOf, NeedsPage, readValue, settleValue, ValueError } from './engine-value';
 import { nodesBefore, wiresOf, type NodeBefore } from './nodes-before';
 import { say } from '../texts';
 import { NOT_WIRED } from './texts';
 import type { Sources } from './sources';
-import { missingInput, portsOf, projectGraph, wireEmpty, wireSource, wireType } from './specs';
+import {
+  leftOutAt,
+  missingInput,
+  portsOf,
+  projectGraph,
+  wireEmpty,
+  wireSource,
+  wireType,
+} from './specs';
 import { checkAnswer, diffAnswer, entropyAnswer, notWired } from './views';
 import { reportAnswer, type ReportSources } from './report';
 
@@ -46,7 +57,12 @@ export const ANSWERS: ReadonlySet<BmUiNode['kind']> = new Set([
 
 /** A view with no wire, and one whose wire brings nothing */
 const NO_INPUT = 'tools.bitsmixer.strip.noInput';
+/** An output of a run per item that no list can hold: no fault of the node */
+export const NO_LIST = 'tools.bitsmixer.list.noList';
 const INPUT_MISSING = 'engine.errors.inputMissing';
+/** Decode image's outputs */
+const ALL_FRAMES = 'all';
+const FACTS = 'facts';
 const NO_NODE = 'engine.errors.graphUnknownNode';
 /** A value that waits for another that never comes */
 const NEVER_READY = 'cli.output.neverReady';
@@ -93,6 +109,32 @@ function limitBefore(
       };
   }
   return undefined;
+}
+
+function skippedNotes(lift: BmLiftFacts, op: string | undefined): DecodeNote[] {
+  const { skipped = 0 } = lift;
+  if (!skipped) return [];
+  const text = skippedHint(say, { skipped, firstSkipped: 0 }, lift, op);
+  return [{ key: 'tools.bitsmixer.list.skippedHint', text }];
+}
+
+/** Of a Decode image: the frames that All frames lacks, and what is wrong with the picture */
+function decodeNotes(node: string, ports: readonly string[]): DecodeNote[] {
+  try {
+    const list = ports.includes(ALL_FRAMES) ? listInfoOf({ node, port: ALL_FRAMES }) : null;
+    const frames = list?.skipped
+      ? [{ key: 'tools.bitsmixer.list.damagedHint', text: damagedHint(say, list) }]
+      : [];
+    // The facts are of the picture, which All frames doesn't need made
+    const isPicture = ports.some(port => port !== ALL_FRAMES);
+    return isPicture
+      ? [...frames, ...lackNotes(say, factsOf({ node, port: FACTS }) as DecodeFacts)]
+      : frames;
+  } catch (error) {
+    // Its own output says why it has no value
+    if (error instanceof ValueError || error instanceof NeedsPage) return [];
+    throw error;
+  }
 }
 
 /** One sheet in the engine, which holds one at a time, as the app's active one */
@@ -218,6 +260,7 @@ export class SheetRun {
       const unread = source ? this.sources.unread.get(source) : undefined;
       if (unread) return { ...unread, node: at };
       const from = port === null ? undefined : edgeTo(edges, { node: at, port })?.from;
+      if (from && leftOutAt(this.sheet, from)) return { key: NO_LIST, node: from.node };
       if (!from) return waits ? { ...none, cause: waits } : none;
       if (this.missing(from.node, from.port) === null) {
         const tree = nodeIn(nodes, from.node)?.kind === 'monitor.tree';
@@ -229,6 +272,38 @@ export class SheetRun {
       output = from.port;
     }
     return none;
+  }
+
+  /**
+   * What the nodes that a view's value comes from left out of it, each on the document's node, as
+   * the node itself says it. What is inside a chain shows only there, so it isn't said
+   */
+  lacksOf(view: BmUiNode): (DecodeNote & { node: string })[] {
+    const { graph, sheet } = this;
+    const starts = sheet.edges
+      .filter(({ to }) => to.node === view.id)
+      .flatMap(edge => wireSource(sheet, edge) ?? []);
+    const before = new Map(starts.flatMap(start => nodesBefore(graph, specOf, start)));
+    const asked = [
+      ...starts,
+      ...[...before.keys()].flatMap(id => wiresOf(graph, id).map(({ from }) => from)),
+    ];
+    const isRun = ([path, { type }]: NodeBefore) =>
+      !path.includes('/') && (type === 'op' || type === 'chain');
+    const paths = [...before].filter(isRun).map(([path]) => path);
+    const statuses = this.statusesOf(paths);
+    return paths.flatMap(path => {
+      const node = graph.nodes[path];
+      const op = node.type === 'op' ? node.op : undefined;
+      const lift = statuses.get(path)?.lift;
+      const ports = asked.filter(from => from.node === path).map(({ port }) => port);
+      const notes = lift
+        ? skippedNotes(lift, op)
+        : op === DECODE_IMAGE
+          ? decodeNotes(path, ports)
+          : [];
+      return notes.map(note => ({ ...note, node: documentNode(path) ?? path }));
+    });
   }
 
   /** The port whose bytes are all of a view's value: a record's are its JSON, an image's its PNG */

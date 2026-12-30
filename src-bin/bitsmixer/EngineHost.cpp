@@ -108,12 +108,14 @@ std::string hostError(const std::string& code, const std::string& message,
     return r.dump();
 }
 
-// The error of `reply` with a file for the page to show, as `values.<name>`
+// `reply` with a file for the page to show: as `values.<name>` of its error, or as its own `<name>`
 std::string withPath(const std::string& reply, const char* name, const std::string& path) {
     Json r = Json::parse(reply);
+    json_object* error = r.get("error");
+    if (!error) return r.set(name, path).dump();
     Json values = Json::object();
     values.set(name, path);
-    json_object_object_add(r.get("error"), "values", values.o);
+    json_object_object_add(error, "values", values.o);
     values.o = nullptr;
     return r.dump();
 }
@@ -1527,7 +1529,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 if (removeStaging) {
                     std::error_code ec;
                     fs::remove(staged.path, ec);
-                    if (ec && reply != kOk) reply = withPath(reply, "left", u8string(staged.path));
+                    if (ec) reply = withPath(reply, "left", u8string(staged.path));
                 }
                 {
                     std::lock_guard<std::mutex> l(d->mu);

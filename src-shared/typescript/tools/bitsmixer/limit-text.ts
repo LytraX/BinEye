@@ -1,8 +1,11 @@
 /** A limit that stopped a node or cut its value, in words */
-import type { TranslationKey } from '@i18n';
+import type { PluralKey, TranslationKey } from '@i18n';
 import { formatSize } from '@shared/utils/format-size';
 
-type Translate = (key: TranslationKey, values?: Record<string, unknown>) => string;
+export type Translate = (
+  key: TranslationKey | PluralKey,
+  values?: Record<string, unknown>
+) => string;
 
 /** Which limit it was, and where it was met, as the engine says them */
 export interface Cut {

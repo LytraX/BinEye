@@ -30,6 +30,7 @@ import type {
 import { hexToBytes, parseHexInput } from '../utils/hex';
 import { sameName } from '../utils/names';
 import { typedIntoNumber, typedText } from '../headless/bitsmixer/inputs';
+import { NO_LIST } from '../headless/bitsmixer/sheet-run';
 import { runAnswers, wasRun } from '../headless/commands/run-result';
 import { ToolRefusal } from './tool';
 import { EditFailure, fail, number, text } from './edit-values';
@@ -729,7 +730,7 @@ export async function runErrors(
       whole = false;
       continue;
     }
-    if (error.key && DECODE_LACKS.has(error.key)) continue;
+    if (error.key === NO_LIST || DECODE_LACKS.has(error.key)) continue;
     const { nodes } = edits.sheetOf(doc, answer.sheetId);
     const id = nodes.some(n => n.id === error.node) ? String(error.node) : answer.id;
     const node = `${answer.sheetId}/${id}`;
