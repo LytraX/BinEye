@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { FORMAT, TRAILER_SCATTERED, TRAILER_SIZE } from '@shared/tools/bitsmixer/record/record';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { STALE_MS } from '@/bitsmixer/stores/old-results';
 import { useRecord } from './use-record';
 
 // A Fields record's enum and flags tables: a read of them that failed is asked again when the view
@@ -36,11 +37,15 @@ let tableReads = 0;
 let failing = 0;
 /** How many reads of the items fail, as while the engine starts a new run */
 let itemsFailing = 0;
+/** Reads that are never answered, by their offset: every one for a value that isn't computed yet */
+let isSilent = (_offset: number) => false;
 const fakeClient = {
   request(_node: string, _port: string | undefined, offset: number, n: number) {
     let result: Promise<unknown>;
     // Each try reads the directory (4 bytes), then the tables it gives
-    if (offset === TABLES_AT && n === 4) {
+    if (isSilent(offset)) {
+      result = new Promise(() => undefined);
+    } else if (offset === TABLES_AT && n === 4) {
       tableReads++;
       result =
         failing-- > 0
@@ -76,6 +81,7 @@ beforeEach(() => {
   tableReads = 0;
   failing = 0;
   itemsFailing = 0;
+  isSilent = () => false;
   useEngineStore.getState().reset();
 });
 
@@ -142,4 +148,33 @@ it('has the view ask again for items whose read failed for a moment', async () =
   await waitFor(() => expect(result.current.version).toBeGreaterThan(before));
   act(() => result.current.want([0], []));
   await waitFor(() => expect(result.current.item(0)).toBeDefined());
+});
+
+it.each([
+  ['anything', () => true],
+  ['the items', (offset: number) => offset === ITEMS_AT],
+])('the rows stay while new values come before %s of the first is read', async (_, silent) => {
+  const end = { node: 'n' };
+  act(() => sync({ n: 'k1' }));
+  const { result } = renderHook(() => useRecord(end));
+  await waitFor(() => expect(result.current.trailer).not.toBeNull());
+  act(() => result.current.want([0], []));
+  await waitFor(() => expect(result.current.item(0)).toBeDefined());
+
+  isSilent = silent;
+  jest.useFakeTimers();
+  try {
+    for (const key of ['k2', 'k3', 'k4']) {
+      act(() => sync({ n: key }));
+      await act(() => jest.advanceTimersByTimeAsync(STALE_MS - 1));
+      act(() => result.current.want([0], []));
+      expect(result.current.item(0)).toBeDefined();
+      expect(result.current.stale).toBe(true);
+    }
+    await act(() => jest.advanceTimersByTimeAsync(1));
+    expect(result.current.stale).toBe(false);
+    expect(result.current.item(0)).toBeUndefined();
+  } finally {
+    jest.useRealTimers();
+  }
 });

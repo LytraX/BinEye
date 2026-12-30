@@ -191,8 +191,10 @@ export function useRecord(end: RecordEnd | null): RecordView {
     pending.current.clear();
     const old = fresh.current;
     fresh.current = new Reads(valueKey);
-    if (same && old.trailer) {
-      shown.current = old;
+    // Values that come fast: one replaced before its rows were here isn't what is shown
+    const kept = shown.current ?? (old.trailer ? old : null);
+    if (same && kept) {
+      shown.current = kept;
       if (staleTimer.current) clearTimeout(staleTimer.current);
       staleTimer.current = setTimeout(() => {
         settle();

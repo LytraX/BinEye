@@ -576,7 +576,7 @@ function TreeMonitorViewImpl({
               )}
             </>
           )}
-          {record.stale && (
+          {isOld && (
             <span
               className={styles.monitorAt}
               {...hintProps({ state: t('tools.bitsmixer.nodes.tree.stale') })}
