@@ -4,6 +4,8 @@ import { LuX } from 'react-icons/lu';
 import styles from './wire-cell.module.scss';
 
 export const WIRE_DROP_CELL = 'data-wire-drop-cell';
+/** On the cell a dragged wire is over */
+export const WIRE_OVER = 'data-wire-over';
 
 export function WireDropCell({
   target,

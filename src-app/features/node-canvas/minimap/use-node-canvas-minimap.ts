@@ -267,7 +267,7 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
 
       trackPointer(
         {
-          closedHand: { clientX: e.clientX, clientY: e.clientY },
+          cursor: { from: { clientX: e.clientX, clientY: e.clientY }, is: 'grabbing' },
           button: e.button,
           onMove(ev) {
             const worldX = (ev.clientX - rect.left - grabX - offsetX) / scale + bounds.minX;
