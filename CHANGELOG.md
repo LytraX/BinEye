@@ -12,6 +12,18 @@ heading per release, newest first, with `### Added`, `### Changed`, `### Changes
 The major version changes with a significant step for BinEye, such as a rewrite. A minor version may
 change what scripts rely on, which is listed under *Changes for scripts*. A patch version only fixes.
 
+## Unreleased
+
+### Added
+
+- Linux: BinEye works inside a Flatpak's sandbox, without access to the network or to your folders. It sees the
+  files you pick, double-click, drop or paste, and shows them by their real names and places. When a sheet's
+  linked files are missing there, *Pick folder…* brings them all back at once.
+
+### Fixed
+
+- Linux: `bineye` started by its name alone, from a folder in your `PATH`, stopped with an error.
+
 ## 4.4.0 – 2026-12-30
 
 This release brings support for images to BitsMixer. You can open a JPEG, PNG, GIF, BMP, WebP or SVG, look at
