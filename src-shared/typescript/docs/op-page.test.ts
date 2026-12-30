@@ -116,6 +116,18 @@ it('uses the full port and setting descriptions when present', () => {
   );
 });
 
+it('shows the op’s table after its parameters', () => {
+  const of = op('bytes.op.test', {});
+  expect(shown(of).some(block => block.kind === 'heading' && block.id === 'table')).toBe(false);
+  of.texts.table = { title: 'The codes', head: ['Name', 'Code'], rows: [['AND', '`0x88`']] };
+  const at = shown(of).findIndex(block => block.kind === 'heading' && block.id === 'table');
+  expect(shown(of)[at + 1]).toEqual({
+    kind: 'table',
+    head: [['Name'], ['Code']],
+    rows: [[['AND'], [{ kind: 'code', children: ['0x88'] }]]],
+  });
+});
+
 const size = (id: string, limits: Partial<OpParam>): OpParam =>
   ({ id, type: 'int', control: 'number', unit: 'bytes', default: 0, ...limits }) as OpParam;
 

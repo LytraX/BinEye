@@ -10060,6 +10060,8 @@ The structured-data categories are:
    and the tooltip otherwise. The op needs a `summary` of up to 160 characters only when the first
    sentence of its description is longer. On an op with two or more outputs, an output whose label is longer
    than 12 characters has a `short` too: its name on the node's strip (UI.md, "Output names").
+   A list that the description would bury, as Raster operation's codes, is a `table` (`title`, `head`,
+   `rows`): the reference page shows it after the parameters, and the node doesn't.
 4. **The code:** `<name>.cpp`, against the interface above: its classes in an anonymous namespace
    inside `namespace bineye::bitsmixer` (so `engine/`'s names and BinEye's shared ones, `text::`,
    `record::`, `ChunkSink`, are found unqualified), ending in `BM_OP(<namespace>, <Class>)`. Code
