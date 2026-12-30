@@ -489,6 +489,7 @@ export default {
     byBrowser: 'In the browser, BinEye updates itself.',
     byMicrosoftStore: 'The Microsoft Store updates BinEye.',
     bySnapStore: 'The Snap Store updates BinEye.',
+    byFlatpak: 'Flatpak updates BinEye.',
     byNobody: 'This copy of BinEye doesn’t check for updates.',
   },
 };

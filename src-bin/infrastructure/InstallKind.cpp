@@ -1,6 +1,9 @@
 #include "InstallKind.h"
 
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <sstream>
 #include <system_error>
 #include <vector>
 
@@ -17,8 +20,7 @@ namespace fs = std::filesystem;
 namespace {
 
 /// Whether `path` is inside `folder`, both with their links resolved
-bool isInside(const fs::path& path, const std::string& folder) {
-    const fs::path named(folder);
+bool isInside(const fs::path& path, const fs::path& named) {
     if (!named.is_absolute()) return false;
     std::error_code error;
     const fs::path inner = fs::weakly_canonical(path, error);
@@ -49,6 +51,12 @@ bool hasUninstaller(const fs::path& exe) {
 std::string environment(const char* variable) {
     const char* value = std::getenv(variable);
     return value ? value : "";
+}
+
+std::optional<std::string> flatpakInfo() {
+    std::ifstream file("/.flatpak-info", std::ios::binary);
+    if (!file) return std::nullopt;
+    return std::string(std::istreambuf_iterator<char>(file), {});
 }
 #endif
 
@@ -86,6 +94,7 @@ Kind classify(const Facts& facts) {
     case System::MacOS:
         return Kind::MacOS;
     case System::Linux:
+        if (facts.flatpakInfo && isInside(facts.exe, facts.flatpakApp)) return Kind::Flatpak;
         if (isInside(facts.exe, facts.snap)) return Kind::Snap;
         if (!facts.appImage.empty() && isInside(facts.exe, facts.appDir)) return Kind::AppImage;
         return Kind::Unknown;
@@ -108,8 +117,32 @@ Kind detect() {
     facts.snap = environment("SNAP");
     facts.appImage = environment("APPIMAGE");
     facts.appDir = environment("APPDIR");
+    facts.flatpakInfo = flatpakInfo();
 #endif
     return classify(facts);
+}
+
+std::string flatpakId(const std::string& info) {
+    std::istringstream lines(info);
+    std::string line;
+    // A sandbox made of a runtime alone has [Runtime] in its place: no app to start again
+    bool ofApp = false;
+    while (std::getline(lines, line)) {
+        if (!line.empty() && line.front() == '[') {
+            ofApp = line == "[Application]";
+        } else if (ofApp && line.rfind("name=", 0) == 0) {
+            return line.substr(5);
+        }
+    }
+    return {};
+}
+
+std::string flatpakId() {
+#ifdef __linux__
+    return flatpakId(flatpakInfo().value_or(std::string()));
+#else
+    return {};
+#endif
 }
 
 const char* name(Kind kind) {
@@ -126,6 +159,8 @@ const char* name(Kind kind) {
         return "microsoft-store";
     case Kind::Snap:
         return "snap";
+    case Kind::Flatpak:
+        return "flatpak";
     case Kind::Unknown:
         break;
     }

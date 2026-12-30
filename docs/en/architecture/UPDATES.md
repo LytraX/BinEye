@@ -17,11 +17,13 @@ Only a copy with no updater of its own:
 | AppImage: `$APPIMAGE` is set, and the program is inside `$APPDIR` | `appimage` | yes |
 | Microsoft Store: the process has a package identity | `microsoft-store` | no |
 | Snap: the program is inside `$SNAP` | `snap` | no |
+| Flatpak: `/.flatpak-info` is there, and the program is inside `/app` | `flatpak` | no |
 | Any other Linux program | `null` | no |
 | Web, PWA, VS Code | no host | no |
 
 An environment variable alone decides nothing: a program started from a snap or an AppImage inherits
-its variables, so the program's own path has to be inside.
+its variables, so the program's own path has to be inside. A Flatpak is told by the file that Flatpak puts
+into each sandbox, and by the program's own path too: another app's terminal may be in one.
 
 The host registers `checkForUpdate` only in a copy that checks. The page reads that: with no binding,
 `updates` (`updates.ts`) is null, and there's no question, notice, setting, stored key or request.

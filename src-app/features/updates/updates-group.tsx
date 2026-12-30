@@ -77,6 +77,8 @@ function elsewhere(): string {
       return 'ui.updates.byMicrosoftStore';
     case InstallKinds.Snap:
       return 'ui.updates.bySnapStore';
+    case InstallKinds.Flatpak:
+      return 'ui.updates.byFlatpak';
     default:
       return 'ui.updates.byNobody';
   }

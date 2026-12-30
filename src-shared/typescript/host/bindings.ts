@@ -116,6 +116,7 @@ export const InstallKinds = {
   AppImage: 'appimage',
   MicrosoftStore: 'microsoft-store',
   Snap: 'snap',
+  Flatpak: 'flatpak',
 } as const;
 
 export type InstallKind = (typeof InstallKinds)[keyof typeof InstallKinds];
