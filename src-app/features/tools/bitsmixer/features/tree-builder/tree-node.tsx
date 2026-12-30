@@ -185,6 +185,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
   const drag = useRowDrag(
     listRef,
     TREE_ROW_ATTRIBUTE,
+    node.rows,
     (row, boxes, point) => {
       const drop = treeDrop(row, boxes, point, byId, children);
       if (!drop) return null;

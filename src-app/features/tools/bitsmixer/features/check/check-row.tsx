@@ -67,10 +67,6 @@ interface CheckRowProps {
   selected: boolean;
   onSelect: (row: string) => void;
   open: { chip: 'what' | 'is'; seq: number } | null;
-  /** This row is being dragged */
-  dragging?: boolean;
-  /** A row is being dragged (the grips' hints stay hidden) */
-  dragActive?: boolean;
   /** A press on the row's grip: starts dragging it */
   onGrip?: (row: string, e: React.MouseEvent) => void;
 }
@@ -86,8 +82,6 @@ function CheckRowComponent({
   selected,
   onSelect,
   open,
-  dragging = false,
-  dragActive = false,
   onGrip,
 }: CheckRowProps) {
   const { t: tr } = useTranslation();
@@ -143,7 +137,6 @@ function CheckRowComponent({
         styles.item,
         result.state === 'off' && styles.row_off,
         selected && styles.rowSelected,
-        dragging && styles.rowDragged,
       ])}
       data-bm-check-row={row.id}
       data-bm-check-state={result.state}
@@ -211,8 +204,7 @@ function CheckRowComponent({
           }}
         >
           <LuGripVertical aria-hidden />
-          {/* Not while dragging: the hint would stay over the rows */}
-          {!dragActive && <HoverHint kind="help" hint={() => t(`${K}.dragHint`)} />}
+          <HoverHint kind="help" hint={() => t(`${K}.dragHint`)} />
         </span>
       )}
       <div className={styles.row} data-bm-check-chips={row.id}>

@@ -3903,7 +3903,24 @@ references on save.
 
 What a row is made of is in `features/tree/row-parts.tsx`, which Fake data's fields are drawn with too:
 the handle, the kind, the switch, the buttons at the end with their menu, the sentence under a row that
-is wrong and the line where a dragged row would go. How a row is dragged is the canvas's (`useRowDrag`).
+is wrong and the line where a dragged row would go.
+
+## Rows dragged by their grip
+
+The rows of Fake data, Check and the Tree node are dragged the same way (`node-canvas/geometry/`). The hand
+is closed from the press on, wherever the pointer is (`grip-press.ts`): a cover lies over the page
+until the drag is over, as for a tab. The wheel scrolls the list, and so does the pointer near its top or
+bottom edge, faster the nearer it is, by time and not by frame. Escape, a release outside the
+window and a window that loses the focus change nothing, and a change of the rows meanwhile (an undo, an
+agent) gives the drag up. Nothing of a drag makes the list longer.
+
+- **Fake data and Check: the rows move** (`useRowMove`). The row held follows the pointer inside the
+  list, over the others, on an opaque ground, and they slide out of its way in 150 ms. Its place changes
+  when its edge passes the middle of a neighbour, measured where the rows lay at the press: a tall row
+  doesn't go to and fro over a short one. Let go, it settles in the gap, and only then the list
+  is put in its new order, in one change. Until then the rows' `transform`s are all that changes, written on
+  the elements: React keeps its order and draws nothing. With `prefers-reduced-motion` nothing slides.
+- **The Tree node: a line** (`useRowDrag`), as a drag there also decides the depth.
 
 ## Fake data's fields
 
@@ -4120,10 +4137,8 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
   ports wired, free and kept, every node's bottom edge.
 - **Rows, moved and read:**
   - **A row dragged by its grip:** a grip (`LuGripVertical`) at the row's left edge, shown on
-    hover (and hidden on every row while a drag is under way); the drop place is a line in the gap
-    between two rows. Escape and a release outside the window cancel. The list scrolls on animation
-    frames while the pointer is at its top or bottom edge. It moves the row as _Move up_ and
-    _Move down_ do (`useRowDrag`, `dropPlace`, tested). Revealing a row from status focuses the list.
+    hover; the rows move ([Rows dragged by their grip](#rows-dragged-by-their-grip)). It moves the row as
+    _Move up_ and _Move down_ do. Revealing a row from status focuses the list.
   - **A _starts with_ or _ends with_ failure** highlights the compared range at the value's start
     or end (the typed value's length, or the other input's size: `edgeRange`), in the Hex and Text
     views of the left value, as a difference is.

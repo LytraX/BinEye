@@ -17,7 +17,7 @@ import {
 import type { Point } from '@shared/domain/geometry';
 import { dragCover } from '@ui/drag-cover';
 import { ownerWindowOf } from '@ui/owner-window';
-import { isDragFrom, isIn, trackPointer } from '@ui/pointer-session';
+import { ignoreClick, isDragFrom, isIn, trackPointer } from '@ui/pointer-session';
 import { placeIn, scrollWay, type TabPlace } from './tab-place';
 
 /** How fast a strip scrolls under a tab held near its end, in CSS px a millisecond */
@@ -65,22 +65,6 @@ interface Held {
 
 const sameLine = (a: Line, b: Line): boolean =>
   a?.x === b?.x && a?.top === b?.top && a?.height === b?.height;
-
-/** The mouse's click that ends a drag isn't one on what is under it: the next press ends this */
-function ignoreClick(win: Window): void {
-  const stop = (e: MouseEvent) => {
-    // One of the keys
-    if (e.detail === 0) return;
-    e.preventDefault();
-    e.stopPropagation();
-  };
-  const over = () => {
-    win.removeEventListener('click', stop, true);
-    win.removeEventListener('mousedown', over, true);
-  };
-  win.addEventListener('click', stop, true);
-  win.addEventListener('mousedown', over, true);
-}
 
 export function useTabDrag({
   listRef,

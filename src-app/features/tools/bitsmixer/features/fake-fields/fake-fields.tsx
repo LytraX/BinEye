@@ -21,7 +21,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/fake-fields';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
-import { useRowDrag } from '@features/node-canvas/geometry/use-row-drag';
+import { useRowMove } from '@features/node-canvas/geometry/use-row-move';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { InlineField } from '@ui/controls/inline-field/inline-field';
 import { TextField } from '@ui/controls/text-field/text-field';
@@ -32,7 +32,6 @@ import { useNodeError } from '../nodes/use-node-error';
 import {
   RowChoice,
   rowClasses,
-  RowDropLine,
   RowGrip,
   RowProblem,
   RowSwitch,
@@ -85,28 +84,13 @@ export function FakeFields({ nodeId, value, label, disabled, onChange }: FakeFie
     },
     []
   );
-  const drag = useRowDrag<number>(
-    listRef,
-    ROW_ATTRIBUTE,
-    (row, boxes, point) => {
-      const from = boxes.findIndex(box => box.id === row);
-      const hit = boxes.findIndex(box => point.y < box.rect.bottom);
-      const over = hit < 0 ? boxes.length - 1 : hit;
-      if (from < 0 || over === from) return null;
-      const { rect } = boxes[over];
-      const after = point.y >= rect.top + rect.height / 2;
-      const place = over + (after ? 1 : 0);
-      return {
-        target: place > from ? place - 1 : place,
-        edge: after ? rect.bottom : rect.top,
-      };
-    },
-    (row, index) => edit({ action: 'move', id: Number(row), index })
+  const startMove = useRowMove(listRef, ROW_ATTRIBUTE, fields, (row, index) =>
+    edit({ action: 'move', id: Number(row), index })
   );
-  const startDrag = useRef(drag.start);
-  startDrag.current = drag.start;
+  const latestStart = useRef(startMove);
+  latestStart.current = startMove;
   const grip = useMemo(
-    () => (id: number, event: MouseEvent) => startDrag.current(String(id), event),
+    () => (id: number, event: MouseEvent) => latestStart.current(String(id), event),
     []
   );
 
@@ -137,7 +121,6 @@ export function FakeFields({ nodeId, value, label, disabled, onChange }: FakeFie
             key={field.id}
             field={field}
             selected={field.id === selected}
-            dragging={drag.state?.row === String(field.id)}
             readOnly={readOnly}
             full={full}
             problem={error && refused === field.id ? errorText(error) : undefined}
@@ -147,7 +130,6 @@ export function FakeFields({ nodeId, value, label, disabled, onChange }: FakeFie
             grip={grip}
           />
         ))}
-        {drag.state?.lineY != null && <RowDropLine top={drag.state.lineY} data-bm-fake-drop />}
       </div>
       {!readOnly && (
         <div className={styles.add}>
@@ -177,7 +159,6 @@ export function FakeFields({ nodeId, value, label, disabled, onChange }: FakeFie
 interface FieldRowProps {
   field: FakeField;
   selected: boolean;
-  dragging: boolean;
   readOnly: boolean;
   full: boolean;
   problem?: string;
@@ -191,7 +172,6 @@ interface FieldRowProps {
 const FieldRow = memo(function FieldRow({
   field,
   selected,
-  dragging,
   readOnly,
   full,
   problem,
@@ -235,7 +215,6 @@ const FieldRow = memo(function FieldRow({
       className={rowClasses.row}
       {...{ [ROW_ATTRIBUTE]: id }}
       data-row-selected={selected || undefined}
-      data-row-dragging={dragging || undefined}
       data-bm-fake-problem={!!problem || undefined}
       onMouseDownCapture={() => select(id)}
       onFocusCapture={() => select(id)}

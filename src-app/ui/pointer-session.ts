@@ -89,6 +89,22 @@ export function trackPointer(
   return cancel;
 }
 
+/** The mouse's click that ends a drag isn't one on what is under it: the next press ends this */
+export function ignoreClick(win: Window): void {
+  const stop = (e: MouseEvent) => {
+    // One of the keys
+    if (e.detail === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const over = () => {
+    win.removeEventListener('click', stop, true);
+    win.removeEventListener('mousedown', over, true);
+  };
+  win.addEventListener('click', stop, true);
+  win.addEventListener('mousedown', over, true);
+}
+
 /**
  * Prevent text selection / native drag on a mouse down that starts a pan or drag (a native drag
  * swallows the mouse up). Preventing it also stops focus moving, so blur explicitly instead.

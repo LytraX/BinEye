@@ -12,6 +12,19 @@
   opacity: 0.45;
 }
 
+// A row held by its grip lies over the others, with a ground they don't show through
+.row[data-row-held] {
+  position: relative;
+  z-index: 1;
+  border-radius: 4px;
+  background: linear-gradient(var(--joy-colour-app-row-selected) 0 0), var(--node-background-color);
+  box-shadow: 0 2px 8px var(--joy-colour-app-shadow-drag);
+}
+
+.row[data-row-held='settling'] {
+  box-shadow: none;
+}
+
 .actions {
   display: flex;
   align-items: center;
