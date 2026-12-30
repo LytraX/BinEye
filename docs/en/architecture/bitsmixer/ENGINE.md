@@ -4622,17 +4622,22 @@ IV, then the last block masked with one of the two subkeys. *Cipher* says the ke
 | --- | --- | --- | --- |
 | PBKDF2 | `kdf.pbkdf2.derive` | RFC 8018 section 5.2 with HMAC | the password in; *Salt* (a port), *Iterations* 1 to 2³² − 1 (600,000 by default), *Hash* (HMAC's), *Length* 1 B to 1 MiB (32) |
 | scrypt | `kdf.scrypt.derive` | RFC 7914 | the password in; *Salt*, *N* (16,384), *r* (8), *p* (1), *Length* (64) |
+| Argon2 | `kdf.argon2.derive` | RFC 9106, version 1.3 | the password in; *Variant* (Argon2id, the default, Argon2i, Argon2d), *Salt*, *Memory* in KiB (65,536), *Passes* (3), *Lanes* (4), *Length* 4 B to 1 MiB (32), *Secret* and *Associated data* (ports); out the key and *Encoded*, the text password stores keep |
+| Argon2 verify | `kdf.argon2.verify` | the same, and version 1.0 | the password and the stored text in; *Secret*, *Associated data*; out *Valid* and *Settings* (a record) |
 | HKDF | `kdf.hkdf.derive` | RFC 5869 with HMAC | the key material in (for Expand only, the pseudorandom key); *Mode* (extract and expand, the default; extract only; expand only), *Hash*, *Salt*, *Info* (ports), *Length* |
 
-- **In steps** (`WholeOp::step`): OpenSSL's PBKDF2, scrypt and HKDF each run in one call, with no
-  place for a cancel or a step, so the KDFs are written here on OpenSSL's digests (`hash/digest.h`'s
-  `Pbkdf2`, `Hmac`; scrypt's Salsa20/8 and BlockMix in `scrypt.cpp`).
+- **In steps** (`WholeOp::step`): OpenSSL's PBKDF2, scrypt, HKDF and Argon2 each run in one call, with
+  no place for a cancel or a step, so the KDFs are written here on OpenSSL's digests (`hash/digest.h`'s
+  `Pbkdf2`, `Hmac`; scrypt's Salsa20/8 and BlockMix in `scrypt.cpp`; Argon2 in `hash/argon2.h`).
   - PBKDF2 runs about its step's budget of iterations a step (an iteration hashes two blocks: 2,048
     a step on the web), keeping its place in the block under way; its progress is the iterations
     done of all (blocks × iterations). 10⁸ iterations show their progress and cancel within a step.
   - scrypt runs about its budget's BlockMix calls a step (each 128 × r bytes of Salsa20/8): ROMix's
     N filling V, then N reading it back, for each of B's p blocks; its progress the calls done of
     2 × N × p. Its two PBKDF2-HMAC-SHA256 calls have one iteration each.
+  - Argon2 fills about its budget's blocks of 1 KiB a step, the lanes one after another: within a
+    slice no lane reads what another writes in it, so threads would change the time only. Its
+    progress is the blocks done of the memory × the passes.
   - HKDF is at most 255 HMACs of short messages: one step.
 - **Integers** are wired-able ("Wired integer parameters"): a float or a value out of range is the
   node's error naming the parameter, never rounded or clamped.
@@ -4642,6 +4647,8 @@ IV, then the last block masked with one of the two subkeys. *Cipher* says the ke
     r), more than the run's memory budget of 256 MiB" (`memory`, a limit error). V is the op's own,
     outside the store. RFC 7914's fourth case (N = 2²⁰, r = 8: 1 GiB) is refused under the default
     budget, as a vector says.
+  - **Argon2's memory** the same way (`memory`), and at least 8 KiB a lane, as RFC 9106 has it
+    (`memoryLow`). Its salt may be any length, where OpenSSL refuses one under 8 bytes.
   - **RFC 7914's own:** N a power of two over 1 (`notPowerOfTwo`), r × p < 2³⁰ (`rp`), N <
     2^(128 × r / 8) (`nr`: with r = 1, N up to 2¹⁵).
   - **HKDF's** 255 × the hash's size (`tooLong`, naming both); Expand only from a pseudorandom key
@@ -4649,6 +4656,13 @@ IV, then the last block masked with one of the two subkeys. *Cipher* says the ke
   - **PBKDF2's** iterations up to 2³² − 1 and the lengths up to 1 MiB are the parameters' ranges
     (RFC 8018 allows longer keys; a key past 1 MiB isn't a key).
 - **Out:** the key as `bytes`.
+- **Argon2's text** is `$argon2id$v=19$m=65536,t=3,p=4$<salt>$<tag>`, the salt and the tag in Base64
+  without padding. It has neither the secret nor the associated data. Argon2 verify takes *m*, *t* and
+  *p* in any order, `v=16` and a text without `v=` as version 1.0 (which overwrote its blocks in
+  later passes instead of XORing them), and refuses any other part in words.
+- **Argon2's vectors** are `argon2-oracle.py`'s: RFC 9106's three, and OpenSSL's command line
+  (`openssl kdf`) for the rest; the few with a salt OpenSSL refuses are the script's own Argon2's,
+  which first gives all the others.
 
 ### The vectors
 
@@ -10352,6 +10366,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | Fields records against the page's reader | `node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` (it runs the model test with `BM_FIELDS_DUMP`) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
+| Argon2's and Argon2 verify's vectors and examples | `python -I -B scripts/bitsmixer/argon2-oracle.py` (checks with OpenSSL's command line, 3.2 or later; `--write` writes them) |
 | Checksum's, Luhn's, CMAC's, BCD's, LEB128's and Parse TLV's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them, `--cavp <dir>` CMAC's from NIST's files) |
 | The hashes' speed (never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |

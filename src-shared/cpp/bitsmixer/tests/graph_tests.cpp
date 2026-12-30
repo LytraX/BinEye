@@ -702,7 +702,7 @@ void runOpenSslChecks(std::ofstream* report, Tally& t) {
         have[n] = md(n);
         t.check(have[n], std::string("OpenSSL has ") + n);
     }
-    for (const char* n : {"PBKDF2", "SCRYPT", "HKDF"}) {
+    for (const char* n : {"PBKDF2", "SCRYPT", "HKDF", "ARGON2ID"}) {
         have[n] = kdf(n);
         t.check(have[n], std::string("OpenSSL has ") + n);
     }

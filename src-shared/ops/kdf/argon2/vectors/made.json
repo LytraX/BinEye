@@ -1,0 +1,565 @@
+{
+  "source": "Made by scripts/bitsmixer/argon2-oracle.py: each tag from OpenSSL's command line (openssl kdf), those with a salt under 8 bytes, which it refuses, from the script's own Argon2",
+  "made": true,
+  "cases": [
+    {
+      "name": "argon2d, 256 KiB, 2 passes, 1 lane",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1,
+        "variant": "argon2d"
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "485ef171b9cc61b3444ee55cc3a5f6fbda866f79b9f50fdd1efe53660dedabb1"
+        },
+        "encoded": {
+          "text": "$argon2d$v=19$m=256,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$SF7xcbnMYbNETuVcw6X2+9qGb3m59Q/dHv5TZg3tq7E"
+        }
+      }
+    },
+    {
+      "name": "argon2i, 256 KiB, 2 passes, 1 lane",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1,
+        "variant": "argon2i"
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c963525e843e1f723a0ef942d65827d32ba2d82a6ba3f6a935273690d987dce1"
+        },
+        "encoded": {
+          "text": "$argon2i$v=19$m=256,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$yWNSXoQ+H3I6DvlC1lgn0yui2Cpro/apNSc2kNmH3OE"
+        }
+      }
+    },
+    {
+      "name": "argon2id, 256 KiB, 2 passes, 1 lane",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7989cae79eab72e4e4f4124a6acde0796b3cb91920807721145cf29a5a1daaa6"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=256,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$eYnK556rcuTk9BJKas3geWs8uRkggHchFFzymlodqqY"
+        }
+      }
+    },
+    {
+      "name": "argon2d, 1 pass, 3 lanes",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 1,
+        "lanes": 3,
+        "variant": "argon2d"
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cf9c42d4fcd3d35c576d1811ff58e12ffffa23087a97ccba0a4c7092b8e0971b"
+        },
+        "encoded": {
+          "text": "$argon2d$v=19$m=256,t=1,p=3$AAECAwQFBgcICQoLDA0ODw$z5xC1PzT01xXbRgR/1jhL//6Iwh6l8y6Ckxwkrjglxs"
+        }
+      }
+    },
+    {
+      "name": "argon2i, 1 pass, 3 lanes",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 1,
+        "lanes": 3,
+        "variant": "argon2i"
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "633629406feb41b54c14280316fda5919df71c0f9800fb992eb3e771138ba600"
+        },
+        "encoded": {
+          "text": "$argon2i$v=19$m=256,t=1,p=3$AAECAwQFBgcICQoLDA0ODw$YzYpQG/rQbVMFCgDFv2lkZ33HA+YAPuZLrPncROLpgA"
+        }
+      }
+    },
+    {
+      "name": "argon2id, 1 pass, 3 lanes",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 1,
+        "lanes": 3
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ace4fdf308543d97179eed10e45e2d5651484511e730cdb3981e24860302bcc3"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=256,t=1,p=3$AAECAwQFBgcICQoLDA0ODw$rOT98whUPZcXnu0Q5F4tVlFIRRHnMM2zmB4khgMCvMM"
+        }
+      }
+    },
+    {
+      "name": "argon2i, segments longer than 128 blocks",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 640,
+        "passes": 2,
+        "lanes": 1,
+        "variant": "argon2i"
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6718f1284f5f57f9e4fef1b60bf48134ceb19ed91a78bd51d509246cac21255f"
+        },
+        "encoded": {
+          "text": "$argon2i$v=19$m=640,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$ZxjxKE9fV/nk/vG2C/SBNM6xntkaeL1R1QkkbKwhJV8"
+        }
+      }
+    },
+    {
+      "name": "argon2id, segments longer than 128 blocks, 2 lanes",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 1500,
+        "passes": 2,
+        "lanes": 2
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "931f6716db06b5347a83342be71e1baad19282db877d86bc3b2d831c94fee380"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=1500,t=2,p=2$AAECAwQFBgcICQoLDA0ODw$kx9nFtsGtTR6gzQr5x4bqtGSgtuHfYa8Oy2DHJT+44A"
+        }
+      }
+    },
+    {
+      "name": "a memory that is rounded down to whole slices",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 271,
+        "passes": 2
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ec45a35ecd54f5c3f6851eeeec6421f86c5719e00e9d8d358f7dde7c78fab002"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=271,t=2,p=4$AAECAwQFBgcICQoLDA0ODw$7EWjXs1U9cP2hR7u7GQh+GxXGeAOnY01j33efHj6sAI"
+        }
+      }
+    },
+    {
+      "name": "the least memory for its lanes",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 40,
+        "passes": 4,
+        "lanes": 5
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3aeeeb9f0728bea9d5b5ad74e288269cc56c9c44c5615f4432558b69325f1a59"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=40,t=4,p=5$AAECAwQFBgcICQoLDA0ODw$Ou7rnwcovqnVta104ogmnMVsnETFYV9EMlWLaTJfGlk"
+        }
+      }
+    },
+    {
+      "name": "4 bytes, the shortest",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1,
+        "length": 4
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ad428ed8"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=256,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$rUKO2A"
+        }
+      }
+    },
+    {
+      "name": "64 bytes, BLAKE2b's longest",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1,
+        "length": 64
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "599b5e666081d5a097d6a6cc4cbdbc6b924fc414ba05275030bdde827eb320081dab8b40013b816e541bc53d5f1b5b8a584aa796d8b76cdc93185e7fd157e0c9"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=256,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$WZteZmCB1aCX1qbMTL28a5JPxBS6BSdQML3egn6zIAgdq4tAATuBblQbxT1fG1uKWEqnlti3bNyTGF5/0VfgyQ"
+        }
+      }
+    },
+    {
+      "name": "65 bytes, one more",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1,
+        "length": 65
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9514c88f631b87dccf6c92c33187cb0a00ad36df8655029558250c92f8fe2a188eac7c2588775af0761c9e87c3c389de50c93f033c5e18dd34515e510c69415169"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=256,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$lRTIj2Mbh9zPbJLDMYfLCgCtNt+GVQKVWCUMkvj+KhiOrHwliHda8HYcnofDw4neUMk/AzxeGN00UV5RDGlBUWk"
+        }
+      }
+    },
+    {
+      "name": "1,000 bytes",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1,
+        "length": 1000
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ad9b9daff94b0dee8b04af1da716f6904737ac41fb6e173ade63bf8f651477cc307b12078baa58c4c1aa3c57085c8e78cc7c73c17680f92dc80cbbea4ccb496742ccba35b7d265ef08ccbc4d7069472ad47bd3e6f4ecd674d56c25c3810e17f4325055cbbf6aeb7d110478aefb86e10df451b6baab0440062bd9f790f40d4c088121513144759c5174ba4ddeb4edbe2c7b328d140e556cbdf657c5ab53c5099cf3a10b8a1c6d419a9436ce8ee99084353804d552b40fd642b4f13bdd263d9d495f68981117d5a99a91281754ee6f7140f045eeb8ff5e36c310ae4fbc5594028e4a6e76f8f76d3ef8488d6279d3dafb5c2e76eaefddc428b35eca37d171f567df5a9a3cfbd0f3fd3d867e756db357f54016771b9186fea6f76d0df5877f2bf0757697feb5766705bcd800b315b554a5bff9a0facfddd17f70756c51787510830f4b77b71272d318595eea8e4ab4db88c97de2dbd83f54d3c89a2f68e10879db6ff6db4dcb1a89c4a4282460ffa039ebff67ac38bfe3e867833df6bca6b35596c3d040995a8b812a9c9e262f59552bc26aea7afe7748c09d797e5d52c1600f7652b81fda5094da3b578387d97b21576b621127396b35b3dc17436533eb9eb7de2245012db582bd6674c506ba7b40a9f5736281378e4ae8e683eec6f8be2aa1a99f191402fae0396a0e8611d03dbafdc33267c90dd06d994e8f699f3c23c23bae3926bada93e668ac980926aee34e0cf144b2147ed4ae07b5473e9f0dc521e24a177be71fe86057ccace7f2eff7edbadc29ef95f1c194bc6c74cf757ce914e3ff6d2d814dd9afe4e428acb78107df599c14021ec2f165f396045da9dbb6885ba32f0b3f7a884ca1ec0702e0d37ccf5ba7309100572d2a6eb36b3b59920684f033826ef904269362861577535db518797d62de5f5746715d117d146683a0fd5762571daa192fe947cd1e6c119172edeb38c8f8a2b7bf3401d66b3c9e72e2b9ba403bb1c5da94b6d275a74d65942b44b14c3ccda7f5ae2af891710060d9231ea3a7a18ac48b74b37eb67d30ae0becaf8d9705ce6d6245f066218c62fdbae40acdad7f76fabab4ec4e241b77e327e39b54e97838d4baaf154fcd139def659c7c93b4633e674e7603cf5dacdd192ae58c336f7acabb78f3d6ca0fd3379090d1040e3fb868ab1b83b64081ce8b07e46f54a6611f1a55ed99c0fe4c7a81072f410ca561ae07e15669d85f478b2a2d9bc9575046ceac0db372f83cf62b23fe9cc8f62d289a98685fa1dfc86d90c6596dbd8a3742970fa826fe2c81a5709f8136650ebbfd093def2fad042ff0ca44b8c2a36e1fc30c849a3ba8e4489cfebb759c2446fc65c68bfe0b042d71057313d8c70c01e059e80bd7838fb45abe878223a08cda819828b39a18093e6e5e0e"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=256,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$rZudr/lLDe6LBK8dpxb2kEc3rEH7bhc63mO/j2UUd8wwexIHi6pYxMGqPFcIXI54zHxzwXaA+S3IDLvqTMtJZ0LMujW30mXvCMy8TXBpRyrUe9Pm9OzWdNVsJcOBDhf0MlBVy79q630RBHiu+4bhDfRRtrqrBEAGK9n3kPQNTAiBIVExRHWcUXS6Td607b4sezKNFA5VbL32V8WrU8UJnPOhC4ocbUGalDbOjumQhDU4BNVStA/WQrTxO90mPZ1JX2iYERfVqZqRKBdU7m9xQPBF7rj/XjbDEK5PvFWUAo5Kbnb4920++EiNYnnT2vtcLnbq793EKLNeyjfRcfVn31qaPPvQ8/09hn51bbNX9UAWdxuRhv6m920N9Yd/K/B1dpf+tXZnBbzYALMVtVSlv/mg+s/d0X9wdWxReHUQgw9Ld7cSctMYWV7qjkq024jJfeLb2D9U08iaL2jhCHnbb/bbTcsaicSkKCRg/6A56/9nrDi/4+hngz32vKazVZbD0ECZWouBKpyeJi9ZVSvCaup6/ndIwJ15fl1SwWAPdlK4H9pQlNo7V4OH2XshV2tiESc5azWz3BdDZTPrnrfeIkUBLbWCvWZ0xQa6e0Cp9XNigTeOSujmg+7G+L4qoamfGRQC+uA5ag6GEdA9uv3DMmfJDdBtmU6PaZ88I8I7rjkmutqT5mismAkmruNODPFEshR+1K4HtUc+nw3FIeJKF3vnH+hgV8ys5/Lv9+263CnvlfHBlLxsdM91fOkU4/9tLYFN2a/k5Cist4EH31mcFAIewvFl85YEXanbtohboy8LP3qITKHsBwLg03zPW6cwkQBXLSpus2s7WZIGhPAzgm75BCaTYoYVd1NdtRh5fWLeX1dGcV0RfRRmg6D9V2JXHaoZL+lHzR5sEZFy7es4yPiit780AdZrPJ5y4rm6QDuxxdqUttJ1p01llCtEsUw8zaf1rir4kXEAYNkjHqOnoYrEi3SzfrZ9MK4L7K+NlwXObWJF8GYhjGL9uuQKza1/dvq6tOxOJBt34yfjm1TpeDjUuq8VT80Tne9lnHyTtGM+Z052A89drN0ZKuWMM296yrt489bKD9M3kJDRBA4/uGirG4O2QIHOiwfkb1SmYR8aVe2ZwP5MeoEHL0EMpWGuB+FWadhfR4sqLZvJV1BGzqwNs3L4PPYrI/6cyPYtKJqYaF+h38htkMZZbb2KN0KXD6gm/iyBpXCfgTZlDrv9CT3vL60EL/DKRLjCo24fwwyEmjuo5Eic/rt1nCRG/GXGi/4LBC1xBXMT2McMAeBZ6AvXg4+0Wr6HgiOgjNqBmCizmhgJPm5eDg"
+        }
+      }
+    },
+    {
+      "name": "no password",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a25af814078766345e111db549afa95cfaf5b37c393167f4b9fe50eda83f6f87"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=256,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$olr4FAeHZjReER21Sa+pXPr1s3w5MWf0uf5Q7ag/b4c"
+        }
+      }
+    },
+    {
+      "name": "a password longer than a BLAKE2b block, not text",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1
+      },
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6944f0dd51c226ff7d32643c7ffc99bcf3368e8060dfe206d4cf909030b47a47"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=256,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$aUTw3VHCJv99MmQ8f/yZvPM2joBg3+IG1M+QkDC0ekc"
+        }
+      }
+    },
+    {
+      "name": "a secret",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1,
+        "secret": {
+          "hex": "706570706572"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c6432b9205ba782c6743fd275411f73b41c4238df90d90dabc6781ba64de8546"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=256,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$xkMrkgW6eCxnQ/0nVBH3O0HEI435DZDavGeBumTehUY"
+        }
+      }
+    },
+    {
+      "name": "associated data",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1,
+        "associated": {
+          "hex": "75736572203137"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b1dbec310c3ad29cb496044a824a44e50957086ce246fbeaf45e9e3230f9b4e6"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=256,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$sdvsMQw60py0lgRKgkpE5QlXCGziRvvq9F6eMjD5tOY"
+        }
+      }
+    },
+    {
+      "name": "no salt",
+      "params": {
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "efdc7a08e226e0281becc278259fcef9d4d61e280ea77ed5ef9a5694525c7061"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=256,t=2,p=1$$79x6COIm4Cgb7MJ4JZ/O+dTWHigOp37V75pWlFJccGE"
+        }
+      }
+    },
+    {
+      "name": "a salt of 7 bytes",
+      "params": {
+        "salt": {
+          "hex": "00010203040506"
+        },
+        "memory": 256,
+        "passes": 2,
+        "lanes": 1,
+        "variant": "argon2i"
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "99d4f74899b0967202c7e8a6744b599e1fde9fef8fb3865a608f3cde1139c453"
+        },
+        "encoded": {
+          "text": "$argon2i$v=19$m=256,t=2,p=1$AAECAwQFBg$mdT3SJmwlnICx+imdEtZnh/en++Ps4ZaYI883hE5xFM"
+        }
+      }
+    },
+    {
+      "name": "the op's defaults: 64 MiB, 3 passes, 4 lanes",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "853b272a44db1421c02962669a55eb0994f3cab385ed1c4c79253eee19bab49e"
+        },
+        "encoded": {
+          "text": "$argon2id$v=19$m=65536,t=3,p=4$AAECAwQFBgcICQoLDA0ODw$hTsnKkTbFCHAKWJmmlXrCZTzyrOF7RxMeSU+7hm6tJ4"
+        }
+      }
+    },
+    {
+      "name": "less than 8 KiB a lane",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 31,
+        "lanes": 4
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "error": {
+        "key": "kdf.argon2.derive.errors.memoryLow",
+        "values": {
+          "memory": "31",
+          "lanes": "4",
+          "least": "32"
+        }
+      }
+    },
+    {
+      "name": "2 GiB, past the default budget of 256 MiB",
+      "params": {
+        "salt": {
+          "hex": "000102030405060708090a0b0c0d0e0f"
+        },
+        "memory": 2097152,
+        "passes": 1
+      },
+      "in": {
+        "in": {
+          "text": "correct horse battery staple"
+        }
+      },
+      "budget": 268435456,
+      "error": {
+        "key": "kdf.argon2.derive.errors.memory",
+        "values": {
+          "needed": "2147483648",
+          "budget": "268435456"
+        }
+      }
+    }
+  ]
+}

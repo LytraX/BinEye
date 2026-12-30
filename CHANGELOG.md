@@ -12,6 +12,13 @@ heading per release, newest first, with `### Added`, `### Changed`, `### Changes
 The major version changes with a significant step for BinEye, such as a rewrite. A minor version may
 change what scripts rely on, which is listed under *Changes for scripts*. A patch version only fixes.
 
+## Unreleased
+
+### Added
+
+- BitsMixer: **Argon2** makes a key or a password hash with Argon2id, Argon2i or Argon2d, and gives the text that
+  password stores keep. **Argon2 verify** checks a password against such a text.
+
 ## 4.4.0 – 2026-12-30
 
 This release brings support for images to BitsMixer. You can open a JPEG, PNG, GIF, BMP, WebP or SVG, look at

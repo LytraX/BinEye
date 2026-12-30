@@ -1,0 +1,90 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "right-and-wrong",
+      "source": "OpenSSL's openssl kdf",
+      "graph": {
+        "nodes": {
+          "password": {
+            "type": "input",
+            "value": {
+              "text": "correct horse battery staple",
+              "valueType": "text"
+            }
+          },
+          "other": {
+            "type": "input",
+            "value": {
+              "text": "incorrect horse",
+              "valueType": "text"
+            }
+          },
+          "stored": {
+            "type": "input",
+            "value": {
+              "text": "$argon2id$v=19$m=1024,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$lJAvJLp4BtcmmSKsJhfE7j/mz0i66bt6kndBqHr70hg",
+              "valueType": "text"
+            }
+          },
+          "right": {
+            "type": "op",
+            "op": "kdf.argon2.verify",
+            "opVersion": 1,
+            "params": {}
+          },
+          "wrong": {
+            "type": "op",
+            "op": "kdf.argon2.verify",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "password.out",
+            "to": "right.in"
+          },
+          {
+            "from": "stored.out",
+            "to": "right.encoded"
+          },
+          {
+            "from": "other.out",
+            "to": "wrong.in"
+          },
+          {
+            "from": "stored.out",
+            "to": "wrong.encoded"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Valid",
+          "request": {
+            "node": "right"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        },
+        {
+          "name": "Valid, another password",
+          "request": {
+            "node": "wrong"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
