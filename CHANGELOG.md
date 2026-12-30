@@ -540,6 +540,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   engine stopped, though nothing was wrong. It saves the document with the next engine now.
 - BitsMixer: in the web app and in VS Code, a node no longer stays at *working…* for good after the browser
   ended the engine.
+- Linux: the dialogs that open and save files no longer reach past the bottom of a small screen.
 
 ## 4.3.0 – 2026-12-22
 

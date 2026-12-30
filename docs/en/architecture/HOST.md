@@ -220,6 +220,14 @@ Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cp
 The app uses the file bindings through `FileSystemAdapter` (`src-app/utils/filesystem.ts`) and
 the storage through `hostStorage` (`src-app/utils/store/host-storage.ts`).
 
+### The file dialogs on Linux
+
+BinEye shows GTK's own chooser on every desktop, not KDE's in KDE. The way to the desktop's own dialog is
+`GtkFileChooserNative`, and outside a snap or Flatpak GTK asks the desktop only with `GTK_USE_PORTAL=1`. That
+variable is for the whole process and what it starts: links, the bin, printing and WebKit's processes would go
+another way too. And the desktop's dialog asks about replacing the name as typed, not the one with the ending
+that is written ([bindings](#bindings), `showSaveDialog`). The chooser is kept within 85 % of the screen.
+
 ### The trust model
 
 The page is **trusted**. Everything that runs in the webview is our own `src-app` build, served by

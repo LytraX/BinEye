@@ -23,6 +23,7 @@
 #include <AppKit/AppKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>  // UTType for the dialogs' allowedContentTypes (macOS 11+)
 #elif defined(__linux__)
+#include <algorithm>
 #include <gtk/gtk.h>
 #endif
 
@@ -555,6 +556,44 @@ static GtkWindow* askingWindow() {
     return GTK_WINDOW(SidebarWindow::activeWindow());
 }
 
+// GTK opens its chooser as large as its content asks, on a small screen past the bottom, where the
+// choice of the file type is
+static void fitScreen(GtkWidget* dialog) {
+    // On Wayland a window that isn't shown yet has no monitor
+    GtkWindow* asking = gtk_window_get_transient_for(GTK_WINDOW(dialog));
+    GdkWindow* window = asking ? gtk_widget_get_window(GTK_WIDGET(asking)) : nullptr;
+    GdkMonitor* monitor =
+        window ? gdk_display_get_monitor_at_window(gtk_widget_get_display(dialog), window)
+               : nullptr;
+    if (!monitor) return;
+    GdkRectangle area;
+    gdk_monitor_get_workarea(monitor, &area);
+    // Wayland doesn't tell what the panels take
+    constexpr double SHARE = 0.85;
+    const int maxWidth = static_cast<int>(area.width * SHARE);
+    const int maxHeight = static_cast<int>(area.height * SHARE);
+    int width = 0;
+    int height = 0;
+    gtk_window_get_size(GTK_WINDOW(dialog), &width, &height);
+    if (width > maxWidth || height > maxHeight)
+        gtk_window_resize(GTK_WINDOW(dialog), std::min(width, maxWidth),
+                          std::min(height, maxHeight));
+}
+
+static void keepOnScreen(GtkWidget* dialog) {
+    g_signal_connect_after(dialog, "map", G_CALLBACK(fitScreen), nullptr);
+    // Where GTK remembers no size from an earlier dialog, it sets its own again after this signal
+    GList* parts = gtk_container_get_children(
+        GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))));
+    for (GList* one = parts; one; one = one->next) {
+        if (g_signal_lookup("default-size-changed", G_OBJECT_TYPE(one->data)))
+            g_signal_connect_data(one->data, "default-size-changed", G_CALLBACK(fitScreen), dialog,
+                                  nullptr,
+                                  static_cast<GConnectFlags>(G_CONNECT_AFTER | G_CONNECT_SWAPPED));
+    }
+    g_list_free(parts);
+}
+
 // The folder a chooser starts in, when it exists
 static void startIn(GtkWidget* dialog, const std::string& folder) {
     if (!folder.empty() && g_file_test(folder.c_str(), G_FILE_TEST_IS_DIR))
@@ -574,6 +613,7 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
         pickFolder ? "_Select" : "_Open", GTK_RESPONSE_ACCEPT,
         NULL
     );
+    keepOnScreen(dialog);
     startIn(dialog, folder);
     gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(dialog), pick == Pick::files);
 
@@ -691,6 +731,7 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
         "_Save", GTK_RESPONSE_ACCEPT,
         NULL
     );
+    keepOnScreen(dialog);
     startIn(dialog, folder);
 
     gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(dialog), TRUE);
