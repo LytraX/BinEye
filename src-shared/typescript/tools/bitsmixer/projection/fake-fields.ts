@@ -122,7 +122,7 @@ const UNDER: ReadonlySet<FakeKind> = new Set(['row', 'number', 'date', 'oneOf', 
 export function fakeFieldsSize(text: string): { width: number; height: number } {
   const rows = readFakeFields(text) ?? [];
   const list = rows.reduce((sum, { kind }) => sum + (UNDER.has(kind) ? 66 : 34), 0);
-  return { width: 440, height: Math.min(408, list) + 48 };
+  return { width: 458, height: Math.min(408, list) + 48 };
 }
 
 const defaultOf = (kind: FakeKind, key: string) => DEFAULTS[kind][key] ?? SHARED[key];
