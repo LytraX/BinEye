@@ -208,7 +208,9 @@ gh workflow run deploy.yml -f target=next -f run-id=<run of tag v2.0.0-rc.1>
       app updates.
     - The MSIX in the artifacts are unsigned on purpose - the Store signs them. They are never
       offered as a download.
-16. [ ] **VS Code extension.** First time only: create the Marketplace **Trusted Publishing
+16. [ ] **VS Code extension**, the dry run too, only after the production deploy (step 12). The
+    dry run asks the live site for the README's pictures (`downloads/<version>/vscode/images/`), and
+    a 404 it gets there stays in Cloudflare's cache for minutes after the deploy. First time only: create the Marketplace **Trusted Publishing
     policy** (fields: [Development](development.md) → *Publishing the extension*), for `LytraX/BinEye`:
     one made for an earlier repository doesn't match. In a private repository the policy must be
     used **within 48 hours** of its creation, so there create it just before this step:
