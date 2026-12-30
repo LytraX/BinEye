@@ -12,6 +12,14 @@ heading per release, newest first, with `### Added`, `### Changed`, `### Changes
 The major version changes with a significant step for BinEye, such as a rewrite. A minor version may
 change what scripts rely on, which is listed under *Changes for scripts*. A patch version only fixes.
 
+## Unreleased
+
+### Added
+
+- **BinEye has a light look.** Choose *System*, *Light* or *Dark* in Settings, General, under *Appearance*. A
+  BinEye that you already use stays dark until you choose, and a new one follows your system. The pictures and
+  SVGs you export look as your screen does. In VS Code, BinEye is light or dark as VS Code's theme is.
+
 ## 4.4.0 – 2026-12-30
 
 This release brings support for images to BitsMixer. You can open a JPEG, PNG, GIF, BMP, WebP or SVG, look at

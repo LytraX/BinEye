@@ -90,6 +90,9 @@ export default defineConfig(({ mode, isSsrBuild }) => {
           description: pkg.description,
           version: pkg.version,
           app_bgcolor: appCfg.styles.app.bgcolor,
+          app_bgcolor_light: appCfg.styles.app.bgcolorLight,
+          // Before the page's first frame, so it can't be one of the app's scripts
+          firstPaint: fs.readFileSync(path.resolve(__dirname, 'src-app/ui/first-paint.js'), 'utf8'),
           devOrigin,
           // The start's first stage, drawn by the HTML before any script (task 148), with its own
           // look inline: the dev server's CSS comes through a script, so the markup alone would be

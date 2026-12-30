@@ -234,6 +234,7 @@ endif()
 add_executable(BinEye
   ${EXECUTABLE_GUI_FLAG}
     src-bin/bineye.cpp
+    src-bin/infrastructure/Appearance.cpp
     src-bin/infrastructure/AtomicFile.cpp
     src-bin/infrastructure/Console.cpp
     src-bin/infrastructure/FileLock.cpp
@@ -286,14 +287,18 @@ else()
   target_sources(BinEye PRIVATE src-bin/infrastructure/PasteGtk.cpp)
 endif()
 
-# The app's background (app.yaml's styles.app.bgcolor, the page's too): the window's colour from its
-# first frame, before the page paints (bineye.cpp, the webview fork's early_window)
-file(STRINGS "${CMAKE_SOURCE_DIR}/app.yaml" BINEYE_BGCOLOR_LINE REGEX "^[ \t]*bgcolor:")
-set(_hex "[0-9a-fA-F]")
-if(NOT BINEYE_BGCOLOR_LINE MATCHES "#(${_hex}${_hex}${_hex}${_hex}${_hex}${_hex})")
-  message(FATAL_ERROR "app.yaml has no styles.app.bgcolor as '#rrggbb'")
-endif()
-target_compile_definitions(BinEye PRIVATE BINEYE_APP_BGCOLOR=0x${CMAKE_MATCH_1})
+# The app's background, dark and light (app.yaml's styles.app, the page's too): the window's colour
+# from its first frame, before the page paints (Appearance.h, the webview fork's early_window)
+function(bineye_app_colour name definition)
+  file(STRINGS "${CMAKE_SOURCE_DIR}/app.yaml" line REGEX "^[ \t]*${name}:")
+  set(hex "[0-9a-fA-F]")
+  if(NOT line MATCHES "#(${hex}${hex}${hex}${hex}${hex}${hex})")
+    message(FATAL_ERROR "app.yaml has no styles.app.${name} as '#rrggbb'")
+  endif()
+  target_compile_definitions(BinEye PRIVATE ${definition}=0x${CMAKE_MATCH_1})
+endfunction()
+bineye_app_colour(bgcolor BINEYE_APP_BGCOLOR)
+bineye_app_colour(bgcolorLight BINEYE_APP_BGCOLOR_LIGHT)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/app.yaml")
 
 # BitsMixer's desktop host (src-bin/bitsmixer, HOST.md): the host side is C++17 like the app; the
@@ -466,6 +471,11 @@ add_executable(menu-entry-tests EXCLUDE_FROM_ALL
 # (`--target same-secret-tests`), never shipped
 add_executable(same-secret-tests EXCLUDE_FROM_ALL
   src-bin/infrastructure/tests/same_secret_tests.cpp)
+
+# Light or dark, as storage.json has it (StoredAppearance.h): built only when asked for
+# (`--target stored-appearance-tests`), never shipped
+add_executable(stored-appearance-tests EXCLUDE_FROM_ALL
+  src-bin/infrastructure/tests/stored_appearance_tests.cpp)
 
 # What the clipboard has for the page's Paste command, and which answer counts (PasteKind.h): built
 # only when asked for (`--target paste-kind-tests`), never shipped

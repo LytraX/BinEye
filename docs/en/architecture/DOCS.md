@@ -265,10 +265,10 @@ engine is at rest and nothing on the page moves, so the pictures come out the sa
 computer. Fonts are drawn differently on another one: **CI doesn't compare them**, and a run on another
 system than Windows shows every picture as changed.
 
-The pictures are of the dark mode, the one the app has. A scene's run takes the mode as a parameter:
+The pictures are of the dark mode, on a light page too. A scene's run takes the mode as a parameter:
 `MODES` in `scripts/docs/pictures/files.mjs` lists them, and `pictureFile` beside it names the files.
-When the app gets its light look, in 4.5.0, `light` goes into that list, and each scene also gives
-`<name>.light.png`. What is left then is `<Picture>`, which has to show the one of the page's mode.
+With `light` in that list each scene also gives `<name>.light.png`, and `<Picture>` has to show the one of
+the page's mode.
 
 ## Adding a component
 

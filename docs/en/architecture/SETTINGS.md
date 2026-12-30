@@ -13,6 +13,23 @@ shows hints too and isn't told of another window's change, so it reads the setti
 opens. Only an open hint observes the switch: the sheet, its ports and the Tree's rows don't.
 See [Tooltip kinds](STRUCTURE.md#tooltip-kinds).
 
+## Appearance
+
+*System*, *Light* or *Dark*, in General above Show tooltips (`src-app/utils/store/appearance.ts`). It's
+kept as a plain string under `joy-mode`, the key that Joy, the UI library, reads at its start.
+
+- **Nothing stored** is a first start: *System*, written at once. A BinEye before this setting had only
+  the dark look and stays dark: on the web Joy had written `dark` itself, and on the desktop a storage
+  file with other values and without this key means the same.
+- **A change** shows at once, everywhere, without a reload: the page's `data-joy-color-scheme` changes,
+  the style sheets follow by themselves and what is drawn on a canvas is drawn again
+  ([Colours](COLOURS.md)). `AppColours` (`src-app/ui/app-colours.tsx`) passes the choice to Joy.
+- **Before the app runs** the same choice is read by index.html's inline script, for the first frame
+  ([Loading](LOADING.md#light-and-dark)), and by the desktop's host, for the window before there is a page
+  ([Host](HOST.md#light-and-dark)). A change to what is stored goes into all three.
+- **VS Code** has no such setting. BinEye is light or dark as VS Code's theme is, from the classes that
+  VS Code keeps on the page's body (`vscode-light`, `vscode-high-contrast-light`).
+
 ## Applications menu
 
 In General, below Recent documents, and only in the AppImage. Nothing is stored: the host says what the

@@ -96,7 +96,6 @@ version of the extension are moved into these settings the first time an editor 
 ## Requirements and limits
 
 - Desktop VS Code 1.90 or newer. VS Code for the Web (vscode.dev) is not supported yet.
-- The editors and the documentation are dark only. They don't follow VS Code's light themes yet.
 
 ## License
 

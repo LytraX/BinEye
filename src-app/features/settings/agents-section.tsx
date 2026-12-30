@@ -9,10 +9,9 @@ import { LuBot, LuFolderPlus, LuX } from 'react-icons/lu';
 import Box from '@mui/joy/Box';
 import Button from '@mui/joy/Button';
 import IconButton from '@mui/joy/IconButton';
-import ToggleButtonGroup from '@mui/joy/ToggleButtonGroup';
 import Typography from '@mui/joy/Typography';
 import type { DesktopBindings } from '@shared/host/bindings';
-import { QuietLine, SectionTitle, SettingGroup } from '@ui/settings-page';
+import { QuietLine, SectionTitle, SettingChoice, SettingGroup } from '@ui/settings-page';
 import { isCppBackend, isLinux, isVSCode } from '@utils/system';
 import {
   addAgentFolder,
@@ -69,32 +68,15 @@ export function AgentsSection() {
               >
                 {breakable(folder.path)}
               </Typography>
-              {/* As the settings' other choices: Joy's toggle buttons, the chosen one filled */}
-              <ToggleButtonGroup
-                size="md"
-                variant="outlined"
-                color="neutral"
-                aria-label={t('ui.settings.agents.access', { folder: folder.path })}
+              <SettingChoice
+                label={t('ui.settings.agents.access', { folder: folder.path })}
                 value={folder.access}
-                onChange={(_, v) =>
-                  v !== null && setAgentFolderAccess(folder.path, v as FolderAccess)
-                }
-                sx={{
-                  flexShrink: 0,
-                  '& button': { fontWeight: 'md' },
-                  '& button[aria-pressed="true"], & button[aria-pressed="true"]:hover': {
-                    bgcolor: 'neutral.solidBg',
-                    color: 'neutral.solidColor',
-                    fontWeight: 'lg',
-                  },
-                }}
-              >
-                {ACCESS.map(access => (
-                  <Button key={access} value={access}>
-                    {t(`ui.settings.agents.${access}`)}
-                  </Button>
-                ))}
-              </ToggleButtonGroup>
+                options={ACCESS.map(access => ({
+                  value: access,
+                  text: t(`ui.settings.agents.${access}`),
+                }))}
+                onChange={access => setAgentFolderAccess(folder.path, access)}
+              />
               <IconButton
                 size="sm"
                 variant="plain"

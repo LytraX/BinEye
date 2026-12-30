@@ -16,6 +16,7 @@ import { trackStartBytes } from '@ui/start-loader/start-bytes';
 import { staticPageIn, takeOverStaticPage } from '@features/help/static-start';
 import { startToolNow } from '@features/index-controller/start-route';
 import { loadBitsMixer } from '@features/tools/bitsmixer-route';
+import { startColours } from '@ui/app-colours';
 import { App } from './app';
 
 // The main bundle is evaluated (LOADING.md)
@@ -28,6 +29,8 @@ if (startToolNow() === 'bitsmixer') {
   // A failure is the route's to show, when it loads it
   loadBitsMixer().catch(() => undefined);
 }
+
+startColours();
 
 // The open and save dialogs start where the last file was opened and saved
 installDialogFolders();

@@ -23,12 +23,14 @@ interface SettingSpec {
   /** The app's texts, by their keys: its group, its name, what it does, and a line under it */
   group: string;
   label: string;
-  hint: string;
+  hint?: string;
   note?: string;
+  /** Other words the search finds it by */
+  aliases?: string[];
 }
 
-/** The setting that VS Code doesn't have, since the app there is updated by VS Code */
-type SettingId = 'updates' | VsCodeSettingName;
+/** VS Code updates the app there and gives it its own theme, so it has neither of the first two */
+type SettingId = 'updates' | 'appearance' | VsCodeSettingName;
 
 /** By their `data-setting` on the screen, in its order */
 const SPECS: Record<SettingId, SettingSpec> = {
@@ -37,6 +39,12 @@ const SPECS: Record<SettingId, SettingSpec> = {
     group: 'ui.updates.title',
     label: 'ui.updates.setting',
     hint: 'ui.updates.settingHint',
+  },
+  appearance: {
+    section: 'general',
+    group: 'ui.settings.general',
+    label: 'ui.settings.appearance',
+    aliases: ['Theme', 'Dark mode', 'Light mode'],
   },
   showTooltips: {
     section: 'general',
@@ -141,6 +149,12 @@ function valuesOf(id: SettingId, { texts, screen }: SettingsSource) {
   const { facts, settingsPage } = texts;
   const onOff = [facts.on, facts.off];
   if (id === 'updates') return { values: onOff, start: settingsPage.asked };
+  if (id === 'appearance') {
+    const values = ['system', 'light', 'dark'].map(value =>
+      textAt(screen, `ui.settings.appearances.${value}`)
+    );
+    return { values, start: values[0] };
+  }
   const { default: start } = VSCODE_SETTINGS[id];
   if (typeof start === 'boolean') return { values: onOff, start: start ? facts.on : facts.off };
   const option = (value: number) => {
@@ -164,11 +178,12 @@ export function settingsPage(source: SettingsSource, trail: Trail): ListPage {
     const { label, hint, note } = SPECS[id];
     const { values, start } = valuesOf(id, source);
     const isSwitch = values.length === 2;
+    const hints = [hint, note].flatMap(key => (key ? [textAt(screen, key)] : []));
     return {
       id: rowId(id),
       name: textAt(screen, label),
       type: isSwitch ? own.kinds.switch : own.kinds.choice,
-      text: [[hint, note].flatMap(key => (key ? [textAt(screen, key)] : [])).join(' ')],
+      text: hints.length ? [hints.join(' ')] : [],
       // What it is says both values of a switch
       ...(isSwitch ? {} : { values }),
       facts: [{ name: texts.facts.default, text: [start] }],
@@ -202,13 +217,14 @@ export function settingsPage(source: SettingsSource, trail: Trail): ListPage {
 
   const sections = Object.keys(SECTION_TITLES) as SettingsPlace[];
   const search = IDS.map((id): DocSearchEntry => {
+    const { section, hint, aliases = [] } = SPECS[id];
     const { title } = settingLink(id, source);
     return {
       title,
       address: `${address}#${rowId(id)}`,
-      place: `${own.title} · ${textAt(screen, SECTION_TITLES[SPECS[id].section])}`,
-      aliases: [],
-      words: [textAt(screen, SPECS[id].hint)],
+      place: `${own.title} · ${textAt(screen, SECTION_TITLES[section])}`,
+      aliases,
+      words: hint ? [textAt(screen, hint)] : [],
     };
   });
   return {

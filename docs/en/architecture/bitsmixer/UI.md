@@ -187,7 +187,7 @@ stopped at the same work) before the engine has ever answered; after that the sh
 refused at once, and the worker's start has its own deadline (30 s), so it never waits forever.
 
 **Its look:** a small panel in the app's colours (Joy's tokens once React has set them, Joy's own
-dark values before it: the app is dark), a 184 × 3 px track, 13 px text. The panel doesn't take
+values before it in the mode that index.html's script found), a 184 × 3 px track, 13 px text. The panel doesn't take
 pointer events, except a failure's Retry. Reduced motion: no fade, and the indeterminate segment is
 a still track.
 

@@ -448,12 +448,9 @@ red dots and lines, labels and the title come from the DOM.
 
 - **Titles and text** are the screen's: translated by i18n where the node translates them, upper-
   or lower-cased where CSS does. Export builds no text of its own except the error messages.
-- **Colours** are the computed styles of the shown sheet. The calculator uses only the dark values
-  of its theme tokens (`tools.words.sheets.calculator.*`; the light values are `#fff`
-  placeholders), so exports are dark. When a light calculator theme exists, export follows what the
-  screen shows with no change. An "export in light colours" option needs the sheet rendered in the
-  other theme and is not part of this spec (Q7). `resolveExportColors` and `ExportColors` are
-  removed.
+- **Colours** are the computed styles of the shown sheet, so an export is light or dark as the screen is.
+  An "export in light colours" option needs the sheet rendered in the other mode and is not part of this
+  spec (Q7).
 - **Fonts.**
   - The SVG embeds the web fonts its text uses: Inter, the latin woff2 of each loaded weight (today
     400 only: 23.7 KB, about 31.5 KB as base64), as `@font-face` data URLs in `<defs><style>`. The
