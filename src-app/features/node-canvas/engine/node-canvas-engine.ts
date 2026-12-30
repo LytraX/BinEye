@@ -9,7 +9,6 @@ import {
   twinAngle,
 } from '@shared/domain/wire-curve';
 import { ConnectionPointDefinition, PortType, twinPortId } from '@shared/domain/ports';
-import { isLinux } from '@utils/system';
 
 /**
  * A node canvas's geometry engine.
@@ -142,7 +141,6 @@ export class NodeCanvasEngine {
   private world: HTMLElement | null = null;
   private container: HTMLElement | null = null;
   private commitTimer: ReturnType<typeof setTimeout> | null = null;
-  private restTimer: ReturnType<typeof setTimeout> | undefined;
   private viewportListeners = new Set<(viewport: Viewport) => void>();
   private layoutListeners = new Set<() => void>();
   private busy = false;
@@ -187,7 +185,6 @@ export class NodeCanvasEngine {
 
     this.viewport = next;
     this.applyViewport();
-    if (isLinux) this.layerWhileMoving();
     this.viewportListeners.forEach(listener => listener(next));
 
     if (commit) {
@@ -399,19 +396,6 @@ export class NodeCanvasEngine {
     const { x, y, zoom } = this.viewport;
     this.world.style.setProperty('--node-canvas-zoom', String(zoom));
     this.world.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
-  }
-
-  /**
-   * WebKitGTK draws all the sheet again for each step of a pan or a zoom, unless it's a layer; and
-   * a layer is drawn at 100 % and enlarged, which blurs its text. So it's one only while it moves
-   */
-  private layerWhileMoving() {
-    this.world?.style.setProperty('will-change', 'transform');
-    clearTimeout(this.restTimer);
-    this.restTimer = setTimeout(
-      () => this.world?.style.removeProperty('will-change'),
-      VIEWPORT_COMMIT_DELAY
-    );
   }
 
   private scheduleViewportCommit() {
