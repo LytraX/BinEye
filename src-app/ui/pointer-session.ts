@@ -5,7 +5,7 @@
 import type React from 'react';
 import type { Point } from '@shared/domain/geometry';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
-import { coverForDrag } from './drag-cover';
+import { dragCover } from './drag-cover';
 
 /** A press that can be a click or a drag is a drag once it moved further than this, in CSS px */
 const DRAG_THRESHOLD = 4;
@@ -21,6 +21,20 @@ export function isIn({ x, y }: Point, el: Element | null | undefined): boolean {
   return !!box && x >= box.left && x < box.right && y >= box.top && y < box.bottom;
 }
 
+/**
+ * From a drag's first move on, its cursor is a cover's over the whole page: WebKit keeps the cursor of
+ * the press for an element that gets another one meanwhile. The page gets no click of such a drag. The
+ * cover is gone before `onEnd`
+ */
+export interface DragCursor {
+  /** Where the press was */
+  from: Client;
+  /** A function is asked after each `onMove` */
+  is: string | (() => string);
+  /** What hears the wheel meanwhile; absent: nothing does */
+  host?: Element | null;
+}
+
 /** What a session does with the pointer */
 export interface PointerSession {
   onMove: (e: MouseEvent) => void;
@@ -28,12 +42,8 @@ export interface PointerSession {
   onEnd: (event: Event) => void;
   /** Escape: true when the gesture is given up, and no `onEnd` comes */
   onEscape?: () => boolean;
-  /**
-   * Where the press was, for a drag with a closed hand. From its first move on, the hand is a
-   * cover's over the whole page: WebKit keeps the cursor of the press for an element that gets
-   * another one meanwhile. The page gets no click of such a drag. The cover is gone before `onEnd`
-   */
-  closedHand?: Client;
+  /** The drag's cursor, whatever is under the pointer */
+  cursor?: DragCursor;
   /** The button pressed, when it can be another than the primary one */
   button?: number;
 }
@@ -51,7 +61,8 @@ export function trackPointer(
   onOver: () => void,
   win: Window = window
 ): () => void {
-  let uncover: (() => void) | undefined;
+  const { cursor } = session;
+  let cover: HTMLElement | undefined;
   const end = (event: Event) => {
     cancel();
     session.onEnd(event);
@@ -61,9 +72,11 @@ export function trackPointer(
       end(e);
       return;
     }
-    if (!uncover && session.closedHand && isDragFrom(session.closedHand, e))
-      uncover = coverForDrag(win.document.body, 'grabbing');
+    if (cursor && isDragFrom(cursor.from, e))
+      cover ??= dragCover(win.document.body, '', cursor.host ?? undefined);
     session.onMove(e);
+    if (cover && cursor)
+      cover.style.cursor = typeof cursor.is === 'string' ? cursor.is : cursor.is();
   };
   const handleKey = (e: KeyboardEvent) => {
     if (!isShortcut(e, 'selection.clear') || !session.onEscape?.()) return;
@@ -78,7 +91,7 @@ export function trackPointer(
     win.removeEventListener('dragstart', end);
     win.removeEventListener('blur', end);
     win.removeEventListener('keydown', handleKey, true);
-    uncover?.();
+    cover?.remove();
     onOver();
   };
   win.addEventListener('mousemove', handleMove);

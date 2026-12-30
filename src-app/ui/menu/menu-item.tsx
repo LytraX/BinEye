@@ -263,10 +263,13 @@ export function MenuItem({
           placement="top"
         />
       )}
-      <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-        {shortcutText && <span className={styles.menuItemShortcut}>{shortcutText}</span>}
-        {hasChildren && <LuChevronRight className={styles.submenuArrow} size={13} />}
-      </div>
+      {/* Empty, it would still take the row's gap from the detail's end */}
+      {(shortcutText || hasChildren) && (
+        <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+          {shortcutText && <span className={styles.menuItemShortcut}>{shortcutText}</span>}
+          {hasChildren && <LuChevronRight className={styles.submenuArrow} size={13} />}
+        </div>
+      )}
 
       {hasChildren && localHovered && (
         <div

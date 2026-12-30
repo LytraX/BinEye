@@ -1,0 +1,61 @@
+// Animations on a sheet, in the Linux app. WebKitGTK gives an element whose `transform` or `opacity`
+// is animated a layer, and with it the whole sheet: all of it is put together again for each frame,
+// which takes several processor cores without a graphics card, and its text is blurred meanwhile.
+// An animated property of our own makes no layer. The window is still drawn again for each frame, about
+// 6 % of a core each time in a second: so the animations go in steps, ten a second at the most.
+@property --drawn-turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --drawn-opacity {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+@keyframes drawn-turn {
+  to {
+    --drawn-turn: 360deg;
+  }
+}
+
+@keyframes drawn-fade {
+  to {
+    --drawn-opacity: 0.3;
+  }
+}
+
+/// What it holds is for the Linux app only (`main.tsx` marks the page)
+@mixin only {
+  :global(:root[data-webkitgtk]) & {
+    @content;
+  }
+}
+
+/// A full turn in `$duration`, over and over
+@mixin turn($duration) {
+  @include only {
+    transform: rotate(var(--drawn-turn));
+    animation: drawn-turn $duration steps(12) infinite;
+  }
+}
+
+/// Fades and comes back, `$duration` each way
+@mixin pulse($duration) {
+  @include only {
+    opacity: var(--drawn-opacity);
+    animation: drawn-fade $duration steps(8) infinite alternate;
+  }
+}
+
+/// An `opacity` that fades in `$duration`. In the Linux app it changes at once: a single fade, such as a
+/// port shown by the node's hover, blurs all of the sheet for as long as it takes. For everything a sheet holds
+@mixin fade($duration) {
+  transition: opacity $duration;
+
+  @include only {
+    transition: none;
+  }
+}

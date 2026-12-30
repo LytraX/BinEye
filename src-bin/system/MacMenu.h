@@ -80,6 +80,9 @@ inline void install(const std::string& appName) {
         return; // set up once
     }
 
+    // Else AppKit puts its window tabs in the Window menu, and the app has none
+    NSWindow.allowsAutomaticWindowTabbing = NO;
+
     @autoreleasepool {
         NSString* name = [NSString stringWithUTF8String:appName.c_str()];
         NSMenu* mainMenu = [[NSMenu alloc] init];

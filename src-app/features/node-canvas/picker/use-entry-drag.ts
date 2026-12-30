@@ -1,9 +1,9 @@
 /**
  * A press on an entry: let go where it was pressed it's a click; moved, it's a drag, whose ghost
- * follows the pointer and which counts when it's let go over the sheet's canvas.
+ * follows the pointer and which counts when it's let go over the sheet's canvas. Escape gives it up.
  */
 import { useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { isDragFrom } from '@ui/pointer-session';
+import { isDragFrom, trackPointer } from '@ui/pointer-session';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { Point } from '@shared/domain/geometry';
 
@@ -28,30 +28,32 @@ export function useEntryDrag<E>(
     const row = e.currentTarget;
     const start = { clientX: e.clientX, clientY: e.clientY };
     let dragging = false;
-    const move = (ev: MouseEvent) => {
-      if ((ev.buttons & 1) === 0) return end(ev);
-      if (isDragFrom(start, ev)) dragging = true;
-      if (dragging) setGhost({ entry, x: ev.clientX, y: ev.clientY });
-    };
-    const end = (ev: MouseEvent) => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', end);
-      setGhost(null);
-      if (!dragging) {
-        onClick(entry, row);
-        return;
-      }
-      const target = document.elementFromPoint(ev.clientX, ev.clientY);
-      const container = engine.getContainer();
-      if (container && target && container.contains(target)) {
-        onDrop(entry, {
-          world: engine.screenToWorld(ev.clientX, ev.clientY),
-          client: { x: ev.clientX, y: ev.clientY },
-        });
-      }
-    };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', end);
+    trackPointer(
+      {
+        cursor: { from: start, is: 'grabbing' },
+        onMove(ev) {
+          if (isDragFrom(start, ev)) dragging = true;
+          if (dragging) setGhost({ entry, x: ev.clientX, y: ev.clientY });
+        },
+        // A release outside the window is told by the next move, without the button
+        onEnd(ev) {
+          if (!(ev instanceof MouseEvent) || ev.type === 'dragstart') return;
+          if (!dragging) {
+            onClick(entry, row);
+            return;
+          }
+          const target = document.elementFromPoint(ev.clientX, ev.clientY);
+          if (target && engine.getContainer()?.contains(target)) {
+            onDrop(entry, {
+              world: engine.screenToWorld(ev.clientX, ev.clientY),
+              client: { x: ev.clientX, y: ev.clientY },
+            });
+          }
+        },
+        onEscape: () => true,
+      },
+      () => setGhost(null)
+    );
   };
 
   return { ghost, onPress };

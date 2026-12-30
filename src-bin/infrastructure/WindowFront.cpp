@@ -112,10 +112,40 @@ static void giveBack(GtkWindow* opening, GParamSpec*, gpointer front) {
 }
 #endif
 
+#ifdef __linux__
+// How long GNOME takes to look at a new window, with room for a busy start
+static constexpr guint LOOKED_AT_MS = 2000;
+
+// GNOME marks a window that comes up behind the one with the focus as asking for attention and says
+// it "is ready"; one that isn't in the taskbar, it leaves alone. So it's there only a moment later
+static void toTaskbarSoon(GtkWidget* opening) {
+    g_object_ref(opening);
+    g_timeout_add(
+        LOOKED_AT_MS,
+        [](gpointer window) -> gboolean {
+            gtk_window_set_skip_taskbar_hint(GTK_WINDOW(window), FALSE);
+            g_object_unref(window);
+            return G_SOURCE_REMOVE;
+        },
+        opening);
+}
+#endif
+
 void stayInFront([[maybe_unused]] void* front, [[maybe_unused]] void* opening) {
+#ifdef __linux__
+    if (!front || !opening) return;
 #ifdef HAS_WAYLAND
-    if (!front || !opening || !GDK_IS_WAYLAND_DISPLAY(gtk_widget_get_display(GTK_WIDGET(opening))))
+    const bool wayland = GDK_IS_WAYLAND_DISPLAY(gtk_widget_get_display(GTK_WIDGET(opening)));
+#else
+    const bool wayland = false;
+#endif
+    if (!wayland) {
+        gtk_window_set_skip_taskbar_hint(GTK_WINDOW(opening), TRUE);
+        g_signal_connect(opening, "map", G_CALLBACK(toTaskbarSoon), nullptr);
         return;
+    }
+#endif
+#ifdef HAS_WAYLAND
     g_signal_connect_object(opening, "map", G_CALLBACK(takeToken), front, GConnectFlags(0));
     g_signal_connect_object(opening, "notify::is-active", G_CALLBACK(giveBack), front,
                             GConnectFlags(0));

@@ -305,6 +305,9 @@ describe('a file that was renamed', () => {
     picks('C:/new/else.bin', 'C:/new/a.bin');
     expect(await pickFiles(['one', 'two', 'a'])).toEqual({ found: 3 });
     expect(now()).toEqual({ one: 'C:/new/else.bin', two: 'C:/new/else.bin', a: 'C:/new/a.bin' });
+    // The node says the name the file has now
+    const { one } = useSourceStore.getState().sources;
+    expect(one.ref).toMatchObject({ name: 'else.bin' });
   });
 
   it('isn’t taken for the link’s by its size alone', async () => {

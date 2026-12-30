@@ -138,11 +138,11 @@ describe('applyDropAdd', () => {
     },
   ];
 
-  it.each(cases)('wires $name and places the landing socket on the release', testCase => {
+  it.each(cases)('wires $name and places the landing socket at the release', testCase => {
     const { direction, draggedTwin, delta, landingTwin, candidate = op } = testCase;
     const forward = direction === 'output';
     const draggedType = candidate.kind === 'tree' ? 'record' : 'bytes';
-    const start = { x: 100.25, y: 200.5 };
+    const start = { x: 100, y: 201 };
     const draggedId = useSheetStore
       .getState()
       .addNode(candidate.kind === 'tree' ? { kind: 'monitor.tree' } : op, start);
@@ -193,10 +193,13 @@ describe('applyDropAdd', () => {
       { node: id, port: landing, type: forward ? 'receiver' : 'transmitter' },
       candidate.kind !== 'tree' && candidate.kind !== 'reroute'
     );
-    expect(engine.getPortWorld(id, landingTwin ? twinPortId(landing) : landing)).toMatchObject(
-      world
-    );
+    // The node stands on a whole pixel, so its socket is within half of one from the release
+    const socket = engine.getPortWorld(id, landingTwin ? twinPortId(landing) : landing);
+    if (!socket) throw new Error('The landing socket was not measured');
+    expect(Math.abs(socket.x - world.x)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(socket.y - world.y)).toBeLessThanOrEqual(0.5);
     const { x, y } = useSheetStore.getState().nodes[1];
+    expect([x, y].every(Number.isInteger)).toBe(true);
     expect(engine.getNodePosition(id)).toEqual({ x, y });
     expect(useSheetStore.getState().nodes[0]).toMatchObject(start);
   });

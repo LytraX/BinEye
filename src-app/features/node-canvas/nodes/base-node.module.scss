@@ -1,3 +1,5 @@
+@use '../../../styles/mixins/webkitgtk';
+
 .root {
   position: relative;
 }
@@ -12,7 +14,7 @@
 .twin {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.12s;
+  @include webkitgtk.fade(0.12s);
 }
 
 // The node hovered: its twins faintly, so a wire can be started from one; the twin under the

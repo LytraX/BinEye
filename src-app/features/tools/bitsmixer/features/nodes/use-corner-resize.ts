@@ -15,6 +15,7 @@
  */
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { coverForDrag } from '@ui/drag-cover';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 
 export interface NodeSize {
@@ -95,6 +96,8 @@ export function useCornerResize(
       let dragging = false;
       let pulled = !latest.current.grown && saved.height <= most;
       let frame = 0;
+      const handle = e.currentTarget;
+      let uncover: (() => void) | undefined;
       setLive(next);
       const move = (ev: MouseEvent) => {
         if ((ev.buttons & 1) === 0) return end();
@@ -102,6 +105,7 @@ export function useCornerResize(
         const dy = ev.clientY - start.y;
         dragging ||= Math.hypot(dx, dy) >= DRAG_START;
         if (!dragging) return;
+        uncover ??= coverForDrag(handle, 'nwse-resize');
         pulled ||= Math.abs(dy) >= heightPull(dx);
         const height = pulled
           ? Math.min(most, Math.max(least.height, from.height + dy / zoom))
@@ -122,6 +126,7 @@ export function useCornerResize(
         window.removeEventListener('mousemove', move);
         window.removeEventListener('mouseup', end);
         window.removeEventListener('blur', end);
+        uncover?.();
         if (frame) cancelAnimationFrame(frame);
         frame = 0;
         stop.current = null;

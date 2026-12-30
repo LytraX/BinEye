@@ -1,9 +1,11 @@
+@use '../../styles/mixins/webkitgtk';
+
 // Scrollbar Track
 .scrollbarTrack {
   position: absolute;
   // cursor: pointer;
   user-select: none;
-  transition: opacity 0.2s;
+  @include webkitgtk.fade(0.2s);
   pointer-events: none;
   opacity: 0;
 
@@ -25,7 +27,7 @@
 .scrollbarThumb {
   position: absolute;
   background: var(--joy-colour-app-scrollbar-overlayThumb);
-  transition: opacity 0.2s;
+  @include webkitgtk.fade(0.2s);
   // cursor: grab;
 
   // &:active {

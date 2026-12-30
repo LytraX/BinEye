@@ -80,6 +80,14 @@ Lines, nodes and frames share one transform, so they can't drift apart. The expo
 scripts find the layers by their attributes: `data-node-canvas-container`, `data-node-canvas-edges`,
 `data-node-canvas-node` (the node's id) and `data-node-canvas-frame` (the frame's).
 
+**WebKitGTK, the Linux app.** It draws a composited layer at 100 % and enlarges the picture, so the text
+of a sheet that is one is blurred above 100 % zoom. The world layer becomes one as soon as anything in it
+is: a scrolling area, a canvas, an element whose `transform` or `opacity` is animated. So the host turns
+the first two off (`src-bin/system/GtkLayers.h`), an animation on a sheet uses the mixins of
+`src-app/styles/mixins/_webkitgtk.scss`, and no style in a node has a `will-change` or a 3D transform.
+The engine makes the world a layer only while it moves (`layerWhileMoving`): without one, a pan at 180 %
+went from 61 to about 40 frames per second on a machine without a graphics card.
+
 ### Who writes what
 
 | Thing | Owner | Never |
@@ -218,8 +226,11 @@ leave a session stuck.
   with what is in it, an edge or a corner resizes it.
 - **Pan**: `engine.setViewport`.
 - **The cursor** says what a drag would do: a hand where it pans, a crosshair where it draws a box. While the
-  sheet or the minimap's rectangle is dragged, a cover over the page has the closed hand (`closedHand` of
-  `ui/pointer-session.ts`).
+  sheet or the minimap's rectangle is dragged, a cover over the page has the closed hand (`cursor` of
+  `trackPointer`, `ui/pointer-session.ts`). Every drag has such a cover, from its first move to its end: the
+  move pointer for nodes and a frame's title, an edge's own for its edge, the closed hand for a node out of
+  the list, and for a wire a crosshair over a port and the arrow elsewhere. Nothing under the cover hears
+  the pointer, so a wire's drag marks the port under it itself (`data-wire-over`).
   The canvas has it from two attributes, `data-node-canvas-drag` and `data-shift-held`; the second is
   written at the key (`canvas/use-shift-mark.ts`), so Shift draws no node again. Nodes, wires and what
   floats over the canvas keep their own. A rule for a state names what it styles by a class or an

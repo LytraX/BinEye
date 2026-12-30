@@ -32,7 +32,7 @@
 				<string>bineye</string>
 			</array>
 			<key>CFBundleTypeIconFile</key>
-			<string>appicon</string>
+			<string>${MACOSX_BUNDLE_ICON_FILE}</string>
 			<key>CFBundleTypeName</key>
 			<string>BinEye File</string>
 			<key>CFBundleTypeRole</key>
@@ -56,7 +56,7 @@
 			<key>UTTypeDescription</key>
 			<string>BinEye File</string>
 			<key>UTTypeIconFile</key>
-			<string>appicon</string>
+			<string>${MACOSX_BUNDLE_ICON_FILE}</string>
 			<key>UTTypeIdentifier</key>
 			<string>io.lytrax.bineye</string>
 			<key>UTTypeTagSpecification</key>

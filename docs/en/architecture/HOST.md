@@ -465,7 +465,8 @@ nothing in the window. The menu is the standard shape:
   editor undoes the typing while ⌘Z over the canvas stays the app's own shortcut. While the page shows a
   tool with steps, Undo and Redo outside a text being typed are that tool's, through `__bmHistoryMenu`
   ([Undo and redo](STATE_MANAGEMENT.md#undo-and-redo)).
-- **Window**: Minimize ⌘M and Zoom, plus AppKit's windows menu items.
+- **Window**: Minimize ⌘M and Zoom, plus AppKit's windows menu items. The system's window tabs are off, which would
+  add items of their own.
 
 No ⌘N/⌘O/⌘S items on purpose: opening goes through the index page or the document mechanism above,
 and ⌘S is the page's own shortcut (`use-save-key.ts`), so those keys have no native item and reach
@@ -474,6 +475,12 @@ are disabled outside a text editor and let ⌘Z/⇧⌘Z through to the page. Mea
 key logger on macOS 26: the page receives ⌘S/⌘O/⌘N and, over the canvas, ⌘Z/⇧⌘Z; inside a
 text field the Edit keys act as standard field editing (⌘Z there undoes the typing, not the
 app's calculator undo).
+
+### The system's menu
+
+A webview's own right-click menu has *Reload*, which starts the page again and with it every undo
+history. In the desktop app the page lets it come only in a field that takes text and on selected text
+(`src-app/ui/no-system-menu.ts`), in every window of the app. A browser and VS Code keep theirs.
 
 ### Closing
 
@@ -662,6 +669,9 @@ draws into it, as on the web, so the app's code runs only in the main page. The 
 call into a native window that keeps the link between the two documents (`SidebarWindow.cpp`, over the
 webview fork's `new_window_hook`).
 
+- **At a start** it comes up behind the main window (`WindowFront::stayInFront`). On X11 it is kept out of
+  the taskbar for its first two seconds: GNOME says of any other window that comes up behind the one
+  with the focus that it "is ready".
 - **What may open one.** Only an address of the app's own origin with the path
   `/sidebar-window.html`, whose fragment says which tool's it is: none or `#quiet` is BitsMixer's,
   `#words` or `#words&quiet` Words'. Any other fragment is refused, and so is a second window of the

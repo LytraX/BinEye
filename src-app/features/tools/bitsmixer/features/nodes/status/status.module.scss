@@ -1,3 +1,5 @@
+@use '../../../../../../styles/mixins/webkitgtk';
+
 // The status icon (bitsmixer-nodes.md 4.4): 12 px beside the title, in the header's text colour at
 // 60 % (the header's text is `--node-text-color`, dark on the category colour); the popover is
 // the app's menu surface
@@ -60,6 +62,8 @@
 .turning {
   transform-origin: 6px 6px;
   animation: turn 0.9s linear infinite;
+
+  @include webkitgtk.turn(1.2s);
 }
 
 @keyframes turn {
@@ -215,6 +219,11 @@
   background-color: var(--joy-colour-tools-bitsmixer-status-bar);
   box-shadow: 0 0 4px var(--joy-colour-tools-bitsmixer-status-barGlow);
   transition: width 0.2s linear;
+
+  // Sliding, it would have the window drawn again at every frame
+  @include webkitgtk.only {
+    transition: none;
+  }
 }
 
 .barIndeterminate {
@@ -225,6 +234,11 @@
   background-color: var(--joy-colour-tools-bitsmixer-status-bar);
   box-shadow: 0 0 4px var(--joy-colour-tools-bitsmixer-status-barGlow);
   animation: slide 1.2s ease-in-out infinite;
+
+  @include webkitgtk.only {
+    // The ring's steps, so one frame draws both
+    animation-timing-function: steps(12);
+  }
 }
 
 @keyframes slide {
@@ -264,7 +278,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 6px;
-  padding: 4px 6px 2px 26px;
+  // With an action's own padding, on the text's edge above
+  padding: 4px 6px 2px 16px;
 }
 
 // Where the file lives: the path, selectable and broken anywhere; its size and
@@ -274,13 +289,13 @@
   flex-direction: column;
   gap: 2px;
   margin: 4px 0 2px;
-  padding: 6px 6px 4px 26px;
+  padding: 6px 6px 4px 20px;
   border-top: 1px solid var(--menu-border);
 }
 
 .locationPath,
 .locationName {
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
+  font-family: monospace;
   font-size: 12px;
   line-height: 1.4;
   color: var(--menu-text-primary);
@@ -316,7 +331,7 @@
   flex-direction: column;
   gap: 2px;
   max-width: 340px;
-  padding: 4px 6px 2px 26px;
+  padding: 4px 6px 2px 20px;
   font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;

@@ -8,7 +8,12 @@ const move = (clientX: number, buttons = 1) =>
 const start = (more: Partial<PointerSession> = {}) => {
   const onEnd = jest.fn(() => cover());
   trackPointer(
-    { closedHand: { clientX: 10, clientY: 0 }, onMove: () => undefined, onEnd, ...more },
+    {
+      cursor: { from: { clientX: 10, clientY: 0 }, is: 'grabbing' },
+      onMove: () => undefined,
+      onEnd,
+      ...more,
+    },
     () => undefined
   );
   return onEnd;
@@ -28,6 +33,30 @@ it('covers the page with a closed hand from the first move of a drag to its end'
   // What asks for the element under the pointer at the end finds the page
   expect(onEnd).toHaveReturnedWith(null);
   expect(cover()).toBeNull();
+});
+
+it('asks for the cursor after each move, and lets its host hear the wheel', () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const wheel = jest.fn();
+  host.addEventListener('wheel', wheel);
+  let over = false;
+  const from = { clientX: 10, clientY: 0 };
+  start({
+    cursor: { from, is: () => (over ? 'crosshair' : 'default'), host },
+    onMove: e => void (over = e.clientX === 40),
+  });
+  for (const [x, cursor] of [
+    [20, 'default'],
+    [40, 'crosshair'],
+    [50, 'default'],
+  ] as const) {
+    move(x);
+    expect(cover()?.style.cursor).toBe(cursor);
+  }
+  fireEvent.wheel(cover() as HTMLElement, { deltaY: 100 });
+  expect(wheel).toHaveBeenCalledTimes(1);
+  fireEvent.mouseUp(document.body);
+  host.remove();
 });
 
 it.each([

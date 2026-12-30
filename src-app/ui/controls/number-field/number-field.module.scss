@@ -1,3 +1,5 @@
+@use '../../../styles/mixins/webkitgtk';
+
 // A number field (number-field.tsx): the edge field, with a quiet pair of spin buttons inside the
 // frame's right edge. The buttons show on the field's hover and focus, in the frame's amber; each
 // is half the frame's height, a chevron in its middle
@@ -22,7 +24,7 @@
   // The value's bottom padding keeps clear of the edge's pill; the buttons span the frame
   margin: 1px 1px 1px 0;
   opacity: 0.45;
-  transition: opacity 0.15s;
+  @include webkitgtk.fade(0.15s);
 
   .root:hover &,
   .root:focus-within & {

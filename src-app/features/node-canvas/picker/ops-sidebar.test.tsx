@@ -152,6 +152,24 @@ it('drags an entry to the canvas, and nowhere else', () => {
   expect(onAdd).not.toHaveBeenCalled();
 });
 
+it('gives a dragged entry up with Escape, and the sheet hears nothing of the key', () => {
+  render(<Menu />);
+  document.elementFromPoint = () => canvas;
+  const heard = jest.fn();
+  window.addEventListener('keydown', heard);
+  fireEvent.mouseDown(row('pie'), { button: 0, buttons: 1, clientX: 10, clientY: 10 });
+  fireEvent.mouseMove(window, { buttons: 1, clientX: 300, clientY: 200 });
+  const cover = () => document.querySelector<HTMLElement>('[data-drag-cover]');
+  expect(cover()?.style.cursor).toBe('grabbing');
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(cover()).toBeNull();
+  fireEvent.mouseUp(window, { clientX: 300, clientY: 200 });
+  expect(onDrop).not.toHaveBeenCalled();
+  expect(onAdd).not.toHaveBeenCalled();
+  expect(heard).not.toHaveBeenCalled();
+  window.removeEventListener('keydown', heard);
+});
+
 it('finds by name and by alias, without the thin lines; Enter adds the first; Escape clears', () => {
   render(<Menu start={{ folded: ['starters'] }} />);
   expect(listed()[0]).toEqual(['starters', []]);

@@ -4,6 +4,7 @@
  */
 import type React from 'react';
 import { useMemo } from 'react';
+import { wholePlace } from '@shared/domain/geometry';
 import {
   framesInFrame,
   nodesInFrame,
@@ -15,6 +16,18 @@ import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import { isDragFrom, preventSelectionStart, type PointerSession } from '@ui/pointer-session';
 import type { NodeDragProps, NodeMove } from '../canvas/use-node-drag';
 import type { CanvasFrames } from './canvas-frames';
+
+/** Each edge's own (frame-layer.module.scss) */
+const EDGE_CURSOR: Record<FrameEdge, string> = {
+  n: 'ns-resize',
+  s: 'ns-resize',
+  e: 'ew-resize',
+  w: 'ew-resize',
+  ne: 'nesw-resize',
+  sw: 'nesw-resize',
+  nw: 'nwse-resize',
+  se: 'nwse-resize',
+};
 
 interface FrameGestureProps
   extends Pick<NodeDragProps, 'nodes' | 'sheetKey' | 'spacePressed' | 'onNodeDragRefused'> {
@@ -40,7 +53,12 @@ export function useFrameGestures(
       undo?(): void;
     }
 
-    const start = (e: React.MouseEvent, id: string, gesture: () => Gesture | null) => {
+    const start = (
+      e: React.MouseEvent,
+      id: string,
+      cursor: string,
+      gesture: () => Gesture | null
+    ) => {
       const { frames, sheetKey, spacePressed } = latest.current;
       if (e.button !== 0 || spacePressed || !frames) return;
       e.stopPropagation();
@@ -58,6 +76,7 @@ export function useFrameGestures(
       };
 
       startSession({
+        cursor: { from: pressed, is: cursor, host: engine.getContainer() },
         onMove(ev) {
           if (!dragging) {
             if (!isDragFrom(pressed, ev)) return;
@@ -87,7 +106,7 @@ export function useFrameGestures(
 
     return {
       onBarDown: (e, id) =>
-        start(e, id, () => {
+        start(e, id, 'move', () => {
           const all = engine.getFrameRects();
           const frame = all.find(f => f.id === id);
           if (!frame) return null;
@@ -111,7 +130,11 @@ export function useFrameGestures(
               places = ev.altKey ? [moved] : [moved, ...inside];
               moves = ev.altKey ? [] : nodesTo;
             },
-            drop: frames => frames.actions().moveFrames(places, moves),
+            drop(frames) {
+              const nodesTo = moves.map(({ id, ...at }) => ({ id, ...wholePlace(at) }));
+              engine.setNodePositions(nodesTo);
+              frames.actions().moveFrames(places, nodesTo);
+            },
             undo() {
               const inside = new Set(nodes.map(n => n.id));
               engine.setNodePositions(latest.current.nodes.filter(n => inside.has(n.id)));
@@ -120,7 +143,7 @@ export function useFrameGestures(
         }),
 
       onEdgeDown: (e, id, edge) =>
-        start(e, id, () => {
+        start(e, id, EDGE_CURSOR[edge], () => {
           const frame = engine.getFrameRects().find(f => f.id === id);
           if (!frame) return null;
           let place = frame;

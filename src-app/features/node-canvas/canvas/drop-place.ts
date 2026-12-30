@@ -1,8 +1,8 @@
 /**
  * Where a node chosen for a wire let go on empty canvas goes, the same in every tool: its landing
- * socket is on the point of the release, on the side or the twin edge by the way the wire came. The
- * node is added near the point first (`heldCorner`), then put exactly there once it's measured, and
- * the tool's own copy of its place follows in the same step.
+ * socket is on the point of the release, to the pixel, on the side or the twin edge by the way the
+ * wire came. The node is added near the point first (`heldCorner`), then put there once it's
+ * measured, and the tool's own copy of its place follows in the same step.
  */
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { Point } from '@shared/domain/geometry';

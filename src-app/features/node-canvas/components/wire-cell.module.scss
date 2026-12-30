@@ -4,12 +4,13 @@
   border-radius: 4px;
 }
 
-:global([data-wire-drop-active]) .cell[data-wire-drop-hint]:hover {
+// `data-wire-over`: the canvas marks the cell under a dragged wire, whose cover takes the `:hover`
+:global([data-wire-drop-active]) .cell[data-wire-drop-hint][data-wire-over] {
   outline: 1px solid var(--node-accent-color);
   background: color-mix(in srgb, var(--node-accent-color) 20%, var(--node-background-color));
 }
 
-:global([data-wire-drop-active]) .cell[data-wire-drop-hint]:hover::after {
+:global([data-wire-drop-active]) .cell[data-wire-drop-hint][data-wire-over]::after {
   position: absolute;
   z-index: 1;
   inset: auto 3px 1px auto;

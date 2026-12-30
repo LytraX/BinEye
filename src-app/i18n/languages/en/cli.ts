@@ -387,6 +387,7 @@ export default {
       '{{file}} is read-only, so it wasn’t replaced. To replace it, take its read-only mark off first.',
     noSpace: 'There isn’t enough room for {{file}}, so none of it was kept.',
     done: '“{{name}}” is written to {{file}} ({{size}}).',
+    png: 'The file is a PNG, which its name doesn’t say. Give it a name that ends in .png.',
     type: '“{{name}}” has the type {{type}}, which has no bytes of its own to go into a file. Leave out =FILE to see it as text or json.',
     twice: '“{{name}}” is given two files. Give it one.',
     sameFile: '{{file}} is given to two results. Give each its own file.',

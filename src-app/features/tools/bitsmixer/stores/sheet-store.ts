@@ -15,6 +15,7 @@ import { create, type StateCreator } from 'zustand';
 import type { LoadedSheet, Viewport } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { NO_FRAMES, type SheetFrame } from '@shared/format/common/frames';
 import { ALL_CHANNELS, type ChannelSet } from '@shared/domain/channels';
+import { movedTo } from '@shared/domain/geometry';
 import { withFrame, withFrameChanged, withFramesMoved, withoutFrame } from '@shared/domain/frames';
 import {
   frameStaysSelected,
@@ -136,7 +137,7 @@ export function movedPositionsOnly(nodes: BmUiNode[], previous: BmUiNode[]): boo
 
 function movedNodes(before: BmUiNode[], moves: readonly NodeMove[]): BmUiNode[] {
   const nodes = moves.reduce(
-    (all, { id, x, y }) => mapNode(all, id, n => ({ ...n, x, y })),
+    (all, { id, ...to }) => mapNode(all, id, n => ({ ...n, ...movedTo(n, to) })),
     before
   );
   if (nodes !== before) {

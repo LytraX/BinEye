@@ -1,4 +1,5 @@
 import type { RefObject } from 'react';
+import { wholePlace } from '@shared/domain/geometry';
 import type { Rect } from '@shared/domain/placement';
 import { clamp, spreadAroundTitle } from '@shared/domain/twin-places';
 import {
@@ -819,9 +820,9 @@ export class NodeCanvasEngine {
   }
 
   /**
-   * Move the node so its `portId` sits exactly at a world point (drop-to-add lands the
-   * wired port on the drop point). While the node hasn't been measured, the place is kept and
-   * applied at its first measurement; a position set by hand cancels it.
+   * Move the node so its `portId` sits at a world point (drop-to-add lands the wired port on the
+   * drop point), as near as a node on whole pixels comes. While the node hasn't been measured, the
+   * place is kept and applied at its first measurement; a position set by hand cancels it.
    */
   placeNodeWithPortAt(nodeId: string, portId: string, at: { x: number; y: number }) {
     const entry = this.ensureNode(nodeId);
@@ -831,7 +832,8 @@ export class NodeCanvasEngine {
       return;
     }
     entry.align = null;
-    this.setNodePosition(nodeId, at.x - port.x, at.y - port.y);
+    const { x, y } = wholePlace({ x: at.x - port.x, y: at.y - port.y });
+    this.setNodePosition(nodeId, x, y);
   }
 
   private applyPendingAlign(entry: NodeEntry) {
@@ -840,8 +842,7 @@ export class NodeCanvasEngine {
     const port = entry.layout?.ports.get(align.portId);
     if (!port) return;
     entry.align = null;
-    const x = align.x - port.x;
-    const y = align.y - port.y;
+    const { x, y } = wholePlace({ x: align.x - port.x, y: align.y - port.y });
     if (entry.x === x && entry.y === y) return;
     entry.x = x;
     entry.y = y;

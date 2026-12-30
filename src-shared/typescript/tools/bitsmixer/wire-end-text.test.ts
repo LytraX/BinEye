@@ -121,3 +121,11 @@ it('says a wire’s types in the sheet’s words', () => {
 it('names an op this build doesn’t have by its id', () => {
   expect(opTitle('parse.json.future')).toBe('parse.json.future');
 });
+
+it('never says an inner name of the engine', () => {
+  const said = (key: string, node: string) =>
+    errorText({ key: `engine.errors.${key}`, values: { node, port: 'out' }, node });
+  expect(said('graphUnknownNode', 'n3~a~detect')).toBe('The value couldn’t be read');
+  expect(said('graphUnknownNode', 'n3')).toBe('The value couldn’t be read');
+  expect(said('graphUnknownPort', 'n3~a~detect')).toBe('The value couldn’t be read');
+});

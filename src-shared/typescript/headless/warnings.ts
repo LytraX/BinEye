@@ -1,6 +1,6 @@
 /** What there is to say of values that are given all the same */
 import type { OpenDocument } from './document';
-import { idOf, type ValueWarning, type Warned } from './output';
+import { idOf, type RunOutput, type ValueWarning, type Warned } from './output';
 import { tell } from './print';
 import { say } from './texts';
 
@@ -9,6 +9,18 @@ export function damageWarnings(damaged: ReturnType<OpenDocument['damaged']>): Va
     const key = `tools.bitsmixer.status.${isPicture ? 'damagedPicture' : 'damagedValue'}` as const;
     return { ...node, key, text: say(key) };
   });
+}
+
+/** A picture written into a file that is named as another kind of picture, or as nothing */
+export function pictureNameWarnings(outputs: readonly RunOutput[]): ValueWarning[] {
+  return outputs
+    .filter(({ type, written }) => type === 'image' && written && !/\.png$/i.test(written.file))
+    .map(({ sheet, sheetId, name, id }) => ({
+      ...{ sheet, sheetId, id },
+      ...(name === undefined ? {} : { name }),
+      key: 'cli.write.png',
+      text: say('cli.write.png'),
+    }));
 }
 
 /** The field a result has them in, or none */

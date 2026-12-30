@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuListTree } from 'react-icons/lu';
+import { HeaderIcon } from '@features/node-canvas/nodes/header-mark';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import type { TreeNode as TreeModel } from '@shared/tools/bitsmixer/projection/sheet';
@@ -312,7 +313,11 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
       {...props}
       title={t(`${K}.title`)}
       accent={categoryColor('record')}
-      icon={<LuListTree aria-hidden size={13} />}
+      icon={
+        <HeaderIcon>
+          <LuListTree aria-hidden />
+        </HeaderIcon>
+      }
       width={corner.width}
       anchorRefs={anchors}
       layoutPorts={layoutPorts}

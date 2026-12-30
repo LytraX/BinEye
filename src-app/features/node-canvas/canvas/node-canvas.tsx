@@ -26,6 +26,9 @@ import { dropToAddRelease } from './drop-to-add';
 import { overCanvas } from './empty-canvas';
 import { useShiftMark } from './use-shift-mark';
 import { useSpacePan } from './use-space-pan';
+import { targetUnder } from '@ui/drag-cover';
+import { isElement } from '@ui/owner-window';
+import { WIRE_DROP_CELL, WIRE_OVER } from '../components/wire-cell';
 import { preventSelectionStart, trackPointer, type PointerSession } from '@ui/pointer-session';
 import { useNodeDrag, type NodeDragProps } from './use-node-drag';
 import { useSelectionBox } from './use-selection-box';
@@ -207,12 +210,11 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
   const previewPathRef = useRef<SVGPathElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const cancelPointerRef = useRef<(() => void) | null>(null);
-  // The mouse-up that ended the last pointer session, so its release point (and what was under
-  // it) can be judged where the session ends (drop-to-add)
-  const lastMouseUpRef = useRef<MouseEvent | null>(null);
+  // What was under the mouse-up that ended the last pointer session, for where it's judged (drop-to-add)
+  const releasedOnRef = useRef<EventTarget | null>(null);
   useEffect(() => {
     const remember = (e: MouseEvent) => {
-      lastMouseUpRef.current = e;
+      releasedOnRef.current = targetUnder(e);
     };
     window.addEventListener('mouseup', remember, { capture: true });
     return () => window.removeEventListener('mouseup', remember, { capture: true });
@@ -343,6 +345,8 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       let hovered: HoveredSocket | null = null;
       let hoveredKey: string | null = null;
       let near: string | null = null;
+      let over: Element | null = null;
+      let isOverPort = true;
 
       const updatePreview = () => {
         previewPathRef.current?.setAttribute('d', engine.getPathToPoint(from, pointer) ?? '');
@@ -357,14 +361,28 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
         if (near) engine.setNodeAttribute(near, TWINS_NEAR_ATTRIBUTE, targetType);
       };
 
+      // The cell of a node that would take the wire (a Tree's), under the drag's cover
+      const showOver = (next: Element | null) => {
+        if (next === over) return;
+        over?.removeAttribute(WIRE_OVER);
+        over = next;
+        over?.setAttribute(WIRE_OVER, '');
+      };
+
       const clearDrag = () => {
         previewPathRef.current?.setAttribute('d', '');
         showTwinsNear(null);
+        showOver(null);
         propsRef.current.onConnectionStateChange(null);
         propsRef.current.onHoveredPortChange(null);
       };
 
       startPointerSession({
+        cursor: {
+          from: { clientX: e.clientX, clientY: e.clientY },
+          is: () => (isOverPort ? 'crosshair' : 'default'),
+          host: containerRef.current,
+        },
         onMove(ev) {
           pointer = engine.screenToWorld(ev.clientX, ev.clientY);
           lastClient = { x: ev.clientX, y: ev.clientY };
@@ -397,6 +415,11 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
               propsRef.current.onHoveredPortChange(null);
             }
           }
+
+          const own = engine.getPortWorld(nodeId, pointId);
+          isOverPort = !!found || (!!own && getDistance(pointer, own) <= DOT_HOVER_RADIUS);
+          const under = near && !found ? targetUnder(ev) : null;
+          showOver(isElement(under) ? under.closest(`[${WIRE_DROP_CELL}]`) : null);
         },
         // Nothing is connected or taken away before the release: a picked-up wire is back where it was
         onEscape() {
@@ -426,8 +449,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
           if (!releasedOnOriginal) {
             // A new wire can open the picker. A picked-up wire disconnects on an empty drop.
             const { onDropOnEmpty } = propsRef.current;
-            const overNode = (e: Event | null) => {
-              const target = e?.target ?? null;
+            const overNode = (target: EventTarget | null) => {
               if (isInsideNode(target)) return true;
               if (!(target instanceof Element)) return false;
               const rect = target.closest('[data-node-canvas-header-hit]')?.getBoundingClientRect();
@@ -450,8 +472,8 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
               pickedUp: !!pickedUp,
               hovered: !!hovered,
               movedClear,
-              overNode: overNode(lastMouseUpRef.current),
-              overCanvas: overCanvas(lastMouseUpRef.current?.target ?? null),
+              overNode: overNode(releasedOnRef.current),
+              overCanvas: overCanvas(releasedOnRef.current),
             });
             const at = hovered;
             if (wantsDropToAdd && onDropOnEmpty) {
@@ -472,7 +494,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
                 pickedUp,
                 sockets: dropSockets(sourceTwin, !!at?.twin),
                 ...(movedClear && event.type === 'mouseup'
-                  ? { releaseTarget: event.target, releaseAt: lastClient }
+                  ? { releaseTarget: releasedOnRef.current, releaseAt: lastClient }
                   : {}),
               });
             } else if (at) {
@@ -490,7 +512,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       });
       setBusy();
     },
-    [engine, startPointerSession, setBusy]
+    [engine, containerRef, startPointerSession, setBusy]
   );
 
   const handlers = useMemo<NodeCanvasHandlers>(
@@ -524,7 +546,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     setPanning(spacePressed ? 'panning-all' : 'panning');
 
     startPointerSession({
-      closedHand: { clientX: startX, clientY: startY },
+      cursor: { from: { clientX: startX, clientY: startY }, is: 'grabbing' },
       onMove: ev =>
         engine.setViewport({
           x: start.x + ev.clientX - startX,

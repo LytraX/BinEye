@@ -40,6 +40,7 @@ import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { useShownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { allowedActions } from '@/bitsmixer/features/library/library-actions';
 import { EachBadge } from './each-badge';
+import { drawnFraction } from './drawn-fraction';
 import { ProgressRing, StatusGlyph } from './status-glyphs';
 import { RepeatPasses } from './repeat-passes';
 import {
@@ -172,7 +173,7 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
   ) : null;
 
   if (icon?.kind === 'running') {
-    const fraction = icon.total && icon.total > 0 ? (icon.done ?? 0) / icon.total : null;
+    const fraction = drawnFraction(icon.done ?? 0, icon.total ?? 0);
     const ring = (
       <span
         className={cc([styles.icon, styles.ring])}

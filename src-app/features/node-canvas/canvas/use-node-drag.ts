@@ -4,6 +4,7 @@
  */
 import type React from 'react';
 import { useCallback } from 'react';
+import { wholePlace } from '@shared/domain/geometry';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { CanvasNode } from '../nodes/types';
 import { isDragFrom, preventSelectionStart, type PointerSession } from '@ui/pointer-session';
@@ -66,6 +67,7 @@ export function useNodeDrag(
         sameSheet() ? offsets.map(({ id, x, y }) => ({ id, x: at.x - x, y: at.y - y })) : [];
 
       startSession({
+        cursor: { from: start, is: 'move', host: engine.getContainer() },
         onMove(ev) {
           if (!dragging) {
             if (!isDragFrom(start, ev)) return;
@@ -80,7 +82,9 @@ export function useNodeDrag(
         },
         onEnd(event) {
           if (world) {
-            const moves = places(world);
+            // A sheet that is zoomed in or out gives fractions
+            const moves = places(world).map(({ id, ...at }) => ({ id, ...wholePlace(at) }));
+            engine.setNodePositions(moves);
             if (moves.length) latest.current.onNodesMove(moves);
           } else if (!dragging && event.type === 'mouseup') {
             // Not after an Escape or an undo that took the node out of the selection meanwhile

@@ -207,6 +207,7 @@ set(RASTER_ICON_FILES
 cmrc_add_resource_library(icons_res
   ALIAS icons::res
   NAMESPACE icons
+  WHENCE "${APP_ICONS_DIR}"
   ${RASTER_ICON_FILES}
 )
 
