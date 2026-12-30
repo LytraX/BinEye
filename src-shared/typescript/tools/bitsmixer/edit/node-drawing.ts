@@ -5,7 +5,7 @@
 import type { NodeDrawing } from '@shared/domain/wire-paths';
 import { unnamedNodeTitle } from '@shared/tools/bitsmixer/node-titles';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
-import { wiredInto } from '@shared/tools/bitsmixer/param-rows';
+import { wiredAt } from '@shared/tools/bitsmixer/param-rows';
 import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { estimatedSize, type SizeFacts } from './node-sizes';
 import { portHeight, VIEWS } from './port-places';
@@ -16,9 +16,9 @@ export const bmDrawing = (
   sourceOf: SizeFacts['sourceOf'],
   edges: readonly BmEdge[]
 ): NodeDrawing<BmUiNode> => ({
-  size: node => estimatedSize(node, { sourceOf, wired: wiredInto(edges, node.id) }),
+  size: node => estimatedSize(node, { sourceOf, wired: wiredAt(edges, node.id) }),
   ports: portsOf,
-  portHeight: (node, height) => portHeight(node, height, wiredInto(edges, node.id)),
+  portHeight: (node, height) => portHeight(node, height, wiredAt(edges, node.id)),
   title: node =>
     givenName(node) ??
     unnamedNodeTitle(node, 'source' in node && node.source ? sourceOf?.(node.source) : undefined),
