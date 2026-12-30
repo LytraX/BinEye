@@ -18,6 +18,8 @@ declare module '@mui/joy/styles' {
 const scheme = (mode: ThemeMode) => ({
   [COLOUR_KEY]: themeColours(mode),
   palette: {
+    // White there, which would show between the start's ground and the tool's
+    ...(mode === 'light' && { background: { body: themeColor('app.toolGround', mode) } }),
     // Joy's own light one can't be read on a pressed button's ground
     primary: { outlinedColor: themeColor('app.accent.control', mode) },
     // And its light grounds of what is chosen or under the pointer are the tools' own ground

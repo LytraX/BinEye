@@ -1,5 +1,6 @@
 import Button from '@mui/joy/Button';
 import ToggleButtonGroup from '@mui/joy/ToggleButtonGroup';
+import { themeCssColor } from '@shared/theme/theme';
 
 export interface SettingChoiceProps<V extends string> {
   options: readonly { value: V; text: string }[];
@@ -33,8 +34,8 @@ export function SettingChoice<V extends string>({
         flexShrink: 0,
         '& button': { fontWeight: 'md', minWidth: 48 },
         '& button[aria-pressed="true"], & button[aria-pressed="true"]:hover': {
-          bgcolor: 'neutral.solidBg',
-          color: 'neutral.solidColor',
+          bgcolor: themeCssColor('app.settings.chosen'),
+          color: themeCssColor('app.settings.chosenText'),
           fontWeight: 'lg',
         },
       }}

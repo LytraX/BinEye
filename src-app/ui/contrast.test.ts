@@ -105,6 +105,7 @@ const TEXTS: Partial<Record<ThemeRole, readonly (Ground | readonly Ground[])[]>>
   'app.snackbar.text': ['app.snackbar.warningGround', 'app.snackbar.errorGround'],
   'app.snackbar.successText': ['app.snackbar.successGround'],
   'app.sideBar.chosenText': ['app.sideBar.chosenGround'],
+  'app.settings.chosenText': ['app.settings.chosen'],
   'nodeCanvas.nodes.text': ['nodeCanvas.nodes.unknown'],
   'nodeCanvas.connections.label': [NODE, SHEET],
   'nodeCanvas.lines.normal': [NODE],

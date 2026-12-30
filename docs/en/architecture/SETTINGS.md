@@ -204,7 +204,7 @@ also write at the same moment in it; two VS Code windows do in `settings-sync.te
 
 - **Layout:** on Joy's components. On the left, on the darker body colour: the gear and *Settings* (`title-lg`, dimmed), a divider, then the
   section list (Joy's vertical `Tabs`) held against the page, with the groups *App* and *Tools*.
-  The chosen section's tab has the page's lighter colour (`background.level1`), rounded corners on
+  The chosen section's tab has the page’s colour (`app.settings.page`), rounded corners on
   its left only and a bold label, so it opens into the page. The page scrolls on its own, its top
   and right padding growing with the window. A plain × with **ESC** under it, fixed near the top
   right, further in on a wide window. Choosing a section swaps the page in place: the screen stays

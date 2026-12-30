@@ -4,6 +4,20 @@
       "dark": "#282c34",
       "light": "#f1f4f8"
     },
+    "settings": {
+      "page": {
+        "dark": "#171a1c",
+        "light": "#ffffff"
+      },
+      "chosen": {
+        "dark": "#636b74",
+        "light": "#d3e5f8"
+      },
+      "chosenText": {
+        "dark": "#ffffff",
+        "light": "#12467b"
+      }
+    },
     "scrim": {
       "dark": "rgb(0 0 0 / 50%)",
       "light": "rgb(15 23 42 / 32%)"

@@ -1,7 +1,7 @@
 /**
  * A settings-style page (docs/en/architecture/SETTINGS.md, "The screen"): the title and the section
  * list on the left, on the darker body colour, the list held at the column's right edge; the chosen
- * section's page on the right, on the lighter level-1 colour, scrolling on its own while the list
+ * section's page on the right, on the lighter page colour, scrolling on its own while the list
  * stays put. The chosen section's tab has the page's colour and rounded corners on its left only,
  * so it opens into the page. The close button (×, "ESC" under it) is fixed near the top right,
  * further in as the window widens. Any page with sections can use it; the app's settings screen is
@@ -18,6 +18,7 @@ import TabPanel from '@mui/joy/TabPanel';
 import Tabs from '@mui/joy/Tabs';
 import Typography from '@mui/joy/Typography';
 import { MdClose, MdSettings } from 'react-icons/md';
+import { themeCssColor } from '@shared/theme/theme';
 import { FlexyScrollbar } from '@ui/flexy-scrollbar/flexy-scrollbar';
 
 export interface NavItem {
@@ -68,14 +69,16 @@ export function SettingsLayout({
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
           <Box
-            sx={{
+            sx={theme => ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'flex-start',
               pl: 2,
               opacity: 0.6,
               fontSize: 'xl2',
-            }}
+              // As dim as it can still be read on the light ground
+              [theme.getColorSchemeSelector('light')]: { opacity: 0.8 },
+            })}
           >
             <MdSettings aria-hidden />
             <Typography
@@ -111,7 +114,7 @@ export function SettingsLayout({
                 [`& .${tabClasses.root}`]: {
                   fontSize: 'sm',
                   [`&[aria-selected="true"]`]: {
-                    bgcolor: 'background.level1',
+                    bgcolor: themeCssColor('app.settings.page'),
                     fontWeight: 'lg',
                   },
                   [`&.${tabClasses.focusVisible}`]: {
@@ -159,7 +162,7 @@ export function SettingsLayout({
             position: 'relative',
             flex: { xs: 1, sm: 2 },
             minWidth: 0,
-            bgcolor: 'background.level1',
+            bgcolor: themeCssColor('app.settings.page'),
           }}
         >
           <Box

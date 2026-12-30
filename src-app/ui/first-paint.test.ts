@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { themeColor } from '@shared/theme/theme';
+import { appTheme } from './app-theme';
 
 const root = resolve(__dirname, '../..');
 const script = readFileSync(resolve(__dirname, 'first-paint.js'), 'utf8');
@@ -74,6 +75,8 @@ it('has the ground of the app’s tools in the light mode, before the app and in
   const [, dark] = /bgcolor: '(#\w+)'/.exec(colours) ?? [];
   const [, light] = /bgcolorLight: '(#\w+)'/.exec(colours) ?? [];
   expect(light).toBe(themeColor('app.toolGround', 'light'));
+  const { css } = appTheme.generateCssVars('light');
+  expect(css['--joy-palette-background-body']).toBe(light);
   const sidebar = readFileSync(resolve(root, 'src-app/public/sidebar-window.html'), 'utf8');
   expect(sidebar).toContain(`body { background: ${dark}; }`);
   expect(sidebar).toContain(`body { background: ${light}; }`);
