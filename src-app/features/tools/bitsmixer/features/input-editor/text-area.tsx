@@ -16,10 +16,6 @@
  * - `layer`: the text drawn under the area, its own spans coloured (the Template's slots), the
  *   area's text transparent over it and its caret and selection kept. The layer wraps as the area
  *   does (the same box, font and wrapping) and follows its scrolling.
- * - A text of many lines is `readonly` until the area is first focused (or something is dragged
- *   over it): Chrome 161's time for a writable textarea's lines grows with the square of the lines
- *   in all of the page's (ten of 2,000 lines: 4.5 s, read-only 0.3 s; 159 hasn't this). Selecting,
- *   copying and finding work in both.
  */
 import React, {
   memo,
@@ -94,7 +90,6 @@ interface AreaProps {
     scroll: React.UIEventHandler<HTMLTextAreaElement>;
     focus: () => void;
     blur: () => void;
-    dragEnter: () => void;
     contextMenu: React.MouseEventHandler<HTMLTextAreaElement>;
     click: React.MouseEventHandler<HTMLTextAreaElement>;
     mouseMove: React.MouseEventHandler<HTMLTextAreaElement>;
@@ -102,18 +97,6 @@ interface AreaProps {
   };
   /** Whether the editor handles these (a context menu given or not changes the browser's) */
   has: { contextMenu: boolean; click: boolean; mouseMove: boolean; mouseLeave: boolean };
-}
-
-/** The lines past which a text is read-only until its area is focused */
-const MANY_LINES = 200;
-
-function hasManyLines(text: string): boolean {
-  let at = -1;
-  for (let n = 0; n < MANY_LINES; n++) {
-    at = text.indexOf('\n', at + 1);
-    if (at < 0) return false;
-  }
-  return true;
 }
 
 /** Two flat records with the same keys and values (a style, the data attributes) */
@@ -170,7 +153,6 @@ const Area = memo(function Area({
       onKeyDown={on.keyDown}
       onFocus={on.focus}
       onBlur={on.blur}
-      onDragEnter={on.dragEnter}
       onContextMenu={has.contextMenu ? on.contextMenu : undefined}
       onClick={has.click ? on.click : undefined}
       onMouseMove={has.mouseMove ? on.mouseMove : undefined}
@@ -200,8 +182,6 @@ export function EditorTextArea({
   const layerRef = useRef<HTMLDivElement>(null);
   const latest = useRef<Handlers>(handlers);
   latest.current = handlers;
-  // Once writable it stays so: each change of `readonly` costs the browser the lines again
-  const [isUsed, setIsUsed] = useState(false);
 
   const on = useMemo<AreaProps['on']>(
     () => ({
@@ -222,11 +202,7 @@ export function EditorTextArea({
         if (layerRef.current) layerRef.current.scrollTop = e.currentTarget.scrollTop;
         latest.current.onScroll?.(e.currentTarget);
       },
-      focus: () => {
-        setIsUsed(true);
-        latest.current.onFocus?.();
-      },
-      dragEnter: () => setIsUsed(true),
+      focus: () => latest.current.onFocus?.(),
       blur: () => latest.current.onBlur?.(),
       contextMenu: e => latest.current.onContextMenu?.(e),
       click: e => latest.current.onClick?.(e),
@@ -328,7 +304,7 @@ export function EditorTextArea({
       tabIndex={keysTabIndex}
       style={style}
       placeholder={placeholder}
-      readOnly={readOnly || (!isUsed && hasManyLines(text))}
+      readOnly={readOnly}
       ariaLabel={ariaLabel}
       data={data}
       on={on}

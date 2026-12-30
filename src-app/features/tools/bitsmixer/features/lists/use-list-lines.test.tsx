@@ -159,7 +159,6 @@ it.each(['Try again', 'the engine’s sync'])(
     if (by === 'Try again') fireEvent.click(screen.getByRole('button', { name: by }));
     else act(() => mockSyncs.forEach(fn => fn()));
     await settle();
-    fireEvent.focus(area);
     expect([area.value, area.readOnly, says()]).toEqual([LONG, false, '']);
     expect(mockSyncs.size).toBe(0);
   }
