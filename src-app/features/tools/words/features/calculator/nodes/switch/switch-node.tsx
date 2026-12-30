@@ -77,7 +77,6 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
       <NodeHeader
         titleRef={titleRef}
         nodeId={node.id}
-        backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
         spacePressed={spacePressed}
         onDragStart={baseProps.onDragStart}

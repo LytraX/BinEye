@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { lineOfColour } from '@shared/theme/node-lines';
 import { themeCssColor } from '@shared/theme/theme';
 import {
   nodeAccentColor,
@@ -12,7 +13,7 @@ export function useNodeColors(colorToken: NodeColorToken) {
     const colors = {
       text: nodeHeaderTextColor(colorToken),
       background: themeCssColor('tools.words.sheets.calculator.nodes.background'),
-      accent: nodeAccentColor(colorToken),
+      header: nodeAccentColor(colorToken),
     };
 
     return {
@@ -21,12 +22,12 @@ export function useNodeColors(colorToken: NodeColorToken) {
         definitions: {
           '--node-text-color': colors.text,
           '--node-background-color': colors.background,
-          '--node-accent-color': colors.accent,
+          '--node-header-color': colors.header,
+          '--node-accent-color': lineOfColour(colors.header),
         },
         use: {
           text: 'var(--node-text-color)',
           background: 'var(--node-background-color)',
-          accent: 'var(--node-accent-color)',
         },
       },
     };

@@ -34,6 +34,7 @@ import { useNodeCanvasEngine } from '../engine/engine-context';
 import { SidebarGroupView } from './ops-sidebar-group';
 import type { SidebarEntry, SidebarGroupSpec, SidebarSlots } from './ops-sidebar-parts';
 import { EntryMark, SidebarRow } from './ops-sidebar-row';
+import { lineOfColour } from '@shared/theme/node-lines';
 import { toggleFolded, togglePinned } from '@shared/utils/sidebar-search';
 import {
   OPS_SIDEBAR_WIDTH,
@@ -247,7 +248,7 @@ export function OpsSidebar<E extends SidebarEntry>({
             {
               left: ghost.x + 8,
               top: ghost.y + 8,
-              '--entry-color': ghost.entry.color,
+              '--entry-color': lineOfColour(ghost.entry.color),
             } as CSSProperties
           }
         >

@@ -16,6 +16,7 @@ import type {
   LineageCase,
 } from '@shared/tools/bitsmixer/chain-lineage';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
+import { lineOfColour } from '@shared/theme/node-lines';
 import type { Tr } from '@shared/tools/bitsmixer/tr';
 import styles from './chain-row.module.scss';
 
@@ -116,7 +117,11 @@ export function ChainRow({
   return (
     <span className={cc([styles.row, className])} data-bm-chain-row={card.name}>
       {bar && (
-        <span className={styles.bar} style={{ backgroundColor: chainColor(card) }} aria-hidden />
+        <span
+          className={styles.bar}
+          style={{ backgroundColor: lineOfColour(chainColor(card)) }}
+          aria-hidden
+        />
       )}
       <span className={styles.text}>
         <span className={styles.title}>

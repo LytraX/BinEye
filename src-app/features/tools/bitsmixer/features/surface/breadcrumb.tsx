@@ -35,6 +35,7 @@ import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
 import { copyHere, copyOffered, goTo, useOpenChain, usesOf } from '@/bitsmixer/stores/open-chain';
 import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
+import { lineOfColour } from '@shared/theme/node-lines';
 import { setStep, steppedInstance, useChainStep } from '@/bitsmixer/stores/chain-step';
 import styles from './breadcrumb.module.scss';
 
@@ -118,7 +119,10 @@ export function BreadcrumbParts() {
                 className={cc([styles.part, last && styles.current, part.chain && styles.chain])}
                 style={
                   part.colour
-                    ? ({ '--part-colour': part.colour } as React.CSSProperties)
+                    ? ({
+                        '--part-colour': part.colour,
+                        '--part-line': lineOfColour(part.colour),
+                      } as React.CSSProperties)
                     : undefined
                 }
                 aria-current={last ? 'location' : undefined}

@@ -6,6 +6,7 @@ import { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { CanvasNode } from '../nodes/types';
 import { frameColour } from '@shared/domain/frames';
 import type { SheetFrame } from '@shared/format/common/frames';
+import { lineOfColour } from '@shared/theme/node-lines';
 import { themeCssColor } from '@shared/theme/theme';
 import { drawnColor, onThemeMode } from '@ui/theme-mode';
 import { drawnFrames, type CanvasFrames } from '../frames/canvas-frames';
@@ -32,7 +33,7 @@ interface MinimapTransform {
 
 /** A colour at the minimap's strength; one that can't be read is drawn as it is */
 function fill(cssColor: string, alpha: number): string {
-  const color = drawnColor(cssColor);
+  const color = drawnColor(lineOfColour(cssColor));
   const rgb = parseRgb(color);
   return rgb ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})` : color;
 }

@@ -3,8 +3,7 @@
 Every colour of the app is a **role**: a name for what it's for, with its value in the dark and in the
 light mode, in one table, [`src-shared/config/theme/colors.json`](../../../src-shared/config/theme/colors.json).
 Nothing else says a colour: no `#1e293b` in a stylesheet or a component, and none of Joy's shades by
-its number, which stays the same in both modes. The app is dark; most roles have no light value yet
-and show `#fff` in the light mode. `npm run check-colours -- --open` lists them.
+its number, which stays the same in both modes. Which mode is shown: [Appearance](SETTINGS.md#appearance).
 
 `src-app/ui/app-theme.ts` gives the table to Joy's theme, and Joy writes each role as a CSS variable
 for both modes: `app.text.soft` is `--joy-colour-app-text-soft`. The page's `data-joy-color-scheme`
@@ -30,7 +29,19 @@ mode's. `src-app/canvas-modes.test.tsx` changes the mode under each drawing: add
 
 **A new role** goes in the table under what it belongs to (`app`, `nodeCanvas`, `tools.<tool>`), named
 for its use, not its look (`row.hover`, not `lightGrey`). Look first for one that means the same;
-two that only look alike today stay two.
+two that only look alike today stay two. Give it both values.
+
+**The light values** aren't the dark ones turned round. A category keeps its hue in both modes, so an
+op is found by the colour the user knows. The sheet and the tools' ground are a light grey, nodes and
+menus white on it, and a shadow or a line parts what a lighter ground parts in the dark mode.
+- **A header and its line.** In the dark mode a category's bright colour is a node's header, its outline,
+  its bar in the ops panel and its place on the minimap. In the light mode the header is a pale tone, for
+  the dark words on it, which nothing thin can be drawn in. So each header colour has a line's colour
+  beside it (`categories` and `categoryLines`, `colours` and `colourLines`), the same value in the dark
+  mode, and `lineOfColour(ground)` (`src-shared/typescript/theme/node-lines.ts`) gives it.
+- **What can be read.** `src-app/ui/contrast.test.ts` works out the contrast of the roles in the light
+  mode: 4.5 : 1 for a text on the ground it's on, 3 : 1 for an outline or a wire that means something. A
+  new role that is a text or such a line goes in its lists.
 
 **The check.** `npm run check-colours` (`scripts/check-colours.mjs`, in `npm run check`) fails on a
 colour written out, a shade by its number, a name the table doesn't have and a role nothing uses. In

@@ -13,7 +13,6 @@ it('renders actions on both sides, shows the hint, and keeps header gestures off
       <div onDoubleClick={double}>
         <NodeHeader
           nodeId="chain"
-          backgroundColor="white"
           textColor="black"
           spacePressed={false}
           onDragStart={start}
