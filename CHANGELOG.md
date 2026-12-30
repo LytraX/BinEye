@@ -14,6 +14,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ## Unreleased
 
+### Added
+
+- Linux: BinEye works inside a Flatpak's sandbox, without access to the network or to your folders. It sees the
+  files you pick, double-click, drop or paste, and shows them by their real names and places. When a sheet's
+  linked files are missing there, *Pick folder…* brings them all back at once.
+
 ### Fixed
 
 - Linux: `bineye` started by its name alone, from a folder in your `PATH`, stopped with an error.
