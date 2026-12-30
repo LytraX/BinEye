@@ -111,7 +111,7 @@ stored views.
 | `texts.en.json` | `title`, and the `line` under it |
 | `document.json` | the document, as its tool's format has it |
 | `expected.json` | the values the example must give on every sheet, by node (`node.output` in BitsMixer): [Values](#values) |
-| `picture.png` | the card's picture |
+| `picture.png`, `picture-light.png` | the card's picture in the dark and in the light mode |
 
 `examples-library.ts` finds the folders with a glob. The texts and the pictures' addresses come with the start
 screen; each document is a file of its own, read when the example is opened. The installed web app
@@ -143,7 +143,7 @@ No code changes: the card, the filter and the tests follow the folder.
 ### Pictures
 
 `scripts/examples/make-pictures.mjs` opens each example by its card and exports its sheet with the
-app's own export ([Export](sheets/calculator/EXPORT.md)), at the scale that makes `picture.width` the
+app's own export ([Export](sheets/calculator/EXPORT.md)), in the dark and in the light mode, at the scale that makes `picture.width` the
 picture's width. It cuts the part out, so the watermark's band is left out, and writes a PNG with a
 palette of 600 × 360 (1230 × 360 for a featured one): twice the size a card shows. Choose a part whose
 values can be read at that size. Make the pictures again when the look of the sheets changes.

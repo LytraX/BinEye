@@ -4,6 +4,7 @@
  */
 import { SheetTypes } from '@shared/tools/words/domain/sheet';
 import type { Tool } from '@shared/domain/tools';
+import type { ThemeMode } from '@shared/theme/theme';
 
 /** What an example is of: a sheet type of Words, or BitsMixer. The order the start screen has them in */
 export const EXAMPLE_KINDS = [SheetTypes.Number, SheetTypes.Calculator, 'bitsmixer'] as const;
@@ -34,8 +35,8 @@ export interface ExampleTexts {
 export interface Example extends Omit<ExampleInfo, 'picture'>, ExampleTexts {
   /** Its folder's name */
   id: string;
-  /** The picture's address */
-  picture: string;
+  /** The picture's address in each mode */
+  pictures: Record<ThemeMode, string>;
   /** Reads its document, as its tool's format has it */
   load: () => Promise<unknown>;
 }
@@ -58,7 +59,10 @@ export function listExamples({ infos, texts, pictures, documents }: ExampleFiles
         ...info,
         ...texts[`${folder}/texts.en.json`],
         id: folder.slice(folder.lastIndexOf('/') + 1),
-        picture: pictures[`${folder}/picture.png`],
+        pictures: {
+          dark: pictures[`${folder}/picture.png`],
+          light: pictures[`${folder}/picture-light.png`],
+        },
         load: documents[`${folder}/document.json`],
       };
     })
