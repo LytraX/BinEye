@@ -1,5 +1,36 @@
 import { base64FromDataUrl, blobToBase64, FileSystemAdapter } from './filesystem';
 
+const mockHost = { isCppBackend: false };
+jest.mock('./system', () => ({
+  ...jest.requireActual<object>('./system'),
+  get isCppBackend() {
+    return mockHost.isCppBackend;
+  },
+}));
+const mockSayLeft = jest.fn();
+jest.mock('./save-left', () => ({ sayLeftBeside: (path: string) => mockSayLeft(path) }));
+
+describe('saving on the desktop', () => {
+  const file = { name: 'a.words.bineye', path: 'C:/x/a.words.bineye' };
+  const left = 'C:/x/a.words.bineye.42.tmp';
+  beforeEach(() => (mockHost.isCppBackend = true));
+  afterEach(() => {
+    mockHost.isCppBackend = false;
+    Reflect.deleteProperty(window, 'writeFile');
+  });
+
+  it.each([
+    ['a file left beside the saved one', { success: true, path: left }, [[left]]],
+    ['nothing when none was', { success: true }, []],
+    ['nothing more when the save failed', { success: false, path: left }, []],
+  ])('says %s', async (_, answer, said) => {
+    window.writeFile = () => Promise.resolve(answer);
+    mockSayLeft.mockClear();
+    await new FileSystemAdapter().saveFile('{}', file, file.name);
+    expect(mockSayLeft.mock.calls).toEqual(said);
+  });
+});
+
 describe('saving to a file opened in Chrome or Edge', () => {
   const pickers = { showOpenFilePicker: jest.fn(), showSaveFilePicker: jest.fn() };
   const save = (

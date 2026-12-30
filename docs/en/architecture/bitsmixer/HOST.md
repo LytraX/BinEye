@@ -227,7 +227,8 @@ under a short name when the file's own leaves no room for the suffix. The two di
 Windows to change the file's permissions and to delete it, on POSIX to change its folder (a sticky
 folder keeps somebody else's file from it). Some file systems can't do it at all, such as a WSL
 folder seen from Windows. The host then copies the staged bytes into the file, cuts it to its new
-length, flushes it and removes the staged file. The file keeps its identity, its owner and all its
+length, flushes it and removes the staged file. A folder that lets files be made but not deleted
+refuses the rename to a new name too: the host makes that file and copies into it. The file keeps its identity, its owner and all its
 rights. `REPLACEFILE_IGNORE_MERGE_ERRORS` would get past the first of these on Windows, but the file
 would lose the permissions given to it alone.
 
@@ -255,7 +256,8 @@ would lose the permissions given to it alone.
 | `save-choice`, `save-destinations-unreadable` | the nodes' chosen files couldn't be recorded (a forgotten one or a Save As's copies too), or read |
 
 An error with `values.left` names an unfinished file that couldn't be removed, and the message says
-where it is.
+where it is. A `saveCommit` that worked names one in `left`: the staged file, whose bytes the chosen
+file has.
 
 A replacement keeps what belongs to the file: on Windows its access list, attributes, streams and
 creation time; on POSIX its owner, group, mode, access list and extended attributes (macOS tags and

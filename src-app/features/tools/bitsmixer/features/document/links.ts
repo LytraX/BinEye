@@ -40,6 +40,7 @@ import { baseName } from '@shared/utils/path';
 import { isFile } from '@shared/utils/is-file';
 import type { Documents } from './document';
 import { removePicked } from '@utils/remove-picked';
+import { sayLeftBeside } from '@utils/save-left';
 import * as web from './web-storage';
 import * as vs from './vscode-host';
 import i18n from 'i18next';
@@ -1266,7 +1267,8 @@ export async function fillStaged(
   try {
     await fill(client, file);
     signal?.throwIfAborted();
-    await docFile(globalThis, { op: 'saveCommit', file });
+    const saved = await docFile(globalThis, { op: 'saveCommit', file });
+    if (typeof saved.left === 'string') sayLeftBeside(saved.left);
   } catch (error) {
     // The host kept the whole data under another name, which this error gives
     if (error instanceof BmError && error.reason === 'save-stage-kept') throw error;

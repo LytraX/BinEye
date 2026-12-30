@@ -517,6 +517,8 @@ ReplaceResult replaceStaged(const StagingFile& temp, const fs::path& target, std
         return ReplaceResult::replaced;
     const auto code = GetLastError();
     fail(error, "MoveFileEx failed (" + std::to_string(code) + ")");
+    // A folder can allow new files and no rename of one
+    if (code == ERROR_ACCESS_DENIED) return ReplaceResult::accessDenied;
     const auto after = fs::symlink_status(target, ec);
     return missingFile(after, ec) ? ReplaceResult::kept : windowsReplaceError(code);
 #else
@@ -564,6 +566,12 @@ public:
         return code == ERROR_SHARING_VIOLATION || code == ERROR_LOCK_VIOLATION
                    ? ReplaceResult::locked
                    : ReplaceResult::failed;
+    }
+    // Only where no file has the name
+    bool makeTarget(const fs::path& target, unsigned) {
+        to = CreateFileW(target.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                         FILE_ATTRIBUTE_NORMAL, nullptr);
+        return to != INVALID_HANDLE_VALUE || failed();
     }
     bool openStaged(const fs::path& temp) {
         from = CreateFileW(temp.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
@@ -633,6 +641,14 @@ private:
         failed();
         close();
         return ReplaceResult::locked;
+    }
+    // Only where no file has the name
+    bool makeTarget(const fs::path& target, unsigned mode) {
+        to = ::open(target.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+        if (to < 0) return failed();
+        ::flock(to, LOCK_EX | LOCK_NB);
+        setMode(to, static_cast<mode_t>(mode));
+        return true;
     }
     bool openStaged(const fs::path& temp) {
         from = ::open(temp.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
@@ -711,13 +727,17 @@ void keepFromSweep(StagingFile& temp, const fs::path& target) {
 ReplaceResult copyStaged(StagingFile& temp, const fs::path& target, std::string* error,
                          const std::function<void()>& opened) {
     std::error_code ec;
-    if (!fs::is_regular_file(fs::symlink_status(target, ec))) {
+    const auto status = fs::symlink_status(target, ec);
+    const bool isNew = missingFile(status, ec);
+    if (!isNew && !fs::is_regular_file(status)) {
         fail(error, "the destination isn't a regular file");
         return ReplaceResult::failed;
     }
     const auto time = fs::last_write_time(target, ec);
     StagedCopy copy;
-    const auto open = copy.openTarget(target);
+    const auto open = !isNew                               ? copy.openTarget(target)
+                      : copy.makeTarget(target, temp.mode) ? ReplaceResult::replaced
+                                                           : ReplaceResult::kept;
     if (open != ReplaceResult::replaced) {
         fail(error, "opening the destination: " + copy.why());
         return open;
@@ -750,6 +770,11 @@ ReplaceResult copyStaged(StagingFile& temp, const fs::path& target, std::string*
     const bool changed = written > 0 || (whole && ok);
     ok = ok && copy.flush();
     if (!ok) fail(error, "copying into the destination: " + copy.why());
+    if (!ok && isNew) {
+        copy.close();
+        fs::remove(target, ec);
+        return ReplaceResult::kept;
+    }
     if (!ok && !changed) {
         // Making room makes the file longer on some file systems
         uint64_t now = old;

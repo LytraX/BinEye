@@ -84,6 +84,9 @@ jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
   docFile: (_w: unknown, req: unknown) => mockDocFile(req),
 }));
 
+const mockSayLeft = jest.fn();
+jest.mock('@utils/save-left', () => ({ sayLeftBeside: (path: string) => mockSayLeft(path) }));
+
 /**
  * A picked file: its size, whether it was removed, and its copy: the bytes written, whether it was
  * committed (closed) or aborted; `onWrite` runs at each write
@@ -415,6 +418,15 @@ describe('saving bytes on the desktop', () => {
     refused.saveAbort = new BmError('refused', 'ended', { reason: 'not-approved' });
     refused.saveCommit = new BmError('refused', 'held', { reason: 'save-file-open', values });
     expect(await failure(filled())).toMatchObject({ partial: 'kept', left: values.left });
+  });
+
+  it('says where the file it wrote first is when the host can’t remove that one', async () => {
+    const left = 'C:/x/a.bin.42.tmp';
+    mockDocFile.mockImplementation((req: { op: string }) =>
+      Promise.resolve(req.op === 'open' ? opening : { ok: true, left })
+    );
+    expect(await saveBytesAs('a.bin', filled())).toBe('C:/x/a.bin');
+    expect(mockSayLeft).toHaveBeenCalledWith(left);
   });
 
   it('says nothing of the partial file when the host didn’t answer', async () => {

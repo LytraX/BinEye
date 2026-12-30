@@ -816,6 +816,10 @@ int main(int argc, char** argv) {
     {
         resetLimited();
         r = commitLimited(saveLimited());
+#ifndef _WIN32
+        check(r.find("left") != std::string::npos,
+              "a save that can't remove what it wrote first says where that is: " + r);
+#endif
         check(ok(r) && slurp(limitedFile) == whole && clearStaging(),
               "a save over it puts the new bytes in it: " + r);
         resetLimited();
@@ -874,6 +878,21 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     AtomicFile::setReplaceFileHook(nullptr);
     check(unlimit(), "the file may be deleted again");
+
+    // A folder where files may be made and written, and not renamed or deleted
+    const auto keeping = dir / "keeping";
+    const auto keptFile = keeping / "week.bin";
+    fs::create_directory(keeping);
+    std::ofstream(keptFile, std::ios::binary) << old;
+    check(icacls(keeping, "/deny *S-1-1-0:(OI)(CI)(DE,DC)"), "a folder that keeps every file");
+    for (const auto& file : {keptFile, keeping / "new.bin"}) {
+        r = done("saveCommit", saveOpen(u8s(file)));
+        check(ok(r) && slurp(file).empty() && r.find("\"left\"") != std::string::npos &&
+                  r.find(esc(u8s(keeping))) != std::string::npos,
+              "a save there finishes, and says where the file it wrote first is: " + r);
+    }
+    check(stagedIn(keeping) == 2 && icacls(keeping, "/remove:d *S-1-1-0"),
+          "they may be deleted again");
 #else
     if (root) {
         // Somebody else's file in a sticky folder, which anyone may write and only they replace

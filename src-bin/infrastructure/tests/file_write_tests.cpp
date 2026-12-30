@@ -368,6 +368,38 @@ static void otherPlaces(const fs::path& dir) {
           writeWhole(link, "y") == Result::done && slurp(real / "target") == "y");
 }
 
+#ifdef _WIN32
+/** A folder where files may be made and written, and not renamed or deleted */
+static void keepsAll(const fs::path& dir) {
+    fs::create_directories(dir);
+    const auto file = dir / "sheet.words.bineye";
+    fileAt(file, kOld);
+    const auto rights = [&dir](const std::string& change) {
+        const auto command = "icacls \"" + dir.string() + "\" " + change + " >nul";
+        return std::system(command.c_str()) == 0;
+    };
+    check("nothing there may be deleted", rights("/deny *S-1-1-0:(OI)(CI)(DE,DC)"));
+    fs::path beside;
+    const auto isLeft = [&](std::ptrdiff_t files) {
+        const bool said = !beside.empty() && slurp(beside) == kLarge && holdsOnly(dir, files);
+        beside.clear();
+        return said;
+    };
+    check("nothing is deleted: over a file",
+          writeWhole(file, kLarge, &beside) == Result::done && slurp(file) == kLarge);
+    check("nothing is deleted: what is left is said", isLeft(2));
+    const auto made = dir / "new";
+    check("nothing is deleted: a new file",
+          writeWhole(made, kLarge, &beside) == Result::done && slurp(made) == kLarge);
+    check("nothing is deleted: what is left of a new file is said", isLeft(4));
+    AtomicFile::setCopyHook([](uint64_t written) { return written == 0; });
+    check("nothing is deleted: a new file that stops midway",
+          writeWhole(dir / "half", kLarge, &beside) == Result::stageKept && isLeft(6));
+    AtomicFile::setCopyHook({});
+    check("all may be deleted again", rights("/remove:d *S-1-1-0"));
+}
+#endif
+
 int main() {
 #ifdef _WIN32
     const auto id = _getpid();
@@ -430,6 +462,9 @@ int main() {
     failedWrites(dir / "failed");
     otherPlaces(dir / "other");
     belongings(dir / "belongings");
+#ifdef _WIN32
+    keepsAll(dir / "keeps");
+#endif
 
     fs::remove_all(dir);
     std::printf(failures ? "%d failed\n" : "file-write-tests: all right\n", failures);
