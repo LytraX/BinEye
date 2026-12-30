@@ -34,6 +34,8 @@ on:
       - 'src-app/i18n/**'
       - 'scripts/cli/**'
       - 'package-lock.json'
+      - 'assets/AppRun'
+      - 'scripts/ci/check-apprun.sh'
       - 'scripts/ci/check-linux-needs.sh'
       - 'scripts/ci/setup-ccache.sh'
       - '.github/workflows/checks-cpp.yml'
@@ -156,6 +158,9 @@ jobs:
             -DBINEYE_WARNINGS_AS_ERRORS=ON "${launcher[@]}"
           cmake --build build
           bash scripts/ci/check-linux-needs.sh build/BinEye
+          bash scripts/ci/check-apprun.sh
+          cmake --build build --target menu-entry-tests
+          build/menu-entry-tests
           if [ -n "${BINEYE_CCACHE:-}" ] && [ -s "${CCACHE_STATSLOG:-}" ]; then
             "$BINEYE_CCACHE" --show-log-stats
             "$BINEYE_CCACHE" --show-stats

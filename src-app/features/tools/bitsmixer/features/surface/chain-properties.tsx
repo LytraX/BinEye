@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { LuGripVertical } from 'react-icons/lu';
 import { ContextMenu } from '@ui/menu';
+import { trackPointer } from '@ui/pointer-session';
 import { TextField } from '@ui/controls/text-field/text-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { ColourSwatches, type ColourSwatch } from '@ui/controls/colour-swatches/colour-swatches';
@@ -83,25 +84,24 @@ function OrderList({
     const from = rows.findIndex(r => r.id === id);
     const y0 = e.clientY;
     let to = from;
-    const move = (ev: MouseEvent) => {
+    const onMove = (ev: MouseEvent) => {
       const dy = ev.clientY - y0;
       const centre = tops[from].top + tops[from].height / 2 + dy;
       to = tops.findIndex(r => centre < r.bottom);
       if (to < 0) to = tops.length - 1;
       setDrag({ id, to, dy });
     };
-    const end = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', end);
-      setDrag(null);
+    const onEnd = () => {
       if (to === from) return;
       const ids = rows.map(r => r.id).filter(x => x !== id);
       ids.splice(to, 0, id);
       setInterfaceOrder(kind, ids);
     };
     setDrag({ id, to: from, dy: 0 });
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', end);
+    trackPointer(
+      { onMove, onEnd, cursor: { from: { clientX: e.clientX, clientY: y0 }, is: 'grabbing' } },
+      () => setDrag(null)
+    );
   };
   /** ↑ or ↓ on a focused handle: its row one place up or down, the focus kept on its handle */
   const onKey = (e: React.KeyboardEvent, id: string) => {

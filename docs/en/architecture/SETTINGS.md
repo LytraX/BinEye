@@ -13,6 +13,11 @@ shows hints too and isn't told of another window's change, so it reads the setti
 opens. Only an open hint observes the switch: the sheet, its ports and the Tree's rows don't.
 See [Tooltip kinds](STRUCTURE.md#tooltip-kinds).
 
+## Applications menu
+
+In General, below Recent documents, and only in the AppImage. Nothing is stored: the host says what the
+menu has ([The applications menu](HOST.md#the-applications-menu)).
+
 ## The layer
 
 A tool's settings are one **key** (`tool-words-settings`, `tool-bitsmixer-settings`; the app's own

@@ -166,6 +166,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Fake data** makes a table of made-up data that looks real: names, emails that go with them,
   companies, cities and addresses of 54 countries, dates, numbers and more, up to 100,000 rows. You choose the
   fields on the node, and Format CSV or Format JSON writes them as a file. The same seed gives the same rows.
+- Linux: Settings → General adds the AppImage to the applications menu. BinEye then has its icon in the
+  dock and the title bar, and a double click opens its documents. *Remove* takes it out again.
+- macOS: *Settings…* (Cmd+,) in the app's menu, and *Close* (Cmd+W) in *Window*, which closes the open
+  document as its × does, or the monitor sidebar's own window when that is in front.
 
 ### Changed
 
@@ -202,6 +206,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   kept when you click elsewhere, as with Enter. Escape still leaves the old one.
 - BitsMixer: a document whose chains hold large values, such as a Report with a picture, is described, edited and
   run several times faster on the command line and for agents, and `save_chain` on one too.
+- Linux: an AppImage that can't start because WebKitGTK isn't installed says so in a window, with the
+  command that installs it on Debian, Ubuntu, Fedora, Arch and openSUSE. A double click did nothing.
 
 ### Changes for scripts
 
@@ -227,7 +233,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   graphics card they took several cores, which the work itself could have used.
 - Linux: the examples on the start screen can be read. Their texts lay on their pictures.
 - Linux: the AppImage's windows have BinEye's icon, on desktops that take it from the window. GNOME
-  takes it from the [menu entry](docs/en/setup/linux-install.md).
+  takes it from the applications menu.
 - macOS: BinEye's documents have an icon in Finder. Theirs was a blank page.
 - macOS: the *Window* menu no longer offers window tabs, which BinEye doesn't have.
 - A right-click in the desktop app no longer brings the system's menu with *Reload*, which emptied the
@@ -536,6 +542,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   engine stopped, though nothing was wrong. It saves the document with the next engine now.
 - BitsMixer: in the web app and in VS Code, a node no longer stays at *working…* for good after the browser
   ended the engine.
+- Linux: the dialogs that open and save files no longer reach past the bottom of a small screen.
 
 ## 4.3.0 – 2026-12-22
 

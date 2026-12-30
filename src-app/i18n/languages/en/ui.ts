@@ -332,6 +332,24 @@ export default {
     freeSoftware:
       'BinEye is free software under the GNU AGPL, version 3. What you make with it is yours.',
     installNotes: 'Install notes',
+    // The AppImage's entry in the applications menu
+    menuEntry: {
+      title: 'Applications menu',
+      offer: 'Shows BinEye with its icon, and opens its documents with a double click.',
+      add: 'Add to menu',
+      added: 'BinEye is in the menu.',
+      elsewhere: 'BinEye is in the menu already, added by another program.',
+      remove: 'Remove',
+      otherVersion: 'The menu starts another copy of BinEye:',
+      useThis: 'Use this version',
+      replaceTitle: 'Replace the menu entry',
+      replaceText:
+        'BinEye is in the menu already, added by hand or by another program. Replace that entry?',
+      replace: 'Replace',
+      cancel: 'Cancel',
+      addFailed: 'BinEye couldn’t be added to the menu: a file couldn’t be written.',
+      removeFailed: 'BinEye couldn’t be removed from the menu: a file couldn’t be deleted.',
+    },
     agents: {
       title: 'Agents',
       folders: 'Folders agents can use',

@@ -199,6 +199,9 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `raiseSidebarWindow` | `tool` (`'bitsmixer'`, `'words'`) | `{ success }`: that tool's sidebar's window brought to the front; `false` while there's none; see [The sidebar's window](#the-sidebars-window) | – |
 | `sidebarWindowWasOpen` | `tool` | `{ success, open }`: whether the page is to open that tool's sidebar's window: it was open at the last quit, or before the page was loaded again | – |
 | `checkForUpdate` | – | `{ success, version?, status? }`: the newest released version. Only in a copy that checks for updates; see [Updates](UPDATES.md#the-request) | `offline`, `timeout`, `http` (with `status`), `invalid` |
+| `menuEntry` | – | `{ success, state, path? }`: what the applications menu has of BinEye. This and the next two are there only in an AppImage; see [The applications menu](#the-applications-menu) | – |
+| `addToMenu` | `replace?` | the same: adds the entry, or makes ours start this AppImage | `would-replace`, `file-write-failed`, `refused` |
+| `removeFromMenu` | – | the same: takes away what was added | `file-write-failed`, `refused` |
 | `agentsReady` | – | `{ success, agents, questions }`: the page answers agents from now on: those connected, and the questions that wait. This and the other `agents…` bindings are there only in a build with the engine; see [Agents](#agents) | – |
 | `agentsFiles` | `paths` | `{ success }`: the files open in the window, after each open, save and close | – |
 | `agentsUsed` | – | `{ success }`: the user works in this window now | – |
@@ -211,11 +214,19 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `closeAsks` | – | `null`. The page asks the user about the close, or a save has to end first; see [Closing](#closing) | – |
 
 Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cpp`,
-`HostStorage.cpp`, `RecentFiles.cpp`, `SidebarWindow.cpp`, `PasteBindings.cpp`, `UpdateCheck.cpp`,
+`HostStorage.cpp`, `RecentFiles.cpp`, `SidebarWindow.cpp`, `PasteBindings.cpp`, `UpdateCheck.cpp`, `MenuEntryBindings.cpp`,
 `agents/AgentHost.cpp` and `WindowClose.cpp`.
 
 The app uses the file bindings through `FileSystemAdapter` (`src-app/utils/filesystem.ts`) and
 the storage through `hostStorage` (`src-app/utils/store/host-storage.ts`).
+
+### The file dialogs on Linux
+
+BinEye shows GTK's own chooser on every desktop, not KDE's in KDE. The way to the desktop's own dialog is
+`GtkFileChooserNative`, and outside a snap or Flatpak GTK asks the desktop only with `GTK_USE_PORTAL=1`. That
+variable is for the whole process and what it starts: links, the bin, printing and WebKit's processes would go
+another way too. And the desktop's dialog asks about replacing the name as typed, not the one with the ending
+that is written ([bindings](#bindings), `showSaveDialog`). The chooser is kept within 85 % of the screen.
 
 ### The trust model
 
@@ -253,7 +264,7 @@ A failure to open, or a refused scheme, rejects the promise (never a crash, see
 ### Error codes
 
 One list, `HostErrorCodes` in `bindings.ts`, the same strings as the constants in
-`FileSystemBindings.h` and `UpdateRequest.h`. `src-shared/typescript/host/bindings.test.ts` reads the C++ headers and fails when
+`FileSystemBindings.h`, `UpdateRequest.h` and `MenuEntryBindings.h`. `src-shared/typescript/host/bindings.test.ts` reads the C++ headers and fails when
 the two lists differ.
 
 | Code | Meaning |
@@ -268,6 +279,7 @@ the two lists differ.
 | `save-stage-kept` | the chosen file is missing, or holds part of the data; the whole data is in the file at `path` |
 | `file-changed` | another window wrote the storage file since this one read it |
 | `unsupported-platform` | no dialog on this platform |
+| `would-replace`, `refused` | a file that BinEye didn't write would be replaced; there's nothing to add or remove ([The applications menu](#the-applications-menu)) |
 | `offline`, `timeout`, `http`, `invalid` | why the update check has no version ([Updates](UPDATES.md#the-request)) |
 
 ### Writing a file
@@ -457,7 +469,7 @@ live one. The shared opening code lives in `src-app/services/host-open-file.tsx`
 `MacOpenDocuments`). Without one AppKit routes no key equivalents: ⌘C/⌘V/⌘X/⌘A, ⌘Z/⇧⌘Z and ⌘Q do
 nothing in the window. The menu is the standard shape:
 
-- **BinEye**: About, Hide ⌘H, Hide Others ⌥⌘H, Show All, Quit ⌘Q (AppKit adds "Quit and Keep
+- **BinEye**: About, Settings… (⌘,), Hide ⌘H, Hide Others ⌥⌘H, Show All, Quit ⌘Q (AppKit adds "Quit and Keep
   Windows" and its service items itself).
 - **Edit**: Undo/Redo/Cut/Copy/Paste/Select All bound to the standard selectors. With a web text
   field focused, WKWebView's responder validates them and the action acts on the field; with none
@@ -465,8 +477,18 @@ nothing in the window. The menu is the standard shape:
   editor undoes the typing while ⌘Z over the canvas stays the app's own shortcut. While the page shows a
   tool with steps, Undo and Redo outside a text being typed are that tool's, through `__bmHistoryMenu`
   ([Undo and redo](STATE_MANAGEMENT.md#undo-and-redo)).
-- **Window**: Minimize ⌘M and Zoom, plus AppKit's windows menu items. The system's window tabs are off, which would
+- **Window**: Close ⌘W, Minimize ⌘M and Zoom, plus AppKit's windows menu items. The system's window tabs are off, which would
   add items of their own.
+
+Settings… and Close are the page's (`src-app/ui/app-menu.ts`). It tells the host by `__appMenu` which of the
+two can act, the others are grey, and the host sends it a `bineye-menu` event:
+
+- **Settings…** opens the settings, as the gear does. From the sidebar's own window it brings the main
+  window to the front.
+- **Close** is the shown document's × in the file toolbar, with its question and off when that is. What is
+  being typed in a field is taken first. In the sidebar's own window it is that window's red button. It never
+  closes the main window, for that ends the app, and never a sheet.
+- Behind a dialog, the page's or the system's, neither does anything.
 
 No ⌘N/⌘O/⌘S items on purpose: opening goes through the index page or the document mechanism above,
 and ⌘S is the page's own shortcut (`use-save-key.ts`), so those keys have no native item and reach
@@ -475,6 +497,31 @@ are disabled outside a text editor and let ⌘Z/⇧⌘Z through to the page. Mea
 key logger on macOS 26: the page receives ⌘S/⌘O/⌘N and, over the canvas, ⌘Z/⇧⌘Z; inside a
 text field the Edit keys act as standard field editing (⌘Z there undoes the typing, not the
 app's calculator undo).
+
+### The applications menu
+
+A Linux desktop takes a window's icon (GNOME's dock, every title bar on Wayland), a document's icon and
+the program a double click starts from installed files only. The snap has them; an AppImage installs
+nothing. So Settings, General has a row that adds them, only in an AppImage (`InstallKind`). The rules are
+`MenuEntry.cpp`'s, with tests of their own (`menu-entry-tests`); the page only shows the state.
+
+- **Written**, from the AppImage's own files, under `$XDG_DATA_HOME` or `~/.local/share`: the icons, the
+  file types, and last `applications/bineye.desktop`. That name is the window's app id on Wayland, by which
+  the desktop finds it. Then `update-desktop-database` and `update-mime-database` run, where they exist,
+  and Plasma is told by a signal to look for icons again: it remembers a missing one until the next login.
+- **Our entry** has `X-BinEye-AppImage=true`, and in `X-BinEye-Written` each file and folder we made,
+  a file with a mark of its bytes. *Remove* takes away those, but not a file changed since.
+- **The documents' icons:** the file types are written with each one's icon as its generic icon too, or GNOME
+  shows its theme's blank page. The snap's file isn't changed: its icons aren't on the system.
+- **A file somebody else made** is replaced only with `replace`, after the page asked. The same bytes from
+  somebody else stay, and stay theirs. Which program opens `.bineye` files isn't touched, once chosen.
+- **`Exec`** is quoted by the Desktop Entry specification. GNOME and KDE refuse a program whose path has a
+  `%` or, in KDE, a `=`, however it's quoted, so such a path is given to `sh` as an argument.
+- **Another version:** an entry of ours whose file is gone is written anew at the start, by the AppImage that
+  runs. While the file is there the page offers *Use this version* (`other-version`, with its `path`).
+- **Another program's entry** (AppImageLauncher, Gear Lever) that starts this AppImage is `elsewhere`:
+  nothing is offered.
+- **A failed write** takes back what was written before it.
 
 ### The system's menu
 
@@ -733,7 +780,7 @@ webview fork's `new_window_hook`).
   the app's other windows take no clicks meanwhile either. On macOS the panels are the app's, with no
   parent, and the window that asked is the key window again afterwards.
 - **macOS.** ⌘Q quits through the same handshake from any window. The Edit menu acts for the key
-  window. The app's menu has no Close, so ⌘W does nothing in any. A first click on the
+  window. ⌘W closes this window when it's in front ([The macOS menu](#the-macos-menu)). A first click on the
   window without the focus only gives it the focus, as in any app there.
 - **The main window minimized or covered.** The app's code goes on in a page that can't be seen. A
   minimized main window's page is hidden on Windows, macOS and X11, and on macOS a fully covered one too:

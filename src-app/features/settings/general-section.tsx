@@ -1,6 +1,6 @@
 /**
  * General: the app-wide settings (how BinEye is updated; on the desktop, the recent
- * documents), then About: the version, where the
+ * documents, and an AppImage's place in the applications menu), then About: the version, where the
  * settings are kept on the web, the license line, and the links: the documentation, what's new, the
  * privacy policy, the license, the source code, the third-party notices and the install notes. The
  * source code link is on every host, the web app's included: the AGPL asks that people who use BinEye over
@@ -22,6 +22,7 @@ import { isStoragePersisted } from '@utils/store/persistent-storage';
 import pkg from '@root/package.json';
 import { docAddress } from '@shared/docs/address';
 import { PRIVACY_POLICY_URL, SOURCE_CODE_URL } from './links';
+import { MenuEntryRow } from './menu-entry-row';
 import { GENERAL_SECTION, registerSettingsSection } from './registry';
 
 /** The install notes of the host the app runs on */
@@ -72,6 +73,7 @@ export function GeneralSection() {
         <>
           <RecentGroup />
           <OptionDivider />
+          <MenuEntryRow />
         </>
       )}
       <div data-settings-about>

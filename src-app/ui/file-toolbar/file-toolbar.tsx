@@ -19,6 +19,7 @@ import {
   type SplitButtonMenu,
 } from '@ui/controls/flat-button/split-button';
 import { CopyIndicator } from '@ui/copy-feedback';
+import { useCloseCommand } from './use-close-command';
 import { DocumentName } from './document-name';
 import { useSaveKey, type SaveKey } from './use-save-key';
 import styles from './file-toolbar.module.scss';
@@ -146,11 +147,13 @@ export function FileToolbar({
 }: FileToolbarProps) {
   const { t } = useTranslation();
   useSaveKey({ ...save, settle, isItsWindow });
+  const row = useRef<HTMLDivElement | null>(null);
+  useCloseCommand(row, close);
   const newButton = <WordButton word={t('ui.new')} icon={<LuPlus />} iconToo {...newFile} />;
   const openButton = <WordButton word={t('ui.open')} icon={<LuFolderOpen />} {...open} />;
   return (
     <div className={className} {...data}>
-      <div className={styles.row}>
+      <div ref={row} className={styles.row}>
         <div className={styles.actions}>
           {kinds ? (
             <SplitButton menuLabel={t('ui.fileToolbar.newMenu')} items={kinds}>

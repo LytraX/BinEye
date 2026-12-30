@@ -284,3 +284,53 @@ describe('Save’s key', () => {
     expect(field).toHaveFocus();
   });
 });
+
+describe('Close of the Mac app’s menu', () => {
+  const later = () => act(() => new Promise<void>(done => setTimeout(done)));
+  const choose = async () => {
+    act(() => void window.dispatchEvent(new CustomEvent('bineye-menu', { detail: 'close' })));
+    await later();
+  };
+
+  it('is the close button, off when that is', async () => {
+    const { rerender } = render(<FileToolbar {...props} />);
+    await choose();
+    expect(run.close).toHaveBeenCalledTimes(1);
+    rerender(<FileToolbar {...props} close={{ onClick: run.close, disabled: true }} />);
+    await choose();
+    expect(run.close).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['takes when it’s left', false],
+    ['drops when it’s left', true],
+  ])('closes with what is typed in a field that it %s', async (_, drops) => {
+    const closed = jest.fn();
+    function Typed() {
+      const [value, setValue] = useState('');
+      const [draft, setDraft] = useState<string | null>(null);
+      const commit = () => {
+        setValue(draft ?? value);
+        setDraft(null);
+      };
+      useUncommitted(draft !== null, drops ? commit : undefined);
+      return (
+        <>
+          <FileToolbar {...props} close={{ onClick: () => closed(value) }} />
+          <input
+            aria-label="Typed"
+            value={draft ?? value}
+            onChange={e => setDraft(e.target.value)}
+            onBlur={drops ? () => setDraft(null) : commit}
+          />
+        </>
+      );
+    }
+    render(<Typed />);
+    const field = screen.getByRole('textbox', { name: 'Typed' });
+    act(() => field.focus());
+    fireEvent.change(field, { target: { value: '255' } });
+    await choose();
+    expect(closed.mock.calls).toEqual([['255']]);
+  });
+});

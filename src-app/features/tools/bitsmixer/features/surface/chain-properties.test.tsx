@@ -22,7 +22,10 @@ function load(): void {
     hash: '',
     history: [],
     card: { name: 'Pass', description: 'Two\nlines' },
-    inputs: [{ port: 'i1', node: 'c1' }],
+    inputs: [
+      { port: 'i1', node: 'c1' },
+      { port: 'i2', node: 'c3' },
+    ],
     outputs: [{ port: 'o1', node: 'c2' }],
     params: [],
     pair: null,
@@ -45,6 +48,15 @@ function load(): void {
           order: 0,
           valueType: 'bytes',
           ...xy(400),
+        },
+        {
+          id: 'c3',
+          type: 'chainInput',
+          port: 'i2',
+          name: 'Key',
+          order: 1,
+          valueType: 'bytes',
+          ...xy(),
         },
       ],
       edges: [{ from: { node: 'c1', port: 'out' }, to: { node: 'c2', port: 'in' } }],
@@ -177,5 +189,56 @@ describe('the chain’s properties and a press outside', () => {
     expect(useChainsStore.getState().versions[0].card.name).toBe('Pass');
     view.unmount();
     anchor.remove();
+  });
+});
+
+describe('a drag of a row of the interface', () => {
+  const cover = () => document.querySelector<HTMLElement>('[data-drag-cover]');
+  const move = (clientY: number, buttons = 1) =>
+    fireEvent.mouseMove(document.body, { clientY, buttons });
+  let view: ReturnType<typeof render>;
+  let anchor: HTMLElement;
+  const rows = () =>
+    [...view.baseElement.querySelectorAll<HTMLElement>('[data-bm-order="inputs"] li')].map(
+      row => row.dataset.bmOrderRow
+    );
+
+  beforeEach(async () => {
+    goTo(0);
+    load();
+    anchor = document.body.appendChild(document.createElement('div'));
+    view = render(<ChainProperties anchorEl={anchor} onClose={() => undefined} />);
+    await frame();
+    // jsdom has no layout: rows of 28 px, one under the other
+    view.baseElement
+      .querySelectorAll<HTMLElement>('[data-bm-order="inputs"] li')
+      .forEach((row, k) => {
+        row.getBoundingClientRect = () => new DOMRect(0, k * 28, 200, 28);
+      });
+    fireEvent.mouseDown(
+      view.baseElement.querySelector('[data-bm-order-handle="i1"]') as HTMLElement,
+      { button: 0, buttons: 1, clientY: 14 }
+    );
+  });
+  afterEach(() => {
+    view.unmount();
+    anchor.remove();
+    goTo(0);
+  });
+
+  it('has a closed hand over the whole page until the release', () => {
+    expect(rows()).toEqual(['i1', 'i2']);
+    move(42);
+    expect(cover()?.style.cursor).toBe('grabbing');
+    fireEvent.mouseUp(document.body);
+    expect(cover()).toBeNull();
+    expect(rows()).toEqual(['i2', 'i1']);
+  });
+
+  it('ends at a move without the button, after a release outside the window', () => {
+    move(42);
+    move(14, 0);
+    expect(cover()).toBeNull();
+    expect(rows()).toEqual(['i2', 'i1']);
   });
 });

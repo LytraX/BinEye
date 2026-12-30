@@ -17,6 +17,7 @@
 #include "infrastructure/ExternalUrlBindings.h"
 #include "infrastructure/HostStorage.h"
 #include "infrastructure/InstallKind.h"
+#include "infrastructure/MenuEntryBindings.h"
 #include "infrastructure/PasteBindings.h"
 #include "infrastructure/SidebarWindow.h"
 #include "infrastructure/UpdateCheck.h"
@@ -290,9 +291,13 @@ int main(int argc, char* argv[]) {
 
     UpdateCheck::registerBindings(w, installKind, pkg.version());
 
+    MenuEntryBindings::registerBindings(w, installKind);
+
     RecentFiles::registerBindings(w);
 
     PasteBindings::registerBindings(w);
+
+    MacMenu::bindPage(w);
 
 #ifdef BINEYE_HAS_ENGINE
     // BitsMixer's bindings (src-bin/bitsmixer/Bindings.h)
@@ -338,6 +343,8 @@ int main(int argc, char* argv[]) {
 
     PasteBindings::shutdown();
     UpdateCheck::shutdown();
+    MenuEntryBindings::shutdown();
+    MacMenu::detachPage();
     RecentFiles::shutdown();
 #ifdef BINEYE_HAS_ENGINE
     AgentHost::shutdown();

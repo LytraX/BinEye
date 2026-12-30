@@ -22,6 +22,7 @@ import { markLoad } from '@utils/load-marks';
 import { StartLoaderHost } from '@ui/start-loader/start-loader-host';
 import { appTheme } from '@ui/app-theme';
 import { StartQuestions } from '@features/start-questions/start-questions';
+import { SettingsMenu } from '@features/settings/settings-menu';
 import { AgentNavigation } from '@features/agents/agent-navigation';
 import { startAgentConnection } from '@features/agents/agent-connection';
 import { askBeforeLeaving } from '@features/agents/leave-window';
@@ -76,6 +77,7 @@ export function App() {
         <StartLoaderHost />
         <AppWindows />
         <AgentNavigation />
+        {isCppBackend && <SettingsMenu />}
       </Router>
       <EditPopper />
       <DialogSystem />

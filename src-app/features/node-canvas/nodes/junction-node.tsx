@@ -4,6 +4,8 @@ import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { useTranslation } from '@i18n';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
+import { coverForDrag } from '@ui/drag-cover';
+import { isDragFrom } from '@ui/pointer-session';
 import { NodeShell } from './node-shell';
 import { selectedOutline } from './selected-outline';
 import { BaseNode } from './base-node';
@@ -119,7 +121,11 @@ export function JunctionDot({
     let lastPointerAngle = start;
     let accumulated = other + normalizeAngle(angle - other);
     let snapped = angle;
+    const press = { clientX: e.clientX, clientY: e.clientY };
+    const knob = e.currentTarget;
+    let uncover: (() => void) | undefined;
     const drag = new AbortController();
+    drag.signal.addEventListener('abort', () => uncover?.());
     activeDrag.current = drag;
     setDraft({ port, angle });
 
@@ -136,6 +142,9 @@ export function JunctionDot({
       'pointermove',
       event => {
         if (event.pointerId !== pointerId) return;
+        // Released outside the window
+        if (!event.buttons) return finish(true);
+        if (isDragFrom(press, event)) uncover ??= coverForDrag(knob, 'grabbing');
         const next = pointerAngle(event);
         if (next === undefined) return;
         const delta = normalizeAngle(next - lastPointerAngle + 180) - 180;
