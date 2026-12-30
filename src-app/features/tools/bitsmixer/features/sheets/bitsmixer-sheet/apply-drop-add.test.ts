@@ -142,7 +142,7 @@ describe('applyDropAdd', () => {
     const { direction, draggedTwin, delta, landingTwin, candidate = op } = testCase;
     const forward = direction === 'output';
     const draggedType = candidate.kind === 'tree' ? 'record' : 'bytes';
-    const start = { x: 100.25, y: 200.5 };
+    const start = { x: 100, y: 201 };
     const draggedId = useSheetStore
       .getState()
       .addNode(candidate.kind === 'tree' ? { kind: 'monitor.tree' } : op, start);

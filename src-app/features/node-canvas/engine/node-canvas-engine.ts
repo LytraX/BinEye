@@ -837,8 +837,8 @@ export class NodeCanvasEngine {
 
   /**
    * Move the node so its `portId` sits at a world point (drop-to-add lands the wired port on the
-   * drop point), as near as a node on whole pixels comes. While the node hasn't been measured, the place is kept and
-   * applied at its first measurement; a position set by hand cancels it.
+   * drop point), as near as a node on whole pixels comes. While the node hasn't been measured, the
+   * place is kept and applied at its first measurement; a position set by hand cancels it.
    */
   placeNodeWithPortAt(nodeId: string, portId: string, at: { x: number; y: number }) {
     const entry = this.ensureNode(nodeId);
