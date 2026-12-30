@@ -1,0 +1,67 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "public-key",
+      "source": "ssh-keygen -m PKCS8",
+      "graph": {
+        "nodes": {
+          "key": {
+            "type": "input",
+            "value": {
+              "text": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIHeMEkGCSqGSIb3DQEFDTA8MBsGCSqGSIb3DQEFDDAOBAhmzWOz0FqIFAICCAAw\nHQYJYIZIAWUDBAECBBBJqK3owGmxvWCMPIYD6JJ9BIGQ9TMzERGtflhPFM/AncyR\n2ZT+YGmZkwlHXINVcbbvHxGPMpiRrpN9RRcM91vogCXbq7J8RVrP20WBhbW0jBFK\noJRn6aUKuc5qIlu6+EXqoIhVMIiSqWagaz/1i8iz3YiGjatp0Kci7doGhxC3luKn\n5EAanpcaiSluM9Icft/JmDGm3JAfNy3c9d5QT5jjM6Ku\n-----END ENCRYPTED PRIVATE KEY-----\n",
+              "valueType": "text"
+            }
+          },
+          "password": {
+            "type": "input",
+            "value": {
+              "text": "test-passphrase-not-a-secret",
+              "valueType": "text"
+            }
+          },
+          "open": {
+            "type": "op",
+            "op": "pki.key.open",
+            "opVersion": 1,
+            "params": {}
+          },
+          "public": {
+            "type": "op",
+            "op": "pki.key.public",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "key.out",
+            "to": "open.in"
+          },
+          {
+            "from": "password.out",
+            "to": "open.password"
+          },
+          {
+            "from": "open.pem",
+            "to": "public.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Its public key",
+          "request": {
+            "node": "public",
+            "port": "pem"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeDA/lSII4ErV4MHq17C+3U5EP4HR\nNVrrfHa75rFSbmRTT8CYG5sl6Mf4cCSzEGJCGpOQDQS7Xv4xd2EBkGEBNw==\n-----END PUBLIC KEY-----\n"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -18,6 +18,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 - BitsMixer: **Argon2** makes a key or a password hash with Argon2id, Argon2i or Argon2d, and gives the text that
   password stores keep. **Argon2 verify** checks a password against such a text.
+- BitsMixer: **Open key** opens an encrypted private key with its password, in PKCS #8 or the older PEM form. The
+  plain key can go on to Public key, JWT sign or any other node that takes a key.
 
 ## 4.4.0 – 2026-12-30
 

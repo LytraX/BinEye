@@ -2,13 +2,12 @@
 // in steps (hash/argon2.h does the work)
 #pragma once
 
-#include "core/store.h"
+#include "engine/memory_budget.h"
 #include "engine/op.h"
 #include "hash/argon2.h"
 
 #include <algorithm>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -27,11 +26,7 @@ public:
                              {{"memory", std::to_string(s.memory)},
                               {"lanes", std::to_string(s.lanes)},
                               {"least", std::to_string(uint64_t{8} * s.lanes)}});
-        uint64_t budget = StoreConfig{}.memoryBudget;
-        try {
-            budget = ctx.store().config().memoryBudget;
-        } catch (const std::logic_error&) {
-        }
+        const uint64_t budget = memoryBudget(ctx);
         const uint64_t needed = hash::Argon2::memoryBytes(s);
         auto refuse = [&] {
             throw LimitError(ErrorId{"memory", false},

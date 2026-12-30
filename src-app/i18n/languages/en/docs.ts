@@ -246,6 +246,7 @@ const page: DocsPageTexts = {
     'parse.plist.parse': { unit: 'code unit' },
     'parse.xml.parse': { actual: 'other encoding', open: 'open element', what: 'construct' },
     'parse.yaml.parse': { detail: 'reason' },
+    'pki.key.open': { end: 'other label', what: 'what it is' },
     'pki.key.public': { end: 'other label' },
     'pki.x509.parse': { end: 'other label', how: 'how it is known', what: 'what it is' },
     'record.path.delete': { want: 'expected kind', what: 'part of the path' },

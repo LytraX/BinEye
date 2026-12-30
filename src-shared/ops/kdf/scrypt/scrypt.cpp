@@ -2,8 +2,8 @@
 // over 1; r × p < 2^30; N < 2^(128 × r / 8)), then its memory, V's 128 × N × r bytes, against the
 // run's memory budget: refused before it starts, never clamped.
 #include "bm_ops_gen.h"
+#include "engine/memory_budget.h"
 #include "engine/op.h"
-#include "core/store.h"
 #include "hash/scrypt.h"
 
 #include <algorithm>
@@ -57,11 +57,7 @@ private:
             break;
         }
         // V's memory against the run's budget (the store's): refused before anything runs
-        uint64_t budget = StoreConfig{}.memoryBudget;
-        try {
-            budget = ctx.store().config().memoryBudget;
-        } catch (const std::logic_error&) {
-        }
+        const uint64_t budget = memoryBudget(ctx);
         callBytes_ = 128 * r;
         auto refuse = [&] {
             long double needed = static_cast<long double>(callBytes_) * static_cast<long double>(n);

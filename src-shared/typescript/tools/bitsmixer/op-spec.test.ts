@@ -547,6 +547,7 @@ describe('BitsMixer ops', () => {
       // Argon2's key and its text, a password beside the stored text
       'kdf.argon2.derive': 'several ports, no passThrough',
       'kdf.argon2.verify': 'several ports, no passThrough',
+      'pki.key.open': 'several ports, no passThrough',
       'pki.x25519.keygen': 'no input',
       'pki.x25519.agree': 'several ports, no passThrough',
       'pq.mlkem.decapsulate': 'several ports, no passThrough',

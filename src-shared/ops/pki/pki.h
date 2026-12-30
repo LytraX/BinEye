@@ -5,8 +5,10 @@
 //
 // - Read only: nothing here validates a chain, fetches a URL, or verifies a signature but the ones
 //   the ops name (a certificate's own, a CSR's proof of possession).
-// - No passphrase is ever taken: an encrypted private key is refused with PEM decode's words.
-// - A private key's bytes never reach an output or an error, and are cleansed after use.
+// - An encrypted private key is refused with PEM decode's words, but by the ops that take its
+//   password (password.h).
+// - A private key's bytes never reach an error, nor an output but those two ops', and are cleansed
+//   after use.
 #pragma once
 
 #include "engine/op.h"

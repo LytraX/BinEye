@@ -1,0 +1,62 @@
+{
+  "title": "Open key",
+  "description": "Opens an encrypted private key with its password and gives the plain key. It reads PKCS #8 (ENCRYPTED PRIVATE KEY, or its DER) under PBES2, with PBKDF2 or scrypt and AES or 3DES, under PBES1 with DES, and under PKCS #12's own schemes; and the older PEM form with a DEK-Info header (AES, 3DES or DES). The key comes out as it was inside, for Public key, JWT sign or PEM decode to take. A key that isn't encrypted passes through. In a PEM of several blocks, the first private key is read",
+  "ports": {
+    "in": {
+      "label": "Encrypted key",
+      "tooltip": "A private key, as PEM text or DER bytes"
+    },
+    "pem": {
+      "label": "PEM",
+      "tooltip": "The plain private key as PEM text. Anyone who has it can use the key"
+    },
+    "der": {
+      "label": "DER",
+      "tooltip": "The plain private key's DER bytes"
+    },
+    "info": {
+      "label": "Key details",
+      "tooltip": "The key's form and algorithm, and how it was encrypted: the scheme, its iterations, salt and cipher"
+    }
+  },
+  "params": {
+    "password": {
+      "label": "Password",
+      "tooltip": "The key's password. Typed here, it's saved with the document like any other value. It can be wired from another node"
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: there's no key to open",
+    "noBegin": "No PEM block: the text has no -----BEGIN <label>----- marker",
+    "badLabel": "Line {{line}} has a -----BEGIN marker, but its label isn't valid: a PEM label is printable characters with no two hyphens together (RFC 7468)",
+    "noEnd": "The {{label}} block that begins on line {{line}} has no -----END {{label}}----- marker",
+    "endMismatch": "Line {{line}} ends the {{label}} block with -----END {{end}}-----: the labels differ",
+    "escapedLineEnd": "Line {{line}} holds \\n or \\r as two characters, a backslash and a letter, not a line break (text copied out of JSON or YAML): unescape it first (Unescape string)",
+    "badBase64": "Line {{line}} isn't Base64: {{char}} is outside its alphabet (A–Z, a–z, 0–9, + and /)",
+    "badPadding": "Line {{line}} has Base64 padding (=) before the block's end, or more than two",
+    "badLength": "The Base64 ending on line {{line}} isn't whole: its characters aren't a multiple of four",
+    "trailingBytes": "The bytes from byte {{offset}} on aren't a whole DER element",
+    "notDer": "The input is neither PEM (no -----BEGIN <label>----- marker) nor DER: a key in DER starts with byte 30, and this starts with {{byte}}",
+    "derHeader": "The DER element at byte {{offset}} has a header that can't be read: it's cut, or its length starts with FF or is past 2^64",
+    "derCut": "The DER is cut: the element at byte {{offset}} says {{length}} bytes, and the input has {{have}} after its header",
+    "noKey": "No PEM block holds a private key: the labels are {{labels}}",
+    "notKey": "Not a private key, encrypted or plain",
+    "otherItem": "This is {{what}}, not a private key",
+    "badKey": "The {{label}} block doesn't hold what its label says: it's damaged, or its label is another key's",
+    "isPkcs12": "This is a PKCS #12 file (.p12, .pfx): Open PKCS #12 reads its keys and certificates",
+    "openssh": "This key is in OpenSSH's own form, which isn't read here: ssh-keygen -p -m PKCS8 rewrites it as PKCS #8",
+    "badDekInfo": "The PEM's DEK-Info header isn't a cipher and its IV in hex (DEK-Info: AES-256-CBC,…)",
+    "unknownScheme": "The key is encrypted with {{scheme}}, which isn't read here",
+    "badScheme": "The settings of the key's encryption ({{scheme}}) are damaged",
+    "iterations": "The key asks for {{count}} iterations: the most run here is {{limit}}",
+    "scryptNumbers": "The key's scrypt settings aren't valid ones: N {{n}}, r {{r}}, p {{p}}",
+    "scryptWork": "The key's scrypt settings would run for too long: N {{n}}, r {{r}}, p {{p}}",
+    "memory": "The key's scrypt needs {{needed}} of memory, more than the run's memory budget of {{budget}}: raise the budget to open it",
+    "cutData": "The encrypted data is {{length}} bytes, not whole blocks of {{block}}: the key is cut short or damaged",
+    "noPassword": "This key is encrypted ({{scheme}}): type its password into Password, or wire it in",
+    "wrongPassword": "Wrong password, or the key is damaged: its encryption has no check that tells them apart"
+  },
+  "examples": {
+    "public-key": "The opened key goes on to Public key, which takes no password. The key and its password are made for this example."
+  }
+}
