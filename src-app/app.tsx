@@ -8,6 +8,7 @@ import { DialogSystem } from '@shared/ui/dialog-system';
 import { useAppKeyboardShortcuts } from '@ui/use-menu-shortcuts';
 import { noDragSelect } from '@ui/no-drag-select';
 import { noStrayDrops } from '@ui/no-stray-drops';
+import { noSystemMenu } from '@ui/no-system-menu';
 import { noTextSelectAll } from '@ui/no-text-select-all';
 import { EditPopper } from '@ui/edit-popper';
 import { AppWindows } from '@ui/window-portal/app-windows';
@@ -16,7 +17,7 @@ import { showSessionRestoreNotice } from '@/words/stores/session-storage';
 import { DocsPanel, docsPanelStart } from '@services/vscode/docs-panel';
 import { VscodeNavigation } from '@services/vscode/vscode-navigation';
 import { HostOpenFile } from '@services/host-open-file';
-import { isVSCode, isVSCodeDocs } from '@utils/system';
+import { isCppBackend, isVSCode, isVSCodeDocs } from '@utils/system';
 import { markLoad } from '@utils/load-marks';
 import { StartLoaderHost } from '@ui/start-loader/start-loader-host';
 import { appTheme } from '@ui/app-theme';
@@ -47,6 +48,7 @@ export function App() {
   useEffect(noTextSelectAll, []);
   useEffect(noDragSelect, []);
   useEffect(noStrayDrops, []);
+  useEffect(() => (isCppBackend ? noSystemMenu() : undefined), []);
 
   // The session is read when the stores load, before the snackbar exists
   useEffect(showSessionRestoreNotice, []);
