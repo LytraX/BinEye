@@ -8,6 +8,7 @@
 #include "bitsmixer/Links.h"
 #endif
 #include "../utils/BindingGuard.h"
+#include <lent.h>
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -24,7 +25,9 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>  // UTType for the dialogs' allowedContentTypes (macOS 11+)
 #elif defined(__linux__)
 #include <algorithm>
+#include <glib/gstdio.h>
 #include <gtk/gtk.h>
+#include <unistd.h>
 #endif
 
 namespace FileSystemBindings {
@@ -600,8 +603,77 @@ static void startIn(GtkWidget* dialog, const std::string& folder) {
         gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), folder.c_str());
 }
 
+static void addFilter(GtkFileChooser* chooser, const std::string& name,
+                      const std::string& extensions) {
+    GtkFileFilter* filter = gtk_file_filter_new();
+    gtk_file_filter_set_name(filter, name.c_str());
+    // Parse extensions: "*.words.bineye;*.bineye"
+    for (const auto& ext : split(extensions, ';')) gtk_file_filter_add_pattern(filter, ext.c_str());
+    gtk_file_chooser_add_filter(chooser, filter);
+}
+
+static void addOpenFilters(GtkFileChooser* chooser, const std::string& filterName,
+                           const std::string& filterExtensions) {
+    if (!filterName.empty() && !filterExtensions.empty() && !isAllFiles(filterExtensions))
+        addFilter(chooser, filterName, filterExtensions);
+    // GTK's "*.*" would leave out the names without a dot
+    addFilter(chooser, "All Files", "*");
+}
+
+static void addSaveFilter(GtkFileChooser* chooser, const std::string& filterName,
+                          const std::string& filterExtensions) {
+    if (filterName.empty() || filterExtensions.empty()) return;
+    // Every file is "*": GTK's "*.*" leaves out the names without a dot
+    addFilter(chooser, filterName,
+              isAllFiles(filterExtensions) ? std::string("*") : filterExtensions);
+}
+
+// What an open dialog chose, as the page's answer, by the files' places
+static std::string openAnswer(GtkFileChooser* chooser, gint response, Pick pick) {
+    if (response != GTK_RESPONSE_ACCEPT)
+        return createPathResponse(false, "", FSB_ERROR_USER_CANCELLED);
+    std::vector<std::string> paths;
+    GSList* names = gtk_file_chooser_get_filenames(chooser);
+    for (GSList* one = names; one; one = one->next)
+        paths.push_back(bineye::lent::placeOf(static_cast<const char*>(one->data)));
+    g_slist_free_full(names, g_free);
+    if (pick != Pick::files && !paths.empty()) return createPathResponse(true, paths.front());
+    return createPathsResponse(paths);
+}
+
+// In a sandbox GTK's own chooser would show the sandbox's folders, which have none of the user's
+// files. This one is the system's own, in a process outside, and what is chosen in it is lent
+static GtkFileChooserNative* systemsChooser(const char* title, GtkFileChooserAction action,
+                                            const char* accept, const std::string& folder) {
+    GtkFileChooserNative* native =
+        gtk_file_chooser_native_new(title, askingWindow(), action, accept, "_Cancel");
+    gtk_native_dialog_set_modal(GTK_NATIVE_DIALOG(native), TRUE);
+    // The dialog is outside, where the folder is: whether it exists can't be seen from here
+    if (!folder.empty())
+        gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(native), folder.c_str());
+    return native;
+}
+
+static std::string showLendingOpenDialog(const std::string& filterName,
+                                         const std::string& filterExtensions,
+                                         const std::string& folder, Pick pick) {
+    const bool pickFolder = pick == Pick::folder;
+    GtkFileChooserNative* native = systemsChooser(
+        pickFolder ? "Select Folder" : "Open File",
+        pickFolder ? GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER : GTK_FILE_CHOOSER_ACTION_OPEN,
+        pickFolder ? "_Select" : "_Open", folder);
+    gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(native), pick == Pick::files);
+    if (!pickFolder) addOpenFilters(GTK_FILE_CHOOSER(native), filterName, filterExtensions);
+    const gint response = gtk_native_dialog_run(GTK_NATIVE_DIALOG(native));
+    const std::string result = openAnswer(GTK_FILE_CHOOSER(native), response, pick);
+    g_object_unref(native);
+    return result;
+}
+
 std::string showOpenDialog(const std::string& filterName, const std::string& filterExtensions,
                            const std::string& folder, Pick pick) {
+    if (bineye::lent::inSandbox())
+        return showLendingOpenDialog(filterName, filterExtensions, folder, pick);
     const bool pickFolder = pick == Pick::folder;
     std::string result;
 
@@ -617,45 +689,10 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
     startIn(dialog, folder);
     gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(dialog), pick == Pick::files);
 
-    // Add file filter if provided; every file is the "All Files" filter below (GTK's "*.*" would
-    // also leave out the names without a dot)
-    if (!pickFolder && !filterName.empty() && !filterExtensions.empty() &&
-        !isAllFiles(filterExtensions)) {
-        GtkFileFilter* filter = gtk_file_filter_new();
-        gtk_file_filter_set_name(filter, filterName.c_str());
-
-        // Parse extensions: "*.words.bineye;*.bineye"
-        auto extensions = split(filterExtensions, ';');
-        for (const auto& ext : extensions) {
-            gtk_file_filter_add_pattern(filter, ext.c_str());
-        }
-        gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog), filter);
-    }
-
-    // Add "All Files" filter
-    if (!pickFolder) {
-        GtkFileFilter* all_filter = gtk_file_filter_new();
-        gtk_file_filter_set_name(all_filter, "All Files");
-        gtk_file_filter_add_pattern(all_filter, "*");
-        gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog), all_filter);
-    }
+    if (!pickFolder) addOpenFilters(GTK_FILE_CHOOSER(dialog), filterName, filterExtensions);
 
     gint res = gtk_dialog_run(GTK_DIALOG(dialog));
-
-    if (res == GTK_RESPONSE_ACCEPT && pick == Pick::files) {
-        std::vector<std::string> paths;
-        GSList* names = gtk_file_chooser_get_filenames(GTK_FILE_CHOOSER(dialog));
-        for (GSList* one = names; one; one = one->next)
-            paths.emplace_back(static_cast<const char*>(one->data));
-        g_slist_free_full(names, g_free);
-        result = createPathsResponse(paths);
-    } else if (res == GTK_RESPONSE_ACCEPT) {
-        char* filename = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog));
-        result = createPathResponse(true, filename);
-        g_free(filename);
-    } else {
-        result = createPathResponse(false, "", FSB_ERROR_USER_CANCELLED);
-    }
+    result = openAnswer(GTK_FILE_CHOOSER(dialog), res, pick);
 
     gtk_widget_destroy(dialog);
 
@@ -668,14 +705,12 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
 }
 
 // GTK's own question, about a name that isn't the one typed
-static bool askReplace(GtkWidget* dialog, const std::string& path) {
+static bool askReplace(GtkWindow* dialog, const std::string& path) {
     char* name = g_path_get_basename(path.c_str());
     GtkWidget* question = gtk_message_dialog_new(
-        GTK_WINDOW(dialog),
-        static_cast<GtkDialogFlags>(GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT),
+        dialog, static_cast<GtkDialogFlags>(GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT),
         GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE,
-        g_dgettext("gtk30", "A file named “%s” already exists.  Do you want to replace it?"),
-        name);
+        g_dgettext("gtk30", "A file named “%s” already exists.  Do you want to replace it?"), name);
     gtk_dialog_add_button(GTK_DIALOG(question), g_dgettext("gtk30", "_Cancel"),
                           GTK_RESPONSE_CANCEL);
     gtk_dialog_add_button(GTK_DIALOG(question), g_dgettext("gtk30", "_Replace"),
@@ -718,9 +753,60 @@ static void selectStem(GtkWidget* widget, gpointer data) {
     }
 }
 
+static std::string showLendingSaveDialog(const std::string& suggestedName,
+                                         const std::string& filterName,
+                                         const std::string& filterExtensions,
+                                         const std::string& ending, const std::string& folder) {
+    std::string name = SaveName::complete(suggestedName, ending);
+    std::string in = folder;
+    std::string title = "Save File";
+    for (;;) {
+        GtkFileChooserNative* native =
+            systemsChooser(title.c_str(), GTK_FILE_CHOOSER_ACTION_SAVE, "_Save", in);
+        gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(native), TRUE);
+        if (!name.empty())
+            gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(native), name.c_str());
+        addSaveFilter(GTK_FILE_CHOOSER(native), filterName, filterExtensions);
+        std::string chosen;
+        if (gtk_native_dialog_run(GTK_NATIVE_DIALOG(native)) == GTK_RESPONSE_ACCEPT) {
+            if (char* path = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(native))) {
+                chosen = path;
+                g_free(path);
+            }
+        }
+        g_object_unref(native);
+        if (chosen.empty()) return createPathResponse(false, "", FSB_ERROR_USER_CANCELLED);
+
+        const std::string typed = bineye::lent::placeOf(chosen);
+        const bool asTyped = SaveName::savedPath(chosen, ending) == chosen;
+        const std::string place = asTyped ? typed : SaveName::completePath(typed, ending);
+        const std::string path = bineye::lent::openable(place);
+        if (asTyped) return createPathResponse(true, place);
+        char* folderHere = g_path_get_dirname(path.c_str());
+        const bool canWrite = g_access(folderHere, W_OK) == 0;
+        g_free(folderHere);
+        if (canWrite) {
+            if (!g_file_test(path.c_str(), G_FILE_TEST_EXISTS) || askReplace(askingWindow(), path))
+                return createPathResponse(true, place);
+        }
+        // The file was lent by the name typed and takes no other: the whole name is asked for, and
+        // the dialog asks about a file that has it, which can't be seen from here
+        char* base = g_path_get_basename(place.c_str());
+        char* placeFolder = g_path_get_dirname(place.c_str());
+        name = base;
+        in = placeFolder;
+        g_free(base);
+        g_free(placeFolder);
+        title = "Save as “" + name + "”";
+    }
+}
+
 std::string showSaveDialog(const std::string& suggestedName, const std::string& filterName,
                            const std::string& filterExtensions, const std::string& defaultExt,
                            const std::string& folder) {
+    if (bineye::lent::inSandbox())
+        return showLendingSaveDialog(suggestedName, filterName, filterExtensions, defaultExt,
+                                     folder);
     std::string result;
 
     GtkWidget* dialog = gtk_file_chooser_dialog_new(
@@ -744,19 +830,7 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
         g_signal_connect_after(dialog, "map", G_CALLBACK(selectStem), &shown);
     }
 
-    // Add file filter
-    if (!filterName.empty() && !filterExtensions.empty()) {
-        GtkFileFilter* filter = gtk_file_filter_new();
-        gtk_file_filter_set_name(filter, filterName.c_str());
-
-        // Every file is "*": GTK's "*.*" leaves out the names without a dot
-        auto extensions =
-            split(isAllFiles(filterExtensions) ? std::string("*") : filterExtensions, ';');
-        for (const auto& ext : extensions) {
-            gtk_file_filter_add_pattern(filter, ext.c_str());
-        }
-        gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog), filter);
-    }
+    addSaveFilter(GTK_FILE_CHOOSER(dialog), filterName, filterExtensions);
 
     std::string path;
     while (path.empty() && gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT) {
@@ -764,7 +838,7 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
         if (!typed) continue;
         path = SaveName::savedPath(typed, ending);
         if (path != typed && g_file_test(path.c_str(), G_FILE_TEST_EXISTS) &&
-            !askReplace(dialog, path))
+            !askReplace(GTK_WINDOW(dialog), path))
             path.clear();
         g_free(typed);
     }
@@ -801,7 +875,7 @@ std::string showSaveDialog(const std::string&, const std::string&, const std::st
 // the ANSI code page, so non-ASCII names (a Greek folder) would fail; u8path converts to UTF-16.
 // On macOS and Linux the native encoding is UTF-8 and the bytes are kept.
 static std::filesystem::path pathFromUtf8(const std::string& path) {
-    return std::filesystem::u8path(path);
+    return std::filesystem::u8path(bineye::lent::openable(path));
 }
 
 static const char* errorOf(FileWrite::Result result) {
@@ -826,8 +900,7 @@ static std::string writeBytes(const std::string& path, const std::string& bytes)
         std::filesystem::path kept;
         const auto result = FileWrite::writeWhole(pathFromUtf8(path), bytes, &kept);
         if (result == FileWrite::Result::done) return createJsonResponse(true);
-        const auto keptAt = kept.u8string();
-        return createPathResponse(false, {keptAt.begin(), keptAt.end()}, errorOf(result));
+        return createPathResponse(false, bineye::lent::placeOf(kept.u8string()), errorOf(result));
     } catch (const std::exception&) {
         return createJsonResponse(false, "", FSB_ERROR_FILE_WRITE_FAILED);
     }
