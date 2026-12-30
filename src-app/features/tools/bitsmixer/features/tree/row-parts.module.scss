@@ -95,44 +95,21 @@
   background: radial-gradient(circle at 15px center, currentColor 3px, transparent 3.5px);
 }
 
-.menu button {
-  display: flex;
-  padding: 5px;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-}
-
-.menu button:hover,
-.menu button:focus-visible {
-  background: color-mix(in srgb, currentColor 12%, transparent);
-}
-
-.menu {
-  display: grid;
-  font-size: 13px;
-}
-
-.menu button:disabled,
-.menu button[aria-disabled='true'] {
-  opacity: 0.5;
-}
-
 .problem {
   display: flex;
   gap: 5px;
-  align-items: baseline;
   max-width: 335px;
   margin: 0 5px 4px 34px;
   color: var(--joy-colour-app-status-problem);
   font-size: 11px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
+// As high as a line of the sentence: the mark is in the middle of the first one
 .problem svg {
   flex: none;
+  height: 1.5em;
 }
 
 .dropLine {

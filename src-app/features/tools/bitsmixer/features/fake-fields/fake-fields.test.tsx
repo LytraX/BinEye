@@ -66,10 +66,10 @@ test('a field added from the list has its name ready to be typed over', () => {
 test('the menu of a row copies it and takes it away', () => {
   render(<Harness />);
   fireEvent.click(row(5).getByRole('button', { name: 'More' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
   expect(fields().map(f => f.name)).toEqual(['id', 'price', 'price 2', 'plan']);
   fireEvent.click(row(5).getByRole('button', { name: 'More' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
   expect(fields().map(f => f.id)).toEqual([1, 7, 6]);
 });
 
