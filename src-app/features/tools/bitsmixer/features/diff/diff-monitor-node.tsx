@@ -316,8 +316,9 @@ export function DiffMonitorView({
   );
   const endA = plan.sides.a?.end ?? null;
   const endB = plan.sides.b?.end ?? null;
-  // The sides of bytes a Detect encoding reads (their encoding; in Auto, whether they're text)
-  const detects = DIFF_SIDES.filter(x => plan.sides[x]?.detect).join(',');
+  // The sides of bytes a Detect encoding reads (their encoding; in Auto, whether they're text). With
+  // no diff to run the engine has no such op
+  const detects = plan.run ? DIFF_SIDES.filter(x => plan.sides[x]?.detect).join(',') : '';
 
   // A side wired from a source with no value (no file chosen, an input missing upstream)
   const lacking = useSheetStore(s => missingInput(s, node.id));

@@ -1992,6 +1992,7 @@ export default {
     run: 'Run',
     atLeast: '≥ {{size}}',
     upstream: 'no value: {{node}} failed',
+    unread: 'The value couldn’t be read',
     empty: 'empty',
     cut: 'cut at {{size}}',
   },

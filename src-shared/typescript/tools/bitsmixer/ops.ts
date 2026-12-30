@@ -179,6 +179,12 @@ export function errorText(
   diagnosticDefinition = error.values.in
 ): string {
   const values: Record<string, string> = { ...error.values };
+  // Only the engine's own name for a node could be said, which nobody sees anywhere
+  if (
+    error.key === 'engine.errors.graphUnknownNode' ||
+    (error.key === 'engine.errors.graphUnknownPort' && values.node?.includes('~'))
+  )
+    return decorate(i18n.t('tools.bitsmixer.strip.unread'));
   const unread = error.key === 'engine.errors.opUnknown' ? unreadTextEncoding(values.op) : null;
   if (unread !== null)
     return decorate(

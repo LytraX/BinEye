@@ -141,6 +141,44 @@ describe('the Diff monitor’s node', () => {
     expect(chip()).toBe('Bytes');
   });
 
+  it('keeps its outputs quiet while one side is wired, also after the other’s wire went', async () => {
+    jest.useFakeTimers();
+    try {
+      // The engine has no op of a Diff that doesn't run
+      const request = jest.fn((node: string) => ({
+        cancel: () => undefined,
+        result: Promise.reject(
+          new BmError('op-error', node, {
+            key: 'engine.errors.graphUnknownNode',
+            values: { node },
+            node,
+          })
+        ),
+      }));
+      CLIENT = { request };
+      const sheet = useSheetStore.getState();
+      const id = addDiff();
+      const bytes = sheet.addNode({ kind: 'op', op: 'generate.fill.pattern' }, { x: 0, y: 0 });
+      sheet.connect({ node: bytes, port: 'out' }, { node: id, port: 'a' });
+      const { container } = renderDiff(id);
+      const outputs = () =>
+        [...container.querySelectorAll('[data-bm-diff-output]')].map(el => el.textContent);
+      const wait = () => act(() => jest.advanceTimersByTimeAsync(6000));
+      await wait();
+      expect(request).not.toHaveBeenCalled();
+      expect(outputs()).toEqual(['…', '…', expect.any(String)]);
+
+      act(() => void sheet.connect({ node: bytes, port: 'out' }, { node: id, port: 'b' }));
+      await act(() => jest.advanceTimersByTimeAsync(300));
+      expect(request).toHaveBeenCalled();
+      act(() => sheet.disconnect({ node: id, port: 'b' }));
+      await wait();
+      expect(outputs().join()).not.toMatch(/node|~/);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('compares an output that has its value when its node’s first output failed', () => {
     const sheet = useSheetStore.getState();
     const id = addDiff();
