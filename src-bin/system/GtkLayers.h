@@ -2,9 +2,9 @@
 
 // WebKitGTK gives each scrolling area and each canvas of a page a layer of its own, and with it
 // every transformed element around one: a sheet with such a node. It draws a layer at 100 % and
-// enlarges the picture, so above 100 % zoom all of the sheet's text is blurred. Without those layers
-// both work all the same and the sheet is drawn at its zoom.
-// The other platforms get an empty inline version.
+// enlarges the picture, so above 100 % zoom all of the sheet's text is blurred. Without those
+// layers both work all the same and the sheet is drawn at its zoom. The other platforms get an
+// empty inline version.
 
 #include <webview.h>
 
@@ -38,8 +38,7 @@ inline void turnOff(webview::webview& w) {
     void (*setEnabled)(void*, void*, gboolean) = nullptr;
     if (find(allFeatures, "webkit_settings_get_all_features") &&
         find(lengthOf, "webkit_feature_list_get_length") &&
-        find(featureAt, "webkit_feature_list_get") &&
-        find(release, "webkit_feature_list_unref") &&
+        find(featureAt, "webkit_feature_list_get") && find(release, "webkit_feature_list_unref") &&
         find(identifierOf, "webkit_feature_get_identifier") &&
         find(setEnabled, "webkit_settings_set_feature_enabled")) {
         void* features = allFeatures();
