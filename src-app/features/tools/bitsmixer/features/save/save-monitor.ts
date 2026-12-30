@@ -48,7 +48,6 @@ import { extensionOf, suggestedName } from '@shared/tools/bitsmixer/save-name';
 import {
   SAVE_CHUNK,
   saveBlocked,
-  SaidError,
   SaveCancelled,
   SaveValueChanged,
   writeInStretches,
@@ -77,11 +76,9 @@ export function saveFailureText(
       ? i18n.t('tools.bitsmixer.nodes.menu.save.cancelledWhy')
       : reason instanceof SaveValueChanged
         ? i18n.t('tools.bitsmixer.nodes.menu.save.changedWhy')
-        : reason instanceof SaidError
-          ? reason.message
-          : reason instanceof BmError && reason.key
-            ? errorText({ key: reason.key, values: reason.values ?? {}, node: reason.node })
-            : docErrorText(reason);
+        : reason instanceof BmError && reason.key
+          ? errorText({ key: reason.key, values: reason.values ?? {}, node: reason.node })
+          : docErrorText(reason);
   const said = stopped
     ? i18n.t(`tools.bitsmixer.nodes.save.folder.${stopped.at ? 'stoppedAt' : 'stoppedWhy'}`, {
         ...stopped,

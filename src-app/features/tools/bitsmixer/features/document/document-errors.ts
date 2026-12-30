@@ -5,6 +5,7 @@ import i18n from 'i18next';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import type { ManifestReadError } from '@shared/format/bitsmixer';
+import { SaidError } from '@/bitsmixer/features/save/save-value';
 import { LostValueError } from './lost-values';
 import { inUseKey, isInUse, KeptUnread, refusedFile } from './reopen-reason';
 import * as vs from './vscode-host';
@@ -85,7 +86,7 @@ export class SavedNotOpened extends Error {
  */
 export function docErrorText(error: unknown): string {
   // The save's guard: its own words, the node and its sheet
-  if (error instanceof LostValueError) return error.message;
+  if (error instanceof LostValueError || error instanceof SaidError) return error.message;
   if (error instanceof ChosenFileRemoved) {
     const name = error.fileName;
     return `${docErrorText(error.reason)} ${i18n.t('tools.bitsmixer.document.chosenRemoved', { name })}`;
