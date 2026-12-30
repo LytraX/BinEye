@@ -222,6 +222,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 - Linux: above 100 % zoom, the text on a sheet's nodes is sharp. All of it was blurred.
 - Linux: a sheet no longer goes blank for a moment while a node is dragged.
+- Linux: the nodes of a sheet no longer flicker when the mouse goes over one of them.
 - Linux: a node that works takes little of the processor for its turning ring and its bar. Without a
   graphics card they took several cores, which the work itself could have used.
 - Linux: the examples on the start screen can be read. Their texts lay on their pictures.
