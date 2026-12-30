@@ -22,12 +22,19 @@
 // - Mode 4: the bytes into Parse X.509 (a kind from the parameters) and Public key: a record (and
 //   the key's PEM and DER) or one of their errors, the same in pieces; a key's PEM output, read by
 //   PEM decode, is its DER output.
+// - Mode 5: the bytes into Open key, or, asked by the parameters, as a PEM block's: a key, whose
+// PEM
+//   is its DER and which opens again as a plain one, or one of its errors, the same in pieces.
+// - Mode 6: the bytes into Open PKCS #12: keys and certificates, each PEM of blocks that read
+//   back, or one of its errors, the same in pieces.
+// Modes 5 and 6 run in steps and are cancelled after a set number: the iterations are the bytes'.
 // The rules: no crash, no leak, no hang.
 #include "engine/list.h"
 #include "engine/op_spec.h"
 #include "engine/run.h"
 #include "core/store.h"
 #include "pki/der.h"
+#include "pki/pem.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -129,6 +136,35 @@ Out run(const char* id, const RawParams& params, const std::vector<uint8_t>& in,
     return r;
 }
 
+// One run in steps of 64 KiB hashed, `error` "cancelled" once there were 64 of them: a mutated
+// count may ask for seconds of work
+Out runSteps(const char* id, const RawParams& params, const std::vector<uint8_t>& in, size_t pieces,
+             uint8_t seed) {
+    const OpSpec* op = findOp(id);
+    if (!op) fail("an op isn't in the table");
+    RunInputs inputs;
+    inputs["in"] = ropeFromBytesCut(store(), in.data(), in.size(),
+                                    pieces ? cutsOf(in.size(), seed) : std::vector<size_t>{});
+    CancelToken cancel;
+    int steps = 0;
+    RunOptions o;
+    o.inputTypes["in"] = VType(ValueType::Bytes);
+    o.cancel = &cancel;
+    o.stepBytes = 64 << 10;
+    o.afterStep = [&] {
+        if (++steps == 64) cancel.cancel();
+    };
+    Out r;
+    try {
+        r = outOf(runOp(store(), *op, params, inputs, o));
+    } catch (const Cancelled&) {
+        r.error = "cancelled";
+    } catch (const OpError& e) {
+        r.error = e.id().name;
+    }
+    return r;
+}
+
 // One whole run with these values on these ports (a wired parameter by its id), of these types
 Out runPorts(const char* id, const RawParams& params,
              const std::vector<std::pair<std::string, std::vector<uint8_t>>>& ports,
@@ -195,7 +231,7 @@ std::vector<uint8_t> bytesOf(const std::string& s) {
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     if (size < 4) return 0;
-    uint8_t mode = data[0] % 5, a = data[1], b = data[2], c = data[3];
+    uint8_t mode = data[0] % 7, a = data[1], b = data[2], c = data[3];
     std::vector<uint8_t> in(data + 4, data + size);
     size_t pieces = 1 + (static_cast<size_t>(b) * 13 + c) % 300;
 
@@ -356,6 +392,63 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
         } else if (!oneOf(e.error, {"empty", "oneArc", "badDotted", "firstArc", "secondArc",
                                     "limitInput"})) {
             fail("OID encode refused with another error");
+        }
+        break;
+    }
+    case 5: {
+        if (a & 2) {
+            static const char* const labels[] = {"ENCRYPTED PRIVATE KEY", "PRIVATE KEY",
+                                                 "RSA PRIVATE KEY", "EC PRIVATE KEY"};
+            const std::string text = pki::encode(labels[(a >> 2) % 4], in.data(), in.size());
+            in = bytesOf(text);
+        }
+        RawParams p;
+        if (a & 1) p["password"] = RawParam::ofString("test-passphrase-not-a-secret");
+        Out w = runSteps("pki.key.open", p, in, 0, c);
+        Out q = runSteps("pki.key.open", p, in, pieces, c);
+        if (w.error != q.error || w.values != q.values) fail("Open key in pieces differs");
+        if (w.error.empty()) {
+            Out pem = run("encode.pem.decode", {}, w.values.at(0), ValueType::Text, 0, c);
+            if (!pem.error.empty() || pem.values.at(0) != w.values.at(1))
+                fail("Open key's PEM isn't its DER");
+            Out again = runSteps("pki.key.open", {}, w.values.at(0), 0, c);
+            if (!again.error.empty() || again.values.at(1) != w.values.at(1))
+                fail("Open key's key doesn't pass through");
+        } else if (!pemError(w.error) &&
+                   !oneOf(w.error, {"cancelled",  "empty",      "trailingBytes",  "noKey",
+                                    "notKey",     "otherItem",  "badKey",         "isPkcs12",
+                                    "openssh",    "badDekInfo", "unknownScheme",  "badScheme",
+                                    "iterations", "scryptWork", "scryptNumbers",  "memory",
+                                    "cutData",    "noPassword", "wrongPassword",  "notDer",
+                                    "derHeader",  "derCut",     "escapedLineEnd", "limitInput"})) {
+            std::fprintf(stderr, "pki: %s\n", w.error.c_str());
+            fail("Open key refused with another error");
+        }
+        break;
+    }
+    case 6: {
+        RawParams p;
+        if (a & 1) p["password"] = RawParam::ofString("test-passphrase-not-a-secret");
+        Out w = runSteps("pki.pkcs12.open", p, in, 0, c);
+        Out q = runSteps("pki.pkcs12.open", p, in, pieces, c);
+        if (w.error != q.error || w.values != q.values || w.failed != q.failed)
+            fail("Open PKCS #12 in pieces differs");
+        if (w.error.empty()) {
+            for (size_t output : {size_t{0}, size_t{1}}) {
+                if (w.failed.count(output)) continue;
+                Out pem = run("encode.pem.decode", {}, w.values.at(output), ValueType::Text, 0, c);
+                if (!pem.error.empty()) fail("Open PKCS #12's PEM doesn't read");
+            }
+        } else if (!oneOf(w.error,
+                          {"cancelled",     "empty",         "isPem",           "notDer",
+                           "notPkcs12",     "otherItem",     "encryptedKey",    "version",
+                           "cut",           "trailingBytes", "badStructure",    "badMac",
+                           "signedFile",    "envelopedPart", "unknownScheme",   "badScheme",
+                           "iterations",    "scryptNumbers", "scryptWork",      "memory",
+                           "cutData",       "noPassword",    "wrongPassword",   "damaged",
+                           "partNotOpened", "limitInput",    "iterationsInAll", "limitOutput"})) {
+            std::fprintf(stderr, "pki: %s\n", w.error.c_str());
+            fail("Open PKCS #12 refused with another error");
         }
         break;
     }

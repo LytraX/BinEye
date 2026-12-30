@@ -17,33 +17,6 @@ namespace {
 namespace spec = bineye::bitsmixer::ops::pki_key_open;
 using namespace pkiop;
 
-// The elements of the SEQUENCE that is all of the bytes; empty when they aren't one
-std::vector<pki::Tlv> fieldsOf(const std::vector<uint8_t>& der) {
-    std::vector<pki::Tlv> fields;
-    try {
-        pki::Reader top(der.data(), der.size());
-        const pki::Tlv outer = top.expect(16, true);
-        if (!top.atEnd()) return {};
-        pki::Reader in(outer.content, outer.length);
-        pki::Tlv t;
-        while (in.next(t)) fields.push_back(t);
-    } catch (const pki::PkiError&) {
-        return {};
-    }
-    return fields;
-}
-
-bool isTag(const pki::Tlv& t, uint64_t tag) {
-    return t.cls == pki::kUniversal && t.tag == tag;
-}
-
-// PKCS #8's PrivateKeyInfo (RFC 5208 section 5): {version, algorithm, key, ...}
-bool isPkcs8(const std::vector<uint8_t>& der) {
-    const std::vector<pki::Tlv> f = fieldsOf(der);
-    return f.size() >= 3 && isTag(f[0], 2) && isTag(f[1], 16) && isTag(f[2], 4) &&
-           keyAlgorithm(der.data(), der.size(), true).has_value();
-}
-
 // The older forms' bytes: a SEQUENCE that starts with its version, 0 or 1, and goes on
 bool isTraditional(const std::vector<uint8_t>& der) {
     const std::vector<pki::Tlv> f = fieldsOf(der);

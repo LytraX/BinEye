@@ -20,6 +20,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   password stores keep. **Argon2 verify** checks a password against such a text.
 - BitsMixer: **Open key** opens an encrypted private key with its password, in PKCS #8 or the older PEM form. The
   plain key can go on to Public key, JWT sign or any other node that takes a key.
+- BitsMixer: **Open PKCS #12** opens a .p12 or .pfx file with its password and gives its private keys and
+  certificates as PEM, with a list of what is in the file. It also reads the older files that Windows and Java
+  wrote.
 
 ## 4.4.0 – 2026-12-30
 

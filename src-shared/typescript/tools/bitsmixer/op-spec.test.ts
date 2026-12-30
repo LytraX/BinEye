@@ -548,6 +548,7 @@ describe('BitsMixer ops', () => {
       'kdf.argon2.derive': 'several ports, no passThrough',
       'kdf.argon2.verify': 'several ports, no passThrough',
       'pki.key.open': 'several ports, no passThrough',
+      'pki.pkcs12.open': 'several ports, no passThrough',
       'pki.x25519.keygen': 'no input',
       'pki.x25519.agree': 'several ports, no passThrough',
       'pq.mlkem.decapsulate': 'several ports, no passThrough',

@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Open key's vectors and examples, worked out outside the engine.
+"""Open key's and Open PKCS #12's vectors and examples, worked out outside the engine.
 
-    python -I -B scripts/bitsmixer/key-files-oracle.py [--write] [--make] [--legacy <openssl>]
+    python -I -B scripts/bitsmixer/key-files-oracle.py [--write] [--make keys|stores]
 
 - **The files** (`vectors/`) are the test keys of public-key/vectors, encrypted under
   TEST_PASSWORD, a test value: by OpenSSL's command line (Git for Windows'; the old schemes by
   another OpenSSL 3 that has its legacy provider beside it) and by Windows' ssh-keygen, which is
-  LibreSSL's code. `--make` makes them again, with new salts. Nothing comes from the network.
+  LibreSSL's code. `--make keys` makes them again, with new salts. Nothing comes from the network.
 - **What must come out** is the key as it was before: public-key/vectors has it.
 - **The details** (iterations, salt, cipher) are read from the files by der() below.
 - What no tool here writes is built below, its key by Python's hashlib and its bytes by
   `openssl enc`.
+- **The PKCS #12 files** hold those keys, a certificate of the EC key (`--make stores` makes it and them again), and the
+  test CA of x509-parse/vectors. OpenSSL, Java's keytool and .NET (Windows' own form) wrote them.
+  read_p12() below, written from RFC 7292 on hashlib and `openssl enc`, gives what must come out,
+  and pkcs12_kdf() must first agree with `openssl kdf`.
 
 Without --write the vectors must be what this script makes (as JSON values: check-format lays them
 out); --write writes them.
@@ -18,6 +22,7 @@ out); --write writes them.
 import argparse
 import base64
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -31,8 +36,11 @@ PKI = os.path.join(REPO, "src-shared", "ops", "pki")
 KEYS = os.path.join(PKI, "public-key", "vectors")
 CERTS = os.path.join(PKI, "x509-parse", "vectors")
 OPEN = os.path.join(PKI, "key-open", "vectors")
+STORES = os.path.join(PKI, "pkcs12-open", "vectors")
 OPENSSL = "C:/Program Files/Git/usr/bin/openssl.exe"
 SSH_KEYGEN = "C:/Windows/System32/OpenSSH/ssh-keygen.exe"
+LEGACY = "C:/Program Files/OpenSSL-Win64/bin/openssl.exe"
+KEYTOOL = "C:/Program Files/Microsoft/jdk-21.0.8.9-hotspot/bin/keytool.exe"
 
 # The password of the encrypted test keys: a test value, never a secret
 TEST_PASSWORD = "test-passphrase-not-a-secret"
@@ -165,7 +173,12 @@ OTHERS = [
 ]
 
 
-def make(f, legacy, work):
+def with_legacy():
+    return LEGACY, dict(os.environ, OPENSSL_MODULES=os.path.dirname(LEGACY)), \
+        ["-provider", "legacy", "-provider", "default"]
+
+
+def make(f, work):
     source = os.path.join(KEYS, f["key"] + ("-pkcs8.pem" if f["tool"] == "pkcs8" else "-traditional.pem"))
     out = os.path.join(work, f["file"])
     secret = os.path.join(work, "password.txt")
@@ -176,10 +189,7 @@ def make(f, legacy, work):
         run(["icacls", out, "/inheritance:r", "/grant:r", os.environ["USERNAME"] + ":F"])
         run([SSH_KEYGEN, "-p", "-m", f["args"][0], "-P", "", "-N", f["password"], "-f", out])
     else:
-        openssl, env, provider = OPENSSL, dict(os.environ), []
-        if f["legacy"]:
-            openssl, provider = legacy, ["-provider", "legacy", "-provider", "default"]
-            env["OPENSSL_MODULES"] = os.path.dirname(legacy)
+        openssl, env, provider = with_legacy() if f["legacy"] else (OPENSSL, None, [])
         verb = ["pkcs8", "-topk8", "-outform", f["form"]] if f["tool"] == "pkcs8" else \
             ["rsa", "-traditional"] if f["key"] == RSA else ["ec"]
         run([openssl, *verb, "-in", source, "-passout", "file:" + secret, *f["args"], *provider, "-out", out], env=env)
@@ -402,18 +412,408 @@ def files():
             "key-open/examples.json": {"$schema": "../../examples.schema.json", "examples": examples}}
 
 
+# ---- PKCS #12 --------------------------------------------------------------------------------------
+
+P12 = "1.2.840.113549.1.12."
+P7 = "1.2.840.113549.1.7."
+P9 = "1.2.840.113549.1.9."
+DIGESTS = {"1.3.14.3.2.26": ("sha1", "SHA-1"), "2.16.840.1.101.3.4.2.1": ("sha256", "SHA-256"),
+           "2.16.840.1.101.3.4.2.3": ("sha512", "SHA-512")}
+
+
+def pkcs12_kdf(digest, password, salt, purpose, iterations, length):
+    """RFC 7292 appendix B.2; `password` as its bytes are hashed"""
+    v, u = hashlib.new(digest).block_size, hashlib.new(digest).digest_size
+    whole = lambda b: (b * (v // len(b) + 1 + len(b)))[:(len(b) + v - 1) // v * v] if b else b""
+    block, out = bytearray(whole(salt) + whole(password)), b""
+    while len(out) < length:
+        a = hashlib.new(digest, bytes([purpose]) * v + block).digest()
+        for _ in range(iterations - 1):
+            a = hashlib.new(digest, a).digest()
+        out += a
+        b = int.from_bytes((a * (v // u + 1))[:v], "big") + 1
+        for at in range(0, len(block), v):
+            n = int.from_bytes(block[at:at + v], "big") + b
+            block[at:at + v] = (n % (1 << 8 * v)).to_bytes(v, "big")
+    return out[:length]
+
+
+def utf16(password):
+    return password.encode("utf-16-be") + b"\0\0"
+
+
+# OpenSSL's names for PKCS #12's schemes, and their keys' sizes
+P12_CIPHERS = {"3": ("des-ede3-cbc", 24), "4": ("des-ede-cbc", 16), "5": ("rc2-cbc", 16), "6": ("rc2-40-cbc", 5)}
+
+
+def cipher_run(name, key, iv, data, way):
+    openssl, env, provider = with_legacy() if name.startswith("rc2") else (OPENSSL, None, [])
+    return run([openssl, "enc", way, "-" + name, "-K", key.hex(), "-iv", iv.hex(), *provider], data, env)
+
+
+def pbe(identifier, password, form, data, way="-d"):
+    """What an AlgorithmIdentifier's encryption makes of `data`"""
+    which, parameters = der(identifier)[:2]
+    name, p = oid_text(which[1]), der(parameters[1])
+    if name.startswith(P12 + "1."):
+        cipher, size = P12_CIPHERS[name[-1]]
+        salt, n = p[0][1], int.from_bytes(p[1][1], "big")
+        return cipher_run(cipher, pkcs12_kdf("sha1", form, salt, 1, n, size),
+                          pkcs12_kdf("sha1", form, salt, 2, n, 8), data, way)
+    k, c = der(der(p[0][1])[1][1]), der(p[1][1])
+    prf = [t for t in k if t[0] == 0x30]
+    digest = HMACS[oid_text(der(prf[0][1])[0][1])][0] if prf else "sha1"
+    cipher = CIPHERS[oid_text(c[0][1])]
+    key = hashlib.pbkdf2_hmac(digest, password.encode(), k[0][1], int.from_bytes(k[1][1], "big"),
+                              int(cipher[4:7]) // 8)
+    return cipher_run(cipher.lower(), key, c[1][1], data, way)
+
+
+def octets(t):
+    """An OCTET STRING's bytes, or those of the pieces of a constructed one"""
+    return b"".join(octets(p) for p in der(t[1])) if t[0] & 0x20 else t[1]
+
+
+def read_p12(data, password, form):
+    """(keys, certificates, the details), as the op gives them"""
+    f = der(der(data)[0][1])
+    safes = octets(der(der(f[1][1])[1][1])[0])
+    keys, certificates, others, parts = [], [], [], []
+    for info in der(der(safes)[0][1]):
+        kind, value = der(info[1])
+        value = der(value[1])[0]
+        part = {}
+        if oid_text(kind[1]) == P7 + "1":
+            plain = octets(value)
+        else:
+            _, identifier, content = der(der(value[1])[1][1])
+            plain = pbe(identifier[1], password, form, octets(content))
+            part = {"encryption": scheme(identifier[1])}
+        bags = der(der(plain)[0][1])
+        parts.append([["items", num(len(bags))], *([["encryption", {"object": part["encryption"]}]] if part else [])])
+        for bag in bags:
+            b = der(bag[1])
+            named = {}
+            for a in der(b[2][1]) if len(b) > 2 else []:
+                which, values = der(a[1])
+                v = der(values[1])
+                if oid_text(which[1]) == P9 + "20":
+                    named["name"] = v[0][1].decode("utf-16-be")
+                if oid_text(which[1]) == P9 + "21":
+                    named["localKeyId"] = v[0][1].hex()
+            named = [[k, named[k]] for k in ("name", "localKeyId") if k in named]
+            kind, value = oid_text(b[0][1])[len(P12 + "10.1."):], der(b[1][1])[0]
+            if kind in "12":
+                scheme_of = []
+                plain = value[2]
+                if kind == "2":
+                    e = der(value[1])
+                    plain = pbe(e[0][1], password, form, e[1][1])
+                    scheme_of = [["encryption", {"object": scheme(e[0][1])}]]
+                algorithm = oid_text(der(der(der(plain)[0][1])[1][1])[0][1])
+                name = {a: n for a, n in ALGORITHMS.values()}[algorithm]
+                keys.append(plain)
+                part = {"object": [["oid", algorithm], ["name", name]]}
+                others.append(("key", named + [["algorithm", part], ["opened", True]] + scheme_of))
+            elif kind == "3":
+                cert = der(der(value[1])[1][1])[0][1]
+                certificates.append(cert)
+                subject = run([OPENSSL, "x509", "-inform", "DER", "-noout", "-subject", "-nameopt",
+                               "RFC2253,-esc_msb"], cert).decode().strip()[len("subject="):]
+                others.append(("certificate", named + [["subject", subject]]))
+            else:
+                others.append(("other", named + [["type", {"4": "CRL", "5": "secret"}[kind]]]))
+    details = [["keys", [{"object": o} for k, o in others if k == "key"]],
+               ["certificates", [{"object": o} for k, o in others if k == "certificate"]]]
+    if any(k == "other" for k, _ in others):
+        details.append(["others", [{"object": o} for k, o in others if k == "other"]])
+    if len(f) > 2:
+        details.append(["mac", {"object": check_mac(f[2], safes, password, form)}])
+    details.append(["parts", [{"object": p} for p in parts]])
+    return keys, certificates, {"tree": {"object": details}}
+
+
+def check_mac(t, safes, password, form):
+    m = der(t[1])
+    algorithm, digest = der(m[0][1])
+    which = oid_text(der(algorithm[1])[0][1])
+    if which == "1.2.840.113549.1.5.14":
+        kdf, mac = der(der(algorithm[1])[1][1])
+        k = der(der(kdf[1])[1][1])
+        n, size = [int.from_bytes(x[1], "big") for x in k if x[0] == 2]
+        prf, h = HMACS[oid_text(der(k[-1][1])[0][1])], HMACS[oid_text(der(mac[1])[0][1])]
+        key = hashlib.pbkdf2_hmac(prf[0], password.encode(), k[0][1], n, size)
+        said = [["algorithm", "HMAC-" + h[1]], ["kdf", "PBKDF2"], ["hash", "HMAC-" + prf[1]], ["iterations", num(n)],
+                ["salt", k[0][1].hex()]]
+    else:
+        h, salt = DIGESTS[which], m[1][1]
+        n = int.from_bytes(m[2][1], "big") if len(m) > 2 else 1
+        key = pkcs12_kdf(h[0], form, salt, 3, n, hashlib.new(h[0]).digest_size)
+        said = [["algorithm", "HMAC-" + h[1]], ["kdf", "PKCS #12 KDF"], ["iterations", num(n)], ["salt", salt.hex()]]
+    assert hmac.new(key, safes, h[0]).digest() == digest[1], "the MAC"
+    return said
+
+
+# The files the tools write: (file, name, tool, arguments, password)
+EMOJI = "κλειδί 🔑"
+P12_FILES = [
+    ("modern.p12", "OpenSSL 3's default: PBES2, HMAC-SHA-256, a key, its certificate and the CA's", "openssl",
+     ["-name", "δοκιμή key", "-caname", "the CA"], TEST_PASSWORD),
+    ("rc2-40.p12", "as older OpenSSL wrote it: RC2-40, 3DES, HMAC-SHA-1", "legacy", ["-legacy", "-name", "old"],
+     TEST_PASSWORD),
+    ("rc2-128.p12", "RC2-128, and 3DES of two keys", "legacy",
+     ["-certpbe", "PBE-SHA1-RC2-128", "-keypbe", "PBE-SHA1-2DES", "-macalg", "sha1"], TEST_PASSWORD),
+    ("3des.p12", "3DES for both", "openssl", ["-certpbe", "PBE-SHA1-3DES", "-keypbe", "PBE-SHA1-3DES"], GREEK),
+    ("sha512.p12", "AES-128 and HMAC-SHA-512", "openssl",
+     ["-certpbe", "AES-128-CBC", "-keypbe", "AES-128-CBC", "-macalg", "sha512"], EMOJI),
+    ("pbmac1.p12", "PBMAC1", "openssl", ["-pbmac1_pbkdf2", "-pbmac1_pbkdf2_md", "sha512", "-macalg", "sha256"],
+     TEST_PASSWORD),
+    ("no-mac.p12", "no check of the whole", "openssl", ["-nomac"], TEST_PASSWORD),
+    ("plain.p12", "nothing encrypted, only checked", "openssl", ["-certpbe", "NONE", "-keypbe", "NONE"], TEST_PASSWORD),
+    ("certificates.p12", "certificates alone", "openssl", ["-nokeys"], TEST_PASSWORD),
+    ("key.p12", "a key alone", "openssl", ["-nocerts"], TEST_PASSWORD),
+    ("empty.p12", "an empty password, as OpenSSL writes it", "openssl", ["-certpbe", "PBE-SHA1-3DES"], ""),
+    ("600000.p12", "600,000 iterations for each", "openssl", ["-iter", "600000"], TEST_PASSWORD),
+    ("2000000.p12", "2,000,000 iterations for each", "openssl", ["-iter", "2000000"], TEST_PASSWORD),
+    ("java.p12", "Java's keytool: a key pair, a secret key and a certificate", "keytool", [], TEST_PASSWORD),
+    ("java-old.p12", "Java's keytool with its older settings", "keytool",
+     ["-J-Dkeystore.pkcs12.legacy"], TEST_PASSWORD),
+    ("windows.pfx", ".NET on Windows", "net", ["$password"], TEST_PASSWORD),
+    ("windows-empty.pfx", ".NET on Windows, an empty password", "net", ["''"], ""),
+    ("windows-none.pfx", ".NET on Windows, no password", "net", ["$null"], ""),
+]
+
+
+def make_stores(work):
+    ec, cert = os.path.join(KEYS, "ec-p256-pkcs8.pem"), os.path.join(STORES, "certificate.pem")
+    ca = os.path.join(CERTS, "ca-rsa.pem")
+    config = os.path.join(work, "req.cnf")
+    with open(config, "w", encoding="utf-8") as c:
+        c.write("[req]\ndistinguished_name = dn\n[dn]\n")
+    run([OPENSSL, "req", "-x509", "-config", config, "-key", ec, "-subj", "/O=BinEye Test/CN=Key file test", "-days",
+         "3650", "-out", cert])
+    for name, _, tool, args, password in P12_FILES:
+        out, secret = os.path.join(work, name), os.path.join(work, "password.txt")
+        with open(secret, "w", encoding="utf-8", newline="") as s:
+            s.write(password + "\n")
+        if tool in ("openssl", "legacy"):
+            openssl, env, provider = with_legacy() if tool == "legacy" else (OPENSSL, None, [])
+            run([openssl, "pkcs12", "-export", "-inkey", ec, "-in", cert, "-passout", "file:" + secret,
+                 *([] if "-nocerts" in args else ["-certfile", ca]), *args, *(provider if "-legacy" not in args else []), "-out", out], env=env)
+        elif tool == "keytool":
+            store = ["-storetype", "PKCS12", "-keystore", out, "-storepass", password, *args]
+            run([KEYTOOL, "-genkeypair", "-alias", "Pair", "-keyalg", "EC", "-groupname", "secp256r1", "-dname",
+                 "CN=Java test", *store])
+            run([KEYTOOL, "-genseckey", "-alias", "secret", "-keyalg", "AES", "-keysize", "128", *store])
+            run([KEYTOOL, "-importcert", "-noprompt", "-alias", "authority", "-file", ca, *store])
+        else:
+            script = ("$c = [Security.Cryptography.X509Certificates.X509Certificate2]::CreateFromPemFile("
+                      f"'{cert}', '{ec}'); $password = [IO.File]::ReadAllText('{secret}').Trim(); "
+                      f"[IO.File]::WriteAllBytes('{out}', $c.Export('Pfx', {args[0]}))")
+            run(["pwsh", "-NoProfile", "-Command", script])
+        shutil.copyfile(out, os.path.join(STORES, name))
+
+
+def p12_pbe(kind, salt=SALT, iterations=1000):
+    return seq(oid(P12 + "1." + kind), seq(tlv(4, salt), integer(iterations)))
+
+
+def bag(kind, value, name=None):
+    parts = [oid(P12 + "10.1." + kind), tlv(0xA0, value)]
+    if name:
+        parts.append(tlv(0x31, seq(oid(P9 + "20"), tlv(0x31, tlv(0x1E, name.encode("utf-16-be"))))))
+    return seq(*parts)
+
+
+def key_bag(key, password, form, name=None, identifier=None):
+    identifier = identifier or p12_pbe("3")
+    return bag("2", seq(identifier, tlv(4, pbe(der(identifier)[0][1], password, form, key, "-e"))), name)
+
+
+def cert_bag(cert, name=None):
+    return bag("3", seq(oid(P9 + "22.1"), tlv(0xA0, tlv(4, cert))), name)
+
+
+def plain_part(*bags):
+    return seq(oid(P7 + "1"), tlv(0xA0, tlv(4, seq(*bags))))
+
+
+def encrypted_part(bags, password, form, identifier=None, content=None):
+    identifier = identifier or p12_pbe("3")
+    if content is None:
+        content = tlv(0x80, pbe(der(identifier)[0][1], password, form, seq(*bags), "-e"))
+    return seq(oid(P7 + "6"), tlv(0xA0, seq(integer(0), seq(oid(P7 + "1"), identifier, content))))
+
+
+def store(parts, form=None, version=3, mac=None, iterations=1000, safes=None):
+    safes = seq(*parts) if safes is None else safes
+    if form is not None:
+        digest = hmac.new(pkcs12_kdf("sha1", form, SALT, 3, iterations, 20), safes, "sha1").digest()
+        mac = seq(seq(seq(oid("1.3.14.3.2.26"), b"\x05\x00"), tlv(4, digest)), tlv(4, SALT), integer(iterations))
+    return seq(integer(version), seq(oid(P7 + "1"), tlv(0xA0, tlv(4, safes))), mac or b"")
+
+
+def ber(d, pieces=7):
+    """DER as BER writes it too: every SEQUENCE and [0] of indefinite length, OCTET STRINGs in pieces"""
+    out = b""
+    for tag, content, whole in der(d):
+        if tag in (0x30, 0xA0):
+            out += bytes([tag, 0x80]) + ber(content, pieces) + b"\0\0"
+        elif tag == 4 and len(content) > pieces:
+            parts = [tlv(4, content[i:i + pieces]) for i in range(0, len(content), pieces)]
+            out += b"\x24\x80" + b"".join(parts) + b"\0\0"
+        else:
+            out += whole
+    return out
+
+
+def store_files():
+    text = pkcs12_kdf("sha256", utf16("example password"), SALT, 3, 2048, 80)
+    theirs = run([OPENSSL, "kdf", "-keylen", "80", "-binary", "-kdfopt", "digest:SHA256", "-kdfopt",
+                  "hexpass:" + utf16("example password").hex(), "-kdfopt", "hexsalt:" + SALT.hex(), "-kdfopt", "id:3",
+                  "-kdfopt", "iter:2048", "PKCS12KDF"])
+    assert text == theirs, "pkcs12_kdf() against openssl kdf"
+    cases = []
+    error = "pki.pkcs12.open.errors."
+    ec = unpem(read(KEYS, "ec-p256-pkcs8.pem").decode())[1]
+    ed = unpem(read(KEYS, "ed25519-pkcs8.pem").decode())[1]
+    cert = unpem(read(STORES, "certificate.pem").decode())[1]
+    ca = unpem(read(CERTS, "ca-rsa.pem").decode())[1]
+
+    def opens(name, data, password, form=None, given=None, expect=None):
+        keys, certificates, details = read_p12(expect or data, password, utf16(password) if form is None else form)
+        out = lambda label, items, key: {"text": "".join(pem(label, i) for i in items)} if items else \
+            {"error": {"key": error + key, "values": {}}}
+        cases.append({"name": name, "params": {"password": password} if password else {},
+                      "in": {"in": given or {"hex": data.hex()}},
+                      "out": {"key": out("PRIVATE KEY", keys, "noKeys"),
+                              "certificates": out("CERTIFICATE", certificates, "noCertificates"), "info": details}})
+        return keys, certificates
+
+    def refused(name, data, key, password=TEST_PASSWORD, **values):
+        cases.append({"name": name, "params": {"password": password} if password else {},
+                      "in": {"in": data if isinstance(data, dict) else as_input(data)},
+                      "error": {"key": error + key, "values": values}})
+
+    for name, title, tool, _, password in P12_FILES:
+        keys, certificates = opens(title, read(STORES, name), password, b"" if name == "windows-none.pfx" else None,
+                                   {"file": name})
+        if tool == "net":
+            # Windows writes the key again, with a key usage beside it: the same private number
+            scalar = ec[ec.index(b"\x04\x20") + 2:][:32]
+            assert scalar in keys[0] and certificates == [cert], name
+        elif tool != "keytool":
+            assert name == "certificates.p12" or keys == [ec], name
+            assert certificates in ([cert, ca], [cert], []), (name, len(certificates))
+        else:
+            assert certificates[-1] == ca or ca in certificates, name
+    form = utf16(TEST_PASSWORD)
+    both = [encrypted_part([cert_bag(cert, "certificate")], TEST_PASSWORD, form),
+            plain_part(key_bag(ec, TEST_PASSWORD, form, "first"), key_bag(ed, TEST_PASSWORD, form, "second"))]
+    opens("two keys with names, built by the script", store(both, form), TEST_PASSWORD)
+    whole = store(both, form)
+    opens("BER around the whole: indefinite lengths, its content in pieces", ber(whole, 100), TEST_PASSWORD,
+          expect=whole)
+    # BER inside too: the check is over the bytes as they are there
+    safes = ber(seq(*both), 40)
+    opens("BER inside", store(both, form, safes=safes), TEST_PASSWORD, expect=whole)
+    greek = b"".join(bytes([0, c]) for c in GREEK.encode()) + b"\0\0"
+    opens("a password past ASCII, as OpenSSL before 1.1 hashed it", store([
+        encrypted_part([cert_bag(cert)], GREEK, greek), plain_part(key_bag(ed, GREEK, greek))], greek), GREEK, greek)
+    opens("an empty password as no bytes at all", store([
+        encrypted_part([cert_bag(cert)], "", b""), plain_part(key_bag(ed, "", b""))], b""), "", b"")
+    opens("a key not encrypted beside a CRL and a secret", store([plain_part(
+        bag("1", ed, "plain"), bag("4", seq(oid(P9 + "23.1"), tlv(0xA0, tlv(4, b"\x30\x00")))),
+        bag("5", seq(oid(P9 + "24.1"), tlv(0xA0, tlv(4, b"secret"))), "a secret"))]), "")
+    opens("nothing in it", store([]), "")
+
+    modern = read(STORES, "modern.p12")
+    refused("another password", {"file": "modern.p12"}, "wrongPassword", "other")
+    refused("another password, with no check of the whole", {"file": "no-mac.p12"}, "wrongPassword", "other")
+    refused("no password", {"file": "modern.p12"}, "noPassword", "")
+    top = der(der(modern)[0][1])
+    digest = der(der(top[2][1])[0][1])[1][1]
+    refused("the right password, and the check changed", modern.replace(digest, digest[:-1] + bytes([digest[-1] ^ 1])),
+            "damaged")
+    refused("a part with another password", store([encrypted_part([cert_bag(cert)], "other", utf16("other"))], form),
+            "partNotOpened")
+    refused("cut short", modern[:-1], "cut")
+    refused("bytes after it", modern + b"\0", "trailingBytes", offset=str(len(modern)))
+    refused("nothing", {"hex": ""}, "empty")
+    refused("PEM", {"file": "certificate.pem"}, "isPem")
+    refused("a text", {"text": "a text"}, "notDer", byte="61")
+    refused("a certificate", cert, "otherItem", what="a certificate")
+    refused("a private key", ec, "otherItem", what="a private key")
+    refused("an encrypted key", {"hex": read(OPEN, "pbes2-aes128-sha1.der").hex()}, "encryptedKey")
+    refused("another structure", seq(integer(1), integer(2)), "notPkcs12")
+    refused("version 4", store([], version=4), "version", version="4")
+    refused("protected by a signature", seq(integer(3), seq(oid(P7 + "2"), tlv(0xA0, seq()))), "signedFile")
+    refused("a part for a certificate's holder", store([seq(oid(P7 + "3"), tlv(0xA0, seq()))]), "envelopedPart")
+    refused("RC4", store([encrypted_part([], "", b"", p12_pbe("1"), tlv(0x80, b"\0" * 8))]), "unknownScheme",
+            scheme="pbeWithSHA1And128BitRC4 (1.2.840.113549.1.12.1.1)")
+    ask = lambda n: encrypted_part([], "", b"", p12_pbe("3", iterations=n), tlv(0x80, b"\0" * 8))
+    refused("10,000,001 iterations", store([ask(10000001)]), "iterations", count="10000001", limit="10000000")
+    refused("four parts of 10,000,000 iterations", store([ask(10000000)] * 4), "iterationsInAll", count="40000000",
+            limit="30000000")
+    refused("data that isn't whole blocks", store([encrypted_part([], "", b"", None, tlv(0x80, b"\0" * 7))]), "cutData",
+            length="7", block="8")
+    refused("an encryption without its salt", store([encrypted_part([], "", b"", seq(oid(P12 + "1.3"), seq()),
+                                                                   tlv(0x80, b"\0" * 8))]), "badScheme",
+            scheme="pbeWithSHA1And3-KeyTripleDES-CBC")
+    refused("a check without its salt", store([], mac=seq(seq(seq(oid("1.3.14.3.2.26")), tlv(4, b"\0" * 20)))), "badMac")
+    refused("a bag that isn't one", store([plain_part(integer(1))]), "badStructure")
+
+    # A key that has a password of its own: the certificate comes out, the key says why it doesn't
+    own = store([plain_part(cert_bag(cert), key_bag(ec, "other", utf16("other"), "own"))], form)
+    kept = read_p12(store([plain_part(cert_bag(cert))], form), TEST_PASSWORD, form)[2]["tree"]["object"]
+    mac = [m for m in kept if m[0] == "mac"][0]
+    encryption = scheme(der(p12_pbe("3"))[0][1])
+    cases.append({"name": "a key with a password of its own", "params": {"password": TEST_PASSWORD},
+                  "in": {"in": {"hex": own.hex()}},
+                  "out": {"key": {"error": {"key": error + "keyNotOpened", "values": {"index": "0"}}},
+                          "certificates": {"text": pem("CERTIFICATE", cert)},
+                          "info": {"tree": {"object": [
+                              ["keys", [{"object": [["name", "own"], ["opened", False],
+                                                    ["encryption", {"object": encryption}]]}]],
+                              kept[1], mac, ["parts", [{"object": [["items", num(2)]]}]]]}}}})
+    op = lambda name: {"type": "op", "op": name, "opVersion": 1}
+    wire = lambda a, b: {"from": a, "to": b}
+    public = unpem(read(KEYS, "ec-p256.pub.pem").decode())[1]
+    examples = [
+        {"id": "key-and-certificate", "source": ".NET on Windows",
+         "graph": {"nodes": {
+             "file": {"type": "input", "value": {"hex": read(STORES, "windows.pfx").hex()}},
+             "password": {"type": "input", "value": {"text": TEST_PASSWORD, "valueType": "text"}},
+             "open": op("pki.pkcs12.open"), "ofKey": op("pki.key.public"), "ofCertificate": op("pki.key.public"),
+             "same": op("bytes.test.equal")},
+             "wires": [wire("file.out", "open.in"), wire("password.out", "open.password"),
+                       wire("open.key", "ofKey.in"), wire("open.certificates", "ofCertificate.in"),
+                       wire("ofKey.der", "same.a"), wire("ofCertificate.der", "same.b")]},
+         "steps": [{"name": "The key's public key", "request": {"node": "ofKey", "port": "der"},
+                    "expect": {"outcome": "value", "out": {"hex": public.hex()}}},
+                   {"name": "The certificate has the same", "request": {"node": "same"},
+                    "expect": {"outcome": "value", "out": {"hex": "01"}}}]},
+    ]
+    source = ("Made by scripts/bitsmixer/key-files-oracle.py: files written by OpenSSL's command line, Java's keytool "
+              "and .NET on Windows, and some built by the script; the keys and certificates by the script's own reader")
+    return {"pkcs12-open/vectors/made.json": {"source": source, "made": True, "cases": cases},
+            "pkcs12-open/examples.json": {"$schema": "../../examples.schema.json", "examples": examples}}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--legacy", default="C:/Program Files/OpenSSL-Win64/bin/openssl.exe")
-    parser.add_argument("--make", action="store_true")
+    parser.add_argument("--make", choices=["keys", "stores"])
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     if args.make:
         with tempfile.TemporaryDirectory() as work:
-            for f in FILES + OTHERS:
-                make(f, args.legacy, work)
+            if args.make == "stores":
+                make_stores(work)
+            else:
+                for f in FILES + OTHERS:
+                    make(f, work)
     bad = 0
-    for name, doc in files().items():
+    for name, doc in {**files(), **store_files()}.items():
         path = os.path.join(PKI, name)
         if args.write:
             with open(path, "w", encoding="utf-8", newline="\n") as f:

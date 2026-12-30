@@ -1,0 +1,3666 @@
+{
+  "source": "Made by scripts/bitsmixer/key-files-oracle.py: files written by OpenSSL's command line, Java's keytool and .NET on Windows, and some built by the script; the keys and certificates by the script's own reader",
+  "made": true,
+  "cases": [
+    {
+      "name": "OpenSSL 3's default: PBES2, HMAC-SHA-256, a key, its certificate and the CA's",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "modern.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["name", "δοκιμή key"],
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "36f7e8bcdf3d3b91b8e55208875b6d46"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["name", "δοκιμή key"],
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["name", "the CA"],
+                      ["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-256"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "6673f09ba9a1b8f0"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "950096cd1ab430c081871ff03d73b2fa"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "as older OpenSSL wrote it: RC2-40, 3DES, HMAC-SHA-1",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "rc2-40.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["name", "old"],
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "ebaa9b1d03e76826"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["name", "old"],
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  },
+                  {
+                    "object": [["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-1"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "64467553a6581898"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And40BitRC2-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "63ab11c10ddf9c3a"],
+                            ["cipher", "RC2-40-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "RC2-128, and 3DES of two keys",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "rc2-128.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And2-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "fe5f493041cf5b26"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  },
+                  {
+                    "object": [["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-1"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "427c43eeafbf87fc"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And128BitRC2-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "31d11efad041c734"],
+                            ["cipher", "RC2-128-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "3DES for both",
+      "params": {
+        "password": "δοκιμή-κωδικός"
+      },
+      "in": {
+        "in": {
+          "file": "3des.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "4eb7eac309c9aad4"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  },
+                  {
+                    "object": [["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-256"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "e6d9344cbf18b08a"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "2648609a160ffa25"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "AES-128 and HMAC-SHA-512",
+      "params": {
+        "password": "κλειδί 🔑"
+      },
+      "in": {
+        "in": {
+          "file": "sha512.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "42694c2998cdc8bee80dc4b39c1aca1a"],
+                            ["cipher", "AES-128-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  },
+                  {
+                    "object": [["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-512"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "e3e3f558da5e1313"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "1742b160357a184c02b581bf040bf1cd"],
+                            ["cipher", "AES-128-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "PBMAC1",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "pbmac1.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "d1b5774b02b1c68f8ac013f5e5816b12"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  },
+                  {
+                    "object": [["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-256"],
+                    ["kdf", "PBKDF2"],
+                    ["hash", "HMAC-SHA-512"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "9e91a7eb574bc7a7"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "d6d8fea761414d4017a53ca36b484b36"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "no check of the whole",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "no-mac.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "2188f8503a31642dd2118492219bbd1e"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  },
+                  {
+                    "object": [["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]]
+                  }
+                ]
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nothing encrypted, only checked",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "plain.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  },
+                  {
+                    "object": [["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-256"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "99160723f733ee12"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "certificates alone",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "certificates.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "error": {
+            "key": "pki.pkcs12.open.errors.noKeys",
+            "values": {}
+          }
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["keys", []],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [["subject", "CN=Key file test,O=BinEye Test"]]
+                  },
+                  {
+                    "object": [["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-256"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "71a8fbd1c073d443"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "2f45ad3e5cd561dfa9c4fe7b0c47a604"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a key alone",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "key.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "error": {
+            "key": "pki.pkcs12.open.errors.noCertificates",
+            "values": {}
+          }
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "ed07d0806dfd66f695d836d619a0a989"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              ["certificates", []],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-256"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "ac3dcc806f8e3a84"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an empty password, as OpenSSL writes it",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "empty.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "7c9627adfe08dcb915f5ca063f4c73e8"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  },
+                  {
+                    "object": [["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-256"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2048"
+                      }
+                    ],
+                    ["salt", "7230c0cc061b2262"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2048"
+                              }
+                            ],
+                            ["salt", "c1cd4bc9b141527a"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "600,000 iterations for each",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "600000.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "600000"
+                              }
+                            ],
+                            ["salt", "6cf7f7bf7138ef2a698f891ea4e8cd0f"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  },
+                  {
+                    "object": [["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-256"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "600000"
+                      }
+                    ],
+                    ["salt", "1b856e7719443ba6"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "600000"
+                              }
+                            ],
+                            ["salt", "83e21f294ef2a03958a9d328eddc7a7d"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "2,000,000 iterations for each",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "2000000.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2000000"
+                              }
+                            ],
+                            ["salt", "29286ba95024f883d90991d4dc1d27b2"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "7bb57abe044ea7fa1928add09bf7558846dcdd29"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  },
+                  {
+                    "object": [["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-256"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2000000"
+                      }
+                    ],
+                    ["salt", "2c3909e2bb16096e"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2000000"
+                              }
+                            ],
+                            ["salt", "eb6ae89b5817b7a665423ab291e3a1a8"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Java's keytool: a key pair, a secret key and a certificate",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "java.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMEECAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEJzAlAgEBBCBKGDF6vPHLBoS5vhGy\nyGNL9KjsjNkhdPrFfgjwFJ8E6g==\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBPjCB5aADAgECAghfoNrLY4dfwTAKBggqhkjOPQQDAzAUMRIwEAYDVQQDEwlK\nYXZhIHRlc3QwHhcNMjYxMjMwMjI1MjUwWhcNMjcwMzMwMjI1MjUwWjAUMRIwEAYD\nVQQDEwlKYXZhIHRlc3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAT4OgrvQ2H6\nE4DUL49Hvi78COYhZxAyg+hx6V29pxIOsIvHt7b3K6giBTgQ1pW/m1cDy595gIdO\neUrX0cE+6oatoyEwHzAdBgNVHQ4EFgQUBB7DUYBosP3mazQA2McADpM9IpgwCgYI\nKoZIzj0EAwMDSAAwRQIgSyw8t+FLq4qcoyT/ScuM5fpf39udVjrOC/BaAqYv68wC\nIQCPSM1yw2gYFj0MlDY0Z2+aZpgJs9xuUT4p3rh/yjQQlg==\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["name", "pair"],
+                      ["localKeyId", "54696d652031373938363731313730343131"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "10000"
+                              }
+                            ],
+                            ["salt", "6b577a48938aaa5e3fb1b35b9dfebd97af3b80a1"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["name", "pair"],
+                      ["localKeyId", "54696d652031373938363731313730343131"],
+                      ["subject", "CN=Java test"]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["name", "authority"],
+                      ["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "others",
+                [
+                  {
+                    "object": [
+                      ["name", "secret"],
+                      ["localKeyId", "54696d652031373938363731313731313535"],
+                      ["type", "secret"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-256"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "10000"
+                      }
+                    ],
+                    ["salt", "8b515fd849a7ef73ddfd203b061b01072c81056f"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "PBES2"],
+                            ["kdf", "PBKDF2"],
+                            ["hash", "HMAC-SHA-256"],
+                            [
+                              "iterations",
+                              {
+                                "number": "10000"
+                              }
+                            ],
+                            ["salt", "6dfd849263aedea30fedb8850fa2571318e6974b"],
+                            ["cipher", "AES-256-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Java's keytool with its older settings",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "java-old.p12"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMEECAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEJzAlAgEBBCCYgzKEQzf8wmvgGw83\nim4+W5TPM77L+vmsoO3YYh5uNw==\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBPjCB5qADAgECAgkAsqEKgEtNdCswCgYIKoZIzj0EAwMwFDESMBAGA1UEAxMJ\nSmF2YSB0ZXN0MB4XDTI2MTIzMDIyNTI1MloXDTI3MDMzMDIyNTI1MlowFDESMBAG\nA1UEAxMJSmF2YSB0ZXN0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAECd+RYbLx\nSoEZkjAMTgO6CF57e85WUj4CK0RngyWmxgPOOQkxU4+D8r+sMf0tFMcF3NnyshOX\ntZo0fJqIuob9xaMhMB8wHQYDVR0OBBYEFK6iCeacPpwmaRNlyfAo+/KPnzdkMAoG\nCCqGSM49BAMDA0cAMEQCIDjPWhzGBvPQfGei5zV1rfXqwz8LAJBGXVdh4x881Ntq\nAiBopxD8a7hottxVbQdYcRfFOBb1hTOXI+Lp4nqzxtyTqQ==\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIDdDCCAlygAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwQTELMAkGA1UEBhMCR1Ix\nFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBSb290\nIENBMB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowQTELMAkGA1UEBhMC\nR1IxFDASBgNVBAoMC0JpbkV5ZSBUZXN0MRwwGgYDVQQDDBNCaW5FeWUgVGVzdCBS\nb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzwBktI+QhpZZ\ncfuMFQKvEa104UeCdAVL6ilPrMcDHDnWJkMSlzHRs4ApQUWxJo7l5rMK8KfBI7p/\n6bs0FM4+TVZ5AetTH47u+mh13jmEtizJoSVsaKB9zXHk74hnP0K82kumc2UhAQhu\njLD2LEHPQdFjZcdLZX8TQEbk5FsqX27vGyC5vj+96IX+Surl8ipqvNWr9yu3ri1G\nFnS1DHd/wrqvnN+HoijrQxSA1kBBY/S4L0da1UOlCIp7e0wktLz04VLPgvbcx1aW\n4QB2+1Zt/bxO8GHr7MEfzMcqhz4b/qpRy+Iyqxm6AKLfieOEGTpKHWMc5B5HMBAr\ncYqZV8mD1wIDAQABo3YwdDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIB\nBjAdBgNVHQ4EFgQUsiHLMTwRtJjStjsojCtVmbO1UzEwHwYDVR0jBBgwFoAUsiHL\nMTwRtJjStjsojCtVmbO1UzEwEQYDVR0gBAowCDAGBgRVHSAAMA0GCSqGSIb3DQEB\nCwUAA4IBAQAvq0Omp8LWqoEJ4M+Ulr+DUr6z/ND7IkgZEqM0aZQosyhtsxhxZbMD\nDUrPwRQ4aD1lGNFiqB66S08DC5H+M+ryap00yS0ztol+4RM4s80T96rWMU8iLF2R\nd7Hbv/1LW3A3u6vFnPU5olH2RMiM9lNQmLiXw7ux9H+6f9QVePXcAYy3rUPQfSZP\nlhyYRB8Ww1FjD0tVTnlsv+IrAHSKgIxD8B+/MsiYJd40Hv+gY8jVztuvDbWSCHSK\nQMWTpe88iccrlZ3L7lS/3M+AXguMaA9AlzTpxeaYvnM+Gh5OjNJmOf++aO09EtWr\n3XGVqLCR2rA8zu9Gm4do4DmH9Vv1g4XC\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["name", "pair"],
+                      ["localKeyId", "54696d652031373938363731313732333639"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "50000"
+                              }
+                            ],
+                            ["salt", "8150082d11e9e9438caaed7ce2eee3edb74af63f"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["name", "pair"],
+                      ["localKeyId", "54696d652031373938363731313732333639"],
+                      ["subject", "CN=Java test"]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["name", "authority"],
+                      ["subject", "CN=BinEye Test Root CA,O=BinEye Test,C=GR"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "others",
+                [
+                  {
+                    "object": [
+                      ["name", "secret"],
+                      ["localKeyId", "54696d652031373938363731313733303630"],
+                      ["type", "secret"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-1"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "100000"
+                      }
+                    ],
+                    ["salt", "50ae81597c3b08fdf7fba61f74a1ecdc750564b5"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And40BitRC2-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "50000"
+                              }
+                            ],
+                            ["salt", "c776f25af45e901d1aa726455083b2679fde0899"],
+                            ["cipher", "RC2-40-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": ".NET on Windows",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "windows.pfx"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGiAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qgCgYIKoZIzj0DAQehRANCAAR4MD+VIgjgStXg\nwerXsL7dTkQ/gdE1Wut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3\nYQGQYQE3oA0wCwYDVR0PMQQDAgCI\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "01000000"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2000"
+                              }
+                            ],
+                            ["salt", "f9ca1fb01a17489a"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "01000000"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-1"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2000"
+                      }
+                    ],
+                    ["salt", "8f2a1db20e8d7633dfe7e72abd66cd3dfe2b0de9"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2000"
+                              }
+                            ],
+                            ["salt", "7b93368c93388e08"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": ".NET on Windows, an empty password",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "windows-empty.pfx"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGiAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qgCgYIKoZIzj0DAQehRANCAAR4MD+VIgjgStXg\nwerXsL7dTkQ/gdE1Wut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3\nYQGQYQE3oA0wCwYDVR0PMQQDAgCI\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "01000000"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2000"
+                              }
+                            ],
+                            ["salt", "d941e2e36fabb360"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "01000000"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-1"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2000"
+                      }
+                    ],
+                    ["salt", "a7b6f2337349bacf82f0a88d18f210b617098528"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2000"
+                              }
+                            ],
+                            ["salt", "b2e9537a151330e4"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": ".NET on Windows, no password",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "windows-none.pfx"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGiAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qgCgYIKoZIzj0DAQehRANCAAR4MD+VIgjgStXg\nwerXsL7dTkQ/gdE1Wut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3\nYQGQYQE3oA0wCwYDVR0PMQQDAgCI\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "01000000"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2000"
+                              }
+                            ],
+                            ["salt", "65ebcccb26b26373"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["localKeyId", "01000000"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-1"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "2000"
+                      }
+                    ],
+                    ["salt", "c97ccc5d52ab2eae6f9e5067da20ed0a81d6177a"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "2000"
+                              }
+                            ],
+                            ["salt", "13d135e87e21c315"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "two keys with names, built by the script",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "30820426020103308203e406092a864886f70d010701a08203d5048203d1308203cd3082022f06092a864886f70d010706a08202203082021c0201003082021506092a864886f70d0107013024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e8808201e05a5daa97954daccc70db60a5e79743b9ea4ce4eeb9f7b5bee78a389c9a9ef516a96232725273347fe3bf5493f264f2c1f07d8d8a77c41288044fba7d16c107a4870568a47e285dda2d87cb5b74704403610bba7f21a0094a31c69b622e8bc3906c1f988c150c9d543a79daf9eeb6a6e4672165caec1c8b52dc0bb6eb6290db8ac241533dd5511b66f5baa6a8dea7e7202c38ad97c73e0499d92ede0e3423806e49179b986b6ab420c5ab0a7fc06e5e7e400279661b7049270cac1e679b577def801c89ecd32eb2815520246f8b1912e48327c4e9055f975cab2ff6104d9c1dea1ce7426f5d50545af801dcead548f99a8a050e485ec676d3a155fcd1ca4baac26e11e8130ab1a4d7faaea026f354b727cd9978ea9a50af8289af37257a11a53b6481c3c96264c65ae3f7a03a4427e611231c644613bab011fdee4f0e19481db4c98c7e84cc34974b444b14b45c10500a9ac3fa624989ea366edc066c9e1d2cf94c599c75e53f3deb79edde6fa1dfd04327f35744f724ddad183d13600c51a6c2114b76f5a66b3007decda54e232432993c342962a21b5d65448a0d58d3248a472538299c9f5216cd2c9731aa212216e4622e7f98747d5de911717846eda5f8d214c2a536394a63627580091832fe1f99047d1a50da2988647999bcb569d34c883082019606092a864886f70d010701a0820187048201833082017f3081e9060b2a864886f70d010c0a0102a081bc3081b93024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e804819042690d7440cebc7212f4932171f70dcf167ea74418b288dee6661808ed212c568f44f871a14ab10bc8e75861a653634d37a2378426a2d40ca0202fa57912170d035a47e832c14820601e9ad80390eb4fd4ecd34f005e132812411240c07dc701cfdf81a004c6898d0b670abe3882f7bbeef69bd27f6d1a51c77376c18254fc6de0d83dbdd65960b20df426fe87015845311b301906092a864886f70d010914310c1e0a00660069007200730074308190060b2a864886f70d010c0a0102a06230603024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e80438c2da6ea934307021244b93e43a9a395caa7f55cf75a2a25347def21b3dde7d2a36bd87a80b36e7d8edbbb56b7ab31ad8cf0b316a5698fff7311d301b06092a864886f70d010914310e1e0c007300650063006f006e006430393021300906052b0e03021a05000414afb5067cb2f68b90fa877308055242cecbb4e12204100102030405060708090a0b0c0d0e0f10020203e8"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["name", "first"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["name", "second"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.3.101.112"],
+                            ["name", "ED25519"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["name", "certificate"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-1"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1000"
+                      }
+                    ],
+                    ["salt", "0102030405060708090a0b0c0d0e0f10"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "BER around the whole: indefinite lengths, its content in pieces",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3080020103308006092a864886f70d010701a08024800464308203cd3082022f06092a864886f70d010706a08202203082021c0201003082021506092a864886f70d0107013024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e8808201e05a5daa97954daccc70db60a5e704649743b9ea4ce4eeb9f7b5bee78a389c9a9ef516a96232725273347fe3bf5493f264f2c1f07d8d8a77c41288044fba7d16c107a4870568a47e285dda2d87cb5b74704403610bba7f21a0094a31c69b622e8bc3906c1f988c150c9d543a79daf9eeb6a6e46704642165caec1c8b52dc0bb6eb6290db8ac241533dd5511b66f5baa6a8dea7e7202c38ad97c73e0499d92ede0e3423806e49179b986b6ab420c5ab0a7fc06e5e7e400279661b7049270cac1e679b577def801c89ecd32eb2815520246f8b1912e48327c4e90504645f975cab2ff6104d9c1dea1ce7426f5d50545af801dcead548f99a8a050e485ec676d3a155fcd1ca4baac26e11e8130ab1a4d7faaea026f354b727cd9978ea9a50af8289af37257a11a53b6481c3c96264c65ae3f7a03a4427e611231c644613bab011fd0464ee4f0e19481db4c98c7e84cc34974b444b14b45c10500a9ac3fa624989ea366edc066c9e1d2cf94c599c75e53f3deb79edde6fa1dfd04327f35744f724ddad183d13600c51a6c2114b76f5a66b3007decda54e232432993c342962a21b5d65448a0d58d30464248a472538299c9f5216cd2c9731aa212216e4622e7f98747d5de911717846eda5f8d214c2a536394a63627580091832fe1f99047d1a50da2988647999bcb569d34c883082019606092a864886f70d010701a0820187048201833082017f3081e9060b2a0464864886f70d010c0a0102a081bc3081b93024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e804819042690d7440cebc7212f4932171f70dcf167ea74418b288dee6661808ed212c568f44f871a14ab10bc8e758046461a653634d37a2378426a2d40ca0202fa57912170d035a47e832c14820601e9ad80390eb4fd4ecd34f005e132812411240c07dc701cfdf81a004c6898d0b670abe3882f7bbeef69bd27f6d1a51c77376c18254fc6de0d83dbdd65960b20df426fe870158046445311b301906092a864886f70d010914310c1e0a00660069007200730074308190060b2a864886f70d010c0a0102a06230603024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e80438c2da6ea934307021244b044d93e43a9a395caa7f55cf75a2a25347def21b3dde7d2a36bd87a80b36e7d8edbbb56b7ab31ad8cf0b316a5698fff7311d301b06092a864886f70d010914310e1e0c007300650063006f006e006400000000000030803080308006052b0e03021a050000000414afb5067cb2f68b90fa877308055242cecbb4e122000004100102030405060708090a0b0c0d0e0f10020203e800000000"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["name", "first"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["name", "second"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.3.101.112"],
+                            ["name", "ED25519"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["name", "certificate"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-1"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1000"
+                      }
+                    ],
+                    ["salt", "0102030405060708090a0b0c0d0e0f10"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "BER inside",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3082043e020103308203fc06092a864886f70d010701a08203ed048203e93080308006092a864886f70d010706a0803080020100308006092a864886f70d0107013080060a2a864886f70d010c0103308004100102030405060708090a0b0c0d0e0f10020203e800000000808201e05a5daa97954daccc70db60a5e79743b9ea4ce4eeb9f7b5bee78a389c9a9ef516a96232725273347fe3bf5493f264f2c1f07d8d8a77c41288044fba7d16c107a4870568a47e285dda2d87cb5b74704403610bba7f21a0094a31c69b622e8bc3906c1f988c150c9d543a79daf9eeb6a6e4672165caec1c8b52dc0bb6eb6290db8ac241533dd5511b66f5baa6a8dea7e7202c38ad97c73e0499d92ede0e3423806e49179b986b6ab420c5ab0a7fc06e5e7e400279661b7049270cac1e679b577def801c89ecd32eb2815520246f8b1912e48327c4e9055f975cab2ff6104d9c1dea1ce7426f5d50545af801dcead548f99a8a050e485ec676d3a155fcd1ca4baac26e11e8130ab1a4d7faaea026f354b727cd9978ea9a50af8289af37257a11a53b6481c3c96264c65ae3f7a03a4427e611231c644613bab011fdee4f0e19481db4c98c7e84cc34974b444b14b45c10500a9ac3fa624989ea366edc066c9e1d2cf94c599c75e53f3deb79edde6fa1dfd04327f35744f724ddad183d13600c51a6c2114b76f5a66b3007decda54e232432993c342962a21b5d65448a0d58d3248a472538299c9f5216cd2c9731aa212216e4622e7f98747d5de911717846eda5f8d214c2a536394a63627580091832fe1f99047d1a50da2988647999bcb569d34c880000000000000000308006092a864886f70d010701a080248004283082017f3081e9060b2a864886f70d010c0a0102a081bc3081b93024060a2a864886f70d010c01030428301604100102030405060708090a0b0c0d0e0f10020203e804819042690d7440cebc7212f49321710428f70dcf167ea74418b288dee6661808ed212c568f44f871a14ab10bc8e75861a653634d37a23784260428a2d40ca0202fa57912170d035a47e832c14820601e9ad80390eb4fd4ecd34f005e132812411240c004287dc701cfdf81a004c6898d0b670abe3882f7bbeef69bd27f6d1a51c77376c18254fc6de0d83dbdd604285960b20df426fe87015845311b301906092a864886f70d010914310c1e0a006600690072007300740428308190060b2a864886f70d010c0a0102a06230603024060a2a864886f70d010c01033016041001020428030405060708090a0b0c0d0e0f10020203e80438c2da6ea934307021244b93e43a9a395caa7f55cf042875a2a25347def21b3dde7d2a36bd87a80b36e7d8edbbb56b7ab31ad8cf0b316a5698fff7311d301b041b06092a864886f70d010914310e1e0c007300650063006f006e0064000000000000000030393021300906052b0e03021a05000414b00fb0d9e8c63ee5d103527e73d7190f188aa1f304100102030405060708090a0b0c0d0e0f10020203e8"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPzK+pqq5dDJaHqGa\nLSAphg78Zb9bUwchNdKmI3525+qhRANCAAR4MD+VIgjgStXgwerXsL7dTkQ/gdE1\nWut8drvmsVJuZFNPwJgbmyXox/hwJLMQYkIak5ANBLte/jF3YQGQYQE3\n-----END PRIVATE KEY-----\n-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["name", "first"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.2.840.10045.2.1"],
+                            ["name", "id-ecPublicKey"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      ["name", "second"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.3.101.112"],
+                            ["name", "ED25519"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [
+                      ["name", "certificate"],
+                      ["subject", "CN=Key file test,O=BinEye Test"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-1"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1000"
+                      }
+                    ],
+                    ["salt", "0102030405060708090a0b0c0d0e0f10"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a password past ASCII, as OpenSSL before 1.1 hashed it",
+      "params": {
+        "password": "δοκιμή-κωδικός"
+      },
+      "in": {
+        "in": {
+          "hex": "308202eb020103308202a906092a864886f70d010701a082029a04820296308202923082020706092a864886f70d010706a08201f8308201f4020100308201ed06092a864886f70d0107013024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e8808201b869ca27003ca0dd0c0a98959a33da3ebd5014d9d225cb749cb4c36d1b4be986c3ce3bb8ac740e6e51e6550771f74244dac2486a10ee39333ea49774296f51643685cb1618305b2172a443db3b07b069c456d13c4ca518b10b96e9ae55ccb021a7974978a8290251342be57ffbc604ce89759acacc3a5b59aa9a6dc684bc920981fd3828d8d92b851db6bb59d932ce20b71c82dec42ed7d1c1e222aae6a5fa23b58cfb35ff587f7c269ef71ea0bfec92482b23d70ac5a20551c842b43f91c0936a9dab1267ec38517392000762cff6278b465b5613d9c0f4ca54c10b9ab78cda26a33418b91c4c22e72e03b345d313d8e86b697cd6889150e8da07523488e26dbc09d50428089ae560e2fcb33af7505d9ecdc86fa90be87388f5ca3fc7941c5716c4b365641a587f75bb4156d64546e82e9d3c1d103a02fe2612f2e27de910dfdb9221b7836595fa91862c4580a816b9e7a6c549b9c97807b7ec25ff40a9396e1a5e2925bb2c173b492797a8083ee79b6c95da2952d68647eb65d38443b1532545c45c0fffa321f0d287f1ccc8b5ea2c3c250aa6f66b74f53b8067f93d3b78164af35c968a56d388013209477ba295dff598f367d57778051b30818406092a864886f70d010701a077047530733071060b2a864886f70d010c0a0102a06230603024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e80438cd4443e93308e1c4e29e2f5889288834f78ec526f5c54697ab374b81935013c06365ec8f93ee8d81083c4139dc7e3c99d1b5beb7e713d4c330393021300906052b0e03021a050004146ff9b031b55ed1aaf668a4a1ef4e56bcec1c77a004100102030405060708090a0b0c0d0e0f10020203e8"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.3.101.112"],
+                            ["name", "ED25519"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [["subject", "CN=Key file test,O=BinEye Test"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-1"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1000"
+                      }
+                    ],
+                    ["salt", "0102030405060708090a0b0c0d0e0f10"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "an empty password as no bytes at all",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "308202eb020103308202a906092a864886f70d010701a082029a04820296308202923082020706092a864886f70d010706a08201f8308201f4020100308201ed06092a864886f70d0107013024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e8808201b8244204ac81fed07fd14828b697462a43b60b97b31a787b787b844a5ae2b66848c861e8828829fafe80cbf519a00d113858f16f902a40f8c7e6816a401daac3148e81c40fa3c987de4a9b2cbe38da6bb9cf818bd8e7b1f4a75fec7c7d90553d5387ae953d8e2d2dde68f6c8d12d7aa3d4b819613261514e2afffe9e1efc6318c1b1611f3b7cdab497834e9df431be15ea819adb61cfcdb9bc0ca1b9256c9e8931ceed5d4d5172d49175403aa5ce4274ab279c9ab6717e9e0aa810823310277f72821790da0e6e7e9e2164b0e97f712739e79d8b54478c80350ebff82cae0d2d16195f4c151c38be93103641f20748bca8d0e561044455824eb147b9823d2c501ca61d42389dbf027a7cd3f864bdbc8dec064e4ba0a001c56aca5bc7651f8a668ad72dad3e020fd6024e43fb1aca59edd907d9e5dcd3a0b09d8a7958ea7e72a3c8a0afdc4e17cf1d5144d488736c9e4339af0c1a34e4b5b759406b9707f9f3d3ac60bbfd6117136c52f2fa3a5fae2d8f96ed0a1f4175cece67b315817e6f96265940dbd8f788054f40f24e253e02727d025b7a728bfed542d1d7dd6ea1a50968f1c35ea9fa5e7e8b66880286642663560408a9029049d2a20930818406092a864886f70d010701a077047530733071060b2a864886f70d010c0a0102a06230603024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e8043842311ff39ff21545c0e187c27fe24c00460a95ea302619c4f4a66ca49ce719e8b8362624fc630b202b278575183039a51dd7ef6a5cce40dc30393021300906052b0e03021a05000414569b8b3cfe25f7e5b120d7b833cc756847dac77804100102030405060708090a0b0c0d0e0f10020203e8"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.3.101.112"],
+                            ["name", "ED25519"]
+                          ]
+                        }
+                      ],
+                      ["opened", true],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [["subject", "CN=Key file test,O=BinEye Test"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-1"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1000"
+                      }
+                    ],
+                    ["salt", "0102030405060708090a0b0c0d0e0f10"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "1"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a key not encrypted beside a CRL and a secret",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "308201000201033081fa06092a864886f70d010701a081ec0481e93081e63081e306092a864886f70d010701a081d50481d23081cf305c060b2a864886f70d010c0a0101a030302e020100300506032b6570042204202b52ddffcefa541f1b07cc93f619993958f7e3ddef6c436c529893016239e880311b301906092a864886f70d010914310c1e0a0070006c00610069006e3023060b2a864886f70d010c0a0104a0143012060a2a864886f70d01091701a00404023000304a060b2a864886f70d010c0a0105a0183016060a2a864886f70d01091801a00804067365637265743121301f06092a864886f70d01091431121e1000610020007300650063007200650074"
+        }
+      },
+      "out": {
+        "key": {
+          "text": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEICtS3f/O+lQfGwfMk/YZmTlY9+Pd72xDbFKYkwFiOeiA\n-----END PRIVATE KEY-----\n"
+        },
+        "certificates": {
+          "error": {
+            "key": "pki.pkcs12.open.errors.noCertificates",
+            "values": {}
+          }
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["name", "plain"],
+                      [
+                        "algorithm",
+                        {
+                          "object": [
+                            ["oid", "1.3.101.112"],
+                            ["name", "ED25519"]
+                          ]
+                        }
+                      ],
+                      ["opened", true]
+                    ]
+                  }
+                ]
+              ],
+              ["certificates", []],
+              [
+                "others",
+                [
+                  {
+                    "object": [["type", "CRL"]]
+                  },
+                  {
+                    "object": [
+                      ["name", "a secret"],
+                      ["type", "secret"]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "3"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "nothing in it",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "3016020103301106092a864886f70d010701a00404023000"
+        }
+      },
+      "out": {
+        "key": {
+          "error": {
+            "key": "pki.pkcs12.open.errors.noKeys",
+            "values": {}
+          }
+        },
+        "certificates": {
+          "error": {
+            "key": "pki.pkcs12.open.errors.noCertificates",
+            "values": {}
+          }
+        },
+        "info": {
+          "tree": {
+            "object": [
+              ["keys", []],
+              ["certificates", []],
+              ["parts", []]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "another password",
+      "params": {
+        "password": "other"
+      },
+      "in": {
+        "in": {
+          "file": "modern.p12"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.wrongPassword",
+        "values": {}
+      }
+    },
+    {
+      "name": "another password, with no check of the whole",
+      "params": {
+        "password": "other"
+      },
+      "in": {
+        "in": {
+          "file": "no-mac.p12"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.wrongPassword",
+        "values": {}
+      }
+    },
+    {
+      "name": "no password",
+      "params": {},
+      "in": {
+        "in": {
+          "file": "modern.p12"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.noPassword",
+        "values": {}
+      }
+    },
+    {
+      "name": "the right password, and the check changed",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "30820831020103308207e706092a864886f70d010701a08207d8048207d4308207d03082065a06092a864886f70d010706a082064b308206470201003082064006092a864886f70d010701305f06092a864886f70d01050d3052303106092a864886f70d01050c30240410950096cd1ab430c081871ff03d73b2fa02020800300c06082a864886f70d02090500301d060960864801650304012a0410b2a2dc0767abec23bd5ab67c78fbccbb808205d03fa266c37b7b4b1172f60cb97bd1ce04c7bc5b066b13977035ae365baa871382831818686b3a45473f52011b399a3d19ee34657c0d5552680b5c48eb5d10d221e3caa72260f0fe82dc6fb839839d31c0a7e77841b94eab0204d09f0a007ab20712cfe0343e292b00c394ec74f486bc073899dea09c8d9b9ef0a0ad09021ab2cb9991cfe197f13f253d0d7b8eb264983764a1403a8f69ebdb68372848b3b802c717d9480b418f632fcec49a32c79584635f33ecc8fa70be6a814602d3454d321a56804243bcf36694e26e2eceb8501916e955da704d8239a6c784365b3dd9f3c3a96d975b786aba516d1b6a685a38f888333a913f7749f09693aa7e20fd3f9314101b6efeac04f21762a80cc5b7c5d9002afeef747b1cf1b270e68de532384767b2a4a2cc5f9943d20f3b7fc2af83f9f7db5cb813227aa36f6415405264cb2582181b4c14be7dea7eb91a0538ad978c38b6ee86297f5c0c5bfd0e29b54cee5ed8416913da33ba87f84045ee340c01cd96d5abb1b4814f78da784cb11dceada46c9e918e4a1d32b1b2eb0441bb9b3672ce6adb951d2e9d9a0539e02377eb333ba92e63cb8e25a6bb082725dca1f1d9d57d7ccb7b6c72a32398a005a377f8db3467dad816b5e348d372421be8c2c9fe15d2bb6443cc2b7112abfd728b7c66f449467c78a3f8903bb9e849c585bcf6d3b3152c104997fb8ca17b1e7d4090c9bd592e8e82576700f2ba36071ee51a2a6af0d5dd19161c7000798ec607cbb60749b83298fbeb49058046525e4f1757e70cbe8489c7f2e42e2d7d0279e473e404d0d48509abbbbc7e4b5e7d5d6a651ab1f35fbc8bb5bd75d094315bfaeba44569106480fa3bf9e137ceff59612d714011cafb00c2efbfdb57b7dee89b614de348d7c87d2f04b957cfefac165dfb8e9aae15ec3826b81d02d6fab98aca58d9abb0acf3ba1cea988e76d13be794f5c01777cdbac4a00ce7d52839b74559f9f6065f42e4d5d50fdab85d629a0056eae7e52098c8f14bc383f7d121c933a572ace5de36c6b1bd84dd5fbdea095075358c55e7e247684174cd5a7d9d46848973ffaf954b064f6bcdfd9e1667a5f47a268d1432f7b33b018fc5f0ca2418c9059bc7e9c897a7adc5d17830f418a517b727549c5971bce4a95f34d5dc5f6999902969ea69626cfe575cacaf248b775bc545ae40b33ca6476167841e4a532e8d22ee0dc7930479ba45d89ea25bb949e2ce502b963b24e0599a1dd28f08769c155284067be2adc123809b4dd2a2da67bc0855406033700e186d76d183edb5c64c5eb49a70951c99bdc0aa54a7774971ace3ce5ec0539274471883b6618272dc839c95546557deff673d6472a790fa7b05a0a73cbfe4377fdf533069ed8eab174469f28852b220a21235fdf86fe215337bd70400cb29fffa6bdc2b512a9ba2bdbceefa29b4c9bc98a622724bcc76d538120bf5d92ad927c8c0ee7a0f63038d2672f0578ff7efb45f63ec2c372aaea60f1a09c92f34bc22f21ee694679e138d67158f98e5ac06e25b12bd5a7d8b7d4c5405f953184ab67da92118c63438467b9b59b7e62ef48b7fdae11b40d8e636b33b99deb89044a20f6451f4713ba48af26279acd3be6f005728507dcc7e8f0320a5126a8c19424d1d6ad59bbf3f69c7cc1e0bacdae6cb956cdb899702c298184c6aae7c2749d774440c3fd11ac7b6f14cd9f18a89eb734046d0589aa1500fd96a849075971fb9ff476841a1093c6be0367f17e30b716533c263263133a62aa80ef04d43c43354b31d4d04905ec5d38884c46f6da68600780a5c003511f17d50d365a19a88ae43f198636bdb79ce72303d4c3301d1ec9a9700372c7d814b9affe23143c69cd57ab5b0b133959b833fc78ee9a8ea7cfa56933010f28796e05725d0412b95b4fe7c92350d05d328b35fff10f44ead3c3e1d176856f97306abfc4ed3f7ee86a175c15f203be224f1265110c1e8cd18367d28911c2800930b6c2c27a63f9074ab5ae3499441b46b1d08fc01ee2327dd52e19e81454c2ac9f1b2830df6793a630b52b3a930e649f34df34980ec42c32ccb90636cc35e9ecfd89c3beef3a26b8970ed03d9d2c8413082016e06092a864886f70d010701a082015f0482015b3082015730820153060b2a864886f70d010c0a0102a081f73081f4305f06092a864886f70d01050d3052303106092a864886f70d01050c3024041036f7e8bcdf3d3b91b8e55208875b6d4602020800300c06082a864886f70d02090500301d060960864801650304012a041040bb7a8cf1535fe100f8f2b94a1dd32c048190bf6edd07b35a5614fb12b5bda1a64e14e51f9ffb7cc26419061b36f11c9b6d5f8d393d76cc619ff1a70b3f0757be1ab3c05c6305ad1d01d4391373a29ef5d11b459d69248eca8940fd7119f815b91d6ac79db828176d12332de072744346b5bfa103532e738e4adc42bfaf0e62ebc7ffed08caf22973e805aca4a69783cdc978c3397a7db58a97d1d32437c862c05df3314a302306092a864886f70d01091431161e1403b403bf03ba03b903bc03ae0020006b00650079302306092a864886f70d010915311604147bb57abe044ea7fa1928add09bf7558846dcdd2930413031300d060960864801650304020105000420f110b0f77240e3e251f8b7e2aa5bd9d3c24f33d591807fda20f893972ddde0ff04086673f09ba9a1b8f002020800"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.damaged",
+        "values": {}
+      }
+    },
+    {
+      "name": "a part with another password",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "308202640201033082022206092a864886f70d010701a08202130482020f3082020b3082020706092a864886f70d010706a08201f8308201f4020100308201ed06092a864886f70d0107013024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e8808201b83c743b30a2a5f0a2a9215b8280803183cde23af9517a536a020bbff13e47e81527cffa5f845136ba7209ce16f2a04db89072dd0d0654862666080b1a1e9ead13118429205cc53b180e7ade08605a33d9aa140e00cf3214d9f7c845db4fbeac162242dca16ae7a217ce0bf78f2d99e24b46467da6ec2ff02244b77a41d084aa3ae17f48e275b7d9d3246e1a7c1fd1052068ac056c17c36c0c5799035d1c7c0af70ea8e241afae840aa4791b005e9d18327da613234f458bf56a8f144cd8c25b9d78d6f03ce1bb5e95606deb9cdd6b3f99dbc870b834d233051c18f2ffdcb83b0e7350cdb8993a0c20ba8a213cfda86e7d4084dfde88e467636e4637b23e3add66d1e953e547a342a31f4fba3ac57352d2a44419d7edd82ec9eb460570e9b6a6cebbadb233cc384f6698f6ae46011a9c9c3114bbd3bd6278ee820410a5b55ea609066f9922cc1171eb69f19a515e25c970d996d69e135bd7ccb5c18e58495934f86acefbb85f4beebddf66d9fd54b32cb863b563992915958d418fcdc1650ae4267b20287d555b095352e7a0a0cedabd962470841811b01508df629ede2833b2a78b40d991c9ef339ee6c73bd0140c870248badf9244699f8a30393021300906052b0e03021a050004144b6b9c9e8f79adff0c0291a0213f6200b8f84a1504100102030405060708090a0b0c0d0e0f10020203e8"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.partNotOpened",
+        "values": {}
+      }
+    },
+    {
+      "name": "cut short",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "30820831020103308207e706092a864886f70d010701a08207d8048207d4308207d03082065a06092a864886f70d010706a082064b308206470201003082064006092a864886f70d010701305f06092a864886f70d01050d3052303106092a864886f70d01050c30240410950096cd1ab430c081871ff03d73b2fa02020800300c06082a864886f70d02090500301d060960864801650304012a0410b2a2dc0767abec23bd5ab67c78fbccbb808205d03fa266c37b7b4b1172f60cb97bd1ce04c7bc5b066b13977035ae365baa871382831818686b3a45473f52011b399a3d19ee34657c0d5552680b5c48eb5d10d221e3caa72260f0fe82dc6fb839839d31c0a7e77841b94eab0204d09f0a007ab20712cfe0343e292b00c394ec74f486bc073899dea09c8d9b9ef0a0ad09021ab2cb9991cfe197f13f253d0d7b8eb264983764a1403a8f69ebdb68372848b3b802c717d9480b418f632fcec49a32c79584635f33ecc8fa70be6a814602d3454d321a56804243bcf36694e26e2eceb8501916e955da704d8239a6c784365b3dd9f3c3a96d975b786aba516d1b6a685a38f888333a913f7749f09693aa7e20fd3f9314101b6efeac04f21762a80cc5b7c5d9002afeef747b1cf1b270e68de532384767b2a4a2cc5f9943d20f3b7fc2af83f9f7db5cb813227aa36f6415405264cb2582181b4c14be7dea7eb91a0538ad978c38b6ee86297f5c0c5bfd0e29b54cee5ed8416913da33ba87f84045ee340c01cd96d5abb1b4814f78da784cb11dceada46c9e918e4a1d32b1b2eb0441bb9b3672ce6adb951d2e9d9a0539e02377eb333ba92e63cb8e25a6bb082725dca1f1d9d57d7ccb7b6c72a32398a005a377f8db3467dad816b5e348d372421be8c2c9fe15d2bb6443cc2b7112abfd728b7c66f449467c78a3f8903bb9e849c585bcf6d3b3152c104997fb8ca17b1e7d4090c9bd592e8e82576700f2ba36071ee51a2a6af0d5dd19161c7000798ec607cbb60749b83298fbeb49058046525e4f1757e70cbe8489c7f2e42e2d7d0279e473e404d0d48509abbbbc7e4b5e7d5d6a651ab1f35fbc8bb5bd75d094315bfaeba44569106480fa3bf9e137ceff59612d714011cafb00c2efbfdb57b7dee89b614de348d7c87d2f04b957cfefac165dfb8e9aae15ec3826b81d02d6fab98aca58d9abb0acf3ba1cea988e76d13be794f5c01777cdbac4a00ce7d52839b74559f9f6065f42e4d5d50fdab85d629a0056eae7e52098c8f14bc383f7d121c933a572ace5de36c6b1bd84dd5fbdea095075358c55e7e247684174cd5a7d9d46848973ffaf954b064f6bcdfd9e1667a5f47a268d1432f7b33b018fc5f0ca2418c9059bc7e9c897a7adc5d17830f418a517b727549c5971bce4a95f34d5dc5f6999902969ea69626cfe575cacaf248b775bc545ae40b33ca6476167841e4a532e8d22ee0dc7930479ba45d89ea25bb949e2ce502b963b24e0599a1dd28f08769c155284067be2adc123809b4dd2a2da67bc0855406033700e186d76d183edb5c64c5eb49a70951c99bdc0aa54a7774971ace3ce5ec0539274471883b6618272dc839c95546557deff673d6472a790fa7b05a0a73cbfe4377fdf533069ed8eab174469f28852b220a21235fdf86fe215337bd70400cb29fffa6bdc2b512a9ba2bdbceefa29b4c9bc98a622724bcc76d538120bf5d92ad927c8c0ee7a0f63038d2672f0578ff7efb45f63ec2c372aaea60f1a09c92f34bc22f21ee694679e138d67158f98e5ac06e25b12bd5a7d8b7d4c5405f953184ab67da92118c63438467b9b59b7e62ef48b7fdae11b40d8e636b33b99deb89044a20f6451f4713ba48af26279acd3be6f005728507dcc7e8f0320a5126a8c19424d1d6ad59bbf3f69c7cc1e0bacdae6cb956cdb899702c298184c6aae7c2749d774440c3fd11ac7b6f14cd9f18a89eb734046d0589aa1500fd96a849075971fb9ff476841a1093c6be0367f17e30b716533c263263133a62aa80ef04d43c43354b31d4d04905ec5d38884c46f6da68600780a5c003511f17d50d365a19a88ae43f198636bdb79ce72303d4c3301d1ec9a9700372c7d814b9affe23143c69cd57ab5b0b133959b833fc78ee9a8ea7cfa56933010f28796e05725d0412b95b4fe7c92350d05d328b35fff10f44ead3c3e1d176856f97306abfc4ed3f7ee86a175c15f203be224f1265110c1e8cd18367d28911c2800930b6c2c27a63f9074ab5ae3499441b46b1d08fc01ee2327dd52e19e81454c2ac9f1b2830df6793a630b52b3a930e649f34df34980ec42c32ccb90636cc35e9ecfd89c3beef3a26b8970ed03d9d2c8413082016e06092a864886f70d010701a082015f0482015b3082015730820153060b2a864886f70d010c0a0102a081f73081f4305f06092a864886f70d01050d3052303106092a864886f70d01050c3024041036f7e8bcdf3d3b91b8e55208875b6d4602020800300c06082a864886f70d02090500301d060960864801650304012a041040bb7a8cf1535fe100f8f2b94a1dd32c048190bf6edd07b35a5614fb12b5bda1a64e14e51f9ffb7cc26419061b36f11c9b6d5f8d393d76cc619ff1a70b3f0757be1ab3c05c6305ad1d01d4391373a29ef5d11b459d69248eca8940fd7119f815b91d6ac79db828176d12332de072744346b5bfa103532e738e4adc42bfaf0e62ebc7ffed08caf22973e805aca4a69783cdc978c3397a7db58a97d1d32437c862c05df3314a302306092a864886f70d01091431161e1403b403bf03ba03b903bc03ae0020006b00650079302306092a864886f70d010915311604147bb57abe044ea7fa1928add09bf7558846dcdd2930413031300d060960864801650304020105000420f110b0f77240e3e251f8b7e2aa5bd9d3c24f33d591807fda20f893972ddde0fe04086673f09ba9a1b8f0020208"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.cut",
+        "values": {}
+      }
+    },
+    {
+      "name": "bytes after it",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "30820831020103308207e706092a864886f70d010701a08207d8048207d4308207d03082065a06092a864886f70d010706a082064b308206470201003082064006092a864886f70d010701305f06092a864886f70d01050d3052303106092a864886f70d01050c30240410950096cd1ab430c081871ff03d73b2fa02020800300c06082a864886f70d02090500301d060960864801650304012a0410b2a2dc0767abec23bd5ab67c78fbccbb808205d03fa266c37b7b4b1172f60cb97bd1ce04c7bc5b066b13977035ae365baa871382831818686b3a45473f52011b399a3d19ee34657c0d5552680b5c48eb5d10d221e3caa72260f0fe82dc6fb839839d31c0a7e77841b94eab0204d09f0a007ab20712cfe0343e292b00c394ec74f486bc073899dea09c8d9b9ef0a0ad09021ab2cb9991cfe197f13f253d0d7b8eb264983764a1403a8f69ebdb68372848b3b802c717d9480b418f632fcec49a32c79584635f33ecc8fa70be6a814602d3454d321a56804243bcf36694e26e2eceb8501916e955da704d8239a6c784365b3dd9f3c3a96d975b786aba516d1b6a685a38f888333a913f7749f09693aa7e20fd3f9314101b6efeac04f21762a80cc5b7c5d9002afeef747b1cf1b270e68de532384767b2a4a2cc5f9943d20f3b7fc2af83f9f7db5cb813227aa36f6415405264cb2582181b4c14be7dea7eb91a0538ad978c38b6ee86297f5c0c5bfd0e29b54cee5ed8416913da33ba87f84045ee340c01cd96d5abb1b4814f78da784cb11dceada46c9e918e4a1d32b1b2eb0441bb9b3672ce6adb951d2e9d9a0539e02377eb333ba92e63cb8e25a6bb082725dca1f1d9d57d7ccb7b6c72a32398a005a377f8db3467dad816b5e348d372421be8c2c9fe15d2bb6443cc2b7112abfd728b7c66f449467c78a3f8903bb9e849c585bcf6d3b3152c104997fb8ca17b1e7d4090c9bd592e8e82576700f2ba36071ee51a2a6af0d5dd19161c7000798ec607cbb60749b83298fbeb49058046525e4f1757e70cbe8489c7f2e42e2d7d0279e473e404d0d48509abbbbc7e4b5e7d5d6a651ab1f35fbc8bb5bd75d094315bfaeba44569106480fa3bf9e137ceff59612d714011cafb00c2efbfdb57b7dee89b614de348d7c87d2f04b957cfefac165dfb8e9aae15ec3826b81d02d6fab98aca58d9abb0acf3ba1cea988e76d13be794f5c01777cdbac4a00ce7d52839b74559f9f6065f42e4d5d50fdab85d629a0056eae7e52098c8f14bc383f7d121c933a572ace5de36c6b1bd84dd5fbdea095075358c55e7e247684174cd5a7d9d46848973ffaf954b064f6bcdfd9e1667a5f47a268d1432f7b33b018fc5f0ca2418c9059bc7e9c897a7adc5d17830f418a517b727549c5971bce4a95f34d5dc5f6999902969ea69626cfe575cacaf248b775bc545ae40b33ca6476167841e4a532e8d22ee0dc7930479ba45d89ea25bb949e2ce502b963b24e0599a1dd28f08769c155284067be2adc123809b4dd2a2da67bc0855406033700e186d76d183edb5c64c5eb49a70951c99bdc0aa54a7774971ace3ce5ec0539274471883b6618272dc839c95546557deff673d6472a790fa7b05a0a73cbfe4377fdf533069ed8eab174469f28852b220a21235fdf86fe215337bd70400cb29fffa6bdc2b512a9ba2bdbceefa29b4c9bc98a622724bcc76d538120bf5d92ad927c8c0ee7a0f63038d2672f0578ff7efb45f63ec2c372aaea60f1a09c92f34bc22f21ee694679e138d67158f98e5ac06e25b12bd5a7d8b7d4c5405f953184ab67da92118c63438467b9b59b7e62ef48b7fdae11b40d8e636b33b99deb89044a20f6451f4713ba48af26279acd3be6f005728507dcc7e8f0320a5126a8c19424d1d6ad59bbf3f69c7cc1e0bacdae6cb956cdb899702c298184c6aae7c2749d774440c3fd11ac7b6f14cd9f18a89eb734046d0589aa1500fd96a849075971fb9ff476841a1093c6be0367f17e30b716533c263263133a62aa80ef04d43c43354b31d4d04905ec5d38884c46f6da68600780a5c003511f17d50d365a19a88ae43f198636bdb79ce72303d4c3301d1ec9a9700372c7d814b9affe23143c69cd57ab5b0b133959b833fc78ee9a8ea7cfa56933010f28796e05725d0412b95b4fe7c92350d05d328b35fff10f44ead3c3e1d176856f97306abfc4ed3f7ee86a175c15f203be224f1265110c1e8cd18367d28911c2800930b6c2c27a63f9074ab5ae3499441b46b1d08fc01ee2327dd52e19e81454c2ac9f1b2830df6793a630b52b3a930e649f34df34980ec42c32ccb90636cc35e9ecfd89c3beef3a26b8970ed03d9d2c8413082016e06092a864886f70d010701a082015f0482015b3082015730820153060b2a864886f70d010c0a0102a081f73081f4305f06092a864886f70d01050d3052303106092a864886f70d01050c3024041036f7e8bcdf3d3b91b8e55208875b6d4602020800300c06082a864886f70d02090500301d060960864801650304012a041040bb7a8cf1535fe100f8f2b94a1dd32c048190bf6edd07b35a5614fb12b5bda1a64e14e51f9ffb7cc26419061b36f11c9b6d5f8d393d76cc619ff1a70b3f0757be1ab3c05c6305ad1d01d4391373a29ef5d11b459d69248eca8940fd7119f815b91d6ac79db828176d12332de072744346b5bfa103532e738e4adc42bfaf0e62ebc7ffed08caf22973e805aca4a69783cdc978c3397a7db58a97d1d32437c862c05df3314a302306092a864886f70d01091431161e1403b403bf03ba03b903bc03ae0020006b00650079302306092a864886f70d010915311604147bb57abe044ea7fa1928add09bf7558846dcdd2930413031300d060960864801650304020105000420f110b0f77240e3e251f8b7e2aa5bd9d3c24f33d591807fda20f893972ddde0fe04086673f09ba9a1b8f00202080000"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.trailingBytes",
+        "values": {
+          "offset": "2101"
+        }
+      }
+    },
+    {
+      "name": "nothing",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.empty",
+        "values": {}
+      }
+    },
+    {
+      "name": "PEM",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "file": "certificate.pem"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.isPem",
+        "values": {}
+      }
+    },
+    {
+      "name": "a text",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "text": "a text"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.notDer",
+        "values": {
+          "byte": "61"
+        }
+      }
+    },
+    {
+      "name": "a certificate",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3082017e30820125a003020102021418b859e49201dd958a6633e63b784a01ea62cfbc300a06082a8648ce3d040302302e31143012060355040a0c0b42696e45796520546573743116301406035504030c0d4b65792066696c652074657374301e170d3236313233303232353234345a170d3336313232373232353234345a302e31143012060355040a0c0b42696e45796520546573743116301406035504030c0d4b65792066696c6520746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a321301f301d0603551d0e04160414b7b2093740ac114e12d23aba6f1ac98af25c980f300a06082a8648ce3d040302034700304402203576fdf3910a9213454925d8b34ccf826976091b4d8074d6f32b40a918e1bdd702207e5b6167e0576db352abfbdc1bc5fc851b2985576f22c00bd0e6ee2a0e606aac"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.otherItem",
+        "values": {
+          "what": "a certificate"
+        }
+      }
+    },
+    {
+      "name": "a private key",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b02010104203f32bea6aab974325a1ea19a2d2029860efc65bf5b53072135d2a6237e76e7eaa1440342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.otherItem",
+        "values": {
+          "what": "a private key"
+        }
+      }
+    },
+    {
+      "name": "an encrypted key",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3081e6305106092a864886f70d01050d3044302306092a864886f70d01050c3016041054adc7f5913c274250b6ad369e0c1ba902020800301d060960864801650304010204104e9d2b2181ec4b6958d5de26c0fc74830481909f121ef2660f479e00be1347a9977fb44579fcb2e08ac4a117f4c3c01ca4ea7b0b7061f0bb476a9bedc7471a232eae3235b2d0c0843747b3e81277ee885e79702e862381cf13dd0b74e77b0bfb1eb5ea81a52ecc42a35cb5908e0b19f3b28bfc8e937f4c569e7018c3fb881d89c8f173357f1b2431a2f1405c030ffa0873541b650412f51aea761d0ba44f429d931763"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.encryptedKey",
+        "values": {}
+      }
+    },
+    {
+      "name": "another structure",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3006020101020102"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.notPkcs12",
+        "values": {}
+      }
+    },
+    {
+      "name": "version 4",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3016020104301106092a864886f70d010701a00404023000"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.version",
+        "values": {
+          "version": "4"
+        }
+      }
+    },
+    {
+      "name": "protected by a signature",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3014020103300f06092a864886f70d010702a0023000"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.signedFile",
+        "values": {}
+      }
+    },
+    {
+      "name": "a part for a certificate's holder",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3027020103302206092a864886f70d010701a01504133011300f06092a864886f70d010703a0023000"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.envelopedPart",
+        "values": {}
+      }
+    },
+    {
+      "name": "RC4",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3067020103306206092a864886f70d010701a05504533051304f06092a864886f70d010706a0423040020100303b06092a864886f70d0107013024060a2a864886f70d010c0101301604100102030405060708090a0b0c0d0e0f10020203e880080000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.unknownScheme",
+        "values": {
+          "scheme": "pbeWithSHA1And128BitRC4 (1.2.840.113549.1.12.1.1)"
+        }
+      }
+    },
+    {
+      "name": "10,000,001 iterations",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3069020103306406092a864886f70d010701a05704553053305106092a864886f70d010706a0443042020100303d06092a864886f70d0107013026060a2a864886f70d010c0103301804100102030405060708090a0b0c0d0e0f1002040098968180080000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.iterations",
+        "values": {
+          "count": "10000001",
+          "limit": "10000000"
+        }
+      }
+    },
+    {
+      "name": "four parts of 10,000,000 iterations",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3082016a0201033082016306092a864886f70d010701a0820154048201503082014c305106092a864886f70d010706a0443042020100303d06092a864886f70d0107013026060a2a864886f70d010c0103301804100102030405060708090a0b0c0d0e0f1002040098968080080000000000000000305106092a864886f70d010706a0443042020100303d06092a864886f70d0107013026060a2a864886f70d010c0103301804100102030405060708090a0b0c0d0e0f1002040098968080080000000000000000305106092a864886f70d010706a0443042020100303d06092a864886f70d0107013026060a2a864886f70d010c0103301804100102030405060708090a0b0c0d0e0f1002040098968080080000000000000000305106092a864886f70d010706a0443042020100303d06092a864886f70d0107013026060a2a864886f70d010c0103301804100102030405060708090a0b0c0d0e0f1002040098968080080000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.iterationsInAll",
+        "values": {
+          "count": "40000000",
+          "limit": "30000000"
+        }
+      }
+    },
+    {
+      "name": "data that isn't whole blocks",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3066020103306106092a864886f70d010701a05404523050304e06092a864886f70d010706a041303f020100303a06092a864886f70d0107013024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e8800700000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.cutData",
+        "values": {
+          "length": "7",
+          "block": "8"
+        }
+      }
+    },
+    {
+      "name": "an encryption without its salt",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3051020103304c06092a864886f70d010701a03f043d303b303906092a864886f70d010706a02c302a020100302506092a864886f70d010701300e060a2a864886f70d010c0103300080080000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.badScheme",
+        "values": {
+          "scheme": "pbeWithSHA1And3-KeyTripleDES-CBC"
+        }
+      }
+    },
+    {
+      "name": "a check without its salt",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3039020103301106092a864886f70d010701a004040230003021301f300706052b0e03021a04140000000000000000000000000000000000000000"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.badMac",
+        "values": {}
+      }
+    },
+    {
+      "name": "a bag that isn't one",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "302c020103302706092a864886f70d010701a01a04183016301406092a864886f70d010701a00704053003020101"
+        }
+      },
+      "error": {
+        "key": "pki.pkcs12.open.errors.badStructure",
+        "values": {}
+      }
+    },
+    {
+      "name": "a key with a password of its own",
+      "params": {
+        "password": "test-passphrase-not-a-secret"
+      },
+      "in": {
+        "in": {
+          "hex": "3082030b020103308202c906092a864886f70d010701a08202ba048202b6308202b2308202ae06092a864886f70d010701a082029f0482029b30820297308201ab060b2a864886f70d010c0a0103a082019a30820196060a2a864886f70d01091601a0820186048201823082017e30820125a003020102021418b859e49201dd958a6633e63b784a01ea62cfbc300a06082a8648ce3d040302302e31143012060355040a0c0b42696e45796520546573743116301406035504030c0d4b65792066696c652074657374301e170d3236313233303232353234345a170d3336313232373232353234345a302e31143012060355040a0c0b42696e45796520546573743116301406035504030c0d4b65792066696c6520746573743059301306072a8648ce3d020106082a8648ce3d0301070342000478303f952208e04ad5e0c1ead7b0bedd4e443f81d1355aeb7c76bbe6b1526e64534fc0981b9b25e8c7f87024b31062421a93900d04bb5efe3177610190610137a321301f301d0603551d0e04160414b7b2093740ac114e12d23aba6f1ac98af25c980f300a06082a8648ce3d040302034700304402203576fdf3910a9213454925d8b34ccf826976091b4d8074d6f32b40a918e1bdd702207e5b6167e0576db352abfbdc1bc5fc851b2985576f22c00bd0e6ee2a0e606aac3081e5060b2a864886f70d010c0a0102a081bc3081b93024060a2a864886f70d010c0103301604100102030405060708090a0b0c0d0e0f10020203e804819057ce129c0d4f0804739cc323a7cdcea9e35df26a8c65e3267f221b3f06cf315b91a9782c69e284093d1b0ab5666eed2d5d98c23f9a35a5f10bb56081da01ff6bc1fc35d966750ce8f51bd8fa373825b0d0095c4b62b8eab14bbf456d4ac0a0f3453cb04ec636eacd9fc5cf84ddce6585a9ea80dfd3cb7ebfc133840497a889365b84840c3e0e8fc983e9d97b8f3dcc493117301506092a864886f70d01091431081e06006f0077006e30393021300906052b0e03021a050004147aebc04a485873371663d3595f6a50116fd759c904100102030405060708090a0b0c0d0e0f10020203e8"
+        }
+      },
+      "out": {
+        "key": {
+          "error": {
+            "key": "pki.pkcs12.open.errors.keyNotOpened",
+            "values": {
+              "index": "0"
+            }
+          }
+        },
+        "certificates": {
+          "text": "-----BEGIN CERTIFICATE-----\nMIIBfjCCASWgAwIBAgIUGLhZ5JIB3ZWKZjPmO3hKAepiz7wwCgYIKoZIzj0EAwIw\nLjEUMBIGA1UECgwLQmluRXllIFRlc3QxFjAUBgNVBAMMDUtleSBmaWxlIHRlc3Qw\nHhcNMjYxMjMwMjI1MjQ0WhcNMzYxMjI3MjI1MjQ0WjAuMRQwEgYDVQQKDAtCaW5F\neWUgVGVzdDEWMBQGA1UEAwwNS2V5IGZpbGUgdGVzdDBZMBMGByqGSM49AgEGCCqG\nSM49AwEHA0IABHgwP5UiCOBK1eDB6tewvt1ORD+B0TVa63x2u+axUm5kU0/AmBub\nJejH+HAksxBiQhqTkA0Eu17+MXdhAZBhATejITAfMB0GA1UdDgQWBBS3sgk3QKwR\nThLSOrpvGsmK8lyYDzAKBggqhkjOPQQDAgNHADBEAiA1dv3zkQqSE0VJJdizTM+C\naXYJG02AdNbzK0CpGOG91wIgflthZ+BXbbNSq/vcG8X8hRsphVdvIsAL0ObuKg5g\naqw=\n-----END CERTIFICATE-----\n"
+        },
+        "info": {
+          "tree": {
+            "object": [
+              [
+                "keys",
+                [
+                  {
+                    "object": [
+                      ["name", "own"],
+                      ["opened", false],
+                      [
+                        "encryption",
+                        {
+                          "object": [
+                            ["scheme", "pbeWithSHA1And3-KeyTripleDES-CBC"],
+                            ["kdf", "PKCS #12 KDF"],
+                            ["hash", "SHA-1"],
+                            [
+                              "iterations",
+                              {
+                                "number": "1000"
+                              }
+                            ],
+                            ["salt", "0102030405060708090a0b0c0d0e0f10"],
+                            ["cipher", "3DES-CBC"]
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "certificates",
+                [
+                  {
+                    "object": [["subject", "CN=Key file test,O=BinEye Test"]]
+                  }
+                ]
+              ],
+              [
+                "mac",
+                {
+                  "object": [
+                    ["algorithm", "HMAC-SHA-1"],
+                    ["kdf", "PKCS #12 KDF"],
+                    [
+                      "iterations",
+                      {
+                        "number": "1000"
+                      }
+                    ],
+                    ["salt", "0102030405060708090a0b0c0d0e0f10"]
+                  ]
+                }
+              ],
+              [
+                "parts",
+                [
+                  {
+                    "object": [
+                      [
+                        "items",
+                        {
+                          "number": "2"
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

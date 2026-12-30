@@ -5222,6 +5222,7 @@ the extensions).
 | Parse X.509 | `pki.x509.parse` | PEM or DER; *Kind* (Auto, Certificate, CRL, CSR) | a record (`ownBytes`) |
 | Public key | `pki.key.public` | a certificate, a CSR, a private or a public key, PEM or DER | *PEM* (SPKI), *DER*, *Key details* (a record, `ownBytes`) |
 | Open key | `pki.key.open` | an encrypted private key, PEM or DER; *Password* (text, wirable) | *PEM*, *DER*, *Key details* (a record, `ownBytes`): "Keys with a password" |
+| Open PKCS #12 | `pki.pkcs12.open` | a .p12 or .pfx file; *Password* (text, wirable) | *Private keys* (PEM), *Certificates* (PEM), *Contents* (a record, `ownBytes`): "Keys with a password" |
 
 - **PEM decode** reads lines ended by CR LF, LF or CR. A UTF-8 byte order mark on the first line,
   any text before and between blocks (openssl's `subject=` lines, PKCS #12's Bag Attributes), white
@@ -5494,6 +5495,35 @@ makes the key in steps ("Slices") and decrypts.
 - **The vectors** are `key-files-oracle.py`'s: the test keys of Public key encrypted by OpenSSL's
   command line and by Windows' ssh-keygen (LibreSSL), 600,000 and 2,000,000 iterations among them;
   the PRFs no tool here writes are built with Python's hashlib and `openssl enc`.
+
+**Open PKCS #12** reads a file (RFC 7292) and writes none. The keys come out as PRIVATE KEY blocks and
+the certificates as CERTIFICATE blocks, in the file's order, as Public key, Parse X.509 and PEM
+decode take them. No keys, or no certificates, is that output's error alone. *Contents* has each
+one's name (`friendlyName`) and `localKeyId`, a certificate's subject, how each key and each part is
+encrypted, and the check's settings. CRLs, secrets and other items are listed by their type
+(`others`) and not given.
+
+- **BER:** the file may have indefinite lengths and OCTET STRINGs in pieces. `pki/ber.h` makes it DER,
+  the outer file first, then what each OCTET STRING holds; the check is over the held bytes as they
+  are.
+- **The check first** (the MAC): an HMAC with SHA-1, SHA-2 or MD5 under a key from PKCS #12's KDF, or
+  PBMAC1 (RFC 9579), whose key PBKDF2 makes. The password is tried in each of its forms, and an
+  empty one also as no bytes at all, as Windows writes a file without a password; the form that
+  fits is used for the parts too.
+- **Wrong or damaged:** the check can't say which it is, so when it fits no form, the first encrypted
+  part is tried: if it opens, the password was right and the file is `damaged`; if not,
+  `wrongPassword` says both. When the check fits, a part that doesn't open is `partNotOpened`; a key
+  that doesn't fails *Private keys* alone (`keyNotOpened`), since a file may hold a key with a
+  password of its own.
+- **Encryptions** are Open key's, for the parts and for the keys. 30,000,000 iterations are the most for
+  one file in all (`iterationsInAll`).
+- **Not read:** a file signed instead of checked by a password (`signedFile`), a part encrypted to a
+  certificate (`envelopedPart`), RC4 (`unknownScheme`).
+- **The vectors,** by the same script: files from OpenSSL's command line (its defaults, `-legacy`,
+  PBMAC1, no MAC, nothing encrypted, 600,000 and 2,000,000 iterations), Java's keytool in its new and
+  old settings, and .NET on Windows with a password, an empty one and none; BER, older
+  OpenSSL's password form, two keys and the refusals are built by the script. What must come out is
+  its own reader's, written from the RFC, whose KDF must first agree with `openssl kdf`.
 
 ## Web values
 
@@ -10398,7 +10428,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
 | Argon2's and Argon2 verify's vectors and examples | `python -I -B scripts/bitsmixer/argon2-oracle.py` (checks with OpenSSL's command line, 3.2 or later; `--write` writes them) |
-| Open key's vectors and example | `python -I -B scripts/bitsmixer/key-files-oracle.py` (`--write` writes them; `--make` makes the encrypted files again, on Windows) |
+| Open key's and Open PKCS #12's vectors and examples | `python -I -B scripts/bitsmixer/key-files-oracle.py` (`--write` writes them; `--make keys` and `--make stores` make the files again, on Windows) |
 | Checksum's, Luhn's, CMAC's, BCD's, LEB128's and Parse TLV's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them, `--cavp <dir>` CMAC's from NIST's files) |
 | The hashes' speed (never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |

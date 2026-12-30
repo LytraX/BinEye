@@ -1,0 +1,72 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "pki.pkcs12.open",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "pki",
+  "aliases": [
+    "pkcs12",
+    "pkcs #12",
+    "p12",
+    "pfx",
+    ".p12",
+    ".pfx",
+    "keystore",
+    "truststore",
+    "key store",
+    "certificate and key",
+    "password",
+    "passphrase",
+    "openssl pkcs12",
+    "keytool"
+  ],
+  "since": "4.5.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "key",
+      "type": "text"
+    },
+    {
+      "id": "certificates",
+      "type": "text"
+    },
+    {
+      "id": "info",
+      "type": "record",
+      "ownBytes": true
+    }
+  ],
+  "params": [
+    {
+      "id": "password",
+      "type": "text",
+      "lines": false,
+      "default": "",
+      "control": "text",
+      "port": {
+        "type": "text"
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": 16777216
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}
