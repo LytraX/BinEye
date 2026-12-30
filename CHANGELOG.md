@@ -168,6 +168,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   fields on the node, and Format CSV or Format JSON writes them as a file. The same seed gives the same rows.
 - Linux: Settings → General adds the AppImage to the applications menu. BinEye then has its icon in the
   dock and the title bar, and a double click opens its documents. *Remove* takes it out again.
+- macOS: *Settings…* (Cmd+,) in the app's menu, and *Close* (Cmd+W) in *Window*, which closes the open
+  document as its × does, or the monitor sidebar's own window when that is in front.
 
 ### Changed
 

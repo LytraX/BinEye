@@ -16,6 +16,7 @@ const shortcuts: ShortcutsTexts = {
       title: 'Everywhere',
       line: 'A text field that you type in keeps its own undo. In VS Code, save, undo and redo are VS Code’s.',
     },
+    macApp: { title: 'In the app on a Mac', line: 'The app’s menus have them too.' },
     documentation: { title: 'In the documentation', line: '' },
     sheet: {
       title: 'On a sheet with nodes',
@@ -68,6 +69,9 @@ const shortcuts: ShortcutsTexts = {
     'history.redo': 'Redo the change undone last',
     'menu.open': 'Open the menu of the tab, the row or the file’s name in focus',
     'settings.close': 'Close the settings',
+
+    'macApp.settings': 'Open the settings',
+    'macApp.close': 'Close the document, or the monitor sidebar’s own window when it’s in front',
 
     'docs.search': 'Go to the search',
     'docs.back': 'Go back to the page before, in a browser and in VS Code',

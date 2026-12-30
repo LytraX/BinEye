@@ -469,7 +469,7 @@ live one. The shared opening code lives in `src-app/services/host-open-file.tsx`
 `MacOpenDocuments`). Without one AppKit routes no key equivalents: ⌘C/⌘V/⌘X/⌘A, ⌘Z/⇧⌘Z and ⌘Q do
 nothing in the window. The menu is the standard shape:
 
-- **BinEye**: About, Hide ⌘H, Hide Others ⌥⌘H, Show All, Quit ⌘Q (AppKit adds "Quit and Keep
+- **BinEye**: About, Settings… (⌘,), Hide ⌘H, Hide Others ⌥⌘H, Show All, Quit ⌘Q (AppKit adds "Quit and Keep
   Windows" and its service items itself).
 - **Edit**: Undo/Redo/Cut/Copy/Paste/Select All bound to the standard selectors. With a web text
   field focused, WKWebView's responder validates them and the action acts on the field; with none
@@ -477,8 +477,18 @@ nothing in the window. The menu is the standard shape:
   editor undoes the typing while ⌘Z over the canvas stays the app's own shortcut. While the page shows a
   tool with steps, Undo and Redo outside a text being typed are that tool's, through `__bmHistoryMenu`
   ([Undo and redo](STATE_MANAGEMENT.md#undo-and-redo)).
-- **Window**: Minimize ⌘M and Zoom, plus AppKit's windows menu items. The system's window tabs are off, which would
+- **Window**: Close ⌘W, Minimize ⌘M and Zoom, plus AppKit's windows menu items. The system's window tabs are off, which would
   add items of their own.
+
+Settings… and Close are the page's (`src-app/ui/app-menu.ts`). It tells the host by `__appMenu` which of the
+two can act, the others are grey, and the host sends it a `bineye-menu` event:
+
+- **Settings…** opens the settings, as the gear does. From the sidebar's own window it brings the main
+  window to the front.
+- **Close** is the shown document's × in the file toolbar, with its question and off when that is. What is
+  being typed in a field is taken first. In the sidebar's own window it is that window's red button. It never
+  closes the main window, for that ends the app, and never a sheet.
+- Behind a dialog, the page's or the system's, neither does anything.
 
 No ⌘N/⌘O/⌘S items on purpose: opening goes through the index page or the document mechanism above,
 and ⌘S is the page's own shortcut (`use-save-key.ts`), so those keys have no native item and reach
@@ -770,7 +780,7 @@ webview fork's `new_window_hook`).
   the app's other windows take no clicks meanwhile either. On macOS the panels are the app's, with no
   parent, and the window that asked is the key window again afterwards.
 - **macOS.** ⌘Q quits through the same handshake from any window. The Edit menu acts for the key
-  window. The app's menu has no Close, so ⌘W does nothing in any. A first click on the
+  window. ⌘W closes this window when it's in front ([The macOS menu](#the-macos-menu)). A first click on the
   window without the focus only gives it the focus, as in any app there.
 - **The main window minimized or covered.** The app's code goes on in a page that can't be seen. A
   minimized main window's page is hidden on Windows, macOS and X11, and on macOS a fully covered one too:

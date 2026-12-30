@@ -6,6 +6,10 @@
 import type { KeysSpec } from './shortcuts';
 
 const SPECS = {
+  // The menu's of the Mac app (src-bin/system/MacMenu.h); Cmd by its name on the other systems too
+  'macApp.settings': { place: 'macApp', keys: ['Cmd+,'], mac: ['Ctrl+,'] },
+  'macApp.close': { place: 'macApp', keys: ['Cmd+W'], mac: ['Ctrl+W'] },
+
   'sheet.zoom': { place: 'sheet', keys: ['Wheel'] },
   'node.name': { place: 'sheet', keys: ['Double-click'] },
   'drag.cancel': { place: 'sheet', keys: ['Escape'] },

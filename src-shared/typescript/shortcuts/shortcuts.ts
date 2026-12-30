@@ -9,6 +9,7 @@
 /** Where a shortcut works, in the order the documentation's page has them */
 export const SHORTCUT_PLACES = [
   'app',
+  'macApp',
   'documentation',
   'sheet',
   'bitsmixer',

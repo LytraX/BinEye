@@ -262,6 +262,8 @@ export interface BinEyeHostGlobals {
 /** The desktop bindings: functions on `window`, only in the desktop app */
 export interface DesktopBindings {
   __bmHistoryMenu?(editing: boolean, undo: boolean, redo: boolean): Promise<void>;
+  /** macOS: whether the menu's *Settings…* and *Close* can act in the page (`src-app/ui/app-menu.ts`) */
+  __appMenu?(settings: boolean, close: boolean): Promise<void>;
   /**
    * Args `[filterName, filterExtensions, folder]`, for example `['BinEye Files',
    * '*.words.bineye;*.bineye']`. `folder`: where the dialog starts; one that isn't

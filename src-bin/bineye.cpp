@@ -297,6 +297,8 @@ int main(int argc, char* argv[]) {
 
     PasteBindings::registerBindings(w);
 
+    MacMenu::bindPage(w);
+
 #ifdef BINEYE_HAS_ENGINE
     // BitsMixer's bindings (src-bin/bitsmixer/Bindings.h)
     BitsMixerBindings::registerBindings(w, bmOptions);
@@ -342,6 +344,7 @@ int main(int argc, char* argv[]) {
     PasteBindings::shutdown();
     UpdateCheck::shutdown();
     MenuEntryBindings::shutdown();
+    MacMenu::detachPage();
     RecentFiles::shutdown();
 #ifdef BINEYE_HAS_ENGINE
     AgentHost::shutdown();

@@ -5,12 +5,14 @@
 // menu bar and AppKit never routes the standard key equivalents: in the web view's text fields
 // Cmd+C/V/X/A do nothing and Cmd+Q does not quit (only the Dock's Quit / the quit Apple Event
 // does). This bridge builds the standard menu once, before the webview is constructed:
-//  - BinEye: About, Hide (Cmd+H), Hide Others (Opt+Cmd+H), Show All, Quit (Cmd+Q);
+//  - BinEye: About, Settings (Cmd+,), Hide (Cmd+H), Hide Others (Opt+Cmd+H), Show All,
+//    Quit (Cmd+Q);
 //  - Edit: Undo/Redo/Cut/Copy/Paste/Select All, all with the standard responder-chain actions,
 //    so they reach the focused text field - WKWebView implements these actions for the web
 //    content and enables the items from the page's editor state;
-//  - Window: Minimize, Zoom and the standard window list (NSApp.windowsMenu).
-// The BitsMixer page supplies history availability while its canvas has focus.
+//  - Window: Close (Cmd+W), Minimize, Zoom and the standard window list (NSApp.windowsMenu).
+// Settings and Close are the page's (BinEyePageMenuTarget). The BitsMixer page supplies history
+// availability while its canvas has focus.
 // The other platforms get empty inline versions.
 
 #include <string>
@@ -21,6 +23,7 @@
 #import <AppKit/AppKit.h>
 
 #include "../infrastructure/Console.h"
+#include "../infrastructure/WindowFront.h"
 
 #include <nlohmann/json.hpp>
 
@@ -50,10 +53,55 @@
 }
 @end
 
+// Settings and Close: what the page has to open and to close, it does itself, as its gear and its
+// document's close button. Close never reaches the main window's own close, which ends the app
+@interface BinEyePageMenuTarget : NSObject <NSMenuItemValidation> {
+@public
+    webview::webview* page;
+    NSWindow* mainWindow;
+    BOOL canOpenSettings;
+    BOOL canClose;
+}
+- (void)openSettings:(id)sender;
+- (void)closeFront:(id)sender;
+@end
+
+@implementation BinEyePageMenuTarget
+// A dialog of the system's is in front, or hangs from the window in front
+- (BOOL)isAsking {
+    NSWindow* front = [NSApp keyWindow];
+    return [NSApp modalWindow] || [front isSheet] || [front attachedSheet] ||
+           [mainWindow attachedSheet];
+}
+- (BOOL)validateMenuItem:(NSMenuItem*)item {
+    if (!page || [self isAsking]) return NO;
+    if (item.action == @selector(openSettings:)) return canOpenSettings;
+    NSWindow* front = [NSApp keyWindow];
+    if (front == mainWindow) return canClose;
+    return front && ([front styleMask] & NSWindowStyleMaskClosable);
+}
+- (void)openSettings:(id)sender {
+    (void)sender;
+    if (!page) return;
+    WindowFront::raise(mainWindow);
+    page->eval("window.dispatchEvent(new CustomEvent('bineye-menu', { detail: 'settings' }))");
+}
+- (void)closeFront:(id)sender {
+    NSWindow* front = [NSApp keyWindow];
+    if (!page || !front) return;
+    if (front != mainWindow) {
+        [front performClose:sender];
+        return;
+    }
+    page->eval("window.dispatchEvent(new CustomEvent('bineye-menu', { detail: 'close' }))");
+}
+@end
+
 namespace MacMenu {
 
 namespace impl {
 
+inline BinEyePageMenuTarget* pageTarget = nil;
 inline BinEyeHistoryMenuTarget* historyTarget = nil;
 inline NSMenuItem* undoItem = nil;
 inline NSMenuItem* redoItem = nil;
@@ -94,6 +142,11 @@ inline void install(const std::string& appName) {
         impl::addItem(appMenu, [@"About " stringByAppendingString:name],
                       @selector(orderFrontStandardAboutPanel:), @"", 0);
         impl::addSeparator(appMenu);
+        impl::pageTarget = [[BinEyePageMenuTarget alloc] init];
+        impl::addItem(appMenu, @"Settings…", @selector(openSettings:), @",",
+                      NSEventModifierFlagCommand)
+            .target = impl::pageTarget;
+        impl::addSeparator(appMenu);
         impl::addItem(appMenu, [@"Hide " stringByAppendingString:name], @selector(hide:), @"h",
                       NSEventModifierFlagCommand);
         impl::addItem(appMenu, @"Hide Others", @selector(hideOtherApplications:), @"h",
@@ -124,6 +177,9 @@ inline void install(const std::string& appName) {
             [mainMenu addItemWithTitle:@"Window" action:nullptr keyEquivalent:@""];
         NSMenu* windowMenu = [[NSMenu alloc] init];
         [windowItem setSubmenu:windowMenu];
+        impl::addItem(windowMenu, @"Close", @selector(closeFront:), @"w",
+                      NSEventModifierFlagCommand)
+            .target = impl::pageTarget;
         impl::addItem(windowMenu, @"Minimize", @selector(performMiniaturize:), @"m",
                       NSEventModifierFlagCommand);
         impl::addItem(windowMenu, @"Zoom", @selector(performZoom:), @"", 0);
@@ -132,6 +188,32 @@ inline void install(const std::string& appName) {
         [NSApp setMainMenu:mainMenu];
     }
     fmtprintln("[Mac] Installed the main menu: {}, Edit, Window", appName);
+}
+
+inline void bindPage(webview::webview& w) {
+    if (!impl::pageTarget) return;
+    impl::pageTarget->page = &w;
+    if (auto window = w.window(); window.ok())
+        impl::pageTarget->mainWindow = static_cast<NSWindow*>(window.value());
+    w.bind(
+        "__appMenu",
+        [&w](std::string seq, std::string args, void*) {
+            const auto state = nlohmann::json::parse(args, nullptr, false);
+            if (!state.is_array() || state.size() != 2 || !state[0].is_boolean() ||
+                !state[1].is_boolean()) {
+                w.resolve(seq, 1, R"("invalid menu state")");
+                return;
+            }
+            impl::pageTarget->canOpenSettings = state[0].get<bool>();
+            impl::pageTarget->canClose = state[1].get<bool>();
+            w.resolve(seq, 0, "null");
+        },
+        nullptr);
+}
+
+/// The items stay, and can't act: their target lives as long as the menu
+inline void detachPage() {
+    if (impl::pageTarget) impl::pageTarget->page = nullptr;
 }
 
 inline void bindHistory(webview::webview& w) {
@@ -174,6 +256,8 @@ inline void detachHistory() {
 namespace MacMenu {
 // Windows and Linux keep the menu-less window; the app's own menus are the only menus.
 inline void install(const std::string&) {}
+inline void bindPage(webview::webview&) {}
+inline void detachPage() {}
 inline void bindHistory(webview::webview&) {}
 inline void detachHistory() {}
 } // namespace MacMenu
