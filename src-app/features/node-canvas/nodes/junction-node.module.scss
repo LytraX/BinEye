@@ -63,11 +63,11 @@
       var(--node-accent-color, var(--joy-colour-nodeCanvas-junction-line));
   }
 
-  &[data-junction-knob='in']:hover::after {
+  &[data-junction-knob='in']:is(:hover, :active)::after {
     background: var(--joy-colour-nodeCanvas-junction-inKnob);
   }
 
-  &[data-junction-knob='out']:hover::after {
+  &[data-junction-knob='out']:is(:hover, :active)::after {
     background: var(--joy-colour-nodeCanvas-junction-outKnob);
   }
 

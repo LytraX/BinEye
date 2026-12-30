@@ -20,6 +20,7 @@ function setup() {
   const turn = jest.fn();
   const reset = jest.fn();
   const onDelete = jest.fn();
+  const onAngleChange = jest.fn();
   const props: ComponentProps<typeof JunctionDot> = {
     node: { id: 'd1', x: 40, y: 24, angleIn: 180, angleOut: 0 },
     onDragStart,
@@ -40,7 +41,7 @@ function setup() {
     },
     page: '/help/en/reference/words/calculator/wiring/reroute',
     onDelete,
-    onAngleChange: jest.fn(),
+    onAngleChange,
     deleteLabel: 'Delete reroute',
     onClick,
   };
@@ -53,7 +54,7 @@ function setup() {
     </MemoryRouter>
   );
   const dot = utils.container.querySelector('[data-junction]') as HTMLElement;
-  return { ...utils, dot, onDragStart, onClick, turn, reset, onDelete };
+  return { ...utils, dot, onDragStart, onClick, turn, reset, onDelete, onAngleChange };
 }
 
 /** A menu item's full press, as a hand makes it: down, up, click — all on the item */
@@ -116,5 +117,50 @@ describe('the junction dot inside its NodeShell', () => {
       '/help/en/reference/words/calculator/wiring/reroute'
     );
     expect(screen.queryByRole('menuitem')).toBeNull();
+  });
+});
+
+describe('a turn by the knob', () => {
+  const cover = () => document.querySelector<HTMLElement>('[data-drag-cover]');
+  const move = (clientX: number, clientY: number, buttons = 1) =>
+    fireEvent.pointerMove(document.body, { clientX, clientY, buttons });
+
+  beforeAll(() => {
+    // jsdom has none, and its plain event carries no button nor place
+    window.PointerEvent ??= MouseEvent as unknown as typeof PointerEvent;
+  });
+
+  // Without a layout the dot's centre is at 0, 0
+  function press() {
+    const { dot, onAngleChange } = setup();
+    const knob = dot.querySelector('[data-junction-knob="in"]') as HTMLElement;
+    fireEvent.pointerDown(knob, { button: 0, buttons: 1, clientX: -30, clientY: 0 });
+    return onAngleChange;
+  }
+
+  it('has a closed hand over the whole page until the release', () => {
+    const onAngleChange = press();
+    expect(cover()).toBeNull();
+    move(0, 30);
+    expect(cover()?.style.cursor).toBe('grabbing');
+    fireEvent.pointerUp(document.body);
+    expect(cover()).toBeNull();
+    expect(onAngleChange.mock.calls).toEqual([['d1', 'in', 90]]);
+  });
+
+  it('ends at a move without the button, after a release outside the window', () => {
+    const onAngleChange = press();
+    move(0, 30);
+    move(30, 1, 0);
+    expect(cover()).toBeNull();
+    expect(onAngleChange.mock.calls).toEqual([['d1', 'in', 90]]);
+  });
+
+  it('is given up as the window loses the focus', () => {
+    const onAngleChange = press();
+    move(0, 30);
+    fireEvent.blur(window);
+    expect(cover()).toBeNull();
+    expect(onAngleChange).not.toHaveBeenCalled();
   });
 });
