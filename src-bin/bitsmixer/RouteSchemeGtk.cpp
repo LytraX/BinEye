@@ -12,7 +12,10 @@
 #include "EngineHost.h"
 #include "SchemeCommon.h"
 
+#include <fcntl.h>
+#include <gio/gunixfdlist.h>
 #include <gtk/gtk.h>
+#include <lent.h>
 #include <webkit2/webkit2.h>
 
 #include <memory>
@@ -220,7 +223,37 @@ void givenFiles(Given from, std::function<void(const std::vector<std::string>&)>
         new Done(std::move(done)));
 }
 
+// In a sandbox the file manager's own interface can't be reached, nor would it know the lent name.
+// The portal takes the file itself, and shows it in its folder outside
+static bool revealByPortal(const std::string& place, std::string& error) {
+    const int file = ::open(bineye::lent::openable(place).c_str(), O_RDONLY | O_CLOEXEC);
+    if (file < 0) {
+        error = "BinEye can't see it from its sandbox";
+        return false;
+    }
+    GError* e = nullptr;
+    GVariant* answer = nullptr;
+    GUnixFDList* files = g_unix_fd_list_new_from_array(&file, 1); // closes it
+    if (GDBusConnection* bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, &e)) {
+        GVariantBuilder options;
+        g_variant_builder_init(&options, G_VARIANT_TYPE("a{sv}"));
+        answer = g_dbus_connection_call_with_unix_fd_list_sync(
+            bus, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+            "org.freedesktop.portal.OpenURI", "OpenDirectory",
+            g_variant_new("(sha{sv})", "", 0, &options), nullptr, G_DBUS_CALL_FLAGS_NONE, 3000,
+            files, nullptr, nullptr, &e);
+        g_object_unref(bus);
+    }
+    g_object_unref(files);
+    if (!answer) error = e ? e->message : "the portal didn't answer";
+    if (e) g_error_free(e);
+    if (!answer) return false;
+    g_variant_unref(answer);
+    return true;
+}
+
 bool revealInFileManager(const std::string& utf8Path, bool folder, std::string& error) {
+    if (bineye::lent::inSandbox()) return revealByPortal(utf8Path, error);
     if (!g_file_test(utf8Path.c_str(), folder ? G_FILE_TEST_IS_DIR : G_FILE_TEST_EXISTS)) {
         error = folder ? "the folder isn't there" : "the file isn't there";
         return false;
