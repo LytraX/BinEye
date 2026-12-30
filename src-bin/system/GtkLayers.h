@@ -1,9 +1,9 @@
 #pragma once
 
-// WebKitGTK gives each scrolling area of a page a layer of its own, and with it every transformed
-// element around one: a sheet with a scrolling node. It draws such a layer at 100 % and enlarges the
-// picture, so above 100 % zoom all of the sheet's text is blurred. Without those layers an area
-// scrolls all the same and the sheet is drawn at its zoom.
+// WebKitGTK gives each scrolling area and each canvas of a page a layer of its own, and with it
+// every transformed element around one: a sheet with such a node. It draws a layer at 100 % and
+// enlarges the picture, so above 100 % zoom all of the sheet's text is blurred. Without those layers
+// both work all the same and the sheet is drawn at its zoom.
 // The other platforms get an empty inline version.
 
 #include <webview.h>
@@ -15,7 +15,7 @@
 #include <type_traits>
 #include <gtk/gtk.h>
 
-namespace GtkScrollLayers {
+namespace GtkLayers {
 
 /// Before the page is loaded
 inline void turnOff(webview::webview& w) {
@@ -46,7 +46,9 @@ inline void turnOff(webview::webview& w) {
         void* features = allFeatures();
         for (gsize i = 0; i < lengthOf(features); ++i) {
             void* feature = featureAt(features, i);
-            if (std::strcmp(identifierOf(feature), "AsyncOverflowScrolling") == 0)
+            const char* name = identifierOf(feature);
+            if (std::strcmp(name, "AsyncOverflowScrolling") == 0 ||
+                std::strcmp(name, "CanvasUsesAcceleratedDrawing") == 0)
                 setEnabled(settings, feature, FALSE);
         }
         release(features);
@@ -54,12 +56,12 @@ inline void turnOff(webview::webview& w) {
     g_object_unref(settings);
 }
 
-} // namespace GtkScrollLayers
+} // namespace GtkLayers
 
 #else
 
-namespace GtkScrollLayers {
+namespace GtkLayers {
 inline void turnOff(webview::webview&) {}
-} // namespace GtkScrollLayers
+} // namespace GtkLayers
 
 #endif

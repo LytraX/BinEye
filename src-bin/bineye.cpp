@@ -24,7 +24,7 @@
 #include "infrastructure/WindowGeometry.h"
 #include "infrastructure/InitializeFrontend.h"
 #include "system/CliArgs.h"
-#include "system/GtkScrollLayers.h"
+#include "system/GtkLayers.h"
 #include "system/MacMenu.h"
 #include "system/MacOpenDocuments.h"
 #include "utils/PathUtils.h"
@@ -277,7 +277,7 @@ int main(int argc, char* argv[]) {
     w.set_title(pkg.displayName());
 
     IconManager::setIcon(w);
-    GtkScrollLayers::turnOff(w);
+    GtkLayers::turnOff(w);
     // How this copy was installed: whether it checks for updates itself (UPDATES.md)
     const InstallKind::Kind installKind = InstallKind::detect();
     AcknowledgeBackend::acknowledge(w, installKind);
