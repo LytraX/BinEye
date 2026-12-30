@@ -465,7 +465,8 @@ nothing in the window. The menu is the standard shape:
   editor undoes the typing while ⌘Z over the canvas stays the app's own shortcut. While the page shows a
   tool with steps, Undo and Redo outside a text being typed are that tool's, through `__bmHistoryMenu`
   ([Undo and redo](STATE_MANAGEMENT.md#undo-and-redo)).
-- **Window**: Minimize ⌘M and Zoom, plus AppKit's windows menu items.
+- **Window**: Minimize ⌘M and Zoom, plus AppKit's windows menu items. The system's window tabs are off, which would
+  add items of their own.
 
 No ⌘N/⌘O/⌘S items on purpose: opening goes through the index page or the document mechanism above,
 and ⌘S is the page's own shortcut (`use-save-key.ts`), so those keys have no native item and reach
@@ -668,6 +669,9 @@ draws into it, as on the web, so the app's code runs only in the main page. The 
 call into a native window that keeps the link between the two documents (`SidebarWindow.cpp`, over the
 webview fork's `new_window_hook`).
 
+- **At a start** it comes up behind the main window (`WindowFront::stayInFront`). On X11 it is kept out of
+  the taskbar for its first two seconds: GNOME says of any other window that comes up behind the one
+  with the focus that it "is ready".
 - **What may open one.** Only an address of the app's own origin with the path
   `/sidebar-window.html`, whose fragment says which tool's it is: none or `#quiet` is BitsMixer's,
   `#words` or `#words&quiet` Words'. Any other fragment is refused, and so is a second window of the
