@@ -29,10 +29,10 @@
 
 namespace bineye::bitsmixer::pkiop {
 
-// The most iterations one key may take: about 8 seconds in the web engine
+// The most iterations one key may take: about 10 seconds of SHA-256 in the web engine
 inline constexpr uint64_t kMostIterations = 10'000'000;
-// The most bytes scrypt may mix (128 × N × r × p), about as long
-inline constexpr uint64_t kMostScryptBytes = uint64_t{8} << 30;
+// The most bytes scrypt may mix (128 × N × r × p): about 5 seconds
+inline constexpr uint64_t kMostScryptBytes = uint64_t{2} << 30;
 
 enum class Kdf {
     pbkdf2,

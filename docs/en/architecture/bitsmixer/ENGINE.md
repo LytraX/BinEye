@@ -5491,7 +5491,7 @@ makes the key in steps ("Slices") and decrypts.
   PKCS #7's and the bytes a whole key's structure, else `wrongPassword` says both. Data that isn't
   whole blocks is damage alone (`cutData`).
 - **Limits,** checked before anything runs: 10,000,000 iterations (`iterations`), scrypt's memory
-  against the run's budget (`memory`) and 8 GiB mixed in all, 128 × N × r × p (`scryptWork`).
+  against the run's budget (`memory`) and 2 GiB mixed in all, 128 × N × r × p (`scryptWork`).
 - **The vectors** are `key-files-oracle.py`'s: the test keys of Public key encrypted by OpenSSL's
   command line and by Windows' ssh-keygen (LibreSSL), 600,000 and 2,000,000 iterations among them;
   the PRFs no tool here writes are built with Python's hashlib and `openssl enc`.
