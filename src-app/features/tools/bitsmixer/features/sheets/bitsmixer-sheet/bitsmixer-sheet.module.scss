@@ -268,6 +268,12 @@
   }
 }
 
+.attentionHint {
+  padding: 6px;
+  color: var(--joy-palette-text-secondary);
+  font-size: 0.75rem;
+}
+
 // Under the files, in sight however many they are: how many were found, and the dialog for several
 .attentionFoot {
   position: sticky;

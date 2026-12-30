@@ -936,6 +936,36 @@ export async function pickFiles(ids: readonly string[]): Promise<{ found: number
   return { found };
 }
 
+/** The folder that has all these paths in it; '' when there is none */
+function commonFolder(paths: readonly string[]): string {
+  const [first = '', ...rest] = paths.map(parentDir);
+  let folder = first;
+  const holds = (path: string) => path === folder || path.startsWith(`${folder}/`);
+  while (folder && !rest.every(holds)) folder = folder.slice(0, folder.lastIndexOf('/'));
+  return folder;
+}
+
+/**
+ * Pick folder…, where the app sees only what it is given: the folder these links' files are in, and
+ * with it all of them, each at its own place. How many are there now; null when the dialog was
+ * cancelled
+ */
+export async function pickFolder(ids: readonly string[]): Promise<{ found: number } | null> {
+  const { showFolderDialog } = globalThis as unknown as Partial<DesktopBindings>;
+  const document = useDocStore.getState().path;
+  const places = ids.flatMap(id => {
+    const path = linkOf(id)?.path;
+    return path?.absolute && path.platform !== 'windows' ? [path.absolute] : (document ?? []);
+  });
+  const picked = await showFolderDialog?.(commonFolder(places));
+  if (!picked?.success) return null;
+  // One that runs already may have looked before the folder was given
+  await focusCheck();
+  await focusCheck();
+  const { sources } = useSourceStore.getState();
+  return { found: ids.filter(id => sources[id] && sources[id].state !== 'missing').length };
+}
+
 /** Grant (Chromium): the user's click is the gesture requestPermission needs */
 export async function grant(id: string): Promise<void> {
   const d = await docs();

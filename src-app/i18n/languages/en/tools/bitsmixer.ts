@@ -2241,6 +2241,9 @@ export default {
       'unsupported-here': 'Can’t be read here',
     },
     pickFiles: 'Pick files…',
+    pickFolder: 'Pick folder…',
+    pickFolderHint:
+      'BinEye only sees the files and folders you pick. Pick the folder these are in to find them all.',
     filesFound: '{{found}} of {{asked}} files found',
     filesNoMatch: 'No matching file',
     locateTitle: 'Locate the linked file',

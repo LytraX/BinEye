@@ -2,16 +2,17 @@
  * The files and inputs behind "N linked files need attention": a click on one shows its node, on
  * whichever sheet it is, and its action is the one the node's own popover offers first. Remove the
  * link stays in that popover: in a list, a misplaced click would empty a node nobody looks at. When
- * several files are to be found, *Pick files…* takes them from one dialog.
+ * several files are to be found, *Pick files…* takes them from one dialog. In a sandbox a document
+ * comes without the files beside it: *Pick folder…* gives them all at once.
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranslationKey } from '@i18n';
 import { formatSize } from '@shared/utils/format-size';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
-import { isVSCode } from '@utils/system';
+import { isSandboxed, isVSCode } from '@utils/system';
 import { engineHost } from '@/bitsmixer/engine/engine-client';
-import { pickFiles } from '@/bitsmixer/features/document/links';
+import { pickFiles, pickFolder } from '@/bitsmixer/features/document/links';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { act } from '@/bitsmixer/features/nodes/status/source-actions';
 import { needsAttention, sourceView } from '@/bitsmixer/features/nodes/status/source-model';
@@ -49,10 +50,11 @@ export function AttentionList({ onShown }: { onShown: () => void }) {
   const lost = rows.flatMap(({ id, action }) =>
     action === 'locate' || action === 'pickAgain' ? [id] : []
   );
-  const pick = async () => {
+  const isFolderAsked = isSandboxed && lost.length > 0;
+  const pick = async (from: typeof pickFiles) => {
     setPicking(true);
     try {
-      const result = await pickFiles(lost);
+      const result = await from(lost);
       if (result) setPicked({ found: result.found, asked: lost.length });
     } finally {
       setPicking(false);
@@ -103,7 +105,10 @@ export function AttentionList({ onShown }: { onShown: () => void }) {
           </div>
         );
       })}
-      {(lost.length > 1 || picked) && (
+      {isFolderAsked && (
+        <div className={styles.attentionHint}>{t('tools.bitsmixer.sources.pickFolderHint')}</div>
+      )}
+      {(lost.length > 1 || isFolderAsked || picked) && (
         <div className={styles.attentionFoot}>
           <span
             className={styles.attentionWhy}
@@ -113,13 +118,24 @@ export function AttentionList({ onShown }: { onShown: () => void }) {
           >
             {said}
           </span>
+          {isFolderAsked && (
+            <button
+              type="button"
+              className={styles.noticeAction}
+              disabled={picking}
+              data-bm-pick-folder
+              onClick={() => void pick(pickFolder)}
+            >
+              {t('tools.bitsmixer.sources.pickFolder')}
+            </button>
+          )}
           {lost.length > 1 && (
             <button
               type="button"
               className={styles.noticeAction}
               disabled={picking}
               data-bm-pick-files
-              onClick={() => void pick()}
+              onClick={() => void pick(pickFiles)}
             >
               {t('tools.bitsmixer.sources.pickFiles')}
             </button>
