@@ -10,10 +10,11 @@ import { AgentsSection } from './agents-section';
 const PROGRAM = 'C:\\Program Files\\Πρόγραμμα\\BinEye.exe';
 const copied: string[] = [];
 
-async function shown(setup: { program: string; translocated?: boolean }) {
+async function shown(setup: { program: string; args?: string[]; translocated?: boolean }) {
   const bindings: Partial<DesktopBindings> = {
     agentsReady: () => Promise.resolve({ success: true, agents: [], questions: [] }),
-    agentsSetup: () => Promise.resolve({ success: true, translocated: false, ...setup }),
+    agentsSetup: () =>
+      Promise.resolve({ success: true, args: ['--mcp'], env: {}, translocated: false, ...setup }),
   };
   Object.assign(window, bindings);
   const view = render(<AgentsSection />);
@@ -94,15 +95,30 @@ describe('Settings, Agents, in an app that serves agents', () => {
 
 describe('the setup’s texts', () => {
   it('quote the path for the system’s shells', () => {
-    expect(claudeCodeCommand(PROGRAM, true)).toBe(
+    expect(claudeCodeCommand({ program: PROGRAM, args: ['--mcp'] }, true)).toBe(
       `claude mcp add --scope user bineye "--" "${PROGRAM}" --mcp`
     );
-    expect(claudeCodeCommand("/home/o'neil/Bin Eye $x", false)).toBe(
+    expect(claudeCodeCommand({ program: "/home/o'neil/Bin Eye $x", args: ['--mcp'] }, false)).toBe(
       String.raw`claude mcp add --scope user bineye "--" '/home/o'\''neil/Bin Eye $x' --mcp`
     );
   });
 
+  it('start a Flatpak by the program that starts Flatpaks', () => {
+    const start = { program: 'flatpak', args: ['run', 'org.example.App', '--mcp'] };
+    expect(claudeCodeCommand(start, false)).toBe(
+      `claude mcp add --scope user bineye "--" 'flatpak' run org.example.App --mcp`
+    );
+    const env = { XDG_RUNTIME_DIR: '/run/user/1000' };
+    expect(JSON.parse(clientJson({ ...start, env })).mcpServers.bineye).toEqual({
+      command: 'flatpak',
+      args: ['run', 'org.example.App', '--mcp'],
+      env,
+    });
+  });
+
   it('are JSON a client reads back', () => {
-    expect(clientJson(PROGRAM)).toContain('"C:\\\\Program Files\\\\Πρόγραμμα\\\\BinEye.exe"');
+    expect(clientJson({ program: PROGRAM, args: ['--mcp'], env: {} })).toContain(
+      '"C:\\\\Program Files\\\\Πρόγραμμα\\\\BinEye.exe"'
+    );
   });
 });

@@ -111,6 +111,16 @@ export interface MenuEntryResult
   path?: string;
 }
 
+/** What an agent's client starts BinEye's own server with */
+export interface AgentsSetup {
+  success: boolean;
+  program: string;
+  args: string[];
+  /** Variables it needs that a client may not pass on */
+  env: Record<string, string>;
+  translocated: boolean;
+}
+
 /** How the desktop app was installed; null for a build that is none of these */
 export const InstallKinds = {
   WindowsInstaller: 'windows-installer',
@@ -119,6 +129,7 @@ export const InstallKinds = {
   AppImage: 'appimage',
   MicrosoftStore: 'microsoft-store',
   Snap: 'snap',
+  Flatpak: 'flatpak',
 } as const;
 
 export type InstallKind = (typeof InstallKinds)[keyof typeof InstallKinds];
@@ -387,10 +398,10 @@ export interface DesktopBindings {
   /** Ends an agent's session in every window */
   agentsStop?(session: string): Promise<{ success: boolean }>;
   /**
-   * The program an agent's client starts with `--mcp`. `translocated`: macOS runs this copy from a
-   * place that changes at each start, so no setup with its path would keep working
+   * The program an agent's client starts, with `args` and `env`. `translocated`: macOS runs this
+   * copy from a place that changes at each start, so no setup with its path would keep working
    */
-  agentsSetup?(): Promise<{ success: boolean; program: string; translocated: boolean }>;
+  agentsSetup?(): Promise<AgentsSetup>;
   /** Internal: the page's answer to the host's close request (`beforeClose`) */
   readyToClose(): Promise<null>;
 }

@@ -154,6 +154,8 @@ bool inDataFolder(const fs::path& real) {
         return inside(real, resolvedAsFarAsThere(data).value_or(data),
                       caselessAt(data.parent_path()));
     }
+    // By its path too: lent through a sandbox's portal, it is another folder to the file system
+    if (inside(real, resolved(data).value_or(data), false)) return true;
     for (fs::path at = real;; at = at.parent_path()) {
         if (const std::optional<Identity> is = identityOf(at); is && same(*is, *dataIs))
             return true;

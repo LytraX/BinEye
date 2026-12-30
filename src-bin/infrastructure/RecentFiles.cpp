@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <json-c/json.h>
+#include <lent.h>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -49,9 +50,9 @@ Found look(const fs::path& path) {
     if (GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES) return Found::There;
     const DWORD error = GetLastError();
     return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND ||
-            error == ERROR_INVALID_DRIVE
-        ? Found::Gone
-        : Found::Unknown;
+                   error == ERROR_INVALID_DRIVE
+               ? Found::Gone
+               : Found::Unknown;
 #else
     struct stat info{};
     if (::stat(path.c_str(), &info) == 0) return Found::There;
@@ -61,8 +62,7 @@ Found look(const fs::path& path) {
 
 std::string lookResult(const std::string& utf8) {
     using namespace FileSystemBindings;
-    const fs::path path = fs::u8path(utf8);
-    switch (look(path)) {
+    switch (look(fs::u8path(bineye::lent::openable(utf8)))) {
     case Found::Gone:
         return createPathResponse(false, "", FSB_ERROR_FILE_NOT_FOUND);
     case Found::Unknown:
@@ -71,7 +71,7 @@ std::string lookResult(const std::string& utf8) {
         break;
     }
 #ifdef BINEYE_HAS_ENGINE
-    if (const std::optional<fs::path> real = bineye::running::resolved(path))
+    if (const std::optional<fs::path> real = bineye::running::resolved(fs::u8path(utf8)))
         return createPathResponse(true, real->u8string());
 #endif
     return createPathResponse(true, utf8);

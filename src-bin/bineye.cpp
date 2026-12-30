@@ -8,6 +8,7 @@
 #include <webview.h>
 
 #include "infrastructure/Appearance.h"
+#include "infrastructure/AtomicFile.h"
 #include "infrastructure/IconManager.h"
 #include "infrastructure/RecentFiles.h"
 #include "infrastructure/Server.h"
@@ -27,6 +28,7 @@
 #include "infrastructure/InitializeFrontend.h"
 #include "system/CliArgs.h"
 #include "system/GtkLayers.h"
+#include "system/GtkProxy.h"
 #include "system/MacMenu.h"
 #include "system/MacOpenDocuments.h"
 #include "utils/PathUtils.h"
@@ -176,7 +178,11 @@ int main(int argc, char* argv[]) {
     }
 #endif
     auto cliResult = CliArgs::parse(argc, argv);
-    std::filesystem::path exe = std::filesystem::canonical(argv[0]);
+    // Not argv[0]: a program found by the PATH has its bare name there
+    std::filesystem::path exe = InstallKind::executable();
+#endif
+#ifndef _WIN32
+    if (bineye::lent::inSandbox()) AtomicFile::markStaged(HostStorage::directory() / "writing");
 #endif
     // Compute the "baseDir" where index.html actually lives in dev.
     auto rootDir = PathUtils::locateDevRootDir(exe);
@@ -282,6 +288,7 @@ int main(int argc, char* argv[]) {
     Appearance::registerBindings(w);
     IconManager::setIcon(w);
     GtkLayers::turnOff(w);
+    GtkProxy::turnOffInSandbox(w);
     // How this copy was installed: whether it checks for updates itself (UPDATES.md)
     const InstallKind::Kind installKind = InstallKind::detect();
     AcknowledgeBackend::acknowledge(w, installKind);

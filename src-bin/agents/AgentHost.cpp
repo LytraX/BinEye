@@ -17,6 +17,7 @@
 #include "../../src-shared/cpp/bineye/core/data_folder.h"
 
 #include <json-c/json.h>
+#include <lent.h>
 
 #include <algorithm>
 #include <chrono>
@@ -187,7 +188,8 @@ bool takesPath(const std::string& type, json_object* request) {
     if (type == "open") engine.approvePath(path);
     if (type != "save") return true;
     std::error_code error;
-    if (fs::symlink_status(fs::u8path(path), error).type() != fs::file_type::not_found)
+    if (fs::symlink_status(fs::u8path(bineye::lent::openable(path)), error).type() !=
+        fs::file_type::not_found)
         return false;
     engine.approveSavePath(path);
     return true;
@@ -312,6 +314,9 @@ std::string environment(const char* variable) {
 // through updates (HOST.md, "The program in an agent's setup")
 std::string setupProgram(InstallKind::Kind kind) {
     switch (kind) {
+    case InstallKind::Kind::Flatpak:
+        // The client is outside of the sandbox, where BinEye's own path leads nowhere
+        return "flatpak";
 #ifdef _WIN32
     case InstallKind::Kind::MicrosoftStore: {
         // Other programs can't start an executable of a package by its own path, only its alias
@@ -379,6 +384,18 @@ void bind(webview::webview& w, InstallKind::Kind kind) {
         const Json result(json_object_new_object());
         json_object_object_add(result.value, "success", json_object_new_boolean(!program.empty()));
         json_object_object_add(result.value, "program", text(program));
+        json_object* args = json_object_new_array();
+        json_object* env = json_object_new_object();
+        if (kind == InstallKind::Kind::Flatpak) {
+            // Many clients start a server with few of the session's variables. Without this one
+            // Flatpak doesn't find the portal, and the server sees none of the folders picked
+            json_object_object_add(env, "XDG_RUNTIME_DIR", text(environment("XDG_RUNTIME_DIR")));
+            json_object_array_add(args, text("run"));
+            json_object_array_add(args, text(InstallKind::flatpakId()));
+        }
+        json_object_array_add(args, text("--mcp"));
+        json_object_object_add(result.value, "args", args);
+        json_object_object_add(result.value, "env", env);
         // macOS runs a copy opened where it was unpacked from a place that changes at each start
         const bool moves = kind == InstallKind::Kind::MacOS &&
                            program.find("/AppTranslocation/") != std::string::npos;

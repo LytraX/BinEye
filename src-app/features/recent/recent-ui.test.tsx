@@ -22,9 +22,13 @@ import { whenText } from './recent-row';
 jest.mock('@shared/ui/snack', () => ({ showSnack: jest.fn() }));
 jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
 jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
+let mockSandboxed = false;
 jest.mock('@utils/system', () => ({
   ...jest.requireActual<object>('@utils/system'),
   isCppBackend: true,
+  get isSandboxed() {
+    return mockSandboxed;
+  },
 }));
 jest.mock('@utils/store/host-storage', () => {
   const { createDesktopStorage } = jest.requireActual<
@@ -143,6 +147,25 @@ describe('the start screen', () => {
     expect(useViewStateStore.getState().file).toBeNull();
     await press(screen.getByRole('button', { name: 'Remove' }));
     expect(rows().map(row => row.dataset.recent)).toEqual(['id-2']);
+  });
+
+  it('in a sandbox, lets the user pick one it can’t see any more, and opens that', async () => {
+    mockSandboxed = true;
+    fill(2, '/home/lab/work');
+    const path = '/home/lab/work\\file 1.bineye';
+    gone.add(path);
+    const showOpenDialog = jest.fn().mockResolvedValue({ success: true, path });
+    Object.assign(window, { showOpenDialog });
+    show(<Welcome />);
+    await act(async () => {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    });
+    expect(within(rows()[0]).getByText('Pick again')).toBeTruthy();
+    await press(rows()[0]);
+    await press(screen.getByRole('button', { name: 'Pick…' }));
+    expect(showOpenDialog).toHaveBeenCalledWith('BinEye Files', '*.bineye', '/home/lab/work');
+    expect(useViewStateStore.getState().file?.path).toBe(path);
+    mockSandboxed = false;
   });
 
   it.each([

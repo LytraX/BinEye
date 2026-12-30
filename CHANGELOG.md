@@ -19,6 +19,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - **BinEye has a light look.** Choose *System*, *Light* or *Dark* in Settings, General, under *Appearance*. A
   BinEye that you already use stays dark until you choose, and a new one follows your system. The pictures and
   SVGs you export look as your screen does. In VS Code, BinEye is light or dark as VS Code's theme is.
+- Linux: BinEye works inside a Flatpak's sandbox, without access to the network or to your folders. It sees the
+  files you pick, double-click, drop or paste, and shows them by their real names and places. When a sheet's
+  linked files are missing there, *Pick folder…* brings them all back at once.
 
 ### Changed
 
@@ -35,6 +38,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Fixed
 
+- Linux: `bineye` started by its name alone, from a folder in your `PATH`, stopped with an error.
 - The desktop app: a save in a folder where files can be made but not deleted finishes for a new file too, and says
   so when a temporary file is left beside it.
 - BitsMixer: opening a document that is damaged says what is wrong with it, not only that it didn't work.

@@ -79,7 +79,7 @@ import {
   type BmSessionRecord,
 } from './session-record';
 import { applySessionView, captureSessionView, type SessionViewFile } from './session-view';
-import { isVSCode } from '@utils/system';
+import { isSandboxed, isVSCode } from '@utils/system';
 import { runPageCommand } from '@/bitsmixer/stores/page-commands';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { specOf } from '@shared/tools/bitsmixer/ops';
@@ -1923,7 +1923,9 @@ export class Documents {
     if (!w.showOpenDialog || !this.reopenSession) return;
     const r = await w.showOpenDialog(
       i18n.t('tools.bitsmixer.document.fileType'),
-      `*${BITSMIXER_EXTENSION}`
+      `*${BITSMIXER_EXTENSION}`,
+      // It was only taken from the app's sight, and is most likely still there
+      isSandboxed && this.reopenSession.path ? folderOf(this.reopenSession.path) : undefined
     );
     if (!r.success || !r.path) return;
     const picked = r.path;

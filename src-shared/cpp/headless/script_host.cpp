@@ -212,8 +212,8 @@ JSValue hostRealPath(JSContext* context, ScriptHost& host, JSValueConst* a) {
     if (host.guard().reading(path).refusal != FolderGuard::Refusal::None)
         return textValue(context, utf8Path(fs::absolute(path)));
     std::error_code error;
-    const fs::path real = fs::canonical(path, error);
-    return error ? JS_NULL : textValue(context, utf8Path(real));
+    const fs::path real = fs::canonical(hereOf(path), error);
+    return error ? JS_NULL : textValue(context, lent::placeOf(utf8Path(real)));
 }
 
 // Whether names that differ only in case are one file in a folder, as its volume says. Outside the
@@ -335,7 +335,7 @@ JSValue hostFileKind(JSContext* context, ScriptHost& host, JSValueConst* a) {
     const fs::path path = pathOf(stringOf(context, a[0]));
     if (outsideFolders(host, path)) return JS_NULL;
     std::error_code error;
-    const fs::file_status status = fs::status(path, error);
+    const fs::file_status status = fs::status(hereOf(path), error);
     switch (status.type()) {
     case fs::file_type::not_found:
         return JS_NULL;
@@ -355,7 +355,7 @@ JSValue hostListFolder(JSContext* context, ScriptHost& host, JSValueConst* a) {
     const fs::path folder = pathOf(stringOf(context, a[0]));
     if (outsideFolders(host, folder)) return JS_NULL;
     std::error_code error;
-    fs::directory_iterator it(folder, error);
+    fs::directory_iterator it(hereOf(folder), error);
     if (error) return JS_NULL;
     json entries = json::array();
     for (const fs::directory_iterator end; it != end; it.increment(error)) {
@@ -408,8 +408,9 @@ JSValue hostListen(JSContext*, ScriptHost& host, JSValueConst* a) {
 
 // A file's size and when it was last written, to tell that it changed; null for nothing there
 JSValue hostFileStamp(JSContext* context, ScriptHost& host, JSValueConst* a) {
-    const fs::path path = pathOf(stringOf(context, a[0]));
-    if (outsideFolders(host, path)) return JS_NULL;
+    const fs::path given = pathOf(stringOf(context, a[0]));
+    if (outsideFolders(host, given)) return JS_NULL;
+    const fs::path path = hereOf(given);
     std::error_code error;
     const auto size = fs::file_size(path, error);
     if (error) return JS_NULL;
@@ -831,7 +832,8 @@ static std::string refusedReply(const FolderGuard::Verdict& verdict) {
     json reply{{"error", refusalName(verdict.refusal)}};
     if (!verdict.drive.empty()) reply["drive"] = verdict.drive;
     if (!verdict.allowed.empty()) reply["allowed"] = verdict.allowed;
-    if (verdict.gone) reply["gone"] = true;
+    // Whether it's still there can't be told in a sandbox, which it was only taken from
+    if (verdict.gone) reply[lent::inSandbox() ? "unseen" : "gone"] = true;
     if (verdict.unknown) reply["unknown"] = true;
     return reply.dump();
 }
@@ -862,7 +864,7 @@ std::string ScriptHost::openShared(const std::string& name, bool releasable) {
 
 std::string ScriptHost::openedFile(const std::string& path, bool releasable, bool shared) {
     std::error_code error;
-    const fs::file_status status = fs::status(pathOf(path), error);
+    const fs::file_status status = fs::status(hereOf(pathOf(path)), error);
     if (status.type() == fs::file_type::not_found) return R"({"error":"missing"})";
     // Its folder may not be read, so what it is can't be told
     if (status.type() == fs::file_type::none || status.type() == fs::file_type::unknown) {
@@ -870,7 +872,7 @@ std::string ScriptHost::openedFile(const std::string& path, bool releasable, boo
     }
     // A pipe or a device could block the open
     if (status.type() != fs::file_type::regular) return R"({"error":"notRegular"})";
-    const plat::File opened = plat::openFile(path, plat::OpenMode::Read);
+    const plat::File opened = plat::openFile(lent::openable(path), plat::OpenMode::Read);
     if (!opened.ok()) return json{{"error", openFailure(opened.error)}}.dump();
     // What was opened, which a link changed since the check above may have moved
     if (const auto verdict =
@@ -1003,11 +1005,12 @@ std::string ScriptHost::createOutput(const std::string& path, bool replace) {
     OutputFile::PlaceCheck allowed;
     if (guard_.active()) {
         allowed = [this](intptr_t handle, const std::string& at) {
-            refused_ = guard_.writingAt(handle, pathOf(at));
+            refused_ = guard_.writingAt(handle, pathOf(lent::placeOf(at)));
             return refused_.refusal == FolderGuard::Refusal::None;
         };
     }
-    const OutputFile::Failure failure = file.open(path, replace, std::move(allowed));
+    const OutputFile::Failure failure =
+        file.open(lent::openable(path), replace, std::move(allowed));
     if (failure == OutputFile::Failure::Refused) return refusedReply(refused_);
     if (failure != OutputFile::Failure::None)
         return json{{"error", failureText(file, failure)}}.dump();

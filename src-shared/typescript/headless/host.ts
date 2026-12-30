@@ -39,12 +39,14 @@ export type HostFile =
 
 /**
  * What a refusal tells besides its kind: for `localShare`, the drive's own path; for `outside`,
- * the folder of the user's list that the path as given lies in, and whether that folder is gone
+ * the folder of the user's list that the path as given lies in, and whether that folder is gone, or
+ * the sandbox BinEye runs in doesn't show it
  */
 export interface Refused {
   drive?: string;
   allowed?: string;
   gone?: true;
+  unseen?: true;
   /** A file or folder open whose place its volume can't tell */
   unknown?: true;
 }
@@ -262,11 +264,13 @@ export function refusedFile(
  * The end of a refusal's key: `outside` of a folder the user allowed already says why it is
  * refused all the same, rather than asking to allow it
  */
-export function refusalKind(error: string, { drive, allowed, gone, unknown }: Refused): string {
+export function refusalKind(error: string, refused: Refused): string {
+  const { drive, allowed, gone, unseen, unknown } = refused;
   if (error === 'localShare' && !drive) return 'Elsewhere';
   if (error !== 'outside') return '';
   if (unknown) return 'Unknown';
   if (allowed === undefined) return '';
+  if (unseen) return 'Unseen';
   return gone ? 'Gone' : 'Allowed';
 }
 

@@ -2,6 +2,8 @@
 
 #include "entry.h"
 
+#include <lent.h>
+
 #include <chrono>
 #include <filesystem>
 #include <thread>
@@ -392,6 +394,9 @@ std::unique_ptr<Listener> Listener::make(std::function<void(std::unique_ptr<Chan
     // The session's own folder first. One that can't be had, or whose path is past a socket's
     // limit, leaves the next
     std::vector<fs::path> places;
+    // Each of an app's sandboxes has a runtime folder of its own. This one they share, also when an
+    // agent's client starts the server without the session's variables
+    if (lent::inSandbox()) places.emplace_back("/var/tmp");
     for (const char* variable : {"XDG_RUNTIME_DIR", "TMPDIR"}) {
         if (const char* value = std::getenv(variable); value && *value == '/')
             places.emplace_back(value);

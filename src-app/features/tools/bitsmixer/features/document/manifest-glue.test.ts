@@ -720,3 +720,64 @@ describe('the sheets and their manifest', () => {
     expect(JSON.parse(serializeManifest(out))).toEqual(JSON.parse(text));
   });
 });
+
+describe("a place that only a sandbox's file portal knows", () => {
+  const saved = (absolute: string) => {
+    const path = { relative: '../2b/big.bin', absolute, platform: 'posix' };
+    const base = createManifest('doc-1');
+    const linked = {
+      id: 'src-1',
+      kind: 'file',
+      kindVersion: 1,
+      mode: 'linked',
+      name: 'big.bin',
+      path,
+      fingerprint: { size: 3 },
+    };
+    const embedded = {
+      id: 'src-2',
+      kind: 'file',
+      kindVersion: 1,
+      mode: 'embedded',
+      name: 'big.bin',
+      size: 3,
+      entry: 'sources/src-2/1.bin',
+      masking: null,
+      origin: { name: 'big.bin', path, size: 3 },
+    };
+    const number = {
+      id: 'n1',
+      type: 'numberInput',
+      x: 0,
+      y: 0,
+      text: '1',
+      bits: 8,
+      signed: false,
+      link: { kind: 'words', name: 'a.bineye', path, sheet: 's', label: 'A', value: '1' },
+    };
+    const text = JSON.stringify({
+      ...base,
+      sheets: [{ ...base.sheets[0], nodes: [number], edges: [] }],
+      sources: [linked, embedded],
+    });
+    const read = fromManifest(parsed(text));
+    const out = toManifest(parsed(text), read.sheets, read.activeSheet, read.sources);
+    return { before: JSON.parse(text), after: JSON.parse(serializeManifest(out)) };
+  };
+
+  test.each(['/run/user/1000/doc/2b/big.bin', '/run/flatpak/doc/2b/big.bin'])(
+    '%s is not written into a document, and the rest of the link is',
+    place => {
+      const { before, after } = saved(place);
+      delete before.sources[0].path;
+      delete before.sources[1].origin.path;
+      delete before.sheets[0].nodes[0].link.path;
+      expect(after).toEqual(before);
+    }
+  );
+
+  test.each(['/home/lab/doc/2b/big.bin', '/run/user/1000/other/big.bin'])('%s is', place => {
+    const { before, after } = saved(place);
+    expect(after).toEqual(before);
+  });
+});

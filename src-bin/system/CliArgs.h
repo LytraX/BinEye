@@ -3,6 +3,7 @@
 #include <string>
 #include <optional>
 #include <filesystem>
+#include <lent.h>
 #include <argparse/argparse.hpp>
 #include "../infrastructure/FrontPackageInfo.h"
 
@@ -49,17 +50,18 @@ namespace CliArgs {
 
         // Check if file argument was provided
         if (auto file = program.present("file")) {
-            std::filesystem::path path = std::filesystem::u8path(*file);
+            // In a sandbox the file is lent, by the name it has there or by its place
+            std::filesystem::path path = std::filesystem::u8path(bineye::lent::openable(*file));
 
             // Check if file exists
             if (!std::filesystem::exists(path)) {
                 result.success = false;
-                result.errorMessage = "File not found: " + path.u8string();
+                result.errorMessage = "File not found: " + *file;
                 return result;
             }
 
             // Pass absolute path to app (UTF-8: the frontend gets this string)
-            result.filePath = std::filesystem::absolute(path).u8string();
+            result.filePath = bineye::lent::placeOf(std::filesystem::absolute(path).u8string());
         }
 
         return result;

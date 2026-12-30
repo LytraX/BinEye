@@ -27,13 +27,15 @@ public:
     }
 
     // GTK says that a drag leaves right before it says that it's dropped, and as it goes on to
-    // another window: only `settle`, called once neither can follow, lets the files go
+    // another window: only `settle`, called once neither can follow, lets the files go. True when
+    // it did
     void leave() { leaving_ = true; }
-    void settle() {
-        if (!leaving_) return;
+    bool settle() {
+        if (!leaving_) return false;
         leaving_ = false;
         drag_ = nullptr;
         files_.clear();
+        return true;
     }
 
     void drop(const void* drag) {

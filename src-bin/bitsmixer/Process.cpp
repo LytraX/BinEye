@@ -1,5 +1,7 @@
 #include "Process.h"
 
+#include <lent.h>
+
 #include <algorithm>
 #include <cstring>
 
@@ -17,6 +19,9 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <chrono>
+#include <cstdio>
+#include <filesystem>
+#include <mutex>
 #include <random>
 #include <thread>
 #endif
@@ -35,6 +40,8 @@ extern char** environ;
 namespace bineye::bitsmixer::host {
 
 #ifdef _WIN32
+
+void setLockFolder(const std::string&) {}
 
 namespace {
 
@@ -605,6 +612,66 @@ void destroyRegion(SharedRegion& r) {
     r = SharedRegion{};
 }
 
+namespace {
+
+std::mutex standInMutex;
+std::string standIns; // set once, at the start
+
+std::string standInFolder() {
+    const std::lock_guard<std::mutex> lock(standInMutex);
+    return standIns;
+}
+
+// The file at `path`, made and locked; -1 and `errno` when another has it. It may be removed by who
+// sweeps between its opening and its lock, and a lock on a file without a name is nobody's
+int lockNamed(const std::string& path) {
+    for (;;) {
+        const int fd = ::open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+        if (fd < 0) return -1;
+        if (flock(fd, LOCK_EX | LOCK_NB) != 0) {
+            const int e = errno;
+            ::close(fd);
+            errno = e;
+            return -1;
+        }
+        struct stat held{};
+        struct stat named{};
+        if (::fstat(fd, &held) == 0 && ::stat(path.c_str(), &named) == 0 &&
+            held.st_ino == named.st_ino && held.st_dev == named.st_dev)
+            return fd;
+        ::close(fd);
+    }
+}
+
+int lockStandIn(const std::string& folder, const std::string& place) {
+    // FNV-1a, 64 bits
+    uint64_t hash = 14695981039346656037ull;
+    for (const unsigned char c : place) hash = (hash ^ c) * 1099511628211ull;
+    char name[17];
+    std::snprintf(name, sizeof name, "%016llx", static_cast<unsigned long long>(hash));
+    return lockNamed(folder + "/" + name);
+}
+
+} // namespace
+
+void setLockFolder(const std::string& folder) {
+    std::error_code error;
+    std::filesystem::create_directories(std::filesystem::u8path(folder), error);
+    {
+        const std::lock_guard<std::mutex> lock(standInMutex);
+        standIns = folder;
+    }
+    // Those no window holds
+    for (std::filesystem::directory_iterator each(std::filesystem::u8path(folder), error), end;
+         !error && each != end; each.increment(error)) {
+        const std::string path = each->path().u8string();
+        const int fd = lockNamed(path);
+        if (fd < 0) continue;
+        ::unlink(path.c_str());
+        ::close(fd);
+    }
+}
+
 static std::string stampOf(const struct stat& st) {
 #ifdef __APPLE__
     const struct timespec& at = st.st_mtimespec;
@@ -619,7 +686,7 @@ static std::string stampOf(const struct stat& st) {
 }
 
 bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& error) {
-    int fd = ::open(utf8Path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+    int fd = ::open(lent::openable(utf8Path).c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
     if (fd < 0) {
         error = errnoText("open");
         return false;
@@ -649,7 +716,7 @@ bool fileIdOfHandle(intptr_t handle, FileId& id) {
 
 bool fileIdOfPath(const std::string& utf8Path, FileId& id) {
     struct stat st{};
-    if (::stat(utf8Path.c_str(), &st) != 0) return false;
+    if (::stat(lent::openable(utf8Path).c_str(), &st) != 0) return false;
     id.volume = static_cast<uint64_t>(st.st_dev);
     id.index = static_cast<uint64_t>(st.st_ino);
     return true;
@@ -657,7 +724,7 @@ bool fileIdOfPath(const std::string& utf8Path, FileId& id) {
 
 std::string stampOfPath(const std::string& utf8Path) {
     struct stat st{};
-    return ::stat(utf8Path.c_str(), &st) == 0 ? stampOf(st) : std::string();
+    return ::stat(lent::openable(utf8Path).c_str(), &st) == 0 ? stampOf(st) : std::string();
 }
 
 bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,
@@ -666,10 +733,11 @@ bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, b
     // Never O_TRUNC here: a file another BinEye holds would be emptied before its lock refused us.
     // It's truncated once the lock is ours (below)
     int flags = O_RDWR | O_CLOEXEC | O_NONBLOCK | (create ? O_CREAT : 0);
-    int fd = ::open(utf8Path.c_str(), flags, 0644);
+    const std::string path = lent::openable(utf8Path);
+    int fd = ::open(path.c_str(), flags, 0644);
     if (fd < 0 && !create && (errno == EACCES || errno == EROFS || errno == EPERM)) {
         writable = false;
-        fd = ::open(utf8Path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+        fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
     }
     if (fd < 0) {
         f.code = errno;
@@ -689,15 +757,26 @@ bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, b
         // duplicate holds it too, until both are closed. A refusal is "Resource busy", the words
         // the page reads as "open in another BinEye window"
         if (flock(fd, LOCK_EX | LOCK_NB) != 0) {
-            const int e = errno;
-            ::close(fd);
-            error = e == EWOULDBLOCK ? "open: Resource busy (another BinEye has it open)"
-                                     : "flock: " + std::string(std::strerror(e));
-            return false;
+            int e = errno;
+            // The portal's file system has no locks: a file of BinEye's own stands for the document
+            if (const std::string folder = standInFolder(); e == ENOSYS && !folder.empty()) {
+                f.lock = lockStandIn(folder, lent::placeOf(path));
+                e = f.lock < 0 ? errno : 0;
+            }
+            if (e == 0) {
+                // Locked
+            } else {
+                ::close(fd);
+                error = e == EWOULDBLOCK ? "open: Resource busy (another BinEye has it open)"
+                                         : "flock: " + std::string(std::strerror(e));
+                return false;
+            }
         }
         if (create && (ftruncate(fd, 0) != 0 || fstat(fd, &st) != 0)) {
             error = errnoText("ftruncate");
             ::close(fd);
+            if (f.lock >= 0) ::close(static_cast<int>(f.lock));
+            f.lock = -1;
             return false;
         }
     }
@@ -711,7 +790,8 @@ bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, b
 
 void closeOpened(OpenedFile& f) {
     if (f.handle >= 0) ::close(static_cast<int>(f.handle));
-    f.handle = -1;
+    if (f.lock >= 0) ::close(static_cast<int>(f.lock));
+    f.handle = f.lock = -1;
 }
 
 bool readOpened(const OpenedFile& f, std::string& out, std::string& error) {

@@ -2242,6 +2242,10 @@ export default {
       'unsupported-here': 'Can’t be read here',
     },
     pickFiles: 'Pick files…',
+    pickFolder: 'Pick folder…',
+    onlyPicked: 'BinEye only sees the files and folders you pick.',
+    pickFolderHint:
+      'BinEye only sees the files and folders you pick. Pick the folder these are in to find them all.',
     filesFound: '{{found}} of {{asked}} files found',
     filesNoMatch: 'No matching file',
     locateTitle: 'Locate the linked file',
@@ -2521,6 +2525,7 @@ export default {
     reopen: {
       title: 'BinEye couldn’t reopen {{name}}',
       missing: 'The file isn’t at {{path}} any more.',
+      unseen: 'BinEye can’t see {{path}} any more. Use Locate… to pick it again.',
       locked: 'Another program is using {{path}}.',
       denied: 'BinEye isn’t allowed to read {{path}}.',
       otherDocument: '{{picked}} holds another sheet. {{path}} is still the one to find.',
