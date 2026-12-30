@@ -1,4 +1,5 @@
 #include "IconManager.h"
+#include "Console.h"
 #include <webview.h>
 #include <cmrc/cmrc.hpp>
 
@@ -66,8 +67,8 @@ void IconManager::setLinuxIcon(void* nativeWindow) {
             if (pixbuf) {
                 icon_list = g_list_append(icon_list, pixbuf);
             }
-        } catch (const std::exception&) {
-            // Icon file not found, continue with next size
+        } catch (const std::exception& e) {
+            fmtprintln("[Window] The icon {} can't be opened: {}", filename, e.what());
         }
     }
 
