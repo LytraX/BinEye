@@ -12,7 +12,7 @@ heading per release, newest first, with `### Added`, `### Changed`, `### Changes
 The major version changes with a significant step for BinEye, such as a rewrite. A minor version may
 change what scripts rely on, which is listed under *Changes for scripts*. A patch version only fixes.
 
-## Unreleased
+## 4.4.0 – 2026-12-30
 
 This release brings support for images to BitsMixer. You can open a JPEG, PNG, GIF, BMP, WebP or SVG, look at
 its pixels and their bytes, change it, compare it with another one and save it again. Animations work too, and
