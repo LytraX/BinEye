@@ -41,12 +41,12 @@
 #endif
 
 #ifdef _WIN32
-#include <shellapi.h> // CommandLineToArgvW
+#include <shellapi.h>  // CommandLineToArgvW
 #include <vector>
 #elif defined(__APPLE__)
-#import <AppKit/AppKit.h> // the bind-failure NSAlert
+#import <AppKit/AppKit.h>  // the bind-failure NSAlert
 #elif defined(__linux__)
-#include <gtk/gtk.h> // the bind-failure message dialog (httplib.h above already parsed first)
+#include <gtk/gtk.h>  // the bind-failure message dialog (httplib.h above already parsed first)
 #endif
 
 #ifdef _WIN32
@@ -89,9 +89,9 @@ std::filesystem::path modulePath() {
     std::vector<wchar_t> buffer(32 * 1024);
     const DWORD length =
         GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
-    const std::filesystem::path path = (length > 0 && length < buffer.size())
-                                           ? std::filesystem::path(buffer.data())
-                                           : std::filesystem::path(L"BinEye.exe");
+    const std::filesystem::path path =
+        (length > 0 && length < buffer.size()) ? std::filesystem::path(buffer.data())
+                                               : std::filesystem::path(L"BinEye.exe");
     std::error_code ec;
     const std::filesystem::path canonical = std::filesystem::canonical(path, ec);
     return ec ? path : canonical;
@@ -139,8 +139,8 @@ void showStartupError(const std::string& message) {
 
 int main(int argc, char* argv[]) {
 #ifdef BINEYE_HAS_ENGINE
-    // The MCP server for agents is BinEye itself (docs/en/architecture/MCP.md, "In the app"):
-    // stdout is the protocol's, so it comes before anything that could write there
+    // The MCP server for agents is BinEye itself (docs/en/architecture/MCP.md, "In the app"): stdout
+    // is the protocol's, so it comes before anything that could write there
     if (argc > 1 && std::string(argv[1]) == "--mcp") return bineyeMcpMain(argc, argv);
     // BitsMixer's engine process is BinEye itself (docs/en/architecture/bitsmixer/HOST.md): before
     // anything of the app, so it opens no log, no server and no window
@@ -156,17 +156,16 @@ int main(int argc, char* argv[]) {
         // BinEye --bm-selftest <out.json>: BitsMixer's self-test, never reached from the UI
         std::string selfTestOut;
         if (!nativeArgs.argv.empty() &&
-            BmSelfTest::requested(static_cast<int>(nativeArgs.argv.size()), nativeArgs.argv.data(),
-                                  selfTestOut)) {
+            BmSelfTest::requested(static_cast<int>(nativeArgs.argv.size()),
+                                  nativeArgs.argv.data(), selfTestOut)) {
             return BmSelfTest::run(selfTestOut);
         }
     }
 #endif
     // The ANSI argv only as the fallback, when CommandLineToArgvW itself fails
-    auto cliResult =
-        nativeArgs.argv.empty()
-            ? CliArgs::parse(argc, argv)
-            : CliArgs::parse(static_cast<int>(nativeArgs.argv.size()), nativeArgs.argv.data());
+    auto cliResult = nativeArgs.argv.empty()
+        ? CliArgs::parse(argc, argv)
+        : CliArgs::parse(static_cast<int>(nativeArgs.argv.size()), nativeArgs.argv.data());
     std::filesystem::path exe = modulePath();
 #else
 #ifdef BINEYE_HAS_ENGINE
@@ -190,9 +189,8 @@ int main(int argc, char* argv[]) {
     if (!Server::start()) {
         // Nothing can serve the page: say it plainly and leave, instead of opening
         // a window on a URL with nothing behind it.
-        showStartupError(
-            "BinEye could not start its local web server: no free port on "
-            "localhost.\n\nClose other programs and start BinEye again.");
+        showStartupError("BinEye could not start its local web server: no free port on "
+                         "localhost.\n\nClose other programs and start BinEye again.");
         Console::shutdown();
         return 1;
     }

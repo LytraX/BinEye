@@ -3,6 +3,7 @@
 #include "../infrastructure/AtomicFile.h"
 
 #include <json-c/json.h>
+#include <lent.h>
 
 #include <algorithm>
 #include <cctype>
@@ -213,8 +214,8 @@ bool realPath(const std::string& p, std::string& real) {
     return true;
 #else
     char buf[PATH_MAX];
-    if (!::realpath(p.c_str(), buf)) return false;
-    real = buf;
+    if (!::realpath(lent::openable(p).c_str(), buf)) return false;
+    real = lent::placeOf(buf);
     return true;
 #endif
 }
@@ -230,12 +231,12 @@ bool inside(const std::string& dir, const std::string& child) {
     return c.size() > d.size() && c.compare(0, d.size(), d) == 0;
 }
 
-bool isTemporary(const std::string& p) {
+bool isTemporary(const std::string& p, bool byPlace) {
     std::error_code ec;
     std::vector<std::string> folders{u8s(fs::temp_directory_path(ec))};
 #ifndef _WIN32
     folders.emplace_back("/tmp");
-    if (const char* runtime = std::getenv("XDG_RUNTIME_DIR"))
+    if (const char* runtime = std::getenv("XDG_RUNTIME_DIR"); runtime && !byPlace)
         folders.push_back(join(runtime, "doc"));
 #endif
     return std::any_of(folders.begin(), folders.end(), [&](const std::string& folder) {

@@ -17,6 +17,7 @@
 #include "../../src-shared/cpp/bineye/core/data_folder.h"
 
 #include <json-c/json.h>
+#include <lent.h>
 
 #include <algorithm>
 #include <chrono>
@@ -187,7 +188,8 @@ bool takesPath(const std::string& type, json_object* request) {
     if (type == "open") engine.approvePath(path);
     if (type != "save") return true;
     std::error_code error;
-    if (fs::symlink_status(fs::u8path(path), error).type() != fs::file_type::not_found)
+    if (fs::symlink_status(fs::u8path(bineye::lent::openable(path)), error).type() !=
+        fs::file_type::not_found)
         return false;
     engine.approveSavePath(path);
     return true;

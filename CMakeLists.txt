@@ -558,6 +558,7 @@ add_executable(bm-lock-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/tests/lock_tests.cpp
   src-bin/bitsmixer/Process.cpp
 )
+target_link_libraries(bm-lock-tests PRIVATE bineye_lent)
 
 # A page's start gives up what the page before it held: the host driven as a page
 # does, its own engine (the test started with --engine). Built only when asked for
