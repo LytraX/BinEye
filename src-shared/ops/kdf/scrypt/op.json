@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "kdf.scrypt.derive",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "kdf",
   "aliases": ["scrypt", "password", "key derivation", "rfc 7914", "kdf", "memory hard"],

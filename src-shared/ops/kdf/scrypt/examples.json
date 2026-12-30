@@ -23,7 +23,7 @@
           "key": {
             "type": "op",
             "op": "kdf.scrypt.derive",
-            "opVersion": 1,
+            "opVersion": 2,
             "params": {
               "n": 1024,
               "p": 16
@@ -71,7 +71,7 @@
           "key": {
             "type": "op",
             "op": "kdf.scrypt.derive",
-            "opVersion": 1,
+            "opVersion": 2,
             "params": {
               "salt": {
                 "hex": "4e61436c"
