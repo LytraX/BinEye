@@ -28,7 +28,7 @@ import { alphabetProblem } from '@shared/tools/bitsmixer/alphabet';
 import { ChannelSwitches } from '@ui/controls/channel-switches/channel-switches';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { ALL_CHANNELS, isChannelSet } from '@shared/domain/channels';
-import { HoverHint } from '@ui/controls/hint-tooltip';
+import { HoverHint, CutHint } from '@ui/controls/hint-tooltip';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { opText, valueTexts } from '@shared/tools/bitsmixer/ops';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
@@ -400,7 +400,10 @@ export const ParamRow = memo(function ParamRow({
                 {chosenText}
               </span>
             ) : (
-              o?.label
+              <span className={selectStyles.chosen}>
+                {o?.label}
+                <CutHint />
+              </span>
             )
           }
         >

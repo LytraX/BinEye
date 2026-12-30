@@ -175,7 +175,7 @@ export function WireChip({ edge }: { edge: BmEdge }) {
       </button>
       {open && spec && (
         <ContextMenu open anchorEl={anchor} placement="bottom" onClose={() => setAnchor(null)}>
-          <ContextMenu.Surface>
+          <ContextMenu.Surface flush>
             <div
               ref={box}
               className={styles.converterPopover}

@@ -10,3 +10,12 @@
     border: none;
   }
 }
+
+// The chosen value, where there's no room for all of it
+.chosen {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
