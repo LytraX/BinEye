@@ -14,20 +14,17 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ## Unreleased
 
-The big news is **pictures**. BitsMixer opens a JPEG, a PNG, a GIF, a BMP, a WebP or an SVG as pixels: read
-each one's values and bytes, change the picture or compare it with another, and save it again,
-animations too.
+This release brings support for images to BitsMixer. You can open a JPEG, PNG, GIF, BMP, WebP or SVG, look at
+its pixels and their bytes, change it, compare it with another one and save it again. Animations work too, and
+if there is a QR code in the image, BitsMixer can read it.
 
-- **Read QR** finds the QR codes in a picture and reads them.
-- **Fake data** makes tables of made-up people, places, dates and numbers that look real.
-- **Work with several nodes at once**, in Words too: select them, move them and put a titled frame
-  around them. In BitsMixer they can also be copied and pasted, in another document as well.
-- **Paste or drop** a picture, a text or files onto a BitsMixer sheet.
-- **Words' calculator has the monitor sidebar** that BitsMixer has, and a BitsMixer Number can follow a
-  value of a Words document.
+Working on a sheet is easier as well. You can select several nodes and move them together, put a frame with a
+title around them, and in BitsMixer copy them to another sheet or document. You can also paste or drop images, text
+and files on a BitsMixer sheet. Words' calculator now has the monitor sidebar, and when you need data to try
+something with, Fake data makes a table of it.
 
-Much of this version is repairs: work that could be lost when a document was saved or opened, results
-that were wrong or didn't come, and how BinEye looks and behaves on Linux and the Mac.
+A lot of the work went into repairs: documents that could lose changes, results that were wrong or never came,
+and many things that didn't look or work right on Linux and the Mac.
 
 ### Added
 

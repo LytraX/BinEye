@@ -2,8 +2,8 @@
 
 ## 4.4.0
 
-The big news is **pictures** in BitsMixer. A JPEG, a PNG, a GIF, a BMP, a WebP or an SVG opens as pixels: read
-each one's values and bytes, change the picture or compare it with another, and save it again, animations too.
+This release brings support for images to BitsMixer. You can open a JPEG, PNG, GIF, BMP, WebP or SVG, look at
+its pixels and their bytes, change it, compare it with another one and save it again. Animations work too.
 
 - **Read QR** finds the QR codes in a picture, turned or seen from an angle too, and reads them.
 - **Operations on pictures:** Decode image, Encode image, Encode animation, Make image, Pixels to bytes,
