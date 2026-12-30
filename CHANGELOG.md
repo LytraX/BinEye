@@ -19,6 +19,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - VS Code: a BitsMixer file that can't be read, because it's damaged, made with a newer version, in use or
   gone, showed as an empty sheet without a word, and a change and Save replaced it. The editor now says why
   it can't be opened, and never writes over it.
+- VS Code: changes to a BitsMixer sheet that VS Code hadn't saved are there again after VS Code was killed or
+  crashed, also when that was a few seconds after the change. If the file has changed since, Save asks first.
 
 ## 4.4.0 – 2026-12-30
 

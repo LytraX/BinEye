@@ -187,6 +187,18 @@ it('a backup that can’t be read keeps the file closed until the user goes with
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
+it.each<[string, { size: number; mtime: string } | null]>([
+  ['an older file', { size: 14, mtime: '2025-01-01T00:00:00Z' }],
+  ['an empty file', null],
+])('unsaved changes made over %s are shown as changes to the file there is', async (_, over) => {
+  backup = JSON.stringify({ ...createManifest('sheet'), vscodeBase: over });
+  await open();
+  expect(asked).toContainEqual({ op: 'opened', from: 'backup', over });
+  // No step undoes them: the sheet as it was before isn't what the file holds
+  expect(reported()).toEqual(['opened', 'unsaved']);
+  expect(useDocStore.getState().message?.text).toContain('The file has changed since then');
+});
+
 it('an extension of another version is said in place of the sheet', async () => {
   jest.mocked(host.connect).mockRejectedValue(new host.VscodeHostError('protocol', '4, not 5'));
   await open();

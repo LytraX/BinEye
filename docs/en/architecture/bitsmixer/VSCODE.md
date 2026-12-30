@@ -212,8 +212,8 @@ a window reload and after a quit with unsaved changes (hot exit). VS Code names 
 extension host runs locally, and a remote host refuses the backup. So a backup is two files:
 
 - **The record:** VS Code's file, a few bytes of JSON (`backups.ts`): `{ kind:
-"bitsmixer-backup", version: 1, side, size, gen }`. `side` is a file name in the record's own
-  folder, never a path.
+"bitsmixer-backup", version: 1, side, size, gen, open: { uri, pid } }`. `side` is a file name in
+  the record's own folder, never a path; `open` is there until the document is closed (below).
 - **The side file** (`bitsmixer-<24 hex>.work`, beside the records): a mirror of the page's
   working copy, which holds the manifest and only what was embedded since the last save; the saved
   file's entries stay in the saved file, named by the manifest. A working copy is only ever
@@ -227,6 +227,20 @@ working copy (the same generation, so the next backup appends), and the document
 base only when its size and time are still those. Otherwise its entries are refused, and the sheet
 names the embedded inputs that are lost ("The file changed since this backup was made, so its
 embedded inputs couldn't come back: small.b64"); their nodes say why.
+
+**After a crash** VS Code can open the file without its backup: it writes down which backup it holds
+once a minute and as it closes, so a program killed a few seconds after a change leaves a backup that
+VS Code doesn't name, or names an older one. So the extension looks itself when a file opens
+(`findRecord`): the newest record of that file whose program (`pid`) no longer runs, or VS Code's when
+that is the newer one. A backup must not come back once its changes were saved or thrown away:
+
+- Save, Save As, Revert and an undo back to the file remove the sheet's backups.
+- When its editor closes, or the extension host ends on its own, the records lose their `open`
+  (`closeRecord`): VS Code asked about the changes, or names the backup itself at the next start.
+- A backup made over another version of the file is shown as changes no step undoes, the sheet says
+  that the file has changed since, and Save asks before it replaces the file.
+
+Untitled sheets aren't looked for: a new one gets the same name again.
 
 **Cleanup:** a side file goes with the last backup that names it. The extension removes a sheet's
 records and side files itself after Save, Save As and Revert (VS Code didn't delete an untitled

@@ -2460,6 +2460,8 @@ export default {
     // VS Code (VSCODE.md): a restored backup whose file changed underneath
     backupLost:
       'The file changed since this backup was made, so its embedded inputs couldn’t come back: {{names}}',
+    backupOlder:
+      'These are your unsaved changes. The file has changed since then: to see it, use File: Revert File.',
     protocol: 'This editor doesn’t match the BinEye extension ({{detail}}). Reload the window.',
     // The desktop host's bindings against the page's ( HOST.md, "The page and the host")
     host: {

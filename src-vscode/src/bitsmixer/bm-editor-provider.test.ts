@@ -29,10 +29,13 @@ jest.mock(
       fire(e: unknown) {
         for (const f of this.listeners) f(e);
       }
+      dispose() {
+        this.listeners.length = 0;
+      }
     },
     CancellationError: class extends Error {},
     commands: { getCommands: () => Promise.resolve([]) },
-    Uri: { parse: (id: string) => mockUriOf(id) },
+    Uri: { parse: (id: string) => mockUriOf(id), file: (file: string) => mockUriOf(file) },
     env: {},
     window: {
       createOutputChannel: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }),
@@ -60,24 +63,29 @@ beforeEach(() => {
   mockShowInformationMessage.mockClear();
   mockShowWarningMessage.mockReset();
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-editor-provider-'));
-  provider = new BmEditorProvider(
-    { globalStorageUri: uriOf('global'), subscriptions: [] } as unknown as vscode.ExtensionContext,
+  provider = makeProvider();
+});
+afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+function makeProvider(subscriptions: { dispose: () => void }[] = []): BmEditorProvider {
+  const context = { globalStorageUri: uriOf('global'), subscriptions };
+  return new BmEditorProvider(
+    context as unknown as vscode.ExtensionContext,
     {
       attach: () => ({ receive: () => false, dispose: () => undefined }),
       snapshot: () => ({}),
     } as unknown as SettingsSync,
     () => false
   );
-});
-afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+}
 
 function uriOf(name: string, scheme = 'file'): vscode.Uri {
   return {
     scheme,
-    fsPath: path.join(dir, name),
+    fsPath: path.isAbsolute(name) ? name : path.join(dir, name),
     path: `/${name}`,
     with: (change: { scheme: string }) => uriOf(name, change.scheme),
-    toString: () => `${scheme}:/${name}`,
+    toString: () => (path.isAbsolute(name) ? name : `${scheme}:/${name}`),
   } as unknown as vscode.Uri;
 }
 
@@ -85,6 +93,8 @@ function uriOf(name: string, scheme = 'file'): vscode.Uri {
 class Editor {
   readonly asked: string[] = [];
   disposed = false;
+  /** An undo leaves the sheet as its file has it */
+  clean = false;
   revealed = 0;
   private readonly replies: Record<string, unknown>[] = [];
   private nextId = 100;
@@ -149,7 +159,7 @@ class Editor {
       save: { src: 's', size: bytes.length },
       backup: { src: 's', size: bytes.length, from: 0, gen: 'g' },
       pull: { bytes },
-      history: { outcome: 'applied', dirty: true },
+      history: { outcome: 'applied', dirty: !this.clean },
     };
     this.receive({ type: 'bmAnswer', id: ask.id, ok: true, ...answers[op] });
   }
@@ -158,7 +168,11 @@ class Editor {
 const FILE = 'sheet.bitsmixer.bineye';
 
 async function split(uri = uriOf(FILE)) {
-  const document = provider.openCustomDocument(uri, {} as vscode.CustomDocumentOpenContext, token);
+  const document = await provider.openCustomDocument(
+    uri,
+    {} as vscode.CustomDocumentOpenContext,
+    token
+  );
   const first = await new Editor('the work').open(document);
   const second = await new Editor('an empty sheet').open(document);
   return { document, first, second };
@@ -236,7 +250,7 @@ describe('a document that its page didn’t open', () => {
   it('takes no edit, no save and no backup', async () => {
     const events: unknown[] = [];
     provider.onDidChangeCustomDocument(e => void events.push(e));
-    const document = openFile();
+    const document = await openFile();
     const editor = await new Editor('an empty sheet').open(document, null);
     const edit = { op: 'edit', step: 1, label: 'Add sheet', dirty: true } as const;
     expect(await editor.request(edit)).toBe('not-opened');
@@ -247,7 +261,7 @@ describe('a document that its page didn’t open', () => {
   });
 
   it('is never a new sheet while its file has something in it', async () => {
-    const document = openFile();
+    const document = await openFile();
     const editor = await new Editor('an empty sheet').open(document, null);
     expect(await editor.request({ op: 'opened', from: 'new' })).toBe('short');
     await refusesAll(document);
@@ -258,7 +272,7 @@ describe('a document that its page didn’t open', () => {
   });
 
   it('is closed again by a page that starts again, and by a revert it couldn’t read', async () => {
-    const document = openFile();
+    const document = await openFile();
     const editor = await new Editor('the work').open(document);
     await editor.request({ op: 'ready', protocol: BM_VSCODE_PROTOCOL });
     await refusesAll(document);
@@ -280,7 +294,7 @@ describe('a document that its page didn’t open', () => {
     fs.writeFileSync(path.join(dir, 'backup', side), 'work');
     fs.writeFileSync(path.join(dir, 'backup', 'b0'), record);
     const backupId = path.join('backup', 'b0');
-    const document = openFile({ backupId } as vscode.CustomDocumentOpenContext);
+    const document = await openFile({ backupId } as vscode.CustomDocumentOpenContext);
     const editor = await new Editor('an empty sheet').open(document, null);
     const kept = await provider.backupCustomDocument(
       document,
@@ -305,7 +319,7 @@ describe('a save over a file that another program changed', () => {
   };
 
   async function opened(request: BmRequest) {
-    const document = provider.openCustomDocument(
+    const document = await provider.openCustomDocument(
       uriOf(FILE),
       {} as vscode.CustomDocumentOpenContext,
       token
@@ -339,5 +353,122 @@ describe('a save over a file that another program changed', () => {
     await provider.saveCustomDocument(document, token);
     expect(mockShowWarningMessage).not.toHaveBeenCalled();
     expect(read(FILE)).toBe('the work');
+  });
+});
+
+describe('a backup that VS Code doesn’t name', () => {
+  const GONE = 2 ** 31 - 2;
+  const steps: vscode.CustomDocumentEditEvent<BmDocument>[] = [];
+  const start = () => {
+    const subscriptions: { dispose: () => void }[] = [];
+    steps.length = 0;
+    provider = makeProvider(subscriptions);
+    provider.onDidChangeCustomDocument(e => void steps.push(e));
+    return () => subscriptions.forEach(s => s?.dispose?.());
+  };
+  const openFile = (backupId?: string) =>
+    provider.openCustomDocument(
+      uriOf(FILE),
+      { backupId } as vscode.CustomDocumentOpenContext,
+      token
+    );
+  const backUp = (document: BmDocument, name: string) =>
+    provider.backupCustomDocument(document, { destination: uriOf(`global/${name}`) }, token);
+  const recordOf = (name: string) =>
+    JSON.parse(read(`global/${name}`)) as { open?: { pid: number }; side: string };
+
+  /** The program that wrote the backup is killed: nothing more runs in it */
+  function killed(name: string, time = 0): void {
+    const record = recordOf(name);
+    if (record.open) record.open.pid = GONE;
+    fs.writeFileSync(path.join(dir, 'global', name), JSON.stringify(record));
+    if (time) fs.utimesSync(path.join(dir, 'global', name), time, time);
+    start();
+  }
+
+  async function edited(name = 'b1') {
+    const document = await openFile();
+    const editor = await new Editor('the work').open(document);
+    editor.edit(1);
+    return { document, editor, backup: await backUp(document, name) };
+  }
+
+  /** The name of the backup that the document opens from */
+  const found = async (backupId?: string) => {
+    const document = await openFile(backupId);
+    return document.backupId ? path.basename(document.backupId) : null;
+  };
+
+  beforeEach(() => void start());
+
+  it('is found after a kill, and again until its page has shown it', async () => {
+    await edited();
+    killed('b1');
+    const document = await openFile();
+    expect(document.backupId).toContain('b1');
+    // VS Code isn't told of it: the page's own step makes the document a changed one
+    expect(document.tracker?.model.modified).toBe(false);
+    await new Editor('an empty sheet').open(document, null);
+    document.dispose();
+    expect(await found()).toBe('b1');
+  });
+
+  it('is found in place of an older one that VS Code names', async () => {
+    await edited('b1');
+    await edited('b2');
+    killed('b1', 1000);
+    killed('b2', 2000);
+    expect(await found('global/b1')).toBe('b2');
+    expect(await found('global/gone')).toBe('b2');
+    // The older one was closed: it doesn't come back once the newer one is gone
+    fs.rmSync(path.join(dir, 'global', 'b2'));
+    expect(await found()).toBeNull();
+  });
+
+  it('is left to VS Code by a program that ends on its own', async () => {
+    const ends = start();
+    await edited();
+    ends();
+    start();
+    expect(await found()).toBeNull();
+    expect(await found('global/b1')).toBe('b1');
+  });
+
+  it('isn’t found once its document was closed', async () => {
+    const { document, editor } = await edited();
+    editor.close();
+    await expect(provider.revertCustomDocument(document, token)).rejects.toThrow('not open');
+    document.dispose();
+    expect(await found()).toBeNull();
+  });
+
+  it('isn’t found once it was saved, reverted or undone', async () => {
+    const save = await edited('b1');
+    await provider.saveCustomDocument(save.document, token);
+    const revert = await edited('b2');
+    await provider.revertCustomDocument(revert.document, token);
+    const undo = await edited('b3');
+    undo.editor.clean = true;
+    await steps[steps.length - 1].undo();
+    await undo.document.run(() => Promise.resolve());
+    expect(fs.readdirSync(path.join(dir, 'global'))).toEqual([]);
+  });
+
+  it('isn’t taken from a program that still runs, another document or a file cut short', async () => {
+    await edited();
+    const record = recordOf('b1');
+    const write = (pid: number, name: string) =>
+      fs.writeFileSync(
+        path.join(dir, 'global', 'b1'),
+        JSON.stringify({ ...record, open: { uri: uriOf(name).toString(), pid } })
+      );
+    write(process.ppid, FILE);
+    expect(await found()).toBeNull();
+    write(GONE, 'another.bitsmixer.bineye');
+    expect(await found()).toBeNull();
+    write(GONE, FILE);
+    expect(await found()).toBe('b1');
+    fs.writeFileSync(path.join(dir, 'global', record.side), 'cut');
+    expect(await found()).toBeNull();
   });
 });

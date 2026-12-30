@@ -3373,6 +3373,9 @@ export class Documents {
           refused = true;
         }
       } else refused = true;
+    } else {
+      // Made over an empty file, which may have something in it by now
+      refused = !!init.file?.size;
     }
     // The working copy names the base it was made against: kept, so the next backup says it too
     if (!refused) this.vsBase = vscodeBase ?? null;
@@ -3393,7 +3396,9 @@ export class Documents {
             kind: 'error',
             text: i18n.t('tools.bitsmixer.document.backupLost', { names: lost.join(', ') }),
           }
-        : null,
+        : refused
+          ? { kind: 'info', text: i18n.t('tools.bitsmixer.document.backupOlder') }
+          : null,
     });
     // The file's own content, when it is known, so that undoing the restore leaves it
     await this.pruneSaveDestinations(manifest);
