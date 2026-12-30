@@ -216,9 +216,7 @@ export function DropAddPopover<E extends DropEntry>({
                 onMouseEnter={() => highlight(entry)}
                 onClick={() => pick(entry)}
               >
-                <span className={cc([styles.title, entry.digits && styles.whole])}>
-                  {entry.title}
-                </span>
+                <span className={styles.title}>{entry.title}</span>
                 {entry.detail !== undefined && (
                   <span className={cc([styles.detail, entry.digits && styles.long])}>
                     {entry.digits && <span className={styles.digits}>{entry.digits}</span>}

@@ -16,13 +16,15 @@
 }
 
 .input {
-  // About the text's width: `--chars` characters (the font's digits are about 1ch each), with
-  // half a character of slack each side
-  --text-width: calc(var(--chars, 0) * 1ch + 1ch + 0.4rem);
+  // About the text's width: `--chars` characters, with half a character of slack each side. The
+  // font's digits of one width are 4% wider than its 0, which is 1ch
+  --text-width: calc(var(--chars, 0) * 1.05ch + 1ch + 0.4rem);
 
   width: min(100%, var(--text-width));
   padding: 0.2rem calc(0.2rem + 0.5ch);
+  font-family: inherit;
   font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
   border: 0;
   outline: none;
   // Centred by the text's real width; a text longer than the input starts at its left edge (an

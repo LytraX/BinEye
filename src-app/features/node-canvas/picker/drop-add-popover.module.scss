@@ -25,7 +25,7 @@
   border: 1px solid var(--menu-border);
   border-radius: var(--menu-border-radius);
   padding: 5px 8px;
-  font-size: 13px;
+  font: inherit;
   outline: none;
 
   &::placeholder {
@@ -85,20 +85,16 @@
 }
 
 // The text that tells headings and rows apart keeps its width, and the one beside it gives its own.
-// A shrink factor for both would cut a pixel's part of it, which is already an ellipsis
+// Two like shrink factors would cut a pixel's part of it, which is already an ellipsis
 .group .name {
   flex: none;
   max-width: calc(100% - 40px);
 }
 
-.title.whole {
-  flex: none;
-  max-width: calc(100% - 96px);
-}
-
 .detail.long {
-  flex: 0 1 auto;
-  min-width: 0;
+  // Gives all of the width that's missing, down to its least; only then does the title give
+  flex: 0 1000000 auto;
+  min-width: 88px;
 }
 
 .row {
