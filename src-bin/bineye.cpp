@@ -26,6 +26,7 @@
 #include "infrastructure/InitializeFrontend.h"
 #include "system/CliArgs.h"
 #include "system/GtkLayers.h"
+#include "system/GtkProxy.h"
 #include "system/MacMenu.h"
 #include "system/MacOpenDocuments.h"
 #include "utils/PathUtils.h"
@@ -282,6 +283,7 @@ int main(int argc, char* argv[]) {
 
     IconManager::setIcon(w);
     GtkLayers::turnOff(w);
+    GtkProxy::turnOffInSandbox(w);
     // How this copy was installed: whether it checks for updates itself (UPDATES.md)
     const InstallKind::Kind installKind = InstallKind::detect();
     AcknowledgeBackend::acknowledge(w, installKind);

@@ -134,6 +134,7 @@ find_package(httplib CONFIG REQUIRED)
 find_package(CMakeRC CONFIG REQUIRED)
 find_package(argparse CONFIG REQUIRED)
 
+add_subdirectory(src-shared/cpp/lent)
 if(BINEYE_ENGINE)
   add_subdirectory(src-shared/cpp)
   add_subdirectory(src-shared/cpp/headless)
@@ -410,6 +411,7 @@ endif()
 
 target_link_libraries(BinEye
   PRIVATE
+    bineye_lent
     webview::core
     fmt::fmt
     json-c::json-c
@@ -495,7 +497,7 @@ add_executable(bm-links-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/Links.cpp
   src-bin/infrastructure/AtomicFile.cpp
 )
-target_link_libraries(bm-links-tests PRIVATE json-c::json-c)
+target_link_libraries(bm-links-tests PRIVATE bineye_lent json-c::json-c)
 
 # The dropped files a page asks the host for: which drag's, and whether they last. Built only when
 # asked for (`--target bm-given-files-tests`), never shipped
@@ -504,7 +506,7 @@ add_executable(bm-given-files-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/Links.cpp
   src-bin/infrastructure/AtomicFile.cpp
 )
-target_link_libraries(bm-given-files-tests PRIVATE json-c::json-c)
+target_link_libraries(bm-given-files-tests PRIVATE bineye_lent json-c::json-c)
 
 # BitsMixer's working copies by owner (the id and the file's real path; the old names
 # moved): built only when asked for (`--target bm-work-tests`), never shipped
@@ -514,7 +516,7 @@ add_executable(bm-work-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/Links.cpp
   src-bin/infrastructure/AtomicFile.cpp
 )
-target_link_libraries(bm-work-tests PRIVATE json-c::json-c)
+target_link_libraries(bm-work-tests PRIVATE bineye_lent json-c::json-c)
 
 # BitsMixer's chain library: its lock (Windows' sharing mode, POSIX's flock), the whole write, the
 # revision check and Removed. Built only when asked for (`--target bm-library-tests`), never shipped.
@@ -572,7 +574,7 @@ if(BINEYE_ENGINE)
     src-bin/bitsmixer/Process.cpp
   )
   target_include_directories(bm-page-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
-  target_link_libraries(bm-page-tests PRIVATE bineye_bm_engine bineye_json_check json-c::json-c)
+  target_link_libraries(bm-page-tests PRIVATE bineye_lent bineye_bm_engine bineye_json_check json-c::json-c)
 
   # A save target is never a file the engine reads (a picked input, a document), by any name of it:
   # the host driven as a page drives it, no engine started. Built only when asked for
@@ -588,7 +590,7 @@ if(BINEYE_ENGINE)
     src-bin/bitsmixer/Process.cpp
   )
   target_include_directories(bm-save-target-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
-  target_link_libraries(bm-save-target-tests PRIVATE bineye_json_check json-c::json-c)
+  target_link_libraries(bm-save-target-tests PRIVATE bineye_lent bineye_json_check json-c::json-c)
   target_compile_definitions(bm-save-target-tests PRIVATE BM_SAVE_TARGET_TEST_HOOKS)
 
   # The files of a drop on macOS, given to web views. Built only when asked for
@@ -607,7 +609,7 @@ if(BINEYE_ENGINE)
     )
     target_include_directories(bm-dropped-files-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
     target_link_libraries(bm-dropped-files-tests PRIVATE
-      webview::core bineye_json_check json-c::json-c "-framework AppKit")
+      webview::core bineye_lent bineye_json_check json-c::json-c "-framework AppKit")
   endif()
 endif()
 

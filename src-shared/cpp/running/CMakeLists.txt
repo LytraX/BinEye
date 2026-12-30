@@ -5,6 +5,10 @@ find_package(nlohmann_json CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
 find_package(Threads)
 
+if(NOT TARGET bineye_lent)
+  add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../lent" lent)
+endif()
+
 add_library(bineye_running STATIC carried.cpp carried.h channel.cpp channel.h entry.cpp entry.h identity.cpp identity.h
   links.cpp links.h settings.cpp settings.h whole_file.h window.cpp window.h)
 # Not bineye_cpp_settings: its C++20 is public, and would reach the app's own sources
@@ -18,6 +22,7 @@ target_include_directories(bineye_running PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
 # What its headers don't show is private: the app's C++17 sources get none of it
 target_link_libraries(bineye_running PRIVATE bineye_shared nlohmann_json::nlohmann_json
   OpenSSL::Crypto)
+target_link_libraries(bineye_running PUBLIC bineye_lent)
 if(Threads_FOUND)
   target_link_libraries(bineye_running PUBLIC Threads::Threads)
 endif()
