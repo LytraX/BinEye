@@ -1,3 +1,5 @@
+@use '../../../styles/mixins/webkitgtk';
+
 .root {
   padding-block: 2px;
   font-weight: 600;
@@ -42,7 +44,7 @@
 
 .button {
   position: relative;
-  transition: opacity 0.2s;
+  @include webkitgtk.fade(0.2s);
   cursor: pointer;
   display: flex;
   align-items: center;

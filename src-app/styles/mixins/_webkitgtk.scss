@@ -49,3 +49,13 @@
     animation: drawn-fade $duration steps(8) infinite alternate;
   }
 }
+
+/// An `opacity` that fades in `$duration`. In the Linux app it changes at once: a single fade, such as a
+/// port shown by the node's hover, blurs all of the sheet for as long as it takes. For everything a sheet holds
+@mixin fade($duration) {
+  transition: opacity $duration;
+
+  @include only {
+    transition: none;
+  }
+}

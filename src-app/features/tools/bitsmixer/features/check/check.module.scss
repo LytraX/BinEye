@@ -166,7 +166,7 @@
   color: var(--joy-colour-app-text-faint);
   cursor: grab;
   opacity: 0;
-  transition: opacity 0.1s;
+  @include webkitgtk.fade(0.1s);
 
   &:hover {
     color: var(--joy-colour-app-text-soft);
