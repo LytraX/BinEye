@@ -240,7 +240,7 @@ function nodeOf(
 }
 
 /**
- * An op's node with these parameters and wires into it, the advanced ones' rows shown when `open`
+ * An op's node with these parameters and wires at it, the advanced ones' rows shown when `open`
  */
 export function opRows(
   spec: OpSpec,
@@ -266,7 +266,7 @@ export function opRows(
         );
   const basic = [...spec.inputs.map(p => inputRow(p.id)), ...always.map(row)];
   const changed = folded.filter(p => !isDefaultValue(p, values[p.id]));
-  const outputs = outputsShownOf(spec, values, new Set<string>());
+  const outputs = outputsShownOf(spec, values, wired);
   // Query draws its own: how many it found in a row, then each value, then the matches
   const drawn =
     spec.id === QUERY_OP

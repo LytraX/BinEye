@@ -67,7 +67,13 @@ import { promotionOf } from '@/bitsmixer/stores/chain-actions';
 import styles from '../bm-node.module.scss';
 import { InputType } from './input-type';
 import { PassLine } from './pass-line';
-import { COMPARE_IMAGES, CompareNote, RASTER_OPERATION, RasterNote } from './pictures-note';
+import {
+  COMPARE_IMAGES,
+  CompareNote,
+  RASTER_OPERATION,
+  RasterNote,
+  whereText,
+} from './pictures-note';
 import { CONVOLVE } from '@shared/tools/bitsmixer/convolve-kernels';
 import { HISTOGRAM, PIXELS_NOTE_OPS, PixelsNote } from './pixels-note';
 import { MatchesStrip, QueryExpression, QueryStrips } from './query-strips';
@@ -443,6 +449,7 @@ function OpBody({
               {...(p.previewSummary ? { previewSummary: p.previewSummary } : {})}
               {...(LONG_ERROR_OPS.has(spec.id) ? { errorOnTwoLines: true } : {})}
               absentErrors={ABSENT_ERRORS}
+              {...(spec.id === COMPARE_IMAGES && p.id === 'where' ? { recordText: whereText } : {})}
               {...idle(p.id)}
               // Decode text on Detect: the encoding it picked
               {...(spec.id === 'text.encoding.decode' && node.params.encoding === 'detect'

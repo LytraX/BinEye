@@ -41,15 +41,16 @@ bool fillStaged(const StagingFile& temp, std::string_view bytes, std::error_code
 // The staged file takes the target's place, with what belongs to it: its owner, mode, access list,
 // attributes and, where it can be set, its creation time. `accessDenied` and `unsupported`: the
 // target is as it was, but it can't be replaced, or would lose some of that or its other names
-// (hard links); `kept`: the staged file is the only whole one
+// (hard links), or be made by a rename; `kept`: the staged file is the only whole one
 enum class ReplaceResult { replaced, locked, accessDenied, unsupported, kept, failed };
 ReplaceResult replaceStaged(const StagingFile& temp, const std::filesystem::path& target,
                             std::string* error);
 // The way when a replacement is refused, as it needs more rights than writing: the staged file's
-// bytes, written over the target's. `opened` runs once the target is open and nobody else can
-// write it. The staged file is renamed first, in `temp` too, to a name `sweepAbandoned` leaves:
-// it's the only whole one until the end. `replaced`: the caller removes it; `kept`: the copy
-// stopped midway; anything else: the target is as it was
+// bytes, written over the target's, or into a new file where there is none. `opened` runs once the
+// target is open and nobody else can write it. The staged file is renamed first, in `temp` too, to
+// a name `sweepAbandoned` leaves: it's the only whole one until the end. `replaced`: the caller
+// removes it; `kept`: the copy stopped midway, or no new file could be made; anything else: the
+// target is as it was
 ReplaceResult copyStaged(StagingFile& temp, const std::filesystem::path& target, std::string* error,
                          const std::function<void()>& opened);
 void sweepAbandoned(const std::filesystem::path& target);

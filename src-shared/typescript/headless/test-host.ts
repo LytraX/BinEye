@@ -1,6 +1,7 @@
 /** The tests' stand-in for the program's C++ functions: files and node values are given as bytes */
 import { createHash } from 'node:crypto';
 import { TextDecoder, TextEncoder } from 'node:util';
+import type { BmLiftFacts } from '../tools/bitsmixer/client/types';
 import type { LinkPlatform, OpenFailure } from '../tools/bitsmixer/links/rules';
 import type { HeadlessHost, OutputFailure, WindowAnswer } from './host';
 import { BITSMIXER_MIMETYPE } from '../format/bitsmixer/schema';
@@ -63,6 +64,8 @@ export interface StandIn {
   formats?: Record<string, object>;
   /** The nodes that stopped at a limit */
   limits?: Record<string, { limit: string; value: string }>;
+  /** What nodes run per item say of their items */
+  lifts?: Record<string, BmLiftFacts>;
   /** A value's size is known only once a window asks for all of it, however long */
   sizeLater?: boolean;
   /** What is piped in */
@@ -403,7 +406,11 @@ export function installHost(given: StandIn): StandInLog {
       if (command.cmd === 'status') {
         const nodes = (command.nodes as string[]).map(id => [
           id,
-          { state: given.limits?.[id] ? 'cut' : 'done', cut: given.limits?.[id] },
+          {
+            state: given.limits?.[id] ? 'cut' : 'done',
+            cut: given.limits?.[id],
+            lift: given.lifts?.[id],
+          },
         ]);
         return JSON.stringify({ ok: true, nodes: Object.fromEntries(nodes) as object });
       }

@@ -823,11 +823,11 @@ static const char* errorOf(FileWrite::Result result) {
 
 static std::string writeBytes(const std::string& path, const std::string& bytes) {
     try {
-        std::filesystem::path kept;
-        const auto result = FileWrite::writeWhole(pathFromUtf8(path), bytes, &kept);
-        if (result == FileWrite::Result::done) return createJsonResponse(true);
-        const auto keptAt = kept.u8string();
-        return createPathResponse(false, {keptAt.begin(), keptAt.end()}, errorOf(result));
+        std::filesystem::path beside;
+        const auto result = FileWrite::writeWhole(pathFromUtf8(path), bytes, &beside);
+        const auto at = beside.u8string();
+        const bool done = result == FileWrite::Result::done;
+        return createPathResponse(done, {at.begin(), at.end()}, done ? "" : errorOf(result));
     } catch (const std::exception&) {
         return createJsonResponse(false, "", FSB_ERROR_FILE_WRITE_FAILED);
     }

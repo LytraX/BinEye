@@ -2485,6 +2485,12 @@ value (error)". The File node shows the same line under its buttons ("This File�
 document: choose one" when its source isn't there), and the List input above its strip ("This
 List’s items aren’t in the document: type new ones"; typing gives it a new source).
 
+**While its value is read** (a sheet shown again makes its nodes anew, and an entry is read from the
+engine again) the field is as high as it will be with it, so neither the nodes nor the wires move: in Hex the
+height comes from the source's size, in Text it's the last one the same value had at the same width
+(`lastTexts` in `input-field.tsx`; the first time there is none). The size and the line ends are there
+at once, and "Reading…" only after half a second (`useSteadyText`).
+
 #### The value the editor holds (`use-input-bytes.ts`, `patched-bytes.ts`)
 
 - **Up to 1 MiB, in memory:** typed bytes from the manifest, or an entry (a loaded file, typed bytes
@@ -4500,7 +4506,7 @@ wired into it, or of its byte frequency.
     byte has.
   - **Its bars are one shape** when they are only a pixel or two wide (`touching`): a gap is a value without a count,
     never rounding, and never the seam between two bars at a zoom or a screen scaling where a pixel isn't a whole one.
-  - **Save** writes a CSV, `value,count` (`use-counts-save.ts`). The command line and the agents give what they
+  - **Save** writes a CSV, `value,count,hex`, where `hex` is the view's name for the value (`0x07`: `use-counts-save.ts`). The command line and the agents give what they
     give of bytes in _Frequency_, and a Report the same graph with `view=entropy`, which then has no `mode` and no
     `block`.
 - **Read as they stream** (`use-entropy-data.ts`): _Per block_ is a list of 12-byte float numbers
@@ -4848,7 +4854,8 @@ value wired into it as a picture.
   (Lowest bits, and Bit plane on Red, Green or Blue), and on Lowest bits "5 bits left over". **Histogram** says
   the first two. **Raster operation and Compare images** say it of each of their pictures (`op-node/pictures-note.tsx`):
   "Source: Index 8, through its palette", "Source: Grey 8, one value a pixel" when it's grey beside one in
-  colour, "B: Grey 8, as 16 bits (v × 257)"; and Compare images "1,099 of 64,000 pixels differ". An output that a
+  colour, "B: Grey 8, as 16 bits (v × 257)"; and Compare images "1,099 of 64,000 pixels differ". Its _Where_ is a
+  record in words, "67 × 84 at 244, 112" (`ResultStrip`'s `recordText`). An output that a
   picture just doesn't have (Histogram's _Alpha_, Compare images' _Where_ with nothing different) says so quietly,
   not as an error.
 - **_Show pixels_** in the bar of a JPEG, a PNG, a GIF, a BMP or a WebP file (`showPixels` in `insert-parse.ts`)
@@ -5068,9 +5075,11 @@ The Save actions show why they are unavailable when the input has no value, fail
   says "The file holds only part of the data." A cancelled dialog says nothing. On the desktop
   the host opens only a path its own save dialog returned, so a path from anywhere else is refused
   and the notice says so.
-- **A source's save** (an embedded source's Save the data as a file…) ends in the same notice, with
-  the same words: its failure, or the "Ready to save" offer, is the save's, never the source's, so
-  the source stays as it was (`source-actions.ts`, `settleSave`).
+- **A source's save** (an embedded source's Save the data as a file…, and the one that *Link to a
+  file instead* begins with) shows in the same notice, with the same progress, Cancel and words: its
+  failure, or the "Ready to save" offer, is the save's, never the source's, so the source stays as
+  it was (`source-actions.ts`, `followSave`, `settleSave`). A save of the document meanwhile doesn't
+  stop it; showing another document does.
 - **Tests:** `save-value.test.ts`: each extension, a window cut inside a character, the names made
   safe, the greyed states, and the chunked write against a stub writer (each window written before
   the next is read, one window held at a time, the end found by size or by a short window, the

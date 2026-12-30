@@ -2,7 +2,7 @@
 import type { Rect } from '@shared/domain/placement';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { wiredInto } from '@shared/tools/bitsmixer/param-rows';
+import { wiredAt } from '@shared/tools/bitsmixer/param-rows';
 import { useSheetStore } from './sheet-store';
 import { useSourceStore } from './source-store';
 
@@ -13,7 +13,7 @@ export function sheetNodeSize(
   const { sources } = useSourceStore.getState();
   return estimatedSize(node, {
     sourceOf: id => sources[id]?.ref,
-    wired: wiredInto(edges, node.id),
+    wired: wiredAt(edges, node.id),
   });
 }
 

@@ -70,7 +70,10 @@ export interface WriteResult
     | 'save-stage-kept'
     | 'invalid-arguments'
   > {
-  /** The only file with all of it, for `save-stage-kept` */
+  /**
+   * The only file with all of it, for `save-stage-kept`; after a success, the temporary file beside
+   * the written one that couldn't be removed
+   */
   path?: string;
 }
 

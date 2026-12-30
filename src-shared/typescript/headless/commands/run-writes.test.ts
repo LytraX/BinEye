@@ -80,6 +80,7 @@ describe('--out NAME=FILE', () => {
         [dataSource('src', 'hello')]
       ),
       otherValues: noPixels,
+      values: { 'dec:facts': utf8('{"frames":1,"first":1}') },
     };
     const note = /is a PNG/;
     for (const [file, said] of Object.entries({ 'a.bmp': 1, a: 1, 'a.PNG': 0 })) {

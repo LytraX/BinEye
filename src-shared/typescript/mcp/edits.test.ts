@@ -529,12 +529,28 @@ describe('edit_document', () => {
               'n1:image': hexToBytes(pixel),
               'n1:palette': palette,
               'n1:delay': lacks('noDelay'),
+              'n1:facts': encoder.encode('{"frames":1,"first":1}'),
             },
           }
         )
       ).structuredContent;
     expect((await said(lacks('noPalette'))).errors).toBeUndefined();
     expect((await said(lacks('checksum'))).errors).toHaveLength(1);
+  });
+
+  it('is quiet about an output that no list can hold, of a node run per item', async () => {
+    const { structuredContent } = await edit(
+      twoSheets(),
+      [
+        { do: 'add_node', sheet: 'Main', type: 'list.split.split', as: 'files' },
+        { do: 'add_node', sheet: 'Main', type: 'image.file.decode', as: 'pic' },
+        { do: 'connect', from: 'hex', to: 'files' },
+        { do: 'connect', from: 'files', to: 'pic' },
+      ],
+      { otherValues: encoder.encode('{}') }
+    );
+    expect(structuredContent.revision).toBeDefined();
+    expect(structuredContent.errors).toBeUndefined();
   });
 
   it('gives the new revision though the edited sheets can’t be run to the end', async () => {
