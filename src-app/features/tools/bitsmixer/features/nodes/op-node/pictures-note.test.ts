@@ -9,6 +9,7 @@ import {
   RASTER_CODES,
   RASTER_OPERATION,
   rasterReads,
+  whereText,
 } from './pictures-note';
 
 describe('what Compare images says of its pictures', () => {
@@ -31,6 +32,14 @@ describe('what Compare images says of its pictures', () => {
     expect(differText(0n, 65536)).toBe('0 of 65,536 pixels differ');
     expect(differText(1n, 65536)).toBe('1 of 65,536 pixels differs');
     expect(differText(12345n, 65536)).toBe('12,345 of 65,536 pixels differ');
+  });
+
+  it('says the rectangle of what differs, and nothing of a record that has none', () => {
+    const json = '{"left":244,"top":112,"width":67,"height":84}';
+    expect(whereText(json)).toBe('67 × 84 at 244, 112');
+    expect(whereText(json.slice(0, -8))).toBeNull();
+    expect(whereText('{"left":244,"top":112}')).toBeNull();
+    expect(whereText('null')).toBeNull();
   });
 });
 
