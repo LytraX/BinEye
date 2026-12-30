@@ -49,13 +49,15 @@ without this step.
 ### Requirements
 
 - **Ubuntu 22.04**, **Debian 12** or newer (anything with glibc 2.35 or newer)
-- The system libraries **GTK 3** and **WebKitGTK 4.1**. A stock Ubuntu desktop (22.04, 24.04) already has both; on a minimal install add them:
+- **WebKitGTK 4.1**, and GTK 3, which comes with it. A stock Ubuntu desktop (22.04, 24.04) has both. Where it's
+  missing, BinEye says so when you start it, with the command that installs it:
 
-```bash
-sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0
-```
-
-(The package names are the same on Debian; other distributions have equivalents.)
+| System | Command |
+|---|---|
+| Debian, Ubuntu | `sudo apt install libwebkit2gtk-4.1-0` |
+| Fedora | `sudo dnf install webkit2gtk4.1` |
+| Arch | `sudo pacman -S webkit2gtk-4.1` |
+| openSUSE | `sudo zypper install libwebkit2gtk-4_1-0` |
 
 [Download BinEye for Linux (x64)](https://bineye.lytrax.io/downloads/linux-x64-appimage)
 
@@ -70,10 +72,11 @@ chmod +x BinEye-*.AppImage
 
 Or in the GUI: right-click the file → **Properties** → **Permissions** → tick **Allow executing file as program**, then double-click it.
 
-**If it refuses to start with a FUSE error**, install FUSE:
+**If it says "Cannot mount AppImage"**, your system has no `fusermount`. Install it, from the package `fuse3`
+(the older `libfuse2` isn't needed):
 
 ```bash
-sudo apt install libfuse2
+sudo apt install fuse3
 ```
 
 or run it without FUSE:

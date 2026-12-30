@@ -1,0 +1,58 @@
+#!/bin/bash
+# The AppImage's start. GTK 3 and WebKitGTK 4.1 come from the system, and without them the loader's
+# error is seen in a terminal only: a double click would do nothing. So what is missing is said here,
+# with the command that installs it.
+SELF=$(readlink -f "$0")
+HERE=${SELF%/*}
+PROGRAM=$HERE/usr/bin/bineye
+
+# The loader lists the libraries and runs nothing: a few milliseconds
+missing=$(LD_TRACE_LOADED_OBJECTS=1 "$PROGRAM" 2> /dev/null | sed -n 's/^[[:space:]]*\([^[:space:]]*\) => not found.*/\1/p' | sort -u)
+[ -n "$missing" ] || exec "$PROGRAM" "$@"
+
+# One package is enough: WebKitGTK's needs GTK's everywhere
+command=
+case $missing in
+  *libwebkit2gtk-4.1* | *libjavascriptcoregtk-4.1*)
+    text="BinEye needs WebKitGTK 4.1, which isn't installed."
+    for id in $(. /etc/os-release 2> /dev/null && echo "$ID $ID_LIKE"); do
+      case $id in
+        debian | ubuntu) command="sudo apt install libwebkit2gtk-4.1-0" ;;
+        fedora) command="sudo dnf install webkit2gtk4.1" ;;
+        arch) command="sudo pacman -S webkit2gtk-4.1" ;;
+        # They don't have the package, though they are like Fedora
+        rhel | centos) break ;;
+        opensuse* | suse) command="sudo zypper install libwebkit2gtk-4_1-0" ;;
+        *) continue ;;
+      esac
+      break
+    done
+    ;;
+  *) text="BinEye can't start: libraries it needs aren't installed." ;;
+esac
+if [ -n "$command" ]; then
+  text+=$'\n\nTo install it, run this in a terminal:\n\n'$command
+else
+  text+=$'\n\nMissing:\n'$missing
+fi
+printf '%s\n' "$text" >&2
+
+# A window only where BinEye itself would open one: not for an agent's server, the engine, the
+# self-test or a question to the command line
+[ -n "$DISPLAY$WAYLAND_DISPLAY" ] || exit 1
+[ "$1" != --mcp ] || exit 1
+for argument in "$@"; do
+  case $argument in
+    --engine | --bm-selftest | -h | --help | -v | --version) exit 1 ;;
+  esac
+done
+# 126 and above: it couldn't run or crashed, so nothing was shown. Else its buttons' answer
+said() {
+  command -v "$1" > /dev/null || return 1
+  "$@" > /dev/null 2>&1
+  [ $? -lt 126 ]
+}
+said kdialog --title BinEye --error "$text" ||
+  said zenity --error --title=BinEye --no-markup --width=420 --text="$text" ||
+  said notify-send --app-name=BinEye --icon=dialog-error BinEye "$text"
+exit 1

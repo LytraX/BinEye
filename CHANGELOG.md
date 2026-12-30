@@ -202,6 +202,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   kept when you click elsewhere, as with Enter. Escape still leaves the old one.
 - BitsMixer: a document whose chains hold large values, such as a Report with a picture, is described, edited and
   run several times faster on the command line and for agents, and `save_chain` on one too.
+- Linux: an AppImage that can't start because WebKitGTK isn't installed says so in a window, with the
+  command that installs it on Debian, Ubuntu, Fedora, Arch and openSUSE. A double click did nothing.
 
 ### Changes for scripts
 
