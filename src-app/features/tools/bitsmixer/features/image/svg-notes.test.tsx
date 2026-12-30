@@ -2,7 +2,7 @@
 import '@i18n';
 import { render } from '@testing-library/react';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
-import type { SvgFacts, SvgMissing } from './decode-facts';
+import type { SvgFacts, SvgMissing } from '@shared/tools/bitsmixer/decode-facts';
 import { DecodeNotes } from './decode-view';
 import { SvgNotes } from './svg-notes';
 

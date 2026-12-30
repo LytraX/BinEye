@@ -3,7 +3,7 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { opTitle } from '@shared/tools/bitsmixer/ops';
 import { DRAW_SVG } from '@shared/tools/bitsmixer/projection/converters';
-import type { SvgFacts, SvgMissing } from './decode-facts';
+import type { SvgFacts, SvgMissing } from '@shared/tools/bitsmixer/decode-facts';
 import styles from './decode-view.module.scss';
 
 const GROUNDS = ['white', 'black', 'nothing'] as const;
