@@ -18,7 +18,7 @@ describe('MenuItem', () => {
   it('draws the symbol before the label when an item has one', () => {
     const { container } = render(<MenuItem label="Add" symbol={<span>ADD</span>} />);
     const item = container.querySelector('div') as HTMLElement;
-    expect(item.children).toHaveLength(3);
+    expect(item.children).toHaveLength(2);
     expect(item.children[0].textContent).toBe('ADD'); // the symbol column
     expect(item.children[1].textContent).toBe('Add'); // the name, after it
   });
@@ -42,7 +42,7 @@ describe('MenuItem', () => {
     it('ticks a checked item with an SVG check before the label', () => {
       const { container } = render(<MenuItem label="Left" checked reserveTick />);
       const item = container.querySelector('div') as HTMLElement;
-      expect(item.children).toHaveLength(3); // the tick column, the label, the shortcut row
+      expect(item.children).toHaveLength(2); // the tick column and the label
       expect(item.children[0].querySelector('svg')).not.toBeNull(); // the check
       expect(item.children[1].textContent).toBe('Left');
     });
