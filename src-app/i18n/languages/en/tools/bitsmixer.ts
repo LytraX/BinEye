@@ -2503,6 +2503,8 @@ export default {
       inUseTab: 'This document is open in another BinEye tab',
       // Windows refused the document file itself, which any program may hold
       inUseOther: 'This document is open in another BinEye window or another program',
+      // it changed while it was read
+      short: 'The file changed while BinEye read it. Try again.',
       failed: 'The file couldn’t be written.',
       notAllowed: 'The browser didn’t allow that. Try again.',
       quota: 'The browser has no room left for this sheet.',
@@ -2519,6 +2521,7 @@ export default {
     // The session's file didn't reopen at start
     reopen: {
       title: 'BinEye couldn’t reopen {{name}}',
+      titleOpen: 'BinEye couldn’t open {{name}}',
       missing: 'The file isn’t at {{path}} any more.',
       locked: 'Another program is using {{path}}.',
       denied: 'BinEye isn’t allowed to read {{path}}.',

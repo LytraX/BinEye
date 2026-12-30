@@ -196,6 +196,7 @@ import {
   ChangedOutside,
   ChosenFileRemoved,
   docErrorText,
+  ManifestUnread,
   OwnFileEmptied,
   PartWritten,
   readError,
@@ -398,6 +399,11 @@ export class Documents {
 
   /** VS Code (VSCODE.md): what the extension said at the start */
   private vsInit: BmInit | null = null;
+  /**
+   * VS Code: the document isn't open (not yet, or it can't be read), so nothing of the sheet is
+   * reported or written for it
+   */
+  private vsWaits = isVSCode;
   /** VS Code: the document's file the base copy is of (a backup names it, to be restored) */
   private vsBase: { size: number; mtime: string } | null = null;
   /** VS Code: the base copy's and the working copy's files in the editor's folder */
@@ -579,7 +585,7 @@ export class Documents {
       if (state.synced !== previous.synced && !this.retired) this.checks.again();
     });
     onHistoryChange((step, restored) => {
-      if (this.retired || this.loading || this.reopenSession || this.hostOff) return;
+      if (this.retired || this.loading || this.waits || this.hostOff) return;
       if (restored) {
         this.revalue();
         void resolveAll();
@@ -683,6 +689,11 @@ export class Documents {
     return this.unread;
   }
 
+  /** No document is open: the sheet says why (reopen-notice.tsx), or it's still being read */
+  private get waits(): boolean {
+    return this.reopenSession !== null || this.vsWaits;
+  }
+
   /** Whether another document in this page replaced this one */
   get isRetired(): boolean {
     return this.retired;
@@ -693,7 +704,7 @@ export class Documents {
     if (this.retired) return;
     // Nothing is written while the session's file waits for the user (its working copy is theirs),
     // nor to a host whose bindings aren't this page's
-    if (this.loading || this.reopenSession || this.hostOff) return;
+    if (this.loading || this.waits || this.hostOff) return;
     const doc = useDocStore.getState();
     if (doc.dirty !== dirty) doc.set({ dirty, viewChanged: doc.viewChanged });
     this.writeSoon();
@@ -1460,7 +1471,7 @@ export class Documents {
 
   /** Writes the sheet and new entries into the working copy (made at the first change) */
   private async persist(fold: 'due' | 'all' = 'due'): Promise<void> {
-    if (this.reopenSession || this.retired) return;
+    if (this.waits || this.retired) return;
     // An Input's edit waiting on its delay goes in first: a fold reads the patch it makes
     flushInputs();
     flushHistory();
@@ -1841,7 +1852,7 @@ export class Documents {
     try {
       const opened = await client.docOpen(doc, String(r.file), r.writable === true);
       const parsed = parseManifest(opened.manifest);
-      if (!parsed.success) throw new Error(readError(parsed.error));
+      if (!parsed.success) throw new ManifestUnread(parsed.error);
       const path = typeof r.path === 'string' ? r.path : '';
       if (parsed.manifest.id !== this.docId) {
         this.dropSessionView();
@@ -1905,7 +1916,7 @@ export class Documents {
 
   /** Retry: the session's document again (its file, and its working copy) */
   retryReopen(): Promise<void> {
-    return this.run(() => this.restore());
+    return this.run(() => (this.host === 'vscode' ? this.startVscode() : this.restore()));
   }
 
   /**
@@ -1987,7 +1998,7 @@ export class Documents {
       if (!parsed.success) {
         await client.docClose(doc).catch(() => undefined);
         await client.closeFile(wf).catch(() => undefined);
-        throw new Error(readError(parsed.error));
+        throw new ManifestUnread(parsed.error);
       }
       this.work = { doc, file: wf, writable: true };
       this.homed(r.entries, doc);
@@ -2042,6 +2053,7 @@ export class Documents {
 
   /** The session's file without its unsaved changes, which can't be read; the user was asked */
   async openWithoutKept(): Promise<void> {
+    if (this.host === 'vscode') return this.run(() => this.startVscode(true));
     const session = this.reopenSession;
     if (!session?.path) return;
     // The host opens a file of an earlier start's only once it was asked for by the document's note
@@ -2145,7 +2157,7 @@ export class Documents {
   /** An example's manifest with an id of its own: a working copy is kept by the document's id */
   private exampleManifest(document: unknown): ManifestDoc {
     const parsed = parseManifest(document);
-    if (!parsed.success) throw new Error(readError(parsed.error));
+    if (!parsed.success) throw new ManifestUnread(parsed.error);
     return { ...parsed.manifest, id: newDocumentId() };
   }
 
@@ -2285,7 +2297,7 @@ export class Documents {
         try {
           const opened = await client.docOpen(base.doc, file, base.writable);
           const parsed = parseManifest(opened.manifest);
-          if (!parsed.success) throw new Error(readError(parsed.error));
+          if (!parsed.success) throw new ManifestUnread(parsed.error);
           const { path: shown } = useDocStore.getState();
           if (!isOpen && this.base && shown && parsed.manifest.id === this.docId)
             sameFile = (await fileAt(file, shown)).at === 'same';
@@ -2390,7 +2402,7 @@ export class Documents {
         picked = (await client.openFile(file)).file;
         const opened = await client.docOpen(imp, picked, false);
         const parsed = parseManifest(opened.manifest);
-        if (!parsed.success) throw new Error(readError(parsed.error));
+        if (!parsed.success) throw new ManifestUnread(parsed.error);
         const { id } = parsed.manifest;
         if (!asked) await this.persistNow();
         await this.dropReopen(this.reopenSession, useDocStore.getState().reopen, asked);
@@ -3154,55 +3166,98 @@ export class Documents {
     return `${kind}-${++this.vsN}${BITSMIXER_EXTENSION}`;
   }
 
-  private async startVscode(): Promise<void> {
+  /**
+   * Opens the editor's document, at the start and at each Retry. What can't be opened is said over
+   * the sheet; the engine that is gone is the caller's to say too. `withoutKept`: without its unsaved
+   * changes, which the user gave up
+   */
+  private async startVscode(withoutKept = false): Promise<void> {
+    this.vsWaits = true;
     useDocStore.getState().set({ busy: 'opening' });
     try {
-      let init: BmInit;
-      try {
-        init = await vs.connect();
-      } catch (error) {
-        const detail = error instanceof Error ? error.message : String(error);
-        useDocStore.getState().set({
-          message: { kind: 'error', text: i18n.t('tools.bitsmixer.document.protocol', { detail }) },
-        });
-        return;
-      }
+      const init = await vs.connect();
+      const { name, path, trusted } = init;
+      useDocStore.getState().set({ name, path });
+      if (!this.vsInit) this.listenVscode();
       this.vsInit = init;
-      setTrusted(init.trusted);
-      vs.onAsk(a => this.answerVscode(a));
-      vs.onEvent(e => {
-        if (e.event === 'trust') {
-          // Trusting the folder lifts Restricted Mode at once: the links are resolved again
-          setTrusted(e.trusted);
-          void resolveAll({ again: true });
-        } else if (e.event === 'focus') void focusCheck();
-        else if (e.event === 'command') runPageCommand(e.command);
-        else if (e.event === 'sweep') {
-          // Another editor closed: its folder once its page and worker are gone
-          setTimeout(() => void web.sweepEditors().catch(() => undefined), SWEEP_DELAY_MS);
-        }
-      });
+      setTrusted(trusted);
       // Leftovers of editors that closed or crashed (VSCODE.md, "OPFS")
       await web.sweepEditors().catch(error => console.warn('bitsmixer: the sweep', error));
-      if (init.backup) await this.vsRestore(init);
+      if (init.backup && !withoutKept) await this.vsRestore(init);
       else await this.vsOpen(init);
+    } catch (error) {
+      await this.vsFailed(error);
+      if (engineIsGone(error)) throw error;
     } finally {
       useDocStore.getState().set({ busy: null, progress: null });
     }
+  }
+
+  private listenVscode(): void {
+    vs.onAsk(a => this.answerVscode(a));
+    vs.onEvent(e => {
+      if (e.event === 'trust') {
+        // Trusting the folder lifts Restricted Mode at once: the links are resolved again
+        setTrusted(e.trusted);
+        void resolveAll({ again: true });
+      } else if (e.event === 'focus') void focusCheck();
+      else if (e.event === 'command') runPageCommand(e.command);
+      else if (e.event === 'sweep') {
+        // Another editor closed: its folder once its page and worker are gone
+        setTimeout(() => void web.sweepEditors().catch(() => undefined), SWEEP_DELAY_MS);
+      }
+    });
+  }
+
+  /** The document is shown: the extension takes its edits and saves from now on */
+  private async vsOpened(from: 'new' | 'file' | 'backup'): Promise<void> {
+    await vs.request({ op: 'opened', from });
+    this.vsWaits = false;
+    useDocStore.getState().set({ reopen: null });
+  }
+
+  /**
+   * The document can't be opened: the sheet is covered and says why (reopen-notice.tsx). The file
+   * and the backup stay as they are
+   */
+  private async vsFailed(error: unknown): Promise<void> {
+    this.vsWaits = true;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    const { base } = this;
+    this.base = null;
+    await this.closeContainer(base);
+    try {
+      if (base) await web.removeEditorEntry(this.vsBaseName);
+      await this.removeWork(false);
+    } catch (failed) {
+      console.warn('bitsmixer: the copies of a document that did not open', failed);
+    }
+    this.homes.clear();
+    const doc = useDocStore.getState();
+    doc.set({
+      hasFile: false,
+      dirty: false,
+      message: null,
+      reopen: {
+        name: doc.name,
+        path: doc.path ?? '',
+        hasWork: !!this.vsInit?.backup,
+        ...reopenReason(error, docErrorText),
+      },
+    });
+    this.show(createManifest());
   }
 
   /** A copy of a file the extension opened, in this editor's folder, with the copy's progress */
   private async vsCopy(
     what: 'document' | 'backup',
     name: string
-  ): Promise<{ handle: FileSystemFileHandle; size: number; mtime: string } | null> {
-    let o: { token: string; size: number; mtime: string };
-    try {
-      o = (await vs.request({ op: 'open', what })) as unknown as typeof o;
-    } catch (error) {
-      if (error instanceof vs.VscodeHostError && error.code === 'missing') return null;
-      throw error;
-    }
+  ): Promise<{ handle: FileSystemFileHandle; size: number; mtime: string }> {
+    const o: { token: string; size: number; mtime: string } = await vs.request({
+      op: 'open',
+      what,
+    });
     try {
       const h = (await web.editorHandle(name, true)) as FileSystemFileHandle;
       const long = o.size > LONG_SAVE_BYTES;
@@ -3238,7 +3293,7 @@ export class Documents {
       await client.docClose(doc).catch(() => undefined);
       await client.closeFile(f.file).catch(() => undefined);
       await web.removeEditorEntry(name);
-      throw new Error(readError(parsed.error));
+      throw new ManifestUnread(parsed.error);
     }
     this.base = { doc, file: f.file, writable: false };
     this.vsBaseName = name;
@@ -3260,6 +3315,7 @@ export class Documents {
       const example = start === undefined ? null : this.exampleManifest(JSON.parse(start));
       await this.reset(example ?? createManifest(), true, example && init.name);
       useDocStore.getState().set({ name: init.name, path: init.path, dirty: !!example });
+      await this.vsOpened('new');
       // VS Code keeps what an untitled document holds only while it counts as changed
       if (example) void vs.request({ op: 'unsaved' }).catch(error => this.fail(error));
       return;
@@ -3274,6 +3330,7 @@ export class Documents {
       message: null,
     });
     await this.showOpened(manifest);
+    await this.vsOpened('file');
   }
 
   /**
@@ -3286,26 +3343,14 @@ export class Documents {
     // The same working copy, continued: the next backup appends to the side file it came from
     this.vsWorkGen = init.backup?.gen ?? randomSeed().slice(0, 16);
     this.vsWorkName = `work-${this.vsWorkGen}${BITSMIXER_EXTENSION}`;
-    const copy = await this.vsCopy('backup', this.vsWorkName);
-    if (!copy) {
-      // The backup is gone: the document as its file has it
-      this.vsWorkName = '';
-      return this.vsOpen(init);
-    }
-    const f = await client.openFile(copy.handle, { writable: true });
     const doc = this.nextId('work');
-    const opened = await client.docOpen(doc, f.file, true);
-    const parsed = parseManifest(opened.manifest);
-    if (!parsed.success) {
-      await client.docClose(doc).catch(() => undefined);
-      await client.closeFile(f.file).catch(() => undefined);
-      throw new Error(readError(parsed.error));
-    }
-    const { vscodeBase, ...rest } = parsed.manifest as ManifestDoc & {
+    const { opened, found } = await this.vsOpenBackup(client, doc).catch((error: unknown) => {
+      throw keptUnread(error);
+    });
+    const { vscodeBase, ...rest } = found as ManifestDoc & {
       vscodeBase?: { size: number; mtime: string } | null;
     };
     const manifest = rest as ManifestDoc;
-    this.work = { doc, file: f.file, writable: true };
     this.vsWorkSize = opened.fileSize;
     this.homed(opened.entries, doc);
     let refused = false;
@@ -3316,10 +3361,10 @@ export class Documents {
       if (same) {
         const name = this.vsName('base');
         const baseCopy = await this.vsCopy('document', name);
-        if (baseCopy && baseCopy.size === vscodeBase.size && baseCopy.mtime === vscodeBase.mtime) {
+        if (baseCopy.size === vscodeBase.size && baseCopy.mtime === vscodeBase.mtime) {
           fileManifest = await this.vsOpenBase(baseCopy, name);
         } else {
-          if (baseCopy) await web.removeEditorEntry(name);
+          await web.removeEditorEntry(name);
           refused = true;
         }
       } else refused = true;
@@ -3359,8 +3404,21 @@ export class Documents {
       if (!h) throw new Error('the working copy is gone');
       return h.getFile();
     });
+    await this.vsOpened('backup');
     if (fileContent) recordRestoreStep(fileContent);
     else void vs.request({ op: 'unsaved' }).catch(error => this.fail(error));
+  }
+
+  /** The backup copied in and opened as the working copy, and its manifest */
+  private async vsOpenBackup(client: BmClient, doc: string) {
+    const { handle } = await this.vsCopy('backup', this.vsWorkName);
+    const { file } = await client.openFile(handle, { writable: true });
+    this.work = { doc, file, writable: true };
+    const opened = await client.docOpen(doc, file, true);
+    const parsed = parseManifest(opened.manifest);
+    if (!parsed.success)
+      throw new KeptUnread(new ManifestUnread(parsed.error), parsed.error.code === 'newerVersion');
+    return { opened, found: parsed.manifest };
   }
 
   private answerVscode(a: BmAsk): Promise<Record<string, unknown>> {
@@ -3414,6 +3472,7 @@ export class Documents {
       void this.run(async () => {
         let prepared: Awaited<ReturnType<Documents['vsPrepareSave']>>;
         try {
+          this.vsNeedsOpen();
           useDocStore.getState().set({ busy: 'saving', message: null });
           prepared = await this.vsPrepareSave();
         } catch (error) {
@@ -3439,6 +3498,10 @@ export class Documents {
         }
       });
     });
+  }
+
+  private vsNeedsOpen(): void {
+    if (this.vsWaits) throw new vs.VscodeHostError('not-opened', 'the document is not open');
   }
 
   private async vsPrepareSave(): Promise<{
@@ -3545,6 +3608,7 @@ export class Documents {
   private async vsBackup(
     have: { gen: string; size: number } | null
   ): Promise<Record<string, unknown>> {
+    this.vsNeedsOpen();
     await this.persistNow();
     if (!this.work) await this.persist();
     const size = this.vsWorkSize;
@@ -3558,6 +3622,16 @@ export class Documents {
    * archive of what the steps kept.
    */
   private async vsRevert(): Promise<void> {
+    this.vsWaits = true;
+    try {
+      await this.vsReadAgain();
+    } catch (error) {
+      await this.vsFailed(error);
+      throw error;
+    }
+  }
+
+  private async vsReadAgain(): Promise<void> {
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;

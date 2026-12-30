@@ -26,9 +26,10 @@ import { isPlainObject } from '../../../utils/object';
 
 /**
  * Raised on any change to these messages or their fields. 4: a step is reported when it opens, with
- * whether the document differs from its file; a history request is answered with what it did
+ * whether the document differs from its file; a history request is answered with what it did. 5: the
+ * page says that it `opened` the document
  */
-export const BM_VSCODE_PROTOCOL = 4;
+export const BM_VSCODE_PROTOCOL = 5;
 
 /** The largest piece of a file one message carries (as the web's copy into OPFS) */
 export const BM_PIECE = 4 << 20;
@@ -80,6 +81,12 @@ export type BmRequest =
   | { op: 'open'; what: 'document' | 'backup' }
   | { op: 'read'; token: string; offset: number; length: number }
   | { op: 'close'; token: string }
+  /**
+   * The page shows the document: a new sheet (an untitled one, or an empty file), its file, or a
+   * backup. Until it says so, and again from `ready` or a `revert` on, the extension takes no edit
+   * and writes nothing for it, so a page that couldn't read the file never replaces it
+   */
+  | { op: 'opened'; from: 'new' | 'file' | 'backup' }
   /** The sheet changed: VS Code marks the document dirty */
   | { op: 'edit'; step: number; label: string; dirty: boolean }
   /**
@@ -306,6 +313,8 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
         return isBmToken(v.token) && isBmOffset(v.offset) && isLength(v.length);
       case 'close':
         return isBmToken(v.token);
+      case 'opened':
+        return v.from === 'new' || v.from === 'file' || v.from === 'backup';
       case 'edit':
         return (
           isBmId(v.step) &&

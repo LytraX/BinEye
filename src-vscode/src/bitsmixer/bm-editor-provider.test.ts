@@ -3,13 +3,13 @@
  *
  * A BitsMixer document has one editor (VSCODE.md, "The editor"): a second one that VS Code opens
  * for it (a split) is closed and the first is shown, so saves, backups, undo and revert always go
- * to the page that has the work.
+ * to the page that has the work. Nothing is written for a document that its page didn't open.
  */
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type * as vscode from 'vscode';
-import { BM_VSCODE_PROTOCOL } from '@shared/tools/bitsmixer/vscode/protocol';
+import { BM_VSCODE_PROTOCOL, type BmRequest } from '@shared/tools/bitsmixer/vscode/protocol';
 import type { SettingsSync } from '../settings/settings-sync';
 import { BmEditorProvider, type BmDocument } from './bm-editor-provider';
 
@@ -26,6 +26,7 @@ jest.mock(
       }
     },
     commands: { getCommands: () => Promise.resolve([]) },
+    Uri: { parse: (id: string) => mockUriOf(id) },
     env: {},
     window: {
       createOutputChannel: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }),
@@ -42,6 +43,8 @@ jest.mock('../view', () => ({
 }));
 
 const token = {} as vscode.CancellationToken;
+
+const mockUriOf = (name: string) => uriOf(name);
 
 let dir: string;
 let provider: BmEditorProvider;
@@ -70,11 +73,15 @@ function uriOf(name: string, scheme = 'file'): vscode.Uri {
   } as unknown as vscode.Uri;
 }
 
+type Opened = Extract<BmRequest, { op: 'opened' }>['from'];
+
 /** An editor as VS Code opens it, with a page in it whose sheet is `content` */
 class Editor {
   readonly asked: string[] = [];
   disposed = false;
   revealed = 0;
+  private readonly replies: Record<string, unknown>[] = [];
+  private nextId = 100;
   private receive: (m: unknown) => void = () => undefined;
   private onDispose: () => void = () => undefined;
 
@@ -93,15 +100,29 @@ class Editor {
       },
       postMessage: (m: Record<string, unknown>) => {
         if (m.type === 'bmAsk') this.answer(m);
+        else this.replies.push(m);
         return Promise.resolve(true);
       },
     },
   } as unknown as vscode.WebviewPanel;
 
-  async open(document: BmDocument): Promise<this> {
+  /** `from`: what the page says that it opened; null when it couldn't */
+  async open(document: BmDocument, from: Opened | null = 'file'): Promise<this> {
     await provider.resolveCustomEditor(document, this.panel, token);
     this.receive({ type: 'bm', id: 1, op: 'ready', protocol: BM_VSCODE_PROTOCOL });
+    if (from && !this.disposed) await this.request({ op: 'opened', from });
     return this;
+  }
+
+  /** The error the extension answers with, or null */
+  async request(request: BmRequest): Promise<string | null> {
+    const id = this.nextId++;
+    this.receive({ type: 'bm', id, ...request });
+    for (;;) {
+      const reply = this.replies.find(r => r.id === id);
+      if (reply) return reply.ok ? null : (reply.error as { code: string }).code;
+      await new Promise(r => setTimeout(r, 1));
+    }
   }
 
   edit(step: number): void {
@@ -185,4 +206,87 @@ it('opens another editor once the first is closed', async () => {
   expect(next.disposed).toBe(false);
   await provider.saveCustomDocument(document, token);
   expect(read(FILE)).toBe('read again');
+});
+
+describe('a document that its page didn’t open', () => {
+  const openFile = (context = {} as vscode.CustomDocumentOpenContext) => {
+    fs.writeFileSync(path.join(dir, FILE), 'damaged');
+    return provider.openCustomDocument(uriOf(FILE), context, token);
+  };
+
+  async function refusesAll(document: BmDocument): Promise<void> {
+    const other = uriOf('other.bitsmixer.bineye');
+    for (const write of [
+      () => provider.saveCustomDocument(document, token),
+      () => provider.saveCustomDocumentAs(document, document.uri, token),
+      () => provider.saveCustomDocumentAs(document, other, token),
+      () => provider.backupCustomDocument(document, { destination: uriOf('backup/b1') }, token),
+    ])
+      await expect(write()).rejects.toThrow('hasn’t opened');
+    expect(read(FILE)).toBe('damaged');
+    expect(fs.existsSync(other.fsPath)).toBe(false);
+  }
+
+  it('takes no edit, no save and no backup', async () => {
+    const events: unknown[] = [];
+    provider.onDidChangeCustomDocument(e => void events.push(e));
+    const document = openFile();
+    const editor = await new Editor('an empty sheet').open(document, null);
+    const edit = { op: 'edit', step: 1, label: 'Add sheet', dirty: true } as const;
+    expect(await editor.request(edit)).toBe('not-opened');
+    expect(await editor.request({ op: 'unsaved' })).toBe('not-opened');
+    expect(events).toEqual([]);
+    await refusesAll(document);
+    expect(editor.asked).toEqual([]);
+  });
+
+  it('is never a new sheet while its file has something in it', async () => {
+    const document = openFile();
+    const editor = await new Editor('an empty sheet').open(document, null);
+    expect(await editor.request({ op: 'opened', from: 'new' })).toBe('short');
+    await refusesAll(document);
+    fs.writeFileSync(path.join(dir, FILE), '');
+    expect(await editor.request({ op: 'opened', from: 'new' })).toBeNull();
+    await provider.saveCustomDocument(document, token);
+    expect(read(FILE)).toBe('an empty sheet');
+  });
+
+  it('is closed again by a page that starts again, and by a revert it couldn’t read', async () => {
+    const document = openFile();
+    const editor = await new Editor('the work').open(document);
+    await editor.request({ op: 'ready', protocol: BM_VSCODE_PROTOCOL });
+    await refusesAll(document);
+    await editor.request({ op: 'opened', from: 'file' });
+    await provider.revertCustomDocument(document, token);
+    await refusesAll(document);
+  });
+
+  it('keeps the backup that its page couldn’t show', async () => {
+    fs.mkdirSync(path.join(dir, 'backup'));
+    const side = `bitsmixer-${'0'.repeat(24)}.work`;
+    const record = JSON.stringify({
+      kind: 'bitsmixer-backup',
+      version: 1,
+      side,
+      size: 4,
+      gen: 'g',
+    });
+    fs.writeFileSync(path.join(dir, 'backup', side), 'work');
+    fs.writeFileSync(path.join(dir, 'backup', 'b0'), record);
+    const backupId = path.join('backup', 'b0');
+    const document = openFile({ backupId } as vscode.CustomDocumentOpenContext);
+    const editor = await new Editor('an empty sheet').open(document, null);
+    const kept = await provider.backupCustomDocument(
+      document,
+      { destination: uriOf('backup/b1') },
+      token
+    );
+    kept.delete();
+    expect(kept.id).toBe(backupId);
+    expect(read('backup/b0')).toBe(record);
+    expect(read(path.join('backup', side))).toBe('work');
+    // The user goes without it
+    await editor.request({ op: 'opened', from: 'file' });
+    expect(fs.readdirSync(path.join(dir, 'backup'))).toEqual([]);
+  });
 });

@@ -1,10 +1,11 @@
 /**
- * The session's document didn't reopen at start: the sheet says why, in words, and waits for the
+ * The session's document didn't reopen at start, or VS Code's editor can't open its file: the sheet says why, in words, and waits for the
  * user. Retry (after the cause is undone), for a file of the desktop Locate… (where it went) and
  * Open the unsaved edits (from the working copy, when there are any), for edits that can't be read
  * Open without them (asking first), or New sheet, which drops the
  * old record (asking first when unsaved edits would go). Until then the sheet is covered: nothing
- * typed into an empty sheet in its place could be kept.
+ * typed into an empty sheet in its place could be kept. VS Code's editor has one document, so it
+ * offers Retry alone, and Open without them.
  */
 import { LuFileWarning } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
@@ -33,26 +34,35 @@ export function ReopenNotice() {
     );
   };
   // The file is there: what can't be read is what BinEye kept
+  const isVscode = documents.host === 'vscode';
   const isKeptUnread = reopen.reason === 'keptUnread' || reopen.reason === 'keptNewer';
   const why = isKeptUnread
     ? reopen.detail
-    : reopen.reason === 'otherDocument'
-      ? t('tools.bitsmixer.document.reopen.otherDocument', {
-          picked: reopen.detail,
-          path: reopen.path,
-        })
-      : t(`tools.bitsmixer.document.reopen.${reopen.reason}`, {
-          // The web has no path, nor has a document with no file yet
-          path: reopen.path || reopen.name,
-          detail: reopen.detail,
-        });
+    : reopen.reason === 'protocol'
+      ? t('tools.bitsmixer.document.protocol', { detail: reopen.detail })
+      : reopen.reason === 'otherDocument'
+        ? t('tools.bitsmixer.document.reopen.otherDocument', {
+            picked: reopen.detail,
+            path: reopen.path,
+          })
+        : t(`tools.bitsmixer.document.reopen.${reopen.reason}`, {
+            // The web has no path, nor has a document with no file yet
+            path: reopen.path || reopen.name,
+            detail: reopen.detail,
+          });
   return (
     <div className={styles.reopen} data-bm-reopen={reopen.reason}>
       <div className={styles.reopenBox} role="alert">
-        <div className={styles.reopenTitle}>
-          <LuFileWarning className={styles.reopenGlyph} aria-hidden />
-          <span>{t('tools.bitsmixer.document.reopen.title', { name: reopen.name })}</span>
-        </div>
+        {reopen.reason !== 'protocol' && (
+          <div className={styles.reopenTitle}>
+            <LuFileWarning className={styles.reopenGlyph} aria-hidden />
+            <span>
+              {t(`tools.bitsmixer.document.reopen.${isVscode ? 'titleOpen' : 'title'}`, {
+                name: reopen.name,
+              })}
+            </span>
+          </div>
+        )}
         <div className={styles.reopenWhy}>{why}</div>
         {(reopen.hasWork || isKeptUnread) && (
           <div className={styles.reopenEdits}>{t('tools.bitsmixer.document.reopen.edits')}</div>
@@ -67,7 +77,7 @@ export function ReopenNotice() {
           >
             {t('tools.bitsmixer.document.reopen.retry')}
           </button>
-          {reopen.path && !isKeptUnread && (
+          {reopen.path && !isKeptUnread && !isVscode && (
             <button
               type="button"
               className={styles.noticeAction}
@@ -78,7 +88,7 @@ export function ReopenNotice() {
               {t('tools.bitsmixer.document.reopen.locate')}
             </button>
           )}
-          {reopen.path && reopen.reason === 'keptUnread' && (
+          {(reopen.path || isVscode) && reopen.reason === 'keptUnread' && (
             <button
               type="button"
               className={styles.noticeAction}
@@ -91,7 +101,7 @@ export function ReopenNotice() {
               {t('tools.bitsmixer.document.openWithout')}
             </button>
           )}
-          {reopen.path && reopen.hasWork && !isKeptUnread && (
+          {reopen.path && reopen.hasWork && !isKeptUnread && !isVscode && (
             <button
               type="button"
               className={styles.noticeAction}
@@ -102,17 +112,19 @@ export function ReopenNotice() {
               {t('tools.bitsmixer.document.reopen.openEdits')}
             </button>
           )}
-          <button
-            type="button"
-            className={styles.noticeAction}
-            disabled={busy !== null}
-            data-bm-reopen-action="new"
-            onClick={act(async () => {
-              if (await confirmLeave()) await documents.newDocument();
-            })}
-          >
-            {t('tools.bitsmixer.document.reopen.newSheet')}
-          </button>
+          {!isVscode && (
+            <button
+              type="button"
+              className={styles.noticeAction}
+              disabled={busy !== null}
+              data-bm-reopen-action="new"
+              onClick={act(async () => {
+                if (await confirmLeave()) await documents.newDocument();
+              })}
+            >
+              {t('tools.bitsmixer.document.reopen.newSheet')}
+            </button>
+          )}
         </div>
       </div>
     </div>

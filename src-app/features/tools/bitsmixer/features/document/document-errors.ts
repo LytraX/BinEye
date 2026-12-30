@@ -21,6 +21,14 @@ export function readError(e: ManifestReadError): string {
   }
 }
 
+/** A document whose manifest can't be read: its text says why */
+export class ManifestUnread extends Error {
+  constructor(error: ManifestReadError) {
+    super(readError(error));
+    this.name = 'ManifestUnread';
+  }
+}
+
 /** A Save As that failed after its file was chosen, which the browser had emptied: it's removed */
 export class ChosenFileRemoved extends Error {
   constructor(
@@ -85,7 +93,7 @@ export class SavedNotOpened extends Error {
  */
 export function docErrorText(error: unknown): string {
   // The save's guard: its own words, the node and its sheet
-  if (error instanceof LostValueError) return error.message;
+  if (error instanceof LostValueError || error instanceof ManifestUnread) return error.message;
   if (error instanceof ChosenFileRemoved) {
     const name = error.fileName;
     return `${docErrorText(error.reason)} ${i18n.t('tools.bitsmixer.document.chosenRemoved', { name })}`;
