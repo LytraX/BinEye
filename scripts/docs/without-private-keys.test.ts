@@ -13,7 +13,11 @@ const lean = withoutPrivateKeys(site, elsewhere);
 
 it('leaves out the examples with a private key, and says where they are', () => {
   const changed = lean.pages.filter((page, i) => page !== site.pages[i]);
-  expect(changed.map(page => page.search.id).sort()).toEqual(['pki.key.open', 'pki.key.public', 'token.jwt.sign']);
+  expect(changed.map(page => page.search.id).sort()).toEqual([
+    'pki.key.open',
+    'pki.key.public',
+    'token.jwt.sign',
+  ]);
   for (const page of changed) expect(page.body).toContainEqual(elsewhere(page.address));
   const gone = Object.keys(site.documents).filter(name => !(name in lean.documents));
   expect(gone.sort()).toEqual([
