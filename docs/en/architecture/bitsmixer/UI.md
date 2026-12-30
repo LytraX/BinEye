@@ -2356,8 +2356,8 @@ it too (`encoding-chip.test.tsx`).
   font, its 17 px rows, its padding; no browser look. Every change is the bytes of the text in the
   encoding.
 - **A text of more than 200 lines is read-only until its area is first focused** (`text-area.tsx`, the List's,
-  the Template's and the Report's too): Chrome's time to show writable text areas grows with the square
-  of the lines in all of them. Selecting, copying and finding work before that too.
+  the Template's and the Report's too): Chrome 161's time to show writable text areas grows with the
+  square of the lines in all of them (159's doesn't). Selecting, copying and finding work before that too.
 - **The encoding** is the bar's, before Hex | Text: UTF-8 (the default), or any of the table's 48
   (`src-shared/typescript/tools/bitsmixer/encodings/`, generated with the engine's from the standards'
   files: ENGINE.md, "Text encodings").

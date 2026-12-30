@@ -17,9 +17,9 @@
  *   area's text transparent over it and its caret and selection kept. The layer wraps as the area
  *   does (the same box, font and wrapping) and follows its scrolling.
  * - A text of many lines is `readonly` until the area is first focused (or something is dragged
- *   over it): Chrome's time for a writable textarea's lines grows with the square of the lines in
- *   all of the page's (ten of 2,000 lines: 4.5 s, read-only 0.3 s). Selecting, copying and finding
- *   work in both.
+ *   over it): Chrome 161's time for a writable textarea's lines grows with the square of the lines
+ *   in all of the page's (ten of 2,000 lines: 4.5 s, read-only 0.3 s; 159 hasn't this). Selecting,
+ *   copying and finding work in both.
  */
 import React, {
   memo,
