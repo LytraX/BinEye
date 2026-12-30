@@ -24,8 +24,8 @@ export function useCountsSave(
 
 export function countsCsv(counts: readonly bigint[]): string {
   return [
-    'value,count',
-    ...counts.map((count, value) => `${byteName(value).hex},${count}`),
+    'value,count,hex',
+    ...counts.map((count, value) => `${value},${count},${byteName(value).hex}`),
     '',
   ].join('\n');
 }

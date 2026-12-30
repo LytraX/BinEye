@@ -18,7 +18,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 - BitsMixer: *Save the data as a file…* on an input shows how far a large save is, with a **Cancel**, and the sheet
   goes on working meanwhile. *Link to a file instead* does the same while it writes its file.
-- BitsMixer: a histogram's CSV names each value in hex (`0x07`), as the view does.
+- BitsMixer: a histogram's CSV has each value in hex too (`0x07`), as the view shows it.
 
 ### Changes for scripts
 

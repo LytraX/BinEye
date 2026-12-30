@@ -7,10 +7,12 @@ type Counts = readonly bigint[] | null | undefined;
 const saved = (view: string) => useMonitorTexts.getState().texts[view];
 
 describe('saving a list of counts from the Entropy view', () => {
-  it('writes each value as the view names it, and its count with every digit', () => {
-    expect(countsCsv([3n, 2n ** 64n])).toBe('value,count\n0x00,3\n0x01,18446744073709551616\n');
+  it('writes each value, its count with every digit, and the name the view gives it', () => {
+    expect(countsCsv([3n, 2n ** 64n])).toBe(
+      'value,count,hex\n0,3,0x00\n1,18446744073709551616,0x01\n'
+    );
     const lines = countsCsv(Array.from({ length: 256 }, () => 0n)).split('\n');
-    expect([lines[8], lines[256]]).toEqual(['0x07,0', '0xFF,0']);
+    expect([lines[8], lines[256]]).toEqual(['7,0,0x07', '255,0,0xFF']);
   });
 
   it('holds the CSV while a list is shown, in a Report’s slot too, and lets go for bytes', async () => {
@@ -29,7 +31,7 @@ describe('saving a list of counts from the Entropy view', () => {
     let file = '';
     for await (const piece of saved('view')?.pieces?.() ?? [])
       file += new TextDecoder().decode(piece);
-    expect(file).toBe('value,count\n0x00,1\n0x01,2\n');
+    expect(file).toBe('value,count,hex\n0,1,0x00\n1,2,0x01\n');
 
     rerender({ counts: undefined });
     expect(saved('view')).toBeUndefined();
