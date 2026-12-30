@@ -166,6 +166,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Fake data** makes a table of made-up data that looks real: names, emails that go with them,
   companies, cities and addresses of 54 countries, dates, numbers and more, up to 100,000 rows. You choose the
   fields on the node, and Format CSV or Format JSON writes them as a file. The same seed gives the same rows.
+- Linux: Settings → General adds the AppImage to the applications menu. BinEye then has its icon in the
+  dock and the title bar, and a double click opens its documents. *Remove* takes it out again.
 
 ### Changed
 
@@ -229,7 +231,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   graphics card they took several cores, which the work itself could have used.
 - Linux: the examples on the start screen can be read. Their texts lay on their pictures.
 - Linux: the AppImage's windows have BinEye's icon, on desktops that take it from the window. GNOME
-  takes it from the [menu entry](docs/en/setup/linux-install.md).
+  takes it from the applications menu.
 - macOS: BinEye's documents have an icon in Finder. Theirs was a blank page.
 - macOS: the *Window* menu no longer offers window tabs, which BinEye doesn't have.
 - A right-click in the desktop app no longer brings the system's menu with *Reload*, which emptied the

@@ -269,6 +269,14 @@ else()
 endif()
 target_sources(BinEye PRIVATE ${BINEYE_UPDATE_REQUEST})
 
+# The AppImage's entry in the applications menu (MenuEntry.h)
+if(UNIX AND NOT APPLE)
+  target_sources(BinEye PRIVATE
+    src-bin/infrastructure/MenuEntry.cpp
+    src-bin/infrastructure/MenuEntryBindings.cpp
+  )
+endif()
+
 # What the clipboard has, and the web view's paste (PasteBindings.h)
 if(WIN32)
   target_sources(BinEye PRIVATE src-bin/infrastructure/PasteWin.cpp)
@@ -444,6 +452,15 @@ add_executable(update-check-tests EXCLUDE_FROM_ALL
   ${BINEYE_UPDATE_REQUEST}
 )
 target_link_libraries(update-check-tests PRIVATE json-c::json-c)
+
+# The AppImage's entry in the applications menu (MenuEntry.h), on folders of its own: built only when
+# asked for (`--target menu-entry-tests`), never shipped
+add_executable(menu-entry-tests EXCLUDE_FROM_ALL
+  src-bin/infrastructure/tests/menu_entry_tests.cpp
+  src-bin/infrastructure/AtomicFile.cpp
+  src-bin/infrastructure/InstallKind.cpp
+  src-bin/infrastructure/MenuEntry.cpp
+)
 
 # The compare of the storage route's token (SameSecret.h): built only when asked for
 # (`--target same-secret-tests`), never shipped

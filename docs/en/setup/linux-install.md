@@ -85,33 +85,32 @@ or run it without FUSE:
 ./BinEye-*.AppImage --appimage-extract-and-run
 ```
 
-## Add the AppImage to the applications menu (optional)
+## Add the AppImage to the applications menu
 
-Give the file a permanent place:
+Put the file where it can stay, such as `~/Applications`, and start it. Then open **Settings → General**
+and press **Add to menu**, beside *Applications menu*. BinEye is then in the menu and has its icon in the dock and the
+title bar, and a double click on a `.bineye` document opens it.
 
-```bash
-mkdir -p ~/.local/bin
-mv BinEye-*.AppImage ~/.local/bin/bineye
-chmod +x ~/.local/bin/bineye
-```
+- **Another version:** if you deleted the older file, start the new one once: the menu then starts that.
+  If you keep both, press **Use this version** in the new one.
+- **Remove** takes away what was added, and nothing else.
 
-Then create the file `~/.local/share/applications/bineye.desktop`:
+### By hand
+
+Without the button, create `~/.local/share/applications/bineye.desktop`, with your own path to the file:
 
 ```ini
 [Desktop Entry]
 Type=Application
 Name=BinEye
-Comment=Manipulate, view and analyze binary data
-Exec=/home/YOU/.local/bin/bineye %f
+Exec=/home/YOU/Applications/BinEye.AppImage %f
 Icon=bineye
 Terminal=false
 Categories=Development;
 MimeType=application/x-bineye;
 ```
 
-Replace `YOU` with your user name. BinEye appears in the menu (after a logout/login at the latest).
-
-To teach the system that `*.bineye` files are **BinEye documents**, also create the file `~/.local/share/mime/packages/io.lytrax.bineye.xml`:
+For the double click, also create `~/.local/share/mime/packages/io.lytrax.bineye.xml`:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -130,15 +129,7 @@ update-desktop-database ~/.local/share/applications
 update-mime-database ~/.local/share/mime
 ```
 
-Double-clicking a `.bineye` document now opens it in BinEye (or right-click it → **Open With** → BinEye).
-
-To start it from a terminal, add `~/.local/bin` to your `PATH`:
-
-```bash
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
-source ~/.bashrc
-bineye
-```
+The icons come only with the button.
 
 ## Check your download
 
@@ -167,7 +158,8 @@ rm -rf ~/snap/bineye
 The second command removes BinEye's settings and cache, which the snap keeps under
 `~/snap/bineye`; skip it to keep them for a later reinstall.
 
-**The AppImage:** delete the AppImage file, and the `bineye.desktop` and `io.lytrax.bineye.xml`
-files if you created them (run the two `update-*-database` commands again afterwards). BinEye
+**The AppImage:** press **Remove** in **Settings → General**, beside *Applications menu*, if you added it to
+the menu, then delete the AppImage file. If you made `bineye.desktop` and `io.lytrax.bineye.xml` by hand, delete
+those too, and run the two `update-*-database` commands again. BinEye
 keeps no settings of its own, but the browser engine caches its app data in `~/.cache/BinEye` and
 `~/.local/share/BinEye` — delete those two folders too to leave nothing behind.

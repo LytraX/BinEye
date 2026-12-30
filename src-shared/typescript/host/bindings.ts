@@ -29,6 +29,8 @@ export const HostErrorCodes = {
   Timeout: 'timeout',
   Http: 'http',
   Invalid: 'invalid',
+  WouldReplace: 'would-replace',
+  Refused: 'refused',
 } as const;
 
 export type HostErrorCode = (typeof HostErrorCodes)[keyof typeof HostErrorCodes];
@@ -80,6 +82,30 @@ export interface UpdateCheckResult extends HostResult<'offline' | 'timeout' | 'h
   /** The newest released version, `x.y.z`, when `success` */
   version?: string;
   status?: number;
+}
+
+/** What the applications menu has of BinEye (`State` in MenuEntry.h) */
+export const MenuEntryStates = {
+  /** Nothing can be added: the AppImage's files or the data folder can't be told */
+  Unavailable: 'unavailable',
+  None: 'none',
+  /** Our entry, and it starts this AppImage */
+  Added: 'added',
+  /** Our entry, and it starts another file, in `path` */
+  OtherVersion: 'other-version',
+  /** An entry of BinEye's name that BinEye didn't write */
+  Foreign: 'foreign',
+  /** Another program's entry starts this AppImage */
+  Elsewhere: 'elsewhere',
+} as const;
+
+export type MenuEntryState = (typeof MenuEntryStates)[keyof typeof MenuEntryStates];
+
+/** `state`: how it is after the call, whether it did what it was asked or not */
+export interface MenuEntryResult
+  extends HostResult<'would-replace' | 'file-write-failed' | 'refused'> {
+  state: MenuEntryState;
+  path?: string;
 }
 
 /** How the desktop app was installed; null for a build that is none of these */
@@ -317,6 +343,18 @@ export interface DesktopBindings {
    * its own: there's no such function in the Store's and the snap's
    */
   checkForUpdate?(): Promise<UpdateCheckResult>;
+  /**
+   * The AppImage's entry in the applications menu (HOST.md, "The applications menu"). This and the
+   * two below are there only in an AppImage
+   */
+  menuEntry?(): Promise<MenuEntryResult>;
+  /**
+   * Adds the entry, or changes ours to start this AppImage. `would-replace`: a file is there that
+   * BinEye didn't write, and `replace` isn't given
+   */
+  addToMenu?(replace?: boolean): Promise<MenuEntryResult>;
+  /** Takes away the files `addToMenu` wrote */
+  removeFromMenu?(): Promise<MenuEntryResult>;
   /**
    * The agents connected and the questions not answered yet, for a page that has just loaded: the
    * host tells what comes later through `window.bineye.agents`. This and the other `agents…`
