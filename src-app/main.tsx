@@ -1,7 +1,7 @@
 import '@i18n';
 import '@fontsource/inter';
 import ReactDOM from 'react-dom/client';
-import { isCppBackend, isPWA, isVSCode } from '@utils/system';
+import { isCppBackend, isLinux, isPWA, isVSCode } from '@utils/system';
 import { AppErrorBoundary } from '@ui/app-error-boundary';
 import { forgetLeftFocus } from '@ui/forget-left-focus';
 import { startEmpty } from '@features/index-controller/start-empty';
@@ -39,6 +39,9 @@ if (!isCppBackend && !isVSCode) {
 }
 
 if (isVSCode) forgetLeftFocus(window);
+
+// For the styles that are only for WebKitGTK (styles/mixins/_webkitgtk.scss)
+if (isLinux) document.documentElement.setAttribute('data-webkitgtk', '');
 
 // In VS Code: listen for the extension's messages and say ready (after the stores have loaded)
 startVscodeHost();

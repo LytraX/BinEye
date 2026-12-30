@@ -1,3 +1,5 @@
+@use '../../../../../styles/mixins/webkitgtk';
+
 // The Check monitor (UI.md, "The Check monitor"): the monitors' dark body, the Inputs
 // rows on top (their ports on the left), the bar with the count, the rows (one grid), the outputs
 // (their ports on the right). The pickers are the Tree view's pin type chip, in the rows' tones.
@@ -247,6 +249,8 @@
 
 .state_running svg {
   animation: bm-check-spin 2.4s linear infinite;
+
+  @include webkitgtk.turn(2.4s);
 }
 
 @keyframes bm-check-spin {

@@ -1,4 +1,5 @@
 @use '../../../../node-canvas/monitor-sidebar/monitor-bar';
+@use '../../../../../styles/mixins/webkitgtk';
 
 // BitsMixer's node bodies (bitsmixer-nodes.md 4.1). Texts use the Joy palette's tokens as the
 // calculator's option rows do (operator-node.module.scss): --joy-palette-text-primary for labels,
@@ -967,6 +968,8 @@
 // End while the engine makes the value to its end
 .busyIcon {
   animation: bm-busy 1s ease-in-out infinite alternate;
+
+  @include webkitgtk.pulse(1s);
 }
 
 @keyframes bm-busy {
