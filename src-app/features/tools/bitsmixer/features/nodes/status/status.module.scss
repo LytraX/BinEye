@@ -219,6 +219,11 @@
   background-color: var(--joy-colour-tools-bitsmixer-status-bar);
   box-shadow: 0 0 4px var(--joy-colour-tools-bitsmixer-status-barGlow);
   transition: width 0.2s linear;
+
+  // Sliding, it would have the window drawn again at every frame
+  @include webkitgtk.only {
+    transition: none;
+  }
 }
 
 .barIndeterminate {

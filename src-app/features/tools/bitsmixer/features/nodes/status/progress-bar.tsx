@@ -4,6 +4,7 @@
  */
 import { memo } from 'react';
 import { inRun, useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { drawnFraction } from './drawn-fraction';
 import styles from './status.module.scss';
 import { RUNNING_DELAY_MS, useRunClock } from './use-run-clock';
 
@@ -17,8 +18,7 @@ function ProgressBarComponent({ nodeId }: { nodeId: string }) {
   const now = useRunClock(since);
   const running = since !== undefined && inRun(useEngineStore.getState(), nodeId, now);
   if (!running || !status || since === undefined || now - since < RUNNING_DELAY_MS) return null;
-  const total = status.total ?? 0;
-  const fraction = total > 0 ? Math.min(1, (status.done ?? 0) / total) : null;
+  const fraction = drawnFraction(status.done ?? 0, status.total ?? 0);
   return (
     <span className={styles.bar} data-export="skip" aria-hidden>
       {fraction === null ? (
