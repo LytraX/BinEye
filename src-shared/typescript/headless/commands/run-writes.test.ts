@@ -8,6 +8,7 @@ import {
   calculator,
   dataSource,
   inputNode,
+  opNode,
   number,
   runProgram,
   utf8,
@@ -41,6 +42,10 @@ const views = (...names: string[]): StandIn => ({
   values: { 'in:out': utf8('hello') },
 });
 
+/** An image's value with only its facts, which are at its end: 0 by 0 pixels */
+const noPixels = new Uint8Array(64);
+noPixels.set([0x42, 0x4d, 0x49, 0x31, 1, 0, 1]);
+
 /** A refusal: said before any value was read, and nothing written */
 async function refused(given: StandIn, code: number, ...options: string[]) {
   const { exitCode, stdout, stderr, log } = await run(given, ...options);
@@ -59,6 +64,36 @@ describe('--out NAME=FILE', () => {
     expect({ exitCode, stdout }).toEqual({ exitCode: 0, stdout: '' });
     expect(text(log.written['/work/out.bin'])).toBe('hello');
     expect(stderr).toBe('“Out” is written to /work/out.bin (5 B).\n');
+  });
+
+  it('says that a picture is a PNG where the file’s name says another kind, or none', async () => {
+    const given = {
+      manifest: bitsMixerDocument(
+        [
+          bitsMixerSheet(
+            's',
+            'Sheet',
+            [inputNode('in', 'src', 'In'), opNode('dec', 'image.file.decode')],
+            [wire('in', 'dec')]
+          ),
+        ],
+        [dataSource('src', 'hello')]
+      ),
+      otherValues: noPixels,
+    };
+    const note = /is a PNG/;
+    for (const [file, said] of Object.entries({ 'a.bmp': 1, a: 1, 'a.PNG': 0 })) {
+      const { stderr, exitCode, log } = await run(
+        given,
+        ...['--out-id', `s/dec.image=${file}`, '--allow-writes']
+      );
+      expect({ exitCode, said: stderr.split('\n').filter(line => note.test(line)).length }).toEqual(
+        {
+          ...{ exitCode: 0, said },
+        }
+      );
+      expect(Object.keys(log.written)).toEqual([`/work/${file}`]);
+    }
   });
 
   it('gives where and how large in JSON, in place of the value', async () => {
