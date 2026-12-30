@@ -88,7 +88,7 @@
     "fieldsVersion": "The fields are written in version {{version}}. This BinEye reads version 1",
     "tooManyFields": "There are more than {{limit}} fields",
     "nameEmpty": "A field has no name",
-    "nameTwice": "Two fields have the name {{fieldName}}",
+    "nameTwice": "Two fields have the name “{{fieldName}}”",
     "settingRange": "{{fieldName}}: {{setting}} is a whole number from {{least}} to {{most}}",
     "numberInvalid": "{{fieldName}}: {{setting}} can't be {{text}}. It takes a number with up to 20 digits before the point, as text when it has more than 15 digits",
     "tooPrecise": "{{fieldName}}: {{setting}}, {{text}}, has more than {{places}} decimal places",
