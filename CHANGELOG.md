@@ -16,8 +16,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Fixed
 
-- **BitsMixer:** An Input no longer shrinks to one line and grows again when you switch to its sheet.
-- **BitsMixer:** Compare images shows the whole of *Where* on its node, as in *67 × 84 at 244, 112*. It was cut before.
+- BitsMixer: An Input no longer shrinks to one line and grows again when you switch to its sheet.
+- BitsMixer: Compare images shows the whole of *Where* on its node, as in *67 × 84 at 244, 112*. It was cut before.
 
 ## 4.4.0 – 2026-12-30
 
