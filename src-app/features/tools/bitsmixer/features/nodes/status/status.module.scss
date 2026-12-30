@@ -63,7 +63,7 @@
   transform-origin: 6px 6px;
   animation: turn 0.9s linear infinite;
 
-  @include webkitgtk.turn(0.9s);
+  @include webkitgtk.turn(1.2s);
 }
 
 @keyframes turn {
@@ -236,7 +236,8 @@
   animation: slide 1.2s ease-in-out infinite;
 
   @include webkitgtk.only {
-    animation-timing-function: steps(24);
+    // The ring's steps, so one frame draws both
+    animation-timing-function: steps(12);
   }
 }
 

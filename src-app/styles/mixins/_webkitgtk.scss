@@ -1,7 +1,8 @@
 // Animations on a sheet, in the Linux app. WebKitGTK gives an element whose `transform` or `opacity`
 // is animated a layer, and with it the whole sheet: all of it is put together again for each frame,
 // which takes several processor cores without a graphics card, and its text is blurred meanwhile.
-// An animated property of our own makes no layer, and in steps only a few frames are drawn.
+// An animated property of our own makes no layer. The window is still drawn again for each frame, about
+// 6 % of a core each time in a second: so the animations go in steps, ten a second at the most.
 @property --drawn-turn {
   syntax: '<angle>';
   inherits: false;
@@ -37,7 +38,7 @@
 @mixin turn($duration) {
   @include only {
     transform: rotate(var(--drawn-turn));
-    animation: drawn-turn $duration steps(16) infinite;
+    animation: drawn-turn $duration steps(12) infinite;
   }
 }
 
