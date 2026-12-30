@@ -977,7 +977,7 @@ private:
         }
     }
 
-    static uint8_t textType(const TypeRef& tr) {
+    static field::Type textType(const TypeRef& tr) {
         return tr.text == TypeRef::Ascii    ? field::kAscii
                : tr.text == TypeRef::Latin1 ? field::kLatin1
                                             : field::kUtf8;

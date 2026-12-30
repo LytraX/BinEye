@@ -1,0 +1,121 @@
+@use 'outline-row';
+
+.row:hover {
+  @include outline-row.hover;
+}
+
+.row[data-row-selected] {
+  @include outline-row.selected;
+}
+
+.row[data-row-dragging] {
+  opacity: 0.45;
+}
+
+// A row held by its grip lies over the others, with a ground they don't show through
+.row[data-row-held] {
+  position: relative;
+  z-index: 1;
+  border-radius: 4px;
+  background: linear-gradient(var(--joy-colour-app-row-selected) 0 0), var(--node-background-color);
+  box-shadow: 0 2px 8px var(--joy-colour-app-shadow-drag);
+}
+
+.row[data-row-held='settling'] {
+  box-shadow: none;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.row:hover .actions,
+.row:focus-within .actions,
+.row[data-row-selected] .actions,
+.actions[data-open] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.button,
+.spacer {
+  width: 19px;
+  min-width: 19px;
+  height: 22px;
+}
+
+.button {
+  position: relative;
+  padding: 0;
+  border: 0;
+}
+
+.button[aria-pressed='true'] {
+  color: var(--node-accent-color);
+}
+
+.chevron {
+  width: 10px;
+  height: 10px;
+  vertical-align: middle;
+}
+
+.button svg {
+  width: 13px;
+  height: 13px;
+}
+
+.grip {
+  cursor: grab;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  font-size: 11px;
+}
+
+.switch::before {
+  content: '';
+  width: 22px;
+  height: 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: radial-gradient(circle at 5px center, currentColor 3px, transparent 3.5px);
+}
+
+.switch[aria-checked='true']::before {
+  background: radial-gradient(circle at 15px center, currentColor 3px, transparent 3.5px);
+}
+
+.problem {
+  display: flex;
+  gap: 5px;
+  max-width: 335px;
+  margin: 0 5px 4px 34px;
+  color: var(--joy-colour-app-status-problem);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+// As high as a line of the sentence: the mark is in the middle of the first one
+.problem svg {
+  flex: none;
+  height: 1.5em;
+}
+
+.dropLine {
+  position: absolute;
+  right: 3px;
+  height: 2px;
+  background: var(--node-accent-color);
+  pointer-events: none;
+}

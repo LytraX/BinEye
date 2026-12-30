@@ -1,0 +1,144 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "generate.fake.data",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "generate",
+  "aliases": [
+    "faker",
+    "mock data",
+    "mock",
+    "test data",
+    "sample data",
+    "dummy data",
+    "placeholder",
+    "random names",
+    "random people",
+    "lorem ipsum",
+    "seed data",
+    "fixtures",
+    "fake names",
+    "fake emails",
+    "fake addresses",
+    "random table",
+    "example data"
+  ],
+  "since": "4.4.0",
+  "inputs": [],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "record"
+    }
+  ],
+  "params": [
+    {
+      "id": "rows",
+      "type": "int",
+      "default": 10,
+      "min": 1,
+      "max": 100000,
+      "control": "number",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "country",
+      "type": "enum",
+      "values": [
+        "us",
+        "al",
+        "ar",
+        "au",
+        "at",
+        "by",
+        "be",
+        "ba",
+        "br",
+        "bg",
+        "ca",
+        "cn",
+        "hr",
+        "cz",
+        "dk",
+        "ee",
+        "fi",
+        "fr",
+        "de",
+        "gr",
+        "hu",
+        "is",
+        "in",
+        "ir",
+        "ie",
+        "il",
+        "it",
+        "jp",
+        "lv",
+        "lb",
+        "lt",
+        "mt",
+        "mx",
+        "md",
+        "mc",
+        "nl",
+        "mk",
+        "no",
+        "ps",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "sk",
+        "si",
+        "kr",
+        "es",
+        "se",
+        "ch",
+        "sy",
+        "tr",
+        "ua",
+        "gb",
+        "vn"
+      ],
+      "default": "us",
+      "control": "choice"
+    },
+    {
+      "id": "seed",
+      "action": "generate",
+      "actionBytes": 8,
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": "0xFFFFFFFFFFFFFFFF",
+      "control": "number",
+      "port": {
+        "type": "number"
+      }
+    },
+    {
+      "id": "fields",
+      "type": "text",
+      "default": "{\"fakeVersion\":1,\"fields\":[{\"id\":1,\"kind\":\"row\",\"name\":\"id\"},{\"id\":2,\"kind\":\"name\",\"name\":\"name\"},{\"id\":3,\"kind\":\"email\",\"name\":\"email\"},{\"id\":4,\"kind\":\"city\",\"name\":\"city\"}]}",
+      "control": "fakeFields",
+      "canonical": "json"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "seeded",
+  "notes": []
+}

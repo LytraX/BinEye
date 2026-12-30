@@ -163,9 +163,13 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   node gets its value from the same node as before, and after a cut the wires out of it come back too.
 - BitsMixer: files can be dropped on the sheet and on an Input in the desktop app too, and in VS Code while
   you hold Shift. In VS Code up to the size that a document keeps.
+- BitsMixer: **Fake data** makes a table of made-up data that looks real: names, emails that go with them,
+  companies, cities and addresses of 54 countries, dates, numbers and more, up to 100,000 rows. You choose the
+  fields on the node, and Format CSV or Format JSON writes them as a file. The same seed gives the same rows.
 
 ### Changed
 
+- BitsMixer: a check dragged by its grip moves with the pointer, and the other checks make room for it.
 - BitsMixer: the name of *Save to file*'s file opens the popover a source's file has, with *Copy path* and
   *Show in folder*.
 - Tooltips that explain a control wait half a second. Errors and values still appear after a tenth
@@ -208,11 +212,17 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   parameter brings nothing: a file that is missing or may not be read, or a node this version doesn't
   know. The operation ran with the value typed on the parameter, and `run` ended with 0.
   The same goes for what reads an operation with nothing in an input it needs: it got an empty value.
+- The agent tools make a new Words document only as `.words.bineye`: `create_document`, and
+  `save_document` with a `path`, took a plain `.bineye` too. A Words document that ends in `.bineye` is
+  read, changed and saved as before.
 - One wire whose types don't fit, as in a document made elsewhere, no longer fails every result of its
   sheet: `bineye-cli run --out` ends with 0 for a result that the wire doesn't reach. It ended with 1.
 
 ### Fixed
 
+- BitsMixer: a view no longer blinks when new values come fast, such as while you type or press *Generate*
+  several times. The Tree view went blank until the last value was there, a list's rows turned to "…"
+  at each value, and the Text view's count of lines came and went.
 - BitsMixer: a picture dragged in an Image view stays under the pointer when the sheet is zoomed. It went
   too far on a sheet above 100 %, and not far enough below.
 - A file dropped where nothing takes it does nothing. It was opened in BinEye's place, or in another window.

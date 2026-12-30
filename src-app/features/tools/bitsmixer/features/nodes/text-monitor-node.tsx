@@ -478,7 +478,12 @@ function TextMonitorViewImpl({
   // Not counted yet: the bar keeps what it showed (the last item's lines, stepping a list) and
   // says "Counting lines…" only after half a second (never flashing on every step)
   const linesPending = counts && !scalar && !(index.total !== null && size !== null);
-  const linesShown = useSteadyText(isCounted ? linesText : '', isCounted && linesPending, source);
+  const linesShown = useSteadyText(
+    isCounted ? linesText : '',
+    isCounted && linesPending,
+    source,
+    valueKey
+  );
   const offsetsShown = counts && !scalar && index.before(anchor.block) === null && extent > 0;
 
   const isOld = useIsOld(!windows.stale);

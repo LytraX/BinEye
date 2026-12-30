@@ -1,19 +1,8 @@
-import { hintProps } from '@ui/controls/hint-tooltip';
-import { useRef, useState, type MouseEvent, type Ref } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
-import {
-  LuChevronDown,
-  LuChevronRight,
-  LuCircleAlert,
-  LuEllipsis,
-  LuGripVertical,
-  LuInfo,
-  LuListPlus,
-  LuPlus,
-  LuX,
-} from 'react-icons/lu';
+import { LuChevronDown, LuChevronRight, LuInfo, LuListPlus, LuPlus, LuX } from 'react-icons/lu';
 import {
   JSON_NUMBER,
   TREE_BYTES,
@@ -30,8 +19,6 @@ import {
 import { foldAnchor } from '@features/node-canvas/geometry/row-anchors';
 import { WireDropCell } from '@features/node-canvas/components/wire-cell';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { ContextMenu } from '@ui/menu';
-import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { EdgeChip } from '@ui/controls/edge-frame/edge-frame';
 import { ExactNumberField } from '@ui/controls/number-field/exact-number-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
@@ -40,6 +27,15 @@ import { historyTyping } from '@/bitsmixer/stores/history';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import type { TreeEdit } from '@/bitsmixer/stores/tree-edits';
 import { ChoiceChip } from '../check/choice-chip';
+import {
+  RowButton,
+  RowChoice,
+  rowClasses,
+  RowGrip,
+  RowProblem,
+  RowSwitch,
+  useRowMenu,
+} from '../tree/row-parts';
 import { useTreeByteHint } from './use-tree-byte-hint';
 import styles from './tree-node.module.scss';
 import { TREE_INDENT, TREE_WORDS } from './row-constants';
@@ -93,10 +89,8 @@ export function TreeRowView({
 }: TreeRowProps) {
   const { t } = useTranslation();
   const { row, parent, index, depth } = position;
-  const [menu, setMenu] = useState<HTMLElement | { x: number; y: number } | null>(null);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [valueDraft, setValueDraft] = useState<string | null>(null);
-  const menuButton = useRef<HTMLButtonElement>(null);
   const objectName = parent?.kind === 'object';
   const showRules = treeShowsRules(position);
   const keyAnchor = anchors.get(row.id + ':name');
@@ -131,6 +125,19 @@ export function TreeRowView({
       edit({ action: 'moveTreeRow', row: row.id, parent: parent.id, index: index + offset });
   };
   const remove = () => edit({ action: 'removeTreeRow', row: row.id });
+  const menu = useRowMenu(
+    [
+      {
+        label: t(K + '.duplicate'),
+        action: () => edit({ action: 'duplicateTreeRow', row: row.id }),
+        reason: duplicateProblem,
+      },
+      { label: t(K + '.up'), action: () => move(-1), disabled: index === 0 },
+      { label: t(K + '.down'), action: () => move(1), disabled: index + 1 >= siblingCount },
+      { label: t(K + '.remove'), action: remove },
+    ],
+    t(`${K}.rowMenu`)
+  );
   const checkSlots = (cell: 'name' | 'value', value: string) => {
     const issue = treeCellProblem(value, cell, objectName, !!row.wiredName, !!row.wiredValue);
     return issue ? t(K + '.' + issue.key, issue) : null;
@@ -140,12 +147,14 @@ export function TreeRowView({
   return (
     <div
       data-node-control
-      className={styles.row}
+      className={rowClasses.row}
       data-node-canvas-layout-row
       data-bm-tree-row={row.id}
       data-bm-tree-depth={depth}
       data-bm-tree-selected={selected || undefined}
       data-bm-tree-dragging={dragging || undefined}
+      data-row-selected={selected || undefined}
+      data-row-dragging={dragging || undefined}
       data-bm-tree-error={!!error || undefined}
       onMouseDownCapture={() => select()}
       onMouseDown={e => {
@@ -155,9 +164,7 @@ export function TreeRowView({
       onContextMenu={e => {
         if ((e.target as HTMLElement).closest('textarea, input')) return;
         if (readOnly || !parent) return;
-        e.preventDefault();
-        e.stopPropagation();
-        setMenu({ x: e.clientX, y: e.clientY });
+        menu.openAt(e);
       }}
     >
       <div className={styles.line} style={{ marginInlineStart: (depth - 1) * TREE_INDENT }}>
@@ -170,19 +177,9 @@ export function TreeRowView({
             />
           )}
           {parent && !readOnly ? (
-            <RowButton
-              label={t(`${K}.grip`)}
-              className={styles.grip}
-              tabIndex={-1}
-              onMouseDown={e => {
-                e.preventDefault();
-                onGrip(e);
-              }}
-            >
-              <LuGripVertical />
-            </RowButton>
+            <RowGrip label={t(`${K}.grip`)} onGrip={onGrip} />
           ) : (
-            <span className={styles.spacer} />
+            <span className={rowClasses.spacer} />
           )}
           {container && childCount > 0 ? (
             <RowButton
@@ -193,7 +190,7 @@ export function TreeRowView({
               {folded ? <LuChevronRight /> : <LuChevronDown />}
             </RowButton>
           ) : (
-            <span className={styles.spacer} />
+            <span className={rowClasses.spacer} />
           )}
         </div>
         {objectName && (
@@ -261,13 +258,8 @@ export function TreeRowView({
         {row.wiredValue ? (
           <span className={styles.wiredKind}>{valueType || t(K + '.fromWire')}</span>
         ) : (
-          <ChoiceChip
-            label={
-              <>
-                {t(K + '.kinds.' + row.kind)}{' '}
-                <LuChevronDown className={styles.chevron} aria-hidden />
-              </>
-            }
+          <RowChoice
+            label={t(K + '.kinds.' + row.kind)}
             choices={TREE_KINDS.filter(kind => parent || treeContainer(kind)).map(kind => ({
               value: kind,
               label: t(K + '.kinds.' + kind),
@@ -275,7 +267,6 @@ export function TreeRowView({
             current={row.kind}
             hint={t(K + '.kind')}
             data="tree-kind"
-            tone="kind"
             disabled={readOnly}
             openRequest={!objectName && !canEditValue ? editRequest : undefined}
             onPick={kind => edit({ action: 'setTreeKind', row: row.id, kind })}
@@ -337,19 +328,13 @@ export function TreeRowView({
               onConfirm={value => edit({ action: 'setTreeValue', row: row.id, fields: { value } })}
             />
           ) : row.kind === 'bool' ? (
-            <EdgeChip
-              role="switch"
-              aria-checked={row.value === true}
-              aria-label={t(K + '.value')}
-              active={row.value === true}
+            <RowSwitch
+              on={row.value === true}
+              label={t(K + '.value')}
+              word={t(row.value ? K + '.true' : K + '.false')}
               disabled={readOnly}
-              className={styles.boolean}
-              onClick={() =>
-                edit({ action: 'setTreeValue', row: row.id, fields: { value: !row.value } })
-              }
-            >
-              {t(row.value ? K + '.true' : K + '.false')}
-            </EdgeChip>
+              onChange={value => edit({ action: 'setTreeValue', row: row.id, fields: { value } })}
+            />
           ) : null}
           {!row.wiredValue && row.kind === 'array' && (
             <EdgeChip
@@ -371,7 +356,10 @@ export function TreeRowView({
           )}
         </WireDropCell>
         {!readOnly && (
-          <div className={styles.rowActions} data-open={!!menu || undefined}>
+          <div
+            className={`${rowClasses.actions} ${styles.rowActions}`}
+            data-open={menu.isOpen || undefined}
+          >
             {container && (
               <RowButton
                 label={t(`${K}.addChild`)}
@@ -395,15 +383,7 @@ export function TreeRowView({
                 <RowButton label={t(`${K}.remove`)} onClick={remove}>
                   <LuX />
                 </RowButton>
-                <RowButton
-                  label={t(`${K}.rowMenu`)}
-                  buttonRef={menuButton}
-                  data-bm-tree-row-menu
-                  aria-expanded={menu !== null}
-                  onClick={e => setMenu(e.currentTarget)}
-                >
-                  <LuEllipsis />
-                </RowButton>
+                {menu.menuButton({ 'data-bm-tree-row-menu': true })}
               </>
             )}
           </div>
@@ -492,79 +472,8 @@ export function TreeRowView({
           </div>
         )}
       </div>
-      {error && (
-        <div className={styles.problem}>
-          <LuCircleAlert aria-hidden />
-          {error}
-        </div>
-      )}
-      {parent && menu && (
-        <ContextMenu
-          anchorEl={menu instanceof HTMLElement ? menu : virtualAnchor(menu)}
-          open
-          onClose={() => setMenu(null)}
-        >
-          <ContextMenu.Surface>
-            <div
-              className={styles.rowMenu}
-              // Its keys; the menu takes the rest (Tab moves through the buttons and closes the
-              // menu from the last one)
-              onKeyDown={event => {
-                if (event.key === 'Escape') {
-                  event.preventDefault();
-                  setMenu(null);
-                  menuButton.current?.focus();
-                } else if (event.key === 'Enter' && event.target instanceof HTMLButtonElement) {
-                  event.preventDefault();
-                  event.target.click();
-                } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                  // The arrows move through the buttons that can be used, wrapping
-                  const buttons = [
-                    ...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'),
-                  ];
-                  const at = buttons.indexOf(event.target as HTMLButtonElement);
-                  const step = event.key === 'ArrowDown' ? 1 : -1;
-                  const to = at < 0 ? (step > 0 ? 0 : buttons.length - 1) : at + step;
-                  event.preventDefault();
-                  buttons[(to + buttons.length) % buttons.length]?.focus();
-                }
-              }}
-            >
-              {[
-                {
-                  label: t(K + '.duplicate'),
-                  action: () => edit({ action: 'duplicateTreeRow', row: row.id }),
-                  unavailable: !!duplicateProblem,
-                  disabled: false,
-                  hint: duplicateProblem,
-                },
-                { label: t(K + '.up'), action: () => move(-1), disabled: index === 0 },
-                {
-                  label: t(K + '.down'),
-                  action: () => move(1),
-                  disabled: index + 1 >= siblingCount,
-                },
-                { label: t(K + '.remove'), action: remove },
-              ].map(({ label, action, disabled, hint, unavailable }, index) => (
-                <button
-                  type="button"
-                  key={label}
-                  autoFocus={index === 0}
-                  disabled={disabled}
-                  {...hintProps({ state: hint })}
-                  aria-disabled={unavailable || undefined}
-                  onClick={() => {
-                    setMenu(null);
-                    action();
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </ContextMenu.Surface>
-        </ContextMenu>
-      )}
+      {error && <RowProblem>{error}</RowProblem>}
+      {parent && menu.menu}
     </div>
   );
 }
@@ -575,31 +484,5 @@ function ByteHint({ text }: { text: string }) {
       <LuInfo aria-hidden />
       <HoverHint kind="state" hint={() => text} />
     </span>
-  );
-}
-
-function RowButton({
-  label,
-  reason,
-  buttonRef,
-  className,
-  children,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  label: string;
-  reason?: string;
-  buttonRef?: Ref<HTMLButtonElement>;
-}) {
-  return (
-    <EdgeChip
-      ref={buttonRef}
-      aria-label={label}
-      unavailable={!!reason}
-      className={`${styles.button} ${className ?? ''}`}
-      {...props}
-    >
-      {children}
-      <HoverHint kind="both" stateHint={() => reason} hint={() => reason ?? label} />
-    </EdgeChip>
   );
 }

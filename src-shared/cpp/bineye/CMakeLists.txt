@@ -20,6 +20,7 @@ set(BINEYE_SHARED_SOURCES
   core/platform_win.cpp core/rope.cpp core/small_blocks_web.cpp core/store.cpp core/wide.cpp
   date/date.cpp date/epoch.cpp date/parse.cpp date/pattern.cpp
   detect/catalog.cpp detect/detect.cpp
+  fake/fake.cpp
   format/description.cpp format/interp.cpp
   image/animation.cpp image/animation_gif.cpp image/animation_png.cpp image/animation_webp.cpp
   image/bmp_reader.cpp image/bmp_writer.cpp

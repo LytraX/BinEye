@@ -33,6 +33,7 @@ import {
 import { numberText, numberWidth } from '@/bitsmixer/features/tree/pin-model';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useHighlight, useMarksGoWith } from '@/bitsmixer/stores/highlight';
+import { STALE_MS } from '@/bitsmixer/stores/old-results';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { itemPreview } from './list-strip';
 import { listSources } from './list-sources';
@@ -41,17 +42,40 @@ import styles from './list-tree.module.scss';
 
 export const LIST_ROW_HEIGHT = 22;
 
-/** The rows [first, first + count): their ranges, then their first bytes */
+/** What the rows showed before their list changed: its values alone, for its places are another's now */
+interface KeptRows {
+  item: ListInfo['item'];
+  rows: Map<number, ListItem>;
+}
+
+/**
+ * The rows [first, first + count): their ranges, then their first bytes. A new list of the same
+ * output keeps the last one's in `kept` until these are here, or for a second
+ */
 function useRows(
   node: string,
   port: string | undefined,
   info: ListInfo,
   first: number,
   count: number
-): Map<number, ListItem> {
+): { rows: Map<number, ListItem>; kept: KeptRows | null } {
   const [rows, setRows] = useState(() => new Map<number, ListItem>());
+  const [kept, setKept] = useState<KeptRows | null>(null);
+  const shown = useRef({ node, port, item: info.item, rows, kept });
   // Another list: what was read is gone
-  useEffect(() => setRows(new Map()), [node, port, info]);
+  useEffect(() => {
+    const was = shown.current;
+    shown.current = { node, port, item: info.item, rows: new Map(), kept: null };
+    if (was.node === node && was.port === port)
+      shown.current.kept = was.rows.size ? { item: was.item, rows: was.rows } : was.kept;
+    setRows(shown.current.rows);
+    setKept(shown.current.kept);
+    const timer = setTimeout(() => {
+      shown.current.kept = null;
+      setKept(null);
+    }, STALE_MS);
+    return () => clearTimeout(timer);
+  }, [node, port, info]);
   useEffect(() => {
     const end = Math.min(info.count, first + count);
     if (first >= end) return;
@@ -97,17 +121,19 @@ function useRows(
         })
       );
       if (gone) return;
-      setRows(prev => {
-        const next = new Map(prev);
-        for (const [k, v] of got) next.set(k, v);
-        return next;
-      });
+      const next = new Map(shown.current.rows);
+      for (const [k, v] of got) next.set(k, v);
+      shown.current.rows = next;
+      setRows(next);
+      if (got.size < want.length) return;
+      shown.current.kept = null;
+      setKept(null);
     });
     return () => {
       gone = true;
     };
   }, [node, port, info, first, count]);
-  return rows;
+  return { rows, kept };
 }
 
 const utf8 = new TextDecoder();
@@ -162,7 +188,7 @@ export function ListTree({
   } | null>(null);
   const visible = Math.ceil(height / LIST_ROW_HEIGHT) + 1;
   const first = Math.max(0, Math.min(Math.floor(top / LIST_ROW_HEIGHT), info.count - 1));
-  const rows = useRows(node, port, info, first, visible);
+  const { rows, kept } = useRows(node, port, info, first, visible);
   const selectedRow = selected === null ? undefined : rows.get(selected);
   const menuRow = menu && rows.get(menu.index);
   // Where the items' bytes are, when they're ranges of a source
@@ -273,6 +299,7 @@ export function ListTree({
         <div style={{ height: info.count * LIST_ROW_HEIGHT, position: 'relative' }}>
           {shown.map(i => {
             const row = rows.get(i);
+            const old = row ? undefined : kept?.rows.get(i);
             const reading = row && info.item === 'number' ? numberWidth(row.head) : null;
             const isPinned = !!pinned && (pinned.has(i) || pinned.has(i - info.count));
             return (
@@ -308,7 +335,11 @@ export function ListTree({
                   {i}
                 </span>
                 <span className={cc([styles.value, info.item === 'bytes' && styles.hex])}>
-                  {row ? itemPreview(t, info.item, row) : '…'}
+                  {row
+                    ? itemPreview(t, info.item, row)
+                    : kept && old
+                      ? itemPreview(t, kept.item, old)
+                      : '…'}
                   {reading && <span className={styles.reading}> {reading}</span>}
                 </span>
                 {onPin && (

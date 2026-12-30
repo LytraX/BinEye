@@ -165,6 +165,7 @@ private:
     // A fixed tag is a number, in the byte order chosen; EMV's is written as its bytes are
     void tag(record::TreeBuilder& b, size_t at, size_t bytes) const {
         uint8_t t[kMaxTag];
+        bytes = std::min(bytes, kMaxTag);
         for (size_t i = 0; i < bytes; ++i) t[i] = d_[at + (!emv_ && little_ ? bytes - 1 - i : i)];
         b.string("tag", upperHex(t, bytes));
         if (!emv_) b.number("tagNumber", number(at, bytes));

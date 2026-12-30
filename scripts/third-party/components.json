@@ -361,6 +361,15 @@
       "home": "https://www.iana.org/assignments/character-sets"
     },
     {
+      "name": "Name, place and word lists of faker-cxx",
+      "version": "4.4.1",
+      "license": "MIT",
+      "kind": "data",
+      "ships": "engine",
+      "home": "https://github.com/cieslarmichal/faker-cxx",
+      "text": "faker-cxx.txt"
+    },
+    {
       "name": "IERS leap second list",
       "version": "(expires 2027-06-28)",
       "license": "LicenseRef-Public-Domain",

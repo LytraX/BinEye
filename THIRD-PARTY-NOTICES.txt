@@ -200,6 +200,8 @@ In BitsMixer's engine (desktop, command line, web and VS Code)
   MurmurHash3 (SMHasher, 2016-01-09) - public domain
       https://github.com/aappleby/smhasher
       by Austin Appleby; BinEye's code is written from it
+  Name, place and word lists of faker-cxx 4.4.1 - MIT
+      https://github.com/cieslarmichal/faker-cxx
   nayuki-qr-code-generator 1.8.0#1 - MIT
       https://www.nayuki.io/page/qr-code-generator-library
   nlohmann-json 3.12.0#2 - MIT
@@ -412,6 +414,8 @@ MIT, for:
       Copyright (c) 2024 [Motion](https://motion.dev) B.V.
   motion-utils
       Copyright (c) 2024 [Motion](https://motion.dev) B.V.
+  Name, place and word lists of faker-cxx
+      Copyright (c) 2023 Michal Cieslar
   nanoid
       Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>
   nlohmann-json

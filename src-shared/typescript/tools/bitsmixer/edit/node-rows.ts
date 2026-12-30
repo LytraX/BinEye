@@ -16,6 +16,7 @@ import { chainPortLabel, promotedParams } from '@shared/tools/bitsmixer/chain-te
 import { legend } from '@shared/tools/bitsmixer/date-pattern-legend';
 import { encodingOrDefault } from '@shared/tools/bitsmixer/encodings/encodings';
 import type { OpParam, OpSpec } from '@shared/tools/bitsmixer/op-spec';
+import { fakeFieldsSize } from '@shared/tools/bitsmixer/projection/fake-fields';
 import { opText, specOf, valueTexts } from '@shared/tools/bitsmixer/ops';
 import {
   outputsShownOf,
@@ -166,6 +167,8 @@ function controlOf(op: string, p: OpParam, value: BmParam | undefined, form?: st
       return { width: 168, height: 58 };
     case 'regex':
       return { width: 202, height: 34 };
+    case 'fakeFields':
+      return fakeFieldsSize(text);
     case 'datePattern':
       return datePattern(text);
     case 'text': {
@@ -194,7 +197,8 @@ function paramRow(
 ): Row {
   const { heightIn, ...control } = controlOf(op, p, value, form);
   if (wired && p.control === 'number') control.height = WIRED_NUMBER;
-  const beside = FRAME + ROW_SIDES + textWidth(label, 14) + ROW_GAP;
+  const over = p.control === 'fakeFields';
+  const beside = over ? FRAME : FRAME + ROW_SIDES + textWidth(label, 14) + ROW_GAP;
   return {
     id,
     height: control.height,

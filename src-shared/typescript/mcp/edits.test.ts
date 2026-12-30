@@ -675,9 +675,17 @@ describe('create_document', () => {
   });
 
   it('makes a Words document as the app’s New does', async () => {
-    const { log } = await ask('create_document', { document: WORDS });
-    const read = parseDocument(new TextDecoder().decode(log.written[WORDS]));
+    const document = '/out/numbers.words.bineye';
+    const { log } = await ask('create_document', { document });
+    const read = parseDocument(new TextDecoder().decode(log.written[document]));
     expect(read.success && read.document.sheets.map(s => s.type)).toEqual(['number']);
+  });
+
+  it('refuses an ending no new document has, and names those that have one', async () => {
+    const { structuredContent, log } = await ask('create_document', { document: WORDS });
+    expect(structuredContent.error?.key).toBe('mcp.tools.create_document.extension');
+    expect(structuredContent.error?.text).toContain('.words.bineye');
+    expect(log.written).toEqual({});
   });
 
   it('never over a file there', async () => {

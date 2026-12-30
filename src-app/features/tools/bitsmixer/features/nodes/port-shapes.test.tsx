@@ -311,8 +311,8 @@ it('renders free sockets, keeps wiring out of the row menu and shows the edit ar
   });
   expect(screen.getByPlaceholderText('empty')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Row menu' }));
-  expect(screen.getByRole('button', { name: 'Duplicate row' })).toBeVisible();
-  expect(screen.queryByRole('button', { name: /Wire the/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('menuitem', { name: 'Duplicate row' })).toBeVisible();
+  expect(screen.queryByRole('menuitem', { name: /Wire the/ })).not.toBeInTheDocument();
   act(() => {
     wire(input, 'out', tree, leaf + ':name');
     wire(number, 'out', tree, leaf + ':value');

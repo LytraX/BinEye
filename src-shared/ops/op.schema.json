@@ -568,6 +568,7 @@
                   "bytes",
                   "text",
                   "datePattern",
+                  "fakeFields",
                   "regex",
                   "encoding",
                   "bits",

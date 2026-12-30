@@ -9,7 +9,7 @@ still going for the older commit.
 | Workflow | When | What |
 | --- | --- | --- |
 | **Checks** (`checks.yml`) | every pull request | the checks below; 15 minutes at most |
-| **Checks (C++)** (`checks-cpp.yml`) | a change to the desktop app (`src-bin`), CMake, vcpkg, the engine and its ops, `bineye-cli` (`src-cli`, `scripts/cli`) or the TypeScript it runs (`src-shared/typescript`, the texts) | the desktop app compiled on Ubuntu 22.04 with GCC 12; `bineye-cli` built there and its three checks run: the ops' examples, results written into files, and the agents' server |
+| **Checks (C++)** (`checks-cpp.yml`) | a change to the desktop app (`src-bin`), CMake, vcpkg, the engine and its ops, `bineye-cli` (`src-cli`, `scripts/cli`) or the TypeScript it runs (`src-shared/typescript`, the texts) | the desktop app compiled on Ubuntu 22.04 with GCC 12, where a warning in our own code fails it; `bineye-cli` built there and its three checks run: the ops' examples, results written into files, and the agents' server |
 | **BitsMixer engine** (`bitsmixer-engine.yml`) | a change to the engine, the ops, their scripts or the formats they read | the ops' schema, the code's format and the libraries' licenses; the engine and its vectors natively (Linux and Windows; only Linux on a pull request that changes nothing but TypeScript) and as WebAssembly, with the same results. Not on the pull request but every night on `master`: macOS, AddressSanitizer and ThreadSanitizer, and a short fuzz run of what changed that day. Every op is fuzzed longer once a week |
 | **Float full** (`float-full.yml`) | a change under `src-shared/typescript/utils/float` | every case of the float core's sample plan (below) |
 
@@ -30,7 +30,7 @@ so a release is built from its sources alone. To run macOS, the sanitizers and t
 start **BitsMixer engine** there by hand:
 
 ```sh
-gh workflow run bitsmixer-engine.yml --ref <branch>
+gh workflow run bitsmixer-engine.yml --ref <branch> -f macos=true
 ```
 
 **Checks** builds the web app and the extension without BitsMixer's WebAssembly engine, so it passes

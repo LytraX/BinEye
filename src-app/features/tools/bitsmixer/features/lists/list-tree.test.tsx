@@ -169,3 +169,45 @@ it('disables copies that need to read an oversized item', async () => {
   expect(writeText.mock.calls).toEqual([['$[3]']]);
   expect(request).not.toHaveBeenCalled();
 });
+
+test('the rows of a list stay while the next one of the same output is read', async () => {
+  const list = (indexOffset: number): ListInfo => ({
+    item: 'text',
+    source: false,
+    count: 1,
+    indexOffset,
+    stride: 3,
+    base: 0,
+    lastLength: 3,
+    skipped: 0,
+    firstSkipped: 0,
+    size: indexOffset + LIST_TRAILER,
+  });
+  const view = (info: ListInfo, node = 'list') => (
+    <I18nextProvider i18n={i18n}>
+      <ListTree monitor="tree" node={node} port="out" info={info} width={280} height={180} />
+    </I18nextProvider>
+  );
+  const answer = (word: string) =>
+    request.mockImplementation(() => ({
+      result: Promise.resolve({ bytes: new TextEncoder().encode(word) }),
+    }));
+  answer('one');
+  const { container, rerender } = render(view(list(3)));
+  const row = () => container.querySelector('[data-bm-list-row="0"]')?.textContent;
+  await waitFor(() => expect(row()).toContain('one'));
+
+  // Two lists come before the rows of either are read
+  request.mockImplementation(() => ({ result: new Promise(() => undefined) }));
+  rerender(view(list(4)));
+  rerender(view(list(5)));
+  expect(row()).toContain('one');
+
+  answer('two');
+  rerender(view(list(6)));
+  expect(row()).toContain('one');
+  await waitFor(() => expect(row()).toContain('two'));
+  request.mockImplementation(() => ({ result: new Promise(() => undefined) }));
+  rerender(view(list(6), 'another'));
+  expect(row()).toBe('0…');
+});

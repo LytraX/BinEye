@@ -403,7 +403,7 @@ private:
         p.interlaced = b.interlaced();
         p.delay = uint32_t{control_.delay} * 10;
         p.delayOf = 1000;
-        constexpr uint8_t kRules[4] = {kDisposeNone, kDisposeNone, kDisposeBackground,
+        constexpr Dispose kRules[4] = {kDisposeNone, kDisposeNone, kDisposeBackground,
                                        kDisposePrevious};
         p.dispose = control_.disposal < 4 ? kRules[control_.disposal] : kDisposeUnknown;
         p.blend = kBlendOver;

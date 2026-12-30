@@ -152,7 +152,8 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
             -DVCPKG_TARGET_TRIPLET=x64-linux \
             -DWEBVIEW_SOURCE_DIR="$GITHUB_WORKSPACE/webview" \
-            -DBINEYE_HEADLESS_SCRIPT="$GITHUB_WORKSPACE/dist-script/cli.js" "${launcher[@]}"
+            -DBINEYE_HEADLESS_SCRIPT="$GITHUB_WORKSPACE/dist-script/cli.js" \
+            -DBINEYE_WARNINGS_AS_ERRORS=ON "${launcher[@]}"
           cmake --build build
           bash scripts/ci/check-linux-needs.sh build/BinEye
           if [ -n "${BINEYE_CCACHE:-}" ] && [ -s "${CCACHE_STATSLOG:-}" ]; then
@@ -176,7 +177,8 @@ jobs:
           cmake -S src-cli -B build-cli -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
             -DVCPKG_TARGET_TRIPLET=x64-linux -DBM_NODE=node \
-            -DVCPKG_INSTALLED_DIR="$GITHUB_WORKSPACE/build/vcpkg_installed" "${launcher[@]}"
+            -DVCPKG_INSTALLED_DIR="$GITHUB_WORKSPACE/build/vcpkg_installed" \
+            -DBINEYE_WARNINGS_AS_ERRORS=ON "${launcher[@]}"
           cmake --build build-cli
           build-cli/bineye-cli --version
 

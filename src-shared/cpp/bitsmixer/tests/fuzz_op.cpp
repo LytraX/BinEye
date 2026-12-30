@@ -31,8 +31,13 @@ struct Reader {
     }
 };
 
-RawParam pickParam(const ParamSpec& s, Reader& r) {
+RawParam pickParam(const ParamSpec& s, Reader& r, bool takesRest) {
     uint8_t b = r.byte();
+    if (takesRest) {
+        std::string v(reinterpret_cast<const char*>(r.p), r.n);
+        r.n = 0;
+        return RawParam::ofString(std::move(v));
+    }
     switch (s.type) {
     case ParamType::Enum:
         // Mostly a real value; sometimes an unknown one
@@ -112,7 +117,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     Reader r{data, size};
     RawParams params;
     for (auto& p : spec->params) {
-        if (r.byte() & 1) params[p.id] = pickParam(p, r); // else the default
+        // An op without inputs has nothing else to read: its JSON (Fake data's fields) gets all
+        // the bytes left, where a text of 15 would never be a valid one
+        bool takesRest = spec->inputs.empty() && p.canonicalJson;
+        if (r.byte() & 1) params[p.id] = pickParam(p, r, takesRest); // else the default
     }
     RunOptions opt;
     // The engine's own time limit: parameters a run is slow on by design (scrypt's r

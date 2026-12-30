@@ -248,11 +248,11 @@ describe('Stop', () => {
         [{ tool, args }]
       );
     const create = (end: (log: StandInLog) => void) =>
-      files('create_document', { document: '/work/new.bineye' }, (command, log) => {
-        if (digest(command) && log.written['/work/new.bineye']) end(log);
+      files('create_document', { document: '/work/new.words.bineye' }, (command, log) => {
+        if (digest(command) && log.written['/work/new.words.bineye']) end(log);
       });
     const made = ({ written }: StandInLog) =>
-      createHash('sha256').update(written['/work/new.bineye']).digest('hex');
+      createHash('sha256').update(written['/work/new.words.bineye']).digest('hex');
 
     it('isn’t told as a time that ran out, and nothing is written after it', async () => {
       const { replies, log } = await files(
@@ -285,7 +285,7 @@ describe('Stop', () => {
     it('says that a file was written before it, with its revision', async () => {
       const { replies, log } = await create(its => (its.agentStopped = true));
       expect(replies[0].key).toBe('mcp.app.stopped');
-      expect(replies[0].text).toContain('new.bineye was written');
+      expect(replies[0].text).toContain('new.words.bineye was written');
       expect(replies[0].text).toContain(made(log));
     });
 
@@ -616,9 +616,9 @@ describe('a document open in BinEye', () => {
         agents: { on: true, allowed: [] },
         allowed: { write: ['/work'] },
         files: { '/work/a.bineye': 'x' },
-        inApp: ['/work/a.bineye', '/work/b.bineye'],
+        inApp: ['/work/a.bineye', '/work/b.words.bineye'],
       },
-      [{ tool: 'create_document', args: { document: '/work/b.bineye' } }]
+      [{ tool: 'create_document', args: { document: '/work/b.words.bineye' } }]
     );
     expect(replies[0].key).toBe('cli.write.openInApp');
     expect(replies[0].text).toContain('close it there');

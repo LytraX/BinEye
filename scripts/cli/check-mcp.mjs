@@ -1006,7 +1006,7 @@ async function wordsSession(call, where) {
 }
 
 console.log('# a calculator in Words');
-const wordsFile = join(written, 'adder.bineye');
+const wordsFile = join(written, 'adder.words.bineye');
 {
   const server = startServer(['--allow-write', written]);
   await server.start();
@@ -1183,7 +1183,7 @@ if (options.app) {
     );
     expect('bytes its file holds', tail.content.text ?? tail.said, 'ZZZZ');
 
-    const words = join(written, 'open-words.bineye');
+    const words = join(written, 'open.words.bineye');
     await live.call('create_document', { document: words });
     const there = (await live.call('open_app', { document: words })).structuredContent;
     const last = await wordsSession((tool, args) => {

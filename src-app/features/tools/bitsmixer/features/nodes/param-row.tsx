@@ -21,6 +21,7 @@ import { TextField } from '@ui/controls/text-field/text-field';
 import { bytesToHex } from '@shared/utils/hex';
 import { RegexField } from './regex-field';
 import { DatePatternField } from './date-pattern-field';
+import { FakeFields } from '../fake-fields/fake-fields';
 import { ParamAction } from './param-action';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import { alphabetProblem } from '@shared/tools/bitsmixer/alphabet';
@@ -600,6 +601,17 @@ export const ParamRow = memo(function ParamRow({
         />
       );
       break;
+    case 'fakeFields':
+      control = (
+        <FakeFields
+          nodeId={nodeId}
+          value={typeof value === 'string' ? value : ''}
+          label={label}
+          disabled={off}
+          onChange={setParam}
+        />
+      );
+      break;
     case 'regex':
       control = (
         <RegexField
@@ -658,7 +670,9 @@ export const ParamRow = memo(function ParamRow({
         param.control === 'datePattern' ||
         param.control === 'regex'
           ? styles.rowTall
-          : styles.row
+          : param.control === 'fakeFields'
+            ? styles.rowBlock
+            : styles.row
       }
     >
       {/* The port's anchor: the label's line, whatever the control beside it */}

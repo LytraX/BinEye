@@ -115,7 +115,6 @@
   align-content: start;
   row-gap: 1px;
   scrollbar-width: thin;
-  // The drop line's frame while a row is dragged
   position: relative;
 }
 
@@ -173,35 +172,30 @@
 }
 
 .item:hover .grip,
-.rowDragged .grip {
+.item[data-row-held] .grip {
   opacity: 1;
-}
-
-.rowsDragging,
-.rowsDragging * {
-  cursor: grabbing !important;
-}
-
-.rowDragged {
-  opacity: 0.55;
-}
-
-// Where a dragged row would go: a line in the gap
-.dropLine {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  height: 2px;
-  margin-top: -1px;
-  border-radius: 1px;
-  background-color: var(--joy-colour-app-accent-line);
-  pointer-events: none;
-  z-index: 2;
 }
 
 .rowSelected::before,
 .rowSelected:hover::before {
   background-color: var(--joy-colour-app-row-selected);
+}
+
+// The row held by its grip lies over the others, with a ground they don't show through
+.item[data-row-held] {
+  z-index: 1;
+
+  &::before {
+    inset-inline-start: -12px;
+    background:
+      linear-gradient(var(--joy-colour-app-row-selected) 0 0), var(--node-background-color);
+    box-shadow: 0 2px 8px var(--joy-colour-app-shadow-drag);
+    transition: box-shadow 150ms;
+  }
+
+  &[data-row-held='settling']::before {
+    box-shadow: none;
+  }
 }
 
 // The chips' line: a subgrid of the block, so the columns line up in every row
@@ -216,6 +210,14 @@
 
 .row_off {
   opacity: 0.45;
+}
+
+.row_off[data-row-held] {
+  opacity: 1;
+
+  > * {
+    opacity: 0.45;
+  }
 }
 
 .state {

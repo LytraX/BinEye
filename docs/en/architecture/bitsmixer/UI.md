@@ -2927,7 +2927,9 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   from their place and use accessible names without hover tooltips. Use an anchored hint when
   an icon needs words, such as a sidebar pin that keeps a tab across sessions.
 - **A new value** (an edit upstream): the old rows stay as a stale layer until the new trailer and
-  the rows' items are read, or 1 s (as the hex monitor's: no blank frame). What was open
+  the rows' items are read, or 1 s (as the hex monitor's: no blank frame). A value replaced before
+  its own rows were read leaves the rows shown as they are, and its second starts anew, so values that come
+  fast never blank the tree. The bar's "…" comes after 300 ms, with the dim. What was open
   is opened again by position (`use-open-tree.ts`): the same shape opens the same rows.
 - **The polish of the other monitors:** the dark monitor header with the monitor's icon, the bar with
   the size and the values' count, the corner resize (at least 340 × 200; the rows follow the drag,
@@ -3621,7 +3623,8 @@ byte (`useItemErrorHighlight`, `listSources`).
   strip reads it), a screen at a time (`list-tree.tsx`); its bar says the summary ("list · 12
   numbers"), and the footer the selected row's path, its index (`[8]`). A row picked is marked in
   the Hex and Text views of the list's source when its items are ranges of one; its copy button
-  copies the item's value (a text's text, a number's digits, bytes as hex). A row has the pin
+  copies the item's value (a text's text, a number's digits, bytes as hex). While a new list's rows are
+  read, the last one's stay, for a second at most; what is done with a row (a copy, a mark) waits for the new one. A row has the pin
   button, as a record row has (below).
 - **The Hex and Text views** show one item at a time, its bytes exactly, nothing joined (Join puts
   them together), with a stepper in the bar, "‹ 7 / 12 ›", as Repeat's passes are stepped through.
@@ -3832,7 +3835,7 @@ says what each does. Their hovers say a character is a code point and that no lo
   large values. While a new value's lines are counted, the bar keeps what it showed (the last
   count, or nothing for a new source) and says "Counting lines…" only once counting has gone on for
   500 ms; between two chunks of a large value's count it doesn't blank (`use-line-index.ts` keeps
-  `counting` while more is asked). Stepping a list of short items shows no "Counting" at all. The
+  `counting` while more is asked). Each value has its own 500 ms, also when they come fast. Stepping a list of short items shows no "Counting" at all. The
   Hex view's bar and the strips don't flash either.
 - **Change case's To** has five choices (Upper, Lower, Title, Upper first, Lower first): a select,
   as UI.md's segmented control takes two to four.
@@ -3900,6 +3903,46 @@ A Tree can use Chain inputs. Its template stays internal. Saved Tree nodes store
 rows under `outline` with `treeVersion: 1`. An outline that breaks a row
 rule opens as an opaque node. The document preserves that node and its wire
 references on save.
+
+What a row is made of is in `features/tree/row-parts.tsx`, which Fake data's fields are drawn with too:
+the handle, the kind, the switch, the buttons at the end with their menu, the sentence under a row that
+is wrong and the line where a dragged row would go.
+
+## Rows dragged by their grip
+
+The rows of Fake data, Check and the Tree node are dragged the same way (`node-canvas/geometry/`). The hand
+is closed from the press on, wherever the pointer is (`grip-press.ts`): a cover lies over the page
+until the drag is over, as for a tab. The wheel scrolls the list, and so does the pointer near its top or
+bottom edge, faster the nearer it is, by time and not by frame. Escape, a release outside the
+window and a window that loses the focus change nothing, and a change of the rows meanwhile (an undo, an
+agent) gives the drag up. Nothing of a drag makes the list longer.
+
+- **Fake data and Check: the rows move** (`useRowMove`). The row held follows the pointer inside the
+  list, over the others, on an opaque ground, and they slide out of its way in 150 ms. Its place changes
+  when its edge passes the middle of a neighbour, measured where the rows lay at the press: a tall row
+  doesn't go to and fro over a short one. Let go, it settles in the gap, and only then the list
+  is put in its new order, in one change. Until then the rows' `transform`s are all that changes, written on
+  the elements: React keeps its order and draws nothing. With `prefers-reduced-motion` nothing slides.
+- **The Tree node: a line** (`useRowDrag`), as a drag there also decides the depth.
+
+## Fake data's fields
+
+Fake data is an op node whose `fields` parameter has a control of its own, `fakeFields`
+(`features/fake-fields/`), as wide as the node with the label over it: a row a field, with its name,
+its kind and its settings, those that don't fit on a second line. Twelve rows show, then the list
+scrolls. The parameter is one JSON text ([ENGINE.md, Fake data](ENGINE.md#fake-data)), which
+`projection/fake-fields.ts` reads and writes, so undo, copy, chains and agents have nothing of their own
+to do for it.
+
+- **The engine alone checks the fields.** What is typed is written as it is, also when it is no number
+  or a name that another field has, and the engine's error names the field by its id: its sentence shows
+  under that row. A number is written as a JSON number only when that keeps it as it was typed
+  (`9.90` and a number of more than 15 digits are text).
+- A setting at its default isn't written. A field that gets another kind keeps its id, its name and
+  *Empty*, and loses the old kind's settings.
+- **Alt+Up** and **Alt+Down** move the selected field, as they do a Tree's row.
+- Text that these rows can't show (another version, a kind they don't know) is a text field, to be put
+  right by hand.
 
 ## The Template node
 
@@ -4097,10 +4140,8 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
   ports wired, free and kept, every node's bottom edge.
 - **Rows, moved and read:**
   - **A row dragged by its grip:** a grip (`LuGripVertical`) at the row's left edge, shown on
-    hover (and hidden on every row while a drag is under way); the drop place is a line in the gap
-    between two rows. Escape and a release outside the window cancel. The list scrolls on animation
-    frames while the pointer is at its top or bottom edge. It moves the row as _Move up_ and
-    _Move down_ do (`useRowDrag`, `dropPlace`, tested). Revealing a row from status focuses the list.
+    hover; the rows move ([Rows dragged by their grip](#rows-dragged-by-their-grip)). It moves the row as
+    _Move up_ and _Move down_ do. Revealing a row from status focuses the list.
   - **A _starts with_ or _ends with_ failure** highlights the compared range at the value's start
     or end (the typed value's length, or the other input's size: `edgeRange`), in the Hex and Text
     views of the left value, as a difference is.

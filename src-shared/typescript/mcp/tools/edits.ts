@@ -102,6 +102,13 @@ const listIn = <T extends object>(
   ref: (item: T) => string
 ) => (items.length ? { [list]: room.fill(list, items, item => ({ ref: ref(item) })) } : {});
 
+/** What a new document is by its file's ending: plain .bineye, as older Words documents have, makes none */
+export function newDocumentKind(path: string): 'bitsmixer' | 'words' | null {
+  const lower = path.toLowerCase();
+  if (lower.endsWith('.bitsmixer.bineye')) return 'bitsmixer';
+  return lower.endsWith('.words.bineye') ? 'words' : null;
+}
+
 export const createDocumentTool: McpTool = {
   name: 'create_document',
   title: 'mcp.tools.create_document.title',
@@ -132,9 +139,8 @@ export const createDocumentTool: McpTool = {
   call(args) {
     const path = bineyeHost.absolutePath(fullPath(String(args.document)));
     const name = typeof args.sheet === 'string' && args.sheet.trim() ? args.sheet.trim() : null;
-    const lower = path.toLowerCase();
-    const bitsMixer = lower.endsWith('.bitsmixer.bineye');
-    if (!bitsMixer && !lower.endsWith('.bineye'))
+    const tool = newDocumentKind(path);
+    if (!tool)
       throw new ToolRefusal({
         key: 'mcp.tools.create_document.extension',
         text: say('mcp.tools.create_document.extension', { path }),
@@ -143,7 +149,7 @@ export const createDocumentTool: McpTool = {
     let named = false;
     let sheet: string;
     try {
-      if (bitsMixer) {
+      if (tool === 'bitsmixer') {
         const manifest = createManifest();
         if (name) manifest.sheets[0].displayName = name;
         sheet = manifest.sheets[0].displayName;
@@ -163,7 +169,7 @@ export const createDocumentTool: McpTool = {
     return Promise.resolve({
       value: {
         document: baseName(path),
-        tool: bitsMixer ? 'bitsmixer' : 'words',
+        tool,
         revision: revisionOf(path),
         sheet,
       },

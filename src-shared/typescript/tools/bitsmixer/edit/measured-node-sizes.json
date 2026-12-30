@@ -155,6 +155,7 @@
   "format.toml.format": {"node":{"kind":"op","op":"format.toml.format"},"width":300,"height":106,"ports":{"in":45,"out":84}},
   "format.xml.format": {"node":{"kind":"op","op":"format.xml.format"},"width":388,"height":250,"ports":{"in":45,"out":228}},
   "format.yaml.format": {"node":{"kind":"op","op":"format.yaml.format"},"width":300,"height":134,"ports":{"in":45,"out":112}},
+  "generate.fake.data": {"node":{"kind":"op","op":"generate.fake.data"},"width":460,"height":447,"ports":{"rows":48,"seed":142,"out":425}},
   "generate.fill.counter": {"node":{"kind":"op","op":"generate.fill.counter"},"width":311,"height":309,"ports":{"start":104,"step":162,"count":221,"out":287}},
   "generate.fill.pattern": {"node":{"kind":"op","op":"generate.fill.pattern"},"width":372,"height":180,"ports":{"pattern":48,"size":92,"out":158}},
   "generate.fill.zeros": {"node":{"kind":"op","op":"generate.fill.zeros"},"width":300,"height":136,"ports":{"size":48,"out":114}},

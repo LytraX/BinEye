@@ -120,6 +120,8 @@ export const CONTROL_TYPES = {
   bytes: ['bytes'],
   text: ['text'],
   datePattern: ['text'],
+  // Fake data's fields, a row each (the JSON text fake-fields.ts reads and writes)
+  fakeFields: ['text'],
   regex: ['regex'],
   encoding: ['encoding'],
   bits: ['int', 'number'],

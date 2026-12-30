@@ -8,6 +8,7 @@ interface Props {
   text: string;
   pending: boolean;
   reset: string;
+  value?: number;
 }
 
 describe('useSteadyText', () => {
@@ -15,7 +16,9 @@ describe('useSteadyText', () => {
   afterEach(() => jest.useRealTimers());
 
   const render = (p: Props) =>
-    renderHook((q: Props) => useSteadyText(q.text, q.pending, q.reset), { initialProps: p });
+    renderHook((q: Props) => useSteadyText(q.text, q.pending, q.reset, q.value), {
+      initialProps: p,
+    });
 
   it('keeps the last settled text while pending, then shows the pending one after the delay', () => {
     const h = render({ text: '3 lines', pending: false, reset: 'a' });
@@ -52,6 +55,17 @@ describe('useSteadyText', () => {
     const h = render({ text: '3 lines', pending: false, reset: 'a' });
     h.rerender({ text: '', pending: true, reset: 'b' });
     expect(h.result.current).toBe('');
+  });
+
+  it('each value of values that come one on another waits its own delay', () => {
+    const h = render({ text: '3 lines', pending: false, reset: 'a', value: 0 });
+    for (const value of [1, 2, 3, 4]) {
+      h.rerender({ text: 'Counting…', pending: true, reset: 'a', value });
+      act(() => jest.advanceTimersByTime(STEADY_MS - 1));
+      expect(h.result.current).toBe('3 lines');
+    }
+    act(() => jest.advanceTimersByTime(1));
+    expect(h.result.current).toBe('Counting…');
   });
 
   it('each pending stretch waits its own delay', () => {

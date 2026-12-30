@@ -333,10 +333,11 @@ describe('a save', () => {
     const save = (more: object) =>
       act(() => one.finish('save_document', { document: openId, ...more }));
     expect((await save({})).error?.key).toBe('mcp.app.noFile');
-    expect((await save({ path: '/work/a.bineye' })).error?.key).toContain('readOnly');
+    expect((await save({ path: '/work/a.words.bineye' })).error?.key).toContain('readOnly');
     expect((await save({ path: '/out/a.bitsmixer.bineye' })).error?.key).toContain('extension');
-    const saved = await save({ path: '/out/a.bineye' });
-    expect(saved).toMatchObject({ file: '/out/a.bineye', openId, revision });
+    expect((await save({ path: '/out/a.bineye' })).error?.key).toContain('extension');
+    const saved = await save({ path: '/out/a.words.bineye' });
+    expect(saved).toMatchObject({ file: '/out/a.words.bineye', openId, revision });
     expect((await save({})).error).toBeUndefined();
     expect(useDialogStore.getState().open).toBe(false);
   });
@@ -346,7 +347,7 @@ describe('a save', () => {
     const { openId } = await call(one, 'create_document', { tool: 'words' });
     const error = jest.spyOn(console, 'error').mockImplementation();
     const reply = await act(() =>
-      one.finish('save_document', { document: openId, path: '/out/full.bineye' })
+      one.finish('save_document', { document: openId, path: '/out/full.words.bineye' })
     );
     expect(error).toHaveBeenCalledTimes(1);
     error.mockRestore();

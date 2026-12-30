@@ -269,12 +269,15 @@ std::string stampTime(const std::string& stamp) {
     // w:<size>:<FILETIME>:...  or  p:<size>:<mtime ns>:...
     size_t a = stamp.find(':'), b = stamp.find(':', a + 1), c = stamp.find(':', b + 1);
     if (a == std::string::npos || b == std::string::npos || c == std::string::npos) return {};
-    unsigned long long v = std::strtoull(stamp.substr(b + 1, c - b - 1).c_str(), nullptr, 10);
+    const long long v = std::strtoll(stamp.substr(b + 1, c - b - 1).c_str(), nullptr, 10);
+    // Counted from 1570, before the first date of either: Windows' gmtime_s refuses a negative
+    // time. The calendar repeats after 400 years
+    constexpr long long kFourCenturies = 146097LL * 86400 * 1000;
     long long ms;
     if (startsWith(stamp, "w:")) {
-        ms = static_cast<long long>(v / 10000ULL) - 11644473600000LL;
+        ms = v / 10000 - 11644473600000LL + kFourCenturies;
     } else if (startsWith(stamp, "p:")) {
-        ms = static_cast<long long>(v / 1000000ULL);
+        ms = v / 1000000 - (v % 1000000 < 0 ? 1 : 0) + kFourCenturies;
     } else {
         return {};
     }
@@ -285,8 +288,8 @@ std::string stampTime(const std::string& stamp) {
 #else
     gmtime_r(&secs, &tm);
 #endif
-    char buf[40];
-    std::snprintf(buf, sizeof buf, "%04d-%02d-%02dT%02d:%02d:%02d.%03dZ", tm.tm_year + 1900,
+    char buf[96]; // room for the seven numbers at an int's full width
+    std::snprintf(buf, sizeof buf, "%04d-%02d-%02dT%02d:%02d:%02d.%03dZ", tm.tm_year + 1500,
                   tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec,
                   static_cast<int>(ms % 1000));
     return buf;

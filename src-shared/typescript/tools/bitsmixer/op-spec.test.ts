@@ -421,6 +421,7 @@ describe('BitsMixer ops', () => {
       'image.analyse.histogram': 'several ports, no passThrough',
       // The Tree node's rows: slots of any type in, a tree out
       'record.tree.build': 'bytes in, record out',
+      'generate.fake.data': 'no input',
       'generate.fill.counter': 'no input',
       'generate.fill.pattern': 'no input',
       'generate.fill.zeros': 'no input',

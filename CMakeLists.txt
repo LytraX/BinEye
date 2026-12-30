@@ -410,6 +410,14 @@ target_link_libraries(BinEye
     icons::res
 )
 
+if(BINEYE_WARNINGS_AS_ERRORS AND NOT MSVC)
+  foreach(target BinEye bineye_bm_engine bineye_agents)
+    if(TARGET ${target})
+      target_compile_options(${target} PRIVATE -Werror)
+    endif()
+  endforeach()
+endif()
+
 target_include_directories(BinEye PRIVATE
   ${CMAKE_BINARY_DIR}  # This is where cmrc.hpp is generated
   ${CMAKE_SOURCE_DIR}/src-bin

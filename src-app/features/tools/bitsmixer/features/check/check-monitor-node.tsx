@@ -7,7 +7,7 @@
  *   (`check-inputs.tsx`).
  * - **Rows:** `[what] [is] [against]` (`check-row.tsx`). One grid: the columns line up in every row.
  * - **Results:** the header's count, the status icon's *checks failed*.
- * - **Editing:** + Add a check, a row dragged by its grip (the drop place a line, Escape cancels), Up
+ * - **Editing:** + Add a check, a row dragged by its grip (use-row-move.ts), Up
  *   and Down between rows, Enter opens the row's *is*.
  * - **The engine:** nothing is evaluated here. Each row is hidden ops (projection/check.ts) whose
  *   values are read for the words; the outputs are the summary's.
@@ -17,7 +17,7 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { LuPlus } from 'react-icons/lu';
-import { useRowDrag } from '@features/node-canvas/geometry/use-row-drag';
+import { useRowMove } from '@features/node-canvas/geometry/use-row-move';
 import { useRequestedRow } from '@/bitsmixer/stores/row-selection';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
@@ -149,22 +149,12 @@ export function CheckMonitorView({
   const [openRow, setOpenRow] = useState<{ row: string; chip: 'what' | 'is'; seq: number } | null>(
     null
   );
-  const drag = useRowDrag(
-    listRef,
-    'data-bm-check-row',
-    (row, boxes, point) => {
-      const from = node.rows.findIndex(r => r.id === row);
-      if (from < 0 || !boxes.length) return null;
-      const { gap, to } = dropPlace(
-        boxes.map(box => box.rect),
-        from,
-        point.y
-      );
-      if (from === to) return null;
-      return { target: to, edge: boxes[gap]?.rect.top ?? boxes[boxes.length - 1].rect.bottom };
-    },
-    (row, to) => useSheetStore.getState().moveCheckRow(node.id, row, to)
+  const startMove = useRowMove(listRef, 'data-bm-check-row', node.rows, (row, index) =>
+    useSheetStore.getState().moveCheckRow(node.id, row, index)
   );
+  const latestStart = useRef(startMove);
+  latestStart.current = startMove;
+  const grip = useMemo(() => (row: string, e: React.MouseEvent) => latestStart.current(row, e), []);
   const letters = useLetters(node.inputs);
   const noAnchors = useMemo(() => new Map<string, React.RefObject<HTMLElement | null>>(), []);
   const anchors = nodeAnchors ?? noAnchors;
@@ -300,12 +290,7 @@ export function CheckMonitorView({
           <MonitorSaveButton node={node.id} />
         </span>
       </div>
-      <div
-        ref={listRef}
-        className={cc([styles.rows, drag.state && styles.rowsDragging])}
-        data-bm-check-rows={node.id}
-        tabIndex={-1}
-      >
+      <div ref={listRef} className={styles.rows} data-bm-check-rows={node.id} tabIndex={-1}>
         {node.rows.map((r, i) => (
           <CheckRowView
             key={r.id}
@@ -319,18 +304,9 @@ export function CheckMonitorView({
             selected={selected === r.id}
             onSelect={setSelected}
             open={openRow?.row === r.id ? openRow : null}
-            dragging={drag.state?.row === r.id}
-            dragActive={!!drag.state}
-            onGrip={drag.start}
+            onGrip={grip}
           />
         ))}
-        {drag.state && drag.state.lineY !== null && (
-          <div
-            className={styles.dropLine}
-            style={{ top: drag.state.lineY }}
-            data-bm-check-drop={drag.state.target}
-          />
-        )}
         <NodeActionButton
           className={styles.add}
           data-bm-check-add={node.id}
@@ -434,25 +410,3 @@ function CheckMonitorComponent(props: BmNodeProps<CheckMonitorModel>) {
 export const CheckMonitorNode = memo(CheckMonitorComponent);
 
 const NO_INFO: RowInfo = {};
-
-// ---- dragging a row ------------------------------------------------------------------------------
-
-/**
- * Where a row dragged from `from` goes for a pointer at `y`, given the rows' boxes: the gap before
- * the first row whose middle is below the pointer (`gap`, the rows' length after the last), and the
- * index the row takes after the move (`to`; equal to `from` where it stays). Exported for its test
- */
-export function dropPlace(
-  boxes: readonly { top: number; height: number }[],
-  from: number,
-  y: number
-): { gap: number; to: number } {
-  let gap = boxes.length;
-  for (let i = 0; i < boxes.length; i++) {
-    if (y < boxes[i].top + boxes[i].height / 2) {
-      gap = i;
-      break;
-    }
-  }
-  return { gap, to: gap > from ? gap - 1 : gap };
-}
