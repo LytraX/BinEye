@@ -26,13 +26,14 @@ The desktop app is drawn by the web view that comes with your system. That part 
 
 ## What our server sees
 
-Any server sees the internet address a request comes from, and the time. Ours also sees the address that was asked for and the name and version of the program that asked: your browser's, or `BinEye/4.3.0` for the check for updates. Our web server's access log keeps this for up to three months, then deletes it.
+Any server sees the internet address a request comes from, and the time. Ours also sees the address that was asked for and the name and version of the program that asked: your browser's, or `BinEye/4.4.0` for the check for updates. Our web server's access log keeps this for up to three months, then deletes it.
 
 The site is served through a content delivery network, which passes the requests on and so sees the same. It may ask your browser to report to it when the site can't be reached.
 
 ## What stays on your device
 
 - BinEye reads and writes the files that you choose to open or save.
+- BinEye reads your clipboard when you paste. To know whether *Paste* has something to offer, it also looks at what kind of thing is on it, such as a picture, a text or files, and not at what is in it.
 - It keeps your settings, and the documents you are working on, so they are there the next time you start it. The desktop app keeps them in your user folder, the web app in your browser's storage, and the extension in VS Code's.
 - The desktop app also keeps a list of the last 20 documents you opened or saved: the name of each, where it is on your device and when you last used it. It stays on your device. **Clear the list**, in the menu beside **Open**, empties it, and Settings → General turns it off.
 - The web app also keeps a copy of itself in your browser, so it starts and works offline.

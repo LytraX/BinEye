@@ -64,8 +64,9 @@ description: |
   In **BitsMixer** you put a file, a text or some bytes on a sheet, wire them through operations,
   and see the result of every step:
 
-  * more than 200 operations: decode and encode, hash, encrypt and sign, compress, search, compare
+  * more than 250 operations: decode and encode, hash, encrypt and sign, compress, search, compare
   * read formats, from JSON and certificates to photos and programs
+  * open a picture as pixels, read its QR codes, change it and save it again
   * look at any step as hex, text, a tree or a picture
   * check that a result is what you expect, and put your results in a report
   * turn the steps you use often into one node of your own

@@ -538,8 +538,7 @@ the app rounds and clamps. An op's `params` are the op's (below).
 
   It's how the parameter is shown, never its value: a number parameter's value is the same in
   any base. `"bin"` and `"oct"` are new in the schema's `forms`: a build before it
-  refuses a document that has one, as any value its schema doesn't know; BitsMixer's documents
-  haven't shipped yet (4.3.0).
+  refuses a document that has one, as any value its schema doesn't know. No release was such a build.
 - **Source kinds:** `file` (`linked` or `embedded`) and `data` (an Input node's bytes: `inline`
   up to 4 KiB, else `embedded`; a file loaded into it is copied, never linked: its `name`, and its
   `origin`).

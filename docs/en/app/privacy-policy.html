@@ -114,11 +114,12 @@
 <p>The Microsoft Store, the Snap Store and VS Code update BinEye themselves, by their own rules. BinEye asks for nothing there; the extension&#39;s page shows pictures from bineye.lytrax.io.</p>
 <p>The desktop app is drawn by the web view that comes with your system. That part of the system may make requests of its own, for example for its own updates. They aren&#39;t BinEye&#39;s: BinEye doesn&#39;t start them and puts nothing in them.</p>
 <h2>What our server sees</h2>
-<p>Any server sees the internet address a request comes from, and the time. Ours also sees the address that was asked for and the name and version of the program that asked: your browser&#39;s, or <code>BinEye/4.3.0</code> for the check for updates. Our web server&#39;s access log keeps this for up to three months, then deletes it.</p>
+<p>Any server sees the internet address a request comes from, and the time. Ours also sees the address that was asked for and the name and version of the program that asked: your browser&#39;s, or <code>BinEye/4.4.0</code> for the check for updates. Our web server&#39;s access log keeps this for up to three months, then deletes it.</p>
 <p>The site is served through a content delivery network, which passes the requests on and so sees the same. It may ask your browser to report to it when the site can&#39;t be reached.</p>
 <h2>What stays on your device</h2>
 <ul>
 <li>BinEye reads and writes the files that you choose to open or save.</li>
+<li>BinEye reads your clipboard when you paste. To know whether <em>Paste</em> has something to offer, it also looks at what kind of thing is on it, such as a picture, a text or files, and not at what is in it.</li>
 <li>It keeps your settings, and the documents you are working on, so they are there the next time you start it. The desktop app keeps them in your user folder, the web app in your browser&#39;s storage, and the extension in VS Code&#39;s.</li>
 <li>The desktop app also keeps a list of the last 20 documents you opened or saved: the name of each, where it is on your device and when you last used it. It stays on your device. <strong>Clear the list</strong>, in the menu beside <strong>Open</strong>, empties it, and Settings → General turns it off.</li>
 <li>The web app also keeps a copy of itself in your browser, so it starts and works offline.</li>

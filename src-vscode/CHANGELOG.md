@@ -1,5 +1,33 @@
 # Changelog
 
+## 4.4.0
+
+This release brings support for images to BitsMixer. You can open a JPEG, PNG, GIF, BMP, WebP or SVG, look at
+its pixels and their bytes, change it, compare it with another one and save it again. Animations work too.
+
+- **Read QR** finds the QR codes in a picture, turned or seen from an angle too, and reads them.
+- **Operations on pictures:** Decode image, Encode image, Encode animation, Make image, Pixels to bytes,
+  Channels, Split and Join channels, Bit plane, Lowest bits, Set palette, Crop, Turn, Convolve, Premultiply
+  alpha, Raster operation, Compare images, Histogram and Draw SVG.
+- **Fake data** makes a table of made-up data that looks real, up to 100,000 rows.
+- **More operations:** Checksum, Luhn, CMAC, BCD, LEB128, Parse TLV and Running total. A Diff gives its
+  patch as an output, and *Generate* fills keys, IVs, nonces and salts with random bytes.
+- **Several nodes at once**, on calculator sheets too: Shift and a drag draw a box around them, and they move
+  together. Put a titled frame around them, or press Delete.
+- **Copy and paste:** nodes with their wires, in a BitsMixer sheet or another document. A picture, a text or
+  files from outside become nodes too. To drop a file on the sheet, hold Shift.
+- **Move and Select** in a sheet's toolbar replace Drag Lock and say what a drag on the empty sheet does. The
+  settings `dragLock` keep their names and your values.
+- **The calculator has the monitor sidebar** that BitsMixer has: the monitor you select shows there at a
+  large size, in a tab that you can pin or lock.
+- *Edit in sidebar*, in the menu of an Input and of a List, gives a long text more room.
+- *Save to file* writes a list of images or of bytes as files into a folder.
+- The setting `bineye.showTooltips` turns off the tooltips that explain. Errors and cut-off text still show.
+- **Fixes:** Ctrl+S saves what you are typing in a BitsMixer field too, and an export that fails leaves the
+  old picture. Many wrong or missing results are repaired, and a node that stops the engine no longer stops
+  the rest of the sheet. The whole list is in
+  [BinEye's changelog](https://github.com/LytraX/BinEye/blob/master/CHANGELOG.md).
+
 ## 4.3.0
 
 The big news is **BitsMixer**, a second editor beside Words: `*.bitsmixer.bineye` documents open in
