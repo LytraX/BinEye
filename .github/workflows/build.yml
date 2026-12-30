@@ -988,7 +988,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod 755 snap/app/usr/bin/bineye
-          command -v mksquashfs > /dev/null 2>&1 || { sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends squashfs-tools; }
+          command -v mksquashfs > /dev/null 2>&1 || { timeout 300 sudo apt-get update -q && timeout 300 sudo apt-get install -y -q --no-install-recommends squashfs-tools; }
           sudo env SNAPCRAFT_BUILD_ENVIRONMENT=host snapcraft pack
           sudo chown -R "$(id -u):$(id -g)" parts stage prime "bineye_${VERSION}_amd64.snap"
           ls -l "bineye_${VERSION}_amd64.snap"
@@ -996,8 +996,8 @@ jobs:
       - name: Check the snap's contents
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends squashfs-tools
+          timeout 300 sudo apt-get update -q
+          timeout 300 sudo apt-get install -y -q --no-install-recommends squashfs-tools
           sq="$RUNNER_TEMP/sq"
           unsquashfs -q -d "$sq" "bineye_${VERSION}_amd64.snap" meta/snap.yaml meta/gui/bineye.desktop meta/gui/bineye.png usr/bin/bineye
           grep -qE "^version: \"?$VERSION\"?\$" "$sq/meta/snap.yaml"

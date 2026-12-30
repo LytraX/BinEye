@@ -123,8 +123,8 @@ jobs:
           snap="$RUNNER_TEMP/snap/${NAME}_${VERSION}_amd64.snap"
           [ -f "$snap" ] || fail "The artifact has no ${NAME}_${VERSION}_amd64.snap"
           ls -l "$snap"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends squashfs-tools
+          timeout 300 sudo apt-get update -q
+          timeout 300 sudo apt-get install -y -q --no-install-recommends squashfs-tools
           sq="$RUNNER_TEMP/sq"
           unsquashfs -q -d "$sq" "$snap" meta/snap.yaml meta/gui/bineye.desktop meta/gui/bineye.png usr/bin/bineye
           grep -q "^name: $NAME\$" "$sq/meta/snap.yaml" || fail "The snap is not $NAME"
