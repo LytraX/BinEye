@@ -475,6 +475,12 @@ key logger on macOS 26: the page receives ⌘S/⌘O/⌘N and, over the canvas, �
 text field the Edit keys act as standard field editing (⌘Z there undoes the typing, not the
 app's calculator undo).
 
+### The system's menu
+
+A webview's own right-click menu has *Reload*, which starts the page again and with it every undo
+history. In the desktop app the page lets it come only in a field that takes text and on selected text
+(`src-app/ui/no-system-menu.ts`), in every window of the app. A browser and VS Code keep theirs.
+
 ### Closing
 
 **The handshake.** A session change is written 250 ms after the change, and flushed when the page

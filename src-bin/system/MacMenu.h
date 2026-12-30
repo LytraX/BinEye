@@ -80,7 +80,7 @@ inline void install(const std::string& appName) {
         return; // set up once
     }
 
-    // Else AppKit adds its window tabs to the menus, and the tab bar's + makes no window here
+    // Else AppKit puts its window tabs in the Window menu, and the app has none
     NSWindow.allowsAutomaticWindowTabbing = NO;
 
     @autoreleasepool {

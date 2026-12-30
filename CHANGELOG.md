@@ -220,6 +220,24 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Fixed
 
+- Linux: above 100 % zoom, the text on a sheet's nodes is sharp. All of it was blurred.
+- Linux: a node that works takes little of the processor for its turning ring and its bar. Without a
+  graphics card they took several cores, which the work itself could have used.
+- Linux: the examples on the start screen can be read. Their texts lay on their pictures.
+- Linux: the AppImage's windows have BinEye's icon.
+- macOS: BinEye's documents have an icon in Finder. Theirs was a blank page.
+- macOS: the *Window* menu no longer offers window tabs, which BinEye doesn't have.
+- A right-click in the desktop app no longer brings the system's menu with *Reload*, which emptied the
+  undo history. In a text field and on selected text the menu is still there, with *Copy* and *Paste*.
+- The pointer stays the same during a drag of a node, a frame, a wire or a node out of the list. It
+  changed with everything it passed over.
+- Escape gives up a node that is dragged out of the list.
+- A node added by a wire's drag lies on whole pixels. It could lie between two, and looked blurred.
+- BitsMixer: a Diff with only one side wired leaves its outputs empty. They said *There's no node* with an
+  inner name.
+- BitsMixer: a linked file found with *Locate…* under another name shows its new name on the node.
+- BitsMixer: in the desktop app, a name typed without an ending for a saved file gets the ending that was
+  suggested. The file was saved without one.
 - BitsMixer: a view no longer blinks when new values come fast, such as while you type or press *Generate*
   several times. The Tree view went blank until the last value was there, a list's rows turned to "…"
   at each value, and the Text view's count of lines came and went.
