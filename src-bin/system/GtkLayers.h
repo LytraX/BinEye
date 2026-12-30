@@ -14,6 +14,7 @@
 #include <dlfcn.h>
 #include <type_traits>
 #include <gtk/gtk.h>
+#include <webkit2/webkit2.h>
 
 namespace GtkLayers {
 
@@ -21,9 +22,7 @@ namespace GtkLayers {
 inline void turnOff(webview::webview& w) {
     const auto view = w.browser_controller();
     if (!view.ok() || !view.value()) return;
-    void* settings = nullptr;
-    g_object_get(view.value(), "settings", &settings, nullptr);
-    if (!settings) return;
+    auto* settings = webkit_web_view_get_settings(WEBKIT_WEB_VIEW(view.value()));
 
     // Looked up, since the system's WebKitGTK can be older than these (2.42) and the app starts
     // there too
@@ -53,7 +52,6 @@ inline void turnOff(webview::webview& w) {
         }
         release(features);
     }
-    g_object_unref(settings);
 }
 
 } // namespace GtkLayers

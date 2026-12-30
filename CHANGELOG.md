@@ -224,7 +224,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - Linux: a node that works takes little of the processor for its turning ring and its bar. Without a
   graphics card they took several cores, which the work itself could have used.
 - Linux: the examples on the start screen can be read. Their texts lay on their pictures.
-- Linux: the AppImage's windows have BinEye's icon.
+- Linux: the AppImage's windows have BinEye's icon, on desktops that take it from the window. GNOME
+  takes it from the [menu entry](docs/en/setup/linux-install.md).
 - macOS: BinEye's documents have an icon in Finder. Theirs was a blank page.
 - macOS: the *Window* menu no longer offers window tabs, which BinEye doesn't have.
 - A right-click in the desktop app no longer brings the system's menu with *Reload*, which emptied the
