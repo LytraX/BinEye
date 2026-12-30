@@ -11,7 +11,7 @@ in VS Code, in the same editors as the BinEye app.
 
 ## What the editors do
 
-- **BitsMixer sheets.** Wire bytes through more than 200 operations: decode, decrypt, hash, parse,
+- **BitsMixer sheets.** Wire bytes through more than 250 operations: decode, decrypt, hash, parse,
   compare. Look at any step as hex, text, a tree or a picture, check that a result is what you expect,
   and put the results in a Report. Steps you use often become one node of your own, a chain.
 - **Number sheets.** One integer of 8 to 1024 bits. Click a bit to flip it, type a value in any
@@ -82,6 +82,7 @@ and a toggle changed in an editor's toolbar shows there too.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `bineye.showTooltips` | on | Shows the tooltips that explain. Errors and cut-off text are always shown. |
 | `bineye.words.calculator.dragLock` | on | A drag moves the sheet, on calculator sheets. Off, a drag on the empty sheet selects nodes, and Space with a drag moves it. |
 | `bineye.words.calculator.exportPngScale` | 2 | PNG export scale of a calculator sheet, 1× to 4×. |
 | `bineye.bitsmixer.sheet.dragLock` | on | The same on BitsMixer sheets. |

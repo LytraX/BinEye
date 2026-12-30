@@ -14,99 +14,23 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ## Unreleased
 
+The big news is **pictures**. BitsMixer opens a JPEG, a PNG, a GIF, a BMP, a WebP or an SVG as pixels: read
+each one's values and bytes, change the picture or compare it with another, and save it again,
+animations too.
+
+- **Read QR** finds the QR codes in a picture and reads them.
+- **Fake data** makes tables of made-up people, places, dates and numbers that look real.
+- **Work with several nodes at once**, in Words too: select them, move them and put a titled frame
+  around them. In BitsMixer they can also be copied and pasted, in another document as well.
+- **Paste or drop** a picture, a text or files onto a BitsMixer sheet.
+- **Words' calculator has the monitor sidebar** that BitsMixer has, and a BitsMixer Number can follow a
+  value of a Words document.
+
+Much of this version is repairs: work that could be lost when a document was saved or opened, results
+that were wrong or didn't come, and how BinEye looks and behaves on Linux and the Mac.
+
 ### Added
 
-- BitsMixer: *Save to file* writes a list of images or of bytes as files into a folder you choose, such
-  as every frame of an animation.
-- Settings → General: turn off *Show tooltips* to hide explanations. Errors, cut-off text and values
-  still show.
-- BitsMixer: *Generate* fills a key, an IV, a nonce or a salt with random bytes, on AES, DES, Blowfish
-  and ChaCha20-Poly1305 encrypt, ChaCha20, RC4, HMAC, BLAKE2b, BLAKE2s, BLAKE3, PBKDF2, HKDF and
-  scrypt. A field that already holds up to 64 bytes, of a length it takes, gets as many new ones.
-- BitsMixer: Reduce gives the *Standard deviation* and the *Variance* of a list, of all of it or of a
-  sample, and *Distinct*, how many different numbers it has.
-- BitsMixer: **Running total** gives the total after each item of a list: a sum, a product, the
-  smallest or largest so far, an average, or an AND, OR or XOR.
-- BitsMixer: Slice list has a *Step*: `2` takes every second item, `3` every third. With it on *All frames* of an
-  animation and on its *Delays*, half of the frames are left.
-- BitsMixer: an Arithmetic that adds or multiplies, with a list in *A* and nothing in *B*, offers
-  Reduce: press *each* beside its title, then *Use Reduce*, for the total of the whole list.
-- BitsMixer: a DES key's length shows in red when it isn't the one its *Variant* takes, and a BLAKE3
-  key's when it isn't 32 bytes.
-- BitsMixer: a Diff gives its patch as an output, **patch**: wire it to a Text view, a Save to
-  file or any node that takes a text.
-- BitsMixer: *Pick files…*, at the end of the list of linked files that need attention, finds several
-  moved files at once: choose them together, and each goes to the input with its name, or to the
-  one that had it, if it was renamed. A file that several inputs were linked to goes to all of them.
-- Words: nodes of a calculator sheet can be selected, as in BitsMixer: click one, and Shift+click or
-  Ctrl+click (Cmd on a Mac) to select more. F2 renames the selected node, Alt+R turns the selected
-  Reroutes a quarter, and Escape clears the selection.
-- Selected nodes move together: drag any of them by its header, in a calculator sheet and in BitsMixer.
-- Shift and a drag on the empty sheet draw a box, and the nodes it touches are selected.
-- *Move* and *Select* in the toolbar of a calculator sheet and of BitsMixer choose what a drag on the
-  empty sheet does without Shift: *Move* moves the sheet, *Select* draws a box and selects the nodes it
-  touches. The pointer shows which one it is.
-- Escape during a drag of nodes puts them back where they were, and a wire's drag is given up with it.
-- Titled frames around nodes, in a calculator sheet and in BitsMixer: select nodes and press *Frame*, and
-  give it a title. A frame moves with everything in it, or alone with Alt, and has eight colours. It is
-  in the exported pictures too, and agents can make frames. BinEye 4.3 opens such a document without showing the
-  frames, and keeps them when it saves.
-- *Select connected nodes*, in every node's menu, selects all that the node is wired to.
-- A bar at the bottom of the sheet has what can be done with the selected nodes, while two or more are:
-  in BitsMixer, collapse them into a chain, save them to the library as one, bypass and delete them; in
-  Words, select what they are wired to and delete them. The menu of each of them has the same.
-- BitsMixer: *Save selection as a chain in the library…* keeps the selected nodes as a chain, and the
-  sheet stays as it is.
-- Words: a right-click on a node's header opens its menu.
-- Delete deletes the selected nodes, in a calculator sheet and in BitsMixer, and Undo brings them back
-  in one step. On a Mac Backspace does too.
-- Words: a calculator sheet has the monitor sidebar that BitsMixer has. The button at the right end of the
-  toolbar opens it: the monitor you select shows there at a large size, in a tab that you can pin or
-  lock. A Number's formats, its sign and the LED's colour can be changed there too.
-- Words: the calculator's monitor sidebar opens in a window of its own, for a second screen, with the
-  button before the sidebar's or from a monitor's menu. It keeps showing the calculator while you work
-  on a number sheet. BitsMixer's window can be open at the same time. BinEye in VS Code has the sidebar
-  without the window.
-- The monitor sidebar's own window shows up to four monitors at once, in BitsMixer and in Words:
-  *Split right* or *Split down* in a tab's menu gives the tab a pane of its own, with its own lock. Drag the
-  line between two panes to resize them. The panes are there again the next time.
-- Tabs can be put in another order: drag them, or press Ctrl+Shift+Left or Right on the focused one. The
-  order of the sheets is saved in the document, in Words and in BitsMixer, and Undo takes it back. The tabs of the
-  monitor sidebar have theirs on this device.
-- In the monitor sidebar's own window, drag a tab to another pane, or to an edge of one to give it a pane
-  there. The place it would take is shown while you drag, and Escape leaves all as it was.
-- BitsMixer: *Edit in sidebar* and *Edit in window*, in the menu of an Input and of a List, open it in a tab of
-  the monitor sidebar or of its window, with room for a long text. The node shows what you type there.
-  BinEye in VS Code has *Edit in sidebar*.
-- BitsMixer: a Number can show a value of a Words document: *Link to Words…* in its menu lists the values of the
-  document open in Words, or of a file. The Number follows what you change in Words, before you save it too, and
-  keeps the last value when the document isn't there. *Open in Words* goes to where the value is changed,
-  and *Break link* makes it an ordinary Number again. In BinEye for Windows,
-  macOS and Linux; elsewhere, and in BinEye 4.3, such a Number shows the last value.
-- Agents can remove a chain from a document, when nothing in it uses the chain.
-- On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
-- Ctrl and the wheel zoom the sheet over every node: Hex, Text, Tree, Diff, a large Image and an Input's bytes
-  too, where they scrolled the node's content. Without Ctrl those scroll as before.
-- BitsMixer: **Checksum** gives the small checksums of protocols and firmware: the sum of all bytes, with
-  its one's or two's complement, their XOR, the Internet checksum (RFC 1071) and Fletcher's three.
-- BitsMixer: **Luhn** says whether the check digit at the end of a card number or an IMEI is right, and
-  gives the one to add to a number without it.
-- BitsMixer: **CMAC** gives the MAC of a message made with AES or Triple DES (NIST SP 800-38B, RFC 4493).
-- BitsMixer: **BCD encode** and **BCD decode** write decimal digits in half bytes and read them back:
-  packed in either digit order, signed as in COMP-3, or unpacked, with the F that fills phone and card
-  numbers.
-- BitsMixer: **LEB128 encode** and **LEB128 decode** write and read the varints of Protobuf, WebAssembly
-  and DWARF: one number or a list of them, unsigned, signed, ZigZag, or as Protobuf's int32 and int64.
-- BitsMixer: **Parse TLV** reads elements of a tag, a length and a value into a tree whose rows mark their
-  bytes in Hex: tags and lengths of 1, 2 or 4 bytes, or the nested ones of EMV cards.
-- BitsMixer: **Make image** shows raw pixels as a picture, such as a screen's memory or a bitmap out of a
-  firmware: choose the format of a pixel and the width, and see it in an Image view. It takes RGB, BGR
-  and grey in ten formats, rows with padding, and pictures stored from the bottom row up.
-- BitsMixer: **Encode image** writes such a picture as a PNG or a BMP file, and an Image view copies and
-  saves it as a PNG.
-- BitsMixer: **Pixels to bytes** gives a picture's pixels back as bytes, to hash or compare them, as they lie or in
-  any of Make image's ten formats, with padded rows and the bottom row first if you like. A wire from a
-  picture to a node that takes bytes does it by itself.
 - BitsMixer: **Decode image** gives the pixels of a JPEG, a PNG, a GIF, a BMP or a WebP as the file has
   them: greys, a PNG's 16 bits, a palette and the colours under transparent pixels. It reads progressive
   JPEGs, BMPs of 1 to 32 bits a pixel, with bit masks, run-length encoded or with OS/2's headers, and lossy
@@ -131,9 +55,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: Decode image names a file's colour profile and its rotation, gives a photo's orientation as a
   number, and says how many other pictures and how many bytes after the picture the file has. It says where a
   damaged file is damaged, and can keep the whole rows that are sure to be right.
-- BitsMixer: **Draw SVG** makes a picture of pixels out of an SVG, at any size, on white, on black or on nothing.
-  It draws shapes, paths, gradients, clip paths and style sheets, gives the same pixels on every computer, and
-  says what it leaves out, such as texts. Decode image draws an SVG too, so one can be wired into Read QR.
+- BitsMixer: **Read QR** finds the QR codes in a picture, Micro QR and rMQR codes too, and gives their bytes, their
+  text, and their version, error correction and place in the picture. It reads codes that are turned,
+  mirrored, light on dark or seen from an angle, says how far the search is, and says which encoding
+  the text is in and why. On the frames of an animation it reads the code of each, and can skip those without one.
 - BitsMixer: seven operations work inside a picture. **Bit plane** shows one bit of one channel in black and
   white, for an Image view or Read QR, and **Lowest bits** gives the lowest bits of the channels as bytes.
   **Split channels** and **Join channels** take a picture apart into grey ones and put it together again,
@@ -145,13 +70,52 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Convolve** sharpens or blurs a picture, finds its edges, or uses a kernel of your own of up to
   15 × 15 numbers, and its page has the arithmetic for each value. **Premultiply alpha** multiplies a picture's colours
   by their alpha, as Windows' AlphaBlend and layered windows take them, or divides them again.
+- BitsMixer: **Draw SVG** makes a picture of pixels out of an SVG, at any size, on white, on black or on nothing.
+  It draws shapes, paths, gradients, clip paths and style sheets, gives the same pixels on every computer, and
+  says what it leaves out, such as texts. Decode image draws an SVG too, so one can be wired into Read QR.
+- BitsMixer: **Make image** shows raw pixels as a picture, such as a screen's memory or a bitmap out of a
+  firmware: choose the format of a pixel and the width, and see it in an Image view. It takes RGB, BGR
+  and grey in ten formats, rows with padding, and pictures stored from the bottom row up.
+- BitsMixer: **Encode image** writes such a picture as a PNG or a BMP file, and an Image view copies and
+  saves it as a PNG.
+- BitsMixer: **Pixels to bytes** gives a picture's pixels back as bytes, to hash or compare them, as they lie or in
+  any of Make image's ten formats, with padded rows and the bottom row first if you like. A wire from a
+  picture to a node that takes bytes does it by itself.
 - BitsMixer: the Entropy view draws a histogram: wire Histogram or the Counts of Byte frequency into it.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a
   PNG. Agents can look at it too.
-- BitsMixer: **Read QR** finds the QR codes in a picture, Micro QR and rMQR codes too, and gives their bytes, their
-  text, and their version, error correction and place in the picture. It reads codes that are turned,
-  mirrored, light on dark or seen from an angle, says how far the search is, and says which encoding
-  the text is in and why. On the frames of an animation it reads the code of each, and can skip those without one.
+- BitsMixer: *Save to file* writes a list of images or of bytes as files into a folder you choose, such
+  as every frame of an animation.
+- BitsMixer: **Fake data** makes a table of made-up data that looks real: names, emails that go with them,
+  companies, cities and addresses of 54 countries, dates, numbers and more, up to 100,000 rows. You choose the
+  fields on the node, and Format CSV or Format JSON writes them as a file. The same seed gives the same rows.
+- BitsMixer: *Generate* fills a key, an IV, a nonce or a salt with random bytes, on AES, DES, Blowfish
+  and ChaCha20-Poly1305 encrypt, ChaCha20, RC4, HMAC, BLAKE2b, BLAKE2s, BLAKE3, PBKDF2, HKDF and
+  scrypt. A field that already holds up to 64 bytes, of a length it takes, gets as many new ones.
+- BitsMixer: **Checksum** gives the small checksums of protocols and firmware: the sum of all bytes, with
+  its one's or two's complement, their XOR, the Internet checksum (RFC 1071) and Fletcher's three.
+- BitsMixer: **Luhn** says whether the check digit at the end of a card number or an IMEI is right, and
+  gives the one to add to a number without it.
+- BitsMixer: **CMAC** gives the MAC of a message made with AES or Triple DES (NIST SP 800-38B, RFC 4493).
+- BitsMixer: **BCD encode** and **BCD decode** write decimal digits in half bytes and read them back:
+  packed in either digit order, signed as in COMP-3, or unpacked, with the F that fills phone and card
+  numbers.
+- BitsMixer: **LEB128 encode** and **LEB128 decode** write and read the varints of Protobuf, WebAssembly
+  and DWARF: one number or a list of them, unsigned, signed, ZigZag, or as Protobuf's int32 and int64.
+- BitsMixer: **Parse TLV** reads elements of a tag, a length and a value into a tree whose rows mark their
+  bytes in Hex: tags and lengths of 1, 2 or 4 bytes, or the nested ones of EMV cards.
+- BitsMixer: Reduce gives the *Standard deviation* and the *Variance* of a list, of all of it or of a
+  sample, and *Distinct*, how many different numbers it has.
+- BitsMixer: **Running total** gives the total after each item of a list: a sum, a product, the
+  smallest or largest so far, an average, or an AND, OR or XOR.
+- BitsMixer: Slice list has a *Step*: `2` takes every second item, `3` every third. With it on *All frames* of an
+  animation and on its *Delays*, half of the frames are left.
+- BitsMixer: an Arithmetic that adds or multiplies, with a list in *A* and nothing in *B*, offers
+  Reduce: press *each* beside its title, then *Use Reduce*, for the total of the whole list.
+- BitsMixer: a Diff gives its patch as an output, **patch**: wire it to a Text view, a Save to
+  file or any node that takes a text.
+- BitsMixer: a DES key's length shows in red when it isn't the one its *Variant* takes, and a BLAKE3
+  key's when it isn't 32 bytes.
 - BitsMixer: Ctrl+V on the sheet, or **Paste** in the toolbar or in the list of a right-click, makes a node of
   what you copied: a picture from a browser or a screenshot becomes a File, a text an Input, and copied files
   a File each. Text that can only be hex, such as `89 50 4E 47`, comes as those bytes. In an open chain a text
@@ -163,9 +127,60 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   node gets its value from the same node as before, and after a cut the wires out of it come back too.
 - BitsMixer: files can be dropped on the sheet and on an Input in the desktop app too, and in VS Code while
   you hold Shift. In VS Code up to the size that a document keeps.
-- BitsMixer: **Fake data** makes a table of made-up data that looks real: names, emails that go with them,
-  companies, cities and addresses of 54 countries, dates, numbers and more, up to 100,000 rows. You choose the
-  fields on the node, and Format CSV or Format JSON writes them as a file. The same seed gives the same rows.
+- Selected nodes move together: drag any of them by its header, in a calculator sheet and in BitsMixer.
+- Shift and a drag on the empty sheet draw a box, and the nodes it touches are selected.
+- *Move* and *Select* in the toolbar of a calculator sheet and of BitsMixer choose what a drag on the
+  empty sheet does without Shift: *Move* moves the sheet, *Select* draws a box and selects the nodes it
+  touches. The pointer shows which one it is.
+- *Select connected nodes*, in every node's menu, selects all that the node is wired to.
+- A bar at the bottom of the sheet has what can be done with the selected nodes, while two or more are:
+  in BitsMixer, collapse them into a chain, save them to the library as one, bypass and delete them; in
+  Words, select what they are wired to and delete them. The menu of each of them has the same.
+- BitsMixer: *Save selection as a chain in the library…* keeps the selected nodes as a chain, and the
+  sheet stays as it is.
+- Escape during a drag of nodes puts them back where they were, and a wire's drag is given up with it.
+- Titled frames around nodes, in a calculator sheet and in BitsMixer: select nodes and press *Frame*, and
+  give it a title. A frame moves with everything in it, or alone with Alt, and has eight colours. It is
+  in the exported pictures too, and agents can make frames. BinEye 4.3 opens such a document without showing the
+  frames, and keeps them when it saves.
+- Words: nodes of a calculator sheet can be selected, as in BitsMixer: click one, and Shift+click or
+  Ctrl+click (Cmd on a Mac) to select more. F2 renames the selected node, Alt+R turns the selected
+  Reroutes a quarter, and Escape clears the selection.
+- Words: a right-click on a node's header opens its menu.
+- Delete deletes the selected nodes, in a calculator sheet and in BitsMixer, and Undo brings them back
+  in one step. On a Mac Backspace does too.
+- Words: a calculator sheet has the monitor sidebar that BitsMixer has. The button at the right end of the
+  toolbar opens it: the monitor you select shows there at a large size, in a tab that you can pin or
+  lock. A Number's formats, its sign and the LED's colour can be changed there too.
+- Words: the calculator's monitor sidebar opens in a window of its own, for a second screen, with the
+  button before the sidebar's or from a monitor's menu. It keeps showing the calculator while you work
+  on a number sheet. BitsMixer's window can be open at the same time. BinEye in VS Code has the sidebar
+  without the window.
+- BitsMixer: a Number can show a value of a Words document: *Link to Words…* in its menu lists the values of the
+  document open in Words, or of a file. The Number follows what you change in Words, before you save it too, and
+  keeps the last value when the document isn't there. *Open in Words* goes to where the value is changed,
+  and *Break link* makes it an ordinary Number again. In BinEye for Windows,
+  macOS and Linux; elsewhere, and in BinEye 4.3, such a Number shows the last value.
+- The monitor sidebar's own window shows up to four monitors at once, in BitsMixer and in Words:
+  *Split right* or *Split down* in a tab's menu gives the tab a pane of its own, with its own lock. Drag the
+  line between two panes to resize them. The panes are there again the next time.
+- In the monitor sidebar's own window, drag a tab to another pane, or to an edge of one to give it a pane
+  there. The place it would take is shown while you drag, and Escape leaves all as it was.
+- Tabs can be put in another order: drag them, or press Ctrl+Shift+Left or Right on the focused one. The
+  order of the sheets is saved in the document, in Words and in BitsMixer, and Undo takes it back. The tabs of the
+  monitor sidebar have theirs on this device.
+- BitsMixer: *Edit in sidebar* and *Edit in window*, in the menu of an Input and of a List, open it in a tab of
+  the monitor sidebar or of its window, with room for a long text. The node shows what you type there.
+  BinEye in VS Code has *Edit in sidebar*.
+- BitsMixer: *Pick files…*, at the end of the list of linked files that need attention, finds several
+  moved files at once: choose them together, and each goes to the input with its name, or to the
+  one that had it, if it was renamed. A file that several inputs were linked to goes to all of them.
+- Ctrl and the wheel zoom the sheet over every node: Hex, Text, Tree, Diff, a large Image and an Input's bytes
+  too, where they scrolled the node's content. Without Ctrl those scroll as before.
+- On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
+- Settings → General: turn off *Show tooltips* to hide explanations. Errors, cut-off text and values
+  still show.
+- Agents can remove a chain from a document, when nothing in it uses the chain.
 - Linux: Settings → General adds the AppImage to the applications menu. BinEye then has its icon in the
   dock and the title bar, and a double click opens its documents. *Remove* takes it out again.
 - macOS: *Settings…* (Cmd+,) in the app's menu, and *Close* (Cmd+W) in *Window*, which closes the open

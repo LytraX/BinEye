@@ -1,6 +1,6 @@
 BinEye is for looking into data and working on it, byte by byte and bit by bit. It is made for developers, reverse engineers and anyone who works with binary formats.
 
-In **BitsMixer** you put a file, a text or some bytes on a sheet and wire them through operations: decode and encode, hash, encrypt and sign, compress, search, compare, and read formats, from JSON and certificates to photos and programs. You see the result of every step, as hex, text, a tree or a picture. A Check says whether a result is what you expect, a Report puts your results on a page you can save, and a chain turns the steps you use often into one node of your own.
+In **BitsMixer** you put a file, a text or some bytes on a sheet and wire them through operations: decode and encode, hash, encrypt and sign, compress, search, compare, read formats, from JSON and certificates to photos and programs, and work on the pixels of a picture. You see the result of every step, as hex, text, a tree or a picture. A Check says whether a result is what you expect, a Report puts your results on a page you can save, and a chain turns the steps you use often into one node of your own.
 
 In **Words** you take integers of 8 to 1024 bits apart: flip single bits, and read the value split into words, in any base from 2 to 64, as a floating-point number or as an RGBA color. Calculator sheets compute new values: wire numbers through operations and watch the results change as you edit.
 
