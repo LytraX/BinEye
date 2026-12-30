@@ -7,6 +7,7 @@
 #include <httplib.h>
 #include <webview.h>
 
+#include "infrastructure/AtomicFile.h"
 #include "infrastructure/IconManager.h"
 #include "infrastructure/RecentFiles.h"
 #include "infrastructure/Server.h"
@@ -178,6 +179,9 @@ int main(int argc, char* argv[]) {
     auto cliResult = CliArgs::parse(argc, argv);
     // Not argv[0]: a program found by the PATH has its bare name there
     std::filesystem::path exe = InstallKind::executable();
+#endif
+#ifndef _WIN32
+    if (bineye::lent::inSandbox()) AtomicFile::markStaged(HostStorage::directory() / "writing");
 #endif
     // Compute the "baseDir" where index.html actually lives in dev.
     auto rootDir = PathUtils::locateDevRootDir(exe);

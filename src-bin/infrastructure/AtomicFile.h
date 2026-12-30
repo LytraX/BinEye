@@ -34,6 +34,12 @@ bool isDiskFull(long code);
 // A file that's there, opened for writing: its descriptor, or -1 and `errno`. A network folder that
 // gvfs mounts only opens it emptied (`O_TRUNC`), and answers `ENOTSUP` without that
 int openToWrite(const std::filesystem::path& file, int flags = 0);
+// For a sandbox, where a process number says nothing: each has numbers of its own, so every window
+// has the same one, and a program outside another's. From here on a staged file has the run's own
+// mark in the number's place (`<target>.r<mark>-<random>.tmp`), and `folder`, which all windows of
+// the sandboxed app share, has a file of that name that is locked while the run lives. Only a file
+// whose mark is there and not locked is swept as abandoned; one with a process number never is
+void markStaged(const std::filesystem::path& folder);
 #endif
 // The bytes into a staged file, and onto the disk. A failure leaves the file for the caller to
 // remove

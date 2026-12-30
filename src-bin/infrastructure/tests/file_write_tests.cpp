@@ -368,6 +368,45 @@ static void otherPlaces(const fs::path& dir) {
           writeWhole(link, "y") == Result::done && slurp(real / "target") == "y");
 }
 
+#ifndef _WIN32
+// Several windows of a sandboxed app, which all have the same process number. Last: from here on
+// this process is one of them
+static void sandboxed(const fs::path& dir) {
+    const auto folder = dir / "writing";
+    const auto put = [&](const std::string& name) {
+        std::ofstream(dir / name, std::ios::binary) << "staged";
+        return dir / name;
+    };
+    const auto dead = put("doc.2147483647-0123456789ab.tmp");
+    AtomicFile::sweepUnpublished(dir / "doc");
+    check("outside, a process that ended is told by its number", !fs::exists(dead));
+
+    AtomicFile::markStaged(folder);
+    const auto outside = put("doc.2147483647-0123456789ab.tmp");
+    std::ofstream(folder / "raaaaaaaaaaaa") << "";
+    const auto ended = put("doc.raaaaaaaaaaaa-0123456789ab.tmp");
+    std::ofstream(folder / "rbbbbbbbbbbbb") << "";
+    const int other = ::open((folder / "rbbbbbbbbbbbb").c_str(), O_RDONLY);
+    check("the other window's lock", other >= 0 && ::flock(other, LOCK_EX | LOCK_NB) == 0);
+    const auto writing = put("doc.rbbbbbbbbbbbb-0123456789ab.tmp");
+    const auto unknown = put("doc.rcccccccccccc-0123456789ab.tmp");
+    std::error_code error;
+    const auto own = AtomicFile::reserve(dir / "doc", error);
+    check("a staged file", !error && fs::exists(own.path));
+    check("it says nothing of the process number",
+          own.path.filename().string().rfind("doc." + std::to_string(getpid()) + "-", 0) != 0);
+    AtomicFile::sweepUnpublished(dir / "doc");
+    check("what an ended window left goes", !fs::exists(ended));
+    check("what another window is writing stays", fs::exists(writing));
+    check("and what this one is", fs::exists(own.path));
+    check("and what a program outside is, whose number is nobody's here", fs::exists(outside));
+    check("and what no window here is known to have made", fs::exists(unknown));
+    ::close(other);
+    AtomicFile::sweepUnpublished(dir / "doc");
+    check("until that window ends", !fs::exists(writing) && fs::exists(own.path));
+}
+#endif
+
 int main() {
 #ifdef _WIN32
     const auto id = _getpid();
@@ -430,6 +469,10 @@ int main() {
     failedWrites(dir / "failed");
     otherPlaces(dir / "other");
     belongings(dir / "belongings");
+#ifndef _WIN32
+    fs::create_directories(dir / "sandboxed");
+    sandboxed(dir / "sandboxed");
+#endif
 
     fs::remove_all(dir);
     std::printf(failures ? "%d failed\n" : "file-write-tests: all right\n", failures);
