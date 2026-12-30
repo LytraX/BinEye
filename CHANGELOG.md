@@ -169,6 +169,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Changed
 
+- BitsMixer: a check dragged by its grip moves with the pointer, and the other checks make room for it.
 - BitsMixer: the name of *Save to file*'s file opens the popover a source's file has, with *Copy path* and
   *Show in folder*.
 - Tooltips that explain a control wait half a second. Errors and values still appear after a tenth
@@ -219,6 +220,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Fixed
 
+- BitsMixer: a view no longer blinks when new values come fast, such as while you type or press *Generate*
+  several times. The Tree view went blank until the last value was there, a list's rows turned to "…"
+  at each value, and the Text view's count of lines came and went.
 - BitsMixer: a picture dragged in an Image view stays under the pointer when the sheet is zoomed. It went
   too far on a sheet above 100 %, and not far enough below.
 - A file dropped where nothing takes it does nothing. It was opened in BinEye's place, or in another window.

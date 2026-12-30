@@ -2927,7 +2927,9 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   from their place and use accessible names without hover tooltips. Use an anchored hint when
   an icon needs words, such as a sidebar pin that keeps a tab across sessions.
 - **A new value** (an edit upstream): the old rows stay as a stale layer until the new trailer and
-  the rows' items are read, or 1 s (as the hex monitor's: no blank frame). What was open
+  the rows' items are read, or 1 s (as the hex monitor's: no blank frame). A value replaced before
+  its own rows were read leaves the rows shown as they are, and its second starts anew, so values that come
+  fast never blank the tree. The bar's "…" comes after 300 ms, with the dim. What was open
   is opened again by position (`use-open-tree.ts`): the same shape opens the same rows.
 - **The polish of the other monitors:** the dark monitor header with the monitor's icon, the bar with
   the size and the values' count, the corner resize (at least 340 × 200; the rows follow the drag,
@@ -3621,7 +3623,8 @@ byte (`useItemErrorHighlight`, `listSources`).
   strip reads it), a screen at a time (`list-tree.tsx`); its bar says the summary ("list · 12
   numbers"), and the footer the selected row's path, its index (`[8]`). A row picked is marked in
   the Hex and Text views of the list's source when its items are ranges of one; its copy button
-  copies the item's value (a text's text, a number's digits, bytes as hex). A row has the pin
+  copies the item's value (a text's text, a number's digits, bytes as hex). While a new list's rows are
+  read, the last one's stay, for a second at most; what is done with a row (a copy, a mark) waits for the new one. A row has the pin
   button, as a record row has (below).
 - **The Hex and Text views** show one item at a time, its bytes exactly, nothing joined (Join puts
   them together), with a stepper in the bar, "‹ 7 / 12 ›", as Repeat's passes are stepped through.
@@ -3832,7 +3835,7 @@ says what each does. Their hovers say a character is a code point and that no lo
   large values. While a new value's lines are counted, the bar keeps what it showed (the last
   count, or nothing for a new source) and says "Counting lines…" only once counting has gone on for
   500 ms; between two chunks of a large value's count it doesn't blank (`use-line-index.ts` keeps
-  `counting` while more is asked). Stepping a list of short items shows no "Counting" at all. The
+  `counting` while more is asked). Each value has its own 500 ms, also when they come fast. Stepping a list of short items shows no "Counting" at all. The
   Hex view's bar and the strips don't flash either.
 - **Change case's To** has five choices (Upper, Lower, Title, Upper first, Lower first): a select,
   as UI.md's segmented control takes two to four.
