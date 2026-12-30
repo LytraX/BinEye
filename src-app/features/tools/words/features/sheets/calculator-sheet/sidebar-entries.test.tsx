@@ -5,6 +5,7 @@
 import { render } from '@testing-library/react';
 import { i18n, type TranslationKey } from '@i18n';
 import { BitOperation, BitOperations } from '@shared/domain/blocks';
+import { lineOfColour } from '@shared/theme/node-lines';
 import { themeCssColor } from '@shared/theme/theme';
 import type { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
 import { searchSidebarEntries } from '@shared/utils/sidebar-search';
@@ -316,12 +317,18 @@ describe('the colours', () => {
     ['Float', category('math')],
   ])('%s have BitsMixer’s, in the row and on the node', (group, color) => {
     for (const key of KEYS[group]) {
-      // A Number Link has its number sheet's
-      const own = key === 'number.link' ? themeCssColor('tools.words.sheets.number.accent') : color;
+      // A Number Link has its number sheet's, in a header's tone
+      const link = themeCssColor('tools.words.sheets.calculator.nodes.link');
+      const own = key === 'number.link' ? link : color;
       const { palette, color: row } = entryOf(key);
       const node = palette.create({ x: 0, y: 0 }, palette.numberSheet ? 'sheet-1' : null);
       expect([key, row, nodeAccentColor(nodeColorToken(node))]).toEqual([key, own, own]);
     }
+  });
+
+  it('draw a Number Link’s outline as its number sheet’s mark', () => {
+    const link = themeCssColor('tools.words.sheets.calculator.nodes.link');
+    expect(lineOfColour(link)).toBe(themeCssColor('tools.words.sheets.number.accent'));
   });
 
   it('the monitors and a Number Link have an icon in place of the bar', () => {
