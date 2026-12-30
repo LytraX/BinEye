@@ -5525,6 +5525,9 @@ encrypted, and the check's settings. CRLs, secrets and other items are listed by
   OpenSSL's password form, two keys and the refusals are built by the script. What must come out is
   its own reader's, written from the RFC, whose KDF must first agree with `openssl kdf`.
 
+**The size.** Open key adds about 20 KB to the engine's wasm gzipped and Open PKCS #12 about 21 KB
+(3,672,790 to 3,692,831 to 3,713,688 bytes); Argon2 and Argon2 verify added 10 KB before them.
+
 ## Web values
 
 The text of cookies (RFC 6265) and URIs (RFC 3986) as HTTP headers, logs and captures hold it,
