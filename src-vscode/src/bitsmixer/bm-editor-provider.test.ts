@@ -260,6 +260,23 @@ describe('a document that its page didn’t open', () => {
     expect(editor.asked).toEqual([]);
   });
 
+  it('is an older version that source control gives', async () => {
+    const document = await provider.openCustomDocument(
+      uriOf(FILE, 'git'),
+      {} as vscode.CustomDocumentOpenContext,
+      token
+    );
+    fs.writeFileSync(path.join(dir, FILE), 'damaged');
+    const editor = await new Editor('an empty sheet').open(document, null);
+    expect(await editor.request({ op: 'open', what: 'document' })).toBe('notOnDisk');
+    expect(await editor.request({ op: 'opened', from: 'new' })).toBe('missing');
+    await expect(provider.saveCustomDocument(document, token)).rejects.toThrow('local files only');
+    const target = uriOf('other.bitsmixer.bineye');
+    await expect(provider.saveCustomDocumentAs(document, target, token)).rejects.toThrow('opened');
+    expect(fs.readdirSync(dir)).toEqual([FILE]);
+    expect(read(FILE)).toBe('damaged');
+  });
+
   it('is never a new sheet while its file has something in it', async () => {
     const document = await openFile();
     const editor = await new Editor('an empty sheet').open(document, null);

@@ -152,6 +152,14 @@ it.each<[string, () => string | Error, string]>([
   expect(reported()).toEqual(['opened', 'edit']);
 });
 
+it('an older version from source control is said, with nothing to try again', async () => {
+  file = new host.VscodeHostError('notOnDisk');
+  await open();
+  expect(why()).toContain('can’t show an older version from source control');
+  expect(screen.queryByText('Retry')).toBeNull();
+  await expect(ask({ op: 'save', saveAs: true })).rejects.toThrow('not open');
+});
+
 it('an empty file is a new sheet', async () => {
   size = 0;
   await open();

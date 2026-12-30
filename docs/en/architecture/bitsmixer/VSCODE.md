@@ -102,6 +102,10 @@ hasn't said `opened`. It forgets it at each `ready` and each Revert, and it refu
 when the file isn't empty. A backup that can't be shown is kept, with _Open without them_ to give it
 up; asked for a backup meanwhile, the extension answers with that one.
 
+**A comparison from Source Control** opens the committed version beside the file, by a `git:` address. The
+extension reads files on this computer only, so that side says that it can't show an older version
+(`notOnDisk`), without _Retry_, and nothing is written for it. The other side is the file, as usual.
+
 **Edits** go to the **working copy** (`work-<generation>`, a container of the page's own in the same
 folder), appended 300 ms after the last change as on the other hosts: the manifest and only the
 entries embedded since the last save. Each step sends `edit`, and the provider fires a

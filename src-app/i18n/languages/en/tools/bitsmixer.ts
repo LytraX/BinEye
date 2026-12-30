@@ -2528,6 +2528,8 @@ export default {
       locked: 'Another program is using {{path}}.',
       denied: 'BinEye isn’t allowed to read {{path}}.',
       otherDocument: '{{picked}} holds another sheet. {{path}} is still the one to find.',
+      notOnDisk:
+        'BitsMixer opens files on this computer only, so it can’t show an older version from source control.',
       other: '{{path}} can’t be read: {{detail}}',
       edits: 'Your unsaved edits are kept.',
       retry: 'Retry',

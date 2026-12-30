@@ -68,15 +68,17 @@ export function ReopenNotice() {
           <div className={styles.reopenEdits}>{t('tools.bitsmixer.document.reopen.edits')}</div>
         )}
         <div className={styles.reopenActions}>
-          <button
-            type="button"
-            className={styles.noticeAction}
-            disabled={busy !== null}
-            data-bm-reopen-action="retry"
-            onClick={act(() => documents.retryReopen())}
-          >
-            {t('tools.bitsmixer.document.reopen.retry')}
-          </button>
+          {reopen.reason !== 'notOnDisk' && (
+            <button
+              type="button"
+              className={styles.noticeAction}
+              disabled={busy !== null}
+              data-bm-reopen-action="retry"
+              onClick={act(() => documents.retryReopen())}
+            >
+              {t('tools.bitsmixer.document.reopen.retry')}
+            </button>
+          )}
           {reopen.path && !isKeptUnread && !isVscode && (
             <button
               type="button"

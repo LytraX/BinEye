@@ -365,6 +365,9 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         return this.init(doc) as unknown as Record<string, unknown>;
       case 'open': {
         const p = req.what === 'document' ? doc.file : doc.restoreFrom;
+        // An older version in a comparison (`git:`), or a file system of another extension's
+        if (!p && req.what === 'document' && !doc.untitled)
+          throw new BmHostError('notOnDisk', `${doc.uri.scheme}: is no file on this computer`);
         if (!p) throw new BmHostError('missing', `no ${req.what} file`);
         const { token, size, mtime } = await files.open(p);
         return { token, size, mtime };
@@ -751,7 +754,13 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
 
   saveCustomDocument(document: BmDocument, cancellation: vscode.CancellationToken): Thenable<void> {
     if (!document.file) {
-      return Promise.reject(new Error('An untitled sheet is saved with Save As.'));
+      return Promise.reject(
+        new Error(
+          document.untitled
+            ? 'An untitled sheet is saved with Save As.'
+            : 'BitsMixer saves to local files only.'
+        )
+      );
     }
     return this.saveTo(document, document.file, false, cancellation);
   }

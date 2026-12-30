@@ -100,7 +100,7 @@ export function reopenReason(
   if (error instanceof VscodeHostError) {
     const { code } = error;
     if (code === 'protocol') return { reason: code, detail: text };
-    if (code === 'missing' || code === 'locked' || code === 'denied')
+    if (code === 'missing' || code === 'locked' || code === 'denied' || code === 'notOnDisk')
       return { reason: code, detail: text };
   }
   // The host's "base" with no file in the note

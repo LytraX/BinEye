@@ -67,7 +67,8 @@ export interface ReopenFailure {
   path: string;
   /** Why, in a word: the file is gone, another program holds it, access is denied, it's another
    * document, its unsaved changes can't be read (or only by a newer BinEye), the VS Code extension
-   * is of another version, or anything else (`detail` says these) */
+   * is of another version, it's no file on this computer (VS Code's older version of one), or
+   * anything else (`detail` says these) */
   reason:
     | 'missing'
     | 'locked'
@@ -76,6 +77,7 @@ export interface ReopenFailure {
     | 'keptUnread'
     | 'keptNewer'
     | 'protocol'
+    | 'notOnDisk'
     | 'other';
   detail: string;
   /** The working copy holds edits the file doesn't have */
