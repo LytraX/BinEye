@@ -988,7 +988,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod 755 snap/app/usr/bin/bineye
-          command -v mksquashfs > /dev/null 2>&1 || { timeout 300 sudo apt-get update -q && timeout 300 sudo apt-get install -y -q --no-install-recommends squashfs-tools; }
+          command -v mksquashfs > /dev/null 2>&1 || { sudo timeout 300 apt-get update -q && sudo timeout 300 apt-get install -y -q --no-install-recommends squashfs-tools; }
           sudo env SNAPCRAFT_BUILD_ENVIRONMENT=host snapcraft pack
           sudo chown -R "$(id -u):$(id -g)" parts stage prime "bineye_${VERSION}_amd64.snap"
           ls -l "bineye_${VERSION}_amd64.snap"
@@ -996,8 +996,8 @@ jobs:
       - name: Check the snap's contents
         run: |
           set -euo pipefail
-          timeout 300 sudo apt-get update -q
-          timeout 300 sudo apt-get install -y -q --no-install-recommends squashfs-tools
+          sudo timeout 300 apt-get update -q
+          sudo timeout 300 apt-get install -y -q --no-install-recommends squashfs-tools
           sq="$RUNNER_TEMP/sq"
           unsquashfs -q -d "$sq" "bineye_${VERSION}_amd64.snap" meta/snap.yaml meta/gui/bineye.desktop meta/gui/bineye.png usr/bin/bineye
           grep -qE "^version: \"?$VERSION\"?\$" "$sq/meta/snap.yaml"
@@ -1020,11 +1020,11 @@ jobs:
           stop() { [ -z "$app" ] || { kill -- "-$app" 2>/dev/null || true; wait "$app" 2>/dev/null || true; }; }
           trap stop EXIT
           fail() { echo "::error::$1"; echo "--- the app's log ---"; cat "$log" 2>/dev/null || true; exit 1; }
-          timeout 300 sudo apt-get update -q
-          timeout 300 sudo apt-get install -y -q --no-install-recommends xvfb xauth curl iproute2
+          sudo timeout 300 apt-get update -q
+          sudo timeout 300 apt-get install -y -q --no-install-recommends xvfb xauth curl iproute2
           # a reused runner may still have the last run's bineye: start from none
-          if snap list bineye > /dev/null 2>&1; then timeout 300 sudo snap remove --purge bineye; fi
-          timeout 600 sudo snap install --dangerous "bineye_${VERSION}_amd64.snap"
+          if snap list bineye > /dev/null 2>&1; then sudo timeout 300 snap remove --purge bineye; fi
+          sudo timeout 600 snap install --dangerous "bineye_${VERSION}_amd64.snap"
           timeout 30 snap connections bineye
           # no DRM on the runner (WebKitGTK's DMABUF renderer wants one); software GL otherwise
           export WEBKIT_DISABLE_DMABUF_RENDERER=1 LIBGL_ALWAYS_SOFTWARE=1
@@ -1035,7 +1035,7 @@ jobs:
           while [ "$SECONDS" -lt "$deadline" ]; do
             kill -0 "$app" 2>/dev/null || fail "the app exited before it served its page"
             # ss -H: no header; the Local column ($4) ends in the port
-            port=$(timeout 10 sudo ss -tlnpH | awk '/\("bineye",/ { n = split($4, a, ":"); print a[n]; exit }')
+            port=$(sudo timeout 10 ss -tlnpH | awk '/\("bineye",/ { n = split($4, a, ":"); print a[n]; exit }')
             if [ -n "$port" ]; then
               for url in "http://127.0.0.1:$port/" "http://[::1]:$port/"; do
                 code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url" || true)
@@ -1049,7 +1049,7 @@ jobs:
       # Leaves a reused runner without the test install, however the job ended
       - name: Remove the snap
         if: always()
-        run: if snap list bineye > /dev/null 2>&1; then timeout 300 sudo snap remove --purge bineye; fi
+        run: if snap list bineye > /dev/null 2>&1; then sudo timeout 300 snap remove --purge bineye; fi
 
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
