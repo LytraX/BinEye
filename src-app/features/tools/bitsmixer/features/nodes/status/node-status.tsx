@@ -19,7 +19,7 @@ import { themeCssColor } from '@shared/theme/theme';
 import { hintProps } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import type { TranslationKey } from '@i18n';
+import type { Translate } from '@shared/tools/bitsmixer/limit-text';
 import { opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -95,7 +95,7 @@ interface NodeStatusProps {
 function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
   const readOnly = useShownReadOnly();
   const { t } = useTranslation();
-  const tt = t as unknown as (key: TranslationKey, v?: Record<string, unknown>) => string;
+  const tt = t as unknown as Translate;
   const spec = opId ? specOf(opId) : undefined;
   const { states, elapsed } = useNodeStates(nodeId, spec);
   const icon = iconState(states);

@@ -68,7 +68,7 @@ import {
   nodesInFrame,
 } from '@shared/domain/frames';
 import type { SheetFrame } from '@shared/format/common/frames';
-import { wiredInto, type Wired } from '@shared/tools/bitsmixer/param-rows';
+import { wiredAt, type Wired } from '@shared/tools/bitsmixer/param-rows';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { itemPorts } from '@shared/tools/bitsmixer/edit/per-item';
 import { adaptedInteger } from '@shared/tools/bitsmixer/projection/number-input';
@@ -535,11 +535,11 @@ export function collapseSelection(
   const estimated = (node: BmUiNode, wired: Wired) => estimatedSize(node, { wired });
   const sizeOf = env.sizeOf ?? estimated;
   const rects = new Map(
-    innerNodes.map(n => [n.id, { x: n.x, y: n.y, ...sizeOf(n, wiredInto(innerEdges, n.id)) }])
+    innerNodes.map(n => [n.id, { x: n.x, y: n.y, ...sizeOf(n, wiredAt(innerEdges, n.id)) }])
   );
   const onSheet = sheet.frames.length ? sheet.nodes : [];
   const places = new Map(
-    onSheet.map(n => [n.id, { x: n.x, y: n.y, ...sizeOf(n, wiredInto(sheet.edges, n.id)) }])
+    onSheet.map(n => [n.id, { x: n.x, y: n.y, ...sizeOf(n, wiredAt(sheet.edges, n.id)) }])
   );
   const frames = framesOfNodes(sheet.frames, places, inside, env.wholeSheet);
   const occupied: Rect[] = [...rects.values(), ...frames];

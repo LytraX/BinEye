@@ -136,7 +136,7 @@ export interface SizeFacts {
     /** The size a node has on the screen, where it is known: it goes before any estimate */
     drawn?: (node: BmUiNode, wired?: Wired) => { width: number; height: number } | undefined;
   };
-  /** The node's ports that have a wire into them: a wired option's row is drawn, folded or not */
+  /** The node's ports that have a wire: a wired option's row and a wired output's are always drawn */
   wired?: Wired;
   /** A Chain input with its values unfolded */
   valuesOpen?: boolean;

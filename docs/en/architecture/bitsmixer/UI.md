@@ -4506,7 +4506,7 @@ wired into it, or of its byte frequency.
     byte has.
   - **Its bars are one shape** when they are only a pixel or two wide (`touching`): a gap is a value without a count,
     never rounding, and never the seam between two bars at a zoom or a screen scaling where a pixel isn't a whole one.
-  - **Save** writes a CSV, `value,count` (`use-counts-save.ts`). The command line and the agents give what they
+  - **Save** writes a CSV, `value,count,hex`, where `hex` is the view's name for the value (`0x07`: `use-counts-save.ts`). The command line and the agents give what they
     give of bytes in _Frequency_, and a Report the same graph with `view=entropy`, which then has no `mode` and no
     `block`.
 - **Read as they stream** (`use-entropy-data.ts`): _Per block_ is a list of 12-byte float numbers
@@ -5075,9 +5075,11 @@ The Save actions show why they are unavailable when the input has no value, fail
   says "The file holds only part of the data." A cancelled dialog says nothing. On the desktop
   the host opens only a path its own save dialog returned, so a path from anywhere else is refused
   and the notice says so.
-- **A source's save** (an embedded source's Save the data as a file…) ends in the same notice, with
-  the same words: its failure, or the "Ready to save" offer, is the save's, never the source's, so
-  the source stays as it was (`source-actions.ts`, `settleSave`).
+- **A source's save** (an embedded source's Save the data as a file…, and the one that *Link to a
+  file instead* begins with) shows in the same notice, with the same progress, Cancel and words: its
+  failure, or the "Ready to save" offer, is the save's, never the source's, so the source stays as
+  it was (`source-actions.ts`, `followSave`, `settleSave`). A save of the document meanwhile doesn't
+  stop it; showing another document does.
 - **Tests:** `save-value.test.ts`: each extension, a window cut inside a character, the names made
   safe, the greyed states, and the chunked write against a stub writer (each window written before
   the next is read, one window held at a time, the end found by size or by a short window, the

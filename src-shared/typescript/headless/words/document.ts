@@ -117,6 +117,10 @@ class WordsDocument implements OpenDocument {
     return null;
   }
 
+  lacks(): [] {
+    return [];
+  }
+
   damaged(): [] {
     return [];
   }

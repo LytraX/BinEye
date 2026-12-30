@@ -329,6 +329,11 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   the values it's about, not that there is none: a linked file isn't checked, an edited value isn't
   the one that was stored, and one that can't be checked (such as an entry that another program
   compressed) isn't named. `save_chain` refuses a damaged value.
+- **What a value left out** is in `warnings` too, in `run_document` and `read_value`, and on the
+  command line's error output, in the node's own words (`SheetRun.lacksOf`): the items that *Items that
+  don't fit: Skip* left out, the frames after a file's damage in *All frames*, and what a Decode image kept of a
+  damaged file. `ok` and the exit code don't change. An output that no list can hold, on a node run
+  per item, has an error of its own (`tools.bitsmixer.list.noList`), not a missing input's.
 - **A node or output that isn't there** is refused with the nearest nodes of the sheet it names, by
   their ids, names and titles (`sheet/id (name)`); where the sheet isn't there either, with the
   document's sheets.

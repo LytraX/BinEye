@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { useMonitorTexts } from '@/bitsmixer/features/save/save-monitor';
+import { byteName } from '@shared/tools/bitsmixer/entropy/entropy-model';
 
 /** @param counts null: nothing to save; undefined: the view shows bytes, whose Save is its own */
 export function useCountsSave(
@@ -22,5 +23,9 @@ export function useCountsSave(
 }
 
 export function countsCsv(counts: readonly bigint[]): string {
-  return ['value,count', ...counts.map((count, value) => `${value},${count}`), ''].join('\n');
+  return [
+    'value,count,hex',
+    ...counts.map((count, value) => `${value},${count},${byteName(value).hex}`),
+    '',
+  ].join('\n');
 }

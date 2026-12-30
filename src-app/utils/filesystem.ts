@@ -2,6 +2,7 @@ import type { DialogResult, ReadFileResult, WriteResult } from '@shared/host/bin
 import { requestPickSaveFile, requestWriteSaveFile } from '@features/tools/words/vscode/requests';
 import { baseName } from '@shared/utils/path';
 import { removePicked } from './remove-picked';
+import { sayLeftBeside } from './save-left';
 import { isCppBackend, isVSCode } from './system';
 
 /**
@@ -420,13 +421,18 @@ export class FileSystemAdapter {
       if (!window.writeFile) {
         throw new Error('C++ backend file write binding not available');
       }
-      return window.writeFile(path, content);
+      return this.sayingLeft(await window.writeFile(path, content));
     }
 
     if (!window.writeBinaryFile) {
       throw new Error('C++ backend binary write binding not available');
     }
-    return window.writeBinaryFile(path, await blobToBase64(content));
+    return this.sayingLeft(await window.writeBinaryFile(path, await blobToBase64(content)));
+  }
+
+  private sayingLeft(written: WriteResult): WriteResult {
+    if (written.success && written.path) sayLeftBeside(written.path);
+    return written;
   }
 
   private async saveFileCppBackend(

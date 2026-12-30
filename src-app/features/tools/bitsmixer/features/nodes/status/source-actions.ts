@@ -7,7 +7,7 @@ import {
   updateFromFile,
   type OriginOutcome,
 } from '@/bitsmixer/features/document/origin';
-import { settleSave } from '@/bitsmixer/features/save/save-monitor';
+import { followSave, settleSave } from '@/bitsmixer/features/save/save-monitor';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import type { SourceAction } from './source-model';
 
@@ -21,8 +21,9 @@ export const ORIGIN_ACTIONS: Partial<Record<SourceAction, (id: string) => Promis
 
 /**
  * Runs an action; a failure is the source's own line. A save is the source's data copied out, not
- * an action on the source: its failure (or a picker wanting a new click) goes to the save notice,
- * as a monitor's save does, and the source stays as it is
+ * an action on the source: its progress and its failure (or a picker wanting a new click) go to the
+ * save notice, as a monitor's save does, and the source stays as it is. So does the save that a link
+ * to the saved file begins with
  */
 export function act(
   id: string,
@@ -31,10 +32,28 @@ export function act(
 ): void {
   if (a === 'saveDataAs') {
     // Its offer is the source's as it is: an edit or a new file drops it
-    settleSave(links.saveDataAs(id), () => {
-      const s = useSourceStore.getState().sources[id];
-      return [s?.ref, s?.value];
+    settleSave(
+      followSave(watch => links.saveDataAs(id, watch)),
+      () => {
+        const s = useSourceStore.getState().sources[id];
+        return [s?.ref, s?.value];
+      }
+    );
+    return;
+  }
+  const failed = (error: unknown) =>
+    useSourceStore.getState().patch(id, { state: 'error', value: null, detail: String(error) });
+  if (a === 'linkInstead') {
+    const linking = followSave(async watch => {
+      await links.linkInstead(id, watch);
+      return null;
     });
+    settleSave(
+      linking.catch((error: unknown) => {
+        if (error instanceof links.SaveFailed) throw error;
+        failed(error);
+      })
+    );
     return;
   }
   const run: Record<SourceAction, () => unknown> = {
@@ -45,7 +64,7 @@ export function act(
     allowAll: () => links.allowAll(),
     dontRead: () => links.dontRead(id),
     embed: () => links.embed(id, confirmEmbed),
-    linkInstead: () => links.linkInstead(id),
+    linkInstead: () => undefined,
     saveDataAs: () => undefined,
     removeLink: () => links.removeLink(id),
     retry: () => links.retry(id),
@@ -54,7 +73,5 @@ export function act(
     pickUpdate: () => updateFromFile(id),
     linkOrigin: () => linkToOrigin(id),
   };
-  void Promise.resolve(run[a]()).catch(error =>
-    useSourceStore.getState().patch(id, { state: 'error', value: null, detail: String(error) })
-  );
+  void Promise.resolve(run[a]()).catch(failed);
 }

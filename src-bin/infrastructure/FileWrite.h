@@ -23,10 +23,11 @@ enum class Result {
  * The bytes as they are, without Windows' line ends. They are written beside the file and then put
  * in its place (AtomicFile.h), so a write that fails leaves the old ones. Only in a folder that
  * allows no other file are they written into the file itself. A link stays one: the file it leads
- * to is written. `kept`: where the staged file is, for `stageKept`
+ * to is written. `beside`: where the staged file is, for `stageKept` and for one that couldn't be
+ * removed
  */
 Result writeWhole(const std::filesystem::path& path, const std::string& bytes,
-                  std::filesystem::path* kept = nullptr);
+                  std::filesystem::path* beside = nullptr);
 
 } // namespace FileWrite
 

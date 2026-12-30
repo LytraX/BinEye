@@ -10,7 +10,7 @@ import { isBypassed } from '@shared/tools/bitsmixer/edit/bypass';
 import { repeating } from '@shared/tools/bitsmixer/edit/repeat';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { alphabetName } from '@shared/tools/bitsmixer/alphabet';
-import { cutLine, repeatLimitLine } from '@shared/tools/bitsmixer/limit-text';
+import { cutLine, repeatLimitLine, type Translate } from '@shared/tools/bitsmixer/limit-text';
 import { formatSize } from '@shared/utils/format-size';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { secondsLeft, type ParamDraft, type StatusState } from './status-model';
@@ -19,11 +19,7 @@ import { waitedPortName } from '../port-hover';
 import { asTr, type Tr } from '@shared/tools/bitsmixer/tr';
 
 /** A draft's line: the parameter, its problem, and what the output uses (an alphabet by name) */
-function draftLine(
-  t: (key: TranslationKey, v?: Record<string, unknown>) => string,
-  opId: string,
-  draft: ParamDraft
-): string {
+function draftLine(t: Translate, opId: string, draft: ParamDraft): string {
   const p = specOf(opId)?.params.find(x => x.id === draft.param);
   const values = {
     param: opText(opId, `params.${draft.param}.label`),
@@ -43,7 +39,7 @@ function draftLine(
   return t('tools.bitsmixer.status.draftAlphabet', values);
 }
 
-function timeText(t: (key: TranslationKey, v?: Record<string, unknown>) => string, s: number) {
+function timeText(t: Translate, s: number) {
   return s < 90
     ? t('tools.bitsmixer.status.seconds', { n: s })
     : t('tools.bitsmixer.status.minutes', { n: Math.round(s / 60) });
@@ -77,7 +73,7 @@ export function framesLine(
 
 /** One state's line in the popover (and the running ring's hover text) */
 export function stateLine(
-  t: (key: TranslationKey, v?: Record<string, unknown>) => string,
+  t: Translate,
   state: StatusState,
   nodeId: string,
   opId: string | undefined,
@@ -249,7 +245,7 @@ export function sourceName(state: StatusState): 'library' | 'builtIn' {
 
 /** Why a repeat stopped, in words */
 function stopLine(
-  t: (key: TranslationKey, v?: Record<string, unknown>) => string,
+  t: Translate,
   facts: BmRepeatFacts,
   nodeId: string,
   opId: string | undefined
