@@ -35,12 +35,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Fixed
 
+- Linux: `bineye` started by its name alone, from a folder in your `PATH`, stopped with an error.
 - The desktop app: a save in a folder where files can be made but not deleted finishes for a new file too, and says
   so when a temporary file is left beside it.
 - BitsMixer: opening a document that is damaged says what is wrong with it, not only that it didn't work.
 - Agents: the layout they make leaves enough room under a node with a wired output that is otherwise hidden, such as
   Decode image's.
-- Linux: `bineye` started by its name alone, from a folder in your `PATH`, stopped with an error.
 
 ## 4.4.0 – 2026-12-30
 
