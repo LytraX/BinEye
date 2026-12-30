@@ -17,8 +17,20 @@ declare module '@mui/joy/styles' {
 
 const scheme = (mode: ThemeMode) => ({
   [COLOUR_KEY]: themeColours(mode),
-  // Joy's own light one can't be read on a pressed button's ground
-  palette: { primary: { outlinedColor: themeColor('app.accent.control', mode) } },
+  palette: {
+    // Joy's own light one can't be read on a pressed button's ground
+    primary: { outlinedColor: themeColor('app.accent.control', mode) },
+    // And its light grounds of what is chosen or under the pointer are the tools' own ground
+    neutral: {
+      softBg: themeColor('app.soft.ground', mode),
+      softHoverBg: themeColor('app.soft.hover', mode),
+      softActiveBg: themeColor('app.soft.active', mode),
+      plainHoverBg: themeColor('app.soft.ground', mode),
+      plainActiveBg: themeColor('app.soft.hover', mode),
+      outlinedHoverBg: themeColor('app.soft.ground', mode),
+      outlinedActiveBg: themeColor('app.soft.hover', mode),
+    },
+  },
 });
 
 /** The app's Joy theme; its documentation's static pages are drawn with the same one */

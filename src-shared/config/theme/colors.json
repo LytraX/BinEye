@@ -88,6 +88,20 @@
         "light": "#0a5eb3"
       }
     },
+    "soft": {
+      "ground": {
+        "dark": "#171a1c",
+        "light": "#e0e7ef"
+      },
+      "hover": {
+        "dark": "#32383e",
+        "light": "#d1dbe6"
+      },
+      "active": {
+        "dark": "#555e68",
+        "light": "#bfccda"
+      }
+    },
     "choice": {
       "ground": {
         "dark": "#051423",
@@ -1294,7 +1308,7 @@
       "entropy": {
         "bar": {
           "dark": "#c084fc",
-          "light": "#a869e0"
+          "light": "#a97de0"
         },
         "barRange": {
           "dark": "rgba(192, 132, 252, 0.4)",
