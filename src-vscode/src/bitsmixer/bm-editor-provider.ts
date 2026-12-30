@@ -89,6 +89,11 @@ export class BmDocument implements vscode.CustomDocument {
   docId = '';
   /** The page said that it shows the document; until then nothing is written for it */
   opened = false;
+  /**
+   * The file that the changes shown were made over, where it may be another one by now: a backup's,
+   * and an empty file, which another program may have filled. A save asks before it replaces that
+   */
+  over: { size: number; mtime?: string } | null = null;
   /** VS Code's list of this document's steps, and whether it shows the document modified */
   tracker: EditTracker | null = null;
 
@@ -339,6 +344,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
           if (file.size > 0) throw new BmHostError('short', 'the file is not empty');
         }
         doc.opened = true;
+        doc.over = req.from === 'file' ? null : (req.from === 'backup' && req.over) || { size: 0 };
         // The user gave up the changes that couldn't be read
         if (req.from !== 'backup' && doc.restoredRecord) await this.discardBackups(doc);
         return {};
@@ -687,6 +693,20 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       );
   }
 
+  /** Another program's version of the file is replaced only when the user says so */
+  private async askIfChanged({ over, file, uri }: BmDocument): Promise<void> {
+    const now = over && file ? await statFile(file) : null;
+    if (!over || !now) return;
+    if (now.size === over.size && (over.mtime === undefined || now.mtime === over.mtime)) return;
+    const replace = 'Replace';
+    const answer = await vscode.window.showWarningMessage(
+      `${baseName(uri)} has changed since these changes were made. Replace it?`,
+      { modal: true, detail: 'To see the file as it is now, use File: Revert File.' },
+      replace
+    );
+    if (answer !== replace) throw new vscode.CancellationError();
+  }
+
   saveCustomDocument(document: BmDocument, cancellation: vscode.CancellationToken): Thenable<void> {
     if (!document.file) {
       return Promise.reject(new Error('An untitled sheet is saved with Save As.'));
@@ -717,6 +737,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       doc.run(async () => {
         const channel = this.channelOf(doc);
         this.assertOpened(doc);
+        if (!saveAs) await this.askIfChanged(doc);
         const t0 = performance.now();
         const a = await channel.ask({ op: 'save', saveAs });
         // The cover describes the snapshot taken before compaction. Steps are reported as they occur.
@@ -737,6 +758,7 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
             () => Promise.resolve(this.assertOpened(doc))
           );
           const t2 = performance.now();
+          doc.over = null;
           if (saveAs && docId) {
             // The user's own Save As: the document's approvals follow it (an Open never does)
             await this.links

@@ -9,11 +9,16 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type * as vscode from 'vscode';
-import { BM_VSCODE_PROTOCOL, type BmRequest } from '@shared/tools/bitsmixer/vscode/protocol';
+import {
+  BM_VSCODE_PROTOCOL,
+  type BmFileStamp,
+  type BmRequest,
+} from '@shared/tools/bitsmixer/vscode/protocol';
 import type { SettingsSync } from '../settings/settings-sync';
 import { BmEditorProvider, type BmDocument } from './bm-editor-provider';
 
 const mockShowInformationMessage = jest.fn();
+const mockShowWarningMessage = jest.fn();
 
 jest.mock(
   'vscode',
@@ -25,12 +30,14 @@ jest.mock(
         for (const f of this.listeners) f(e);
       }
     },
+    CancellationError: class extends Error {},
     commands: { getCommands: () => Promise.resolve([]) },
     Uri: { parse: (id: string) => mockUriOf(id) },
     env: {},
     window: {
       createOutputChannel: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }),
       onDidChangeWindowState: () => undefined,
+      showWarningMessage: (...args: unknown[]) => mockShowWarningMessage(...args),
       showInformationMessage: (...args: unknown[]) => mockShowInformationMessage(...args),
     },
     workspace: { isTrusted: true, onDidGrantWorkspaceTrust: () => undefined },
@@ -51,6 +58,7 @@ let provider: BmEditorProvider;
 
 beforeEach(() => {
   mockShowInformationMessage.mockClear();
+  mockShowWarningMessage.mockReset();
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-editor-provider-'));
   provider = new BmEditorProvider(
     { globalStorageUri: uriOf('global'), subscriptions: [] } as unknown as vscode.ExtensionContext,
@@ -72,8 +80,6 @@ function uriOf(name: string, scheme = 'file'): vscode.Uri {
     toString: () => `${scheme}:/${name}`,
   } as unknown as vscode.Uri;
 }
-
-type Opened = Extract<BmRequest, { op: 'opened' }>['from'];
 
 /** An editor as VS Code opens it, with a page in it whose sheet is `content` */
 class Editor {
@@ -107,7 +113,7 @@ class Editor {
   } as unknown as vscode.WebviewPanel;
 
   /** `from`: what the page says that it opened; null when it couldn't */
-  async open(document: BmDocument, from: Opened | null = 'file'): Promise<this> {
+  async open(document: BmDocument, from: 'new' | 'file' | null = 'file'): Promise<this> {
     await provider.resolveCustomEditor(document, this.panel, token);
     this.receive({ type: 'bm', id: 1, op: 'ready', protocol: BM_VSCODE_PROTOCOL });
     if (from && !this.disposed) await this.request({ op: 'opened', from });
@@ -288,5 +294,50 @@ describe('a document that its page didn’t open', () => {
     // The user goes without it
     await editor.request({ op: 'opened', from: 'file' });
     expect(fs.readdirSync(path.join(dir, 'backup'))).toEqual([]);
+  });
+});
+
+describe('a save over a file that another program changed', () => {
+  const file = () => path.join(dir, FILE);
+  const stamp = (): BmFileStamp => {
+    const { size, mtimeMs } = fs.statSync(file());
+    return { size, mtime: new Date(Math.floor(mtimeMs)).toISOString() };
+  };
+
+  async function opened(request: BmRequest) {
+    const document = provider.openCustomDocument(
+      uriOf(FILE),
+      {} as vscode.CustomDocumentOpenContext,
+      token
+    );
+    const editor = await new Editor('the work').open(document, null);
+    expect(await editor.request(request)).toBeNull();
+    return document;
+  }
+
+  it.each<[string, () => BmRequest]>([
+    ['empty when it was opened', () => ({ op: 'opened', from: 'new' })],
+    ['older when a backup was made', () => ({ op: 'opened', from: 'backup', over: stamp() })],
+    ['empty when a backup was made', () => ({ op: 'opened', from: 'backup', over: null })],
+  ])('asks when the file was %s', async (_, request) => {
+    fs.writeFileSync(file(), '');
+    const document = await opened(request());
+    fs.writeFileSync(file(), 'theirs');
+    await expect(provider.saveCustomDocument(document, token)).rejects.toThrow();
+    expect(mockShowWarningMessage).toHaveBeenCalledTimes(1);
+    expect(read(FILE)).toBe('theirs');
+    mockShowWarningMessage.mockResolvedValue('Replace');
+    await provider.saveCustomDocument(document, token);
+    expect(read(FILE)).toBe('the work');
+    await provider.saveCustomDocument(document, token);
+    expect(mockShowWarningMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks nothing while the file is the one the backup was made over', async () => {
+    fs.writeFileSync(file(), 'the file');
+    const document = await opened({ op: 'opened', from: 'backup', over: stamp() });
+    await provider.saveCustomDocument(document, token);
+    expect(mockShowWarningMessage).not.toHaveBeenCalled();
+    expect(read(FILE)).toBe('the work');
   });
 });

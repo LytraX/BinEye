@@ -58,14 +58,14 @@ src-app/features/tools/bitsmixer/features/document/
   in it first (`services/vscode/save-key.ts`). VS Code's list of steps and the page's history are the
   same list (see "Document history" below).
 
-## The messages (protocol 4)
+## The messages (protocol 5)
 
 `src-shared/typescript/tools/bitsmixer/vscode/protocol.ts`, beside Words' `tools/words/vscode/protocol.ts`,
 which doesn't change. Every message is a `{ type, ... }` object:
 
 | Kind                       | Shape                                                                             |                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | -------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }`     | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit` (step ID, label, and whether the document differs from its file), `unsaved`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export; `pick` with `many` answers `files`, those of them that opened; `pickSave` also with `filter`, the name and the extensions of another file type, for a sheet's SVG or PNG), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal`, `library` |
+| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }`     | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `opened` (what the page shows: a new sheet, the file or a backup), `edit` (step ID, label, and whether the document differs from its file), `unsaved`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export; `pick` with `many` answers `files`, those of them that opened; `pickSave` also with `filter`, the name and the extensions of another file type, for a sheet's SVG or PNG), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal`, `library` |
 | ask (extension → page)     | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `history` (step ID and direction; answered with whether the page did it, what it did, and whether the document differs from its file), `pull` (a piece of a file the page serves), `release`                                                                                                                                                                                          |
 | event (extension → page)   | `{ type: 'bmEvent', event, ... }`                                                 | `trust`, `focus`, `sweep`, `library`                                                                                                                                                                                                                                                                                                                                                                            |
 
@@ -91,6 +91,16 @@ which doesn't change. Every message is a `{ type, ... }` object:
    as the document's **base**: its embedded inputs are read from it in place.
 3. An empty file and an untitled sheet are a new sheet. One with a `start` is that sheet, counts as
    changed and has nothing to undo.
+4. The page says `opened`, and of what: a new sheet, the file or the backup.
+
+**What can't be opened is never replaced.** A file that is damaged, gone, held by another program or of
+a newer version is said over the covered sheet, with _Retry_
+(`reopen-notice.tsx`, the desktop's notice of a document that doesn't reopen); the page reports no edit
+of the empty sheet behind it and answers neither `save` nor `backup`. The extension relies on none
+of that: it takes no edit and writes nothing, Save As and backups included, for a document whose page
+hasn't said `opened`. It forgets it at each `ready` and each Revert, and it refuses `opened` as a new sheet
+when the file isn't empty. A backup that can't be shown is kept, with _Open without them_ to give it
+up; asked for a backup meanwhile, the extension answers with that one.
 
 **Edits** go to the **working copy** (`work-<generation>`, a container of the page's own in the same
 folder), appended 300 ms after the last change as on the other hosts: the manifest and only the
@@ -163,6 +173,8 @@ synchronous, so the extension can't serve it windows of the user's file. So in V
 compacts and the extension writes**; there's no appended save:
 
 1. VS Code calls `saveCustomDocument` (or `saveCustomDocumentAs` with the target its dialog gave).
+   Where the changes were made over another version of the file (a restored backup, or a file that
+   was empty when it was opened), Save asks before it replaces the file.
 2. The extension asks `save`; the page writes what it has (the working copy), then **compacts** the
    base and the working copy into a new file of its folder (`save-<n>`): every live entry, the
    manifest, no dead space. The page's queue waits for `saved`, so no change lands in a working copy

@@ -12,6 +12,14 @@ heading per release, newest first, with `### Added`, `### Changed`, `### Changes
 The major version changes with a significant step for BinEye, such as a rewrite. A minor version may
 change what scripts rely on, which is listed under *Changes for scripts*. A patch version only fixes.
 
+## Unreleased
+
+### Fixed
+
+- VS Code: a BitsMixer file that can't be read, because it's damaged, made with a newer version, in use or
+  gone, showed as an empty sheet without a word, and a change and Save replaced it. The editor now says why
+  it can't be opened, and never writes over it.
+
 ## 4.4.0 – 2026-12-30
 
 This release brings support for images to BitsMixer. You can open a JPEG, PNG, GIF, BMP, WebP or SVG, look at

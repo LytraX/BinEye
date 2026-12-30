@@ -2599,6 +2599,7 @@ export default {
     notAdded_one: 'The file wasn’t added: another sheet was opened first',
     notAdded_other: 'The files weren’t added: another sheet was opened first',
     // The sheet is covered by document.reopen
+    notOpened: 'Nothing was added. The sheet isn’t open',
     notReopened: 'Nothing was added. Choose Retry or New sheet first',
     // Copied nodes
     nodesNewer:

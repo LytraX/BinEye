@@ -57,7 +57,12 @@ import {
   type SourceDoc,
 } from '@shared/format/bitsmixer';
 import { definitionsOf } from '@shared/format/bitsmixer/chains';
-import type { BmAsk, BmInit } from '@shared/tools/bitsmixer/vscode/protocol';
+import type {
+  BmAsk,
+  BmFileStamp,
+  BmInit,
+  BmRequest,
+} from '@shared/tools/bitsmixer/vscode/protocol';
 import { registerBeforeClose } from '@utils/before-close';
 import { flushHostStorage, hostStorage } from '@utils/store/host-storage';
 import { bytesToHex } from '@shared/utils/hex';
@@ -405,7 +410,7 @@ export class Documents {
    */
   private vsWaits = isVSCode;
   /** VS Code: the document's file the base copy is of (a backup names it, to be restored) */
-  private vsBase: { size: number; mtime: string } | null = null;
+  private vsBase: BmFileStamp | null = null;
   /** VS Code: the base copy's and the working copy's files in the editor's folder */
   private vsBaseName = '';
   private vsWorkName = '';
@@ -3210,8 +3215,8 @@ export class Documents {
   }
 
   /** The document is shown: the extension takes its edits and saves from now on */
-  private async vsOpened(from: 'new' | 'file' | 'backup'): Promise<void> {
-    await vs.request({ op: 'opened', from });
+  private async vsOpened(said: Extract<BmRequest, { op: 'opened' }>): Promise<void> {
+    await vs.request(said);
     this.vsWaits = false;
     useDocStore.getState().set({ reopen: null });
   }
@@ -3315,7 +3320,7 @@ export class Documents {
       const example = start === undefined ? null : this.exampleManifest(JSON.parse(start));
       await this.reset(example ?? createManifest(), true, example && init.name);
       useDocStore.getState().set({ name: init.name, path: init.path, dirty: !!example });
-      await this.vsOpened('new');
+      await this.vsOpened({ op: 'opened', from: 'new' });
       // VS Code keeps what an untitled document holds only while it counts as changed
       if (example) void vs.request({ op: 'unsaved' }).catch(error => this.fail(error));
       return;
@@ -3330,7 +3335,7 @@ export class Documents {
       message: null,
     });
     await this.showOpened(manifest);
-    await this.vsOpened('file');
+    await this.vsOpened({ op: 'opened', from: 'file' });
   }
 
   /**
@@ -3348,7 +3353,7 @@ export class Documents {
       throw keptUnread(error);
     });
     const { vscodeBase, ...rest } = found as ManifestDoc & {
-      vscodeBase?: { size: number; mtime: string } | null;
+      vscodeBase?: BmFileStamp | null;
     };
     const manifest = rest as ManifestDoc;
     this.vsWorkSize = opened.fileSize;
@@ -3404,7 +3409,7 @@ export class Documents {
       if (!h) throw new Error('the working copy is gone');
       return h.getFile();
     });
-    await this.vsOpened('backup');
+    await this.vsOpened({ op: 'opened', from: 'backup', over: vscodeBase ?? null });
     if (fileContent) recordRestoreStep(fileContent);
     else void vs.request({ op: 'unsaved' }).catch(error => this.fail(error));
   }
