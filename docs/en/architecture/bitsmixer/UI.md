@@ -4500,7 +4500,7 @@ wired into it, or of its byte frequency.
     byte has.
   - **Its bars are one shape** when they are only a pixel or two wide (`touching`): a gap is a value without a count,
     never rounding, and never the seam between two bars at a zoom or a screen scaling where a pixel isn't a whole one.
-  - **Save** writes a CSV, `value,count` (`use-counts-save.ts`). The command line and the agents give what they
+  - **Save** writes a CSV, `value,count`, each value as the view names it (`0x07`: `use-counts-save.ts`). The command line and the agents give what they
     give of bytes in _Frequency_, and a Report the same graph with `view=entropy`, which then has no `mode` and no
     `block`.
 - **Read as they stream** (`use-entropy-data.ts`): _Per block_ is a list of 12-byte float numbers
