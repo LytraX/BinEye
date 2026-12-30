@@ -147,6 +147,11 @@ int writeFlushed(int f, std::string_view bytes) {
 }
 #endif
 
+bool missingFile(fs::file_status status, const std::error_code& error) {
+    return status.type() == fs::file_type::not_found ||
+           error == std::errc::no_such_file_or_directory;
+}
+
 #ifdef _WIN32
 
 DWORD replaceWindowsFile(const fs::path& temp, const fs::path& target) {
@@ -156,11 +161,6 @@ DWORD replaceWindowsFile(const fs::path& temp, const fs::path& target) {
     return ReplaceFileW(target.c_str(), temp.c_str(), nullptr, 0, nullptr, nullptr)
                ? ERROR_SUCCESS
                : GetLastError();
-}
-
-bool missingFile(fs::file_status status, const std::error_code& error) {
-    return status.type() == fs::file_type::not_found ||
-           error == std::errc::no_such_file_or_directory;
 }
 
 ReplaceResult windowsReplaceError(DWORD code) {
