@@ -48,7 +48,6 @@ import { extensionOf, suggestedName } from '@shared/tools/bitsmixer/save-name';
 import {
   SAVE_CHUNK,
   saveBlocked,
-  SaidError,
   SaveCancelled,
   SaveValueChanged,
   writeInStretches,
@@ -77,11 +76,9 @@ export function saveFailureText(
       ? i18n.t('tools.bitsmixer.nodes.menu.save.cancelledWhy')
       : reason instanceof SaveValueChanged
         ? i18n.t('tools.bitsmixer.nodes.menu.save.changedWhy')
-        : reason instanceof SaidError
-          ? reason.message
-          : reason instanceof BmError && reason.key
-            ? errorText({ key: reason.key, values: reason.values ?? {}, node: reason.node })
-            : docErrorText(reason);
+        : reason instanceof BmError && reason.key
+          ? errorText({ key: reason.key, values: reason.values ?? {}, node: reason.node })
+          : docErrorText(reason);
   const said = stopped
     ? i18n.t(`tools.bitsmixer.nodes.save.folder.${stopped.at ? 'stoppedAt' : 'stoppedWhy'}`, {
         ...stopped,
@@ -393,6 +390,36 @@ export function savedOutput(monitor: string, input?: BmEdge['to']): string {
 
 let runsMade = 0;
 
+/**
+ * A save followed in its window's notice from its first bytes on (`startRun`): `saving` gives what
+ * it's given on to what writes the file
+ */
+export async function followSave(
+  saving: (watch: SaveWatch) => Promise<string | null>,
+  win: Window = focusedWindow(),
+  stop = new AbortController()
+): Promise<string | null> {
+  let run: ReturnType<typeof startRun> | null = null;
+  const finish = (ending: Promise<string | null>) =>
+    ending.finally(() => {
+      run?.end();
+      run = null;
+    });
+  const watch: SaveWatch = {
+    win,
+    signal: stop.signal,
+    filling: (written, total) => (run ??= startRun(total, stop, win)).wrote(written),
+    copying: (copied, total) => run?.copied(copied, total),
+  };
+  try {
+    return await finish(saving(watch));
+  } catch (e) {
+    // The picker's new click goes on with this save: its run ends with it
+    if (e instanceof SaveNeedsClick) throw new SaveNeedsClick(e.fileName, () => finish(e.resume()));
+    throw e;
+  }
+}
+
 /** A save's run in its window's notice: shown after a second, its Cancel stopping the save */
 export function startRun(total: number | null, stop: AbortController, win: Window, files = false) {
   const put = () => saveNoticeOf(win).getState().put(current);
@@ -509,19 +536,12 @@ export async function writeMonitorValue(
   const prepared = await prepareMonitorSave(monitor, title, stop.signal, input, item);
   if (!prepared) return null;
   const { from, base, steady, size, name } = prepared;
-  let run: ReturnType<typeof startRun> | null = null;
   let written: number | null = null;
-  const finish = (saving: Promise<string | null>) =>
-    saving.finally(() => {
-      run?.end();
-      run = null;
-    });
-  const saving = target(
-    name,
+  const fill =
+    (watch: SaveWatch): FillFile =>
     async (c, file) => {
       // The progress counts from here: after the host's dialog
-      run = startRun(size, stop, win);
-      const counted = run;
+      watch.filling?.(0, size);
       const write = async (at: number, length: number, last: boolean) => {
         stop.signal.throwIfAborted();
         const offset = base + at;
@@ -537,21 +557,13 @@ export async function writeMonitorValue(
             return (await retrying(() => write(at, 0, true))).written;
           },
           size,
-          counted.wrote
+          sofar => watch.filling?.(sofar, size)
         );
       } catch (e) {
         // However the engine's answer to the cancel reads
         throw stop.signal.aborted ? stop.signal.reason : e;
       }
-    },
-    { win, signal: stop.signal, copying: (copied, total) => run?.copied(copied, total) }
-  );
-  try {
-    const path = await finish(saving);
-    return written === null ? null : { path, size: written };
-  } catch (e) {
-    // The picker's new click goes on with this save: its run ends with it
-    if (e instanceof SaveNeedsClick) throw new SaveNeedsClick(e.fileName, () => finish(e.resume()));
-    throw e;
-  }
+    };
+  const path = await followSave(watch => target(name, fill(watch), watch), win, stop);
+  return written === null ? null : { path, size: written };
 }

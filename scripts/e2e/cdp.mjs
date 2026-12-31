@@ -464,11 +464,17 @@ export async function loadApp(
   await page.evaluate(`(${pageHelpers.toString()})(); __e2e.init()`);
 }
 
+/** Light or dark, as the page's system says it: a profile that chose neither follows it */
+export const systemMode = (page, mode) =>
+  page.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-color-scheme', value: mode }],
+  });
+
 /**
  * Open the app in the browser's page at a fixed viewport, with the page helpers installed. Returns
- * the page client; `close` closes it and the browser (or the tab).
+ * the page client; `close` closes it and the browser (or the tab). `mode`: the system's.
  */
-export async function openApp({ url = DEFAULT_URL, ...browserOptions }) {
+export async function openApp({ url = DEFAULT_URL, mode = 'dark', ...browserOptions }) {
   const browser = await openBrowser(browserOptions);
   let page;
   try {
@@ -478,6 +484,7 @@ export async function openApp({ url = DEFAULT_URL, ...browserOptions }) {
       deviceScaleFactor: 1,
       mobile: false,
     });
+    await systemMode(page, mode);
     await loadApp(page, { url });
   } catch (e) {
     page?.close();

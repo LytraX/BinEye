@@ -70,7 +70,10 @@ export interface WriteResult
     | 'save-stage-kept'
     | 'invalid-arguments'
   > {
-  /** The only file with all of it, for `save-stage-kept` */
+  /**
+   * The only file with all of it, for `save-stage-kept`; after a success, the temporary file beside
+   * the written one that couldn't be removed
+   */
   path?: string;
 }
 
@@ -108,6 +111,16 @@ export interface MenuEntryResult
   path?: string;
 }
 
+/** What an agent's client starts BinEye's own server with */
+export interface AgentsSetup {
+  success: boolean;
+  program: string;
+  args: string[];
+  /** Variables it needs that a client may not pass on */
+  env: Record<string, string>;
+  translocated: boolean;
+}
+
 /** How the desktop app was installed; null for a build that is none of these */
 export const InstallKinds = {
   WindowsInstaller: 'windows-installer',
@@ -116,6 +129,7 @@ export const InstallKinds = {
   AppImage: 'appimage',
   MicrosoftStore: 'microsoft-store',
   Snap: 'snap',
+  Flatpak: 'flatpak',
 } as const;
 
 export type InstallKind = (typeof InstallKinds)[keyof typeof InstallKinds];
@@ -333,6 +347,14 @@ export interface DesktopBindings {
    * of several running BinEyes opens it (HOST.md, "The sidebar's window")
    */
   sidebarWindowWasOpen(tool: Tool): Promise<{ success: boolean; open: boolean }>;
+  /**
+   * What *Appearance* is and the mode that's shown: the web view's own colours, and those of a
+   * sidebar's window before its page paints
+   */
+  showAppearance?(
+    appearance: 'system' | 'light' | 'dark',
+    shown: 'light' | 'dark'
+  ): Promise<{ success: boolean }>;
   /** What is on the clipboard now; `window.bineye.clipboard` tells its changes */
   clipboardKind?(): Promise<{ success: boolean; kind: ClipboardKind }>;
   /**
@@ -376,10 +398,10 @@ export interface DesktopBindings {
   /** Ends an agent's session in every window */
   agentsStop?(session: string): Promise<{ success: boolean }>;
   /**
-   * The program an agent's client starts with `--mcp`. `translocated`: macOS runs this copy from a
-   * place that changes at each start, so no setup with its path would keep working
+   * The program an agent's client starts, with `args` and `env`. `translocated`: macOS runs this
+   * copy from a place that changes at each start, so no setup with its path would keep working
    */
-  agentsSetup?(): Promise<{ success: boolean; program: string; translocated: boolean }>;
+  agentsSetup?(): Promise<AgentsSetup>;
   /** Internal: the page's answer to the host's close request (`beforeClose`) */
   readyToClose(): Promise<null>;
 }

@@ -3,7 +3,6 @@ import { BrowserRouter, MemoryRouter } from 'react-router';
 import { SnackbarProvider } from 'notistack';
 import CssBaseline from '@mui/joy/CssBaseline';
 import { HintHost } from '@ui/controls/hint-tooltip';
-import { CssVarsProvider } from '@mui/joy/styles';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { useAppKeyboardShortcuts } from '@ui/use-menu-shortcuts';
 import { noDragSelect } from '@ui/no-drag-select';
@@ -20,7 +19,7 @@ import { HostOpenFile } from '@services/host-open-file';
 import { isCppBackend, isVSCode, isVSCodeDocs } from '@utils/system';
 import { markLoad } from '@utils/load-marks';
 import { StartLoaderHost } from '@ui/start-loader/start-loader-host';
-import { appTheme } from '@ui/app-theme';
+import { AppColours } from '@ui/app-colours';
 import { StartQuestions } from '@features/start-questions/start-questions';
 import { SettingsMenu } from '@features/settings/settings-menu';
 import { AgentNavigation } from '@features/agents/agent-navigation';
@@ -59,7 +58,7 @@ export function App() {
   useEffect(askBeforeLeaving, []);
 
   return (
-    <CssVarsProvider defaultMode="dark" theme={appTheme}>
+    <AppColours>
       <HintHost />
       <CssBaseline />
       <MenuTheme />
@@ -82,6 +81,6 @@ export function App() {
       <EditPopper />
       <DialogSystem />
       <StartQuestions />
-    </CssVarsProvider>
+    </AppColours>
   );
 }

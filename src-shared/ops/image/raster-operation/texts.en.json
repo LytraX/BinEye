@@ -1,6 +1,6 @@
 {
   "title": "Raster operation",
-  "description": "Put one picture onto another bit by bit, as BitBlt does it, with a pattern if you like. The source lies on the destination at Left and Top. What it covers is worked out from the bits of source, destination and pattern; the rest stays as it is. Without a source, all of the destination is worked on. The codes of the names: SRCCOPY 0xCC, SRCPAINT 0xEE, SRCAND 0x88, SRCINVERT 0x66, SRCERASE 0x44, NOTSRCCOPY 0x33, NOTSRCERASE 0x11, MERGECOPY 0xC0, MERGEPAINT 0xBB, PATCOPY 0xF0, PATPAINT 0xFB, PATINVERT 0x5A, DSTINVERT 0x55, BLACKNESS 0x00, WHITENESS 0xFF.",
+  "description": "Put one picture onto another bit by bit, as BitBlt does it, with a pattern if you like. The source lies on the destination at Left and Top. What it covers is worked out from the bits of source, destination and pattern; the rest stays as it is. Without a source, all of the destination is worked on.",
   "ports": {
     "source": {
       "label": "Source",
@@ -70,5 +70,26 @@
     "cut-hole": "SRCAND with a mask: where the mask is black, the background becomes black",
     "paint-sprite": "SRCPAINT puts the sprite, black around it, into the hole",
     "by-number": "0x5A is pattern XOR destination, so a white pattern inverts the picture"
+  },
+  "table": {
+    "title": "The codes",
+    "head": ["Operation", "Code", "Result"],
+    "rows": [
+      ["SRCCOPY", "0xCC", "Source"],
+      ["SRCPAINT", "0xEE", "Source OR destination"],
+      ["SRCAND", "0x88", "Source AND destination"],
+      ["SRCINVERT", "0x66", "Source XOR destination"],
+      ["SRCERASE", "0x44", "Source AND NOT destination"],
+      ["NOTSRCCOPY", "0x33", "NOT source"],
+      ["NOTSRCERASE", "0x11", "NOT (source OR destination)"],
+      ["MERGECOPY", "0xC0", "Source AND pattern"],
+      ["MERGEPAINT", "0xBB", "NOT source OR destination"],
+      ["PATCOPY", "0xF0", "Pattern"],
+      ["PATPAINT", "0xFB", "NOT source OR pattern OR destination"],
+      ["PATINVERT", "0x5A", "Pattern XOR destination"],
+      ["DSTINVERT", "0x55", "NOT destination"],
+      ["BLACKNESS", "0x00", "All bits 0"],
+      ["WHITENESS", "0xFF", "All bits 1"]
+    ]
   }
 }

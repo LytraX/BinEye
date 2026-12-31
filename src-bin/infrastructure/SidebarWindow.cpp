@@ -2,6 +2,7 @@
 // which breaks httplib's Error::Success
 #include "HostStorage.h"
 #include "SidebarWindow.h"
+#include "Appearance.h"
 #include "SidebarRules.h"
 #include "Console.h"
 #include "IconManager.h"
@@ -42,9 +43,9 @@ static std::vector<void*> openWindows() {
     return result;
 }
 
-void prepare(const std::string& appUrl, const std::string& title, unsigned int background) {
-    webview::new_window_hook() = [appUrl, title, background](const std::string& url,
-                                                            webview::new_window_t& window) {
+void prepare(const std::string& appUrl, const std::string& title) {
+    webview::new_window_hook() = [appUrl, title](const std::string& url,
+                                                 webview::new_window_t& window) {
         using SidebarRules::Answer;
         const auto [answer, tool] = SidebarRules::answerTo(
             url, appUrl, [](Tool asked) { return windowOf(asked) != nullptr; });
@@ -56,7 +57,7 @@ void prepare(const std::string& appUrl, const std::string& title, unsigned int b
         }
         window.title = title;
         window.has_background = true;
-        window.background = background;
+        window.background = Appearance::background();
         window.activate = answer != Answer::OpenQuietly;
         WindowGeometry::prepareSidebar(tool, window);
         // A structured binding can't be captured in C++17

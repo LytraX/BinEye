@@ -6,7 +6,8 @@
 // docs/en/architecture/sheets/calculator/EXPORT.md#png-against-the-screen-browser-cdp.
 //
 // Usage: node scripts/e2e/export-vs-screen.mjs [--fixture all-kinds,bits-1024] [--port N]
-//   [--chrome path] [--url http://localhost:5173] [--headless] [--inkscape path] [--out dir]
+//   [--chrome path] [--url http://localhost:5173] [--headless] [--mode light] [--inkscape path]
+//   [--out dir]
 
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -34,6 +35,7 @@ const options = parseOptions(process.argv.slice(2), {
   chrome: undefined,
   url: undefined,
   headless: Boolean,
+  mode: undefined,
   inkscape: '',
   out: '',
 });

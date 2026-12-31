@@ -6,9 +6,11 @@
 
 #include "EngineHost.h"
 #include "Links.h"
+#include "Process.h"
 #include "Routes.h"
 
 #include <json-c/json.h>
+#include <lent.h>
 
 #include <atomic>
 #include <deque>
@@ -61,7 +63,8 @@ std::string errorJson(const std::string& code, const std::string& message) {
 // a drag comes over, on the UI thread. "" is one of no file
 std::string givenJson(const std::vector<std::string>& paths, bool chosen = true) {
     json_object* files = json_object_new_array();
-    for (const auto& path : paths) {
+    for (const auto& given : paths) {
+        const std::string path = chosen ? bineye::lent::placeOf(given) : given;
         const auto p = std::filesystem::u8path(path);
         const auto name = p.filename().u8string();
         json_object* one = json_object_new_object();
@@ -71,9 +74,10 @@ std::string givenJson(const std::vector<std::string>& paths, bool chosen = true)
         json_object_array_add(files, one);
         if (!chosen) continue;
         std::error_code ec;
-        const bool folder = std::filesystem::is_directory(p, ec);
+        const auto here = std::filesystem::u8path(bineye::lent::openable(path));
+        const bool folder = std::filesystem::is_directory(here, ec);
         if (!folder) approveHandedFile(path);
-        const auto size = folder ? 0 : std::filesystem::file_size(p, ec);
+        const auto size = folder ? 0 : std::filesystem::file_size(here, ec);
         json_object_object_add(one, "folder", json_object_new_boolean(folder));
         json_object_object_add(one, "size",
                                json_object_new_int64(ec ? 0 : static_cast<int64_t>(size)));
@@ -176,6 +180,9 @@ void registerBindings(webview::webview& w, const Options& options) {
         // APPDATA (HOME, XDG_DATA_HOME) holds them too
         auto u = (HostStorage::directory() / "bitsmixer" / "work").u8string();
         host.setWorkDir(std::string(u.begin(), u.end()));
+        if (bineye::lent::inSandbox())
+            bineye::bitsmixer::host::setLockFolder(
+                (HostStorage::directory() / "bitsmixer" / "locks").u8string());
     }
     {
         // The chain library, beside them (Library.h)

@@ -32,7 +32,7 @@ reads the legacy session once, without ever writing it (R2b).
 | Unreadable storage file | next to it | `storage.unreadable.<UTC time>.json` | the whole file that couldn't be read | desktop |
 | Untitled backups (1.x; read once and cleared by 2.0) | Extension `workspaceState` | `bineye.untitledBackups` | `Record<uri, document text>` | VS Code extension |
 | Words settings (branch only) | `localStorage`; the storage file on the desktop | `tool-words-settings` (unreadable: `tool-words-settings.unreadable.<ISO timestamp>`) | JSON | all, VS Code included |
-| Theme | `localStorage` | `joy-mode`, `joy-color-scheme-light`, `joy-color-scheme-dark` | MUI Joy's own | all |
+| Appearance | `localStorage`; the desktop's storage file | `joy-mode` | a plain string | all but VS Code |
 
 The desktop app's origin changes per launch (random port), so its localStorage is effectively not kept
 between launches: the desktop keeps the session and the settings in its storage file instead (2.0; the

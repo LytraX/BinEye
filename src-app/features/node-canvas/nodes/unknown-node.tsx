@@ -53,6 +53,7 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
       ({
         '--node-text-color': themeCssColor('nodeCanvas.nodes.text'),
         '--node-background-color': themeCssColor('nodeCanvas.nodes.background'),
+        '--node-header-color': themeCssColor('nodeCanvas.nodes.unknown'),
         '--node-accent-color': themeCssColor('nodeCanvas.lines.normal'),
         ...(selectedColor ? selectedOutline(selectedColor) : {}),
       }) as React.CSSProperties,
@@ -64,7 +65,6 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
       <div onContextMenu={onHeaderContextMenu}>
         <NodeHeader
           nodeId={node.id}
-          backgroundColor="var(--node-accent-color)"
           textColor="var(--node-text-color)"
           spacePressed={baseProps.spacePressed}
           onDragStart={baseProps.onDragStart}

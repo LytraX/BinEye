@@ -35,6 +35,7 @@ import { specOf } from '@shared/tools/bitsmixer/ops';
 import { manifestRepeat } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { CHECK_VERSION } from '@shared/tools/bitsmixer/projection/check';
 import { TREE_VERSION } from '@shared/tools/bitsmixer/projection/tree-rows';
+import { isPlainObject } from '@shared/utils/object';
 
 export const { sheetFromDoc, fromManifest } = manifestReader(specOf);
 
@@ -141,7 +142,7 @@ function fieldsToDoc(n: BmUiNode): NodeDoc {
         bits: n.bits,
         signed: n.signed,
         ...(n.widthChosen && { widthChosen: true }),
-        ...(n.link && { link: n.link }),
+        ...(n.link && { link: withoutLentPath(n.link) }),
         ...n.extra,
       };
     case 'input.list':
@@ -437,6 +438,25 @@ export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDo
   };
 }
 
+// The names a sandbox's file portal lends files by
+const LENT_NAME = /^\/run\/(user\/\d+|flatpak)\/doc\//;
+
+function isLent(at: unknown): boolean {
+  const path = isPlainObject(at) ? at.path : null;
+  return isPlainObject(path) && typeof path.absolute === 'string' && LENT_NAME.test(path.absolute);
+}
+
+/** `at` without a file's place that only a sandbox knows, which leads nowhere another day */
+const withoutLentPath = <T extends object>(at: T): T =>
+  isLent(at) ? { ...at, path: undefined } : at;
+
+function sourceToDoc(source: SourceDoc): SourceDoc {
+  const { origin } = source;
+  return withoutLentPath(
+    isPlainObject(origin) ? { ...source, origin: withoutLentPath(origin) } : source
+  );
+}
+
 /**
  * The manifest of the sheets and their sources, on top of `base` (the manifest read or last
  * written): each sheet's unknown fields are kept from the sheet of the same id, and the
@@ -456,6 +476,6 @@ export function toManifest(
     ...rest,
     sheets: sheets.map(s => sheetToDoc(s, byId.get(s.id))),
     ...(activeSheet !== sheets[0]?.id || base.activeSheet !== undefined ? { activeSheet } : {}),
-    sources,
+    sources: sources.map(sourceToDoc),
   };
 }

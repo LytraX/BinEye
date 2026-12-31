@@ -9,7 +9,7 @@ import Alert from '@mui/joy/Alert';
 import Box from '@mui/joy/Box';
 import IconButton from '@mui/joy/IconButton';
 import Typography from '@mui/joy/Typography';
-import type { DesktopBindings } from '@shared/host/bindings';
+import type { AgentsSetup, DesktopBindings } from '@shared/host/bindings';
 import {
   keepCopiedProgram,
   removeAllowedAgent,
@@ -109,11 +109,9 @@ function Setup({
   );
 }
 
-type SetupProgram = Awaited<ReturnType<NonNullable<DesktopBindings['agentsSetup']>>>;
-
 export function SetUpAgent() {
   const { t } = useTranslation();
-  const [setup, setSetup] = useState<SetupProgram | null>(null);
+  const [setup, setSetup] = useState<AgentsSetup | null>(null);
   const copied = useCopiedProgram();
   // For as long as the page is open: copying one of the two leaves the other to copy
   const [copiedBefore] = useState(copied);
@@ -128,7 +126,7 @@ export function SetUpAgent() {
     setAgentsOn(true);
   };
   const moved = copiedBefore !== '' && copiedBefore !== program;
-  const add = claudeCodeCommand(program, isWindows);
+  const add = claudeCodeCommand(setup, isWindows);
   return (
     <SettingGroup title={t('ui.settings.agents.setup.title')}>
       {translocated ? (
@@ -152,7 +150,7 @@ export function SetUpAgent() {
           <Setup
             title={t('ui.settings.agents.setup.json')}
             agent={t('ui.settings.agents.setup.agentOther')}
-            text={clientJson(program)}
+            text={clientJson(setup)}
             onCopy={keep}
           />
           <Box sx={{ mt: 2 }}>

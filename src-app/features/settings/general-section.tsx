@@ -14,7 +14,8 @@ import Typography from '@mui/joy/Typography';
 import { markdownLinkRenderer } from '@ui/markdown-links';
 import { RecentGroup } from '@features/recent/recent-setting';
 import { useShowTooltips, useTooltipSettings } from '@utils/store/tooltip-settings';
-import { SettingRow, SettingSwitch } from '@ui/settings-page';
+import { APPEARANCES, setAppearance, useAppearance } from '@utils/store/appearance';
+import { SettingChoice, SettingRow, SettingSwitch } from '@ui/settings-page';
 import { UpdatesGroup } from '@features/updates';
 import { OptionDivider, QuietLine, SectionTitle, SettingGroup } from '@ui/settings-page';
 import { isCppBackend, isLinux, isMacOS, isWindows } from '@utils/system';
@@ -57,10 +58,27 @@ export function GeneralSection() {
   const showTooltips = useShowTooltips();
   const { setShowTooltips } = useTooltipSettings.getState();
   const label = t('ui.settings.showTooltips');
+  const appearance = useAppearance();
   return (
     <>
       <SectionTitle>{t('ui.settings.general')}</SectionTitle>
       <UpdatesGroup />
+      <OptionDivider />
+      <SettingRow
+        id="appearance"
+        label={t('ui.settings.appearance')}
+        control={
+          <SettingChoice
+            label={t('ui.settings.appearance')}
+            value={appearance}
+            options={APPEARANCES.map(value => ({
+              value,
+              text: t(`ui.settings.appearances.${value}`),
+            }))}
+            onChange={setAppearance}
+          />
+        }
+      />
       <OptionDivider />
       <SettingRow
         id="showTooltips"

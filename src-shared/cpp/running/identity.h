@@ -34,7 +34,7 @@ bool same(const Identity& a, const Identity& b);
 // None when nothing is there, or it can't be told
 std::optional<Identity> identityOf(const std::filesystem::path& path);
 // The path with its links and junctions followed, short names long, `..` gone, in the volume's own
-// spelling; none when nothing is there
+// spelling, and of a file lent to a sandbox its place (lent.h); none when nothing is there
 std::optional<std::filesystem::path> resolved(const std::filesystem::path& path);
 // The same for what is open by a handle (a HANDLE, a file descriptor)
 std::optional<std::filesystem::path> resolvedHandle(intptr_t handle);

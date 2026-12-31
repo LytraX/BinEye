@@ -20,7 +20,7 @@
 namespace SidebarWindow {
 
 /// Before the webview is created. `appUrl` is the page's address, its origin the only one allowed.
-void prepare(const std::string& appUrl, const std::string& title, unsigned int background);
+void prepare(const std::string& appUrl, const std::string& title);
 
 /// After the webview is created.
 void registerBindings(webview::webview& w);

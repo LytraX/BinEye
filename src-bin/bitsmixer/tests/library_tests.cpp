@@ -18,6 +18,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -50,6 +51,16 @@ static void check(bool ok, const std::string& what) {
 static std::string u8s(const fs::path& p) {
     auto s = p.u8string();
     return std::string(s.begin(), s.end());
+}
+
+// The time an hour ago as the library writes it, in UTC
+static std::string anHourAgo() {
+    const std::time_t at =
+        std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()) - 3600;
+    char text[32];
+    // Its result is a buffer all threads share; none is running where this is called
+    std::strftime(text, sizeof text, "%Y%m%dT%H%M%S123Z", std::gmtime(&at));
+    return text;
 }
 
 static std::string get(const fs::path& p) {
@@ -470,7 +481,7 @@ int main(int argc, char** argv) {
 
     // ---- Removed
     {
-        const std::string stamp = "20261129T124651123Z";
+        const std::string stamp = anHourAgo();
         const std::string name = kId2 + "." + stamp + ".json";
         int64_t at = 0;
         lib::stampTime(stamp, at);

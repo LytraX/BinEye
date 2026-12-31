@@ -79,7 +79,8 @@ struct OpenedFile {
     intptr_t handle = -1;
     uint64_t size = 0;
     std::string stamp;
-    long code = 0; // the system's error, of an open for writing that failed
+    long code = 0;      // the system's error, of an open for writing that failed
+    intptr_t lock = -1; // the file whose lock stands for this one's (setLockFolder)
 };
 bool openForEngine(const std::string& utf8Path, OpenedFile& f, std::string& error);
 // A file's identity, the same by any of its names (other letters, a symbolic link, a hard link):
@@ -103,6 +104,9 @@ bool fileIdOfHandle(intptr_t handle, FileId& id);
 // "Resource busy", and nothing of the file is changed (a create truncates only once it holds it).
 bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, bool& writable,
                       std::string& error);
+// Where the locks are of documents whose file system has none, the portal's in a sandbox: a file
+// for each document open for writing, by its place. Without it such a document is refused
+void setLockFolder(const std::string& utf8Folder);
 void closeOpened(OpenedFile& f);
 // The whole of an open file's bytes, for the page; false when they can't be read
 bool readOpened(const OpenedFile& f, std::string& out, std::string& error);

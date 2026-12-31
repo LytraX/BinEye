@@ -145,7 +145,6 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
       <NodeHeader
         titleRef={titleRef}
         nodeId={node.id}
-        backgroundColor={colors.var.use.accent}
         textColor={colors.var.use.text}
         spacePressed={baseProps.spacePressed}
         onDragStart={baseProps.onDragStart}

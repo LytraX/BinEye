@@ -10,6 +10,8 @@
   border-style: solid;
   border-width: 1px;
   border-bottom: none;
+  border-color: var(--node-accent-color);
+  background-color: var(--node-header-color);
   position: relative;
   width: 0;
   min-width: 100%;

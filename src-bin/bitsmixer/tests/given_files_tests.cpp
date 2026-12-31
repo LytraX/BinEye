@@ -6,6 +6,7 @@
 #include "../Links.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <random>
@@ -122,6 +123,19 @@ int main() {
     std::error_code ec;
     fs::create_symlink(here / "CMakeLists.txt", dir / "link.bin", ec);
     if (!ec) check(isTemporary(u8s(dir / "link.bin")), "a link there goes with its folder");
+#ifndef _WIN32
+    const auto runtime = here / name;
+    const auto lent = runtime / "doc" / "1a2b" / "a.bin";
+    fs::create_directories(lent.parent_path());
+    std::ofstream(lent) << "a";
+    const char* const was = std::getenv("XDG_RUNTIME_DIR");
+    const std::string before = was ? was : "";
+    ::setenv("XDG_RUNTIME_DIR", runtime.c_str(), 1);
+    check(isTemporary(u8s(lent), false), "one lent through the portal is, outside of a sandbox");
+    check(!isTemporary(u8s(lent), true), "in one it's how every file comes, and isn't");
+    was ? ::setenv("XDG_RUNTIME_DIR", before.c_str(), 1) : ::unsetenv("XDG_RUNTIME_DIR");
+    fs::remove_all(runtime, ec);
+#endif
     fs::remove_all(dir, ec);
     std::printf("%d of %d passed\n", checks - failures, checks);
     return failures ? 1 : 0;

@@ -4,13 +4,12 @@
 // - a colour written out in a stylesheet or a component (`#1e293b`, `rgb(0 0 0 / 0.2)`, `white`),
 // - one of Joy's shades by its number (`--joy-palette-neutral-500`, `neutral.500`), or its white,
 // - a role the table doesn't have,
-// - a role nothing uses, one without a dark value, and an exception below that has no colour.
+// - a role nothing uses, one without a value in either mode, and an exception below that has no colour.
 // A role's name is checked by its type too (`ThemeRole`), wherever code writes or composes one. Not
 // seen: a named colour under a name of the code's own ('--x': 'red'), a colour worked out from
 // another (`rgb(from …)`, `rgb(calc(…) …)`) and one inside a `url("data:…")`.
 //
 //   npm run check-colours            every file in scope
-//   npm run check-colours -- --open  the roles whose light value nobody has chosen yet
 //   node scripts/check-colours.mjs <file...>   only these: the findings in them
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -27,7 +26,6 @@ const SCOPE = ['src-app', 'src-shared/typescript', 'scripts/docs'];
 
 /** The files whose colours aren't the theme's, each with why. A path ending in `/` is a folder's */
 const EXCEPTIONS = {
-  'src-shared/typescript/theme/theme.ts': 'what a light value shows that nobody has chosen yet',
   // Drawn with no theme
   'src-app/ui/app-error-boundary.tsx': 'the page of a render error, which may be the theme’s own',
   'src-app/ui/start-loader/start-loader.css': 'shown before the theme is there: its fallbacks',
@@ -72,20 +70,13 @@ function listed() {
 }
 
 const started = performance.now();
-const open = process.argv.includes('--open');
-const given = process.argv.slice(2).filter(argument => argument !== '--open');
+const given = process.argv.slice(2);
 const files = given.length
   ? given.map(file => path.relative(root, path.resolve(file)).split(path.sep).join('/'))
   : listed();
 const table = JSON.parse(readFileSync(path.join(root, TABLE), 'utf8'));
 const roles = rolesOf(table);
 const entryOf = role => role.split('.').reduce((at, name) => at[name], table);
-if (open) {
-  const without = roles.filter(role => !('light' in entryOf(role)));
-  for (const role of without) console.log(`${role}  ${entryOf(role).dark}`);
-  console.log(`\n${without.length} of ${roles.length} roles have no light value yet`);
-  process.exit(0);
-}
 const known = new Set(roles);
 const used = new Set();
 const excused = new Set();
@@ -115,8 +106,9 @@ for (const file of files) {
 }
 
 for (const role of roles)
-  for (const [mode, value] of Object.entries(entryOf(role)))
-    if (typeof value !== 'string' || !value) problems.push(`${TABLE}: ${role}: no ${mode} value`);
+  for (const mode of ['dark', 'light'])
+    if (typeof entryOf(role)[mode] !== 'string' || !entryOf(role)[mode])
+      problems.push(`${TABLE}: ${role}: no ${mode} value`);
 if (!given.length) {
   const starts = [...used].filter(role => role.endsWith('.'));
   for (const role of roles)

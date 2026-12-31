@@ -74,7 +74,7 @@
   background: var(--part-colour, var(--joy-colour-tools-bitsmixer-chainBar-noColour));
   border-color: color-mix(
     in srgb,
-    var(--part-colour, var(--joy-colour-tools-bitsmixer-chainBar-noColour)) 80%,
+    var(--part-line, var(--joy-colour-tools-bitsmixer-chainBar-noColour)) 80%,
     var(--joy-colour-app-swatch-shade)
   );
   opacity: 0.9;
@@ -87,7 +87,7 @@
 }
 
 .chain:not(.current) .mark {
-  color: var(--part-colour);
+  color: var(--part-line);
   opacity: 1;
 }
 

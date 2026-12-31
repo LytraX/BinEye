@@ -2,6 +2,8 @@
  * The size a calculator's node is given before it is drawn, and where its ports are then, against
  * the canvas's own (measured-node-sizes.json, written by scripts/e2e/measure-words-node-sizes.mjs)
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import type { CalculatorSheetV2 } from '../format/words';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
 import measured from '@shared/tools/words/edit/measured-node-sizes.json';
@@ -37,6 +39,15 @@ const PORT_OFF = 8;
 
 it('has every case measured', () => {
   expect(Object.keys(MEASURED).sort()).toEqual(cases.map(({ name }) => name).sort());
+});
+
+it('has each case measured once', () => {
+  const file = path.join(__dirname, '../tools/words/edit/measured-node-sizes.json');
+  const lines = fs
+    .readFileSync(file, 'utf8')
+    .split('\n')
+    .filter(line => line.includes('"width"'));
+  expect(lines).toHaveLength(NODE_CASES.length);
 });
 
 it.each(cases)('$name has the size it is drawn with', ({ node, drawn, spare }) => {

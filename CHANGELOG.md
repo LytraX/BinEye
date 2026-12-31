@@ -16,6 +16,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Added
 
+- **BinEye has a light look.** Choose *System*, *Light* or *Dark* in Settings, General, under *Appearance*. A
+  BinEye that you already use stays dark until you choose, and a new one follows your system. The pictures and
+  SVGs you export look as your screen does. In VS Code, BinEye is light or dark as VS Code's theme is.
+- Linux: BinEye works inside a Flatpak's sandbox, without access to the network or to your folders. It sees the
+  files you pick, double-click, drop or paste, and shows them by their real names and places. When a sheet's
+  linked files are missing there, *Pick folder…* brings them all back at once.
 - BitsMixer: **Argon2** makes a key or a password hash with Argon2id, Argon2i or Argon2d, and gives the text that
   password stores keep. **Argon2 verify** checks a password against such a text.
 - BitsMixer: **Open key** opens an encrypted private key with its password, in PKCS #8 or the older PEM form. The
@@ -23,6 +29,37 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Open PKCS #12** opens a .p12 or .pfx file with its password and gives its private keys and
   certificates as PEM, with a list of what is in the file. It also reads the older files that Windows and Java
   wrote.
+
+### Changed
+
+- BitsMixer: *Save the data as a file…* on an input shows how far a large save is, with a **Cancel**, and the sheet
+  goes on working meanwhile. *Link to a file instead* does the same while it writes its file.
+- BitsMixer: a histogram's CSV has each value in hex too (`0x07`), as the view shows it.
+
+### Changes for scripts
+
+- `bineye-cli run` and the agent tools say what a value left out: a list's skipped items, an animation's damaged
+  frames and the rows of a picture that was cut short. The value and the exit code are as before.
+- An output that no list can hold, of an operation that runs once for each item, has the reason *no value for a list*
+  instead of *no input*. `run` still ends with 1 for it, and the agent tools no longer call it an error after an edit.
+
+### Fixed
+
+- Linux: `bineye` started by its name alone, from a folder in your `PATH`, stopped with an error.
+- The desktop app: a save in a folder where files can be made but not deleted finishes for a new file too, and says
+  so when a temporary file is left beside it.
+- BitsMixer: opening a document that is damaged says what is wrong with it, not only that it didn't work.
+- Agents: the layout they make leaves enough room under a node with a wired output that is otherwise hidden, such as
+  Decode image's.
+- BitsMixer: An Input no longer shrinks to one line and grows again when you switch to its sheet.
+- BitsMixer: Compare images shows the whole of *Where* on its node, as in *67 × 84 at 244, 112*. It was cut before.
+- VS Code: a BitsMixer file that can't be read, because it's damaged, made with a newer version, in use or
+  gone, showed as an empty sheet without a word, and a change and Save replaced it. The editor now says why
+  it can't be opened, and never writes over it.
+- VS Code: changes to a BitsMixer sheet that VS Code hadn't saved are there again after VS Code was killed or
+  crashed, also when that was a few seconds after the change. If the file has changed since, Save asks first.
+- VS Code: when you compare a BitsMixer file with an older version in Source Control, the older side showed an
+  empty sheet. It now says that it can't show that version.
 
 ## 4.4.0 – 2026-12-30
 

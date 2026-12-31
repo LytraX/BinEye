@@ -510,6 +510,44 @@ describe('a folded option', () => {
   });
 });
 
+describe('an output that is drawn while it is wired', () => {
+  const DECODE = 'image.file.decode';
+  const drawnAs = (doc: edits.EditedDocument, id: string) => {
+    const drawing = bmDrawing(edits.sourcesOf(doc), edits.sheetOf(doc, SHEET).edges);
+    const node = edits.nodeOf(doc, SHEET, id);
+    const { height } = rectOf(node, drawing);
+    return { height, portAt: drawing.portHeight(node, height)('orientation', 'out') };
+  };
+  const decodeAndTurn = () => {
+    const doc = opened();
+    return { doc, id: op(doc, DECODE), turn: op(doc, 'image.area.turn') };
+  };
+  const wire = (doc: edits.EditedDocument, from: string, to: string) =>
+    edits.connect(
+      doc,
+      SHEET,
+      { node: from, port: 'orientation' },
+      { node: to, port: 'orientation' }
+    );
+
+  it('takes its row, and its port is on the row', () => {
+    const { doc, id, turn } = decodeAndTurn();
+    const { height } = drawnAs(doc, id);
+    wire(doc, id, turn);
+    // The last of the results' strips of 42
+    expect(drawnAs(doc, id)).toEqual({ height: height + 42, portAt: height + 21 });
+  });
+
+  it('a window that drew the row already gave the size', () => {
+    const made = decodeAndTurn();
+    const doc = edits.editDocument(edits.editedManifest(made.doc), true, {
+      [SHEET]: { [made.id]: [300, 236] },
+    });
+    wire(doc, made.id, made.turn);
+    expect(drawnAs(doc, made.id).height).toBe(236);
+  });
+});
+
 describe('a wire behind a node', () => {
   /** Hex encode at 0, 0 (300 by 170) into a view at 1000, 0, and an op of 300 at `x`, `y` */
   function three(x: number, y: number) {

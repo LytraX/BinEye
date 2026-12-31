@@ -61,6 +61,7 @@ Lock on.
 | `--chrome <path>` | The Chrome to launch |
 | `--url <url>` | The dev server (default `http://localhost:<BINEYE_DEV_PORT or 5173>`) |
 | `--headless` | Launch Chrome headless (the results were measured headed) |
+| `--mode light` | `export-vs-screen.mjs` in the light mode (default dark) |
 | `--out <dir>` | Where to write files (see each script) |
 
 ## `export-scenes.mjs`: scene fixtures and golden SVGs

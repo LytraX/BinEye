@@ -7,6 +7,8 @@
 #include <httplib.h>
 #include <webview.h>
 
+#include "infrastructure/Appearance.h"
+#include "infrastructure/AtomicFile.h"
 #include "infrastructure/IconManager.h"
 #include "infrastructure/RecentFiles.h"
 #include "infrastructure/Server.h"
@@ -26,6 +28,7 @@
 #include "infrastructure/InitializeFrontend.h"
 #include "system/CliArgs.h"
 #include "system/GtkLayers.h"
+#include "system/GtkProxy.h"
 #include "system/MacMenu.h"
 #include "system/MacOpenDocuments.h"
 #include "utils/PathUtils.h"
@@ -175,7 +178,11 @@ int main(int argc, char* argv[]) {
     }
 #endif
     auto cliResult = CliArgs::parse(argc, argv);
-    std::filesystem::path exe = std::filesystem::canonical(argv[0]);
+    // Not argv[0]: a program found by the PATH has its bare name there
+    std::filesystem::path exe = InstallKind::executable();
+#endif
+#ifndef _WIN32
+    if (bineye::lent::inSandbox()) AtomicFile::markStaged(HostStorage::directory() / "writing");
 #endif
     // Compute the "baseDir" where index.html actually lives in dev.
     auto rootDir = PathUtils::locateDevRootDir(exe);
@@ -232,12 +239,13 @@ int main(int argc, char* argv[]) {
     early.width = windowWidth;
     early.height = windowHeight;
     early.has_background = true;
-    early.background = BINEYE_APP_BGCOLOR;
+    Appearance::prepare();
+    early.background = Appearance::background();
     // Every platform: the window is created where and as large as it was left (window.json),
     // checked against the monitors there are now; a first start is 800x600, centred
     WindowGeometry::prepare(windowWidth, windowHeight);
     // The windows the page may open, each tool's sidebar
-    SidebarWindow::prepare(url, pkg.displayName(), BINEYE_APP_BGCOLOR);
+    SidebarWindow::prepare(url, pkg.displayName());
 
     // The debug flag reaches the web engine: on Windows it is put_AreDevToolsEnabled (fork
     // win32_edge.hh). A release window that opens a console on F12 is an entry point for anyone
@@ -277,8 +285,10 @@ int main(int argc, char* argv[]) {
     webview::webview& w = *view;
     w.set_title(pkg.displayName());
 
+    Appearance::registerBindings(w);
     IconManager::setIcon(w);
     GtkLayers::turnOff(w);
+    GtkProxy::turnOffInSandbox(w);
     // How this copy was installed: whether it checks for updates itself (UPDATES.md)
     const InstallKind::Kind installKind = InstallKind::detect();
     AcknowledgeBackend::acknowledge(w, installKind);

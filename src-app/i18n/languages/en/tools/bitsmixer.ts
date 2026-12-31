@@ -384,6 +384,7 @@ export default {
         notSaved: 'The data wasn’t saved: {{why}}',
         cancelledWhy: 'the save was cancelled',
         changedWhy: 'the value changed while it was being saved',
+        closed: 'the document was closed while its data was being saved',
         partialRemoved: 'The partial file was removed.',
         partialKept: 'The file holds only part of the data.',
         partialUntouched: 'The chosen file still holds what it held before.',
@@ -2241,6 +2242,10 @@ export default {
       'unsupported-here': 'Can’t be read here',
     },
     pickFiles: 'Pick files…',
+    pickFolder: 'Pick folder…',
+    onlyPicked: 'BinEye only sees the files and folders you pick.',
+    pickFolderHint:
+      'BinEye only sees the files and folders you pick. Pick the folder these are in to find them all.',
     filesFound: '{{found}} of {{asked}} files found',
     filesNoMatch: 'No matching file',
     locateTitle: 'Locate the linked file',
@@ -2460,6 +2465,8 @@ export default {
     // VS Code (VSCODE.md): a restored backup whose file changed underneath
     backupLost:
       'The file changed since this backup was made, so its embedded inputs couldn’t come back: {{names}}',
+    backupOlder:
+      'These are your unsaved changes. The file has changed since then: to see it, use File: Revert File.',
     protocol: 'This editor doesn’t match the BinEye extension ({{detail}}). Reload the window.',
     // The desktop host's bindings against the page's ( HOST.md, "The page and the host")
     host: {
@@ -2503,6 +2510,8 @@ export default {
       inUseTab: 'This document is open in another BinEye tab',
       // Windows refused the document file itself, which any program may hold
       inUseOther: 'This document is open in another BinEye window or another program',
+      // it changed while it was read
+      short: 'The file changed while BinEye read it. Try again.',
       failed: 'The file couldn’t be written.',
       notAllowed: 'The browser didn’t allow that. Try again.',
       quota: 'The browser has no room left for this sheet.',
@@ -2519,10 +2528,14 @@ export default {
     // The session's file didn't reopen at start
     reopen: {
       title: 'BinEye couldn’t reopen {{name}}',
+      titleOpen: 'BinEye couldn’t open {{name}}',
       missing: 'The file isn’t at {{path}} any more.',
+      unseen: 'BinEye can’t see {{path}} any more. Use Locate… to pick it again.',
       locked: 'Another program is using {{path}}.',
       denied: 'BinEye isn’t allowed to read {{path}}.',
       otherDocument: '{{picked}} holds another sheet. {{path}} is still the one to find.',
+      notOnDisk:
+        'BitsMixer opens files on this computer only, so it can’t show an older version from source control.',
       other: '{{path}} can’t be read: {{detail}}',
       edits: 'Your unsaved edits are kept.',
       retry: 'Retry',
@@ -2596,6 +2609,7 @@ export default {
     notAdded_one: 'The file wasn’t added: another sheet was opened first',
     notAdded_other: 'The files weren’t added: another sheet was opened first',
     // The sheet is covered by document.reopen
+    notOpened: 'Nothing was added. The sheet isn’t open',
     notReopened: 'Nothing was added. Choose Retry or New sheet first',
     // Copied nodes
     nodesNewer:

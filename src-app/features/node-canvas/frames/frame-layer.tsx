@@ -52,7 +52,7 @@ const FrameView = memo(function FrameView({
       className={styles.frame}
       style={
         {
-          '--frame-colour': themeCssColor(`nodeCanvas.colours.${frameColour(frame)}`),
+          '--frame-colour': themeCssColor(`nodeCanvas.colourLines.${frameColour(frame)}`),
         } as React.CSSProperties
       }
       data-node-canvas-frame={id}

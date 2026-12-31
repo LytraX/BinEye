@@ -5,12 +5,20 @@
  * new click waits for one, and the web's copy into the chosen file reports its bytes and stops when
  * asked.
  */
+import '@i18n';
 import { waitFor } from '@testing-library/react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { addOwnerWindow, type OwnerWindow } from '@ui/owner-window';
-import { saveBytesAs, SaveFailed, SaveNeedsClick } from './links';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { saveBytesAs, saveDataAs, SaveFailed, SaveNeedsClick } from './links';
 
-const mockDoc = { host: 'web' as 'web' | 'desktop' | 'vscode', docId: 'd1' };
+/** The engine's document that has the entries */
+const home: { doc?: string } = { doc: 'work-1' };
+const mockDoc = {
+  host: 'web' as 'web' | 'desktop' | 'vscode',
+  docId: 'd1',
+  homeOf: () => home.doc,
+};
 jest.mock('./document', () => ({ documents: mockDoc }));
 
 const order: string[] = [];
@@ -21,7 +29,25 @@ const mockClient = {
     return Promise.resolve({ file: `f${++opened}`, options });
   }),
   closeFile: jest.fn(() => Promise.resolve()),
+  docExport: jest.fn(
+    (docOf: () => string, ...[entry, mask, , watch]: [string, string, string, Watched]) => {
+      const from = [docOf()];
+      watch.progress(10);
+      home.doc = after.doc;
+      return Promise.resolve().then(() => {
+        from.push(docOf());
+        order.push([...from, entry, mask].join(' '));
+        return 25;
+      });
+    }
+  ),
 };
+interface Watched {
+  signal?: AbortSignal;
+  progress: (written: number) => void;
+}
+/** The document that has them after an export's first step */
+const after: { doc?: string } = {};
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: { ensureClient: () => Promise.resolve(mockClient) },
 }));
@@ -83,6 +109,9 @@ jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
   ...jest.requireActual<object>('@shared/tools/bitsmixer/client/desktop'),
   docFile: (_w: unknown, req: unknown) => mockDocFile(req),
 }));
+
+const mockSayLeft = jest.fn();
+jest.mock('@utils/save-left', () => ({ sayLeftBeside: (path: string) => mockSayLeft(path) }));
 
 /**
  * A picked file: its size, whether it was removed, and its copy: the bytes written, whether it was
@@ -417,6 +446,15 @@ describe('saving bytes on the desktop', () => {
     expect(await failure(filled())).toMatchObject({ partial: 'kept', left: values.left });
   });
 
+  it('says where the file it wrote first is when the host can’t remove that one', async () => {
+    const left = 'C:/x/a.bin.42.tmp';
+    mockDocFile.mockImplementation((req: { op: string }) =>
+      Promise.resolve(req.op === 'open' ? opening : { ok: true, left })
+    );
+    expect(await saveBytesAs('a.bin', filled())).toBe('C:/x/a.bin');
+    expect(mockSayLeft).toHaveBeenCalledWith(left);
+  });
+
   it('says nothing of the partial file when the host didn’t answer', async () => {
     opening.replaces = false;
     refused.saveAbort = new Error('no host');
@@ -454,6 +492,41 @@ describe('saving bytes on the desktop', () => {
     order.length = 0;
     expect((await failure())?.partial).toBe('kept');
     expect(order).toEqual(['dialog', 'open', 'fill', 'close']);
+  });
+});
+
+describe('saving a source’s data', () => {
+  const save = () => {
+    const filling = jest.fn();
+    return { filling, path: saveDataAs('src-1', { filling }) };
+  };
+  beforeEach(() => {
+    home.doc = after.doc = 'work-1';
+    picker(() => Promise.resolve(picked().handle));
+    useSourceStore.getState().put('src-1', {
+      ref: { kind: 'file', kindVersion: 1, mode: 'embedded', name: 'capture.bin' } as never,
+      state: 'ready',
+      value: { entry: { doc: 'work-1', name: 'e1', mask: 'm1' } },
+      size: 25,
+    });
+  });
+
+  it('says how much of it is written, and reads it where a save has put it', async () => {
+    after.doc = 'base-2';
+    const { filling, path } = save();
+    await path;
+    expect(order).toContain('work-1 base-2 e1 m1');
+    expect(filling.mock.calls).toEqual([
+      [0, 25],
+      [10, 25],
+    ]);
+  });
+
+  it('ends when another document is shown', async () => {
+    after.doc = undefined;
+    const { path } = save();
+    const failed: unknown = await path.catch((e: unknown) => (e as SaveFailed).reason);
+    expect(failed).toEqual(new Error('the document was closed while its data was being saved'));
   });
 });
 

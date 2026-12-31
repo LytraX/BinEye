@@ -3,6 +3,7 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { EXAMPLE_KINDS, examples, type Example, type ExampleKind } from '@features/examples';
 import { Segmented } from '@ui/controls/segmented/segmented';
+import { useThemeMode } from '@ui/theme-mode';
 import { accentStyle } from './kind-appearance';
 import styles from './welcome.module.scss';
 
@@ -10,6 +11,7 @@ const kinds = EXAMPLE_KINDS.filter(kind => examples.some(example => example.kind
 
 export function ExamplesPicker({ onOpen }: { onOpen: (example: Example) => void }) {
   const { t } = useTranslation();
+  const mode = useThemeMode();
   const [filter, setFilter] = useState<ExampleKind | 'all'>('all');
   const shown = examples.filter(({ kind }) => filter === 'all' || kind === filter);
 
@@ -39,7 +41,7 @@ export function ExamplesPicker({ onOpen }: { onOpen: (example: Example) => void 
             onClick={() => onOpen(example)}
           >
             {/* The title under it says what it is */}
-            <img className={styles.picture} src={example.picture} alt="" decoding="async" />
+            <img className={styles.picture} src={example.pictures[mode]} alt="" decoding="async" />
             <span className={styles.cardText}>
               <span className={styles.title}>{example.title}</span>
               <span className={styles.line}>{example.line}</span>

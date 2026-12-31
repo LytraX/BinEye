@@ -159,8 +159,9 @@ jobs:
           cmake --build build
           bash scripts/ci/check-linux-needs.sh build/BinEye
           bash scripts/ci/check-apprun.sh
-          cmake --build build --target menu-entry-tests
+          cmake --build build --target menu-entry-tests lent-tests
           build/menu-entry-tests
+          build/src-shared/cpp/lent/lent-tests
           if [ -n "${BINEYE_CCACHE:-}" ] && [ -s "${CCACHE_STATSLOG:-}" ]; then
             "$BINEYE_CCACHE" --show-log-stats
             "$BINEYE_CCACHE" --show-stats

@@ -187,7 +187,7 @@ export default {
         report:
           'A Report gives its page in Markdown, as BinEye saves it; written with --out NAME=FILE into a file named .html or .htm, the page in HTML. An Entropy view in it is its numbers, and the result’s notRun says so.',
         damaged:
-          'A result that comes from a value that is damaged in the document’s file is given all the same, with a warning that names it. In json the warnings are in warnings, only where there are any.',
+          'A result that comes from a value that is damaged in the document’s file is given all the same, with a warning that names it. So is one that left something out: items that didn’t fit, or what a picture’s file lacks. In json the warnings are in warnings, only where there are any.',
       },
     },
   },
@@ -276,6 +276,8 @@ export default {
       'BinEye can’t read {{path}}: it leads out of {{folder}}, the folder agents may use, through a link. Give a file that is in the folder itself.',
     outsideGone:
       'BinEye can’t read {{path}}: {{folder}}, the folder agents may use, isn’t there. If it was moved, allow it where it is now.',
+    outsideUnseen:
+      'BinEye can’t read {{path}}: it only sees the folders picked in it, and {{folder}} isn’t one of them any more. In BinEye, Settings, Agents, remove the folder and add it again. If that doesn’t help, copy the agent’s setup again there.',
     outsideUnknown:
       'BinEye can’t read {{path}}: its volume doesn’t tell where the file is, so whether it is in a folder agents may use can’t be told. Copy it to a folder on another drive.',
     readOnly:
@@ -413,6 +415,8 @@ export default {
       'BinEye can’t write {{file}}: it leads out of {{folder}}, the folder agents may use, through a link. Write it in the folder itself.',
     outsideGone:
       'BinEye can’t write {{file}}: {{folder}}, the folder agents may use, isn’t there. If it was moved, allow it where it is now.',
+    outsideUnseen:
+      'BinEye can’t write {{file}}: it only sees the folders picked in it, and {{folder}} isn’t one of them any more. In BinEye, Settings, Agents, remove the folder and add it again. If that doesn’t help, copy the agent’s setup again there.',
     outsideUnknown:
       'BinEye can’t write {{file}}: its volume doesn’t tell where the folder is, so whether it is one agents may use can’t be told. Write it on another drive.',
     readOnly:

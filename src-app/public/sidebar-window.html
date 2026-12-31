@@ -12,8 +12,14 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Sidebar</title>
+    <style>
+      body { background: #0f1214; }
+      [data-joy-color-scheme='light'] body { background: #f1f4f8; }
+    </style>
     <script>
       (function () {
+        // The opener's mode, from the first frame on
+        var MODE = 'data-joy-color-scheme';
         var ANSWER_MS = 10000;
         var OPENER_CHECK_MS = 1000;
         function leave() {
@@ -29,6 +35,8 @@
           leave();
           return;
         }
+        var mode = window.opener.document.documentElement.getAttribute(MODE);
+        document.documentElement.setAttribute(MODE, mode || 'dark');
         addEventListener('DOMContentLoaded', function () {
           window.opener.postMessage('bineye-sidebar-window-ready', location.origin);
         });
@@ -41,5 +49,5 @@
       })();
     </script>
   </head>
-  <body bgcolor="#0f1214"></body>
+  <body></body>
 </html>

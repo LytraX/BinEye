@@ -7,7 +7,7 @@ import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { BitIntResolution } from '@shared/domain/blocks';
 import { themeCssColor } from '@shared/theme/theme';
-import { drawnColor, useDrawnColors } from '@ui/theme-mode';
+import { drawnColor, themeMode, useDrawnColors } from '@ui/theme-mode';
 import { cellEdges, estimatedTileCount, gridTiles, gridTotalWidth } from './bit-grid-tiles';
 import { observeGridSize } from './grid-size-observer';
 import styles from './bits.module.scss';
@@ -106,6 +106,12 @@ const COLORS: BitsColors = {
   setTextColor: themeCssColor('app.bits.setText'),
 };
 
+/** How much of it a grid without the focus shows: on a light ground a text fades sooner than on a dark one */
+const QUIET = {
+  dark: { cell: 0.7, number: 0.7, band: 0.4, bandText: 0.4 },
+  light: { cell: 0.7, number: 0.9, band: 0.6, bandText: 0.85 },
+};
+
 /**
  * Pure drawing function — works with both CanvasRenderingContext2D and SvgContext2D. With `part`
  * (an x range in CSS px), only the cells and labels that reach into it are drawn: a tile of the
@@ -130,7 +136,7 @@ export function drawBits(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
 
-  const bitsAlpha = focused ? 1 : 0.7;
+  const quiet = QUIET[themeMode()];
 
   for (let i = 0; i < bits; i++) {
     const bitIndex = bits - i - 1;
@@ -150,7 +156,7 @@ export function drawBits(
     ctx.save();
     drawRoundedRect(ctx, x + 0, baseLabelsHeight + 0.5, width - 1, cellHeight - 1, 3);
 
-    ctx.globalAlpha = bitsAlpha;
+    ctx.globalAlpha = focused ? 1 : quiet.cell;
 
     if (isSet) {
       ctx.fillStyle = selectedColor;
@@ -166,7 +172,7 @@ export function drawBits(
     const labelNum = bitIndex + 1;
 
     ctx.save();
-    ctx.globalAlpha = bitsAlpha;
+    ctx.globalAlpha = focused ? 1 : quiet.number;
     ctx.fillStyle = isSet ? setTextColor : fontColor;
     ctx.font = `${isSet ? 'bold ' : ''}${baseFontSize}px ${fontFamily}`;
     const rotate = labelNum >= 100;
@@ -195,8 +201,6 @@ export function drawBits(
     return;
   }
 
-  const labelAlpha = focused ? 0.8 : 0.4;
-
   for (const lbl of labels) {
     if (lbl.from < 0 || lbl.from >= bits || lbl.bits <= 0 || lbl.from + lbl.bits > bits) {
       continue;
@@ -213,7 +217,7 @@ export function drawBits(
 
     // Background
     ctx.save();
-    ctx.globalAlpha = labelAlpha;
+    ctx.globalAlpha = focused ? 0.8 : quiet.band;
     ctx.fillStyle = drawnColor(lbl.bgcolor);
     drawRoundedRect(ctx, x + 0, 1, width - 1, baseLabelsHeight - 2, 3);
     ctx.fill();
@@ -225,7 +229,7 @@ export function drawBits(
 
     // Text
     ctx.save();
-    ctx.globalAlpha = labelAlpha;
+    ctx.globalAlpha = focused ? 0.8 : quiet.bandText;
     ctx.fillStyle = drawnColor(lbl.fgcolor);
     ctx.textBaseline = 'middle';
     drawLabelText(

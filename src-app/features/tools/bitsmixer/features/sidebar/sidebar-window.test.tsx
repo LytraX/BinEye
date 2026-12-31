@@ -282,12 +282,10 @@ it('draws nothing for a tab whose id is no monitor of the sheet', () => {
   act(() => useDocStore.getState().set({ busy: null }));
 });
 
-it('has a page that says the word the app waits for, on the app’s own background', () => {
+it('has a page that says the word the app waits for', () => {
   const repo = path.resolve(__dirname, '../../../../../..');
   const page = fs.readFileSync(path.join(repo, 'src-app/public/sidebar-window.html'), 'utf8');
-  const bgcolor = /bgcolor: '(#\w+)'/.exec(fs.readFileSync(path.join(repo, 'app.yaml'), 'utf8'));
   expect(page).toContain(`postMessage('${READY}'`);
-  expect(page).toContain(`<body bgcolor="${bgcolor?.[1]}">`);
 });
 
 describe('the button', () => {

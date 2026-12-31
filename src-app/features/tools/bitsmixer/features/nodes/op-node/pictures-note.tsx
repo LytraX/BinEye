@@ -138,6 +138,19 @@ export function differText(different: bigint | number, total: number): string {
   });
 }
 
+/** Compare images' rectangle in the words of its row, which its JSON doesn't fit */
+export function whereText(json: string): string | null {
+  let where: Record<string, unknown> | null;
+  try {
+    where = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  const { width, height, left: x, top: y } = where ?? {};
+  if ([width, height, x, y].some(value => typeof value !== 'number')) return null;
+  return i18n.t('tools.bitsmixer.nodes.decode.place', { width, height, x, y });
+}
+
 export function CompareNote({ nodeId }: { nodeId: string }) {
   const a = useWiredPicture(nodeId, 'a');
   const b = useWiredPicture(nodeId, 'b');

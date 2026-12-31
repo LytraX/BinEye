@@ -100,10 +100,30 @@ static void installKinds() {
     linux.appImage.clear();
     check(classify(linux) == Kind::Unknown, "a plain Linux binary: not known");
 
+    const std::string info =
+        "[Application]\nname=io.lytrax.bineye\nruntime=runtime/a/x86_64/51\n"
+        "\n[Instance]\ninstance-id=1\n\n[Context]\nname=another\n";
+    Facts flatpak;
+    flatpak.system = System::Linux;
+    flatpak.flatpakApp = root / "app";
+    flatpak.exe = file(root / "app" / "bin" / "bineye");
+    check(classify(flatpak) == Kind::Unknown, "a folder named app outside a sandbox");
+    flatpak.flatpakInfo = info;
+    check(classify(flatpak) == Kind::Flatpak, "the Flatpak");
+    flatpak.snap = otherSnap;
+    flatpak.appImage = "/home/me/BinEye.AppImage";
+    flatpak.appDir = otherMount;
+    check(classify(flatpak) == Kind::Flatpak, "the Flatpak, with another program's environment");
+    flatpak.exe = linux.exe;
+    check(classify(flatpak) == Kind::Unknown, "a binary in another Flatpak's terminal");
+    check(flatpakId(info) == "io.lytrax.bineye", "the app's id");
+    check(flatpakId("[Runtime]\nname=org.gnome.Platform\n").empty(), "a runtime is no app");
+    check(flatpakId("").empty(), "an empty file has no id");
+
     check(checksForUpdates(Kind::WindowsInstaller) && checksForUpdates(Kind::WindowsPortable) &&
               checksForUpdates(Kind::MacOS) && checksForUpdates(Kind::AppImage) &&
               !checksForUpdates(Kind::MicrosoftStore) && !checksForUpdates(Kind::Snap) &&
-              !checksForUpdates(Kind::Unknown),
+              !checksForUpdates(Kind::Flatpak) && !checksForUpdates(Kind::Unknown),
           "only the copies without another updater check");
     check(name(Kind::Unknown) == nullptr, "a copy that isn't known has no name");
     fs::remove_all(root);

@@ -14,6 +14,7 @@ import * as vs from '@/bitsmixer/features/document/vscode-host';
 import * as web from '@/bitsmixer/features/document/web-storage';
 import { monitorSaveName, saveFailureText, writeMonitorValue } from './save-monitor';
 import type { DestinationState, SaveNodeHost } from './save-node-model';
+import { SaidError } from './save-value';
 
 export type Scope = ReturnType<typeof documents.saveNodeScope>;
 type Target = (name: string, fill: FillFile, watch?: SaveWatch) => Promise<string | null>;
@@ -169,7 +170,7 @@ export function saveNodeHost(node: string, title: string | undefined, scope: Sco
       )
         throw failure('permission');
       if (out && file && (await out.isSameEntry(file)))
-        throw new Error(i18n.t('tools.bitsmixer.nodes.save.readingFile'));
+        throw new SaidError(i18n.t('tools.bitsmixer.nodes.save.readingFile'));
       return write(async (name, fill, watch) => {
         if (out) {
           const current = (await web.webSaveDestination(doc, owner, node)).file;

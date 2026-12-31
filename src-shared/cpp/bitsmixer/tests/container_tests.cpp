@@ -342,6 +342,75 @@ void documentClosedDuringRun(Tally& t, const std::string& spillRoot,
     t.check(again == "cba", "opened again: the value: " + again);
 }
 
+// A masked entry written into a file in steps, a save having put it into another container
+// meanwhile
+void exportedEntry(Tally& t, const std::string& spillRoot,
+                   const std::function<std::string(const std::string&)>& keep) {
+    SessionConfig sc;
+    sc.store.memoryBudget = 64u << 20;
+    sc.store.spillRoot = spillRoot;
+    sc.sliced = true; // the WebAssembly runner has no threads
+    Session s(sc);
+    const std::string entry = "sources/src-1/1.bin";
+    const std::string out = keep(tmpPath("exported.bin"));
+    std::vector<uint8_t> value((2u << 20) + 77);
+    for (size_t k = 0; k < value.size(); ++k) value[k] = static_cast<uint8_t>(k * 7 + (k >> 8));
+    const std::string from = keep(tmpPath("export-from.bin"));
+    writeAll(from, value);
+    auto add = [&](const std::string& id, const std::string& path, plat::OpenMode mode) {
+        s.addFile(id, FileSource::adopt(plat::openFile(path, mode)), id, true);
+    };
+    add("from", from, plat::OpenMode::Read);
+    add("fa", keep(tmpPath("export-a.bitsmixer.bineye")), plat::OpenMode::Create);
+    add("fb", keep(tmpPath("export-b.bitsmixer.bineye")), plat::OpenMode::Create);
+    s.command({{"cmd", "docCreate"}, {"doc", "a"}, {"file", "fa"}});
+    s.command({{"cmd", "docSave"},
+               {"doc", "a"},
+               {"manifest", "{}"},
+               {"add", json::array({{{"name", entry},
+                                     {"from", {{"file", "from"}}},
+                                     {"mask", maskKeyHex(kKeyA)}}})}});
+    s.command(
+        {{"cmd", "docCompact"}, {"doc", "a"}, {"into", "b"}, {"file", "fb"}, {"manifest", "{}"}});
+    auto exported = [&](const std::string& doc, const json& more) {
+        json cmd{{"cmd", "docExport"},
+                 {"doc", doc},
+                 {"entry", entry},
+                 {"mask", maskKeyHex(kKeyA)},
+                 {"file", "out"}};
+        cmd.update(more);
+        return s.command(cmd);
+    };
+    auto refused = [&](const json& more) {
+        try {
+            exported("a", more);
+        } catch (const FormError&) {
+            return true;
+        }
+        return false;
+    };
+    // What the file held goes: it was longer
+    writeAll(out, std::vector<uint8_t>(value.size() + 5, 1));
+    add("out", out, plat::OpenMode::ReadWrite);
+    std::string steps;
+    json r = exported("a", {{"step", 1u << 20}});
+    for (; r["more"] == true && steps.size() < 100;
+         r = exported("b", {{"at", r["written"]}, {"step", 1u << 20}}))
+        steps += std::to_string(r["written"].get<uint64_t>()) + " ";
+    t.check(steps == "1048576 2097152 " && r["written"] == value.size(),
+            "docExport: a step writes at most what it's told, and says how far it is: " + steps);
+    t.check(refused({{"at", value.size() + 1}}) && refused({{"at", -1}}) && refused({{"step", 0u}}),
+            "docExport: a step that no answer gave is refused");
+    s.removeFile("out");
+    t.check(readAll(out) == value, "docExport: the steps make the whole value, unmasked");
+    writeAll(out, {});
+    add("out", out, plat::OpenMode::ReadWrite);
+    t.check(refused({{"at", 1u}}), "docExport: a step past the file's end is refused");
+    t.check(exported("a", json::object())["more"] == false, "docExport: with no step, all at once");
+    s.removeFile("out");
+    t.check(readAll(out) == value, "docExport: and the same bytes");
+}
+
 // A byte changed in a file that a released version wrote: which entries docCheck finds damaged, and
 // that every way the entry is written on keeps it so
 void damagedEntries(Tally& t, const std::string& spillRoot, const std::string& opsDir,
@@ -1159,6 +1228,7 @@ void runContainerTests(Tally& t, const std::string& spillRoot, const std::string
     valuesOfClosedDocuments(t, spillRoot, keep);
     documentClosedDuringRun(t, spillRoot, keep, true);
     documentClosedDuringRun(t, spillRoot, keep, false);
+    exportedEntry(t, spillRoot, keep);
     damagedEntries(t, spillRoot, opsDir, keep);
 
     // BM_KEEP_CONTAINERS=<dir> keeps three of them there, for the outside tools (7-Zip, tar,

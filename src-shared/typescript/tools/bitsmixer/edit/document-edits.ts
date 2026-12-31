@@ -69,7 +69,7 @@ import {
   type SheetGraph,
 } from './sheet-edits';
 import { leastSizeOf, rowsOf, type SizeFacts } from './node-sizes';
-import { wiredInto, type Wired } from '@shared/tools/bitsmixer/param-rows';
+import { wiredAt, type Wired } from '@shared/tools/bitsmixer/param-rows';
 import { editedTemplate } from './template-edits';
 import { sidedEdges } from '@shared/domain/wire-paths';
 import { wirePaths, type GivenEnds } from './wire-paths';
@@ -123,7 +123,8 @@ export type DrawnSizes = Readonly<
 
 /**
  * Gives a node's drawn size while nothing but its place changed since it was drawn, nor a wire that
- * shows or folds away the row of an option
+ * folds a row away. After one that may show a row, it is at least as high as its rows: whether a
+ * file's own row was drawn already isn't known
  */
 function drawnSizes(
   sheets: readonly DocSheet[],
@@ -133,26 +134,30 @@ function drawnSizes(
   const sourceOf = new Map(sources.map(s => [s.id, s]));
   const known = new Map<
     string,
-    { node: BmUiNode; rows?: number; size: { width: number; height: number } }[]
+    { node: BmUiNode; rows: number; size: { width: number; height: number } }[]
   >();
   for (const sheet of sheets) {
     for (const node of sheet.nodes) {
       const size = drawn[sheet.id]?.[node.id];
       if (!size) continue;
-      const rows = rowsOf(node, wiredInto(sheet.edges, node.id))?.height;
+      const rows = rowsOf(node, wiredAt(sheet.edges, node.id))?.height ?? 0;
       const of = { node, rows, size: { width: size[0], height: size[1] } };
       known.set(node.id, [...(known.get(node.id) ?? []), of]);
     }
   }
-  return (node, sourceNow, wired) =>
-    known.get(node.id)?.find(one => {
+  return (node, sourceNow, wired) => {
+    const rows = rowsOf(node, wired)?.height ?? 0;
+    const found = known.get(node.id)?.find(one => {
       const was: BmUiNode = { ...one.node, x: node.x, y: node.y };
       return (
         canonicalJson(was) === canonicalJson(node) &&
-        rowsOf(node, wired)?.height === one.rows &&
+        rows >= one.rows &&
         nodeSources(node).every(id => sourceNow(id) === sourceOf.get(id))
       );
-    })?.size;
+    });
+    if (!found || rows === found.rows) return found?.size;
+    return { ...found.size, height: Math.max(found.size.height, rows) };
+  };
 }
 
 export function editDocument(

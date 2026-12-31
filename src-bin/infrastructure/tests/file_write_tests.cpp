@@ -368,6 +368,77 @@ static void otherPlaces(const fs::path& dir) {
           writeWhole(link, "y") == Result::done && slurp(real / "target") == "y");
 }
 
+#ifndef _WIN32
+// Several windows of a sandboxed app, which all have the same process number. Last: from here on
+// this process is one of them
+static void sandboxed(const fs::path& dir) {
+    const auto folder = dir / "writing";
+    const auto put = [&](const std::string& name) {
+        std::ofstream(dir / name, std::ios::binary) << "staged";
+        return dir / name;
+    };
+    const auto dead = put("doc.2147483647-0123456789ab.tmp");
+    AtomicFile::sweepUnpublished(dir / "doc");
+    check("outside, a process that ended is told by its number", !fs::exists(dead));
+
+    AtomicFile::markStaged(folder);
+    const auto outside = put("doc.2147483647-0123456789ab.tmp");
+    std::ofstream(folder / "raaaaaaaaaaaa") << "";
+    const auto ended = put("doc.raaaaaaaaaaaa-0123456789ab.tmp");
+    std::ofstream(folder / "rbbbbbbbbbbbb") << "";
+    const int other = ::open((folder / "rbbbbbbbbbbbb").c_str(), O_RDONLY);
+    check("the other window's lock", other >= 0 && ::flock(other, LOCK_EX | LOCK_NB) == 0);
+    const auto writing = put("doc.rbbbbbbbbbbbb-0123456789ab.tmp");
+    const auto unknown = put("doc.rcccccccccccc-0123456789ab.tmp");
+    std::error_code error;
+    const auto own = AtomicFile::reserve(dir / "doc", error);
+    check("a staged file", !error && fs::exists(own.path));
+    check("it says nothing of the process number",
+          own.path.filename().string().rfind("doc." + std::to_string(getpid()) + "-", 0) != 0);
+    AtomicFile::sweepUnpublished(dir / "doc");
+    check("what an ended window left goes", !fs::exists(ended));
+    check("what another window is writing stays", fs::exists(writing));
+    check("and what this one is", fs::exists(own.path));
+    check("and what a program outside is, whose number is nobody's here", fs::exists(outside));
+    check("and what no window here is known to have made", fs::exists(unknown));
+    ::close(other);
+    AtomicFile::sweepUnpublished(dir / "doc");
+    check("until that window ends", !fs::exists(writing) && fs::exists(own.path));
+}
+#endif
+
+#ifdef _WIN32
+/** A folder where files may be made and written, and not renamed or deleted */
+static void keepsAll(const fs::path& dir) {
+    fs::create_directories(dir);
+    const auto file = dir / "sheet.words.bineye";
+    fileAt(file, kOld);
+    const auto rights = [&dir](const std::string& change) {
+        const auto command = "icacls \"" + dir.string() + "\" " + change + " >nul";
+        return std::system(command.c_str()) == 0;
+    };
+    check("nothing there may be deleted", rights("/deny *S-1-1-0:(OI)(CI)(DE,DC)"));
+    fs::path beside;
+    const auto isLeft = [&](std::ptrdiff_t files) {
+        const bool said = !beside.empty() && slurp(beside) == kLarge && holdsOnly(dir, files);
+        beside.clear();
+        return said;
+    };
+    check("nothing is deleted: over a file",
+          writeWhole(file, kLarge, &beside) == Result::done && slurp(file) == kLarge);
+    check("nothing is deleted: what is left is said", isLeft(2));
+    const auto made = dir / "new";
+    check("nothing is deleted: a new file",
+          writeWhole(made, kLarge, &beside) == Result::done && slurp(made) == kLarge);
+    check("nothing is deleted: what is left of a new file is said", isLeft(4));
+    AtomicFile::setCopyHook([](uint64_t written) { return written == 0; });
+    check("nothing is deleted: a new file that stops midway",
+          writeWhole(dir / "half", kLarge, &beside) == Result::stageKept && isLeft(6));
+    AtomicFile::setCopyHook({});
+    check("all may be deleted again", rights("/remove:d *S-1-1-0"));
+}
+#endif
+
 int main() {
 #ifdef _WIN32
     const auto id = _getpid();
@@ -430,6 +501,13 @@ int main() {
     failedWrites(dir / "failed");
     otherPlaces(dir / "other");
     belongings(dir / "belongings");
+#ifndef _WIN32
+    fs::create_directories(dir / "sandboxed");
+    sandboxed(dir / "sandboxed");
+#endif
+#ifdef _WIN32
+    keepsAll(dir / "keeps");
+#endif
 
     fs::remove_all(dir);
     std::printf(failures ? "%d failed\n" : "file-write-tests: all right\n", failures);

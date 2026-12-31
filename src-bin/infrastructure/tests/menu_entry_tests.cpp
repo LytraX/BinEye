@@ -206,13 +206,13 @@ static void otherKinds() {
     Place at("kinds");
     const auto before = at.home();
     using InstallKind::Kind;
-    for (const Kind kind : {Kind::Unknown, Kind::Snap, Kind::MacOS, Kind::WindowsInstaller,
-                            Kind::WindowsPortable, Kind::MicrosoftStore}) {
+    for (const Kind kind : {Kind::Unknown, Kind::Snap, Kind::Flatpak, Kind::MacOS,
+                            Kind::WindowsInstaller, Kind::WindowsPortable, Kind::MicrosoftStore}) {
         at.facts.kind = kind;
         const char* name = InstallKind::name(kind);
         check(at.state() == State::Unavailable && add(at.facts, true) == Result::Refused &&
                   remove(at.facts) == Result::Refused && at.home() == before,
-              std::string("refused: ") + (name ? name : "a build of one's own, a Flatpak"));
+              std::string("refused: ") + (name ? name : "a build of one's own"));
     }
     at.facts.kind = Kind::AppImage;
     add(at.facts, false);

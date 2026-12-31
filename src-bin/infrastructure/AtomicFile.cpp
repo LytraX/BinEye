@@ -6,8 +6,11 @@
 #include <charconv>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <random>
 #include <vector>
 
@@ -38,26 +41,55 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// A name nobody else picks: the process id, and 48 random bits from a generator each thread seeds
-// from the system's random source. The create is exclusive besides: a name that's taken (a temp
-// file a killed process left, by chance with the same name) is another try with another name
-//
-// `brief`: for a target whose name or path leaves no room for that suffix, the random part alone.
-// `sweepAbandoned` can't tell whose such a file is, and leaves it
-fs::path tempFor(const fs::path& target, bool brief = false) {
-#ifdef _WIN32
-    unsigned long pid = GetCurrentProcessId();
-#else
-    unsigned long pid = static_cast<unsigned long>(getpid());
-#endif
+// 48 random bits from a generator each thread seeds from the system's random source, as 12 digits
+std::string randomDigits() {
     thread_local std::mt19937_64 random{(static_cast<uint64_t>(std::random_device{}()) << 32) ^
                                         std::random_device{}()};
     char part[16];
     std::snprintf(part, sizeof(part), "%012llx",
                   static_cast<unsigned long long>(random() & 0xffffffffffffULL));
-    if (brief) return target.parent_path() / (std::string(part) + ".tmp");
+    return part;
+}
+
+bool isDigits(std::string_view text) {
+    return text.size() == 12 && text.find_first_not_of("0123456789abcdef") == text.npos;
+}
+
+#ifndef _WIN32
+struct Marks {
+    fs::path folder;
+    std::string own;
+};
+std::mutex marksMutex;
+std::optional<Marks> marks;
+
+std::optional<Marks> marksNow() {
+    const std::lock_guard<std::mutex> lock(marksMutex);
+    return marks;
+}
+#endif
+
+// What tells whose a staged file is: the process id, or this run's mark (`markStaged`)
+std::string writerName() {
+#ifdef _WIN32
+    return std::to_string(GetCurrentProcessId());
+#else
+    if (const auto marked = marksNow()) return marked->own;
+    return std::to_string(getpid());
+#endif
+}
+
+// A name nobody else picks: the writer's, and random digits. The create is exclusive besides: a
+// name that's taken (a temp file a killed process left, by chance with the same name) is another
+// try with another name
+//
+// `brief`: for a target whose name or path leaves no room for that suffix, the random part alone.
+// `sweepAbandoned` can't tell whose such a file is, and leaves it
+fs::path tempFor(const fs::path& target, bool brief = false) {
+    const std::string part = randomDigits();
+    if (brief) return target.parent_path() / (part + ".tmp");
     fs::path temp = target;
-    temp += "." + std::to_string(pid) + "-" + part + ".tmp";
+    temp += "." + writerName() + "-" + part + ".tmp";
     return temp;
 }
 
@@ -92,6 +124,31 @@ bool processGone(unsigned long pid) {
     return value > 0 && static_cast<unsigned long>(value) == pid && kill(value, 0) != 0 &&
            errno == ESRCH;
 #endif
+}
+
+#ifndef _WIN32
+// Whether the run that locked this file has ended. False when it can't be told
+bool isUnlocked(const fs::path& file) {
+    const int fd = ::open(file.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    if (fd < 0) return false;
+    const bool unlocked = ::flock(fd, LOCK_EX | LOCK_NB) == 0;
+    ::close(fd);
+    return unlocked;
+}
+#endif
+
+// Whether the writer a staged file names has ended
+bool writerGone(std::string_view writer) {
+#ifndef _WIN32
+    if (const auto marked = marksNow()) {
+        return !writer.empty() && writer.front() == 'r' && isDigits(writer.substr(1)) &&
+               isUnlocked(marked->folder / std::string(writer));
+    }
+#endif
+    unsigned long pid = 0;
+    const char* last = writer.data() + writer.size();
+    const auto parsed = std::from_chars(writer.data(), last, pid); // an integer (floats.h)
+    return parsed.ec == std::errc{} && parsed.ptr == last && processGone(pid);
 }
 
 #ifdef BM_SAVE_TARGET_TEST_HOOKS
@@ -147,6 +204,11 @@ int writeFlushed(int f, std::string_view bytes) {
 }
 #endif
 
+bool missingFile(fs::file_status status, const std::error_code& error) {
+    return status.type() == fs::file_type::not_found ||
+           error == std::errc::no_such_file_or_directory;
+}
+
 #ifdef _WIN32
 
 DWORD replaceWindowsFile(const fs::path& temp, const fs::path& target) {
@@ -156,11 +218,6 @@ DWORD replaceWindowsFile(const fs::path& temp, const fs::path& target) {
     return ReplaceFileW(target.c_str(), temp.c_str(), nullptr, 0, nullptr, nullptr)
                ? ERROR_SUCCESS
                : GetLastError();
-}
-
-bool missingFile(fs::file_status status, const std::error_code& error) {
-    return status.type() == fs::file_type::not_found ||
-           error == std::errc::no_such_file_or_directory;
 }
 
 ReplaceResult windowsReplaceError(DWORD code) {
@@ -517,6 +574,8 @@ ReplaceResult replaceStaged(const StagingFile& temp, const fs::path& target, std
         return ReplaceResult::replaced;
     const auto code = GetLastError();
     fail(error, "MoveFileEx failed (" + std::to_string(code) + ")");
+    // A folder can allow new files and no rename of one
+    if (code == ERROR_ACCESS_DENIED) return ReplaceResult::accessDenied;
     const auto after = fs::symlink_status(target, ec);
     return missingFile(after, ec) ? ReplaceResult::kept : windowsReplaceError(code);
 #else
@@ -564,6 +623,12 @@ public:
         return code == ERROR_SHARING_VIOLATION || code == ERROR_LOCK_VIOLATION
                    ? ReplaceResult::locked
                    : ReplaceResult::failed;
+    }
+    // Only where no file has the name
+    bool makeTarget(const fs::path& target, unsigned) {
+        to = CreateFileW(target.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                         FILE_ATTRIBUTE_NORMAL, nullptr);
+        return to != INVALID_HANDLE_VALUE || failed();
     }
     bool openStaged(const fs::path& temp) {
         from = CreateFileW(temp.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
@@ -633,6 +698,14 @@ private:
         failed();
         close();
         return ReplaceResult::locked;
+    }
+    // Only where no file has the name
+    bool makeTarget(const fs::path& target, unsigned mode) {
+        to = ::open(target.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+        if (to < 0) return failed();
+        ::flock(to, LOCK_EX | LOCK_NB);
+        setMode(to, static_cast<mode_t>(mode));
+        return true;
     }
     bool openStaged(const fs::path& temp) {
         from = ::open(temp.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
@@ -711,13 +784,17 @@ void keepFromSweep(StagingFile& temp, const fs::path& target) {
 ReplaceResult copyStaged(StagingFile& temp, const fs::path& target, std::string* error,
                          const std::function<void()>& opened) {
     std::error_code ec;
-    if (!fs::is_regular_file(fs::symlink_status(target, ec))) {
+    const auto status = fs::symlink_status(target, ec);
+    const bool isNew = missingFile(status, ec);
+    if (!isNew && !fs::is_regular_file(status)) {
         fail(error, "the destination isn't a regular file");
         return ReplaceResult::failed;
     }
     const auto time = fs::last_write_time(target, ec);
     StagedCopy copy;
-    const auto open = copy.openTarget(target);
+    const auto open = !isNew                               ? copy.openTarget(target)
+                      : copy.makeTarget(target, temp.mode) ? ReplaceResult::replaced
+                                                           : ReplaceResult::kept;
     if (open != ReplaceResult::replaced) {
         fail(error, "opening the destination: " + copy.why());
         return open;
@@ -750,6 +827,11 @@ ReplaceResult copyStaged(StagingFile& temp, const fs::path& target, std::string*
     const bool changed = written > 0 || (whole && ok);
     ok = ok && copy.flush();
     if (!ok) fail(error, "copying into the destination: " + copy.why());
+    if (!ok && isNew) {
+        copy.close();
+        fs::remove(target, ec);
+        return ReplaceResult::kept;
+    }
     if (!ok && !changed) {
         // Making room makes the file longer on some file systems
         uint64_t now = old;
@@ -760,6 +842,38 @@ ReplaceResult copyStaged(StagingFile& temp, const fs::path& target, std::string*
     }
     return ok ? ReplaceResult::replaced : ReplaceResult::kept;
 }
+
+#ifndef _WIN32
+void markStaged(const fs::path& folder) {
+    // A run that was killed leaves its mark, for what it left beside a document to be told by
+    constexpr std::chrono::hours kept{24 * 90};
+    std::error_code ec;
+    fs::create_directories(folder, ec);
+    const auto now = fs::file_time_type::clock::now();
+    for (fs::directory_iterator each(folder, ec), end; !ec && each != end; each.increment(ec)) {
+        std::error_code e;
+        const auto made = each->last_write_time(e);
+        if (!e && now - made > kept && isUnlocked(each->path())) fs::remove(each->path(), e);
+    }
+    const std::string own = "r" + randomDigits();
+    const int fd =
+        ::open((folder / own).c_str(), O_CREAT | O_EXCL | O_RDONLY | O_CLOEXEC | O_NOFOLLOW, 0600);
+    // Open, and so locked, until the process ends. Without the lock the file can't stay: it would
+    // tell the other windows that this run has ended
+    if (fd >= 0 && ::flock(fd, LOCK_EX | LOCK_NB) != 0) {
+        ::close(fd);
+        fs::remove(folder / own, ec);
+    }
+    {
+        const std::lock_guard<std::mutex> lock(marksMutex);
+        marks = Marks{folder, own};
+    }
+    std::atexit([] {
+        std::error_code e;
+        if (const auto marked = marksNow()) fs::remove(marked->folder / marked->own, e);
+    });
+}
+#endif
 
 void sweepAbandoned(const fs::path& target) {
 #ifdef _WIN32
@@ -786,11 +900,7 @@ void sweepUnpublished(const fs::path& target) {
         if (dash == std::string::npos || name.size() != dash + 17 ||
             name.find_first_not_of("0123456789abcdef", dash + 1) != dash + 13)
             continue;
-        unsigned long pid = 0;
-        const char* first = name.data() + start;
-        const char* last = name.data() + dash;
-        const auto parsed = std::from_chars(first, last, pid); // an integer (floats.h)
-        if (parsed.ec != std::errc{} || parsed.ptr != last || !processGone(pid)) continue;
+        if (!writerGone(std::string_view(name).substr(start, dash - start))) continue;
         std::error_code removeError;
         if (fs::is_regular_file(it->symlink_status(removeError)))
             fs::remove(it->path(), removeError);

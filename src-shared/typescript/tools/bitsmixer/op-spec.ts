@@ -991,6 +991,17 @@ export const opTextsSchema = z
     errors: z.record(z.string().regex(ERROR_KEY), z.string().min(1)),
     /** Each example's caption (`examples.json`), by the example's id: one sentence, what it shows */
     examples: z.record(z.string(), z.string().min(1)).optional(),
+    /** A table on the op's page, after its parameters: what a list in the description would bury */
+    table: z
+      .strictObject({
+        title: z.string().min(1),
+        head: z.array(z.string().min(1)).min(2),
+        rows: z.array(z.array(z.string().min(1))).min(1),
+      })
+      .refine(({ head, rows }) => rows.every(row => row.length === head.length), {
+        message: 'each row has a cell for each column',
+      })
+      .optional(),
   })
   .superRefine(({ description, summary }, ctx) => {
     const needsSummary = firstSentence(description).length > TOOLTIP_MAX;

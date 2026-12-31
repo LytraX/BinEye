@@ -153,6 +153,7 @@ src-shared/cpp/headless/
   folders.*           the folders an agent's server may read and write, each path checked where it
                       really leads before a byte of it is read or written
   launch.*            BinEye started by its own server, to outlive it
+src-shared/cpp/lent/       a file's place and the name it opens by in a Flatpak's sandbox (HOST.md)
 src-shared/cpp/running/    the running BinEyes and how a server reaches them, without a document's or
                            a page's types (HOST.md, "Agents")
   entry.*             the file each running BinEye keeps, and who reads it

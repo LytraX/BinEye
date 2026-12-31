@@ -205,7 +205,7 @@ the node's world position from `engine.getNodeRect`:
 | `background-image: radial-gradient(...)`, several images, an unrepeated one of its own size | the circle in world coordinates; one `box` per image, the topmost last; a `box` over the part it covers |
 | a dashed or dotted border | `stroke`s with the pattern Chromium uses |
 | collapsed table borders | each cell draws its borders to the line it shares |
-| `input` of type `checkbox` | the browser's own look on a dark page (it has no styles to read): the box, and the mark when checked |
+| `input` of type `checkbox` | the browser's own look on a dark or a light page (it has no styles to read): the box, and the mark when checked |
 | a wire's chip (`[data-node-canvas-edge-label]`) | walked as a node is, into `labels`: over the wires and under the nodes |
 | `data-export="skip"` | skipped with its subtree: a Reroute's knobs and the ring of directions. A twin socket has it while it has no wire, so a hovered node's faint twins are never exported and the wired ones are |
 | `display: none`, `opacity: 0` | skipped with the subtree |
@@ -219,7 +219,7 @@ name what the walker meets and can't write: an unreadable `background-image` or 
 box it can't place, or whose content is a picture or a counter; `filter`, `mix-blend-mode`,
 `mask-image`, `clip-path` (but one that hides everything), `text-shadow`, vertical writing; a
 `transform` other than translation, rotation and uniform scale; an inset `box-shadow` that isn't a
-ring; a right-to-left ellipsis; a `<select>`; an input of another type; a light page's checkbox; a
+ring; a right-to-left ellipsis; a `<select>`; an input of another type; a
 picture of another origin. The count of canvases exported as bitmaps is one warning per export. Both
 tools' sheets of every kind export without one. **Native scrollbars aren't drawn** (the DOM says
 nothing of them): an Input's text area and a Report's panes show none; the views' own scrollbars are
@@ -448,12 +448,9 @@ red dots and lines, labels and the title come from the DOM.
 
 - **Titles and text** are the screen's: translated by i18n where the node translates them, upper-
   or lower-cased where CSS does. Export builds no text of its own except the error messages.
-- **Colours** are the computed styles of the shown sheet. The calculator uses only the dark values
-  of its theme tokens (`tools.words.sheets.calculator.*`; the light values are `#fff`
-  placeholders), so exports are dark. When a light calculator theme exists, export follows what the
-  screen shows with no change. An "export in light colours" option needs the sheet rendered in the
-  other theme and is not part of this spec (Q7). `resolveExportColors` and `ExportColors` are
-  removed.
+- **Colours** are the computed styles of the shown sheet, so an export is light or dark as the screen is.
+  An "export in light colours" option needs the sheet rendered in the other mode and is not part of this
+  spec (Q7).
 - **Fonts.**
   - The SVG embeds the web fonts its text uses: Inter, the latin woff2 of each loaded weight (today
     400 only: 23.7 KB, about 31.5 KB as base64), as `@font-face` data URLs in `<defs><style>`. The

@@ -134,6 +134,7 @@ find_package(httplib CONFIG REQUIRED)
 find_package(CMakeRC CONFIG REQUIRED)
 find_package(argparse CONFIG REQUIRED)
 
+add_subdirectory(src-shared/cpp/lent)
 if(BINEYE_ENGINE)
   add_subdirectory(src-shared/cpp)
   add_subdirectory(src-shared/cpp/headless)
@@ -234,6 +235,7 @@ endif()
 add_executable(BinEye
   ${EXECUTABLE_GUI_FLAG}
     src-bin/bineye.cpp
+    src-bin/infrastructure/Appearance.cpp
     src-bin/infrastructure/AtomicFile.cpp
     src-bin/infrastructure/Console.cpp
     src-bin/infrastructure/FileLock.cpp
@@ -286,14 +288,18 @@ else()
   target_sources(BinEye PRIVATE src-bin/infrastructure/PasteGtk.cpp)
 endif()
 
-# The app's background (app.yaml's styles.app.bgcolor, the page's too): the window's colour from its
-# first frame, before the page paints (bineye.cpp, the webview fork's early_window)
-file(STRINGS "${CMAKE_SOURCE_DIR}/app.yaml" BINEYE_BGCOLOR_LINE REGEX "^[ \t]*bgcolor:")
-set(_hex "[0-9a-fA-F]")
-if(NOT BINEYE_BGCOLOR_LINE MATCHES "#(${_hex}${_hex}${_hex}${_hex}${_hex}${_hex})")
-  message(FATAL_ERROR "app.yaml has no styles.app.bgcolor as '#rrggbb'")
-endif()
-target_compile_definitions(BinEye PRIVATE BINEYE_APP_BGCOLOR=0x${CMAKE_MATCH_1})
+# The app's background, dark and light (app.yaml's styles.app, the page's too): the window's colour
+# from its first frame, before the page paints (Appearance.h, the webview fork's early_window)
+function(bineye_app_colour name definition)
+  file(STRINGS "${CMAKE_SOURCE_DIR}/app.yaml" line REGEX "^[ \t]*${name}:")
+  set(hex "[0-9a-fA-F]")
+  if(NOT line MATCHES "#(${hex}${hex}${hex}${hex}${hex}${hex})")
+    message(FATAL_ERROR "app.yaml has no styles.app.${name} as '#rrggbb'")
+  endif()
+  target_compile_definitions(BinEye PRIVATE ${definition}=0x${CMAKE_MATCH_1})
+endfunction()
+bineye_app_colour(bgcolor BINEYE_APP_BGCOLOR)
+bineye_app_colour(bgcolorLight BINEYE_APP_BGCOLOR_LIGHT)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/app.yaml")
 
 # BitsMixer's desktop host (src-bin/bitsmixer, HOST.md): the host side is C++17 like the app; the
@@ -315,7 +321,7 @@ if(BINEYE_ENGINE)
   elseif(APPLE)
     target_sources(BinEye PRIVATE src-bin/bitsmixer/RouteSchemeMac.mm)
   else()
-    target_sources(BinEye PRIVATE src-bin/bitsmixer/RouteSchemeGtk.cpp)
+    target_sources(BinEye PRIVATE src-bin/bitsmixer/LentFilesGtk.cpp src-bin/bitsmixer/RouteSchemeGtk.cpp)
   endif()
   target_compile_definitions(BinEye PRIVATE BINEYE_HAS_ENGINE)
 
@@ -410,6 +416,7 @@ endif()
 
 target_link_libraries(BinEye
   PRIVATE
+    bineye_lent
     webview::core
     fmt::fmt
     json-c::json-c
@@ -467,6 +474,11 @@ add_executable(menu-entry-tests EXCLUDE_FROM_ALL
 add_executable(same-secret-tests EXCLUDE_FROM_ALL
   src-bin/infrastructure/tests/same_secret_tests.cpp)
 
+# Light or dark, as storage.json has it (StoredAppearance.h): built only when asked for
+# (`--target stored-appearance-tests`), never shipped
+add_executable(stored-appearance-tests EXCLUDE_FROM_ALL
+  src-bin/infrastructure/tests/stored_appearance_tests.cpp)
+
 # What the clipboard has for the page's Paste command, and which answer counts (PasteKind.h): built
 # only when asked for (`--target paste-kind-tests`), never shipped
 add_executable(paste-kind-tests EXCLUDE_FROM_ALL
@@ -495,7 +507,7 @@ add_executable(bm-links-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/Links.cpp
   src-bin/infrastructure/AtomicFile.cpp
 )
-target_link_libraries(bm-links-tests PRIVATE json-c::json-c)
+target_link_libraries(bm-links-tests PRIVATE bineye_lent json-c::json-c)
 
 # The dropped files a page asks the host for: which drag's, and whether they last. Built only when
 # asked for (`--target bm-given-files-tests`), never shipped
@@ -504,7 +516,7 @@ add_executable(bm-given-files-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/Links.cpp
   src-bin/infrastructure/AtomicFile.cpp
 )
-target_link_libraries(bm-given-files-tests PRIVATE json-c::json-c)
+target_link_libraries(bm-given-files-tests PRIVATE bineye_lent json-c::json-c)
 
 # BitsMixer's working copies by owner (the id and the file's real path; the old names
 # moved): built only when asked for (`--target bm-work-tests`), never shipped
@@ -514,7 +526,7 @@ add_executable(bm-work-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/Links.cpp
   src-bin/infrastructure/AtomicFile.cpp
 )
-target_link_libraries(bm-work-tests PRIVATE json-c::json-c)
+target_link_libraries(bm-work-tests PRIVATE bineye_lent json-c::json-c)
 
 # BitsMixer's chain library: its lock (Windows' sharing mode, POSIX's flock), the whole write, the
 # revision check and Removed. Built only when asked for (`--target bm-library-tests`), never shipped.
@@ -556,6 +568,7 @@ add_executable(bm-lock-tests EXCLUDE_FROM_ALL
   src-bin/bitsmixer/tests/lock_tests.cpp
   src-bin/bitsmixer/Process.cpp
 )
+target_link_libraries(bm-lock-tests PRIVATE bineye_lent)
 
 # A page's start gives up what the page before it held: the host driven as a page
 # does, its own engine (the test started with --engine). Built only when asked for
@@ -572,7 +585,7 @@ if(BINEYE_ENGINE)
     src-bin/bitsmixer/Process.cpp
   )
   target_include_directories(bm-page-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
-  target_link_libraries(bm-page-tests PRIVATE bineye_bm_engine bineye_json_check json-c::json-c)
+  target_link_libraries(bm-page-tests PRIVATE bineye_lent bineye_bm_engine bineye_json_check json-c::json-c)
 
   # A save target is never a file the engine reads (a picked input, a document), by any name of it:
   # the host driven as a page drives it, no engine started. Built only when asked for
@@ -588,7 +601,7 @@ if(BINEYE_ENGINE)
     src-bin/bitsmixer/Process.cpp
   )
   target_include_directories(bm-save-target-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
-  target_link_libraries(bm-save-target-tests PRIVATE bineye_json_check json-c::json-c)
+  target_link_libraries(bm-save-target-tests PRIVATE bineye_lent bineye_json_check json-c::json-c)
   target_compile_definitions(bm-save-target-tests PRIVATE BM_SAVE_TARGET_TEST_HOOKS)
 
   # The files of a drop on macOS, given to web views. Built only when asked for
@@ -607,7 +620,7 @@ if(BINEYE_ENGINE)
     )
     target_include_directories(bm-dropped-files-tests PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
     target_link_libraries(bm-dropped-files-tests PRIVATE
-      webview::core bineye_json_check json-c::json-c "-framework AppKit")
+      webview::core bineye_lent bineye_json_check json-c::json-c "-framework AppKit")
   endif()
 endif()
 

@@ -297,6 +297,22 @@ restored sheet to its frame 145); the web's from [The web](#the-web).
 - **Nothing else runs before the first frame** that it doesn't need: the engine only for
   BitsMixer, the byte count only on the web.
 
+## Light and dark
+
+No start shows a frame of the other mode ([Appearance](SETTINGS.md#appearance)).
+- **index.html** has a script in its head (`src-app/ui/first-paint.js`, put there by `vite.config.ts`)
+  that reads the choice and writes the mode on the page's root before the body exists. A style beside it
+  has the page's background in both modes, and the loader's style its own colours in both. The app's
+  scripts come after the first frame, which is too late for either.
+- **The documentation's static pages** have the same script, as they're made from index.html. Without
+  scripts they're dark.
+- **The desktop's window** has its colour before there is a page: [the host](HOST.md#light-and-dark).
+- **VS Code's page** has no such script. Its body is see-through over VS Code's own ground, the loader
+  takes its colours from VS Code's class on the body, and the app writes the mode before its first render.
+- **The installed web app** shows its icon on the manifest's `background_color` as it starts, and a
+  manifest has one colour for both modes: the dark one. Its title bar is the manifest's too until the
+  page's `theme-color` says the light one.
+
 ## Tools kept alive
 
 **A tool stays mounted once it has been visited** (`src-app/ui/app-layout.tsx`). Every route under

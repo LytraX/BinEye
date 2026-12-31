@@ -7,6 +7,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { registerOpTexts, specOf } from '@shared/tools/bitsmixer/ops';
 import { converterId } from '@shared/tools/bitsmixer/projection/converters';
+import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -282,4 +283,26 @@ it('draws its note after a number too, and none in an error’s place', () => {
       .setResult(id, { ...failed('bridge.leb128.decode.errors.noNumbers'), key: 'k1' })
   );
   expect(container.textContent).not.toContain('turn right');
+});
+
+it('says a whole record in the words it’s given, and one cut short as any record', async () => {
+  const json = utf8('{"left":244}');
+  const words = async (size: number) => {
+    cleanup();
+    const id = useSheetStore.getState().addNode({ kind: 'op', op: JWT }, { x: 0, y: 0 });
+    useEngineStore.getState().setKeys({ [id]: 'k1', [recordJsonId(id, 'header')]: 'k1' });
+    useEngineStore.getState().setResult(id, { ...value(json), key: 'k1' });
+    mockRequest.mockReturnValue({
+      result: Promise.resolve({ bytes: json, size, state: 'done' }),
+      cancel: jest.fn(),
+    });
+    const { container } = render(
+      <ResultStrip nodeId={id} opId={JWT} type="record" recordText={text => `at ${text}`} />
+    );
+    await act(() => new Promise(done => setTimeout(done, 20)));
+    expect(container.textContent).toContain('244');
+    return container.querySelector('[data-bm-record-words]')?.textContent;
+  };
+  expect(await words(json.length)).toBe('at {"left":244}');
+  expect(await words(5000)).toBeUndefined();
 });

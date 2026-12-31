@@ -9,7 +9,7 @@ import { useSnapshot } from '@utils/store/shown-value';
 import { themeValue, type ThemeMode } from '@shared/theme/theme';
 
 /** Where Joy writes the mode, on the page's root element */
-const MODE_ATTRIBUTE = 'data-joy-color-scheme';
+export const MODE_ATTRIBUTE = 'data-joy-color-scheme';
 
 /** The mode that's shown; dark where there's no page (the documentation's static pages) */
 export function themeMode(): ThemeMode {
