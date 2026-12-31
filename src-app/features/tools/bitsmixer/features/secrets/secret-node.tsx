@@ -176,11 +176,7 @@ function fileText(
 const KeptLine = ({ children, act }: { children: ReactNode; act?: [string, () => void] }) => (
   <div className={styles.kept}>
     <span className={styles.words}>{children}</span>
-    {act && (
-      <NodeActionButton onClick={act[1]}>
-        {act[0]}
-      </NodeActionButton>
-    )}
+    {act && <NodeActionButton onClick={act[1]}>{act[0]}</NodeActionButton>}
   </div>
 );
 

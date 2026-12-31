@@ -52,13 +52,15 @@ function Fields<Name extends string>({
   useEffect(() => {
     useDialogStore.setState({ confirmButtonProps: { disabled: !isReady } });
   }, [isReady]);
+  // Joy's dialog gives a level inside it the dialog's own size
+  const line = (text: string) => (
+    <Typography level="body-sm" fontSize="sm" textColor="text.tertiary">
+      {text}
+    </Typography>
+  );
   return (
     <Box sx={{ display: 'grid', gap: 2, width: 380, maxWidth: '100%', mt: 0.5 }}>
-      {config.about && (
-        <Typography level="body-sm" textColor="text.tertiary">
-          {config.about}
-        </Typography>
-      )}
+      {config.about && line(config.about)}
       {config.fields.map(({ name, ...field }, at) => (
         <DialogField
           key={name}
@@ -75,11 +77,7 @@ function Fields<Name extends string>({
           onEnter={() => void confirmDialog()}
         />
       ))}
-      {config.note && (
-        <Typography level="body-sm" textColor="text.tertiary">
-          {config.note}
-        </Typography>
-      )}
+      {config.note && line(config.note)}
     </Box>
   );
 }

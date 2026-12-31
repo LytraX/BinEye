@@ -55,6 +55,8 @@ export function SettingOptions<V extends string>({
                 </Typography>
               </>
             }
+            // The focus ring, clear of the last line's end
+            slotProps={{ action: { sx: { inset: '-4px -10px -4px -4px', borderRadius: 'sm' } } }}
             sx={{ alignItems: 'flex-start' }}
           />
         </Box>
