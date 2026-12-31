@@ -5322,9 +5322,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                            [&](const ErrorId* e) { return key == failureKey(*e); });
     }
 
+    // Which item or pass failed, and of how many: any error can have these, and they follow the
+    // value
+    static bool isOfTheRun(const std::string& name) {
+        return name == "item" || name == "items" || name == "pass" || name == "passes";
+    }
+
     static void hideErrorValues(NodeStatus& s) {
-        if (isOfTheGraph(s.errorKey)) return;
-        for (auto& value : s.errorValues) value.value = "\u2026";
+        const bool ofTheGraph = isOfTheGraph(s.errorKey);
+        for (auto& value : s.errorValues)
+            if (!ofTheGraph || isOfTheRun(value.name)) value.value = "\u2026";
     }
 
     // The values of an error that came from a covered node, for one that isn't covered itself

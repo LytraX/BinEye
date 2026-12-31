@@ -163,24 +163,6 @@ private:
         return {{kInputPort, n.defaultFrom ? from(in, *n.defaultFrom) : nullptr}};
     }
 
-    // Whether the op leaves a parameter alone because another one hides it (visibleWhen). One whose
-    // hiding parameter is wired may be shown
-    bool isHidden(const Node& n, const ParamSpec& p, const In& in) const {
-        if (p.visibleParam < 0) return false;
-        const auto on = static_cast<size_t>(p.visibleParam);
-        if (isWired(in, n.id, n.spec->params[on].id)) return false;
-        RawParams given = paramsOf(in, n);
-        std::erase_if(given, [&](const auto& g) { return isWired(in, n.id, g.first); });
-        try {
-            const ParamSet set = ParamSet::validate(*n.spec, given);
-            return std::none_of(p.visibleIn.begin(), p.visibleIn.end(), [&](const ParamValue& w) {
-                return sameParamValue(n.spec->params[on], set.at(on), w);
-            });
-        } catch (const OpError&) {
-            return false;
-        }
-    }
-
     Outputs opOutputs(const Node& n, const In& in) const {
         // An op this build doesn't know gives nothing, whatever reads it
         if (!n.spec) return {{"", everythingInto(in, n.id)}};
@@ -209,7 +191,7 @@ private:
             // A list decides how often the op runs, wherever it goes in
             if (among(items, s.params[k].id))
                 all = both(all, secrets);
-            else if (!isHidden(n, s.params[k], in))
+            else
                 params[k] = std::move(secrets);
         }
         for (auto& output : s.outputs) {
@@ -244,7 +226,7 @@ private:
         if (!def || def->failure || n.failure || in.level.depth >= kChainMaxDepth)
             return {{"", all}};
         Outputs outs;
-        if (!all) {
+        if (!all && !in.level.runs) {
             for (auto& o : def->outputs) outs.emplace_back(o.port, nullptr);
             return outs;
         }
@@ -262,7 +244,7 @@ private:
         // A pass that fails ends a repeat, whichever node inside failed
         if (n.repeat) inner.runs = both(inner.runs, all);
         for (auto& port : itemPorts_(path)) inner.runs = both(inner.runs, into(in, n.id, port));
-        out_.entering_[path] = all;
+        out_.entering_[path] = both(all, inner.runs);
         for (auto& [id, inside] : def->nodes)
             if (inside.kind == Node::Kind::ChainInput && isWired(in, n.id, inside.port))
                 inner.inputs[inside.port] = into(in, n.id, inside.port);

@@ -386,7 +386,9 @@ refuses, so a view, a strip or a tool that forgets to ask gets a refusal and nev
 - **What is covered** (`engine/cover.h`): every output with a secret anywhere before it, with its
   size, its counts and its errors. It's worked out from the graph, again at each load and edit, and
   a graph without a secret pays only for the search for one. An instance's inner nodes are covered
-  as what is wired into them; where an instance repeats, or runs per item, by all that comes in.
+  as what is wired into them; where an instance repeats, or runs per item, by all that comes in, also
+  in an instance inside it with nothing wired in. A wired parameter covers whether another one hides
+  it or not, as what comes in is checked before that.
 - **It's no part of a value or of its key.** A secret with the bytes of an ordinary input makes the
   same cached value, covered at the one node and given at the other.
 - **The permission** is `shown` on a request or a write: the ids of the secrets' nodes that the user
@@ -399,9 +401,11 @@ refuses, so a view, a strip or a tool that forgets to ask gets a refusal and nev
 - **What is said without permission:** the state, the progress as a share out of 100, the list of the
   covered outputs (`covered` in a status), and an error with its place and its kind. An error's
   values are given only where they name parts of the graph (a port, an op, a parameter); any other is
-  `…`, as an error can quote what it couldn't read.
+  `…`, as an error can quote what it couldn't read. So is the item or the pass that failed, and how
+  many there were.
 - **Not covered:** how long a run took, and whether two values were equal where a list's items share
-  one run. A Check's pass or fail is given on purpose, so whoever may edit the sheet can try a guess
+  one run. `stats` gives the size of all stored values together, from which that of a covered one can be
+  guessed. A Check's pass or fail is given on purpose, so whoever may edit the sheet can try a guess
   against a secret.
 
 `tests/cover_tests.cpp` makes random graphs with secrets in them, asks for everything in every way,

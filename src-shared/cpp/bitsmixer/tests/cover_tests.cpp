@@ -7,6 +7,7 @@
 //   value nor a size, an error or a status, but that a covered node before it fails.
 // - Secrets and ordinary inputs share a few values, so equal bytes are at covered and at uncovered
 //   nodes. A control marks the values instead of the nodes, and must disagree with the model.
+// - A few graphs are also asked of a session with threads.
 // - Requests that wait while an edit wires a secret in are refused with the others.
 #include "check.h"
 #include "engine/container.h"
@@ -14,6 +15,8 @@
 #include "session/session.h"
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -23,6 +26,7 @@
 #include <random>
 #include <set>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -65,6 +69,10 @@ struct ModelNode {
 bool gives(const ModelNode& n, const std::string& port) {
     return !n.bypass || port == n.outs[0].first;
 }
+// The tag comes in a mode that no graph here has
+bool isRead(const ModelNode& n, const std::string& port) {
+    return gives(n, port) && port != "tag";
+}
 
 struct Body {
     std::vector<ModelNode> nodes;
@@ -89,8 +97,11 @@ struct Definition {
     std::vector<Promoted> promoted;
 };
 
-const char* const kValues[] = {"6162636465", "00112233", "6162636465666768", "ff"};
-const char* const kOther[] = {"0102030405060708090a0b0c", "aa", "77777777777777", "10203040"};
+// The last is an initialization vector's length, and its other value isn't
+const char* const kValues[] = {"6162636465", "00112233", "6162636465666768", "ff",
+                               "000102030405060708090a0b0c0d0e0f"};
+const char* const kOther[] = {"0102030405060708090a0b0c", "aa", "77777777777777", "10203040",
+                              "0a0b0c"};
 
 // ---- the graphs ---------------------------------------------------------------------------------
 
@@ -105,10 +116,11 @@ struct OpModel {
     std::vector<Port> ins;
     std::vector<std::pair<const char*, ValueOf>> outs;
     const char* passes = nullptr; // the input that Bypass gives as the first output
-    // The parameter that hides another one: shown when it has `shown`
-    const char* hides = nullptr;
+    // The parameter that hides another one, which is shown when it has `shown`. The hidden one
+    // covers all the same: what is wired in is checked before anyone looks whether it is hidden
     const char* by = nullptr;
     json shown{}, hidden{};
+    json params = json::object();
 };
 
 const std::vector<OpModel>& opModels() {
@@ -126,7 +138,6 @@ const std::vector<OpModel>& opModels() {
          {{"in", Type::Bytes}, {"length", Type::Number, false, true}},
          {{"out", bytes}},
          "in",
-         "length",
          "toEnd",
          false,
          true},
@@ -134,10 +145,22 @@ const std::vector<OpModel>& opModels() {
          {{"in", Type::Bytes}, {"key", Type::Bytes, false, true}},
          {{"out", bytes}},
          "in",
-         "key",
          "mode",
          "keyed",
          "hash"},
+        // Takes 16 bytes there, and no other length
+        {"cipher.aes.encrypt",
+         {{"in", Type::Bytes}, {"iv", Type::Bytes, false, true}},
+         {{"out", bytes}, {"tag", bytes}},
+         nullptr,
+         "mode",
+         "cbc",
+         "ecb",
+         {{"key", {{"hex", "000102030405060708090a0b0c0d0e0f"}}}}},
+        // A number with a fraction, which no parameter here takes
+        {"analyse.bytes.entropy",
+         {{"in", Type::Bytes}},
+         {{"entropy", number}, {"blocks", {Type::Number, true}}}},
         {"list.split.chunk", {{"in", Type::Bytes}}, {{"out", {Type::Bytes, true}}}},
         {"list.shape.count", {{"in", Type::Bytes, true}}, {{"out", number}}},
         {"list.join.join", {{"in", Type::Bytes, true}}, {{"out", bytes}}},
@@ -165,7 +188,7 @@ public:
         std::vector<std::pair<End, bool>> found;
         for (auto& n : body.nodes)
             for (auto& [port, value] : n.outs)
-                if (gives(n, port) && value.type == type &&
+                if (isRead(n, port) && value.type == type &&
                     (value.list == list || (orItems && value.list)))
                     found.push_back({{n.id, port}, value.list});
         if (found.empty()) return std::nullopt;
@@ -181,6 +204,7 @@ public:
         ModelNode n;
         n.id = id;
         n.op = m.id;
+        n.params = m.params;
         if (n.op == "list.split.chunk") n.params["size"] = 1 + below(4);
         if (m.by) n.params[m.by] = oneIn(2) ? m.shown : m.hidden;
         const bool givesList = m.outs[0].second.list;
@@ -210,7 +234,9 @@ public:
         n.id = id;
         n.kind = ModelNode::Kind::Chain;
         n.definition = &d;
+        const bool isBare = oneIn(6);
         for (const char* port : {"i1", "i2"}) {
+            if (isBare) break;
             bool isList = false;
             auto from = source(body, Type::Bytes, false, oneIn(2), isList);
             if (!from) return false;
@@ -224,7 +250,8 @@ public:
                 continue;
             }
             bool isList = false;
-            auto from = oneIn(2) ? source(body, *p.port, false, oneIn(3), isList) : std::nullopt;
+            auto from =
+                !isBare && oneIn(2) ? source(body, *p.port, false, oneIn(3), isList) : std::nullopt;
             if (!from) continue;
             if (isList) n.lifted.insert(p.id);
             n.ins[p.id] = *from;
@@ -260,7 +287,7 @@ public:
         std::vector<End> bytes, any;
         for (auto& n : d->body.nodes)
             for (auto& [port, value] : n.outs) {
-                if (value.list || !gives(n, port)) continue;
+                if (value.list || !isRead(n, port)) continue;
                 any.push_back({n.id, port});
                 if (value.type == Type::Bytes) bytes.push_back({n.id, port});
             }
@@ -362,26 +389,28 @@ void putBody(json& to, const Body& body, const char* const* secrets) {
     }
 }
 
+json chainOf(const Definition& d, const char* const* secrets) {
+    json c;
+    putBody(c, d.body, secrets);
+    c["outputs"] = json::array();
+    c["params"] = json::array();
+    for (auto& [port, from] : d.outputs) {
+        const auto& outs = d.body.node(from.node)->outs;
+        auto of =
+            std::find_if(outs.begin(), outs.end(), [&](auto& o) { return o.first == from.port; });
+        c["outputs"].push_back(
+            {{"port", port}, {"from", from.text()}, {"valueType", typeWord(of->second.type)}});
+    }
+    for (auto& p : d.promoted)
+        c["params"].push_back({{"id", p.id}, {"targets", {p.target.text()}}});
+    c["pair"] = {{"from", "i1"}, {"to", "o1"}};
+    return c;
+}
+
 json graphOf(const Sheet& s, const char* const* secrets = kValues) {
     json g;
     putBody(g, s.body, secrets);
-    for (auto& d : s.definitions) {
-        json c;
-        putBody(c, d->body, secrets);
-        c["outputs"] = json::array();
-        c["params"] = json::array();
-        for (auto& [port, from] : d->outputs) {
-            const auto& outs = d->body.node(from.node)->outs;
-            auto of = std::find_if(outs.begin(), outs.end(),
-                                   [&](auto& o) { return o.first == from.port; });
-            c["outputs"].push_back(
-                {{"port", port}, {"from", from.text()}, {"valueType", typeWord(of->second.type)}});
-        }
-        for (auto& p : d->promoted)
-            c["params"].push_back({{"id", p.id}, {"targets", {p.target.text()}}});
-        c["pair"] = {{"from", "i1"}, {"to", "o1"}};
-        g["chains"][d->name] = c;
-    }
+    for (auto& d : s.definitions) g["chains"][d->name] = chainOf(*d, secrets);
     return g;
 }
 
@@ -401,34 +430,73 @@ void add(Ids& to, const Ids& from) {
 
 Ids madeOf(const Place& at, const End& from);
 
+// The wire into a node's port, through the promoted parameters, with the place it comes from
+std::optional<std::pair<const Place*, End>> wireInto(const Place& at, const ModelNode& n,
+                                                     const std::string& port) {
+    if (auto in = n.ins.find(port); in != n.ins.end()) return std::pair{&at, in->second};
+    if (!at.instance) return std::nullopt;
+    for (auto& p : at.instance->definition->promoted)
+        if (p.target.node == n.id && p.target.port == port)
+            return wireInto(*at.outer, *at.instance, p.id);
+    return std::nullopt;
+}
+
+// Whether the graph alone lets an output have a value: with an input missing before it, it never
+// has
+bool canCome(const Place& at, const End& from) {
+    const ModelNode& n = *at.body->node(from.node);
+    const auto into = [&](const std::string& port, bool isNeeded) {
+        auto wire = wireInto(at, n, port);
+        return wire ? canCome(*wire->first, wire->second) : !isNeeded;
+    };
+    switch (n.kind) {
+    case ModelNode::Kind::Input:
+    case ModelNode::Kind::Secret:
+        return true;
+    case ModelNode::Kind::ChainIn: {
+        auto wire = wireInto(*at.outer, *at.instance, n.op);
+        return wire && canCome(*wire->first, wire->second);
+    }
+    case ModelNode::Kind::Chain: {
+        if (n.bypass) return from.port == "o1" && into("i1", true);
+        const Place inside{&n.definition->body, &at, &n, at.prefix + n.id + "/"};
+        // A repeat starts with all that is wired in, and each pass takes what the one before gave
+        if (n.repeat && (!into("i1", true) ||
+                         !std::all_of(n.ins.begin(), n.ins.end(),
+                                      [&](const auto& in) { return canCome(at, in.second); })))
+            return false;
+        return std::all_of(
+            n.definition->outputs.begin(), n.definition->outputs.end(), [&](const auto& o) {
+                const bool isNeeded = o.first == from.port || (n.repeat && o.first == "o1");
+                return !isNeeded || canCome(inside, o.second);
+            });
+    }
+    case ModelNode::Kind::Op:
+        break;
+    }
+    const OpModel& m = modelOf(n.op);
+    if (n.bypass) return gives(n, from.port) && into(m.passes, true);
+    // No list of lists: a run per item leaves out the output that is a list itself
+    for (auto& [port, value] : m.outs)
+        if (port == from.port && value.list && !n.lifted.empty()) return false;
+    return std::all_of(m.ins.begin(), m.ins.end(),
+                       [&](const Port& in) { return into(in.id, !in.isParam); });
+}
+
 // What the number of a place's runs is made from
 Ids runsOf(const Place& at) {
     Ids ids;
     if (!at.outer) return ids;
     for (auto& [port, from] : at.instance->ins)
-        if (at.instance->repeat || at.instance->lifted.count(port))
+        if (at.instance->repeat || (at.instance->lifted.count(port) && canCome(*at.outer, from)))
             add(ids, madeOf(*at.outer, from));
     add(ids, runsOf(*at.outer));
     return ids;
 }
 
-// The wire into a node's port, through the promoted parameters
 std::optional<Ids> cameInto(const Place& at, const ModelNode& n, const std::string& port) {
-    if (auto in = n.ins.find(port); in != n.ins.end()) return madeOf(at, in->second);
-    if (!at.instance) return std::nullopt;
-    for (auto& p : at.instance->definition->promoted)
-        if (p.target.node == n.id && p.target.port == port)
-            return cameInto(*at.outer, *at.instance, p.id);
-    return std::nullopt;
-}
-
-json paramOf(const Place& at, const ModelNode& n, const std::string& param) {
-    if (at.instance)
-        for (auto& p : at.instance->definition->promoted)
-            if (p.target.node == n.id && p.target.port == param)
-                if (json given = paramOf(*at.outer, *at.instance, p.id); !given.is_null())
-                    return given;
-    return n.params.contains(param) ? n.params[param] : json();
+    auto wire = wireInto(at, n, port);
+    return wire ? std::optional(madeOf(*wire->first, wire->second)) : std::nullopt;
 }
 
 Ids madeOf(const Place& at, const End& from) {
@@ -445,7 +513,8 @@ Ids madeOf(const Place& at, const End& from) {
         return ids;
     case ModelNode::Kind::Chain: {
         if (n.bypass) {
-            if (from.port == "o1") add(ids, madeOf(at, n.ins.at("i1")));
+            if (from.port == "o1")
+                if (auto in = cameInto(at, n, "i1")) add(ids, *in);
             return ids;
         }
         const Place inside{&n.definition->body, &at, &n, at.prefix + n.id + "/"};
@@ -459,9 +528,6 @@ Ids madeOf(const Place& at, const End& from) {
     const OpModel& m = modelOf(n.op);
     for (auto& in : m.ins) {
         if (n.bypass && std::string(in.id) != m.passes) continue;
-        const bool hidden = m.hides && std::string(m.hides) == in.id &&
-                            paramOf(at, n, m.by) != m.shown && !n.lifted.count(in.id);
-        if (hidden) continue;
         if (auto came = cameInto(at, n, in.id)) add(ids, *came);
     }
     return ids;
@@ -495,7 +561,8 @@ std::vector<Output> outputsOf(const Sheet& s) {
 
 class Asker {
 public:
-    explicit Asker(const std::string& spillRoot) : session(config(spillRoot)) {}
+    explicit Asker(const std::string& spillRoot, bool isSliced = true)
+        : isSliced(isSliced), session(config(spillRoot, isSliced)) {}
 
     uint64_t ask(const std::string& node, const std::string& port, const Ids& shown = {},
                  uint64_t item = 0, uint64_t pass = 0, bool runCovered = false) {
@@ -517,7 +584,7 @@ public:
     // Every request's answer, with its bytes in `value`
     std::map<uint64_t, json> answers() {
         std::map<uint64_t, json> all;
-        for (int idle = 0; session.pendingCount() && idle < 1000;) {
+        for (int idle = 0; session.pendingCount() && idle < (isSliced ? 1000 : 30000);) {
             const size_t before = all.size();
             for (auto& c : session.takeCompletions()) {
                 json r = completionReply(c, 4096);
@@ -528,6 +595,8 @@ public:
                 }
                 all[c.rid] = std::move(r);
             }
+            if (!isSliced && all.size() == before)
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
             idle = session.pump(64) || all.size() > before ? 0 : idle + 1;
         }
         return all;
@@ -542,14 +611,15 @@ public:
         return session.command({{"cmd", "status"}, {"nodes", {node}}})["nodes"][node];
     }
 
+    const bool isSliced;
     Session session;
 
 private:
-    static SessionConfig config(const std::string& spillRoot) {
+    static SessionConfig config(const std::string& spillRoot, bool isSliced) {
         SessionConfig c;
         c.store.memoryBudget = 64u << 20;
         c.store.spillRoot = spillRoot;
-        c.sliced = true;
+        c.sliced = isSliced;
         return c;
     }
     uint64_t last_ = 0;
@@ -576,9 +646,12 @@ bool isBare(const json& status) {
         "inputMissing",  "bypassNoValue", "repeatNoPair",    "paramType",
         "secretMissing", "covered",       "graphUnknownNode"};
     const std::string key = status["error"]["key"];
-    if (ofTheGraph.count(key.substr(key.rfind('.') + 1))) return true;
-    for (auto& [name, value] : status["error"]["values"].items())
-        if (value != "\u2026") return false;
+    const bool isOfTheGraph = ofTheGraph.count(key.substr(key.rfind('.') + 1)) > 0;
+    for (auto& [name, value] : status["error"]["values"].items()) {
+        // Any error of a run per item or pass can have these, and they tell how many there were
+        static const std::set<std::string> ofTheRun = {"item", "items", "pass", "passes"};
+        if ((ofTheRun.count(name) || !isOfTheGraph) && value != "\u2026") return false;
+    }
     return true;
 }
 
@@ -642,7 +715,12 @@ std::string disagreement(Asker& asker, const Sheet& s, Maker& make, Totals& tota
     }
     for (auto& [o, all, state] : pairs) {
         const std::string name = o->path + "." + o->port;
-        const json &full = answers.at(all), &r = answers.at(state);
+        json full = answers.at(all), r = answers.at(state);
+        // With threads, one can be answered before all formats have been looked for
+        if (!asker.isSliced && o->secrets.empty()) {
+            full.erase("formats");
+            r.erase("formats");
+        }
         if (o->secrets.empty()) {
             if (r != full) return name + ": open, and not the same: " + r.dump();
             continue;
@@ -691,6 +769,20 @@ std::map<std::string, json> openFacts(Asker& asker, const Sheet& s) {
 // One edit of the sheet, in the model and in the form the session takes; none when it isn't
 // possible
 std::optional<json> change(Sheet& s, Maker& make) {
+    if (make.oneIn(5)) {
+        // In a definition: one of its nodes reads another of its inputs
+        Definition& d = *s.definitions[make.below(s.definitions.size())];
+        for (auto& n : d.body.nodes)
+            for (auto& [port, from] : n.ins) {
+                const auto& outs = d.body.node(from.node)->outs;
+                auto of = std::find_if(outs.begin(), outs.end(),
+                                       [&](auto& o) { return o.first == from.port; });
+                if (of->second.type != Type::Bytes || of->second.list || !make.oneIn(3)) continue;
+                from = {std::array{"in1", "in2", "c"}[make.below(3)], "out"};
+                return json{{"setChain", {{"hash", d.name}, {"chain", chainOf(d, kValues)}}}};
+            }
+        return std::nullopt;
+    }
     ModelNode& n = s.body.nodes[make.below(s.body.nodes.size())];
     if (n.kind == ModelNode::Kind::Secret) {
         n.value = static_cast<int>(make.below(std::size(kValues) + 1)) - 1;
@@ -713,6 +805,7 @@ std::optional<json> change(Sheet& s, Maker& make) {
         n.bypass = !n.bypass;
         return json{{"setBypass", {{"node", n.id}, {"bypass", n.bypass}}}};
     }
+    if (n.ins.empty()) return std::nullopt;
     // Another input or secret into one of its ports
     auto it = std::next(n.ins.begin(), static_cast<std::ptrdiff_t>(make.below(n.ins.size())));
     const auto& [port, was] = *it;
@@ -744,6 +837,15 @@ void modelTests(Tally& t, const std::string& spillRoot) {
         fail(disagreement(asker, s, make, totals));
         if (!wrong.empty()) break;
 
+#ifndef __EMSCRIPTEN__
+        // Its threads answer in any order
+        if (seed <= 40) {
+            Asker threads(spillRoot, false);
+            threads.session.command({{"cmd", "load"}, {"graph", graphOf(s)}});
+            fail(disagreement(threads, s, make, totals));
+        }
+#endif
+
         // Another value in the secrets changes nothing that isn't covered
         Asker first(spillRoot);
         first.session.command({{"cmd", "load"}, {"graph", graphOf(s)}});
@@ -764,14 +866,11 @@ void modelTests(Tally& t, const std::string& spillRoot) {
 
         for (int k = 0; k < 4 && wrong.empty(); ++k) {
             std::map<uint64_t, Output> waiting;
-            // Another value now: one that isn't refused at once ends as any request does
-            std::set<uint64_t> mayBeStale;
             for (auto& o : outputsOf(s))
                 for (const bool stateOnly : {false, true}) {
                     if (!o.secrets.empty()) continue;
                     const uint64_t rid = asker.ask(o.path, o.port, {}, 0, 0, stateOnly);
                     waiting[rid] = o;
-                    if (stateOnly) mayBeStale.insert(rid);
                 }
             auto edit = change(s, make);
             if (!edit) {
@@ -789,7 +888,8 @@ void modelTests(Tally& t, const std::string& spillRoot) {
                 const Output& o = waiting.at(rid);
                 auto it = now.find(o.path + "." + o.port);
                 if (it == now.end()) continue; // inside a chain that is bypassed now
-                if (r["outcome"] == "stale" && mayBeStale.count(rid)) continue;
+                // Some edits end what waits, which is asked again then, and says nothing now
+                if (r["outcome"] == "stale") continue;
                 const bool isRight = it->second.empty()
                                          ? !isRefused(r) && !r.contains("covered")
                                          : idsIn(r) == it->second && !r.contains("size");
@@ -892,6 +992,61 @@ void wayTests(Tally& t, const std::string& spillRoot) {
     t.check(!isRefused(asker.answer(asker.ask("n", "all"))) &&
                 isRefused(asker.answer(asker.ask("n", "image"))),
             "covers: every frame is made without the frame's number");
+
+    // What a wire brings is checked before anyone looks whether its parameter is hidden
+    const auto refusedParam = [&](const char* what, const char* port, const json& typed,
+                                  const json& node, const char* param) {
+        // A picture of one pixel, for the op that reads one
+        const char* gif = "47494638396101000100800000000000ffffff2c00000000010001000002024401003b";
+        json nodes{{"key", secret(typed)},
+                   {"in", {{"type", "input"}, {"value", {{"hex", gif}}}}},
+                   {"n", node}};
+        if (typed.contains("text")) {
+            nodes["number"] = op("bridge.text.to-number");
+            load(nodes,
+                 {wire("in.out", "n.in"), wire("key.out", "number.in"), wire("number.out", param)});
+        } else {
+            load(nodes, {wire("in.out", "n.in"), wire("key.out", param)});
+        }
+        const json r = asker.answer(asker.ask("n", port));
+        t.check(isRefused(r), std::string("covers: ") + what + ": " + r.dump());
+        const json state = asker.status("n");
+        t.check(isBare(state), std::string("covers: ") + what + ", its status: " + state.dump());
+    };
+    refusedParam("a hidden length that isn't whole", "out",
+                 {{"text", "3.5"}, {"valueType", "text"}},
+                 op("bytes.range.slice", {{"toEnd", true}}), "n.length");
+    refusedParam("a hidden vector of a wrong length", "out", {{"hex", "0102030405"}},
+                 op("cipher.aes.encrypt",
+                    {{"mode", "ecb"}, {"key", {{"hex", "000102030405060708090a0b0c0d0e0f"}}}}),
+                 "n.iv");
+
+    // Asked for item after item, a chain inside one that runs per item would tell the list's count
+    // by the item that there isn't, though nothing is wired into it
+    const auto chain = [](const json& nodes, const char* from) {
+        return json{{"nodes", nodes},
+                    {"wires", json::array()},
+                    {"outputs", {{{"port", "o"}, {"from", from}, {"valueType", "bytes"}}}},
+                    {"params", json::array()}};
+    };
+    const json constant{{"type", "input"}, {"value", {{"hex", "01"}}}};
+    json perItem{{"nodes",
+                  {{"key", secret({{"hex", "010203"}})},
+                   {"pieces", op("list.split.chunk", {{"size", 1}})},
+                   {"n", {{"type", "chain"}, {"chain", "outer"}}}}},
+                 {"wires", {wire("key.out", "pieces.in"), wire("pieces.out", "n.i")}}};
+    perItem["chains"]["inner"] = chain({{"c", constant}}, "c.out");
+    perItem["chains"]["outer"] =
+        chain({{"in", {{"type", "chainInput"}, {"port", "i"}, {"valueType", "bytes"}}},
+               {"x", {{"type", "chain"}, {"chain", "inner"}}}},
+              "x.o");
+    s.command({{"cmd", "load"}, {"graph", perItem}});
+    for (const End& of : {End{"n/x", "o"}, End{"n/x/c", "out"}})
+        for (uint64_t item : {0, 2, 3}) {
+            const json r = asker.answer(asker.ask(of.node, of.port, {}, item));
+            t.check(isRefused(r),
+                    "covers: " + of.text() + " at item " + std::to_string(item) + ": " + r.dump());
+        }
 
     // One nobody typed covers nothing, and says so by its name
     load({{"key", secret({{"missing", "API_KEY"}, {"valueType", "text"}})},
