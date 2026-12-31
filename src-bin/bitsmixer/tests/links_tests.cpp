@@ -228,6 +228,45 @@ int main() {
               "a snap can't read what is hidden straight in the home folder");
     }
     {
+        using namespace bineye::bitsmixer::links;
+        using Ids = std::vector<std::string>;
+        fs::remove(destinations, ec);
+        SaveDestinations saves;
+        saves.setFile(destinations.u8string());
+        check(saves.deviceSecrets(a).empty(), "a document may use no secret on this device");
+        saves.allowDeviceSecret(a, "k1", true);
+        saves.allowDeviceSecret(a, "k2", true);
+        saves.allowDeviceSecret(a, "k1", true);
+        check(saves.deviceSecrets(a) == Ids{"k1", "k2"}, "it may use those the user allowed it");
+        check(saves.deviceSecrets(b).empty() && saves.offer(b, kDeviceSecretsKey).empty() &&
+                  saves.adopt(b, kDeviceSecretsKey).empty() && saves.deviceSecrets(b).empty(),
+              "a copy of its file may use none, and none are offered to it");
+        check(saves.get(a, kDeviceSecretsKey).empty() &&
+                  !saves.choose(a, kDeviceSecretsKey, link) &&
+                  saves.deviceSecrets(a) == Ids{"k1", "k2"},
+              "the list is never read or chosen as a file");
+        saves.allowDeviceSecret(c, "k9", true);
+        saves.copy(a, c);
+        check(saves.deviceSecrets(c) == Ids{"k1", "k2"},
+              "Save As takes them along, in the place of the target's own");
+        saves.copy(b, c);
+        check(saves.deviceSecrets(c).empty(), "and a document with none leaves none there");
+        saves.choose(a, "save-1", link);
+        saves.prune(a, {"save-1"});
+        check(saves.deviceSecrets(a) == Ids{"k1", "k2"},
+              "they stay when the page doesn't say which it names");
+        const std::set<std::string> named = {"k2", "k3"};
+        saves.prune(a, {"save-1"}, nullptr, &named);
+        check(saves.deviceSecrets(a) == Ids{"k2"} && saves.get(a, "save-1") == link,
+              "those that the document names no more go, and it gets no other");
+        SaveDestinations reopened;
+        reopened.setFile(destinations.u8string());
+        check(reopened.deviceSecrets(a) == Ids{"k2"}, "they're read back from the file");
+        reopened.allowDeviceSecret(a, "k2", false);
+        check(saves.deviceSecrets(a).empty(),
+              "one taken back in another window is gone in this one");
+    }
+    {
         // The pins of the sidebar's own window: the same rules under their own key
         using bineye::bitsmixer::links::PinsPlace;
         using Ids = std::vector<std::string>;

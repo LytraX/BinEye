@@ -6,7 +6,7 @@ import {
   HiInformationCircle as InfoIcon,
   HiQuestionMarkCircle as PromptIcon,
 } from 'react-icons/hi2';
-import { useDialogStore } from './store';
+import { confirmDialog, useDialogStore } from './store';
 import { DialogAction } from './types';
 
 const ICON_SIZE = 48;
@@ -30,7 +30,6 @@ export function DialogSystem() {
     showCancel,
     cancelWhileLoading,
     closeDialog,
-    setDialogLoading,
   } = useDialogStore(state => state);
 
   const handleClose = () => {
@@ -45,21 +44,6 @@ export function DialogSystem() {
       onCancel();
     }
     closeDialog();
-  };
-
-  const handleConfirm = async () => {
-    if (!onConfirm) return;
-
-    const result = onConfirm();
-
-    if (result instanceof Promise) {
-      setDialogLoading(true);
-      try {
-        await result;
-      } finally {
-        setDialogLoading(false);
-      }
-    }
   };
 
   const handleCustomAction = async (action: DialogAction) => {
@@ -153,7 +137,7 @@ export function DialogSystem() {
               variant="solid"
               color="primary"
               {...confirmButtonProps}
-              onClick={handleConfirm}
+              onClick={() => void confirmDialog()}
               loading={isLoading}
             >
               {confirmText || 'Confirm'}

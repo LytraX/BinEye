@@ -58,3 +58,20 @@ export const useDialogStore = create<DialogStore>(set => ({
 
   setDialogLoading: loading => set({ isLoading: loading }),
 }));
+
+/** The main button's press: its own, or Enter's in a field of the dialog */
+export async function confirmDialog(): Promise<void> {
+  const { onConfirm, isLoading, confirmButtonProps, setDialogLoading } = useDialogStore.getState();
+  if (!onConfirm || isLoading || confirmButtonProps?.disabled) return;
+
+  const result = onConfirm();
+
+  if (result instanceof Promise) {
+    setDialogLoading(true);
+    try {
+      await result;
+    } finally {
+      setDialogLoading(false);
+    }
+  }
+}

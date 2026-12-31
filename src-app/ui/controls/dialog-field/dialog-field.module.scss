@@ -1,0 +1,87 @@
+// A dialog's field (dialog-field.tsx), with the search fields' box
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+
+  label {
+    color: var(--joy-palette-text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+}
+
+.box {
+  position: relative;
+  display: flex;
+
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 7px 10px;
+    font-family: inherit;
+    font-size: 0.875rem;
+    line-height: 20px;
+    color: var(--joy-palette-text-primary);
+    overflow-wrap: anywhere;
+    background-color: var(--joy-palette-background-level1);
+    border: 1px solid var(--joy-palette-neutral-outlinedBorder);
+    border-radius: 6px;
+    outline: none;
+    resize: none;
+    transition: border-color 0.15s;
+
+    &:focus {
+      border-color: var(--joy-colour-app-accent-line);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--joy-colour-app-field-invalidLine);
+    }
+  }
+
+  button {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    color: var(--joy-palette-text-tertiary);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--joy-palette-text-primary);
+      background-color: var(--joy-palette-neutral-plainHoverBg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--joy-palette-focusVisible);
+      outline-offset: -2px;
+    }
+  }
+}
+
+// Clear of the eye
+.box textarea.secret {
+  padding-right: 36px;
+  font-family: var(--joy-fontFamily-code, monospace);
+}
+
+.box textarea.dotted {
+  -webkit-text-security: disc;
+}
+
+.problem {
+  color: var(--joy-colour-app-status-error);
+  font-size: 0.8125rem;
+}

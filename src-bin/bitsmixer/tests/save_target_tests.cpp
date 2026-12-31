@@ -1323,6 +1323,44 @@ int main(int argc, char** argv) {
               "until the file has all its new bytes");
     }
 #endif
+
+    // The secrets on this device that a document may use, by its id and its file
+    using Ids = std::vector<std::string>;
+    const auto mayUse = [&](const std::string& id, const std::string& path) {
+        return host.deviceSecrets(id, path).value_or(Ids{"(unknown)"});
+    };
+    const auto ask = [&](const std::string& op, const std::string& more) {
+        return docFile("{\"op\":\"" + op + "\",\"doc\":\"doc-1\",\"docPath\":\"" + esc(doc) +
+                       "\"," + more + "}");
+    };
+    const std::string copyPath = u8s(dir / "copy.bitsmixer.bineye");
+    check(!host.deviceSecrets("doc-1", copyPath) &&
+              !host.allowDeviceSecret("doc-1", copyPath, "k1", true),
+          "a file the user never chose is no document");
+    check(!host.deviceSecrets("", doc) && host.deviceSecrets("doc-1", ""),
+          "nor is one without an id; one not saved yet is");
+    check(host.allowDeviceSecret("doc-1", doc, "k1", true) &&
+              host.allowDeviceSecret("doc-1", doc, "k2", true) &&
+              mayUse("doc-1", doc) == Ids{"k1", "k2"} && mayUse("doc-2", doc).empty(),
+          "a document may use what it was allowed, another at its path nothing");
+    r = ask("approvalsCopy", "\"to\":\"" + esc(copyPath) + "\"");
+    check(!ok(r), "it takes them to no file but one the user saves it to: " + r);
+    host.approvePath(copyPath);
+    check(mayUse("doc-1", copyPath).empty(), "a copy of its file may use none");
+    host.approveSavePath(copyPath);
+    r = ask("approvalsCopy", "\"to\":\"" + esc(copyPath) + "\"");
+    check(ok(r) && mayUse("doc-1", copyPath) == Ids{"k1", "k2"}, "Save As takes them along: " + r);
+    host.setSecretIds([](const std::vector<std::string>& names) {
+        return names == Ids{"A"} ? std::optional<Ids>(Ids{"k1"}) : std::nullopt;
+    });
+    r = ask("savePrune", "\"nodes\":[]");
+    check(ok(r) && mayUse("doc-1", doc) == Ids{"k1", "k2"},
+          "an open that names no secrets leaves them: " + r);
+    r = ask("savePrune", "\"nodes\":[],\"secrets\":[\"B\"]");
+    check(ok(r) && mayUse("doc-1", doc) == Ids{"k1", "k2"},
+          "so does one while the secrets' file can't be read: " + r);
+    r = ask("savePrune", "\"nodes\":[],\"secrets\":[\"A\"]");
+    check(ok(r) && mayUse("doc-1", doc) == Ids{"k1"}, "the rest go with their names: " + r);
     host.shutdown();
     std::error_code ec;
     fs::remove_all(dir, ec);

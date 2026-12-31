@@ -271,6 +271,7 @@ struct EngineHost::Impl {
     bool workAdopted = false; // the old-named working copies moved to their files' (WorkCopies.h)
     bineye::bitsmixer::links::Approvals approvals; // links the user allowed or made (Links.h)
     bineye::bitsmixer::links::SaveDestinations destinations;
+    SecretIdsFn secretIds;
     std::map<std::string, FileRec> files; // by path
     int nextFile = 1;
     uint64_t pageEpoch = 0;
@@ -980,6 +981,26 @@ std::string EngineHost::secretsFolder(const std::string& doc, const std::string&
     return docPath.empty() ? std::string{} : links::parentOf(docPath);
 }
 
+std::optional<std::vector<std::string>> EngineHost::deviceSecrets(const std::string& doc,
+                                                                  const std::string& docPath) {
+    const auto owner = documentOwner(doc, docPath);
+    if (owner.empty()) return std::nullopt;
+    return impl_->destinations.deviceSecrets(owner);
+}
+
+bool EngineHost::allowDeviceSecret(const std::string& doc, const std::string& docPath,
+                                   const std::string& id, bool isAllowed) {
+    const auto owner = documentOwner(doc, docPath);
+    if (owner.empty()) return false;
+    impl_->destinations.allowDeviceSecret(owner, id, isAllowed);
+    return true;
+}
+
+void EngineHost::setSecretIds(SecretIdsFn idsOf) {
+    std::lock_guard<std::mutex> l(impl_->mu);
+    impl_->secretIds = std::move(idsOf);
+}
+
 // The most a `.env` file has: the page's parser takes no more (utils/dotenv.ts)
 constexpr uint64_t kMostSecrets = 1ull << 20;
 
@@ -1520,7 +1541,26 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                         }
                     }
                 }
-                store.prune(owner, keep, hasPins ? &sheets : nullptr);
+                // The names of its Secrets; absent, what it may use of this device stays
+                std::optional<std::vector<std::string>> named;
+                auto* secrets = in.get("secrets");
+                if (secrets && json_object_get_type(secrets) == json_type_array) {
+                    std::vector<std::string> names;
+                    for (size_t i = 0; i < json_object_array_length(secrets); ++i) {
+                        auto* name = json_object_array_get_idx(secrets, i);
+                        if (json_object_get_type(name) == json_type_string)
+                            names.push_back(json_object_get_string(name));
+                    }
+                    SecretIdsFn idsOf;
+                    {
+                        std::lock_guard<std::mutex> l(d->mu);
+                        idsOf = d->secretIds;
+                    }
+                    if (idsOf) named = idsOf(names);
+                }
+                std::set<std::string> mayUse;
+                if (named) mayUse.insert(named->begin(), named->end());
+                store.prune(owner, keep, hasPins ? &sheets : nullptr, named ? &mayUse : nullptr);
             } else if (op == "saveAdopt") {
                 store.adopt(owner, node);
             } else if (op == "saveForget") {

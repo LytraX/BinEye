@@ -462,13 +462,31 @@ export default {
       forgetTitle: 'Forget {{name}}?',
       forgetText: 'What needs it waits until you type it again.',
       forgetConfirm: 'Forget',
+      another: 'Type another value…',
+      // Its value kept on this device, on the desktop (the rest: ui.secrets)
+      device: {
+        keep: 'Keep on this device',
+        kept: 'Kept on this device',
+        locked: 'Kept on this device, locked',
+        unlock: 'Unlock…',
+        offered: '{{name}} is kept on this device',
+        use: 'Use it here',
+        leave: 'Don’t use it here',
+        closed: 'The secrets on this device can’t be opened',
+        failed: 'The secrets on this device can’t be read right now',
+        settings: 'Settings',
+        forgetText: 'Then the value kept on this device is used.',
+        replaceTitle: 'Replace the value of {{name}}?',
+        replaceText:
+          '{{name}} is already kept on this device. Other documents that use it get the new value.',
+        replaceConfirm: 'Replace',
+      },
       // Its value from a file of the user's own, on the desktop
       env: {
         take: 'Take it from a .env file…',
         changeFile: 'Change the .env file…',
         leave: 'Don’t use the .env file',
         failed: 'The .env file can’t be used right now.',
-        change: 'Type another value…',
         forgetText: 'Then the value in {{file}} is used.',
         from: 'From {{file}}',
         reading: 'Reading {{file}}…',

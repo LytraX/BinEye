@@ -110,6 +110,8 @@ public:
 
 // The document's `.env` file, in the map of its nodes' files (no node's id has a colon)
 inline constexpr const char* kSecretsKey = "secrets:file";
+// The ids of the secrets on this device that the document may use, in the same map
+inline constexpr const char* kDeviceSecretsKey = "secrets:device";
 
 // Whether a snap can't read `path`: the hidden files and folders straight in the home folder are
 // closed to it, whoever asks
@@ -130,21 +132,31 @@ public:
     void forget(const std::string& owner, const std::string& node);
     void copy(const std::string& from, const std::string& to,
               const std::function<void()>& copyApprovals = {});
-    // `pins`: each sheet's monitors; without it the pins entries stay as they are
+    // `pins`: each sheet's monitors; without it the pins entries stay as they are. So do the
+    // secrets on this device without `secrets`, those that the document still names
     void prune(const std::string& owner, const std::set<std::string>& live,
-               const std::map<std::string, std::set<std::string>>* pins = nullptr);
+               const std::map<std::string, std::set<std::string>>* pins = nullptr,
+               const std::set<std::string>* secrets = nullptr);
     // A sheet's sidebar pins: the entry `pins:<sheet>`, or `window-pins:<sheet>` for the sidebar's
     // own window; the monitors' ids separated by spaces
     std::vector<std::string> pins(const std::string& owner, const std::string& sheet,
                                   PinsPlace place = PinsPlace::Panel);
     void setPins(const std::string& owner, const std::string& sheet,
                  const std::vector<std::string>& ids, PinsPlace place = PinsPlace::Panel);
+    // The secrets on this device that the document may use, by their ids
+    std::vector<std::string> deviceSecrets(const std::string& owner);
+    void allowDeviceSecret(const std::string& owner, const std::string& id, bool isAllowed);
     bool recoveredCorruptMap();
 
 private:
     void load();
     void save();
     std::string other(const std::string& owner, const std::string& node) const;
+    // An entry that is a list of ids; empty, it goes
+    std::vector<std::string> idList(const std::string& owner, const std::string& key);
+    void changeIdList(
+        const std::string& owner, const std::string& key,
+        const std::function<std::vector<std::string>(const std::vector<std::string>&)>& change);
     std::mutex mu_;
     std::string file_;
     bool recovered_ = false;

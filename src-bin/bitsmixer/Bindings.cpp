@@ -4,6 +4,8 @@
 
 #include "Bindings.h"
 
+#include "../secrets/DeviceSecrets.h"
+#include "../secrets/JsonText.h"
 #include "EngineHost.h"
 #include "Links.h"
 #include "Process.h"
@@ -14,9 +16,11 @@
 
 #include <atomic>
 #include <deque>
+#include <cstdlib>
 #include <filesystem>
 #include <memory>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 namespace BitsMixerBindings {
@@ -97,9 +101,70 @@ std::mutex testMu;
 TestHandler testHandler;
 std::shared_ptr<std::atomic<bool>> g_alive;
 
+// The secrets on this device, for the app's whole life. Their requests are answered on threads that
+// the window doesn't wait for, so an answer goes to it only while it's here
+bineye::secrets::DeviceSecrets& deviceSecrets() {
+    static auto* const secrets = [] {
+        auto& host = bineye::bitsmixer::host::EngineHost::instance();
+        auto* made = new bineye::secrets::DeviceSecrets(
+            HostStorage::directory(), bineye::secrets::systemKey(),
+            {[&host](const std::string& doc, const std::string& docPath) {
+                 return host.deviceSecrets(doc, docPath);
+             },
+             [&host](const std::string& doc, const std::string& docPath, const std::string& id,
+                     bool isAllowed) {
+                 return host.allowDeviceSecret(doc, docPath, id, isAllowed);
+             }});
+        // macOS ends the app inside exit(), where main never reaches detach()
+        std::atexit([] { deviceSecrets().end(); });
+        return made;
+    }();
+    return *secrets;
+}
+
+struct SecretsPage {
+    std::mutex mu;
+    webview::webview* window = nullptr;
+};
+SecretsPage& secretsPage() {
+    static auto* const page = new SecretsPage();
+    return *page;
+}
+
+void bindDeviceSecrets(webview::webview& w) {
+    bineye::bitsmixer::host::EngineHost::instance().setSecretIds(
+        [](const std::vector<std::string>& names) { return deviceSecrets().idsOf(names); });
+    {
+        std::lock_guard<std::mutex> l(secretsPage().mu);
+        secretsPage().window = &w;
+    }
+    w.bind(
+        "bmDeviceSecrets",
+        [](const std::string& id, const std::string& req, void*) {
+            const auto arguments = bineye::secrets::json::items(req);
+            const auto request = bineye::secrets::secretBytes(
+                arguments && !arguments->empty() ? arguments->front() : std::string_view());
+            std::thread([id, request] {
+                const auto answered = deviceSecrets().answer(bineye::secrets::view(request));
+                std::string reply(bineye::secrets::view(answered));
+                {
+                    std::lock_guard<std::mutex> l(secretsPage().mu);
+                    if (secretsPage().window) secretsPage().window->resolve(id, 0, reply);
+                }
+                bineye::secrets::wipe(reply.data(), reply.size());
+            }).detach();
+        },
+        nullptr);
+}
+
 } // namespace
 
 void detach() {
+    deviceSecrets().end();
+    {
+        std::lock_guard<std::mutex> l(secretsPage().mu);
+        secretsPage().window = nullptr;
+    }
     std::shared_ptr<std::atomic<bool>> alive;
     {
         std::lock_guard<std::mutex> l(testMu);
@@ -206,6 +271,8 @@ void registerBindings(webview::webview& w, const Options& options) {
         auto u = (HostStorage::directory() / "bitsmixer" / "library").u8string();
         host.setLibraryDir(std::string(u.begin(), u.end()));
     }
+
+    bindDeviceSecrets(w);
 
     // Events: from the host's threads to the page, on the UI thread. A dispatched call can still
     // be queued when the window goes (the webview runs its queue in its destructor, after its
